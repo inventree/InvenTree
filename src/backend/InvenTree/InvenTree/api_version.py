@@ -1,10 +1,13 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 591
+INVENTREE_API_VERSION = 592
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v592 -> 2026-12-05 : https://github.com/inventree/InvenTree/pull/13347
+    - Adds bulk create support to the BomItem API endpoint (POST a list of items)
 
 v591 -> 2026-12-04 : https://github.com/inventree/InvenTree/pull/13446
     - The report and label template list endpoints now expose the "model_type" filter as a string without a static enum in OpenAPI
