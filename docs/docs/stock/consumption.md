@@ -91,6 +91,52 @@ Stock which remains consumed after its consumer is deleted is not returned to in
 !!! info "Customer of a deleted sales order"
     As the customer is derived from the consumer, stock shipped against a sales order which has since been deleted no longer reports a customer.
 
+## Report Templates
+
+In a [report template](../report/index.md), the consumer of a stock item is available as `item.consumed_by`. As this may be any type of object, use `item.consumed_by_model_name` to determine the type of consumer before accessing its attributes:
+
+| Property | Description |
+| --- | --- |
+| `item.is_consumed` | `True` if the stock item has been consumed |
+| `item.consumed_by` | The consuming object, or `None` |
+| `item.consumed_by_model_name` | The type of the consuming object (`build`, `salesorder`, `stockitem` or `company`), or `None` |
+| `item.customer` | The customer which the stock item has been sent to (directly, or via a sales order), or `None` |
+
+For example, to display the build order which consumed a stock item:
+
+```html
+{% raw %}
+{% if item.consumed_by_model_name == 'build' and item.consumed_by %}
+Consumed by build order {{ item.consumed_by.reference }}
+{% endif %}
+{% endraw %}
+```
+
+Or, to describe any type of consumer:
+
+```html
+{% raw %}
+{% with consumer=item.consumed_by kind=item.consumed_by_model_name %}
+{% if not item.is_consumed %}
+In stock
+{% elif not consumer %}
+Consumed by a deleted {{ kind }}
+{% elif kind == 'build' %}
+Consumed by build order {{ consumer.reference }}
+{% elif kind == 'salesorder' %}
+Shipped against {{ consumer.reference }} to {{ consumer.customer.name }}
+{% elif kind == 'stockitem' %}
+Installed in {{ consumer.part.name }} (serial {{ consumer.serial }})
+{% elif kind == 'company' %}
+Sent to {{ consumer.name }}
+{% endif %}
+{% endwith %}
+{% endraw %}
+```
+
+!!! info "Deleted Consumers"
+    If the consumer has been [deleted](#deleting-a-consumer), the stock item remains consumed: `item.consumed_by_model_name` still reports the type of consumer, but `item.consumed_by` is `None`. Check both before accessing the attributes of the consumer.
+
 ## API
 
 The consumer of a stock item is provided by the following (read-only) fields of the stock item API:

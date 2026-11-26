@@ -1358,6 +1358,7 @@ class StockItem(
     consumed_by = GenericForeignKey('consumed_by_model_type', 'consumed_by_model_id')
 
     @property
+    @report.mixins.report_attribute()
     def is_consumed(self) -> bool:
         """Return True if this stock item has been consumed."""
         return self.consumed_by_model_type_id is not None
@@ -1374,6 +1375,7 @@ class StockItem(
         ).model_class()
 
     @property
+    @report.mixins.report_attribute()
     def consumed_by_model_name(self) -> Optional[str]:
         """Return the model name of the consumer of this stock item (e.g. 'build'), or None."""
         model = self.consumer_model
@@ -1416,6 +1418,7 @@ class StockItem(
         return self._get_consumer_of_type(build.models.Build)
 
     @property
+    @report.mixins.report_attribute()
     def customer(self):
         """Return the customer (Company) which this item has been sent to (or None).
 
