@@ -5,11 +5,13 @@ import { expect, test } from '../baseFixtures.js';
 import { adminuser, readeruser, stevenuser } from '../defaults.js';
 import {
   clearTableFilters,
+  clearTableSearch,
   clickOnRowMenu,
   getRowFromCell,
   loadTab,
   navigate,
-  setTableChoiceFilter
+  setTableChoiceFilter,
+  tableSearch
 } from '../helpers.js';
 import { doCachedLogin } from '../login.js';
 
@@ -17,15 +19,15 @@ import { doCachedLogin } from '../login.js';
  * Tests for the "Item Costs" panel on the stock item detail page.
  *
  * Demo data:
+ * - The only cost entries in the demo dataset are 'legacy' purchase costs
+ *   (migrated from the old 'purchase_price' field), all of which have been converted
+ *   to the default currency (USD). Any other cost entries required by a test are
+ *   created (and removed) by that test, via the API.
  * - Stock item 230 (Green Square Table, quantity 34) has no cost entries
  * - Stock item 220 (1591BTBU, quantity 15) has a single legacy purchase cost of $7.50
- *   (migrated from the old 'purchase_price' field)
- * - Stock item 317 (Test Board 2, quantity 6) has a single estimated (range) manufacturing
- *   cost of $33.75 - $67.50
- * - Stock item 331 (Widget Board (assembled), quantity 1) has a single estimated (range)
- *   manufacturing cost of $65 - $130
- * - Stock item 750 (C_10uF_0805, quantity 91) has a legacy purchase cost in AUD, which has
- *   not been converted (no exchange rate), and a "Rework to current revision" cost of $5
+ * - Stock item 317 (Test Board 2, quantity 6) has no cost entries
+ * - Stock item 331 (Widget Board (assembled), serial 150, quantity 1) has no cost entries
+ * - Stock item 750 (C_10uF_0805, quantity 91) has a legacy purchase cost of A$0.5247
  * - Stock items 222 (Wood Screw, quantity 1300), 223 (Wood Screw) and 225 (Blue Paint)
  *   have no cost entries - used for importing costs from a file. Their IDs do not match
  *   any stock item serial number, so the "Stock Item" import column is not ambiguous
@@ -37,12 +39,15 @@ const EDIT_ITEM = 230;
 // Stock item with an existing (legacy) cost entry
 const VIEW_ITEM = 220;
 
-// Stock items with an existing estimated (range) cost entry
+// Stock items used to display estimated (range) cost entries
 const RANGE_ITEM = 317;
 const RANGE_SINGLE_ITEM = 331;
 
-// Stock item with a cost entry which could not be converted to the default currency
+// Stock item with a legacy cost entry in a foreign currency (AUD)
 const UNCONVERTED_ITEM = 750;
+
+// Stock item which is duplicated (with a legacy cost entry, and an additional manual entry)
+const DUPLICATE_ITEM = 220;
 
 // Stock item used to import costs via the "Item Costs" table (tests/fixtures/stock_costs.csv)
 const IMPORT_ITEM = 222;
@@ -90,6 +95,34 @@ const removeManualCosts = async (stockItem: number) => {
     await api.dispose();
   }
 };
+
+/**
+ * Create a (manual) cost entry against the given stock item, via the API
+ */
+const addCostEntry = async (
+  stockItem: number,
+  data: {
+    cost_type: number;
+    min_cost: number;
+    max_cost?: number;
+    notes: string;
+  }
+) => {
+  const api = await createApi({});
+
+  try {
+    const response = await api.post('pricing/stock-cost-entry/', {
+      data: { stock_item: stockItem, ...data }
+    });
+    expect(response.status(), await response.text()).toBe(201);
+  } finally {
+    await api.dispose();
+  }
+};
+
+// Cost type values (see pricing.status_codes.CostType)
+const COST_TYPE_MANUFACTURING = 50;
+const COST_TYPE_OTHER = 90;
 
 /**
  * Return the table row for the cost entry with the given notes
@@ -264,6 +297,9 @@ test('Stock Costs - Create, Edit, Delete', async ({ browser }) => {
 });
 
 test('Stock Costs - View', async ({ browser }) => {
+  // Remove any manual entries left over from a failed run of another test
+  await removeManualCosts(VIEW_ITEM);
+
   // The 'reader' user has the 'pricing' view role, but cannot change anything
   const page = await doCachedLogin(browser, {
     user: readeruser,
@@ -300,9 +336,14 @@ test('Stock Costs - View', async ({ browser }) => {
     .locator('table thead th', { hasText: 'Unit Cost' })
     .first()
     .waitFor();
+
+  // Many stock items have a cost - search for the item (it may not be on the first page)
+  await tableSearch(page, '1591BTBU');
   await page.getByRole('cell', { name: '1591BTBU' }).first().waitFor();
+  await page.getByRole('cell', { name: '$7.5', exact: true }).first().waitFor();
 
   // Restore the default column selection
+  await clearTableSearch(page);
   await clearTableFilters(page);
   await page.getByLabel('table-select-columns').click();
   await page.getByRole('menuitem', { name: 'Unit Cost', exact: true }).click();
@@ -383,92 +424,185 @@ test('Stock Costs - Audit Log', async ({ browser }) => {
 });
 
 test('Stock Costs - Cost Range', async ({ browser }) => {
-  // Existing estimated costs are displayed (and edited) as a range of costs
-  const page = await doCachedLogin(browser, {
-    user: stevenuser,
-    url: `stock/item/${RANGE_ITEM}/details`
+  const notes = 'Estimated assembly labour - 0.75 to 1.5 h @ $45/h';
+
+  // Create estimated (range) manufacturing costs
+  await removeManualCosts(RANGE_ITEM);
+  await removeManualCosts(RANGE_SINGLE_ITEM);
+
+  await addCostEntry(RANGE_ITEM, {
+    cost_type: COST_TYPE_MANUFACTURING,
+    min_cost: 33.75,
+    max_cost: 67.5,
+    notes: notes
   });
 
-  await page.getByText('Test Board 2').first().waitFor();
+  await addCostEntry(RANGE_SINGLE_ITEM, {
+    cost_type: COST_TYPE_MANUFACTURING,
+    min_cost: 65,
+    max_cost: 130,
+    notes: 'Estimated assembly cost'
+  });
 
-  // Unit cost range, and total cost range for the quantity of 6
-  await checkCostSummary(page, '$33.75 - $67.5', '$202.5 - $405');
+  try {
+    // Existing estimated costs are displayed (and edited) as a range of costs
+    const page = await doCachedLogin(browser, {
+      user: stevenuser,
+      url: `stock/item/${RANGE_ITEM}/details`
+    });
 
-  await loadTab(page, 'Item Costs');
-  const notes = 'Estimated assembly labour - 0.75 to 1.5 h @ $45/h';
-  const row = await costRow(page, notes);
-  await expect(row).toContainText('Manufacturing');
-  await expect(row).toContainText('$33.75 - $67.5');
+    await page.getByText('Test Board 2').first().waitFor();
 
-  // The edit form shows the "estimate" switch enabled, with both cost fields
-  await clickOnRowMenu(page.getByRole('cell', { name: notes, exact: true }));
-  await page.getByRole('menuitem', { name: 'Edit' }).click();
-  await page.getByText('Edit Item Cost').waitFor();
+    // Unit cost range, and total cost range for the quantity of 6
+    await checkCostSummary(page, '$33.75 - $67.5', '$202.5 - $405');
 
-  await expect(
-    page.getByRole('switch', { name: 'boolean-field-estimate' })
-  ).toBeChecked();
-  await page
-    .getByRole('dialog')
-    .getByText('Minimum Unit Cost', { exact: true })
-    .waitFor();
-  await expect(page.getByLabel('number-field-min_cost')).toHaveValue('33.75');
-  await expect(page.getByLabel('number-field-max_cost')).toHaveValue('67.5');
+    await loadTab(page, 'Item Costs');
+    const row = await costRow(page, notes);
+    await expect(row).toContainText('Manufacturing');
+    await expect(row).toContainText('$33.75 - $67.5');
 
-  // Close the form without making any changes
-  await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect(page.getByText('Edit Item Cost')).toHaveCount(0);
-  await expect(row).toContainText('$33.75 - $67.5');
+    // The edit form shows the "estimate" switch enabled, with both cost fields
+    await clickOnRowMenu(page.getByRole('cell', { name: notes, exact: true }));
+    await page.getByRole('menuitem', { name: 'Edit' }).click();
+    await page.getByText('Edit Item Cost').waitFor();
 
-  // Single item: unit cost range only (no total cost is displayed)
-  await navigate(page, `stock/item/${RANGE_SINGLE_ITEM}/details`);
-  await page.getByText('Widget Board (assembled)').first().waitFor();
-  await checkCostSummary(page, '$65 - $130', null);
+    await expect(
+      page.getByRole('switch', { name: 'boolean-field-estimate' })
+    ).toBeChecked();
+    await page
+      .getByRole('dialog')
+      .getByText('Minimum Unit Cost', { exact: true })
+      .waitFor();
+    await expect(page.getByLabel('number-field-min_cost')).toHaveValue('33.75');
+    await expect(page.getByLabel('number-field-max_cost')).toHaveValue('67.5');
+
+    // Close the form without making any changes
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByText('Edit Item Cost')).toHaveCount(0);
+    await expect(row).toContainText('$33.75 - $67.5');
+
+    // Single item: unit cost range only (no total cost is displayed)
+    await navigate(page, `stock/item/${RANGE_SINGLE_ITEM}/details`);
+    await page.getByText('Widget Board (assembled)').first().waitFor();
+    await checkCostSummary(page, '$65 - $130', null);
+  } finally {
+    await removeManualCosts(RANGE_ITEM);
+    await removeManualCosts(RANGE_SINGLE_ITEM);
+  }
 });
 
 test('Stock Costs - Unconverted Costs', async ({ browser }) => {
-  // A cost which cannot be converted to the default currency is excluded from the summary
-  const page = await doCachedLogin(browser, {
-    user: readeruser,
-    url: `stock/item/${UNCONVERTED_ITEM}/details`
+  // A cost which cannot be converted to the default currency is excluded from the summary.
+  // Every currency in the demo dataset has an exchange rate (and adding a currency
+  // triggers an exchange rate update), so the API responses are modified to simulate
+  // a legacy (AUD) cost entry which could not be converted.
+  await removeManualCosts(UNCONVERTED_ITEM);
+
+  await addCostEntry(UNCONVERTED_ITEM, {
+    cost_type: COST_TYPE_OTHER,
+    min_cost: 5,
+    notes: REWORK_NOTES
   });
 
-  await page.getByText('C_10uF_0805').first().waitFor();
+  try {
+    const page = await doCachedLogin(browser, {
+      user: readeruser,
+      url: `stock/item/${UNCONVERTED_ITEM}/details`
+    });
 
-  // The summary only includes the converted cost, and is marked as incomplete
-  await checkCostSummary(page, '$5', '$455');
-  await expect(
-    page.getByRole('row').filter({
-      has: page.getByRole('cell', { name: 'Unit Cost', exact: true })
-    })
-  ).toContainText('Incomplete');
+    // Cost entries: remove the converted values from the legacy entry
+    await page.route(
+      (url) => url.pathname.endsWith('/api/pricing/stock-cost-entry/'),
+      async (route) => {
+        if (route.request().method() !== 'GET') {
+          return route.continue();
+        }
 
-  await loadTab(page, 'Item Costs');
+        const response = await route.fetch();
+        const data = await response.json();
 
-  const legacyRow = await costRow(page, LEGACY_NOTES);
-  await expect(legacyRow).toContainText('Purchase');
-  await expect(legacyRow).toContainText('A$0.5247');
-  await expect(legacyRow).toContainText('Not converted');
+        for (const entry of Array.isArray(data) ? data : (data.results ?? [])) {
+          if (entry.source == 'legacy') {
+            entry.converted_currency = '';
+            entry.converted_min_cost = null;
+            entry.converted_max_cost = null;
+          }
+        }
 
-  const reworkRow = await costRow(page, REWORK_NOTES);
-  await expect(reworkRow).toContainText('Other');
-  await expect(reworkRow).toContainText('$5');
-  await expect(reworkRow).not.toContainText('Not converted');
+        await route.fulfill({ response, json: data });
+      }
+    );
+
+    // Cost summary: only includes the converted (rework) cost, and is incomplete
+    await page.route(
+      (url) => url.pathname.endsWith(`/api/stock/${UNCONVERTED_ITEM}/`),
+      async (route) => {
+        if (route.request().method() !== 'GET') {
+          return route.continue();
+        }
+
+        const response = await route.fetch();
+        const data = await response.json();
+
+        if (data.pricing_detail) {
+          data.pricing_detail.min_cost = '5.000000';
+          data.pricing_detail.max_cost = '5.000000';
+          data.pricing_detail.incomplete = true;
+        }
+
+        await route.fulfill({ response, json: data });
+      }
+    );
+
+    await navigate(page, `stock/item/${UNCONVERTED_ITEM}/details`);
+    await page.getByText('C_10uF_0805').first().waitFor();
+
+    // The summary only includes the converted cost, and is marked as incomplete
+    await checkCostSummary(page, '$5', '$455');
+    await expect(
+      page.getByRole('row').filter({
+        has: page.getByRole('cell', { name: 'Unit Cost', exact: true })
+      })
+    ).toContainText('Incomplete');
+
+    await loadTab(page, 'Item Costs');
+
+    const legacyRow = await costRow(page, LEGACY_NOTES);
+    await expect(legacyRow).toContainText('Purchase');
+    await expect(legacyRow).toContainText('A$0.5247');
+    await expect(legacyRow).toContainText('Not converted');
+
+    const reworkRow = await costRow(page, REWORK_NOTES);
+    await expect(reworkRow).toContainText('Other');
+    await expect(reworkRow).toContainText('$5');
+    await expect(reworkRow).not.toContainText('Not converted');
+  } finally {
+    await removeManualCosts(UNCONVERTED_ITEM);
+  }
 });
 
 test('Stock Costs - Duplicate', async ({ browser }) => {
   // Duplicating a stock item copies its cost entries (unless disabled)
+  await removeManualCosts(DUPLICATE_ITEM);
+
+  // An additional (manual) cost entry - alongside the existing legacy entry of $7.50
+  await addCostEntry(DUPLICATE_ITEM, {
+    cost_type: COST_TYPE_OTHER,
+    min_cost: 5,
+    notes: REWORK_NOTES
+  });
+
   const page = await doCachedLogin(browser, {
     user: stevenuser,
-    url: `stock/item/${UNCONVERTED_ITEM}/details`
+    url: `stock/item/${DUPLICATE_ITEM}/details`
   });
 
   const created: number[] = [];
 
   // Duplicate the stock item, and return the pk of the new item
   const duplicate = async (copyCosts: boolean): Promise<number> => {
-    await navigate(page, `stock/item/${UNCONVERTED_ITEM}/details`);
-    await page.getByText('C_10uF_0805').first().waitFor();
+    await navigate(page, `stock/item/${DUPLICATE_ITEM}/details`);
+    await page.getByText('1591BTBU').first().waitFor();
 
     await page
       .getByRole('button', { name: 'action-menu-stock-item-actions' })
@@ -496,7 +630,7 @@ test('Stock Costs - Duplicate', async ({ browser }) => {
     await page.waitForURL(
       (url) =>
         /\/stock\/item\/\d+\//.test(url.pathname) &&
-        !url.pathname.includes(`/stock/item/${UNCONVERTED_ITEM}/`)
+        !url.pathname.includes(`/stock/item/${DUPLICATE_ITEM}/`)
     );
 
     const pk = Number(page.url().match(/\/stock\/item\/(\d+)\//)![1]);
@@ -507,14 +641,15 @@ test('Stock Costs - Duplicate', async ({ browser }) => {
   };
 
   try {
-    // Copy the costs - the entries (including unconverted entries) are copied verbatim
+    // Copy the costs - all entries (legacy and manual) are copied verbatim
+    // ($7.50 + $5, x 15 units)
     await duplicate(true);
-    await checkCostSummary(page, '$5', '$455');
+    await checkCostSummary(page, '$12.5', '$187.5');
 
     await loadTab(page, 'Item Costs');
-    await expect(await costRow(page, LEGACY_NOTES)).toContainText(
-      'Not converted'
-    );
+    const legacyRow = await costRow(page, LEGACY_NOTES);
+    await expect(legacyRow).toContainText('Purchase');
+    await expect(legacyRow).toContainText('$7.5');
     await expect(await costRow(page, REWORK_NOTES)).toContainText('$5');
 
     // Do not copy the costs - the new item has no cost data
@@ -525,6 +660,7 @@ test('Stock Costs - Duplicate', async ({ browser }) => {
     await page.getByText('No records found').waitFor();
   } finally {
     await deleteStockItems(created);
+    await removeManualCosts(DUPLICATE_ITEM);
   }
 });
 
@@ -670,18 +806,41 @@ test('Stock Costs - Disassembly', async ({ browser }) => {
  * Select all rows in the importer, import them, and close the importer
  */
 const importAllRows = async (page: Page, count: number) => {
-  await page.getByText(`0 / ${count}`).waitFor();
+  // Progress indicator of the importer drawer. Must be an exact match, scoped to the
+  // drawer - otherwise it can also match table pagination text (e.g. "1 - 20 / 20"),
+  // or the progress of other import sessions listed in the background
+  await page
+    .getByRole('dialog')
+    .getByText(`0 / ${count}`, { exact: true })
+    .waitFor();
 
-  await page
+  const selectAll = page
     .getByRole('row', { name: 'Select all records Row Not' })
-    .getByLabel('Select all records')
-    .click();
-  await page
-    .getByRole('button', { name: 'action-button-import-selected' })
-    .click();
+    .getByLabel('Select all records');
+  const importButton = page.getByRole('button', {
+    name: 'action-button-import-selected'
+  });
+
+  // The rows table may be reloaded (e.g. when the session status is refreshed)
+  // just after the rows are selected, which clears the selection.
+  // Retry until the selection "sticks" and the import button is enabled.
+  await expect(async () => {
+    if (!(await selectAll.isChecked())) {
+      await selectAll.click();
+    }
+    await expect(importButton).toBeEnabled({ timeout: 2500 });
+  }).toPass({ timeout: 30000 });
+
+  await importButton.click();
 
   await page.getByText('Data has been imported successfully').waitFor();
   await page.getByRole('button', { name: 'Close' }).click();
+
+  // Wait for the importer drawer to close - otherwise its (imported) rows may be
+  // matched instead of the rows of the underlying table
+  await expect(
+    page.getByText('Data has been imported successfully')
+  ).toHaveCount(0);
 };
 
 test('Stock Costs - Import', async ({ browser }) => {
