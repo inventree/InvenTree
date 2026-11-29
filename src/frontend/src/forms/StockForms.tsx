@@ -1161,12 +1161,12 @@ function ReturnStockMoveButton({
   quantity,
   onRemove,
   returnStock
-}: {
+}: Readonly<{
   record: any;
   quantity: StockItemQuantity;
   onRemove: () => void;
   returnStock: boolean;
-}) {
+}>) {
   const form = useFormContext();
 
   return (
@@ -1210,7 +1210,7 @@ function StockOperationsRow({
   transferMerge = false,
   returnStock = false,
   record
-}: {
+}: Readonly<{
   props: TableFieldRowProps;
   transfer?: boolean;
   changeStatus?: boolean;
@@ -1220,7 +1220,7 @@ function StockOperationsRow({
   transferMerge?: boolean;
   returnStock?: boolean;
   record?: any;
-}) {
+}>) {
   const rowId = props.rowId;
 
   const statusOptions: ApiFormFieldChoice[] = useMemo(() => {

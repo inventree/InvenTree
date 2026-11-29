@@ -12,13 +12,13 @@ export default function OrderCalendarToolTip({
   instanceLookup,
   extraEntries,
   modelType
-}: {
+}: Readonly<{
   event: EventContentArg;
   prefix?: string | React.ReactNode;
   instanceLookup: string;
   extraEntries?: { label: string; value: string | React.ReactNode }[];
   modelType: ModelType;
-}) {
+}>) {
   // Extract the order instance from the event
   const order = event?.event?._def?.extendedProps?.order;
 

@@ -220,12 +220,12 @@ export function BomCompareDrawer({
   onClosed,
   compareId,
   partInstance
-}: {
+}: Readonly<{
   opened: boolean;
   onClosed: () => void;
   compareId?: string;
   partInstance: any;
-}) {
+}>) {
   const [displayMode, setDisplayMode] = useState<BomDisplayMode>('all');
 
   const [searchParam, setSearchParams] = useSearchParams();

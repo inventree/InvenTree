@@ -54,13 +54,13 @@ function RemoveWebauthnModal({
   setOpen,
   onReauthFlow,
   onSuccess
-}: {
+}: Readonly<{
   opened: boolean;
   tokenId: number | null;
   setOpen: (open: boolean) => void;
   onReauthFlow: (flow: FlowEnum) => void;
   onSuccess: () => void;
-}) {
+}>) {
   const [processing, setProcessing] = useState<boolean>(false);
   const [error, setError] = useState<string>('');
 
@@ -159,12 +159,12 @@ function RemoveTOTPModal({
   setOpen,
   onReauthFlow,
   onSuccess
-}: {
+}: Readonly<{
   opened: boolean;
   setOpen: (open: boolean) => void;
   onReauthFlow: (flow: FlowEnum) => void;
   onSuccess: () => void;
-}) {
+}>) {
   const [processing, setProcessing] = useState<boolean>(false);
   const [error, setError] = useState<string>('');
 
@@ -253,12 +253,12 @@ function RegisterTOTPModal({
   setOpen,
   onReauthFlow,
   onSuccess
-}: {
+}: Readonly<{
   opened: boolean;
   setOpen: (open: boolean) => void;
   onReauthFlow: (flow: FlowEnum) => void;
   onSuccess: () => void;
-}) {
+}>) {
   const [url, setUrl] = useState<string>('');
   const [secret, setSecret] = useState<string>('');
   const [value, setValue] = useState<string>('');
@@ -395,11 +395,11 @@ function RecoveryCodesModal({
   opened,
   setOpen,
   onReauthFlow
-}: {
+}: Readonly<{
   opened: boolean;
   setOpen: (open: boolean) => void;
   onReauthFlow: (flow: FlowEnum) => void;
-}) {
+}>) {
   const [error, setError] = useState<string>('');
 
   const recoveryCodesQuery = useQuery({

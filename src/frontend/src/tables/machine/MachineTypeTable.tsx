@@ -56,10 +56,10 @@ export interface MachineDriverI {
 export function MachineDriverTable({
   machineType,
   prefix
-}: {
+}: Readonly<{
   machineType?: string;
   prefix?: string;
-}) {
+}>) {
   const navigate = useNavigate();
   const table = useTable('machine-drivers');
 

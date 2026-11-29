@@ -153,7 +153,7 @@ export default function ParametricDataTable({
   customColumns,
   customActions,
   refreshRef
-}: {
+}: Readonly<{
   modelType: ModelType;
   modelId?: number;
   relatedModel?: string;
@@ -164,7 +164,7 @@ export default function ParametricDataTable({
   customColumns?: TableColumn[];
   customActions?: ReactNode[];
   refreshRef?: RefObject<() => void>;
-}) {
+}>) {
   const api = useApi();
   const table = useTable(`parametric-data-${modelType}`);
   const user = useUserState();
