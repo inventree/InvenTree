@@ -2914,10 +2914,13 @@ class SalesOrderTest(OrderTest):
 
         url = reverse('api-so-cancel', kwargs={'pk': so.pk})
 
-        # Try to cancel, without permission
+        # Try to cancel, without permission ('view' only)
+        self.clearRoles()
+        self.assignRole('sales_order.view')
         self.post(url, {}, expected_code=403)
 
-        self.assignRole('sales_order.add')
+        # The 'change' role is sufficient (the 'add' role is not required)
+        self.assignRole('sales_order.change')
 
         self.post(url, {}, expected_code=201)
 
@@ -5217,10 +5220,13 @@ class TransferOrderTest(OrderTest):
 
         url = reverse('api-transfer-order-cancel', kwargs={'pk': to.pk})
 
-        # Try to cancel, without permission
+        # Try to cancel, without permission ('view' only)
+        self.clearRoles()
+        self.assignRole('transfer_order.view')
         self.post(url, {}, expected_code=403)
 
-        self.assignRole('transfer_order.add')
+        # The 'change' role is sufficient (the 'add' role is not required)
+        self.assignRole('transfer_order.change')
 
         self.post(url, {}, expected_code=201)
 
@@ -5269,10 +5275,13 @@ class TransferOrderTest(OrderTest):
 
         url = reverse('api-transfer-order-hold', kwargs={'pk': to.pk})
 
-        # Try to hold, without permission
+        # Try to hold, without permission ('view' only)
+        self.clearRoles()
+        self.assignRole('transfer_order.view')
         self.post(url, {}, expected_code=403)
 
-        self.assignRole('transfer_order.add')
+        # The 'change' role is sufficient (the 'add' role is not required)
+        self.assignRole('transfer_order.change')
 
         self.post(url, {}, expected_code=201)
 
