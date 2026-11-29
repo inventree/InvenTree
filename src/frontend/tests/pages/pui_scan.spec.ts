@@ -2,8 +2,8 @@ import { type Page, expect } from '@playwright/test';
 import { createApi } from '../api';
 import { test } from '../baseFixtures';
 import { adminuser } from '../defaults';
-import { setUserSetting } from '../helpers';
 import { doCachedLogin } from '../login';
+import { setSettingState } from '../settings';
 
 const scan = async (page: Page, barcode: string) => {
   await page.getByLabel('barcode-input-scanner').click();
@@ -190,7 +190,11 @@ test('Barcode Scanning - Forms', async ({ browser }) => {
   });
 
   // Ensure the user setting is enabled
-  await setUserSetting(page, { BARCODE_IN_FORM_FIELDS: true });
+  await setSettingState({
+    setting: 'BARCODE_IN_FORM_FIELDS',
+    value: true,
+    type: 'user'
+  });
   await page.reload();
 
   // Open the "Add Stock Item" form

@@ -8,10 +8,10 @@ import {
   navigate,
   openFilterDrawer,
   setTableChoiceFilter,
-  setUserSetting,
   tableSearch
 } from '../helpers.js';
 import { doCachedLogin } from '../login.js';
+import { setSettingState } from '../settings.js';
 
 test('Stock - Basic Tests', async ({ browser }) => {
   const page = await doCachedLogin(browser, { url: 'stock/location/index/' });
@@ -132,9 +132,15 @@ test('Stock - Location Type Parameters', async ({ browser }) => {
 
     const page = await doCachedLogin(browser, { user: adminuser });
     let previewEnabled = true;
-    await setUserSetting(page, {
-      ENABLE_PREVIEW_PANEL: previewEnabled,
-      ENABLE_LAST_BREADCRUMB: true
+    await setSettingState({
+      setting: 'ENABLE_PREVIEW_PANEL',
+      value: previewEnabled,
+      type: 'user'
+    });
+    await setSettingState({
+      setting: 'ENABLE_LAST_BREADCRUMB',
+      value: true,
+      type: 'user'
     });
     await navigate(page, locationTypesPage);
     await tableSearch(page, typePrefix);

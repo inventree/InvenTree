@@ -66,10 +66,11 @@ test('Core - User Profile', async ({ browser }) => {
   await page.getByText(location, { exact: true }).waitFor();
 
   // The user (and profile) is also shown in the preview drawer
-  let response = await api.patch('settings/user/ENABLE_PREVIEW_PANEL/', {
-    data: { value: true }
+  await setSettingState({
+    setting: 'ENABLE_PREVIEW_PANEL',
+    value: true,
+    type: 'user'
   });
-  expect(response.status()).toBe(200);
 
   // Reload the page (to fetch the updated user setting)
   await navigate(page, '/core');
@@ -82,10 +83,11 @@ test('Core - User Profile', async ({ browser }) => {
   await page.getByText(position, { exact: true }).waitFor();
   await page.keyboard.press('Escape');
 
-  response = await api.patch('settings/user/ENABLE_PREVIEW_PANEL/', {
-    data: { value: false }
+  await setSettingState({
+    setting: 'ENABLE_PREVIEW_PANEL',
+    value: false,
+    type: 'user'
   });
-  expect(response.status()).toBe(200);
 
   // Disable the display of profile information
   await navigate(page, `core/user/${me.pk}/`);
@@ -102,7 +104,7 @@ test('Core - User Profile', async ({ browser }) => {
   // Restore the original state
   await setSettingState({ setting: 'DISPLAY_PROFILE_INFO', value: true });
 
-  response = await api.patch('user/me/profile/', {
+  const response = await api.patch('user/me/profile/', {
     data: { position: '', location: '' }
   });
   expect(response.status()).toBe(200);

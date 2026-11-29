@@ -13,14 +13,16 @@ export const setSettingState = async ({
 }: {
   setting: string;
   value: any;
-  type?: 'global' | 'plugin';
+  type?: 'global' | 'user' | 'plugin';
   plugin?: string;
 }) => {
   const api = await createApi({});
   const url =
     type === 'global'
       ? `settings/global/${setting}/`
-      : `plugins/${plugin}/settings/${setting}/`;
+      : type === 'user'
+        ? `settings/user/${setting}/`
+        : `plugins/${plugin}/settings/${setting}/`;
   const response = await api.patch(url, {
     data: {
       value: value
