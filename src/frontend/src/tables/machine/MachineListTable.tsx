@@ -402,7 +402,7 @@ function MachineDrawer({
                       <Text fz='sm' fw={700}>
                         <Trans>Errors</Trans>:
                       </Text>
-                      {machine && machine?.machine_errors.length > 0 ? (
+                      {(machine?.machine_errors.length ?? 0) > 0 ? (
                         <Badge color='red' style={{ marginLeft: '10px' }}>
                           {machine?.machine_errors.length}
                         </Badge>
@@ -766,7 +766,7 @@ export function MachineListTable({
           title={t`Machine Detail`}
           size={'xl'}
           renderContent={(id) => {
-            if (!id || !id.startsWith('machine-')) return false;
+            if (!id?.startsWith('machine-')) return false;
             return (
               <MachineDrawer
                 machinePk={id.replace('machine-', '')}

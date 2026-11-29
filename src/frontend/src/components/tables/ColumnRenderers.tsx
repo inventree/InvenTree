@@ -153,7 +153,7 @@ export function StockColumn(props: Readonly<StockColumnProps>): TableColumn {
       let text = formatDecimal(quantity);
 
       // Handle case where stock item detail is not provided
-      if (!stock_item || !stock_item.pk) {
+      if (!stock_item?.pk) {
         return props.nullMessage ?? '-';
       }
 
@@ -324,7 +324,7 @@ export function PathColumn(props: Readonly<TableColumnProps>): TableColumn {
     render: (record: any) => {
       const instance = resolveItem(record, props.accessor ?? '');
 
-      if (!instance || !instance.name) {
+      if (!instance?.name) {
         return '-';
       }
 
@@ -356,7 +356,7 @@ export function PathColumnPlainText(
     render: (record: any) => {
       const instance = resolveItem(record, props.accessor ?? '');
 
-      if (!instance || !instance.pathstring) {
+      if (!instance?.pathstring) {
         return '-';
       }
 
