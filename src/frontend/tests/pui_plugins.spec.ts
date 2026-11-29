@@ -323,9 +323,7 @@ test('Plugins - Table Actions Disabled', async ({ browser }) => {
 
     // Stay in the SPA so the table-action query remains cached.
     await page.getByRole('button', { name: 'navigation-menu' }).click();
-    await page
-      .getByRole('link', { name: 'Admin Center', exact: true })
-      .click();
+    await page.getByRole('link', { name: 'Admin Center', exact: true }).click();
     await loadTab(page, 'Plugins', true);
     await page
       .getByRole('button', { name: 'Plugin Settings', exact: true })
