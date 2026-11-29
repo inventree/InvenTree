@@ -238,6 +238,11 @@ test('Stock - Location Type Parameters', async ({ browser }) => {
     expect((await remainingLocation.json()).location_type).toBeNull();
     typeId = undefined;
   } finally {
+    await setSettingState({
+      setting: 'ENABLE_PREVIEW_PANEL',
+      value: false,
+      type: 'user'
+    });
     if (locationId) {
       const response = await api.delete(`stock/location/${locationId}/`, {
         data: { delete_stock_items: false, delete_sub_locations: false }
