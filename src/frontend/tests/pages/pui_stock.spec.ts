@@ -8,6 +8,7 @@ import {
   navigate,
   openFilterDrawer,
   setTableChoiceFilter,
+  setUserSetting,
   tableSearch
 } from '../helpers.js';
 import { doCachedLogin } from '../login.js';
@@ -131,22 +132,9 @@ test('Stock - Location Type Parameters', async ({ browser }) => {
 
     const page = await doCachedLogin(browser, { user: adminuser });
     let previewEnabled = true;
-    await page.route('**/api/settings/user/', async (route) => {
-      const response = await route.fetch();
-      const settings: { key: string; value: unknown }[] = await response.json();
-      const overrides: Record<string, boolean> = {
-        ENABLE_PREVIEW_PANEL: previewEnabled,
-        ENABLE_LAST_BREADCRUMB: true
-      };
-
-      await route.fulfill({
-        response,
-        json: settings.map((setting) =>
-          setting.key in overrides
-            ? { ...setting, value: overrides[setting.key] }
-            : setting
-        )
-      });
+    await setUserSetting(page, {
+      ENABLE_PREVIEW_PANEL: previewEnabled,
+      ENABLE_LAST_BREADCRUMB: true
     });
     await navigate(page, locationTypesPage);
     await tableSearch(page, typePrefix);

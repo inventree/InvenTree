@@ -315,3 +315,22 @@ export const reauthenticate = async (
 
   return visible;
 };
+
+export async function setUserSetting(
+  page: Page,
+  overrides: Record<string, unknown>
+) {
+  await page.route('**/api/settings/user/', async (route) => {
+    const response = await route.fetch();
+    const settings: { key: string; value: unknown }[] = await response.json();
+
+    await route.fulfill({
+      response,
+      json: settings.map((setting) =>
+        setting.key in overrides
+          ? { ...setting, value: overrides[setting.key] }
+          : setting
+      )
+    });
+  });
+}

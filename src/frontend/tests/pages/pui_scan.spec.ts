@@ -2,6 +2,7 @@ import { type Page, expect } from '@playwright/test';
 import { createApi } from '../api';
 import { test } from '../baseFixtures';
 import { adminuser } from '../defaults';
+import { setUserSetting } from '../helpers';
 import { doCachedLogin } from '../login';
 
 const scan = async (page: Page, barcode: string) => {
@@ -189,25 +190,7 @@ test('Barcode Scanning - Forms', async ({ browser }) => {
   });
 
   // Ensure the user setting is enabled
-  const api = await createApi({});
-
-  let patched = false;
-
-  await api
-    .patch('/api/settings/user/BARCODE_IN_FORM_FIELDS/', {
-      data: {
-        value: true
-      }
-    })
-    .then((response) => {
-      patched = response.status() === 200;
-    });
-
-  // Assert that the setting was patched successfully
-  if (!patched) {
-    throw new Error('Could not patch user setting: BARCODE_IN_FORM_FIELDS');
-  }
-
+  await setUserSetting(page, { BARCODE_IN_FORM_FIELDS: true });
   await page.reload();
 
   // Open the "Add Stock Item" form
