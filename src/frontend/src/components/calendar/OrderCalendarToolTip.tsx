@@ -45,8 +45,8 @@ export default function OrderCalendarToolTip({
         </Text>
         <Text size='xs'>{order.description || order.title}</Text>
       </Group>
-      {entries.map((entry, index) => (
-        <Group key={index} grow gap='xs' justify='space-between'>
+      {entries.map((entry) => (
+        <Group key={entry.label} grow gap='xs' justify='space-between'>
           <Text size='sm' fw='bold'>
             {entry.label}
           </Text>

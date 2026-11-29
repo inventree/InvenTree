@@ -206,8 +206,8 @@ function BomTable({
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
-          {items.map((item: any, index) => (
-            <BomTableRow key={index} item={item} />
+          {items.map((item: any) => (
+            <BomTableRow key={item.key} item={item} />
           ))}
         </Table.Tbody>
       </Table>
