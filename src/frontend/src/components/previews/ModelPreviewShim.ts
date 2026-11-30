@@ -1,6 +1,7 @@
 import { registerModelPreviews } from '@lib/enums/ModelInformation';
 import { BuildOrderPreviewComponent } from './models/BuildOrderPreview';
 import { CompanyPreviewComponent } from './models/CompanyPreview';
+import { GroupPreviewComponent } from './models/GroupPreview';
 import { ManufacturerPartPreviewComponent } from './models/ManufacturerPartPreview';
 import { PartCategoryPreviewComponent } from './models/PartCategoryPreview';
 import { PartPreviewComponent } from './models/PartPreview';
@@ -30,5 +31,6 @@ registerModelPreviews({
   salesordershipment: SalesOrderShipmentPreviewComponent,
   returnorder: ReturnOrderPreviewComponent,
   transferorder: TransferOrderPreviewComponent,
-  user: UserPreviewComponent
+  user: UserPreviewComponent,
+  group: GroupPreviewComponent
 });
