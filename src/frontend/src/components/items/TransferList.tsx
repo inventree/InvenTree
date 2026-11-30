@@ -28,11 +28,11 @@ function TransferListGroup({
   items,
   itemSelected,
   itemSwitched
-}: {
+}: Readonly<{
   items: TransferListItem[];
   itemSelected: (item: TransferListItem) => void;
   itemSwitched: (item: TransferListItem) => void;
-}) {
+}>) {
   return (
     <Paper
       p='sm'
@@ -72,11 +72,11 @@ export function TransferList({
   available,
   selected,
   onSave
-}: {
+}: Readonly<{
   available: TransferListItem[];
   selected: TransferListItem[];
   onSave?: (selected: TransferListItem[]) => void;
-}) {
+}>) {
   const [leftItems, setLeftItems] = useState<TransferListItem[]>([]);
   const [rightItems, setRightItems] = useState<TransferListItem[]>([]);
 

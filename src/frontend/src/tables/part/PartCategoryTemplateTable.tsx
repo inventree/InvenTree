@@ -27,9 +27,9 @@ import { useUserState } from '../../states/UserState';
 
 export default function PartCategoryTemplateTable({
   categoryId
-}: {
+}: Readonly<{
   categoryId?: number;
-}) {
+}>) {
   const table = useTable('part-category-parameter-templates');
   const user = useUserState();
 

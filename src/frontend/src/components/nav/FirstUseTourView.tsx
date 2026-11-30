@@ -18,9 +18,9 @@ export default function FirstUseTourView({
 }>) {
   return (
     <Tour active={active} onClose={onClose} zIndex={10002}>
-      {steps.map((step, index) => (
+      {steps.map((step) => (
         <Tour.Step
-          key={index}
+          key={step.target}
           target={`#${step.target}`}
           title={step.title}
           onStepOpen={step.action_before}

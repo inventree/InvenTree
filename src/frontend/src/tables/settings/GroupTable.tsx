@@ -423,7 +423,7 @@ export function GroupTable({
           size='xl'
           title={t`Edit Group`}
           renderContent={(id) => {
-            if (!id || !id.startsWith('group-')) return false;
+            if (!id?.startsWith('group-')) return false;
             return (
               <GroupDrawer
                 id={id.replace('group-', '')}

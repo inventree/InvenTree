@@ -76,10 +76,10 @@ type ReauthInputProps = {
 function ReauthenticateModalComponent({
   inputProps,
   setOpen
-}: {
+}: Readonly<{
   inputProps: ReauthInputProps;
   setOpen: (open: boolean) => void;
-}) {
+}>) {
   const { setAuthContext } = useServerApiState.getState();
 
   const [value, setValue] = useState<string>('');
@@ -151,11 +151,11 @@ function ReauthenticateModal({
   inputProps,
   opened,
   setOpen
-}: {
+}: Readonly<{
   inputProps: ReauthInputProps;
   opened: boolean;
   setOpen: (open: boolean) => void;
-}) {
+}>) {
   return (
     <Modal
       opened={opened}
@@ -175,10 +175,10 @@ function ReauthenticateModal({
 export function ReauthenticatePasswordModal({
   opened,
   setOpen
-}: {
+}: Readonly<{
   opened: boolean;
   setOpen: (open: boolean) => void;
-}) {
+}>) {
   return (
     <ReauthenticateModal
       opened={opened}
@@ -199,10 +199,10 @@ export function ReauthenticatePasswordModal({
 export function ReauthenticateTOTPModal({
   opened,
   setOpen
-}: {
+}: Readonly<{
   opened: boolean;
   setOpen: (open: boolean) => void;
-}) {
+}>) {
   return (
     <ReauthenticateModal
       opened={opened}
