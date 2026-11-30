@@ -1,6 +1,5 @@
 """JSON serializers for Stock app."""
 
-from datetime import timedelta
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -497,6 +496,55 @@ class StockItemSerializer(
 
         return part
 
+    # Fields which may be set when a StockItem is created,
+    # but may only be changed afterwards via dedicated stock operations.
+    # These operations perform the required validation and stock tracking,
+    # which would otherwise be bypassed by a direct update.
+    UPDATE_PROTECTED_FIELDS = {
+        'part': _('Part cannot be changed - use the "convert" stock action'),
+        'quantity': _(
+            'Quantity cannot be changed directly - use the "count", "add" or "remove" stock actions'
+        ),
+        'location': _(
+            'Location cannot be changed directly - use the "transfer" stock action'
+        ),
+        'belongs_to': _(
+            'Installed item cannot be changed directly - use the "install" or "uninstall" stock actions'
+        ),
+        'customer': _(
+            'Customer cannot be changed directly - use the "assign" stock action or a sales order'
+        ),
+        'sales_order': _(
+            'Sales order cannot be changed directly - stock is assigned via sales order shipments'
+        ),
+        'purchase_order': _(
+            'Purchase order cannot be changed directly - it is set when stock is received'
+        ),
+        'consumed_by': _(
+            'Consuming build order cannot be changed directly - it is set when stock is consumed by a build order'
+        ),
+    }
+
+    def validate(self, data):
+        """Prevent changes to protected fields when updating an existing StockItem.
+
+        Values matching the existing values are accepted (e.g. a client sending
+        the complete object back), but any change to a protected field is rejected.
+        """
+        data = super().validate(data)
+
+        if self.instance is not None and isinstance(self.instance, StockItem):
+            errors = {}
+
+            for field, message in self.UPDATE_PROTECTED_FIELDS.items():
+                if field in data and data[field] != getattr(self.instance, field):
+                    errors[field] = message
+
+            if errors:
+                raise ValidationError(errors)
+
+        return data
+
     def update(self, instance, validated_data):
         """Custom update method to pass the user information through to the instance."""
         instance._user = self.context.get('user', None)
@@ -586,20 +634,16 @@ class StockItemSerializer(
         )
 
         # Add flag to indicate if the StockItem is stale
-        stale_days = get_global_setting('STOCK_STALE_DAYS')
-        stale_date = InvenTree.helpers.current_date() + timedelta(days=stale_days)
-        stale_filter = (
-            StockItem.IN_STOCK_FILTER
-            & ~Q(expiry_date=None)
-            & Q(expiry_date__lt=stale_date)
-        )
-
-        queryset = queryset.annotate(
-            stale=Case(
+        # (always False if stale stock detection is disabled)
+        if (stale_filter := StockItem.get_stale_filter()) is not None:
+            stale_value = Case(
                 When(stale_filter, then=Value(True, output_field=BooleanField())),
                 default=Value(False, output_field=BooleanField()),
             )
-        )
+        else:
+            stale_value = Value(False, output_field=BooleanField())
+
+        queryset = queryset.annotate(stale=stale_value)
 
         # Annotate with the total number of "installed items"
         queryset = queryset.annotate(installed_items=SubqueryCount('installed_parts'))
@@ -1396,8 +1440,8 @@ class StockChangeStatusSerializer(serializers.Serializer):
                     item.save(add_note=False)
 
 
-class StockLocationTypeSerializer(InvenTree.serializers.InvenTreeModelSerializer):
-    """Serializer for StockLocationType model."""
+class StockLocationTypeBriefSerializer(InvenTree.serializers.InvenTreeModelSerializer):
+    """Serializer for location type writes and embedded stock location details."""
 
     class Meta:
         """Serializer metaclass."""
@@ -1408,6 +1452,19 @@ class StockLocationTypeSerializer(InvenTree.serializers.InvenTreeModelSerializer
         read_only_fields = ['location_count']
 
     location_count = serializers.IntegerField(read_only=True, allow_null=True)
+
+
+class StockLocationTypeSerializer(
+    InvenTree.serializers.FilterableSerializerMixin, StockLocationTypeBriefSerializer
+):
+    """Serializer for the location type endpoints, with optional parameter data."""
+
+    class Meta(StockLocationTypeBriefSerializer.Meta):
+        """Metaclass options."""
+
+        fields = [*StockLocationTypeBriefSerializer.Meta.fields, 'parameters']
+
+    parameters = common.filters.enable_parameters_filter()
 
     @staticmethod
     def annotate_queryset(queryset):
@@ -1556,7 +1613,7 @@ class LocationSerializer(
     icon = serializers.CharField(read_only=True)
 
     # Detail for location type
-    location_type_detail = StockLocationTypeSerializer(
+    location_type_detail = StockLocationTypeBriefSerializer(
         source='location_type', read_only=True, allow_null=True, many=False
     )
 
@@ -1958,9 +2015,8 @@ class StockAdjustmentItemSerializer(serializers.Serializer):
                 check_status=False, check_quantity=False, check_in_production=False
             ):
                 raise ValidationError(_('Stock item is not in stock'))
-        elif self.require_in_stock == False:
-            if stock_item.is_in_stock():
-                raise ValidationError(_('Stock item is already in stock'))
+        elif self.require_in_stock == False and stock_item.is_in_stock():
+            raise ValidationError(_('Stock item is already in stock'))
 
         return stock_item
 
@@ -2181,13 +2237,28 @@ class StockRemoveSerializer(StockAdjustmentSerializer):
             write_batched(),
             batch_offload_tasks(),
         ):
-            for item in data['items']:
+            # Ignore items with no stock to remove
+            items = [
+                item
+                for item in data['items']
+                if item['quantity'] is not None and item['quantity'] > 0
+            ]
+
+            # Lock each row first (items are already sorted by pk - deadlock avoidance),
+            # so that the allocation check below sees the current committed quantity
+            items = [item for item in items if item['pk'].lock_quantity()]
+
+            # Fetch allocated quantities for all items at once (3 queries in total),
+            # rather than calling allocation_count() for each item (3 queries per item)
+            allocated = StockItem.bulk_allocation_count([item['pk'] for item in items])
+
+            for item in items:
                 stock_item = item['pk']
                 quantity = item['quantity']
 
-                # Ignore in this case - no stock to remove
-                if quantity is None or quantity <= 0:
-                    continue
+                validate_allocation_boundary(
+                    quantity, stock_item.quantity, allocated.get(stock_item.pk, 0)
+                )
 
                 # Optional fields
                 extra = {}

@@ -256,7 +256,7 @@ def regenerate_imagefile(_file, _name: str):
         _name: Name of the variation (e.g. 'thumbnail', 'preview')
     """
     name = _file.field.attr_class.get_variation_name(_file.name, _name)
-    return ImageFieldFile(_file.instance, _file, name)  # ty:ignore[too-many-positional-arguments]
+    return ImageFieldFile(_file.instance, _file, name)
 
 
 def image2name(img_obj: StdImageField, do_preview: bool, do_thumbnail: bool):
@@ -1255,7 +1255,6 @@ def plugins_disabled_mixins() -> list[dict]:
         PluginMixinEnum.APP: 'ENABLE_PLUGINS_APP',
         PluginMixinEnum.EVENTS: 'ENABLE_PLUGINS_EVENTS',
         PluginMixinEnum.MAIL: 'ENABLE_PLUGINS_MAILS',
-        PluginMixinEnum.NAVIGATION: 'ENABLE_PLUGINS_NAVIGATION',
         PluginMixinEnum.SCHEDULE: 'ENABLE_PLUGINS_SCHEDULE',
         PluginMixinEnum.URLS: 'ENABLE_PLUGINS_URL',
         PluginMixinEnum.USER_INTERFACE: 'ENABLE_PLUGINS_INTERFACE',

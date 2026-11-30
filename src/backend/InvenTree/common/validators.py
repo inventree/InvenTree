@@ -28,16 +28,16 @@ def model_options_for_mixin(mixin_class) -> list:
 
 def note_model_types():
     """Return a list of valid note model choices."""
-    import InvenTree.models
+    from generic.models.modelmixins import InvenTreeNoteMixin
 
-    return models_with_mixin(InvenTree.models.InvenTreeNoteMixin)
+    return models_with_mixin(InvenTreeNoteMixin)
 
 
 def note_model_options():
     """Return a list of options for models which support notes."""
-    import InvenTree.models
+    from generic.models.modelmixins import InvenTreeNoteMixin
 
-    return model_options_for_mixin(InvenTree.models.InvenTreeNoteMixin)
+    return model_options_for_mixin(InvenTreeNoteMixin)
 
 
 def validate_note_model_type(value):
@@ -65,16 +65,16 @@ def validate_note_model_type(value):
 
 def parameter_model_types():
     """Return a list of valid parameter model choices."""
-    import InvenTree.models
+    from generic.models.modelmixins import InvenTreeParameterMixin
 
-    return models_with_mixin(InvenTree.models.InvenTreeParameterMixin)
+    return models_with_mixin(InvenTreeParameterMixin)
 
 
 def parameter_model_options():
     """Return a list of options for models which support parameters."""
-    import InvenTree.models
+    from generic.models.modelmixins import InvenTreeParameterMixin
 
-    return model_options_for_mixin(InvenTree.models.InvenTreeParameterMixin)
+    return model_options_for_mixin(InvenTreeParameterMixin)
 
 
 def parameter_template_model_options():
@@ -84,16 +84,16 @@ def parameter_template_model_options():
 
 def attachment_model_types():
     """Return a list of valid attachment model choices."""
-    import InvenTree.models
+    from generic.models.modelmixins import InvenTreeAttachmentMixin
 
-    return models_with_mixin(InvenTree.models.InvenTreeAttachmentMixin)
+    return models_with_mixin(InvenTreeAttachmentMixin)
 
 
 def attachment_model_options():
     """Return a list of options for models which support attachments."""
-    import InvenTree.models
+    from generic.models.modelmixins import InvenTreeAttachmentMixin
 
-    return model_options_for_mixin(InvenTree.models.InvenTreeAttachmentMixin)
+    return model_options_for_mixin(InvenTreeAttachmentMixin)
 
 
 def attachment_model_class_from_label(label: str):
@@ -115,19 +115,53 @@ def validate_attachment_model_type(value):
         raise ValidationError('Model type does not support attachments')
 
 
-def validate_attachment_file(attachment):
-    """Ensure that the provided attachment file is valid."""
+def validate_uploaded_file(file):
+    """Ensure that an uploaded file is valid.
+
+    This validator should be applied to every model field which accepts user uploads.
+
+    Checks:
+    - The file size does not exceed the INVENTREE_UPLOAD_MAX_SIZE setting
+    - The file name is valid for the storage backend
+
+    Only newly uploaded files are checked. Files which are already stored are skipped,
+    so that existing records remain editable (e.g. if the upload limit is reduced),
+    and the storage backend is not accessed to determine the size of stored files.
+    """
+    if not file:
+        return
+
+    # FieldFile objects which are already saved to storage are "committed"
+    if getattr(file, '_committed', False):
+        return
+
     max_size = get_global_setting('INVENTREE_UPLOAD_MAX_SIZE', create=False)
 
-    if attachment.size > (max_size * 1024 * 1024):
+    try:
+        max_bytes = int(max_size) * 1024 * 1024
+    except (TypeError, ValueError):  # pragma: no cover
+        max_bytes = None
+
+    if max_bytes and file.size > max_bytes:
         raise ValidationError(
-            _(f'File size exceeds maximum upload limit of {max_size} MB')
+            _('File size exceeds maximum upload limit of {max_size} MB').format(
+                max_size=max_size
+            )
         )
 
     try:
-        default_storage.generate_filename(attachment.name)
+        default_storage.generate_filename(file.name)
     except SuspiciousFileOperation:  # pragma: no cover
         raise ValidationError(_('Invalid file name'))
+
+
+def validate_attachment_file(attachment):
+    """Ensure that the provided attachment file is valid.
+
+    Note: Retained for compatibility with existing database migrations.
+    New code should use validate_uploaded_file instead.
+    """
+    validate_uploaded_file(attachment)
 
 
 def validate_email_domains(setting):
