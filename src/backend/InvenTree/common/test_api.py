@@ -3679,6 +3679,7 @@ class AdminMessageAPITests(InvenTreeAPITestCase):
         'email',
         'migrations',
         'cors',
+        'allowed_hosts',
         'basic_auth',
         'plugin_integration',
     }
@@ -3728,6 +3729,7 @@ class AdminMessageAPITests(InvenTreeAPITestCase):
             self.assertIsNone(msg['plugin'])
 
         self.assertEqual(messages['basic_auth']['code'], 'INVE-W18')
+        self.assertEqual(messages['allowed_hosts']['code'], 'INVE-W23')
 
     def test_ordering(self):
         """Messages are returned most-severe first."""
@@ -3747,6 +3749,12 @@ class AdminMessageAPITests(InvenTreeAPITestCase):
             messages = self._messages()
             self.assertEqual(messages['cors']['classifier'], 'success')
             self.assertEqual(messages['basic_auth']['classifier'], 'success')
+
+        with override_settings(ALLOWED_HOSTS=['testserver', '*']):
+            self.assertEqual(self._messages()['allowed_hosts']['classifier'], 'warning')
+
+        with override_settings(ALLOWED_HOSTS=['testserver', 'inventree.example.com']):
+            self.assertEqual(self._messages()['allowed_hosts']['classifier'], 'success')
 
         set_global_setting('_PENDING_MIGRATIONS', 3, None)
         set_global_setting('SERVER_RESTART_REQUIRED', True, None)

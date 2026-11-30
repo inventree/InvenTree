@@ -920,6 +920,11 @@ for i, host in enumerate(ALLOWED_HOSTS):
     if ':' in host:
         ALLOWED_HOSTS[i] = host = host.split(':')[0]
 
+if '*' in ALLOWED_HOSTS and not DEBUG and isInServerThread():
+    logger.warning(
+        'INVE-W23: ALLOWED_HOSTS is set to allow all hosts. This is not secure, and should not be used in production'
+    )
+
 # List of trusted origins for unsafe requests
 # Ref: https://docs.djangoproject.com/en/4.2/ref/settings/#csrf-trusted-origins
 CSRF_TRUSTED_ORIGINS = get_setting(
