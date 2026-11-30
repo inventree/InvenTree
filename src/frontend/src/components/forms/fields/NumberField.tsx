@@ -99,7 +99,7 @@ function NumberField({
 
   const handleChange = useCallback(
     (value: number | string | null) => {
-      if (value != null && value.toString().trim() === '') {
+      if (value?.toString().trim() === '') {
         onChange(null);
       } else {
         onChange(value);

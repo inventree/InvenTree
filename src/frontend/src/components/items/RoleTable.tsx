@@ -31,10 +31,10 @@ export interface RuleSet {
 export function RoleTable({
   roles,
   editable = false
-}: {
+}: Readonly<{
   roles: RuleSet[];
   editable?: boolean;
-}) {
+}>) {
   const [rulesets, setRulesets] = useState<RuleSet[]>(roles);
 
   useEffect(() => {

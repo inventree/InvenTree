@@ -145,7 +145,7 @@ export function useSalesOrderLineItemFields({
       return;
     }
 
-    if (!part || !part.price_breaks || part.price_breaks.length === 0) {
+    if (!part?.price_breaks || part.price_breaks.length === 0) {
       setSalePrice(undefined);
       return;
     }

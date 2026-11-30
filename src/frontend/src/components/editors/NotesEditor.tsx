@@ -71,7 +71,7 @@ import {
 import { LockedItemMessage } from '../items/LockedItemMessage';
 import { RenderUser } from '../render/User';
 
-function NoteInfoHover({ note }: { note: any }) {
+function NoteInfoHover({ note }: Readonly<{ note: any }>) {
   if (!note?.pk) {
     return null;
   }
