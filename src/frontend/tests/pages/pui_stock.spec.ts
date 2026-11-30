@@ -11,6 +11,7 @@ import {
   tableSearch
 } from '../helpers.js';
 import { doCachedLogin } from '../login.js';
+import { setSettingState } from '../settings.js';
 
 test('Stock - Basic Tests', async ({ browser }) => {
   const page = await doCachedLogin(browser, { url: 'stock/location/index/' });
@@ -130,23 +131,15 @@ test('Stock - Location Type Parameters', async ({ browser }) => {
     templateId = (await templateResponse.json()).pk;
 
     const page = await doCachedLogin(browser, { user: adminuser });
-    let previewEnabled = true;
-    await page.route('**/api/settings/user/', async (route) => {
-      const response = await route.fetch();
-      const settings: { key: string; value: unknown }[] = await response.json();
-      const overrides: Record<string, boolean> = {
-        ENABLE_PREVIEW_PANEL: previewEnabled,
-        ENABLE_LAST_BREADCRUMB: true
-      };
-
-      await route.fulfill({
-        response,
-        json: settings.map((setting) =>
-          setting.key in overrides
-            ? { ...setting, value: overrides[setting.key] }
-            : setting
-        )
-      });
+    await setSettingState({
+      setting: 'ENABLE_PREVIEW_PANEL',
+      value: true,
+      type: 'user'
+    });
+    await setSettingState({
+      setting: 'ENABLE_LAST_BREADCRUMB',
+      value: true,
+      type: 'user'
     });
     await navigate(page, locationTypesPage);
     await tableSearch(page, typePrefix);
@@ -167,7 +160,12 @@ test('Stock - Location Type Parameters', async ({ browser }) => {
     const detailUrl = new RegExp(`/stock/location-type/${typeId}/`);
     await expect(page).toHaveURL(detailUrl);
 
-    previewEnabled = false;
+    // disable panel
+    await setSettingState({
+      setting: 'ENABLE_PREVIEW_PANEL',
+      value: false,
+      type: 'user'
+    });
     await navigate(page, locationTypesPage);
     await tableSearch(page, typePrefix);
     await typeCell.click();
@@ -244,6 +242,11 @@ test('Stock - Location Type Parameters', async ({ browser }) => {
     expect((await remainingLocation.json()).location_type).toBeNull();
     typeId = undefined;
   } finally {
+    await setSettingState({
+      setting: 'ENABLE_PREVIEW_PANEL',
+      value: false,
+      type: 'user'
+    });
     if (locationId) {
       const response = await api.delete(`stock/location/${locationId}/`, {
         data: { delete_stock_items: false, delete_sub_locations: false }
