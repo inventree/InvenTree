@@ -590,7 +590,7 @@ function OAuthCredentialsModal({
   onClose,
   client,
   title
-}: {
+}: Readonly<{
   opened: boolean;
   onClose: () => void;
   client: {
@@ -598,7 +598,7 @@ function OAuthCredentialsModal({
     client_secret?: string;
   };
   title: string;
-}) {
+}>) {
   return (
     <Modal
       opened={opened}

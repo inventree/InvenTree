@@ -12,6 +12,7 @@ import {
   setTableChoiceFilter
 } from '../helpers.js';
 import { doCachedLogin } from '../login.js';
+import { setSettingState } from '../settings.js';
 
 test('Parts - Test Templates', async ({ browser }) => {
   const testName = `PW Test ${generateUUID().slice(0, 8)}`;
@@ -78,9 +79,7 @@ test('Parts - Test Templates (Locked)', async ({ browser }) => {
   const api = await createApi({});
 
   // Ensure part locking is enabled
-  await api.patch('settings/global/PART_ENABLE_LOCKING/', {
-    data: { value: true }
-  });
+  await setSettingState({ setting: 'PART_ENABLE_LOCKING', value: true });
 
   // "Test Board 2" - a locked part
   const page = await doCachedLogin(browser, { url: 'part/111/' });
