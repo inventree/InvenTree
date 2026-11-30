@@ -11,6 +11,7 @@ from django.core.mail.message import EmailMessage, EmailMultiAlternatives
 from django.utils.module_loading import import_string
 
 import structlog
+from anymail.backends.base import AnymailBaseBackend
 from maintenance_mode.backends import AbstractStateBackend
 
 import common.models
@@ -99,6 +100,8 @@ class InvenTreeMailLoggingBackend(BaseEmailBackend):
         super().__init__(*args, **kwargs)
         klass = import_string(settings.INTERNAL_EMAIL_BACKEND)
         self.backend: BaseEmailBackend = klass(*args, **kwargs)
+        # Anymail ESP backend, built in or shipped by another package
+        self.is_anymail = isinstance(self.backend, AnymailBaseBackend)
 
     def open(self):
         """Open the email backend connection."""
@@ -129,7 +132,7 @@ class InvenTreeMailLoggingBackend(BaseEmailBackend):
             logger.exception('INVE-W10: Problem logging recipients, ignoring')
 
         # Anymail: pre-processing
-        if settings.INTERNAL_EMAIL_BACKEND.startswith('anymail.backends.'):
+        if self.is_anymail:
             for a in email_messages:
                 if a.extra_headers and common.models.HEADER_MSG_ID in a.extra_headers:
                     # Remove the Message-ID header from the email
@@ -156,7 +159,7 @@ class InvenTreeMailLoggingBackend(BaseEmailBackend):
             logger.info('INVE-W10: No emails sent')
         else:
             logger.info('INVE-W10: %s emails sent', ret_val)
-            if settings.INTERNAL_EMAIL_BACKEND.startswith('anymail.backends.'):
+            if self.is_anymail:
                 # Anymail: ESP does return the message ID for us so we need to set it in the database
                 for k, v in {
                     a.extra_headers['X-InvenTree-MsgId-1']: a.anymail_status.message_id

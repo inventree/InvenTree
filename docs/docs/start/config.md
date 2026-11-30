@@ -361,6 +361,7 @@ The following email settings are available:
 
 {{ configtable() }}
 {{ configsetting("INVENTREE_EMAIL_BACKEND") }} Email backend module |
+{{ configsetting("INVENTREE_ANYMAIL") }} Anymail settings for the selected ESP (a JSON object in the environment variable) |
 {{ configsetting("INVENTREE_EMAIL_HOST") }} Email server host |
 {{ configsetting("INVENTREE_EMAIL_PORT") }} Email server port |
 {{ configsetting("INVENTREE_EMAIL_USERNAME") }} Email account username |
