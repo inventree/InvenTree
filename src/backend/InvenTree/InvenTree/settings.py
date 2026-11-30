@@ -885,7 +885,7 @@ SITE_ID = get_setting('INVENTREE_SITE_ID', 'site_id', 1 if SITE_MULTI else None)
 if not SITE_MULTI:
     INSTALLED_APPS.remove('django.contrib.sites')
 
-# List of allowed hosts (default = allow all)
+# List of allowed hosts (default = host of SITE_URL; all hosts in debug mode)
 # Ref: https://docs.djangoproject.com/en/4.2/ref/settings/#allowed-hosts
 ALLOWED_HOSTS = get_setting(
     'INVENTREE_ALLOWED_HOSTS',
