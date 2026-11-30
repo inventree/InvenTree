@@ -131,10 +131,9 @@ test('Stock - Location Type Parameters', async ({ browser }) => {
     templateId = (await templateResponse.json()).pk;
 
     const page = await doCachedLogin(browser, { user: adminuser });
-    let previewEnabled = true;
     await setSettingState({
       setting: 'ENABLE_PREVIEW_PANEL',
-      value: previewEnabled,
+      value: true,
       type: 'user'
     });
     await setSettingState({
@@ -161,7 +160,12 @@ test('Stock - Location Type Parameters', async ({ browser }) => {
     const detailUrl = new RegExp(`/stock/location-type/${typeId}/`);
     await expect(page).toHaveURL(detailUrl);
 
-    previewEnabled = false;
+    // disable panel
+    await setSettingState({
+      setting: 'ENABLE_PREVIEW_PANEL',
+      value: false,
+      type: 'user'
+    });
     await navigate(page, locationTypesPage);
     await tableSearch(page, typePrefix);
     await typeCell.click();
