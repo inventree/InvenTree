@@ -8,6 +8,7 @@ import {
   waitForDataOutput
 } from './helpers';
 import { doCachedLogin } from './login';
+import { setSettingState } from './settings';
 
 // Helper function to open the export data dialog
 const openExportDialog = async (page) => {
@@ -23,6 +24,11 @@ test('Exporting - Orders', async ({ browser }) => {
   const page = await doCachedLogin(browser, {
     user: stevenuser,
     url: 'purchasing/index/purchase-orders'
+  });
+  await setSettingState({
+    setting: 'ENABLE_PREVIEW_PANEL',
+    value: true,
+    type: 'user'
   });
 
   await openExportDialog(page);
