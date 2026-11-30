@@ -827,6 +827,14 @@ test('Parts - Pricing (Nothing, BOM)', async ({ browser }) => {
     user: adminuser
   });
 
+  // Ensure preview panel is enabled for this user
+  await setSettingState({
+    setting: 'ENABLE_PREVIEW_PANEL',
+    value: true,
+    type: 'user',
+    user: adminuser
+  });
+
   await page.getByText('Small plastic enclosure, black').waitFor();
   await loadTab(page, 'Part Pricing');
   await page.getByLabel('Part Pricing').getByText('Part Pricing').waitFor();
