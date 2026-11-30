@@ -34,8 +34,11 @@ import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { apiUrl } from '@lib/functions/Api';
 import useTable from '@lib/hooks/UseTable';
 import { formatDecimal } from '@lib/index';
-import type { RowAction, TableColumn } from '@lib/types/Tables';
-import type { InvenTreeTableProps } from '@lib/types/Tables';
+import type {
+  InvenTreeTableProps,
+  RowAction,
+  TableColumn
+} from '@lib/types/Tables';
 import { Trans } from '@lingui/react/macro';
 import { api } from '../../App';
 import {
