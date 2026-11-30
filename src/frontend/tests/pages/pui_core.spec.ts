@@ -129,7 +129,8 @@ test('Core - User Profile', async ({ browser }) => {
   await setSettingState({
     setting: 'ENABLE_PREVIEW_PANEL',
     value: true,
-    type: 'user'
+    type: 'user',
+    user: stevenuser
   });
 
   // Reload the page (to fetch the updated user setting)
@@ -146,7 +147,8 @@ test('Core - User Profile', async ({ browser }) => {
   await setSettingState({
     setting: 'ENABLE_PREVIEW_PANEL',
     value: false,
-    type: 'user'
+    type: 'user',
+    user: stevenuser
   });
 
   // Disable the display of profile information

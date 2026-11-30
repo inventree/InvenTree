@@ -25,11 +25,16 @@ test('Exporting - Orders', async ({ browser }) => {
     user: stevenuser,
     url: 'purchasing/index/purchase-orders'
   });
+
+  // Ensure preview panel is disabled for this user
   await setSettingState({
     setting: 'ENABLE_PREVIEW_PANEL',
-    value: true,
-    type: 'user'
+    value: false,
+    type: 'user',
+    user: stevenuser
   });
+
+  await page.reload();
 
   await openExportDialog(page);
 
