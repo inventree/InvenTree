@@ -56,10 +56,10 @@ export interface MachineDriverI {
 export function MachineDriverTable({
   machineType,
   prefix
-}: {
+}: Readonly<{
   machineType?: string;
   prefix?: string;
-}) {
+}>) {
   const navigate = useNavigate();
   const table = useTable('machine-drivers');
 
@@ -372,7 +372,7 @@ export function MachineTypeListTable({
         title={t`Machine Type Detail`}
         size={'xl'}
         renderContent={(id) => {
-          if (!id || !id.startsWith('type-')) return false;
+          if (!id?.startsWith('type-')) return false;
           return (
             <MachineTypeDrawer machineTypeSlug={id.replace('type-', '')} />
           );
@@ -382,7 +382,7 @@ export function MachineTypeListTable({
         title={t`Machine Driver Detail`}
         size={'xl'}
         renderContent={(id) => {
-          if (!id || !id.startsWith('driver-')) return false;
+          if (!id?.startsWith('driver-')) return false;
           return (
             <MachineDriverDrawer
               machineDriverSlug={id.replace('driver-', '')}

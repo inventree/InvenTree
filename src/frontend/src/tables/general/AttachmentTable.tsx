@@ -104,10 +104,10 @@ function attachmentTableColumns(): TableColumn[] {
 function UploadProgress({
   filename,
   progress
-}: {
+}: Readonly<{
   filename: string;
   progress: number;
-}) {
+}>) {
   return (
     <Stack gap='xs'>
       <Text size='sm'>{t`Uploading file ${filename}`}</Text>

@@ -137,8 +137,8 @@ function AuthContextSection() {
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
-          {auth_context?.methods?.map((method: any, index: number) => (
-            <Table.Tr key={`auth-method-${index}`}>
+          {auth_context?.methods?.map((method: any) => (
+            <Table.Tr key={`auth-method-${method.at}-${method.method}`}>
               <Table.Td>{parseDate(method.at)}</Table.Td>
               <Table.Td>{method.method}</Table.Td>
             </Table.Tr>
