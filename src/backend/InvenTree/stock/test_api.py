@@ -5404,3 +5404,45 @@ class StockApiPerformanceTest(StockAPITestCase, InvenTreeAPIPerformanceTestCase)
         url = reverse('api-stock-list')
         response = self.get(url, expected_code=200)
         self.assertGreater(len(response.data), 13)
+
+
+class StockAdjustRoleTest(StockAPITestCase):
+    """Stock adjustment endpoints must require the 'stock.change' role.
+
+    These endpoints use plain serializers, so the required role is declared
+    explicitly via 'role_required'. Previously only the Django 'add' model
+    permission was checked, so users with 'change' (but not 'add') were rejected.
+    """
+
+    roles = ['stock.view']
+
+    ENDPOINTS = [
+        'api-stock-count',
+        'api-stock-add',
+        'api-stock-remove',
+        'api-stock-transfer',
+        'api-stock-return',
+        'api-stock-change-status',
+        'api-stock-merge',
+        'api-stock-assign',
+    ]
+
+    def test_adjust_requires_change(self):
+        """Stock adjustments require 'change', and do not require 'add'."""
+        item = StockItem.objects.get(pk=1234)
+        quantity = item.quantity
+        data = {'items': [{'pk': item.pk, 'quantity': 1}]}
+
+        for name in self.ENDPOINTS:
+            self.post(reverse(name), data, expected_code=403, msg=name)
+
+        item.refresh_from_db()
+        self.assertEqual(item.quantity, quantity)
+
+        # Grant 'change' only (no 'add')
+        self.assignRole('stock.change')
+        self.assertFalse(self.group.rule_sets.get(name='stock').can_add)
+
+        self.post(reverse('api-stock-count'), data, expected_code=201)
+        item.refresh_from_db()
+        self.assertEqual(item.quantity, 1)

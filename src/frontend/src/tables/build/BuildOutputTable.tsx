@@ -568,6 +568,7 @@ export default function BuildOutputTable({
         icon={<InvenTreeIcon icon='cancel' />}
         color='red'
         disabled={!table.hasSelectedRecords}
+        hidden={!user.hasDeleteRole(UserRoles.build)}
         onClick={() => {
           setSelectedOutputs(table.selectedRecords);
           cancelBuildOutputsForm.open();
@@ -666,6 +667,7 @@ export default function BuildOutputTable({
           tooltip: t`Cancel build output`,
           icon: <InvenTreeIcon icon='cancel' />,
           color: 'red',
+          hidden: !user.hasDeleteRole(UserRoles.build),
           onClick: () => {
             setSelectedOutputs([record]);
             cancelBuildOutputsForm.open();
