@@ -466,7 +466,7 @@ export default function StockItemTestResultTable({
         );
       },
       content: ({ record }: { record: any }) => {
-        if (!record || !record.results || record.results.length < 2) {
+        if (!record?.results || record.results.length < 2) {
           return null;
         }
 

@@ -808,10 +808,10 @@ export function useAllocateStockToBuildForm({
 function BuildConsumeItemRow({
   props,
   record
-}: {
+}: Readonly<{
   props: TableFieldRowProps;
   record: any;
-}) {
+}>) {
   const [quantity, setQuantity] = useState<number>(props.item?.quantity ?? 0);
 
   return (
@@ -907,10 +907,10 @@ export function useConsumeBuildItemsForm({
 function BuildConsumeLineRow({
   props,
   record
-}: {
+}: Readonly<{
   props: TableFieldRowProps;
   record: any;
-}) {
+}>) {
   const allocated: number = record.allocatedQuantity ?? record.allocated;
   const required: number = record.requiredQuantity ?? record.required;
   const remaining: number = Math.max(0, required - record.consumed);

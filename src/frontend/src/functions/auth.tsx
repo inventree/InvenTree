@@ -845,7 +845,7 @@ export async function handleWebauthnLogin(
     .get(apiUrl(ApiEndpoints.auth_webauthn_login))
     .catch(() => {})
     .then((response) => {
-      if (response && response.status === 200) {
+      if (response?.status === 200) {
         return response.data.data.request_options;
       }
     });
