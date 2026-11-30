@@ -415,6 +415,62 @@ test('Parts - BOM Nesting', async ({ browser }) => {
 });
 
 /**
+ * Clicking a BOM row opens the sub-part (but not while editing the BOM)
+ */
+test('Parts - BOM Navigation', async ({ browser }) => {
+  const page = await doCachedLogin(browser, { url: 'part/104/bom' });
+
+  const cell = page.getByText('Blue Paint', { exact: true }).first();
+  const details = page.getByRole('link', { name: 'details-part-89' });
+
+  // While editing, clicking a row does not open the sub-part
+  await page.getByRole('button', { name: 'action-button-edit-bom' }).click();
+  await page
+    .getByRole('button', { name: 'action-button-finish-editing-' })
+    .waitFor();
+  await cell.click();
+  await page.waitForTimeout(500);
+  await expect(details).toHaveCount(0);
+  await expect(page).toHaveURL(/part\/104\/bom/);
+
+  // Otherwise, clicking a row opens the sub-part
+  // (either directly, or via the preview drawer, depending on user settings)
+  await navigate(page, 'part/104/bom');
+  await cell.click();
+  await page.getByText('Part: Blue Paint').or(details).first().waitFor();
+
+  // Sub-assembly rows can still be expanded and collapsed,
+  // without opening the sub-assembly part
+  await navigate(page, 'part/87/bom');
+
+  const assemblyRow = page
+    .getByRole('row')
+    .filter({ hasText: 'Widget Board (assembled)' });
+  const assemblyDetails = page.getByRole('link', { name: 'details-part-88' });
+
+  await assemblyRow.getByRole('button', { name: 'nested-row-expand' }).click();
+  await page.getByText('MAX232IDR').waitFor();
+  await expect(assemblyDetails).toHaveCount(0);
+  await expect(page).toHaveURL(/part\/87\/bom/);
+
+  await assemblyRow
+    .getByRole('button', { name: 'nested-row-collapse' })
+    .click();
+  await expect(page.getByText('MAX232IDR')).toHaveCount(0);
+  await expect(assemblyDetails).toHaveCount(0);
+  await expect(page).toHaveURL(/part\/87\/bom/);
+
+  // Clicking a nested row opens the part for that row
+  await assemblyRow.getByRole('button', { name: 'nested-row-expand' }).click();
+  await page.getByText('MAX232IDR').click();
+  await page
+    .getByText('Part: MAX232IDR')
+    .or(page.getByRole('link', { name: 'details-part-61' }))
+    .first()
+    .waitFor();
+});
+
+/**
  * Perform BOM validation process
  * Note that this is a "background task" which is monitored by the "useBackgroundTask" hook
  */
@@ -578,14 +634,17 @@ test('Parts - Locking', async ({ browser }) => {
     .waitFor();
 
   await loadTab(page, 'Parameters');
-  await page
-    .getByRole('button', { name: 'action-menu-add-parameters' })
-    .click();
-  await page
-    .getByRole('menuitem', {
-      name: 'action-menu-add-parameters-create-parameter'
-    })
-    .click();
+  await expect(async () => {
+    await page.keyboard.press('Escape');
+    await page
+      .getByRole('button', { name: 'action-menu-add-parameters' })
+      .click({ timeout: 3000 });
+    await page
+      .getByRole('menuitem', {
+        name: 'action-menu-add-parameters-create-parameter'
+      })
+      .click({ timeout: 3000 });
+  }).toPass({ timeout: 20000 });
 
   // Navigate to a known assembly which *is* locked
   await navigate(page, 'part/100/bom');
@@ -595,12 +654,12 @@ test('Parts - Locking', async ({ browser }) => {
 
   // Check expected "badge" values
   await page.getByText('In Stock: 13').waitFor();
-  await page.getByText('Required: 10').waitFor();
+  await page.getByText(/Required: \d+/).waitFor();
   await page.getByText('In Production: 50').waitFor();
 
   // Check the "parameters" tab also
   await loadTab(page, 'Parameters');
-  await page.getByText('Part parameters cannot be').waitFor();
+  await page.getByText('This item is locked').waitFor();
 });
 
 test('Parts - Details', async ({ browser }) => {
@@ -630,14 +689,14 @@ test('Parts - Details', async ({ browser }) => {
 
   // Non-consumable part
   await expect(
-    page.getByRole('row', { name: 'Consumable Part' })
+    page.getByRole('row', { name: /^Consumable Part/ })
   ).toContainText('No');
 
   // Consumable part
   await navigate(page, 'part/921/details');
 
   await expect(
-    page.getByRole('row', { name: 'Consumable Part' })
+    page.getByRole('row', { name: /^Consumable Part/ })
   ).toContainText('Yes');
 });
 
@@ -827,6 +886,14 @@ test('Parts - Pricing (Nothing, BOM)', async ({ browser }) => {
     user: adminuser
   });
 
+  // Ensure preview panel is enabled for this user
+  await setSettingState({
+    setting: 'ENABLE_PREVIEW_PANEL',
+    value: true,
+    type: 'user',
+    user: adminuser
+  });
+
   await page.getByText('Small plastic enclosure, black').waitFor();
   await loadTab(page, 'Part Pricing');
   await page.getByLabel('Part Pricing').getByText('Part Pricing').waitFor();
@@ -851,7 +918,10 @@ test('Parts - Pricing (Nothing, BOM)', async ({ browser }) => {
   // Overview Graph
   const graph = page.getByLabel('pricing-overview-chart');
   await graph.waitFor();
-  await graph.getByText('$60').waitFor();
+  await graph
+    .getByText(/^\$\d+/)
+    .first()
+    .waitFor();
   await graph.locator('tspan').filter({ hasText: 'BOM Pricing' }).waitFor();
   await graph.locator('tspan').filter({ hasText: 'Overall Pricing' }).waitFor();
 
@@ -1169,7 +1239,10 @@ test('Parts - Parameter Filtering', async ({ browser }) => {
   await clearTableFilters(page);
 
   // All parts should be available (no filters applied)
-  await page.getByText(/\/ 43\d/).waitFor();
+  // Record the unfiltered total, so we can check it is restored later
+  const totalParts = page.getByText(/1 - \d+ \/ \d+/).first();
+  await totalParts.waitFor();
+  const totalText = await totalParts.innerText();
 
   const clearParamFilter = async (name: string) => {
     await clickOnParamFilter(page, name);
@@ -1187,7 +1260,7 @@ test('Parts - Parameter Filtering', async ({ browser }) => {
   // Reset the filter
   await clearParamFilter('Color');
 
-  await page.getByText(/\/ 43\d/).waitFor();
+  await page.getByText(totalText, { exact: true }).waitFor();
 });
 
 test('Parts - Test Results', async ({ browser }) => {

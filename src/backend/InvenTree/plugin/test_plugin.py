@@ -707,6 +707,7 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
 
             set_global_setting('_PLUGIN_REGISTRY_HASH', 'other-process-hash')
             errors = Error.objects.filter(kind='Plugin Registry Mismatch')
+            assert errors is not None
             self.assertEqual(errors.count(), 0)
 
             # First reload does not reproduce the hash - retried, not yet reported
@@ -722,7 +723,9 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
             # Second reload still does not match - the error is reported
             self.assertTrue(registry.check_reload())
             self.assertEqual(errors.count(), 1)
-            self.assertIn(local_hash, errors.first().data)
+            error = errors.first()
+            assert error is not None
+            self.assertIn(local_hash, error.data)
 
             # No further reloads (or errors) for the same hash
             self.assertFalse(registry.check_reload())
@@ -1244,6 +1247,7 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
 
             for slug in loaded_but_unmatched:
                 plugin = registry.plugins.get(slug)
+                assert plugin is not None
                 cfg = registry.get_plugin_config(slug)
                 try:
                     mixin_result = f'mixin_enabled(base)={plugin.mixin_enabled("base")}'
@@ -1295,6 +1299,37 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
         self.assertTrue(cfg.is_builtin())
         self.assertFalse(cfg.is_package())
         self.assertFalse(cfg.is_sample())
+
+    def test_activate_reloads_on_commit(self):
+        """Activating a plugin within a transaction defers the registry reload until commit.
+
+        Otherwise the reload publishes the new registry state to other threads / processes
+        before the new 'active' value is visible to them in the database.
+        """
+        self.ensurePluginsLoaded()
+
+        cfg = registry.get_plugin_config('sample')
+        self.assertIsNotNone(cfg)
+
+        with patch.object(registry, 'reload_plugins') as reload_plugins:
+            initial = cfg.active
+
+            # Toggle the plugin state, and then restore it
+            for state in [not initial, initial]:
+                with self.captureOnCommitCallbacks(execute=False) as callbacks:
+                    cfg.activate(state)
+
+                # Not reloaded yet - the transaction has not been committed
+                reload_plugins.assert_not_called()
+
+                # Commit the transaction
+                for callback in callbacks:
+                    callback()
+
+                reload_plugins.assert_called_once_with(
+                    full_reload=True, force_reload=True, collect=True
+                )
+                reload_plugins.reset_mock()
 
 
 class InstallerTests(TestCase):

@@ -148,6 +148,11 @@ class PluginsRegistry:
         self._loading_thread: Optional[int] = None  # Thread currently holding the lock
         self._reload_pending: bool = False  # Reload requested while lock was held
 
+        # Incremented each time the registry is (re)loaded.
+        # Allows dependent registries (e.g. machines) to detect that the set of
+        # loaded plugins may have changed underneath them.
+        self.reload_count: int = 0
+
         # flags
         self.plugins_loaded = (
             False  # Marks if the registry fully loaded and all django apps are reloaded
@@ -603,6 +608,9 @@ class PluginsRegistry:
         _internal: Optional[list],
     ) -> bool:
         """Perform the plugin registry reload - the caller must hold the loading lock."""
+        # Mark the start of a new load cycle *before* any plugins are unloaded
+        self.reload_count += 1
+
         # Reset the loading error state
         if clear_errors:
             self.errors = {}
@@ -951,10 +959,9 @@ class PluginsRegistry:
             package_name = getattr(plugin, 'package_name', None)
 
         # Auto-enable default builtin plugins
-        if plg_db and plg_db.is_mandatory():
-            if not plg_db.active:
-                plg_db.active = True
-                plg_db.save()
+        if plg_db and plg_db.is_mandatory() and not plg_db.active:
+            plg_db.active = True
+            plg_db.save()
 
         # Save the package_name attribute to the plugin
         if plg_db and plg_db.package_name != package_name:
@@ -1251,7 +1258,6 @@ class PluginsRegistry:
             'ENABLE_PLUGINS_APP',
             'ENABLE_PLUGINS_EVENTS',
             'ENABLE_PLUGINS_INTERFACE',
-            'ENABLE_PLUGINS_NAVIGATION',
             'ENABLE_PLUGINS_SCHEDULE',
             'ENABLE_PLUGINS_URL',
             'ENABLE_PLUGINS_MAILS',

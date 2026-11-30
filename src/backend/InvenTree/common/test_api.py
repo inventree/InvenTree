@@ -1,6 +1,7 @@
 """API unit tests for InvenTree common functionality."""
 
 import io
+import os
 
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
@@ -1592,6 +1593,31 @@ class NoteAPITests(InvenTreeAPITestCase):
         self.assertTrue(Note.objects.filter(pk=note.pk).exists())
         self.assertEqual(len(attempts), 1)
 
+    def test_locked_instance(self):
+        """Notes cannot be changed while the linked instance is locked."""
+        self.assignRole('part.view')
+        self.assignRole('part.change')
+
+        info = {'model_type': 'part', 'model_id': self.part.pk}
+        note = self._create_note('Note').data
+        url = self._note_url(note['pk'])
+
+        self.part.locked = True
+        self.part.save()
+
+        # Part locking is disabled - part is not locked
+        set_global_setting('PART_ENABLE_LOCKING', False)
+        self.assertFalse(self.get(reverse('api-instance-info'), info).data['locked'])
+        self.patch(url, {'title': 'Edited'}, expected_code=200)
+
+        # Part locking is enabled - part is locked
+        set_global_setting('PART_ENABLE_LOCKING', True)
+        self.assertTrue(self.get(reverse('api-instance-info'), info).data['locked'])
+        self._create_note('Another', expected_code=403)
+        self.patch(url, {'title': 'Edited again'}, expected_code=403)
+        self.delete(url, expected_code=403)
+        self.get(url, expected_code=200)
+
 
 class NoteModelTypeValidationTests(InvenTreeAPITestCase):
     """Tests that Note.model_type is restricted to models which support notes.
@@ -3099,6 +3125,34 @@ class NotesImageAPITests(InvenTreeAPITestCase):
         buf.seek(0)
         return SimpleUploadedFile(name, buf.read(), content_type='image/png')
 
+    def test_upload_size_limit(self):
+        """Notes images which exceed INVENTREE_UPLOAD_MAX_SIZE are rejected."""
+        from common.settings import set_global_setting
+
+        set_global_setting('INVENTREE_UPLOAD_MAX_SIZE', 1, change_user=None)
+
+        # Random noise does not compress, so this image is > 1 MB
+        buf = io.BytesIO()
+        Image.frombytes('RGB', (700, 700), os.urandom(700 * 700 * 3)).save(
+            buf, format='PNG'
+        )
+        large = SimpleUploadedFile('large.png', buf.getvalue(), 'image/png')
+        self.assertGreater(large.size, 1024 * 1024)
+
+        n = common.models.NotesImage.objects.count()
+
+        response = self.post(
+            reverse('api-notes-image-list'),
+            data={'image': large, 'note': self.note.pk},
+            format='multipart',
+            expected_code=400,
+        )
+        self.assertIn('image', response.data)
+        self.assertIn('exceeds maximum upload limit of 1 MB', str(response.data))
+        self.assertEqual(common.models.NotesImage.objects.count(), n)
+
+        set_global_setting('INVENTREE_UPLOAD_MAX_SIZE', 10, change_user=None)
+
     def test_upload_requires_note(self):
         """Uploading an image without a linked 'note' is rejected."""
         n = common.models.NotesImage.objects.count()
@@ -3460,6 +3514,25 @@ class GenericMetadataAuthorizationTests(InvenTreeAPITestCase):
         self.assignRole('part.change')
         self.patch(url, {'metadata': {'x': 1}}, expected_code=200)
 
+    def test_part_metadata_requires_view_to_read_and_change_to_write(self):
+        """Part metadata is scoped by 'view'/'change' on Part itself.
+
+        Part has RuleSet permissions of its own and no check_permission(), so
+        reads must require 'view' only, like the Part detail endpoint.
+        """
+        url = self._metadata_url('part', self.part.pk)
+
+        self.get(url, expected_code=403)
+        self.patch(url, {'metadata': {'x': 1}}, expected_code=403)
+
+        self.assignRole('part.view')
+        self.get(url, expected_code=200)
+        self.patch(url, {'metadata': {'x': 1}}, expected_code=403)
+        self.put(url, {'metadata': {'x': 1}}, expected_code=403)
+
+        self.assignRole('part.change')
+        self.patch(url, {'metadata': {'x': 1}}, expected_code=200)
+
     def test_project_code_metadata_requires_staff_for_write(self):
         """ProjectCode metadata mirrors the staff-only write restriction of its own endpoint."""
         url = self._metadata_url('projectcode', self.project_code.pk)
@@ -3699,11 +3772,7 @@ class AdminMessageAPITests(InvenTreeAPITestCase):
         # The 'sample' plugin makes use of the (gated) URL integration
         registry.set_plugin_state('sample', True)
 
-        for key in [
-            'ENABLE_PLUGINS_APP',
-            'ENABLE_PLUGINS_NAVIGATION',
-            'ENABLE_PLUGINS_URL',
-        ]:
+        for key in ['ENABLE_PLUGINS_APP', 'ENABLE_PLUGINS_URL']:
             set_global_setting(key, True, None)
 
         self.assertNotIn('SampleIntegrationPlugin', message()['message'])
@@ -3780,7 +3849,6 @@ class AdminMessageAPITests(InvenTreeAPITestCase):
             'ENABLE_PLUGINS_APP',
             'ENABLE_PLUGINS_EVENTS',
             'ENABLE_PLUGINS_MAILS',
-            'ENABLE_PLUGINS_NAVIGATION',
             'ENABLE_PLUGINS_SCHEDULE',
             'ENABLE_PLUGINS_URL',
             'ENABLE_PLUGINS_INTERFACE',
