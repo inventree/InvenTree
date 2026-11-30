@@ -8,7 +8,9 @@ import { firstSpotlight, searchShortcutKey } from '../nav/spotlightStore';
 /**
  * A button which opens the quick command modal
  */
-export function SpotlightButton({ hotkey = false }: { hotkey?: boolean }) {
+export function SpotlightButton({
+  hotkey = false
+}: Readonly<{ hotkey?: boolean }>) {
   if (hotkey) {
     useLocalLibState
       .getState()

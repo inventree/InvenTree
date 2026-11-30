@@ -593,12 +593,12 @@ function InlineCreateButton({
   modelInfo,
   form,
   setValue
-}: {
+}: Readonly<{
   definition: ApiFormFieldType;
   modelInfo: TranslatableModelInformationInterface;
   form: UseFormReturn<FieldValues, any, FieldValues>;
   setValue: (value: number) => void;
-}): ReactNode {
+}>): ReactNode {
   const relatedInitialData = useMemo(
     () => calculateModalData(definition, form),
     [definition.filters, definition.addCreateFields, form]

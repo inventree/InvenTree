@@ -55,14 +55,14 @@ export default function OrderCalendar({
   filters,
   initialFilters,
   tooltip
-}: {
+}: Readonly<{
   model: ModelType;
   role: UserRoles;
   params: Record<string, any>;
   filters?: TableFilter[];
   initialFilters?: TableFilter[];
   tooltip?: (event: EventContentArg) => React.ReactNode;
-}) {
+}>) {
   const navigate = useNavigate();
   const user = useUserState();
   const previewPanelEnabled = useUserSettingsState((state) =>

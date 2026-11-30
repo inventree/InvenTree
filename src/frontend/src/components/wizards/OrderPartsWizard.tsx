@@ -45,10 +45,10 @@ import { RenderPartColumn } from '../tables/ColumnRenderers';
 function PartRequirementsInfo({
   partId,
   onQuantityChange
-}: {
+}: Readonly<{
   partId: number | string;
   onQuantityChange?: (quantity: number) => void;
-}) {
+}>) {
   const [requiredQuantity, setRequiredQuantity] = useState<number>(0);
 
   // Notify parent component of quantity change
@@ -186,13 +186,13 @@ function SelectPartsStep({
   onSelectQuantity,
   onSelectSupplierPart,
   onSelectPurchaseOrder
-}: {
+}: Readonly<{
   records: PartOrderRecord[];
   onRemovePart: (part: any) => void;
   onSelectQuantity: (partId: number, quantity: number) => void;
   onSelectSupplierPart: (partId: number, supplierPart: any) => void;
   onSelectPurchaseOrder: (partId: number, purchaseOrder: any) => void;
-}) {
+}>) {
   const [selectedRecord, setSelectedRecord] = useState<PartOrderRecord | null>(
     null
   );
@@ -465,9 +465,9 @@ function SelectPartsStep({
 
 export default function OrderPartsWizard({
   parts
-}: {
+}: Readonly<{
   parts: any[];
-}) {
+}>) {
   // Track a list of selected parts
   const [selectedParts, setSelectedParts] = useState<PartOrderRecord[]>([]);
 

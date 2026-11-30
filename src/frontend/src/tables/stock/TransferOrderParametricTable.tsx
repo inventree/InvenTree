@@ -19,9 +19,9 @@ import ParametricDataTable from '../general/ParametricDataTable';
 
 export default function TransferOrderParametricTable({
   queryParams
-}: {
+}: Readonly<{
   queryParams?: Record<string, any>;
-}): ReactNode {
+}>): ReactNode {
   const customColumns: TableColumn[] = useMemo(() => {
     return [ReferenceColumn({ switchable: false }), DescriptionColumn({})];
   }, []);
