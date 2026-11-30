@@ -34,6 +34,22 @@ Most popular providers are supported:
 - Postmark
 - SendGrid
 
+Anymail backends from other packages work the same way. InvenTree includes one:
+
+- [Mailkube](https://docs.mailkube.com/sdks/django), with the backend `mailkube_django.anymail_backend.EmailBackend`
+
+#### Mailkube
+
+Set the backend, the sender and the API key in the [configuration](../start/config.md#email-settings). The sender address must be on a domain verified in Mailkube.
+
+```yaml
+email:
+  sender: 'inventree@example.org'
+  backend: 'mailkube_django.anymail_backend.EmailBackend'
+  anymail:
+    MAILKUBE_API_KEY: 'your-api-key'
+```
+
 ### Logging / Admin Insights
 
 Superusers can view the email log in the [Admin Center](./admin.md#admin-center). This is useful for debugging and tracking email delivery / receipt.

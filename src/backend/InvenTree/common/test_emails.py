@@ -1,5 +1,9 @@
 """Tests for the custom email backend and models."""
 
+import json
+from contextlib import contextmanager
+from unittest import mock
+
 from django.conf import settings
 from django.core import mail
 from django.core.exceptions import ValidationError
@@ -7,6 +11,9 @@ from django.test import TestCase
 from django.test.utils import override_settings
 from django.urls import reverse
 
+import httpx
+import mailkube
+import mailkube_django
 from anymail.backends.test import EmailBackend as AnymailTestBackend
 from anymail.inbound import AnymailInboundMessage
 from anymail.signals import AnymailInboundEvent, AnymailTrackingEvent, inbound, tracking
@@ -21,6 +28,29 @@ from InvenTree.unit_test import InvenTreeAPITestCase
 
 class ExternalAnymailBackend(AnymailTestBackend):
     """Anymail backend that lives outside the anymail package."""
+
+
+MAILKUBE_ID = '56761188-7520-42d8-8898-ff6fc54ce618'
+
+
+@contextmanager
+def fake_mailkube_api(status=200, body=None):
+    """Answer Mailkube API calls locally and record each request.
+
+    Yields:
+        The list of requests made, in order.
+    """
+    requests = []
+
+    def handle_request(transport, request):
+        requests.append(request)
+        return httpx.Response(
+            status,
+            json=body or {'id': MAILKUBE_ID, 'message_id': f'<{MAILKUBE_ID}@test>'},
+        )
+
+    with mock.patch.object(httpx.HTTPTransport, 'handle_request', handle_request):
+        yield requests
 
 
 class EmailTests(InvenTreeAPITestCase):
@@ -151,6 +181,67 @@ class EmailTests(InvenTreeAPITestCase):
         """Test that the Anymail settings are read whatever the backend."""
         self.assertIn('INVENTREE_ANYMAIL', CONFIG_LOOKUPS)
         self.assertIsInstance(settings.ANYMAIL, dict)
+
+    @override_settings(
+        EMAIL_BACKEND='InvenTree.backends.InvenTreeMailLoggingBackend',
+        INTERNAL_EMAIL_BACKEND='mailkube_django.anymail_backend.EmailBackend',
+        ANYMAIL={'MAILKUBE_API_KEY': 'test-api-key'},
+    )
+    def test_email_send_mailkube(self):
+        """Test sending through the Mailkube backend."""
+        with fake_mailkube_api() as requests:
+            send_email(
+                subject='test sub',
+                body='test msg',
+                recipients=['to@example.org'],
+                from_email='from@example.org',
+                html_message='<p>test html msg</p>',
+                prio=Priority.VERY_HIGH,
+                headers={'X-My-Header': 'my value'},
+            )
+
+        self.assertEqual(len(requests), 1)
+        request = requests[0]
+        self.assertEqual(request.method, 'POST')
+        self.assertEqual(str(request.url), 'https://api.mailkube.com/mta/v1/emails')
+        self.assertEqual(request.headers['Authorization'], 'Bearer test-api-key')
+        self.assertEqual(
+            request.headers['User-Agent'],
+            f'mailkube-python/{mailkube.__version__} mailkube-django/{mailkube_django.__version__}',
+        )
+
+        payload = json.loads(request.content)
+        self.assertEqual(payload['from'], 'from@example.org')
+        self.assertEqual(payload['to'], ['to@example.org'])
+        self.assertEqual(payload['subject'], 'test sub')
+        self.assertEqual(payload['text'], 'test msg')
+        self.assertEqual(payload['html'], '<p>test html msg</p>')
+        self.assertEqual(payload['headers']['X-My-Header'], 'my value')
+        self.assertIn('X-Priority', payload['headers'])
+        self.assertIn('X-InvenTree-MsgId-1', payload['headers'])
+        self.assertNotIn(HEADER_MSG_ID, payload['headers'])
+
+        msg = EmailMessage.objects.get()
+        self.assertEqual(msg.status, EmailMessage.EmailStatus.SENT)
+        self.assertEqual(msg.message_id_key, MAILKUBE_ID)
+
+    @override_settings(
+        EMAIL_BACKEND='InvenTree.backends.InvenTreeMailLoggingBackend',
+        INTERNAL_EMAIL_BACKEND='mailkube_django.anymail_backend.EmailBackend',
+        ANYMAIL={'MAILKUBE_API_KEY': 'test-api-key'},
+    )
+    def test_email_send_mailkube_error(self):
+        """Test that a Mailkube API error marks the email as failed."""
+        error = {'name': 'validation_error', 'message': 'Invalid sender'}
+        with (
+            fake_mailkube_api(status=422, body=error),
+            self.assertRaises(ValidationError),
+        ):
+            self._mail_test()
+
+        msg = EmailMessage.objects.get()
+        self.assertEqual(msg.status, EmailMessage.EmailStatus.FAILED)
+        self.assertIn('Invalid sender', msg.error_message)
 
     @override_settings(
         EMAIL_BACKEND='InvenTree.backends.InvenTreeMailLoggingBackend',
