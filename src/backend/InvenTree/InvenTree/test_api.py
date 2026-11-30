@@ -1214,3 +1214,77 @@ class GeneralApiTests(InvenTreeAPITestCase):
             lookup_url('user', 'password__startswith', 'x'), expected_code=400
         )
         self.assertIn('Invalid lookup field', str(response.data))
+
+
+class RolePermissionCoverageTests(TestCase):
+    """Ensure that write API endpoints do not bypass the RolePermission check."""
+
+    def test_write_views_have_role(self):
+        """Every write view using RolePermission must resolve a model or role.
+
+        Views whose serializer has no Meta.model (e.g. action endpoints backed by
+        a plain Serializer) cause RolePermission to skip the role check, leaving
+        only the DjangoModelPermissions check (which maps POST to 'add').
+        Such views must declare 'role_required' explicitly.
+        """
+        from django.urls import URLPattern, URLResolver, get_resolver
+
+        from rest_framework.views import APIView
+
+        from InvenTree.permissions import RolePermission, get_model_for_view
+
+        offenders = set()
+
+        def walk(patterns):
+            for entry in patterns:
+                if isinstance(entry, URLResolver):
+                    walk(entry.url_patterns)
+                    continue
+
+                if not isinstance(entry, URLPattern):
+                    continue
+
+                cls = getattr(entry.callback, 'view_class', None) or getattr(
+                    entry.callback, 'cls', None
+                )
+
+                if not cls or not issubclass(cls, APIView):
+                    continue
+
+                if not any(
+                    issubclass(pc, RolePermission) for pc in cls.permission_classes
+                ):
+                    continue
+
+                if getattr(cls, 'role_required', None):
+                    continue
+
+                if not any(
+                    hasattr(cls, method)
+                    for method in ('post', 'put', 'patch', 'delete')
+                ):
+                    continue
+
+                view = cls()
+                view.request = None
+                view.kwargs = {}
+                view.format_kwarg = None
+
+                try:
+                    if get_model_for_view(view) is not None:
+                        continue
+                except AttributeError:
+                    pass
+                except Exception:
+                    # Model cannot be determined without a real request
+                    continue
+
+                offenders.add(f'{cls.__module__}.{cls.__name__}')
+
+        walk(get_resolver().url_patterns)
+
+        self.assertEqual(
+            sorted(offenders),
+            [],
+            'API views must define role_required when no model can be determined',
+        )

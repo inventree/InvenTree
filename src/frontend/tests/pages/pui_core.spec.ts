@@ -28,6 +28,66 @@ test('Core User/Group/Contact', async ({ browser }) => {
   await page.getByRole('cell', { name: 'Adrian Briggs' }).waitFor();
 });
 
+test('Core - Group Preview', async ({ browser }) => {
+  const groupName = 'all access';
+
+  // Find the primary key of the target group
+  const api = await createApi({});
+  const response = await api.get('user/group/', {
+    params: { search: groupName }
+  });
+  expect(response.status()).toBe(200);
+  const group = (await response.json()).find((g: any) => g.name == groupName);
+  expect(group).toBeDefined();
+  await api.dispose();
+
+  const page = await doCachedLogin(browser);
+
+  // Override the ENABLE_PREVIEW_PANEL user setting client-side,
+  // to avoid modifying shared database state (concurrent tests)
+  let previewEnabled = true;
+  await page.route('**/api/settings/user/', async (route) => {
+    const res = await route.fetch();
+    const settings: { key: string; value: unknown }[] = await res.json();
+
+    await route.fulfill({
+      response: res,
+      json: settings.map((setting) =>
+        setting.key == 'ENABLE_PREVIEW_PANEL'
+          ? { ...setting, value: previewEnabled }
+          : setting
+      )
+    });
+  });
+
+  // Clicking on a group row opens the preview drawer
+  await navigate(page, '/core');
+  await loadTab(page, 'Groups');
+  await page.getByRole('cell', { name: groupName, exact: true }).click();
+
+  const preview = page.getByRole('dialog', {
+    name: `details-group-${group.pk}`
+  });
+  await expect(preview.getByText(`Group - ${groupName}`)).toBeVisible();
+  await expect(preview.getByText('Group Roles')).toBeVisible();
+  await expect(page.getByText('No preview available')).toHaveCount(0);
+
+  // Navigate from the preview drawer to the group detail page
+  await preview
+    .getByRole('link', { name: `details-group-${group.pk}` })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/core/group/${group.pk}/`));
+  await page.getByText(`Group: ${groupName}`, { exact: true }).waitFor();
+
+  // With the preview panel disabled, clicking navigates directly
+  previewEnabled = false;
+  await navigate(page, '/core');
+  await loadTab(page, 'Groups');
+  await page.getByRole('cell', { name: groupName, exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/core/group/${group.pk}/`));
+  await page.getByText(`Group: ${groupName}`, { exact: true }).waitFor();
+});
+
 test('Core - User Profile', async ({ browser }) => {
   const suffix = generateUUID().slice(0, 8);
   const position = `Position ${suffix}`;
@@ -66,10 +126,12 @@ test('Core - User Profile', async ({ browser }) => {
   await page.getByText(location, { exact: true }).waitFor();
 
   // The user (and profile) is also shown in the preview drawer
-  let response = await api.patch('settings/user/ENABLE_PREVIEW_PANEL/', {
-    data: { value: true }
+  await setSettingState({
+    setting: 'ENABLE_PREVIEW_PANEL',
+    value: true,
+    type: 'user',
+    user: stevenuser
   });
-  expect(response.status()).toBe(200);
 
   // Reload the page (to fetch the updated user setting)
   await navigate(page, '/core');
@@ -82,10 +144,12 @@ test('Core - User Profile', async ({ browser }) => {
   await page.getByText(position, { exact: true }).waitFor();
   await page.keyboard.press('Escape');
 
-  response = await api.patch('settings/user/ENABLE_PREVIEW_PANEL/', {
-    data: { value: false }
+  await setSettingState({
+    setting: 'ENABLE_PREVIEW_PANEL',
+    value: false,
+    type: 'user',
+    user: stevenuser
   });
-  expect(response.status()).toBe(200);
 
   // Disable the display of profile information
   await navigate(page, `core/user/${me.pk}/`);
@@ -102,7 +166,7 @@ test('Core - User Profile', async ({ browser }) => {
   // Restore the original state
   await setSettingState({ setting: 'DISPLAY_PROFILE_INFO', value: true });
 
-  response = await api.patch('user/me/profile/', {
+  const response = await api.patch('user/me/profile/', {
     data: { position: '', location: '' }
   });
   expect(response.status()).toBe(200);
