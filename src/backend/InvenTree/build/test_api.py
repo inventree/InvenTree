@@ -382,6 +382,8 @@ class BuildTest(BuildAPITest):
 
     def test_create_delete_output(self):
         """Test that we can create and delete build outputs via the API."""
+        self.assignRole('build.delete')
+
         bo = Build.objects.get(pk=1)
 
         n_outputs = bo.output_count
@@ -1839,6 +1841,8 @@ class BuildOutputCancelTest(BuildAPITest):
 
     def test_cancel_output(self):
         """Test cancellation of a build output."""
+        self.assignRole('build.delete')
+
         build = Build.objects.get(pk=1)
         build.part.trackable = True
         build.part.save()
@@ -3519,7 +3523,7 @@ class BuildActionMissingPkTest(InvenTreeAPITestCase):
     rather than a clean 404. Fixed by BuildOrderContextMixin.create().
     """
 
-    roles = ['build.add']
+    roles = ['build.add', 'build.change', 'build.delete']
 
     def test_actions_404_for_missing_build(self):
         """Every BuildOrderContextMixin-based action should 404, not 500, for a bad pk."""
@@ -3549,3 +3553,45 @@ class BuildActionMissingPkTest(InvenTreeAPITestCase):
         ]:
             url = reverse(url_name, kwargs={'pk': 999999})
             self.post(url, {}, expected_code=404)
+
+
+class BuildActionRoleTest(InvenTreeAPITestCase):
+    """Build action endpoints must require the correct role action.
+
+    These endpoints use plain serializers, so the required role is declared
+    explicitly via 'role_required'. Previously only the Django 'add' model
+    permission was checked, so users with 'change' (but not 'add') were rejected.
+    """
+
+    fixtures = ['category', 'part', 'location', 'bom', 'build', 'build_line', 'stock']
+
+    roles = ['build.view']
+
+    def test_cancel_requires_change(self):
+        """Cancelling a build requires 'change', and does not require 'add'."""
+        bo = Build.objects.get(pk=1)
+        status = bo.status
+        url = reverse('api-build-cancel', kwargs={'pk': bo.pk})
+
+        self.post(url, {}, expected_code=403)
+        bo.refresh_from_db()
+        self.assertEqual(bo.status, status)
+
+        # Grant 'change' only (no 'add')
+        self.assignRole('build.change')
+        self.assertFalse(self.group.rule_sets.get(name='build').can_add)
+
+        self.post(url, {}, expected_code=201)
+        bo.refresh_from_db()
+        self.assertEqual(bo.status, BuildStatus.CANCELLED)
+
+    def test_output_delete_requires_delete(self):
+        """Deleting build outputs requires the 'delete' role."""
+        url = reverse('api-build-output-delete', kwargs={'pk': 1})
+
+        self.assignRole('build.change')
+        self.post(url, {'outputs': []}, expected_code=403)
+
+        # Request now passes the permission check (and fails validation)
+        self.assignRole('build.delete')
+        self.post(url, {'outputs': []}, expected_code=400)
