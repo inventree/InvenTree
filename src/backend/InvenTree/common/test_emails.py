@@ -2,6 +2,7 @@
 
 import json
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from unittest import mock
 
 from django.conf import settings
@@ -17,6 +18,7 @@ import mailkube_django
 from anymail.backends.test import EmailBackend as AnymailTestBackend
 from anymail.inbound import AnymailInboundMessage
 from anymail.signals import AnymailInboundEvent, AnymailTrackingEvent, inbound, tracking
+from mailkube.webhooks import sign
 
 from common.models import HEADER_MSG_ID, EmailMessage, Priority
 from common.settings import set_global_setting
@@ -51,6 +53,34 @@ def fake_mailkube_api(status=200, body=None):
 
     with mock.patch.object(httpx.HTTPTransport, 'handle_request', handle_request):
         yield requests
+
+
+def post_mailkube_event(client, email_id=MAILKUBE_ID, secret='test-webhook-secret'):
+    """Post a signed Mailkube email.delivered event to the tracking webhook."""
+    now = datetime.now(UTC).isoformat()
+    body = json.dumps({
+        'type': 'email.delivered',
+        'created_at': now,
+        'data': {
+            'email_id': email_id,
+            'created_at': now,
+            'domain': 'example.org',
+            'subject': 'test sub',
+            'to': ['to@example.org'],
+            'from': 'from@example.org',
+            'delivery': {'recipient': 'to@example.org', 'timestamp': now},
+        },
+    })
+    return client.post(
+        reverse('mailkube_tracking_webhook'),
+        body,
+        content_type='application/json',
+        headers={
+            'X-Webhook-Id': 'test-webhook-id',
+            'X-Webhook-Ts': now,
+            'X-Webhook-Sig': sign('test-webhook-id', now, body, secret),
+        },
+    )
 
 
 class EmailTests(InvenTreeAPITestCase):
@@ -381,6 +411,15 @@ class EmailEventsTests(TestCase):
         self.assertEqual(msg[0].error_code, 'bounced')
         self.assertEqual(msg[0].error_message, "{'sample': 'data'}")
 
+    def test_complained_event(self):
+        """Test the complained event."""
+        msg = self.do_send(
+            event_type='complained', status=EmailMessage.EmailStatus.FAILED
+        )
+
+        self.assertEqual(msg[0].error_code, 'complained')
+        self.assertEqual(msg[0].error_message, "{'sample': 'data'}")
+
     def test_inbound_event(self):
         """Test the inbound event."""
         # Create a test inbound event
@@ -401,3 +440,81 @@ class EmailEventsTests(TestCase):
         self.assertEqual(msg.status, EmailMessage.EmailStatus.READ)
         self.assertEqual(msg.direction, EmailMessage.EmailDirection.INBOUND)
         self.assertEqual(msg.body, 'text body')
+
+
+@override_settings(
+    SITE_URL='http://testserver',
+    CSRF_TRUSTED_ORIGINS=['http://testserver'],
+    ANYMAIL={'MAILKUBE_WEBHOOK_SECRET': 'test-webhook-secret'},
+)
+class MailkubeTrackingTests(TestCase):
+    """Mailkube delivery events through the tracking webhook."""
+
+    def create_message(self):
+        """Create a sent email with the Mailkube id."""
+        return EmailMessage.objects.create(
+            subject='test sub',
+            body='test msg',
+            to=['to@example.org'],
+            message_id_key=MAILKUBE_ID,
+            priority=Priority.NORMAL,
+            status=EmailMessage.EmailStatus.SENT,
+        )
+
+    @override_settings(ANYMAIL={})
+    def test_mailkube_registration_probe(self):
+        """Test that Mailkube's registration check is answered before a secret is set."""
+        response = self.client.get(
+            reverse('mailkube_tracking_webhook'),
+            {'hub.mode': 'subscribe', 'hub.challenge': 'probe-token'},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content, b'probe-token')
+
+    def test_mailkube_delivered_event(self):
+        """Test that a signed delivery event marks the email as delivered."""
+        msg = self.create_message()
+
+        response = post_mailkube_event(self.client)
+
+        self.assertEqual(response.status_code, 200)
+        msg.refresh_from_db()
+        self.assertEqual(msg.status, EmailMessage.EmailStatus.DELIVERED)
+
+    def test_mailkube_event_bad_signature(self):
+        """Test that an event signed with another secret is refused."""
+        msg = self.create_message()
+
+        response = post_mailkube_event(self.client, secret='other-webhook-secret')
+
+        self.assertEqual(response.status_code, 400)
+        msg.refresh_from_db()
+        self.assertEqual(msg.status, EmailMessage.EmailStatus.SENT)
+
+    @override_settings(
+        EMAIL_BACKEND='InvenTree.backends.InvenTreeMailLoggingBackend',
+        INTERNAL_EMAIL_BACKEND='mailkube_django.anymail_backend.EmailBackend',
+        ANYMAIL={
+            'MAILKUBE_API_KEY': 'test-api-key',
+            'MAILKUBE_WEBHOOK_SECRET': 'test-webhook-secret',
+        },
+    )
+    def test_mailkube_send_then_track(self):
+        """Test that the id stored at send time is the one Mailkube events carry."""
+        with fake_mailkube_api():
+            send_email(
+                subject='test sub',
+                body='test msg',
+                recipients=['to@example.org'],
+                from_email='from@example.org',
+            )
+
+        msg = EmailMessage.objects.get()
+        self.assertEqual(msg.status, EmailMessage.EmailStatus.SENT)
+
+        response = post_mailkube_event(self.client, email_id=msg.message_id_key)
+
+        self.assertEqual(response.status_code, 200)
+        msg.refresh_from_db()
+        self.assertEqual(msg.status, EmailMessage.EmailStatus.DELIVERED)

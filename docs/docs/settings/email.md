@@ -48,7 +48,10 @@ email:
   backend: 'mailkube_django.anymail_backend.EmailBackend'
   anymail:
     MAILKUBE_API_KEY: 'your-api-key'
+    MAILKUBE_WEBHOOK_SECRET: 'your-webhook-signing-secret'  # after registering the webhook
 ```
+
+To record deliveries, opens, clicks, bounces, failures and spam complaints in the email log, add a webhook endpoint in Mailkube for `https://<your InvenTree site>/anymail/mailkube/tracking/`. Enter the full URL with its trailing slash and no user name or password in it: Mailkube refuses credentials in the URL and does not follow redirects. InvenTree answers Mailkube's registration check on its own. Mailkube then shows the endpoint's signing secret: set it as `MAILKUBE_WEBHOOK_SECRET` under `anymail` and restart InvenTree. Until it is set, InvenTree refuses Mailkube's deliveries.
 
 ### Logging / Admin Insights
 

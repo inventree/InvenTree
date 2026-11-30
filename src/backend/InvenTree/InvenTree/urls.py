@@ -13,6 +13,7 @@ from django.views.generic.base import RedirectView
 from allauth.headless.urls import Client, build_urlpatterns
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView
 from flags.urls import flagged_path
+from mailkube_django.anymail_webhooks import MailkubeTrackingWebhookView
 from oauth2_provider import urls as oauth2_urls
 from sesame.views import LoginView
 
@@ -154,6 +155,11 @@ backendpatterns = [
         'accounts/login/', AccountLoginRedirectView.as_view(), name='account_login'
     ),  # Redirect for login views; keeps any 'next' parameter through to the SPA
     path('anymail/', include('anymail.urls')),  # Emails
+    path(
+        'anymail/mailkube/tracking/',
+        MailkubeTrackingWebhookView.as_view(),
+        name='mailkube_tracking_webhook',
+    ),  # Mailkube delivery events
 ]
 
 urlpatterns = []
