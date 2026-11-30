@@ -6,12 +6,6 @@ annotated-types==0.8.0 \
     # via
     #   -c src/backend/requirements.txt
     #   pydantic
-anyio==4.16.0 \
-    --hash=sha256:59bb03251907983d1603d27c3087ddb1e93299ea2163adcdba37899a4fb12ffb \
-    --hash=sha256:c66ae634e0b8228396b801741beb3294326d4b6102f7bba4041c0dfb58c29026
-    # via
-    #   -c src/backend/requirements.txt
-    #   httpx
 asgiref==3.13.0 \
     --hash=sha256:034cc8cbf72d00553b4be256703ac545120b4e50af13b49dec99da899aeeecb4 \
     --hash=sha256:f9596a2434512686473d50f96ff6207fbba49ae1a785dfac614df4aeb085674d
@@ -279,8 +273,6 @@ certifi==2026.10.23 \
     --hash=sha256:e9b54de76e530bb6cf0ccd036787103acb58fd42ba930ea8bf948ddbaa2f61d1
     # via
     #   -c src/backend/requirements.txt
-    #   httpcore
-    #   httpx
     #   requests
     #   sentry-sdk
 cffi==2.1.1 \
@@ -685,7 +677,6 @@ django==5.2.19 \
     #   djangorestframework
     #   djangorestframework-simplejwt
     #   drf-spectacular
-    #   mailkube-django
 django-allauth[headless, mfa, openid, saml, socialaccount]==65.21.1 \
     --hash=sha256:128344e260a22b62796747be0a2249ad9488a509c1aa34ab35e3fcf22862dd9e \
     --hash=sha256:7bdf018c9f3f0a32c80677f84e7777272d9c833b180bd6734314c4831c802a9e
@@ -698,7 +689,6 @@ django-anymail[amazon-ses, postal]==15.1 \
     # via
     #   -c src/backend/requirements.txt
     #   -r src/backend/requirements.in
-    #   mailkube-django
 django-auditlog==3.4.2 \
     --hash=sha256:7fa9db632da82d617dd51060736c436aa607c5a7f8cf180fec08a17ebbefa01d \
     --hash=sha256:c4682982f2a7e18867a0893b4242fcc1608ed8256a1ddf885b5f80120addc2a3
@@ -1177,24 +1167,6 @@ gunicorn==27.0.1 \
     # via
     #   -c src/backend/requirements.txt
     #   -r src/backend/requirements.in
-h11==0.16.0 \
-    --hash=sha256:4e35b956cf45792e4caa5885e69fba00bdbc6ffafbfa020300e549b208ee5ff1 \
-    --hash=sha256:63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86
-    # via
-    #   -c src/backend/requirements.txt
-    #   httpcore
-httpcore==1.0.9 \
-    --hash=sha256:2d400746a40668fc9dec9810239072b40b4484b640a8c38fd654a024c7a1bf55 \
-    --hash=sha256:6e34463af53fd2ab5d807f399a9b45ea31c3dfa2276f15a2c3f00afff6e176e8
-    # via
-    #   -c src/backend/requirements.txt
-    #   httpx
-httpx==0.29.0 \
-    --hash=sha256:6734dcf742ced6e8018e45d3f9f7728975b6b3e1085a24f3e2c056069d858bd1 \
-    --hash=sha256:700928ee6c1f4213795e67c47eba8f8553639069fea89199f71d654e38edc593
-    # via
-    #   -c src/backend/requirements.txt
-    #   mailkube
 icalendar==7.3.0 \
     --hash=sha256:7bd001c8e648205e1bde5c6a5b77096598e8d0893dcf57755c6c597635620132 \
     --hash=sha256:8355acfe17be81b368f0b1e3740817cea9b56ea889931f8f1a87c62f2d28db0b
@@ -1206,10 +1178,8 @@ idna==3.20 \
     --hash=sha256:ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c
     # via
     #   -c src/backend/requirements.txt
-    #   anyio
     #   django-anymail
     #   email-validator
-    #   httpx
     #   requests
 inflection==0.5.1 \
     --hash=sha256:1a29730d366e996aaacffb2f1f1cb9593dc38e2ddd30c91250c6dde09ea9b417 \
@@ -1453,18 +1423,6 @@ lxml==6.1.3 \
     #   -c src/backend/requirements.txt
     #   python3-saml
     #   xmlsec
-mailkube==1.7.2 \
-    --hash=sha256:3dd2ac54178f8e92a858ff7a6da4e00773b709353908e25655cb38a59505261e \
-    --hash=sha256:cd7a6e79c044ea5846c40f7970dc4bf591ae8b32893c8cee7e1dc310ca738fc3
-    # via
-    #   -c src/backend/requirements.txt
-    #   mailkube-django
-mailkube-django[anymail]==1.2.0 \
-    --hash=sha256:21bd74fed30fabd98040cdf0817d72051866937a88f9e1016caff6ad390aac7e \
-    --hash=sha256:eeaeab7742328f997918ba90efd960227c93751dd0000fdbe20781c779e3be15
-    # via
-    #   -c src/backend/requirements.txt
-    #   -r src/backend/requirements.in
 markdown==3.11.3 \
     --hash=sha256:81eb91631dc97ad1efbc76019ef0f80fe90ca49ddf81546752d79989c3bfff3e \
     --hash=sha256:e1a31a112232504d753e5c01bb8c2de90d3f0ba986b063e10770cf7695b09e73
@@ -2033,7 +1991,6 @@ pydantic[email]==2.14.3 \
     --hash=sha256:3f7b347782ab7e4cf4c798496ae3a82787d9f21ec12676a9c564355eeef8daa8
     # via
     #   -c src/backend/requirements.txt
-    #   mailkube
     #   scim2-models
 pydantic-core==2.50.4 \
     --hash=sha256:0001d6920e3a5d92758cda460d6dc9f918a78ad6d5d092f1c8b5395e6b775356 \
@@ -2704,7 +2661,6 @@ typing-extensions==4.16.0 \
     # via
     #   -c src/backend/requirements.txt
     #   -r src/backend/requirements.in
-    #   anyio
     #   django-stubs-ext
     #   flexcache
     #   flexparser
