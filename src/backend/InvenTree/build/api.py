@@ -440,6 +440,7 @@ class BuildUnallocate(CreateAPI):
     """
 
     queryset = Build.objects.none()
+    role_required = 'build.change'
 
     serializer_class = build.serializers.BuildUnallocationSerializer
 
@@ -749,6 +750,9 @@ class BuildOrderContextMixin(ActionLockMixin):
 
     lock_model = Build
 
+    # Action endpoints use plain serializers, so the required role must be explicit
+    role_required = 'build.change'
+
     def get_build(self):
         """Return the Build object associated with this API endpoint."""
         try:
@@ -791,6 +795,7 @@ class BuildOutputCreate(BuildOrderContextMixin, CreateAPI):
     """API endpoint for creating new build output(s)."""
 
     queryset = Build.objects.none()
+    role_required = 'build.add'
 
     serializer_class = build.serializers.BuildOutputCreateSerializer
     pagination_class = None
@@ -910,6 +915,7 @@ class BuildOutputDelete(BuildOrderContextMixin, CreateAPI):
         return ctx
 
     queryset = Build.objects.none()
+    role_required = 'build.delete'
     serializer_class = build.serializers.BuildOutputDeleteSerializer
 
     @extend_schema(responses={200: common.serializers.TaskDetailSerializer})
