@@ -1,7 +1,14 @@
 import { test } from './baseFixtures';
 import { stevenuser } from './defaults';
-import { globalSearch, loadTab, navigate, waitForDataOutput } from './helpers';
+import {
+  globalSearch,
+  loadTab,
+  navigate,
+  tableSearch,
+  waitForDataOutput
+} from './helpers';
 import { doCachedLogin } from './login';
+import { setSettingState } from './settings';
 
 // Helper function to open the export data dialog
 const openExportDialog = async (page) => {
@@ -19,6 +26,16 @@ test('Exporting - Orders', async ({ browser }) => {
     url: 'purchasing/index/purchase-orders'
   });
 
+  // Ensure preview panel is disabled for this user
+  await setSettingState({
+    setting: 'ENABLE_PREVIEW_PANEL',
+    value: false,
+    type: 'user',
+    user: stevenuser
+  });
+
+  await page.reload();
+
   await openExportDialog(page);
 
   // // Select export format
@@ -35,17 +52,8 @@ test('Exporting - Orders', async ({ browser }) => {
   );
 
   // Download list of purchase order items
+  await tableSearch(page, 'PO0014');
   await page.getByRole('cell', { name: 'PO0014' }).click();
-
-  // Click through to the PurchaseOrder from the detail tab
-  await page
-    .getByLabel('Purchase Order PO0014 (PCBWOY)')
-    .getByRole('cell', { name: 'Ordering some PCBs' })
-    .waitFor();
-  await page
-    .getByRole('link', { name: 'details-purchaseorder-14' })
-    .first()
-    .click();
 
   await loadTab(page, 'Line Items');
   await openExportDialog(page);

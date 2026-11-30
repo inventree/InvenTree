@@ -233,7 +233,7 @@ function NameBadge({
 
   // Rendering a user's name for the badge
   function _render_name() {
-    if (!data || !data.pk) {
+    if (!data?.pk) {
       return '';
     } else if (type === 'user' && settings.isSet('DISPLAY_FULL_NAMES')) {
       if (data.first_name || data.last_name) {

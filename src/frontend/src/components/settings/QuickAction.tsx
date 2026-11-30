@@ -28,7 +28,7 @@ interface ActionItem {
   action: () => void;
 }
 
-function ActionGrid({ items }: { items: ActionItem[] }) {
+function ActionGrid({ items }: Readonly<{ items: ActionItem[] }>) {
   const slides = items.map((image) => (
     <Paper shadow='xs' p='sm' withBorder>
       <Group justify='space-between' wrap='nowrap'>

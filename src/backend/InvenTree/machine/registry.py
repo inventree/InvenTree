@@ -113,6 +113,10 @@ class MachineRegistry(
         # Keep an internal hash of the machine registry state
         self._hash = None
 
+        # The plugin registry 'reload_count' which the machine types and drivers
+        # were discovered against (None = unknown / stale, reload required)
+        self._plugin_registry_generation: Optional[int] = None
+
     @property
     def errors(self) -> list[str | Exception]:
         """List of registry errors."""
@@ -274,6 +278,8 @@ class MachineRegistry(
 
     def reload_machines(self, main: bool = False):
         """Reload all machines from the database."""
+        from plugin import registry as plg_registry
+
         self.drivers = {}
         self.driver_instances = {}
         self.machines = {}
@@ -282,8 +288,30 @@ class MachineRegistry(
 
         self.set_shared_state('errors', [])
 
+        # Machine types and drivers are discovered from the plugin registry.
+        # If the plugin registry is (re)loading in another thread, it may be
+        # empty or only partially populated - so record which plugin registry
+        # generation we discovered against, and check it again afterwards.
+        generation = plg_registry.reload_count
+        loading = plg_registry.is_loading
+
         self.discover_machine_types()
         self.discover_drivers()
+
+        if (
+            loading
+            or plg_registry.is_loading
+            or plg_registry.reload_count != generation
+        ):
+            # Discovery may have seen an incomplete set of plugins.
+            # Mark as stale, so the registry is reloaded on next access.
+            logger.info(
+                'Plugin registry changed during machine discovery - marking machine registry as stale'
+            )
+            self._plugin_registry_generation = None
+        else:
+            self._plugin_registry_generation = generation
+
         self.load_machines(main=main)
 
     @machine_registry_entrypoint()
@@ -422,8 +450,12 @@ class MachineRegistry(
 
         data = md5()
 
-        # If the plugin registry has changed, the machine registry hash will change
-        plugin_registry.update_plugin_hash()
+        # If the plugin registry has changed, the machine registry hash will change.
+        # Do not publish the plugin hash while the plugin registry is mid-reload,
+        # as it would reflect a partially loaded set of plugins.
+        if not plugin_registry.is_loading:
+            plugin_registry.update_plugin_hash()
+
         current_hash = plugin_registry.registry_hash
         if current_hash:
             data.update(current_hash.encode())
@@ -446,6 +478,14 @@ class MachineRegistry(
         plugin_registry_hash = getattr(self, '_plugin_registry_hash', None)
 
         if plugin_registry_hash != plg_registry.registry_hash:
+            do_reload = True
+
+        # Also reload if the plugin registry has been reloaded since machine discovery,
+        # or if the previous discovery may have seen a partially loaded registry
+        if (
+            self._plugin_registry_generation is None
+            or self._plugin_registry_generation != plg_registry.reload_count
+        ):
             do_reload = True
 
         if not self._hash:

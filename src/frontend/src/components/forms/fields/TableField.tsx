@@ -400,7 +400,7 @@ export function TableFieldExtraRow({
   emptyValue,
   error,
   onValueChange
-}: {
+}: Readonly<{
   visible: boolean;
   fieldName?: string;
   fieldDefinition: ApiFormFieldType;
@@ -408,7 +408,7 @@ export function TableFieldExtraRow({
   error?: string;
   emptyValue?: any;
   onValueChange: (value: any) => void;
-}) {
+}>) {
   const hasMounted = useRef(false);
 
   // Callback whenever the visibility of the sub-field changes
@@ -460,13 +460,13 @@ export function TableFieldQuantityInput({
   error,
   min,
   autoFocus = false
-}: {
+}: Readonly<{
   value: number | '';
   onChange: (value: number | '') => void;
   error?: string;
   min?: number;
   autoFocus?: boolean;
-}) {
+}>) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Focus the input and select its contents when first rendered,

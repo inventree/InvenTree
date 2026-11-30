@@ -29,6 +29,7 @@ from mptt.models import TreeForeignKey
 
 import build.models
 import common.models
+import common.validators
 import InvenTree.exceptions
 import InvenTree.helpers
 import InvenTree.ready
@@ -60,7 +61,7 @@ from order.status_codes import SalesOrderStatusGroups, TransferOrderStatusGroups
 from part import models as PartModels
 from plugin.events import trigger_event
 from stock.events import StockEvents
-from stock.generators import generate_batch_code
+from stock.generators import BATCH_CODE_MAX_LENGTH, generate_batch_code
 from stock.status_codes import StockHistoryCode, StockStatus, StockStatusGroups
 from users.models import Owner
 
@@ -588,13 +589,11 @@ class StockItem(
 
         Arguments:
             ignore_serial_check: If True, allow deletion of serialized stock items regardless of global setting
+
+        Raises:
+            ValidationError: If the stock item cannot be deleted (see check_delete)
         """
-        if (
-            not ignore_serial_check
-            and not get_global_setting('STOCK_ALLOW_DELETE_SERIALIZED', cache=False)
-            and self.serialized
-        ):
-            raise ValidationError(_('Serialized stock items cannot be deleted'))
+        self.check_delete(ignore_serial_check=ignore_serial_check)
 
         with transaction.atomic():
             # Re-link any child items to the parent of this item,
@@ -610,6 +609,22 @@ class StockItem(
             audited_update(children, parent=parent)
 
             super().delete(**kwargs)
+
+    def check_delete(self, ignore_serial_check: bool = False):
+        """Check whether this StockItem can be deleted.
+
+        Arguments:
+            ignore_serial_check: If True, allow deletion of serialized stock items regardless of global setting
+
+        Raises:
+            ValidationError: If the stock item cannot be deleted
+        """
+        if (
+            not ignore_serial_check
+            and not get_global_setting('STOCK_ALLOW_DELETE_SERIALIZED', cache=False)
+            and self.serialized
+        ):
+            raise ValidationError(_('Serialized stock items cannot be deleted'))
 
     @staticmethod
     def get_api_url():
@@ -692,6 +707,86 @@ class StockItem(
             & ~Q(expiry_date=None)
             & Q(expiry_date__lt=InvenTree.helpers.current_date())
         )
+
+    @staticmethod
+    def stale_days() -> int:
+        """Return the number of days before expiry at which stock is considered "stale".
+
+        Returns 0 if stale stock detection is disabled, i.e. if either:
+        - The stock expiry feature is disabled (STOCK_ENABLE_EXPIRY)
+        - The STOCK_STALE_DAYS setting is zero (or negative)
+        """
+        if not get_global_setting('STOCK_ENABLE_EXPIRY', False):
+            return 0
+
+        try:
+            days = int(get_global_setting('STOCK_STALE_DAYS', 0))
+        except (TypeError, ValueError):
+            return 0
+
+        return max(days, 0)
+
+    @classmethod
+    def get_stale_filter(cls) -> Q | None:
+        """A query filter which can be used to filter StockItem objects which are stale.
+
+        Returns None if stale stock detection is disabled (see stale_days).
+        """
+        days = cls.stale_days()
+
+        if days <= 0:
+            return None
+
+        stale_date = InvenTree.helpers.current_date() + timedelta(days=days)
+
+        return (
+            cls.IN_STOCK_FILTER & ~Q(expiry_date=None) & Q(expiry_date__lt=stale_date)
+        )
+
+    @staticmethod
+    def allow_expired_stock(setting: str) -> bool:
+        """Return True if expired stock may be used for a particular purpose.
+
+        Arguments:
+            setting: The global setting which controls whether expired stock may be used
+                (e.g. 'STOCK_ALLOW_EXPIRED_BUILD' or 'STOCK_ALLOW_EXPIRED_SALE')
+
+        Expired stock is always allowed if the stock expiry feature is disabled.
+        """
+        if not get_global_setting('STOCK_ENABLE_EXPIRY', False):
+            return True
+
+        return bool(get_global_setting(setting, False))
+
+    @classmethod
+    def allowed_expiry_filter(cls, setting: str) -> Q:
+        """Return a filter which excludes expired stock, if it may not be used for a particular purpose.
+
+        Arguments:
+            setting: The global setting which controls whether expired stock may be used
+        """
+        if cls.allow_expired_stock(setting):
+            return Q()
+
+        return Q(expiry_date=None) | Q(
+            expiry_date__gte=InvenTree.helpers.current_date()
+        )
+
+    def check_expired_allowed(self, setting: str, field: str | None = None) -> None:
+        """Raise a ValidationError if this item has expired, and expired stock may not be used.
+
+        Arguments:
+            setting: The global setting which controls whether expired stock may be used
+            field: Optional field name to associate the error with
+        """
+        expired = (
+            self.expiry_date is not None
+            and self.expiry_date < InvenTree.helpers.current_date()
+        )
+
+        if expired and not StockItem.allow_expired_stock(setting):
+            msg = _('Expired stock cannot be used')
+            raise ValidationError({field: msg} if field else msg)
 
     @staticmethod
     def _lock_serial_numbers(part: PartModels.Part, serials: list) -> None:
@@ -1297,7 +1392,7 @@ class StockItem(
 
     batch = models.CharField(
         verbose_name=_('Batch Code'),
-        max_length=100,
+        max_length=BATCH_CODE_MAX_LENGTH,
         blank=True,
         null=True,
         help_text=_('Batch code for this stock item'),
@@ -1492,7 +1587,7 @@ class StockItem(
 
         today = InvenTree.helpers.current_date()
 
-        stale_days = get_global_setting('STOCK_STALE_DAYS')
+        stale_days = self.stale_days()
 
         if stale_days <= 0:
             return False
@@ -3834,6 +3929,7 @@ class StockItemTestResult(InvenTreeMetadataModel):
         upload_to=rename_stock_item_test_result_attachment,
         verbose_name=_('Attachment'),
         help_text=_('Test result attachment'),
+        validators=[common.validators.validate_uploaded_file],
     )
 
     notes = models.CharField(

@@ -14,6 +14,7 @@ for (const savedFilter of [false, true]) {
     const buildIds: number[] = [];
     let locationId: number | undefined;
     let partId: number | undefined;
+    let assemblyId: number | undefined;
 
     const create = async (url: string, data: object) => {
       const response = await api.post(url, { data });
@@ -23,19 +24,29 @@ for (const savedFilter of [false, true]) {
     };
 
     try {
+      const suffix = generateUUID().slice(0, 8);
       const part = await create('part/', {
-        name: `Consumed reference ${generateUUID().slice(0, 8)}`,
-        assembly: true,
+        name: `Consumed reference ${suffix}`,
         component: true
       });
       partId = part.pk;
+      const assembly = await create('part/', {
+        name: `Consumed reference assembly ${suffix}`,
+        assembly: true
+      });
+      assemblyId = assembly.pk;
+      await create('bom/', {
+        part: assemblyId,
+        sub_part: partId,
+        quantity: 1
+      });
       const parent = await create('stock/', { part: partId, quantity: 10 });
       stockIds.push(parent.pk);
 
       const builds = [];
       for (let index = 0; index < 2; index++) {
         const build = await create('build/', {
-          part: partId,
+          part: assemblyId,
           quantity: 1,
           title: `Reference test ${index}`
         });
@@ -67,13 +78,39 @@ for (const savedFilter of [false, true]) {
         expect(child).toBeTruthy();
         stockIds.push(child.pk);
         const patch = await api.patch(`stock/${child.pk}/`, {
-          data: {
-            batch: `Reference-${generateUUID().slice(0, 8)}`,
-            consumed_by: build?.pk ?? null
-          }
+          data: { batch: `Reference-${generateUUID().slice(0, 8)}` }
         });
         expect(patch.ok(), await patch.text()).toBeTruthy();
         children.push(await patch.json());
+
+        if (build) {
+          // consumed_by is read-only: allocate the child to the build and consume it.
+          const lines = await (
+            await api.get('build/line/', { params: { build: build.pk } })
+          ).json();
+          expect(lines.length).toBe(1);
+          const allocate = await api.post(`build/${build.pk}/allocate/`, {
+            data: {
+              items: [
+                { build_line: lines[0].pk, stock_item: child.pk, quantity: 1 }
+              ]
+            }
+          });
+          expect(allocate.ok(), await allocate.text()).toBeTruthy();
+          const consume = await api.post(`build/${build.pk}/consume/`, {
+            data: { lines: [{ build_line: lines[0].pk }] }
+          });
+          expect(consume.ok(), await consume.text()).toBeTruthy();
+          // Consumption runs in the worker; wait for its committed state.
+          await expect
+            .poll(
+              async () =>
+                (await (await api.get(`stock/${child.pk}/`)).json())
+                  .consumed_by,
+              { timeout: 15000 }
+            )
+            .toBe(build.pk);
+        }
       }
 
       const unconsumedChild = children[builds.length];
@@ -213,11 +250,12 @@ for (const savedFilter of [false, true]) {
           await cleanup(await api.delete(`build/${pk}/`));
         }
 
-        if (partId) {
+        for (const pk of [assemblyId, partId]) {
+          if (!pk) continue;
           await cleanup(
-            await api.patch(`part/${partId}/`, { data: { active: false } })
+            await api.patch(`part/${pk}/`, { data: { active: false } })
           );
-          await cleanup(await api.delete(`part/${partId}/`));
+          await cleanup(await api.delete(`part/${pk}/`));
         }
 
         if (locationId)

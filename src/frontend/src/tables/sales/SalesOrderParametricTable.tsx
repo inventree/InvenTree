@@ -14,9 +14,9 @@ import SalesOrderFilters from './SalesOrderFilters';
 
 export default function SalesOrderParametricTable({
   queryParams
-}: {
+}: Readonly<{
   queryParams?: Record<string, any>;
-}): ReactNode {
+}>): ReactNode {
   const customColumns: TableColumn[] = useMemo(() => {
     return [
       ReferenceColumn({ switchable: false }),

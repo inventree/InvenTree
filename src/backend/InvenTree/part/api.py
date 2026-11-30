@@ -1214,6 +1214,7 @@ class PartStocktakeGenerate(CreateAPI):
 
     queryset = PartStocktake.objects.all()
     serializer_class = part_serializers.PartStocktakeGenerateSerializer
+    role_required = 'part.add'
 
     def post(self, request, *args, **kwargs):
         """Perform stocktake generation on POST request."""
@@ -1491,6 +1492,7 @@ class BomItemValidate(UpdateAPI):
 
     queryset = BomItem.objects.all()
     serializer_class = BomItemValidationSerializer
+    role_required = 'bom.change'
 
     def update(self, request, *args, **kwargs):
         """Perform update request."""

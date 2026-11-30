@@ -244,6 +244,7 @@ export function useStockFields({
       location: {
         // Cannot adjust location for existing stock items
         hidden: !create,
+        exclude: !create,
         value: location,
         onValueChange: (value) => {
           setLocation(value);
@@ -254,7 +255,9 @@ export function useStockFields({
         }
       },
       quantity: {
+        // Cannot adjust quantity for existing stock items
         hidden: !create,
+        exclude: !create,
         description: t`Enter initial quantity for this stock item`,
         onValueChange: (value) => {
           batchGenerator.update({ quantity: value });
@@ -1161,12 +1164,12 @@ function ReturnStockMoveButton({
   quantity,
   onRemove,
   returnStock
-}: {
+}: Readonly<{
   record: any;
   quantity: StockItemQuantity;
   onRemove: () => void;
   returnStock: boolean;
-}) {
+}>) {
   const form = useFormContext();
 
   return (
@@ -1211,7 +1214,7 @@ function StockOperationsRow({
   returnStock = false,
   focusQuantity = false,
   record
-}: {
+}: Readonly<{
   props: TableFieldRowProps;
   transfer?: boolean;
   changeStatus?: boolean;
@@ -1222,7 +1225,7 @@ function StockOperationsRow({
   returnStock?: boolean;
   focusQuantity?: boolean;
   record?: any;
-}) {
+}>) {
   const rowId = props.rowId;
 
   const statusOptions: ApiFormFieldChoice[] = useMemo(() => {

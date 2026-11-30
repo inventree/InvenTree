@@ -188,13 +188,13 @@ export function FilterElement({
   valueOptions,
   brief = false,
   onValueChange
-}: {
+}: Readonly<{
   filterName: string;
   filterProps: TableFilter;
   valueOptions: TableFilterChoice[];
   brief?: boolean;
   onValueChange: (value: string | null, displayValue?: any) => void;
-}) {
+}>) {
   const setDateValue = useCallback(
     (value: DateValue) => {
       if (value) {
