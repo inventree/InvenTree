@@ -1892,7 +1892,13 @@ class MagicLoginTest(InvenTreeTestCase):
             ('/api/auth/v1/auth/password/request', '/web/set-password?key='),
         ]
 
-        with self.settings(ALLOWED_HOSTS=['*'], SITE_URL=site_url):
+        # CustomAccountAdapter only sends mail if EMAIL_HOST is configured
+        with self.settings(
+            ALLOWED_HOSTS=['*'],
+            SITE_URL=site_url,
+            EMAIL_HOST='localhost',
+            TESTING_BYPASS_MAILCHECK=True,
+        ):
             for url, path in requests:
                 mail.outbox.clear()
                 resp = self.client.post(
