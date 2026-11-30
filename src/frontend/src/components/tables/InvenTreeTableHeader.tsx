@@ -280,8 +280,8 @@ export default function InvenTreeTableHeader({
               }}
             />
           )}
-          {tableProps.tableActions?.map((group, idx) => (
-            <Fragment key={idx}>{group}</Fragment>
+          {tableProps.tableActions?.map((group) => (
+            <Fragment key={`table-action-${group}`}>{group}</Fragment>
           ))}
         </Group>
         {!tableProps.tableActionsFullWidth && <Space />}

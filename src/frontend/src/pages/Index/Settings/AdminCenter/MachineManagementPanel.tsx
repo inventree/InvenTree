@@ -107,8 +107,8 @@ export default function MachineManagementPanel() {
             </Group>
             {hasErrors && (
               <List>
-                {registryStatus?.registry_errors?.map((error, i) => (
-                  <List.Item key={i}>
+                {registryStatus?.registry_errors?.map((error) => (
+                  <List.Item key={`registry-error-${error.message}`}>
                     <Code>{error.message}</Code>
                   </List.Item>
                 ))}

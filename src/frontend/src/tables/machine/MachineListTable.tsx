@@ -411,8 +411,8 @@ function MachineDrawer({
                       </Text>
                     )}
                     <List w='100%'>
-                      {machine?.machine_errors.map((error, i) => (
-                        <List.Item key={i}>
+                      {machine?.machine_errors.map((error) => (
+                        <List.Item key={`machine-error-${error}`}>
                           <Code>{error}</Code>
                         </List.Item>
                       ))}
