@@ -13,6 +13,7 @@ from rest_framework.generics import GenericAPIView
 from rest_framework.response import Response
 
 import InvenTree.version
+from InvenTree.helpers import build_trusted_absolute_uri
 from InvenTree.helpers_email import send_email
 
 logger = structlog.get_logger('inventree')
@@ -75,7 +76,6 @@ class GetSimpleLoginView(GenericAPIView):
 
     def create_link(self, user):
         """Create a login link for this user."""
-        link = reverse('sesame-login')
-        link = self.request.build_absolute_uri(link)
+        link = build_trusted_absolute_uri(self.request, reverse('sesame-login'))
         link += sesame.utils.get_query_string(user)
         return link
