@@ -20,6 +20,10 @@ ARG commit_date=""
 ARG data_dir="data"
 ARG NODE_VERSION=24
 
+# Default 'inventree' user UID/GID
+ARG PUID=1000
+ARG PGID=1000
+
 ENV PYTHONUNBUFFERED=1
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1
 ENV INVOKE_RUN_SHELL="/bin/bash"
@@ -69,6 +73,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     postgresql-client mariadb-client \
     # font support
     fontconfig fonts-freefont-ttf fonts-terminus fonts-noto-core fonts-noto-cjk \
+    # Used to drop root privileges to user 'inventree'
+    gosu \
     # Cleanup
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
@@ -84,11 +90,17 @@ EXPOSE 8000
 RUN python -m pip install --no-cache-dir -U invoke
 
 RUN mkdir -p ${INVENTREE_HOME}
+# Create non-root user
+RUN groupadd -g $PGID inventree && \
+    useradd -m -u $PUID -g $PGID inventree
+
+# Ensure ownership of home directory
+RUN chown -R inventree:inventree ${INVENTREE_HOME}
 WORKDIR ${INVENTREE_HOME}
 
-COPY contrib/container/requirements.txt base_requirements.txt
+COPY --chown=root:inventree --chmod=u=rwX,g=rX,o= contrib/container/requirements.txt base_requirements.txt
 
-COPY tasks.py \
+COPY --chown=root:inventree --chmod=u=rwX,g=rX,o= tasks.py \
      src/backend/requirements.txt \
      contrib/container/gunicorn.conf.py \
      contrib/container/init.sh \
@@ -109,22 +121,28 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Build and install python dependencies
-RUN pip install --user --require-hashes -r base_requirements.txt --no-cache-dir && \
-    pip install --user --require-hashes -r requirements.txt --no-cache-dir && \
+RUN pip install --require-hashes -r base_requirements.txt --no-cache-dir && \
+    pip install --require-hashes -r requirements.txt --no-cache-dir && \
     pip cache purge && \
     rm -rf /root/.cache/pip
 
 # Copy source files
-COPY src ${INVENTREE_HOME}/src
+COPY --chown=inventree:inventree src ${INVENTREE_HOME}/src
 COPY tasks.py ${INVENTREE_HOME}/tasks.py
 
 # Install frontend build dependencies
 # pinned to v0.40.5
-RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/1889911f0841e669de0be5bd02c737a3f1fd20fa/install.sh | bash && \
+USER inventree
+# Create a script file sourced by both interactive and non-interactive bash shells
+ENV BASH_ENV="${INVENTREE_HOME}/.bash_env"
+RUN touch "${BASH_ENV}"
+RUN echo '. "${BASH_ENV}"' >> ~/.bashrc
+
+RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/1889911f0841e669de0be5bd02c737a3f1fd20fa/install.sh | PROFILE="${BASH_ENV}" bash && \
     bash -c "export NVM_DIR="$HOME/.nvm" && source $HOME/.nvm/nvm.sh && \
     nvm install $NODE_VERSION && corepack enable yarn && yarn config set network-timeout 600000 -g"
-RUN bash -c "source $HOME/.nvm/nvm.sh && cd '${INVENTREE_HOME}' && invoke int.frontend-compile --extract"
-
+RUN bash -c "cd '${INVENTREE_HOME}' && invoke int.frontend-compile --extract"
+USER root
 # InvenTree production image:
 # - Copies required files from local directory
 # - Starts a gunicorn webserver
@@ -137,17 +155,14 @@ ENV INVENTREE_COMMIT_HASH="${commit_hash}"
 ENV INVENTREE_COMMIT_DATE="${commit_date}"
 
 # Copy source code
-COPY src/backend/InvenTree ${INVENTREE_BACKEND_DIR}/InvenTree
-COPY src/backend/requirements.txt ${INVENTREE_BACKEND_DIR}/requirements.txt
+COPY --chown=inventree:inventree src/backend/InvenTree ${INVENTREE_BACKEND_DIR}/InvenTree
+COPY --chown=inventree:inventree src/backend/requirements.txt ${INVENTREE_BACKEND_DIR}/requirements.txt
 
-# Copy compiled dependencies from prebuild image
-ENV PATH=/root/.local/bin:$PATH
-
-COPY --from=builder_stage ${INVENTREE_BACKEND_DIR}/InvenTree/web/static/web ${INVENTREE_BACKEND_DIR}/InvenTree/web/static/web
-COPY --from=builder_stage /root/.local /root/.local
+COPY --from=builder_stage --chown=inventree:inventree ${INVENTREE_BACKEND_DIR}/InvenTree/web/static/web ${INVENTREE_BACKEND_DIR}/InvenTree/web/static/web
+COPY --from=builder_stage /usr/local /usr/local
 
 # Compile Django backend translations during image build
-RUN bash -c "cd '${INVENTREE_HOME}' && invoke int.backend-compilemessages"
+RUN gosu inventree bash -c "cd '${INVENTREE_HOME}' && invoke int.backend-compilemessages"
 
 # Generate license information for installed python packages
 RUN pip-licenses --format=json --with-license-file --no-license-path > "${INVENTREE_BACKEND_DIR}/InvenTree/InvenTree/licenses.txt" \
@@ -157,8 +172,6 @@ RUN pip-licenses --format=json --with-license-file --no-license-path > "${INVENT
 CMD ["sh", "-c", "exec gunicorn -c ./gunicorn.conf.py InvenTree.wsgi -b ${INVENTREE_WEB_ADDR}:${INVENTREE_WEB_PORT} --chdir ${INVENTREE_BACKEND_DIR}/InvenTree"]
 
 FROM builder_stage AS dev
-
-ENV PATH=/root/.local/bin:$PATH
 
 # Vite server (for local frontend development)
 EXPOSE 5173
