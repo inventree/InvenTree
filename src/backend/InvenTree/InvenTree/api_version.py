@@ -1,10 +1,13 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 586
+INVENTREE_API_VERSION = 587
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v587 -> 2026-12-01 : https://github.com/inventree/InvenTree/pull/13430
+    - The "quantity" field for the barcode sales order allocation endpoint must be greater than zero
 
 v586 -> 2026-11-29 : https://github.com/inventree/InvenTree/pull/13410
     - Stock, build and order "action" endpoints now require the correct user role action (e.g. "change") rather than "add"
