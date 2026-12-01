@@ -1,10 +1,14 @@
 """Overrides for allauth and adjacent packages to enforce InvenTree specific auth settings and restirctions."""
 
+from types import SimpleNamespace
 from typing import Literal
+from urllib.parse import urlsplit
 
 from django import forms
+from django.apps import apps
 from django.conf import settings
 from django.contrib.auth.models import Group
+from django.contrib.sites.shortcuts import get_current_site
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseRedirect
 from django.urls import reverse
@@ -19,7 +23,7 @@ from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from common.settings import get_global_setting
 from InvenTree.exceptions import log_error
 
-from .helpers import str2bool
+from .helpers import build_trusted_absolute_uri, str2bool
 from .helpers_email import is_email_configured
 
 logger = structlog.get_logger('inventree')
@@ -169,12 +173,30 @@ class RegistrationMixin:
         return user
 
 
+def get_trusted_site(request):
+    """Return the site object used to render outgoing authentication emails.
+
+    allauth uses django.contrib.sites.shortcuts.get_current_site, which falls back to
+    the (client supplied) Host header if the sites framework is not installed.
+    Use SITE_URL instead, if it is configured.
+    """
+    if settings.SITE_URL and not apps.is_installed('django.contrib.sites'):
+        domain = urlsplit(settings.SITE_URL).netloc
+        return SimpleNamespace(domain=domain, name=domain)
+
+    return get_current_site(request)
+
+
 class CustomAccountAdapter(RegistrationMixin, DefaultAccountAdapter):
     """Override of adapter to use dynamic settings."""
 
     def send_mail(self, template_prefix, email, context):
         """Only send mail if backend configured."""
         if settings.EMAIL_HOST:
+            # allauth otherwise derives the site name in the email body from the
+            # request Host header (when django.contrib.sites is not installed)
+            context.setdefault('current_site', get_trusted_site(self.request))
+
             try:
                 result = super().send_mail(template_prefix, email, context)
             except Exception:
@@ -254,6 +276,7 @@ class CustomHeadlessAdapter(DefaultHeadlessAdapter):
                 f'URL name "{urlname}" not found in HEADLESS_FRONTEND_URLS'
             )  # pragma: no cover
 
-        return self.request.build_absolute_uri(
-            f'/{settings.FRONTEND_URL_BASE}/{HEADLESS_FRONTEND_URLS[urlname].format(**kwargs)}'
+        return build_trusted_absolute_uri(
+            self.request,
+            f'/{settings.FRONTEND_URL_BASE}/{HEADLESS_FRONTEND_URLS[urlname].format(**kwargs)}',
         )

@@ -10,6 +10,7 @@ import re
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Optional, TypeVar
+from urllib.parse import urlsplit
 from wsgiref.util import FileWrapper
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -332,6 +333,27 @@ def TestIfImageURL(url):
         '.webp',
         '.gif',
     ]
+
+
+def build_trusted_absolute_uri(request, path: str) -> str:
+    """Build an absolute URL for a link that is sent out of band (e.g. by email).
+
+    The scheme and host are taken from settings.SITE_URL, never from the request,
+    because the Host header is supplied by the client. Trusting it would let an
+    anonymous user get password reset or login links pointing at their own server.
+
+    If SITE_URL is not configured, fall back to the request. In that case the
+    server relies on ALLOWED_HOSTS to reject forged Host headers.
+
+    Arguments:
+        request: The current request (used only if SITE_URL is not set)
+        path: Absolute path (starting with '/') to append to the host
+    """
+    if site_url := getattr(settings, 'SITE_URL', None):
+        parts = urlsplit(site_url)
+        return f'{parts.scheme}://{parts.netloc}{path}'
+
+    return request.build_absolute_uri(path)
 
 
 def str2bool(text, test=True) -> bool:
