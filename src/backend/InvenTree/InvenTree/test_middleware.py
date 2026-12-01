@@ -322,13 +322,27 @@ class MiddlewareTests(InvenTreeTestCase):
     def test_site_lax_protocol(self):
         """Test that the site URL check is correctly working with/without lax protocol check."""
         # Test that a completely different host fails
+        # (host must pass ALLOWED_HOSTS to reach the site URL check)
         with self.settings(
-            SITE_URL='https://testserver', CSRF_TRUSTED_ORIGINS=['https://testserver']
+            SITE_URL='https://testserver',
+            CSRF_TRUSTED_ORIGINS=['https://testserver'],
+            ALLOWED_HOSTS=['testserver', 'otherhost.example.com'],
         ):
             response = self.client.get(
                 reverse('web'), headers={'host': 'otherhost.example.com'}
             )
             self.assertContains(response, 'INVE-E7: The visited path', status_code=500)
+
+        # A host not in ALLOWED_HOSTS is rejected by Django before the site URL check
+        with self.settings(
+            SITE_URL='https://testserver',
+            CSRF_TRUSTED_ORIGINS=['https://testserver'],
+            ALLOWED_HOSTS=['testserver'],
+        ):
+            response = self.client.get(
+                reverse('web'), headers={'host': 'otherhost.example.com'}
+            )
+            self.assertEqual(response.status_code, 400)
 
         # Simple setup with proxy
         with self.settings(
@@ -377,6 +391,8 @@ class MiddlewareTests(InvenTreeTestCase):
                 'http://testserver',
                 'https://testserver.example.com',
             ],
+            # Hosts must pass ALLOWED_HOSTS to reach the site URL check
+            ALLOWED_HOSTS=['testserver', '.example.com'],
         ):
             # this will run with testserver as host by default
             response = self.client.get(reverse('web'))
