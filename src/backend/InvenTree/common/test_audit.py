@@ -652,14 +652,14 @@ class ConfigurationAuditTest(InvenTreeAPITestCase):
             CustomUnit,
             'api-custom-unit-list',
             'api-custom-unit-detail',
-            {'name': 'furlong', 'definition': '220 yard', 'symbol': 'fur'},
+            {'name': 'widget_length', 'definition': '220 yard', 'symbol': 'wl'},
             {'definition': '201.168 meter'},
         )
 
         self.assertEqual(
             update.changes_dict['definition'], ['220 yard', '201.168 meter']
         )
-        self.assertEqual(update.object_repr, 'furlong')
+        self.assertEqual(update.object_repr, 'widget_length')
 
         # Registry reload (post_save receiver) is unaffected by auditing
         CustomUnit.objects.create(name='smoot', definition='1.7018 meter')
@@ -778,10 +778,9 @@ class GlobalSettingAuditTest(InvenTreeAPITestCase):
 
         # ...except for changes to the audit log settings themselves
         self.assertEqual(AuditLogEntry.objects.count(), n + 1)
-        self.assertEqual(
-            AuditLogEntry.objects.order_by('pk').last().object_repr,
-            'AUDIT_LOG_DELETE_DAYS',
-        )
+        entry = AuditLogEntry.objects.order_by('pk').last()
+        assert entry is not None
+        self.assertEqual(entry.object_repr, 'AUDIT_LOG_DELETE_DAYS')
 
         self.set_value('AUDIT_LOG_ENABLED', True)
 

@@ -19,7 +19,6 @@ import { ModelType } from '@lib/enums/ModelType';
 import { UserRoles } from '@lib/enums/Roles';
 import type { PanelType } from '@lib/types/Panel';
 import AdminButton from '../../components/buttons/AdminButton';
-import { PrintingActions } from '../../components/buttons/PrintingActions';
 import DetailsBadge from '../../components/details/DetailsBadge';
 import {
   DeleteItemAction,
@@ -30,13 +29,7 @@ import {
 import type { Breadcrumb } from '../../components/nav/BreadcrumbList';
 import InstanceDetail from '../../components/nav/InstanceDetail';
 import { PageDetail } from '../../components/nav/PageDetail';
-import AttachmentPanel from '../../components/panels/AttachmentPanel';
-import HistoryPanel, {
-  useShowHistoryPanel
-} from '../../components/panels/HistoryPanel';
-import NotesPanel from '../../components/panels/NotesPanel';
 import { PanelGroup } from '../../components/panels/PanelGroup';
-import ParametersPanel from '../../components/panels/ParametersPanel';
 import { companyFields } from '../../forms/CompanyForms';
 import {
   useCreateApiFormModal,
@@ -44,7 +37,7 @@ import {
   useEditApiFormModal
 } from '../../hooks/UseForm';
 import { useInstance } from '../../hooks/UseInstance';
-import { useInstanceInfo } from '../../hooks/UseInstanceInfo';
+import { useModelFeatureActions } from '../../hooks/UseModelFeatureActions';
 import { useUserState } from '../../states/UserState';
 import { AddressTable } from '../../tables/company/AddressTable';
 import { ContactTable } from '../../tables/company/ContactTable';
@@ -84,11 +77,6 @@ export default function CompanyDetail(props: Readonly<CompanyDetailProps>) {
     refetchOnMount: true
   });
 
-  const { instanceInfo } = useInstanceInfo({
-    modelType: ModelType.company,
-    modelId: company?.pk
-  });
-
   const detailsPanel = instanceQuery.isFetching ? (
     <Skeleton />
   ) : (
@@ -98,8 +86,6 @@ export default function CompanyDetail(props: Readonly<CompanyDetailProps>) {
       refreshInstance={refreshInstance}
     />
   );
-
-  const showHistory = useShowHistoryPanel();
 
   const companyPanels: PanelType[] = useMemo(() => {
     return [
@@ -201,36 +187,15 @@ export default function CompanyDetail(props: Readonly<CompanyDetailProps>) {
         label: t`Addresses`,
         icon: <IconMap2 />,
         content: company?.pk && <AddressTable companyId={company.pk} />
-      },
-      ParametersPanel({
-        model_type: ModelType.company,
-        model_id: company?.pk,
-        parameter_count: instanceInfo.parameter_count
-      }),
-      AttachmentPanel({
-        model_type: ModelType.company,
-        model_id: company.pk,
-        attachment_count: instanceInfo.attachment_count
-      }),
-      NotesPanel({
-        model_type: ModelType.company,
-        model_id: company.pk,
-        note_count: instanceInfo.note_count
-      }),
-      HistoryPanel({
-        model_type: ModelType.company,
-        model_id: company.pk,
-        visible: showHistory
-      })
+      }
     ];
-  }, [id, company, user, instanceInfo, showHistory]);
+  }, [id, company, user]);
 
   const editCompany = useEditApiFormModal({
     url: ApiEndpoints.company_list,
     pk: company?.pk,
     title: t`Edit Company`,
     fields: useMemo(() => companyFields({}), []),
-    queryParams: new URLSearchParams({ tags: 'true' }),
     onFormSuccess: refreshInstance
   });
 
@@ -255,14 +220,15 @@ export default function CompanyDetail(props: Readonly<CompanyDetailProps>) {
     }
   });
 
+  const featureActions = useModelFeatureActions({
+    model: ModelType.company,
+    instance: company
+  });
+
   const companyActions = useMemo(() => {
     return [
       <AdminButton model={ModelType.company} id={company.pk} />,
-      <PrintingActions
-        modelType={ModelType.company}
-        items={[company.pk]}
-        enableReports
-      />,
+      ...featureActions,
       <OptionsActionDropdown
         tooltip={t`Company Actions`}
         actions={[
@@ -281,7 +247,7 @@ export default function CompanyDetail(props: Readonly<CompanyDetailProps>) {
         ]}
       />
     ];
-  }, [id, company, user]);
+  }, [featureActions, id, company, user]);
 
   const badges: ReactNode[] = useMemo(() => {
     return [
@@ -305,6 +271,8 @@ export default function CompanyDetail(props: Readonly<CompanyDetailProps>) {
       >
         <Stack gap='xs'>
           <PageDetail
+            model={ModelType.company}
+            id={company.pk}
             title={`${t`Company`}: ${company.name}`}
             subtitle={company.description}
             actions={companyActions}

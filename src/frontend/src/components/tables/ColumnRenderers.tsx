@@ -2,27 +2,14 @@
  * Common rendering functions for table column data.
  */
 import { t } from '@lingui/core/macro';
-import {
-  Anchor,
-  Badge,
-  Center,
-  Group,
-  Skeleton,
-  Text,
-  Tooltip
-} from '@mantine/core';
-import {
-  IconBell,
-  IconExclamationCircle,
-  IconLink,
-  IconLock
-} from '@tabler/icons-react';
+import { Badge, Center, Group, Skeleton, Text, Tooltip } from '@mantine/core';
+import { IconBell, IconExclamationCircle, IconLock } from '@tabler/icons-react';
 
 import { ProgressBar } from '@lib/components/ProgressBar';
 import { YesNoButton } from '@lib/components/YesNoButton';
 import type { ModelType } from '@lib/enums/ModelType';
 import { resolveItem } from '@lib/functions/Conversion';
-import { cancelEvent } from '@lib/functions/Events';
+import { renderLink } from '@lib/functions/Links';
 import type { TableColumn, TableColumnProps } from '@lib/types/Tables';
 import type { ReactNode } from 'react';
 import {
@@ -48,10 +35,10 @@ export type PartColumnProps = TableColumnProps & {
 export function RenderPartColumn({
   part,
   full_name
-}: {
+}: Readonly<{
   part: any;
   full_name?: boolean;
-}) {
+}>) {
   const globalSettings = useGlobalSettingsState.getState();
 
   if (!part) {
@@ -146,7 +133,7 @@ export type StockColumnProps = TableColumnProps & {
 };
 
 // Render a StockItem instance within a table
-export function StockColumn(props: StockColumnProps): TableColumn {
+export function StockColumn(props: Readonly<StockColumnProps>): TableColumn {
   return {
     title: t`Stock Item`,
     ...props,
@@ -166,7 +153,7 @@ export function StockColumn(props: StockColumnProps): TableColumn {
       let text = formatDecimal(quantity);
 
       // Handle case where stock item detail is not provided
-      if (!stock_item || !stock_item.pk) {
+      if (!stock_item?.pk) {
         return props.nullMessage ?? '-';
       }
 
@@ -309,9 +296,9 @@ export function StockColumn(props: StockColumnProps): TableColumn {
 
 export function CompanyColumn({
   company
-}: {
+}: Readonly<{
   company: any;
-}) {
+}>) {
   return company ? (
     <Group gap='xs' wrap='nowrap'>
       <Thumbnail
@@ -330,14 +317,14 @@ export function CompanyColumn({
 /**
  * Return a column which displays a tree path for a given record.
  */
-export function PathColumn(props: TableColumnProps): TableColumn {
+export function PathColumn(props: Readonly<TableColumnProps>): TableColumn {
   return {
     ...props,
     accessor: props.accessor ?? 'path',
     render: (record: any) => {
       const instance = resolveItem(record, props.accessor ?? '');
 
-      if (!instance || !instance.name) {
+      if (!instance?.name) {
         return '-';
       }
 
@@ -360,14 +347,16 @@ export function PathColumn(props: TableColumnProps): TableColumn {
   };
 }
 
-export function PathColumnPlainText(props: TableColumnProps): TableColumn {
+export function PathColumnPlainText(
+  props: Readonly<TableColumnProps>
+): TableColumn {
   return {
     ...props,
     accessor: props.accessor ?? 'path',
     render: (record: any) => {
       const instance = resolveItem(record, props.accessor ?? '');
 
-      if (!instance || !instance.pathstring) {
+      if (!instance?.pathstring) {
         return '-';
       }
 
@@ -448,7 +437,7 @@ export function CategoryColumn(props: TableColumnProps): TableColumn {
   }
 }
 
-export function BooleanColumn(props: TableColumn): TableColumn {
+export function BooleanColumn(props: Readonly<TableColumn>): TableColumn {
   return {
     sortable: true,
     switchable: true,
@@ -508,29 +497,8 @@ export function LinkColumn(props: TableColumnProps): TableColumn {
     defaultVisible: false,
     copyable: true,
     copyAccessor: props.accessor ?? 'link',
-    render: (record: any) => {
-      const url = resolveItem(record, props.accessor ?? 'link');
-
-      if (!url) {
-        return '-';
-      }
-
-      return (
-        <Anchor
-          href={url}
-          target='_blank'
-          rel='noreferrer noopener'
-          onClick={(event: any) => {
-            cancelEvent(event);
-
-            window.open(url, '_blank', 'noopener,noreferrer');
-          }}
-          title={url}
-        >
-          <IconLink size={18} />
-        </Anchor>
-      );
-    },
+    render: (record: any) =>
+      renderLink(resolveItem(record, props.accessor ?? 'link')),
     ...props
   };
 }
@@ -556,7 +524,9 @@ export function NoteColumn(props: TableColumnProps): TableColumn {
   };
 }
 
-export function LineItemsProgressColumn(props: TableColumnProps): TableColumn {
+export function LineItemsProgressColumn(
+  props: Readonly<TableColumnProps>
+): TableColumn {
   return {
     accessor: 'line_items',
     sortable: true,
@@ -573,7 +543,7 @@ export function LineItemsProgressColumn(props: TableColumnProps): TableColumn {
 }
 
 export function AllocatedLinesProgressColumn(
-  props: TableColumnProps
+  props: Readonly<TableColumnProps>
 ): TableColumn {
   return {
     accessor: 'allocated_lines',
@@ -591,7 +561,9 @@ export function AllocatedLinesProgressColumn(
   };
 }
 
-export function ProjectCodeColumn(props: TableColumnProps): TableColumn {
+export function ProjectCodeColumn(
+  props: Readonly<TableColumnProps>
+): TableColumn {
   const globalSettings = useGlobalSettingsState.getState();
   const enabled = globalSettings.isSet('PROJECT_CODES_ENABLED', true);
 
@@ -631,7 +603,7 @@ export function StatusColumn(props: StatusColumnProps): TableColumn {
   };
 }
 
-export function UserColumn(props: TableColumnProps): TableColumn {
+export function UserColumn(props: Readonly<TableColumnProps>): TableColumn {
   return {
     accessor: 'user',
     title: t`User`,
@@ -680,7 +652,7 @@ export function CreatedByColumn(props: TableColumnProps): TableColumn {
   });
 }
 
-export function OwnerColumn(props: TableColumnProps): TableColumn {
+export function OwnerColumn(props: Readonly<TableColumnProps>): TableColumn {
   return {
     accessor: 'owner_detail',
     ordering: 'owner',

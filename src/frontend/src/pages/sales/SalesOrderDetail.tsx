@@ -18,9 +18,7 @@ import { apiUrl } from '@lib/functions/Api';
 import type { PanelType } from '@lib/types/Panel';
 import AdminButton from '../../components/buttons/AdminButton';
 import PrimaryActionButton from '../../components/buttons/PrimaryActionButton';
-import { PrintingActions } from '../../components/buttons/PrintingActions';
 import {
-  BarcodeActionDropdown,
   CancelItemAction,
   DuplicateItemAction,
   EditItemAction,
@@ -29,13 +27,7 @@ import {
 } from '../../components/items/ActionDropdown';
 import InstanceDetail from '../../components/nav/InstanceDetail';
 import { PageDetail } from '../../components/nav/PageDetail';
-import AttachmentPanel from '../../components/panels/AttachmentPanel';
-import HistoryPanel, {
-  useShowHistoryPanel
-} from '../../components/panels/HistoryPanel';
-import NotesPanel from '../../components/panels/NotesPanel';
 import { PanelGroup } from '../../components/panels/PanelGroup';
-import ParametersPanel from '../../components/panels/ParametersPanel';
 import { StatusRenderer } from '../../components/render/StatusRenderer';
 import { useSalesOrderFields } from '../../forms/SalesOrderForms';
 import {
@@ -43,7 +35,7 @@ import {
   useEditApiFormModal
 } from '../../hooks/UseForm';
 import { useInstance } from '../../hooks/UseInstance';
-import { useInstanceInfo } from '../../hooks/UseInstanceInfo';
+import { useModelFeatureActions } from '../../hooks/UseModelFeatureActions';
 import useStatusCodes from '../../hooks/UseStatusCodes';
 import { useGlobalSettingsState } from '../../states/SettingsStates';
 import { useUserState } from '../../states/UserState';
@@ -77,11 +69,6 @@ export default function SalesOrderDetail() {
     }
   });
 
-  const { instanceInfo } = useInstanceInfo({
-    modelType: ModelType.salesorder,
-    modelId: order?.pk
-  });
-
   const orderCurrency = useMemo(() => {
     return (
       order.order_currency ||
@@ -110,7 +97,6 @@ export default function SalesOrderDetail() {
     pk: order.pk,
     title: t`Edit Sales Order`,
     fields: salesOrderFields,
-    queryParams: new URLSearchParams({ tags: 'true' }),
     onFormSuccess: () => {
       refreshInstance();
     }
@@ -137,8 +123,6 @@ export default function SalesOrderDetail() {
     follow: true,
     modelType: ModelType.salesorder
   });
-
-  const showHistory = useShowHistoryPanel();
 
   const orderPanels: PanelType[] = useMemo(() => {
     return [
@@ -231,35 +215,9 @@ export default function SalesOrderDetail() {
         ) : (
           <Skeleton />
         )
-      },
-      ParametersPanel({
-        model_type: ModelType.salesorder,
-        model_id: order.pk,
-        parameter_count: instanceInfo.parameter_count
-      }),
-      AttachmentPanel({
-        model_type: ModelType.salesorder,
-        model_id: order.pk,
-        attachment_count: instanceInfo.attachment_count
-      }),
-      NotesPanel({
-        model_type: ModelType.salesorder,
-        model_id: order.pk,
-        note_count: instanceInfo.note_count,
-        // TODO @matmair - change API to include a "locked" attribute that we can check here
-        editable:
-          order.status == soStatus.COMPLETE &&
-          !globalSettings.isSet('SALESORDER_EDIT_COMPLETED_ORDERS')
-            ? false
-            : undefined
-      }),
-      HistoryPanel({
-        model_type: ModelType.salesorder,
-        model_id: order.pk,
-        visible: showHistory
-      })
+      }
     ];
-  }, [order, id, user, soStatus, instanceInfo, showHistory]);
+  }, [order, id, user, soStatus]);
 
   const issueOrder = useCreateApiFormModal({
     url: apiUrl(ApiEndpoints.sales_order_issue, order.pk),
@@ -305,6 +263,11 @@ export default function SalesOrderDetail() {
     fields: {
       accept_incomplete: {}
     }
+  });
+
+  const featureActions = useModelFeatureActions({
+    model: ModelType.salesorder,
+    instance: order
   });
 
   const soActions = useMemo(() => {
@@ -357,17 +320,7 @@ export default function SalesOrderDetail() {
         onClick={completeOrder.open}
       />,
       <AdminButton model={ModelType.salesorder} id={order.pk} />,
-      <BarcodeActionDropdown
-        model={ModelType.salesorder}
-        pk={order.pk}
-        hash={order?.barcode_hash}
-      />,
-      <PrintingActions
-        modelType={ModelType.salesorder}
-        items={[order.pk]}
-        enableReports
-        enableLabels
-      />,
+      ...featureActions,
       <OptionsActionDropdown
         tooltip={t`Order Actions`}
         actions={[
@@ -394,7 +347,7 @@ export default function SalesOrderDetail() {
         ]}
       />
     ];
-  }, [user, order, soStatus, globalSettings]);
+  }, [featureActions, user, order, soStatus, globalSettings]);
 
   const orderBadges: ReactNode[] = useMemo(() => {
     return instanceQuery.isLoading
@@ -434,6 +387,8 @@ export default function SalesOrderDetail() {
       >
         <Stack gap='xs'>
           <PageDetail
+            model={ModelType.salesorder}
+            id={order.pk}
             title={`${t`Sales Order`}: ${order.reference}`}
             subtitle={subtitle}
             imageUrl={order.customer_detail?.image}

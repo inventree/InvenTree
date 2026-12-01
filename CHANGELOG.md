@@ -5,7 +5,36 @@ All major notable changes to this project will be documented in this file (start
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased - xxxx.xx.xx
+## Unreleased - xxxx-xx-xx
+
+### Breaking Changes
+
+- [#13271](https://github.com/inventree/InvenTree/pull/13271) makes a number of API fields read-only, as they are managed by dedicated endpoints and must not be edited directly: `consumed` (BuildLine), `received_date` (ReturnOrderLineItem), `barcode_hash` (ManufacturerPart, SalesOrderShipment), `issue_date` (SalesOrder, ReturnOrder, TransferOrder) and `complete_date` (ReturnOrder, TransferOrder). Values provided for these fields are now ignored.
+- [#13293](https://github.com/inventree/InvenTree/pull/13293) moves various (internal) model base classes, if your plugin uses InvenTree base classes update your imports from InvenTree.models to generic.models before the next major release.
+- [#13416](https://github.com/inventree/InvenTree/pull/13416) The configuration file template no longer sets `allowed_hosts` to `*`. Allowed hosts now default to the host of `INVENTREE_SITE_URL`, and a production server with neither `INVENTREE_SITE_URL` nor `INVENTREE_ALLOWED_HOSTS` set will not start. Existing configuration files are not changed - remove `*` from `allowed_hosts` and set `INVENTREE_SITE_URL` instead. A warning (INVE-W23) is now shown in the admin center if `*` is present.
+
+### Added
+
+- [#12121](https://github.com/inventree/InvenTree/issues/12121) adds support for custom parameters on stock location types.
+- [#13266](https://github.com/inventree/InvenTree/pull/13266) Adds a "Manufacturer Barcode" plugin, which provides fallback barcode matching against manufacturer part numbers, and a `BARCODE_PRIORITY` attribute which controls the order in which barcode plugins are queried.
+- [#13208](https://github.com/inventree/InvenTree/pull/13208) Shows the consuming build order in the stock item Child Items table, which includes consumed children by default for users without saved filters.
+- [#13166](https://github.com/inventree/InvenTree/pull/13166) Adds an "exclude_from_stock" attribute to the StockLocation model, allowing stock items in specified locations to be excluded from stock availability calculations.
+- [#13133](https://github.com/inventree/InvenTree/pull/13133) adds BOM snapshots, recording the BOM each time it is validated, and provides new API endpoints for accessing BOM snapshots.
+
+### Changed
+
+- [#13274](https://github.com/inventree/InvenTree/pull/13274) API requests which modify an existing object (updates, and "action" endpoints such as issuing or completing an order) now lock the database row before reading it, and run within a single database transaction. This prevents a concurrent edit from silently overwriting changes made by a background task (e.g. the "completed" quantity of a build order being reset while its outputs were being completed). If the object is locked by another long-running process, the request now returns a `409 Conflict` response and can be retried. A failed action no longer leaves partial changes behind.
+- [#13241](https://github.com/inventree/InvenTree/pull/13241)  completing a password reset now verifies the user's email address (when the account has a single address matching the account email), allowing users created by an administrator to set up MFA while it is enforced.
+- [#13369](https://github.com/inventree/InvenTree/pull/13369) The `STOCK_ALLOW_EXPIRED_BUILD` and `STOCK_ALLOW_EXPIRED_SALE` settings are enforced again (they had no effect since the legacy user interface was removed). When stock expiry is enabled, expired stock can no longer be allocated to build orders or sales orders (manually, by serial number, or by auto-allocation) unless the corresponding setting is enabled. Existing allocations are not affected.
+- [#13369](https://github.com/inventree/InvenTree/pull/13369) The `PART_ALLOW_EDIT_IPN` setting is enforced again: when disabled, the IPN of an existing part cannot be changed.
+- [#13369](https://github.com/inventree/InvenTree/pull/13369) The `PART_COPY_TESTS`, `PART_CATEGORY_PARAMETERS` and `PART_CREATE_SUPPLIER` settings control the defaults of the part creation and duplication forms again.
+
+### Removed
+
+- [#13404](https://github.com/inventree/InvenTree/pull/13404) Removes the `ENABLE_PLUGINS_NAVIGATION` setting, which had no effect since the legacy user interface was removed. The `NavigationMixin` is retained for compatibility, but its navigation links are not displayed - plugins should use the `get_ui_navigation_items` method of the `UserInterfaceMixin` instead.
+- [#13369](https://github.com/inventree/InvenTree/pull/13369) Removes settings which have had no effect since the legacy user interface was removed (or were never implemented): `STOCK_SHOW_INSTALLED_ITEMS`, `PART_SHOW_RELATED`, `BARCODE_INPUT_DELAY` and `PLUGIN_UPDATE_CHECK` (global), and `REPORT_INLINE` and `LABEL_INLINE` (user).
+
+## 1.7.0 - 2026-11.03
 
 ### Breaking Changes
 
@@ -14,10 +43,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- [#13133](https://github.com/inventree/InvenTree/pull/13133) adds BOM snapshots, recording the BOM each time it is validated, and provides new API endpoints for accessing BOM snapshots.
+- [#13141](https://github.com/inventree/InvenTree/pull/13141) Adds a notification when a token is issued and warns if that notification can not be send
 - [#13069](https://github.com/inventree/InvenTree/pull/13069) Adds an audit log which tracks changes made to internal data and exposes read-only API endpoints (/api/audit/) for accessing the audit log.
 
 ### Changed
+
+- [#13172](https://github.com/inventree/InvenTree/pull/13172) passes the `target_model` and `target_id` of the current page to plugin primary actions, via the `context` argument of `get_ui_primary_actions`.
 
 ### Removed
 

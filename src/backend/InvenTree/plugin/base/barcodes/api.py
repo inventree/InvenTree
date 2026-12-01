@@ -1,5 +1,6 @@
 """API endpoints for barcode plugins."""
 
+from django.db import transaction
 from django.db.models import F
 from django.urls import include, path
 from django.utils.translation import gettext_lazy as _
@@ -22,13 +23,30 @@ from InvenTree.api import BulkDeleteMixin
 from InvenTree.exceptions import log_error
 from InvenTree.filters import SEARCH_ORDER_FILTER
 from InvenTree.helpers import hash_barcode
-from InvenTree.mixins import ListAPI, RetrieveDestroyAPI
+from InvenTree.mixins import ListAPI, RetrieveDestroyAPI, RowLockMixin
 from plugin import PluginMixinEnum, registry
 from users.permissions import check_user_permission
 
 from . import serializers as barcode_serializers
 
 logger = structlog.get_logger('inventree')
+
+
+def get_barcode_plugins(mixin: str = PluginMixinEnum.BARCODE) -> list:
+    """Return the active barcode plugins, in the order they should be queried.
+
+    Plugins are sorted by their BARCODE_PRIORITY attribute (highest first).
+    The sort is stable, so plugins with equal priority retain registry order.
+    """
+    plugins = registry.with_mixin(mixin)
+
+    def priority(plugin) -> int:
+        try:
+            return int(getattr(plugin, 'BARCODE_PRIORITY', 0))
+        except (TypeError, ValueError):
+            return 0
+
+    return sorted(plugins, key=priority, reverse=True)
 
 
 class BarcodeView(CreateAPIView):
@@ -48,12 +66,18 @@ class BarcodeView(CreateAPIView):
         from common.models import BarcodeScanResult
 
         # Extract context data from the request
-        context = {**request.GET.dict(), **request.POST.dict(), **request.data}
+        context: dict[str, str] = {
+            **request.GET.dict(),
+            **request.POST.dict(),
+            **request.data,
+        }
 
         barcode = context.pop('barcode', '')
 
         # Exit if storing barcode scans is disabled
-        if not get_global_setting('BARCODE_STORE_RESULTS', backup=False, create=False):
+        if not get_global_setting(
+            'BARCODE_STORE_RESULTS', backup_value=False, create=False
+        ):
             return
 
         # Ensure that the response data is stringified first, otherwise cannot be JSON encoded
@@ -65,12 +89,7 @@ class BarcodeView(CreateAPIView):
             response = str(response)
 
         # Ensure that the context data is stringified first, otherwise cannot be JSON encoded
-        if isinstance(context, dict):
-            context = {key: str(value) for key, value in context.items()}
-        elif context is None:
-            pass
-        else:
-            context = str(context)
+        context = {key: str(value) for key, value in context.items()}
 
         # Ensure data is not too long
         if len(barcode) > BarcodeScanResult.BARCODE_SCAN_MAX_LEN:
@@ -143,9 +162,9 @@ class BarcodeView(CreateAPIView):
     def scan_barcode(self, barcode: str, request, **kwargs):
         """Perform a generic 'scan' of the provided barcode data.
 
-        Check each loaded plugin, and return the first valid match
+        Check each loaded plugin (in priority order), and return the first valid match
         """
-        plugins = registry.with_mixin(PluginMixinEnum.BARCODE)
+        plugins = get_barcode_plugins(PluginMixinEnum.BARCODE)
 
         # Look for a barcode plugin which knows how to deal with this barcode
         plugin = None
@@ -268,7 +287,7 @@ class BarcodeGenerate(CreateAPIView):
         return Response({'barcode': barcode_data}, status=status.HTTP_200_OK)
 
 
-class BarcodeAssign(BarcodeView):
+class BarcodeAssign(RowLockMixin, BarcodeView):
     """Endpoint for assigning a barcode to a stock item.
 
     - This only works if the barcode is not already associated with an object in the database
@@ -313,7 +332,12 @@ class BarcodeAssign(BarcodeView):
                         'error': f'You do not have the required permissions for {model}'
                     })
 
-                instance.assign_barcode(barcode_data=barcode, barcode_hash=barcode_hash)
+                # Lock (and reload) the instance, as assigning the barcode saves it in full
+                with transaction.atomic():
+                    instance = self.lock_instance(instance)
+                    instance.assign_barcode(
+                        barcode_data=barcode, barcode_hash=barcode_hash
+                    )
 
                 return Response({
                     'success': f'Assigned barcode to {label} instance',
@@ -328,7 +352,7 @@ class BarcodeAssign(BarcodeView):
         })
 
 
-class BarcodeUnassign(BarcodeView):
+class BarcodeUnassign(RowLockMixin, BarcodeView):
     """Endpoint for unlinking / unassigning a custom barcode from a database object."""
 
     serializer_class = barcode_serializers.BarcodeUnassignSerializer
@@ -372,7 +396,10 @@ class BarcodeUnassign(BarcodeView):
                     })
 
                 # Unassign the barcode data from the model instance
-                instance.unassign_barcode()
+                # Lock (and reload) the instance, as this saves it in full
+                with transaction.atomic():
+                    instance = self.lock_instance(instance)
+                    instance.unassign_barcode()
 
                 return Response({
                     'success': f'Barcode unassigned from {label} instance'
@@ -548,7 +575,7 @@ class BarcodePOReceive(BarcodeView):
                 raise ValidationError(response)
 
         # Now, look just for "supplier-barcode" plugins
-        plugins = registry.with_mixin(PluginMixinEnum.SUPPLIER_BARCODE)
+        plugins = get_barcode_plugins(PluginMixinEnum.SUPPLIER_BARCODE)
 
         plugin_slug = None
 

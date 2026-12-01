@@ -13,6 +13,7 @@ from django.utils.translation import gettext_lazy as _
 
 import structlog
 from rest_framework import serializers
+from rest_framework.exceptions import PermissionDenied
 from sql_util.utils import SubqueryCount
 
 import common.filters
@@ -25,6 +26,8 @@ import part.filters as part_filters
 import part.helpers as part_helpers
 import stock.models
 import users.models
+import users.permissions
+from common.settings import get_global_setting
 from data_exporter.mixins import DataExportSerializerMixin
 from importer.registry import register_importer
 from InvenTree.mixins import DataImportExportSerializerMixin
@@ -197,6 +200,8 @@ class CategoryTreeSerializer(InvenTree.serializers.InvenTreeModelSerializer):
             'subcategories',
         ]
 
+        read_only_fields = ['pathstring']
+
     subcategories = serializers.IntegerField(label=_('Subcategories'), read_only=True)
 
     icon = serializers.CharField(
@@ -324,7 +329,7 @@ class PartBriefSerializer(
     image = InvenTree.serializers.InvenTreeImageSerializerField(
         read_only=True, allow_null=True
     )
-    thumbnail = serializers.CharField(source='get_thumbnail_url', read_only=True)
+    thumbnail = InvenTree.serializers.InvenTreeThumbnailField()
 
     IPN = serializers.CharField(
         required=False,
@@ -481,6 +486,7 @@ class DefaultLocationSerializer(InvenTree.serializers.InvenTreeModelSerializer):
 
         model = stock_models.StockLocation
         fields = ['pk', 'name', 'pathstring']
+        read_only_fields = ['pathstring']
 
 
 @register_importer()
@@ -841,7 +847,7 @@ class PartSerializer(
     image = InvenTree.serializers.InvenTreeImageSerializerField(
         required=False, allow_null=True
     )
-    thumbnail = serializers.CharField(source='get_thumbnail_url', read_only=True)
+    thumbnail = InvenTree.serializers.InvenTreeThumbnailField()
     starred = serializers.SerializerMethodField()
 
     # PrimaryKeyRelated fields (Note: enforcing field type here results in much faster queries, somehow...)
@@ -967,6 +973,20 @@ class PartSerializer(
         required=False,
         allow_blank=False,
     )
+
+    def validate_IPN(self, value):
+        """Ensure that the IPN of an existing part can only be changed if permitted."""
+        part = self.instance
+
+        if isinstance(part, Part) and part.pk:
+            if (value or '') != (part.IPN or '') and not get_global_setting(
+                'PART_ALLOW_EDIT_IPN', True, cache=False
+            ):
+                raise serializers.ValidationError(
+                    _('The IPN of an existing part cannot be changed')
+                )
+
+        return value
 
     def validate_existing_image(self, img):
         """Validate the selected image file."""
@@ -1584,7 +1604,6 @@ class BomItemSerializer(
         prefetch_fields=[
             'substitutes',
             'substitutes__part',
-            'substitutes__part__stock_items',
             'substitutes__part__pricing_data',
         ],
     )
@@ -1745,18 +1764,14 @@ class BomItemSerializer(
         """
 
         # Prefetch related fields
+        # Note: Stock and allocation quantities are provided by annotations below,
+        # so there is no need to prefetch (potentially very large) related stock data
         queryset = queryset.prefetch_related(
             'part',
             'part__category',
-            'part__stock_items',
             'sub_part',
-            'sub_part__builds',
             'sub_part__category',
             'sub_part__pricing_data',
-            'sub_part__stock_items',
-            'sub_part__stock_items__allocations',
-            'sub_part__stock_items__sales_order_allocations',
-            'sub_part__stock_items__transfer_order_allocations',
         )
 
         # Annotate with the 'total pricing' information based on unit pricing and quantity
@@ -1891,6 +1906,21 @@ class PartCopyBOMSerializer(serializers.Serializer):
         help_text=_('Copy substitute parts when duplicate BOM items'),
         default=True,
     )
+
+    def validate(self, data):
+        """Ensure the user has permission to remove existing BOM items, if requested."""
+        data = super().validate(data)
+
+        if data.get('remove_existing', True):
+            request = self.context.get('request')
+            user = getattr(request, 'user', None)
+
+            if not users.permissions.check_user_role(user, 'bom', 'delete'):
+                raise PermissionDenied(
+                    _('You do not have permission to remove existing BOM items')
+                )
+
+        return data
 
     def save(self):
         """Actually duplicate the BOM."""

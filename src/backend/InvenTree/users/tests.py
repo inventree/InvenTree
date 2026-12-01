@@ -1,6 +1,8 @@
 """Unit tests for the 'users' app."""
 
 import datetime
+import os
+from unittest import mock
 
 from django.apps import apps
 from django.contrib.auth.models import Group
@@ -10,7 +12,7 @@ from django.urls import reverse
 from common.settings import set_global_setting
 from InvenTree.helpers_mfa import get_codes
 from InvenTree.unit_test import AdminTestCase, InvenTreeAPITestCase, InvenTreeTestCase
-from users.models import ApiToken, Owner
+from users.models import ApiToken, Owner, TipResult
 from users.oauth2_scopes import _roles
 from users.ruleset import (
     RULESET_CHOICES,
@@ -18,6 +20,7 @@ from users.ruleset import (
     get_ruleset_ignore,
     get_ruleset_models,
 )
+from web.tips import KNOWN_IDS
 
 G_RULESETS = get_ruleset_models()
 G_RULESETS_IG = get_ruleset_ignore()
@@ -348,6 +351,7 @@ class OwnerModelTest(InvenTreeTestCase):
         raw_token = response['token']
         self.assertTrue(raw_token.startswith('inv-2-'))
         token = ApiToken.get_from_string(raw_token)
+        assert token is not None
         self.assertTrue(token.validate(raw_token))
 
         # test user is associated with token
@@ -397,10 +401,17 @@ class MFALoginTest(InvenTreeAPITestCase):
         self._helper_meta_val(response)
 
         # Add MFA - trying in a limited loop in case of timing issues
-        rc_code = get_codes(user=self.user)[1][0]
+        rc_codes = get_codes(user=self.user)[1]
 
         # There must be a TOTP device now - success
         self.get(reverse('browser:mfa:manage_totp'), expected_code=200)
+        response = self.get(reverse('api-token'), expected_code=401)
+        self.assertEqual(response.data['id'], 'reauthentication_required')
+        self.post(
+            reverse('browser:mfa:reauthenticate'),
+            {'code': rc_codes[0]},
+            expected_code=200,
+        )
         self.get(reverse('api-token'), expected_code=200)
 
         # Login with MFA enabled but not provided
@@ -417,10 +428,19 @@ class MFALoginTest(InvenTreeAPITestCase):
         self.get(reverse('api-token'), expected_code=401)
         # Complete MFA (with recovery code to avoid timing issues)
         self.post(
-            reverse('browser:mfa:authenticate'), {'code': rc_code}, expected_code=401
+            reverse('browser:mfa:authenticate'),
+            {'code': rc_codes[1]},
+            expected_code=401,
         )
         self.post(reverse('browser:mfa:trust'), {'trust': False}, expected_code=200)
         # and run through trust
+        response = self.get(reverse('api-token'), expected_code=401)
+        self.assertEqual(response.data['id'], 'reauthentication_required')
+        self.post(
+            reverse('browser:mfa:reauthenticate'),
+            {'code': rc_codes[2]},
+            expected_code=200,
+        )
         self.get(reverse('api-token'), expected_code=200)
 
         # Login with MFA enabled and provided - but incorrect pwd
@@ -533,6 +553,56 @@ class AdminTest(AdminTestCase):
             request, Owner.objects.all(), 'nonexistentxyzterm'
         )
         self.assertEqual(qs.count(), 0)
+
+    def test_usersession_admin_delete(self):
+        """Deleting a UserSession via the admin must log the user out."""
+        from django.contrib.auth import get_user_model
+        from django.contrib.sessions.models import Session
+
+        from allauth.usersessions.models import UserSession
+        from rest_framework.test import APIClient
+
+        victim = get_user_model().objects.create_user(
+            username='victim', password='password'
+        )
+        me_url = reverse('api-user-me')
+
+        def login_victim():
+            """Log in as the victim user and return the client and its UserSession."""
+            client = APIClient()
+            client.login(username='victim', password='password')
+            self.assertEqual(client.get(me_url).status_code, 200)
+            # client.login() bypasses the allauth signal which tracks the session
+            session = UserSession.objects.create(
+                user=victim, session_key=client.session.session_key, ip='127.0.0.1'
+            )
+            return client, session
+
+        def check_logged_out(client, session):
+            """Check the victim session has been ended."""
+            self.assertFalse(UserSession.objects.filter(pk=session.pk).exists())
+            self.assertFalse(Session.objects.filter(pk=session.session_key).exists())
+            self.assertIn(client.get(me_url).status_code, [401, 403])
+
+        # Single object delete view
+        client, session = login_victim()
+        self.client.post(
+            reverse('admin:usersessions_usersession_delete', args=[session.pk]),
+            {'post': 'yes'},
+        )
+        check_logged_out(client, session)
+
+        # Bulk "delete selected" action
+        client, session = login_victim()
+        self.client.post(
+            reverse('admin:usersessions_usersession_changelist'),
+            {
+                'action': 'delete_selected',
+                '_selected_action': [session.pk],
+                'post': 'yes',
+            },
+        )
+        check_logged_out(client, session)
 
     def test_owner_admin_autocomplete(self):
         """Test admin autocomplete endpoint for SalesOrder responsible field."""
@@ -647,6 +717,24 @@ class UserProfileTest(InvenTreeAPITestCase):
         profile.refresh_from_db()
         self.assertIsNone(profile.primary_group)
 
+    def test_tip_backfill_race(self):
+        """Test that backfilling tip results tolerates records created concurrently."""
+        tip_id = KNOWN_IDS[0]
+
+        TipResult.objects.create(user=self.user, tip_id=tip_id)
+
+        # Simulate another request creating the record after the existing IDs are checked
+        mock_qs = mock.Mock()
+        mock_qs.values_list.return_value = []
+
+        with mock.patch.object(TipResult.objects, 'filter', return_value=mock_qs):
+            TipResult.backfill(self.user)
+
+        results = TipResult.objects.filter(user=self.user)
+
+        self.assertEqual(results.filter(tip_id=tip_id).count(), 1)
+        self.assertEqual(set(results.values_list('tip_id', flat=True)), set(KNOWN_IDS))
+
 
 class UserProfileMetadataPermissionTests(InvenTreeAPITestCase):
     """Tests for the generic metadata endpoint against the UserProfile model."""
@@ -677,3 +765,54 @@ class UserProfileMetadataPermissionTests(InvenTreeAPITestCase):
         url = self._metadata_url(self.other_user.profile.pk)
         self.get(url, expected_code=403)
         self.patch(url, {'metadata': {'x': 1}}, expected_code=403)
+
+
+class MfaEnforcedTest(TestCase):
+    """Tests for the mfa_enforced helper function."""
+
+    def test_setting(self):
+        """MFA enforcement follows the LOGIN_ENFORCE_MFA global setting."""
+        from users.authentication import mfa_enforced
+
+        with self.settings(MFA_ENABLED=True), mock.patch.dict('os.environ', {}):
+            # Ensure the environment variable is not set (restored after the block)
+            os.environ.pop('INVENTREE_LOGIN_ENFORCE_MFA', None)
+
+            set_global_setting('LOGIN_ENFORCE_MFA', False)
+            self.assertFalse(mfa_enforced())
+
+            set_global_setting('LOGIN_ENFORCE_MFA', True)
+            self.assertTrue(mfa_enforced())
+
+            set_global_setting('LOGIN_ENFORCE_MFA', False)
+
+        # Never enforced if MFA support is disabled on the server
+        with (
+            self.settings(MFA_ENABLED=False),
+            mock.patch.dict('os.environ', {'INVENTREE_LOGIN_ENFORCE_MFA': 'True'}),
+        ):
+            self.assertFalse(mfa_enforced())
+
+    def test_environment(self):
+        """The environment variable overrides the setting, and is parsed as a boolean."""
+        from users.authentication import mfa_enforced
+
+        set_global_setting('LOGIN_ENFORCE_MFA', False)
+
+        with self.settings(MFA_ENABLED=True):
+            for value in ['True', 'true', '1', 'yes']:
+                with mock.patch.dict(
+                    'os.environ', {'INVENTREE_LOGIN_ENFORCE_MFA': value}
+                ):
+                    self.assertTrue(mfa_enforced(), value)
+
+            # "False-y" values must not enforce MFA
+            set_global_setting('LOGIN_ENFORCE_MFA', True)
+
+            for value in ['False', 'false', '0', 'no']:
+                with mock.patch.dict(
+                    'os.environ', {'INVENTREE_LOGIN_ENFORCE_MFA': value}
+                ):
+                    self.assertFalse(mfa_enforced(), value)
+
+        set_global_setting('LOGIN_ENFORCE_MFA', False)

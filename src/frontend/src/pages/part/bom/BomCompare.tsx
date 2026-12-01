@@ -378,8 +378,8 @@ function BomTable({
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
-          {items.map((item: any, index) => (
-            <BomTableRow key={index} item={item} currentSide={currentSide} />
+          {items.map((item: any) => (
+            <BomTableRow key={item.key} item={item} currentSide={currentSide} />
           ))}
         </Table.Tbody>
       </Table>
@@ -393,13 +393,13 @@ export function BomCompareDrawer({
   compareId,
   compareSnapshotId,
   partInstance
-}: {
+}: Readonly<{
   opened: boolean;
   onClosed: () => void;
   compareId?: string;
   compareSnapshotId?: string;
   partInstance: any;
-}) {
+}>) {
   const [displayMode, setDisplayMode] = useState<BomDisplayMode>('all');
 
   const globalSettings = useGlobalSettingsState();

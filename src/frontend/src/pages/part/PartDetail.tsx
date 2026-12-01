@@ -20,7 +20,6 @@ import {
   IconExclamationCircle,
   IconInfoCircle,
   IconLayersLinked,
-  IconListDetails,
   IconListTree,
   IconLock,
   IconLockOpen,
@@ -48,13 +47,11 @@ import { getDetailUrl } from '@lib/functions/Navigation';
 import type { StockOperationProps } from '@lib/types/Forms';
 import type { PanelType } from '@lib/types/Panel';
 import AdminButton from '../../components/buttons/AdminButton';
-import { PrintingActions } from '../../components/buttons/PrintingActions';
 import StarredToggleButton from '../../components/buttons/StarredToggleButton';
 import DetailsBadge from '../../components/details/DetailsBadge';
 import { Thumbnail } from '../../components/images/Thumbnail';
 import {
   ActionDropdown,
-  BarcodeActionDropdown,
   DeleteItemAction,
   DuplicateItemAction,
   EditItemAction,
@@ -63,11 +60,6 @@ import {
 import InstanceDetail from '../../components/nav/InstanceDetail';
 import NavigationTree from '../../components/nav/NavigationTree';
 import { PageDetail } from '../../components/nav/PageDetail';
-import AttachmentPanel from '../../components/panels/AttachmentPanel';
-import HistoryPanel, {
-  useShowHistoryPanel
-} from '../../components/panels/HistoryPanel';
-import NotesPanel from '../../components/panels/NotesPanel';
 import { PanelGroup } from '../../components/panels/PanelGroup';
 import { RenderPart } from '../../components/render/Part';
 import OrderPartsWizard from '../../components/wizards/OrderPartsWizard';
@@ -82,6 +74,7 @@ import {
 } from '../../hooks/UseForm';
 import { useInstance } from '../../hooks/UseInstance';
 import { useInstanceInfo } from '../../hooks/UseInstanceInfo';
+import { useModelFeatureActions } from '../../hooks/UseModelFeatureActions';
 import { useStockAdjustActions } from '../../hooks/UseStockAdjustActions';
 import {
   useGlobalSettingsState,
@@ -91,7 +84,6 @@ import { useUserState } from '../../states/UserState';
 import { BomTable } from '../../tables/bom/BomTable';
 import { UsedInTable } from '../../tables/bom/UsedInTable';
 import { BuildOrderTable } from '../../tables/build/BuildOrderTable';
-import { ParameterTable } from '../../tables/general/ParameterTable';
 import PartPurchaseOrdersTable from '../../tables/part/PartPurchaseOrdersTable';
 import PartSalesOrdersTable from '../../tables/part/PartSalesOrdersTable';
 import PartTestResultTable from '../../tables/part/PartTestResultTable';
@@ -114,10 +106,10 @@ import { BomActions } from './bom/BomActions';
 function RevisionSelector({
   part,
   options
-}: {
+}: Readonly<{
   part: any;
   options: any[];
-}) {
+}>) {
   const navigate = useNavigate();
 
   return (
@@ -287,8 +279,6 @@ export default function PartDetail() {
   }, [enableRevisionSelection, part, partRevisionOptions]);
 
   // Part data panels (recalculate when part data changes)
-  const showHistory = useShowHistoryPanel();
-
   const partPanels: PanelType[] = useMemo(() => {
     return [
       {
@@ -357,10 +347,7 @@ export default function PartDetail() {
                   <Text>{t`The Bill of Materials for this assembly has not been validated.`}</Text>
                 </Alert>
               )}
-            <BomTable
-              partId={part.pk ?? -1}
-              partLocked={part?.locked == true}
-            />
+            <BomTable partId={part.pk ?? -1} partLocked={instanceInfo.locked} />
           </Stack>
         ) : (
           <Skeleton />
@@ -464,9 +451,7 @@ export default function PartDetail() {
         content: part?.pk ? (
           <PartTestTemplateTable
             partId={part?.pk}
-            partLocked={
-              globalSettings.isSet('PART_ENABLE_LOCKING') && part?.locked
-            }
+            partLocked={instanceInfo.locked}
           />
         ) : (
           <Skeleton />
@@ -488,47 +473,7 @@ export default function PartDetail() {
         label: t`Related Parts`,
         icon: <IconLayersLinked />,
         content: <RelatedPartTable partId={part.pk} />
-      },
-      {
-        name: 'parameters',
-        label: t`Parameters`,
-        icon: <IconListDetails />,
-        notification_dot: instanceInfo.parameter_count ? 'info' : null,
-        content: (
-          <>
-            {lockingEnabled && part.locked && (
-              <Alert
-                title={t`Part is Locked`}
-                color='orange'
-                icon={<IconLock />}
-                p='xs'
-              >
-                <Text>{t`Part parameters cannot be edited, as the part is locked`}</Text>
-              </Alert>
-            )}
-            <ParameterTable
-              modelType={ModelType.part}
-              modelId={part?.pk}
-              allowEdit={!lockingEnabled || part?.locked != true}
-            />
-          </>
-        )
-      },
-      AttachmentPanel({
-        model_type: ModelType.part,
-        model_id: part?.pk,
-        attachment_count: instanceInfo.attachment_count
-      }),
-      NotesPanel({
-        model_type: ModelType.part,
-        model_id: part?.pk,
-        note_count: instanceInfo.note_count
-      }),
-      HistoryPanel({
-        model_type: ModelType.part,
-        model_id: part?.pk,
-        visible: showHistory
-      })
+      }
     ];
   }, [
     id,
@@ -539,8 +484,7 @@ export default function PartDetail() {
     bomInformation,
     revisionSelector,
     refreshInstance,
-    instanceInfo,
-    showHistory
+    instanceInfo
   ]);
 
   const breadcrumbs = useMemo(() => {
@@ -673,7 +617,6 @@ export default function PartDetail() {
     pk: part.pk,
     title: t`Edit Part`,
     fields: partFields,
-    queryParams: new URLSearchParams({ tags: 'true' }),
     onFormSuccess: refreshInstance
   });
 
@@ -738,6 +681,11 @@ export default function PartDetail() {
 
   const findBySerialNumber = useFindSerialNumberForm({ partId: part.pk });
 
+  const featureActions = useModelFeatureActions({
+    model: ModelType.part,
+    instance: part
+  });
+
   const partActions = useMemo(() => {
     return [
       <AdminButton model={ModelType.part} id={part.pk} />,
@@ -749,19 +697,7 @@ export default function PartDetail() {
           refreshInstance();
         }}
       />,
-      <BarcodeActionDropdown
-        model={ModelType.part}
-        pk={part.pk}
-        hash={part?.barcode_hash}
-        perm={user.hasChangeRole(UserRoles.part)}
-        key='action_dropdown'
-      />,
-      <PrintingActions
-        modelType={ModelType.part}
-        items={[part.pk]}
-        enableReports
-        enableLabels
-      />,
+      ...featureActions,
       <ActionDropdown
         tooltip={t`Stock Actions`}
         icon={<IconPackages />}
@@ -808,7 +744,7 @@ export default function PartDetail() {
         ]}
       />
     ];
-  }, [id, part, user, stockAdjustActions.menuActions]);
+  }, [featureActions, id, part, user, stockAdjustActions.menuActions]);
 
   return (
     <>
@@ -834,6 +770,8 @@ export default function PartDetail() {
           >
             <Stack gap='xs'>
               <PageDetail
+                model={ModelType.part}
+                id={part.pk}
                 title={`${t`Part`}: ${part.full_name}`}
                 icon={
                   lockingEnabled ? (
@@ -842,7 +780,7 @@ export default function PartDetail() {
                       variant='transparent'
                       disabled={!user.hasChangeRole(UserRoles.part)}
                       onClick={() => {
-                        const locking = !part.locked;
+                        const locking = instanceInfo.locked;
                         api
                           .patch(apiUrl(ApiEndpoints.part_list, part.pk), {
                             locked: locking

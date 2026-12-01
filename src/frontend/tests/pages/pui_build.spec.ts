@@ -166,6 +166,12 @@ test('Build Order - Tags', async ({ browser }) => {
   });
 
   await expect(tagsField).toBeVisible();
+
+  // Existing tags are pre-filled in the edit form
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Electronics', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('PCB Assembly', { exact: true })).toBeVisible();
+
   await page.getByRole('button', { name: 'Cancel' }).click();
 });
 
@@ -281,6 +287,7 @@ test('Build Order - Build Outputs', async ({ browser }) => {
   await page.getByText('On Hold').first().waitFor();
   await page.getByText('Pending').first().waitFor();
 
+  await tableSearch(page, 'BO0011');
   await page.getByRole('cell', { name: 'BO0011' }).click();
   await loadTab(page, 'Incomplete Outputs');
   await page.getByRole('cell', { name: 'BX-123' }).waitFor();

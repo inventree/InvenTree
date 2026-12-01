@@ -7,19 +7,18 @@ from typing import Optional
 from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth.models import User
-from django.db import models
+from django.db import models, transaction
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
 import common.models
-import InvenTree.models
 import plugin.staticfiles
-from plugin import InvenTreePlugin
+from generic.models.modelmixins import InvenTreeMetadataMixin
+from plugin import InvenTreePlugin, registry
 from plugin.events import PluginEvents, trigger_event
-from plugin.registry import registry
 
 
-class PluginConfig(InvenTree.models.MetadataMixin, models.Model):
+class PluginConfig(InvenTreeMetadataMixin, models.Model):
     """A PluginConfig object holds settings for plugins.
 
     Attributes:
@@ -142,9 +141,37 @@ class PluginConfig(InvenTree.models.MetadataMixin, models.Model):
         )  # plugin cannot be pickled in some circumstances when used with drf views, remove it (#5408)
         return state
 
+    def warn_reload(self, stacklevel: int = 2):
+        """Emit a warning (in plugin testing mode) that this config triggered a registry reload."""
+        if settings.PLUGIN_TESTING:
+            warnings.warn(
+                f'A plugin registry reload was triggered for plugin {self.key}',
+                stacklevel=stacklevel,
+            )
+
+    def reload_required(self) -> bool:
+        """Return True if saving this config would require a plugin registry reload.
+
+        A reload is required when the 'active' status has changed since the
+        config was loaded (or last saved), unless the plugin is mandatory.
+        """
+        if self.is_mandatory():
+            return False
+
+        return self.active != self.__org_active
+
     def save(self, force_insert=False, force_update=False, *args, **kwargs):
-        """Extend save method to reload plugins if the 'active' status changes."""
+        """Extend save method to reload plugins if the 'active' status changes.
+
+        Keyword Arguments:
+            force_insert: Force the insertion of a new record
+            force_update: Force the update of an existing record
+            no_reload: Do not reload the plugin registry, even if the 'active' status changed
+            reload_on_commit: Defer the plugin registry reload until the current
+                database transaction is committed (runs immediately if not in a transaction)
+        """
         no_reload = kwargs.pop('no_reload', False)  # check if no_reload flag is set
+        reload_on_commit = kwargs.pop('reload_on_commit', False)
 
         mandatory = self.is_mandatory()
 
@@ -152,15 +179,22 @@ class PluginConfig(InvenTree.models.MetadataMixin, models.Model):
             # Force active if mandatory plugin
             self.active = True
 
+        reload_required = self.reload_required()
+
         super().save(force_insert, force_update, *args, **kwargs)
 
-        if not no_reload and self.active != self.__org_active and not mandatory:
-            if settings.PLUGIN_TESTING:
-                warnings.warn(
-                    f'A plugin registry reload was triggered for plugin {self.key}',
-                    stacklevel=2,
+        if not no_reload and reload_required:
+            self.warn_reload(stacklevel=3)
+
+            def reload():
+                registry.reload_plugins(
+                    full_reload=True, force_reload=True, collect=True
                 )
-            registry.reload_plugins(full_reload=True, force_reload=True, collect=True)
+
+            if reload_on_commit:
+                transaction.on_commit(reload)
+            else:
+                reload()
 
         self.__org_active = self.active
 
@@ -264,7 +298,13 @@ class PluginConfig(InvenTree.models.MetadataMixin, models.Model):
             return
 
         self.active = active
-        self.save()
+
+        # The registry reload publishes the new plugin state to other threads and
+        # processes (via the registry hash), which then re-read PluginConfig from
+        # the database. If the reload ran inside an uncommitted transaction (e.g. the
+        # API update view), they would read the *old* 'active' value and cache an
+        # inconsistent view of the registry - so wait for the change to be committed.
+        self.save(reload_on_commit=True)
 
         trigger_event(PluginEvents.PLUGIN_ACTIVATED, slug=self.key, active=active)
 

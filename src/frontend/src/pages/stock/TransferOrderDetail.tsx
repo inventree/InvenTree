@@ -15,9 +15,7 @@ import {
 } from '@tabler/icons-react';
 import AdminButton from '../../components/buttons/AdminButton';
 import PrimaryActionButton from '../../components/buttons/PrimaryActionButton';
-import { PrintingActions } from '../../components/buttons/PrintingActions';
 import {
-  BarcodeActionDropdown,
   CancelItemAction,
   DuplicateItemAction,
   EditItemAction,
@@ -26,13 +24,7 @@ import {
 } from '../../components/items/ActionDropdown';
 import InstanceDetail from '../../components/nav/InstanceDetail';
 import { PageDetail } from '../../components/nav/PageDetail';
-import AttachmentPanel from '../../components/panels/AttachmentPanel';
-import HistoryPanel, {
-  useShowHistoryPanel
-} from '../../components/panels/HistoryPanel';
-import NotesPanel from '../../components/panels/NotesPanel';
 import { PanelGroup } from '../../components/panels/PanelGroup';
-import ParametersPanel from '../../components/panels/ParametersPanel';
 import { StatusRenderer } from '../../components/render/StatusRenderer';
 import { useTransferOrderFields } from '../../forms/TransferOrderForms';
 import {
@@ -40,7 +32,7 @@ import {
   useEditApiFormModal
 } from '../../hooks/UseForm';
 import { useInstance } from '../../hooks/UseInstance';
-import { useInstanceInfo } from '../../hooks/UseInstanceInfo';
+import { useModelFeatureActions } from '../../hooks/UseModelFeatureActions';
 import useStatusCodes from '../../hooks/UseStatusCodes';
 import { useGlobalSettingsState } from '../../states/SettingsStates';
 import { useUserState } from '../../states/UserState';
@@ -65,11 +57,6 @@ export default function TransferOrderDetail() {
     params: {
       tags: true
     }
-  });
-
-  const { instanceInfo } = useInstanceInfo({
-    modelType: ModelType.transferorder,
-    modelId: order?.pk
   });
 
   const toStatus = useStatusCodes({ modelType: ModelType.transferorder });
@@ -101,8 +88,6 @@ export default function TransferOrderDetail() {
   ) : (
     <TransferOrderDetailsPanel instance={order} />
   );
-
-  const showHistory = useShowHistoryPanel();
 
   const orderPanels: PanelType[] = useMemo(() => {
     return [
@@ -182,29 +167,9 @@ export default function TransferOrderDetail() {
             modelTarget={ModelType.stockitem}
           />
         )
-      },
-      ParametersPanel({
-        model_type: ModelType.transferorder,
-        model_id: order.pk,
-        parameter_count: instanceInfo.parameter_count
-      }),
-      AttachmentPanel({
-        model_type: ModelType.transferorder,
-        model_id: order.pk,
-        attachment_count: instanceInfo.attachment_count
-      }),
-      NotesPanel({
-        model_type: ModelType.transferorder,
-        model_id: order.pk,
-        note_count: instanceInfo.note_count
-      }),
-      HistoryPanel({
-        model_type: ModelType.transferorder,
-        model_id: order.pk,
-        visible: showHistory
-      })
+      }
     ];
-  }, [order, id, user, instanceInfo, showHistory]);
+  }, [order, id, user]);
 
   const orderBadges: ReactNode[] = useMemo(() => {
     return instanceQuery.isLoading
@@ -229,7 +194,6 @@ export default function TransferOrderDetail() {
     pk: order.pk,
     title: t`Edit Transfer Order`,
     fields: transferOrderFields,
-    queryParams: new URLSearchParams({ tags: 'true' }),
     onFormSuccess: () => {
       refreshInstance();
     }
@@ -288,6 +252,11 @@ export default function TransferOrderDetail() {
     }
   });
 
+  const featureActions = useModelFeatureActions({
+    model: ModelType.transferorder,
+    instance: order
+  });
+
   const orderActions = useMemo(() => {
     const canEdit: boolean = user.hasChangeRole(UserRoles.transfer_order);
 
@@ -321,17 +290,7 @@ export default function TransferOrderDetail() {
         onClick={() => completeOrder.open()}
       />,
       <AdminButton model={ModelType.transferorder} id={order.pk} />,
-      <BarcodeActionDropdown
-        model={ModelType.transferorder}
-        pk={order.pk}
-        hash={order?.barcode_hash}
-      />,
-      <PrintingActions
-        modelType={ModelType.transferorder}
-        items={[order.pk]}
-        enableReports
-        enableLabels
-      />,
+      ...featureActions,
       <OptionsActionDropdown
         tooltip={t`Order Actions`}
         actions={[
@@ -360,7 +319,7 @@ export default function TransferOrderDetail() {
         ]}
       />
     ];
-  }, [user, order, orderOpen, toStatus]);
+  }, [featureActions, user, order, orderOpen, toStatus]);
 
   const subtitle: string = useMemo(() => {
     const t = order.take_from_detail?.pathstring || '';
@@ -382,6 +341,8 @@ export default function TransferOrderDetail() {
       >
         <Stack gap='xs'>
           <PageDetail
+            model={ModelType.transferorder}
+            id={order.pk}
             title={`${t`Transfer Order`}: ${order.reference}`}
             subtitle={subtitle}
             // What should be the Transfer Order image?

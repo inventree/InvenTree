@@ -168,7 +168,7 @@ export function useDynamicParameterValueField(resetDep?: any): {
           params: { value: value }
         })
         .then((response) => {
-          if (response.data && response.data.length == 1) {
+          if (response.data?.length == 1) {
             return response.data[0];
           } else {
             return null;

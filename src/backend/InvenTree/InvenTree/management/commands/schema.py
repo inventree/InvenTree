@@ -110,6 +110,15 @@ class Command(spectacular.Command):
 
         settings.SPECTACULAR_SETTINGS['APPEND_COMPONENTS'] = components
 
+        # drf-spectacular builds mock requests via APIRequestFactory, which uses
+        # the 'testserver' host. Allow it for this command only (no server is
+        # running here), as ALLOWED_HOSTS no longer defaults to '*'.
+        if (
+            '*' not in settings.ALLOWED_HOSTS
+            and 'testserver' not in settings.ALLOWED_HOSTS
+        ):
+            settings.ALLOWED_HOSTS = [*settings.ALLOWED_HOSTS, 'testserver']
+
         super().handle(*args, **kwargs)
 
         return 'done'

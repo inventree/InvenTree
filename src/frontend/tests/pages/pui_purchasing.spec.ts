@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import { createApi } from '../api.ts';
-import { test } from '../baseFixtures.ts';
+import { generateUUID, test } from '../baseFixtures.ts';
 import { readeruser, stevenuser } from '../defaults.ts';
 import {
   activateCalendarView,
@@ -86,7 +86,7 @@ test('Purchasing - Index', async ({ browser }) => {
 
 test('Purchasing - Parameters', async ({ browser }) => {
   const page = await doCachedLogin(browser, {
-    url: 'purchasing/purchase-order/11/parameters',
+    url: 'purchasing/purchase-order/12/parameters',
     user: stevenuser
   });
 
@@ -178,6 +178,7 @@ test('Purchase Orders - General', async ({ browser }) => {
   await page.getByRole('tab', { name: 'Purchasing' }).click();
   await page.waitForURL('**/purchasing/index/**');
 
+  await tableSearch(page, 'PO0012');
   await page.getByRole('cell', { name: 'PO0012' }).click();
   await page.waitForLoadState('networkidle');
 
@@ -241,14 +242,24 @@ test('Purchase Orders - Table', async ({ browser }) => {
   await clearTableFilters(page);
 
   // Check for expected values
-  await page.getByRole('cell', { name: 'PO0014' }).waitFor();
-  await page.getByText('Wire-E-Coyote').waitFor();
-  await page.getByText('Cancelled').first().waitFor();
-  await page.getByText('Pending').first().waitFor();
-  await page.getByText('On Hold').first().waitFor();
+  // (search for specific orders, as the table is paginated)
+  const expectedValues: [string, string][] = [
+    ['PO0014', 'PCBWOY'],
+    ['PO0011', 'Wire-E-Coyote'],
+    ['PO0004', 'Cancelled'],
+    ['PO0012', 'Pending'],
+    ['PO0001', 'On Hold']
+  ];
+
+  for (const [reference, text] of expectedValues) {
+    await tableSearch(page, reference);
+    await page.getByRole('cell', { name: reference }).waitFor();
+    await page.getByText(text).first().waitFor();
+  }
 
   // Filter by 'has start date'
   await setTableChoiceFilter(page, 'Has Start Date', 'Yes');
+  await tableSearch(page, 'PO0015');
   await page.getByRole('cell', { name: 'Scheduled purchase order' }).waitFor();
 
   // Click through to a particular purchase order
@@ -506,6 +517,7 @@ test('Purchase Orders - Receive Items', async ({ browser }) => {
   await page.getByRole('tab', { name: 'Purchasing' }).click();
   await page.waitForURL('**/purchasing/index/**');
 
+  await tableSearch(page, 'PO0014');
   await page.getByRole('cell', { name: 'PO0014' }).click();
 
   await loadTab(page, 'Order Details');
@@ -611,6 +623,8 @@ test('Purchase Orders - Receive Items', async ({ browser }) => {
 });
 
 test('Purchase Orders - Custom Location', async ({ browser }) => {
+  // Unique batch code, so that retries do not match items from earlier attempts
+  const batchCode = `po-custom-location-${generateUUID().slice(0, 8)}`;
   const page = await doCachedLogin(browser);
 
   await navigate(page, 'purchasing/purchase-order/14/line-items');
@@ -642,8 +656,20 @@ test('Purchase Orders - Custom Location', async ({ browser }) => {
   await row.getByLabel(/row-action-menu-/i).click();
   await page.getByRole('menuitem', { name: 'Receive line item' }).click();
 
-  await page.getByLabel('tree-field-location').fill('storage room a');
-  await page.getByText('Storage Room A (purple door)').click();
+  // Wait for the form to apply its initial data (the order's destination),
+  // otherwise it can overwrite the location selected below
+  const locationField = page.getByLabel('tree-field-location');
+  await expect(locationField).toHaveValue(/Mechanical Lab/);
+
+  await expect(async () => {
+    await locationField.fill('storage room a');
+    await page
+      .getByText('Storage Room A (purple door)')
+      .click({ timeout: 5000 });
+    await expect(locationField).toHaveValue(/Storage Room A/, {
+      timeout: 2000
+    });
+  }).toPass({ timeout: 30000 });
 
   await page.getByLabel('number-field-quantity').fill('1');
   await page.waitForTimeout(500);
@@ -651,10 +677,13 @@ test('Purchase Orders - Custom Location', async ({ browser }) => {
   await page.getByLabel('action-button-assign-batch-').click();
   await page
     .getByLabel('text-field-line_batch_code', { exact: true })
-    .fill('po-custom-location-test');
+    .fill(batchCode);
 
   // Short timeout to allow for debouncing
   await page.waitForTimeout(200);
+
+  // Ensure the selected location has not been reset
+  await expect(locationField).toHaveValue(/Storage Room A/);
 
   await page.getByRole('button', { name: 'Submit' }).click();
   await page.getByText('Items received').waitFor();
@@ -664,11 +693,11 @@ test('Purchase Orders - Custom Location', async ({ browser }) => {
   await loadTab(page, 'Received Stock');
   await clearTableFilters(page);
 
-  await tableSearch(page, 'po-custom-location-test');
+  await tableSearch(page, batchCode);
 
   const receivedRow = page
     .getByRole('row')
-    .filter({ hasText: 'po-custom-location-test' })
+    .filter({ hasText: batchCode })
     .first();
 
   await expect(receivedRow).toContainText('Storage Room A');
@@ -687,7 +716,7 @@ test('Purchase Orders - Custom Location', async ({ browser }) => {
   expect(targetLocation).toBeTruthy();
 
   const items = await api
-    .get('stock/', { params: { batch: 'po-custom-location-test' } })
+    .get('stock/', { params: { batch: batchCode } })
     .then((res) => res.json());
   expect(items.length).toBeGreaterThan(0);
 

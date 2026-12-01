@@ -131,7 +131,7 @@ class AbstractOrderSerializer(
             'many': False,
         },
         default_include=True,
-        prefetch_fields=['responsible'],
+        prefetch_fields=['responsible', 'responsible__owner'],
     )
 
     project_code_label = common.filters.enable_project_label_filter()
@@ -159,6 +159,8 @@ class AbstractOrderSerializer(
 
     barcode_hash = serializers.CharField(read_only=True)
 
+    # Note: The creation date may be specified (e.g. when creating a historical order),
+    # otherwise it defaults to the current date when the order is created
     creation_date = serializers.DateField(
         required=False, allow_null=True, label=_('Creation Date')
     )
@@ -197,6 +199,16 @@ class AbstractOrderSerializer(
             raise ValidationError(_('Invalid custom status key for this order status'))
 
         return value
+
+    def get_fields(self):
+        """Dynamically set creation_date as read-only on update operations."""
+        fields = super().get_fields()
+
+        # Make creation_date read-only when updating an existing order
+        if self.instance is not None and 'creation_date' in fields:
+            fields['creation_date'].read_only = True
+
+        return fields
 
     @staticmethod
     def annotate_queryset(queryset):
@@ -407,12 +419,7 @@ class PurchaseOrderSerializer(
             'delivery_address_detail',
             'updated_at',
         ])
-        read_only_fields = [
-            'issue_date',
-            'complete_date',
-            'creation_date',
-            'updated_at',
-        ]
+        read_only_fields = ['issue_date', 'complete_date', 'updated_at']
         extra_kwargs = {
             'supplier': {'required': True},
             'order_currency': {'required': False},
@@ -1168,7 +1175,7 @@ class SalesOrderSerializer(
             'updated_at',
             'tags',
         ])
-        read_only_fields = ['status', 'creation_date', 'shipment_date', 'updated_at']
+        read_only_fields = ['status', 'issue_date', 'shipment_date', 'updated_at']
         extra_kwargs = {'order_currency': {'required': False}}
 
     def skip_create_fields(self):
@@ -1493,6 +1500,9 @@ class SalesOrderShipmentSerializer(
             'tags',
         ]
 
+        # Note: Barcodes are assigned via the dedicated barcode endpoints
+        read_only_fields = ['barcode_hash']
+
     @staticmethod
     def annotate_queryset(queryset):
         """Annotate the queryset with extra information."""
@@ -1803,19 +1813,20 @@ class SalesOrderShipmentAllocationItemSerializer(serializers.Serializer):
         stock_item = data['stock_item']
         quantity = data['quantity']
 
-        if get_global_setting('SALESORDER_BLOCK_INCOMPLETE_ITEM_TESTS'):
-            if (
-                stock_item.hasRequiredTests()
-                and not stock_item.passedAllRequiredTests()
-            ):
-                raise ValidationError({
-                    'stock_item': _('Stock item has not passed all required tests')
-                })
+        if get_global_setting('SALESORDER_BLOCK_INCOMPLETE_ITEM_TESTS') and (
+            stock_item.hasRequiredTests() and not stock_item.passedAllRequiredTests()
+        ):
+            raise ValidationError({
+                'stock_item': _('Stock item has not passed all required tests')
+            })
 
         if stock_item.serialized and quantity != 1:
             raise ValidationError({
                 'quantity': _('Quantity must be 1 for serialized stock item')
             })
+
+        # Expired stock may only be allocated if permitted
+        stock_item.check_expired_allowed('STOCK_ALLOW_EXPIRED_SALE', field='stock_item')
 
         q = normalize(stock_item.unallocated_quantity())
 
@@ -2209,7 +2220,7 @@ class ReturnOrderSerializer(
             'total_price',
             'updated_at',
         ])
-        read_only_fields = ['creation_date', 'updated_at']
+        read_only_fields = ['issue_date', 'complete_date', 'updated_at']
 
     def skip_create_fields(self):
         """Skip these fields when instantiating a new object."""
@@ -2416,6 +2427,9 @@ class ReturnOrderLineItemSerializer(
             'part_detail',
         ])
 
+        # Note: Line items are marked as received via the 'receive' endpoint
+        read_only_fields = ['received_date']
+
     order_detail = OptionalField(
         serializer_class=ReturnOrderSerializer,
         serializer_kwargs={
@@ -2505,7 +2519,7 @@ class TransferOrderSerializer(
             'consume',
             'complete_date',
         ])
-        read_only_fields = ['creation_date']
+        read_only_fields = ['issue_date', 'complete_date']
         extra_kwargs = {}
 
     def skip_create_fields(self):
@@ -2559,6 +2573,7 @@ class TransferOrderSerializer(
             'allow_null': True,
         },
         default_include=True,
+        prefetch_fields=['take_from', 'take_from__location_type'],
     )
 
     destination_detail = OptionalField(
@@ -2570,6 +2585,7 @@ class TransferOrderSerializer(
             'allow_null': True,
         },
         default_include=True,
+        prefetch_fields=['destination', 'destination__location_type'],
     )
 
 

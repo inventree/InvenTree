@@ -22,19 +22,18 @@ from django.utils.translation import gettext_lazy as _
 import structlog
 from pypdf import PdfWriter
 
+import common.validators
 import InvenTree.exceptions
 import InvenTree.helpers
-import InvenTree.models
 import InvenTree.ready
 import report.helpers
 import report.validators
 from common.models import DataOutput, RenderChoices, UpdatedUserMixin
 from common.settings import get_global_setting
 from company.models import Company
+from generic.models.base import InvenTreeMetadataModel
 from InvenTree.helpers_model import get_base_url
-from InvenTree.models import MetadataMixin
-from plugin import InvenTreePlugin, PluginMixinEnum
-from plugin.registry import registry
+from plugin import InvenTreePlugin, PluginMixinEnum, registry
 from report.security import restricted_db_access
 
 try:
@@ -204,9 +203,7 @@ class ReportContextExtension(TypedDict):
     merge: bool
 
 
-class ReportTemplateBase(
-    MetadataMixin, UpdatedUserMixin, InvenTree.models.InvenTreeModel
-):
+class ReportTemplateBase(UpdatedUserMixin, InvenTreeMetadataModel):
     """Base class for reports, labels."""
 
     class ModelChoices(RenderChoices):
@@ -481,7 +478,10 @@ class ReportTemplate(TemplateUploadMixin, ReportTemplateBase):
         upload_to=rename_template,
         verbose_name=_('Template'),
         help_text=_('Template file'),
-        validators=[FileExtensionValidator(allowed_extensions=['html', 'htm'])],
+        validators=[
+            FileExtensionValidator(allowed_extensions=['html', 'htm']),
+            common.validators.validate_uploaded_file,
+        ],
     )
 
     page_size = models.CharField(
@@ -815,7 +815,10 @@ class LabelTemplate(TemplateUploadMixin, ReportTemplateBase):
         upload_to=rename_template,
         verbose_name=_('Template'),
         help_text=_('Template file'),
-        validators=[FileExtensionValidator(allowed_extensions=['html', 'htm'])],
+        validators=[
+            FileExtensionValidator(allowed_extensions=['html', 'htm']),
+            common.validators.validate_uploaded_file,
+        ],
     )
 
     width = models.FloatField(
@@ -963,7 +966,10 @@ class ReportSnippet(TemplateUploadMixin, models.Model):
         upload_to=rename_template,
         verbose_name=_('Snippet'),
         help_text=_('Report snippet file'),
-        validators=[FileExtensionValidator(allowed_extensions=['html', 'htm'])],
+        validators=[
+            FileExtensionValidator(allowed_extensions=['html', 'htm']),
+            common.validators.validate_uploaded_file,
+        ],
     )
 
     description = models.CharField(
@@ -989,6 +995,7 @@ class ReportAsset(TemplateUploadMixin, models.Model):
         upload_to=rename_template,
         verbose_name=_('Asset'),
         help_text=_('Report asset file'),
+        validators=[common.validators.validate_uploaded_file],
     )
 
     # Asset description (user facing string, not used internally)

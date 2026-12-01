@@ -75,6 +75,15 @@ The *INVENTREE_SITE_URL* option defines the base URL for the InvenTree server. T
 
 The site URL is the URL that users will use to access the InvenTree server. For example, if the server is accessible at `https://inventree.example.com`, the site URL should be set to `https://inventree.example.com`. Note that this is not necessarily the same as the internal URL that the server is running on - the internal URL will depend entirely on your server configuration and may be obscured by a reverse proxy or other such setup.
 
+The site URL is used for:
+
+- **Allowed hosts** - the host part of the site URL is always added to the list of [allowed hosts](#allowed-hosts).
+- **Trusted origins** - it is used as the default for the trusted CSRF and CORS origins (see [Server Access](#server-access)).
+- **Links in emails** - links sent out by the server are built from the site URL, not from the address used to make the request.
+
+!!! warning "Required in Production"
+    If neither `INVENTREE_SITE_URL` nor `INVENTREE_ALLOWED_HOSTS` is specified, the server will refuse to start (unless running in [debug mode](#debug-mode)).
+
 ### Timezone
 
 By default, the InvenTree server is configured to use the UTC timezone. This can be adjusted to your desired local timezone. You can refer to [Wikipedia](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) for a list of available timezones. Use the values specified in the *TZ Identifier* column in the linked page. For example, to change to the United States Pacific timezone, set `INVENTREE_TIMEZONE='America/Los_Angeles'`.
@@ -102,6 +111,8 @@ The following debugging / logging options are available:
 {{ configsetting("INVENTREE_DEBUG_QUERYCOUNT") }} Enable support for [django-querycount](../develop/index.md#django-querycount) middleware. |
 {{ configsetting("INVENTREE_DEBUG_SILK") }} Enable support for [django-silk](../develop/index.md#django-silk) profiling tool. |
 | `INVENTREE_DEBUG_SILK_PROFILING` | `debug_silk_profiling` | False | Enable detailed profiling in django-silk |
+| `INVENTREE_GUNICORN_ACCESS_LOG` | - | True | Enable gunicorn access logging |
+| `INVENTREE_GUNICORN_ERROR_LOG` | - | True | Enable gunicorn error logging |
 
 ### Debug Mode
 
@@ -117,7 +128,7 @@ Depending on how your InvenTree installation is configured, you will need to pay
     The following settings require a certain assumed level of knowledge. You should also refer to the [django documentation]({% include "django.html" %}/ref/settings/) for more information.
 
 !!! danger "Not Secure"
-    Allowing access from any host is not secure, and should be adjusted for your installation.
+    Allowing access from any host (e.g. setting `INVENTREE_ALLOWED_HOSTS` to `*`) is not secure, and should not be used in production. Refer to [allowed hosts](#allowed-hosts) below.
 
 !!! success "INVENTREE_SITE_URL"
     If you have specified the `INVENTREE_SITE_URL`, this will automatically be used as a trusted CSRF and CORS host (see below).
@@ -126,7 +137,7 @@ Depending on how your InvenTree installation is configured, you will need to pay
     If InvenTree is served behind an existing reverse proxy (e.g. NGINX, Traefik) with SSL termination happening upstream, refer to the [worked example](./processes.md#integrating-with-existing-proxy) for the combination of `INVENTREE_TRUSTED_ORIGINS` and `INVENTREE_USE_X_FORWARDED_*` settings that setup requires.
 
 {{ configtable() }}
-{{ configsetting("INVENTREE_ALLOWED_HOSTS") }} List of allowed hosts |
+{{ configsetting("INVENTREE_ALLOWED_HOSTS", default="Uses the *INVENTREE_SITE_URL* parameter, if set. Otherwise, an empty list.") }} List of allowed hosts. Do not set this to `*` in production, as it allows Host header spoofing. |
 {{ configsetting("INVENTREE_TRUSTED_ORIGINS", default="Uses the *INVENTREE_SITE_URL* parameter, if set. Otherwise, an empty list.") }} List of trusted origins. Refer to the [django documentation]({% include "django.html" %}/ref/settings/#csrf-trusted-origins) |
 {{ configsetting("INVENTREE_CORS_ORIGIN_ALLOW_ALL") }} Allow all remote URLS for CORS checks |
 {{ configsetting("INVENTREE_CORS_ORIGIN_WHITELIST", default="Uses the *INVENTREE_SITE_URL* parameter, if set. Otherwise, an empty list.") }} List of whitelisted CORS URLs. Refer to the [django-cors-headers documentation](https://github.com/adamchainz/django-cors-headers#cors_allowed_origins-sequencestr) |
@@ -141,6 +152,15 @@ Depending on how your InvenTree installation is configured, you will need to pay
 {{ configsetting("INVENTREE_COOKIE_SAMESITE") }} Session cookie mode. Must be one of `Strict | Lax | None | False`. Refer to the [mozilla developer docs](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie) and the [django documentation]({% include "django.html" %}/ref/settings/#std-setting-SESSION_COOKIE_SAMESITE) for more information. |
 {{ configsetting("INVENTREE_THROTTLE_ANON") }} Throttle rate for anonymous users (e.g. '20/minute') |
 {{ configsetting("INVENTREE_THROTTLE_USER") }} Throttle rate for authenticated users (e.g. '5/second') |
+
+### Allowed Hosts
+
+The `INVENTREE_ALLOWED_HOSTS` setting is a list of the host (domain) names that the InvenTree server will respond to. Requests made with any other `Host` header are rejected. Refer to the [django documentation]({% include "django.html" %}/ref/settings/#allowed-hosts) for more information.
+
+In most cases, this setting does not need to be specified: the host of the [site URL](#site-url) is automatically allowed. You only need to set it if users access the server using additional names.
+
+!!! danger "Do not allow all hosts"
+    Setting `INVENTREE_ALLOWED_HOSTS` to `*` allows a client to send requests with any `Host` header. This can be exploited to spoof links and redirects. Older versions of the [configuration file template](#configuration-file-template) set this value to `*` by default - if your configuration file contains this value, you should remove it and set the [site URL](#site-url) instead.
 
 ### Debug Mode
 
@@ -159,7 +179,7 @@ Note that if you set the `INVENTREE_COOKIE_SAMESITE` to `None`, then `INVENTREE_
 
 ### Proxy Considerations
 
-If you are running InvenTree behind a proxy, or forwarded HTTPS connections, you will need to ensure that the InvenTree server is configured to listen on the correct host and port. You will likely have to adjust the `INVENTREE_ALLOWED_HOSTS` setting to ensure that the server will accept requests from the proxy.
+If you are running InvenTree behind a proxy, or forwarded HTTPS connections, you will need to ensure that the InvenTree server is configured to listen on the correct host and port. Ensure that the [allowed hosts](#allowed-hosts) include the host which the proxy forwards to the InvenTree server.
 
 Additionally, you may need to configure the following header to ensure that the InvenTree server is watching for information forwarded by the proxy:
 
@@ -281,7 +301,7 @@ If running with a PostgreSQL database backend, the following additional options 
 | `INVENTREE_DB_TCP_KEEPALIVES_INTERVAL` | database.tcp_keepalives_interval | 5 | TCP keepalive interval |
 | `INVENTREE_DB_TCP_KEEPALIVES_COUNT` | database.tcp_keepalives_count | 5 | TCP keepalive count |
 | `INVENTREE_DB_TCP_USER_TIMEOUT` | database.tcp_user_timeout | 2000 | TCP user timeout (ms) |
-| `INVENTREE_DB_ISOLATION_SERIALIZABLE` | database.serializable | False | Database isolation level configured to "serializable" |
+| `INVENTREE_DB_ISOLATION_SERIALIZABLE` | database.serializable | False | Database isolation level configured to "serializable" (see [concurrency](../concepts/concurrency.md#where-failures-can-still-occur)) |
 | `INVENTREE_DB_JIT_ENABLED` | database.jit_enabled | False | Enable JIT compilation for PostgreSQL queries |
 
 !!! info "JIT Compilation"
@@ -295,7 +315,7 @@ If running with a MySQL database backend, the following additional options are a
 
 {{ configtable() }}
 {{ configsetting("INVENTREE_DB_TIMEOUT", default="10") }} Database connection timeout (s) |
-| `INVENTREE_DB_ISOLATION_SERIALIZABLE` | database.serializable | False | Database isolation level configured to "serializable" |
+| `INVENTREE_DB_ISOLATION_SERIALIZABLE` | database.serializable | False | Database isolation level configured to "serializable" (see [concurrency](../concepts/concurrency.md#where-failures-can-still-occur)) |
 
 ### SQLite Settings
 
@@ -309,6 +329,10 @@ If running with a SQLite database backend, the following additional options are 
 {{ configtable() }}
 {{ configsetting("INVENTREE_DB_TIMEOUT", default="10") }} Database connection timeout (s) |
 | `INVENTREE_DB_WAL_MODE` | database.wal_mode | True | Enable Write-Ahead Logging (WAL) mode for SQLite databases |
+
+### Concurrent Updates
+
+InvenTree uses row-level database locking to prevent concurrent changes (from multiple users, or from [background tasks](./processes.md#background-worker)) from overwriting each other. Refer to the [database concurrency](../concepts/concurrency.md) documentation for details on how this works, the limitations which apply, and how the choice of database backend (and the `INVENTREE_DB_ISOLATION_SERIALIZABLE` option) affects this behavior.
 
 ## Caching
 
@@ -451,6 +475,7 @@ InvenTree provides allowance for additional sign-in options. The following optio
 {{ configsetting("INVENTREE_MFA_ENABLED") }} Enable multi-factor authentication support for the InvenTree server |
 {{ configsetting("INVENTREE_MFA_SUPPORTED_TYPES") }} List of supported multi-factor authentication types |
 {{ configsetting("INVENTREE_USE_JWT") }} Enable support for JSON Web Tokens (JWT) for authentication |
+{{ configsetting("INVENTREE_BASIC_AUTH_ENABLED") }} Enable/Disable basic (username:password) authentication against the API. See [Basic Auth](../api/index.md#basic-auth) |
 
 ### Single Sign On
 

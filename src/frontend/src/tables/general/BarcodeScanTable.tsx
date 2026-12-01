@@ -20,11 +20,11 @@ export default function BarcodeScanTable({
   records,
   onItemsSelected,
   onItemsDeleted
-}: {
+}: Readonly<{
   records: BarcodeScanItem[];
   onItemsSelected: (items: string[]) => void;
   onItemsDeleted: (items: string[]) => void;
-}) {
+}>) {
   const navigate = useNavigate();
   const user = useUserState();
 
