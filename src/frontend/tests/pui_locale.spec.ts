@@ -31,9 +31,16 @@ test('Regional locale - profile, dates and calendar', async ({ page }) => {
   const username = `locale-${generateUUID().slice(0, 12)}`;
   const password = `Locale-${generateUUID()}`;
   const created = await admin.post('user/', {
-    data: { username, is_staff: true, is_superuser: true }
+    data: {
+      username,
+      first_name: 'Locale',
+      last_name: 'Test',
+      email: `${username}@example.org`,
+      is_staff: true,
+      is_superuser: true
+    }
   });
-  expect(created.status()).toBe(201);
+  expect(created.status(), await created.text()).toBe(201);
   const user = await created.json();
   const credentials = await admin.put(`user/${user.pk}/set-password/`, {
     data: { password, override_warning: true }
