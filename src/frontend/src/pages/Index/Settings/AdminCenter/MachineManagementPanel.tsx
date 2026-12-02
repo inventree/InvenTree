@@ -107,8 +107,9 @@ export default function MachineManagementPanel() {
             </Group>
             {hasErrors && (
               <List>
-                {registryStatus?.registry_errors?.map((error) => (
-                  <List.Item key={`registry-error-${error.message}`}>
+                {registryStatus?.registry_errors?.map((error, idx) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: no unique key
+                  <List.Item key={`registry-error-${idx}`}>
                     <Code>{error.message}</Code>
                   </List.Item>
                 ))}

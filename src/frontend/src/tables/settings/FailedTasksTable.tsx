@@ -65,9 +65,10 @@ export default function FailedTasksTable({
         title={<StylishText>{t`Error Details`}</StylishText>}
         onClose={close}
       >
-        {error.split('\n').map((line: string) => {
+        {error.split('\n').map((line: string, idx: number) => {
           return (
-            <Text key={`error-${line}`} size='sm'>
+            // biome-ignore lint/suspicious/noArrayIndexKey: no unique key
+            <Text key={`error-${idx}`} size='sm'>
               {line}
             </Text>
           );

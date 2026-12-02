@@ -144,8 +144,9 @@ export function PageDetail({
     // Wrap page actions with stable keys which are independent of the plugin actions.
     // Plugin actions are loaded asynchronously - if keyed by overall index, the page
     // actions would be remounted when the plugin actions arrive (closing any open menus).
-    const pageActionArray: ReactNode[] = (actions ?? []).map((action) => (
-      <Fragment key={`page-action-${action}`}>{action}</Fragment>
+    const pageActionArray: ReactNode[] = (actions ?? []).map((action, idx) => (
+      // biome-ignore lint/suspicious/noArrayIndexKey: no stable key
+      <Fragment key={`page-action-${idx}`}>{action}</Fragment>
     ));
 
     return [...extraActionArray, ...pageActionArray];
@@ -197,8 +198,9 @@ export function PageDetail({
               </Group>
               {badges && (
                 <Group justify='flex-end' gap='xs' align='center'>
-                  {badges?.map((badge) => (
-                    <Fragment key={`badge-${badge}`}>{badge}</Fragment>
+                  {badges?.map((badge, idx) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: no stable key
+                    <Fragment key={`badge-${idx}`}>{badge}</Fragment>
                   ))}
                   <Space w='md' />
                 </Group>

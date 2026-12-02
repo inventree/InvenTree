@@ -411,8 +411,9 @@ function MachineDrawer({
                       </Text>
                     )}
                     <List w='100%'>
-                      {machine?.machine_errors.map((error) => (
-                        <List.Item key={`machine-error-${error}`}>
+                      {machine?.machine_errors.map((error, idx) => (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: no unique key
+                        <List.Item key={`machine-error-${idx}`}>
                           <Code>{error}</Code>
                         </List.Item>
                       ))}
