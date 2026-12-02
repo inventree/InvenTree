@@ -535,6 +535,130 @@ class BomItemTest(TestCase):
             bom_item2.quantity = 99
             bom_item2.save()
 
+    def test_locked_assembly_substitutes(self):
+        """BomItemSubstitute objects cannot be created, edited or deleted for a locked assembly."""
+        assembly = Part.objects.create(
+            name='Locked Assembly', description='An assembly part', assembly=True
+        )
+        other_assembly = Part.objects.create(
+            name='Unlocked Assembly', description='An assembly part', assembly=True
+        )
+
+        sub_part = Part.objects.create(
+            name='Sub Part', description='A sub-part', component=True
+        )
+        alt_1 = Part.objects.create(name='Alt 1', description='Alt', component=True)
+        alt_2 = Part.objects.create(name='Alt 2', description='Alt', component=True)
+
+        bom_item = BomItem.objects.create(part=assembly, sub_part=sub_part, quantity=1)
+        other_bom_item = BomItem.objects.create(
+            part=other_assembly, sub_part=sub_part, quantity=1
+        )
+
+        substitute = BomItemSubstitute.objects.create(bom_item=bom_item, part=alt_1)
+        other_substitute = BomItemSubstitute.objects.create(
+            bom_item=other_bom_item, part=alt_1
+        )
+
+        # Lock the assembly
+        assembly.locked = True
+        assembly.save()
+
+        n = BomItemSubstitute.objects.count()
+
+        # Cannot create a new substitute
+        with self.assertRaises(django_exceptions.ValidationError):
+            BomItemSubstitute.objects.create(bom_item=bom_item, part=alt_2)
+
+        # Cannot edit an existing substitute
+        with self.assertRaises(django_exceptions.ValidationError):
+            substitute.part = alt_2
+            substitute.save()
+
+        substitute.refresh_from_db()
+
+        # Cannot move a substitute *away* from the locked assembly
+        with self.assertRaises(django_exceptions.ValidationError):
+            substitute.bom_item = other_bom_item
+            substitute.part = alt_2
+            substitute.save()
+
+        substitute.refresh_from_db()
+
+        # Cannot move a substitute *onto* the locked assembly
+        with self.assertRaises(django_exceptions.ValidationError):
+            other_substitute.bom_item = bom_item
+            other_substitute.part = alt_2
+            other_substitute.save()
+
+        other_substitute.refresh_from_db()
+
+        # Cannot delete a substitute
+        with self.assertRaises(django_exceptions.ValidationError):
+            substitute.delete()
+
+        # Nothing has changed
+        self.assertEqual(BomItemSubstitute.objects.count(), n)
+        substitute.refresh_from_db()
+        self.assertEqual(substitute.bom_item, bom_item)
+        self.assertEqual(substitute.part, alt_1)
+        self.assertEqual(other_substitute.bom_item, other_bom_item)
+
+        # Substitutes for the unlocked assembly are unaffected
+        other_substitute.part = alt_2
+        other_substitute.save()
+        other_substitute.delete()
+
+        # With locking disabled, substitutes can be modified
+        set_global_setting('PART_ENABLE_LOCKING', False)
+
+        new_sub = BomItemSubstitute.objects.create(bom_item=bom_item, part=alt_2)
+        new_sub.delete()
+
+        set_global_setting('PART_ENABLE_LOCKING', True)
+
+        # Unlock the assembly - substitutes can be modified again
+        assembly.locked = False
+        assembly.save()
+
+        new_sub = BomItemSubstitute.objects.create(bom_item=bom_item, part=alt_2)
+        substitute.delete()
+        new_sub.delete()
+
+        self.assertEqual(BomItemSubstitute.objects.filter(bom_item=bom_item).count(), 0)
+
+    def test_locked_variant_substitutes(self):
+        """Substitutes for an inherited BomItem cannot be modified if a variant assembly is locked."""
+        template = Part.objects.create(
+            name='Template Assembly',
+            description='A template assembly',
+            assembly=True,
+            is_template=True,
+        )
+        variant = Part.objects.create(
+            name='Variant Assembly',
+            description='A variant assembly',
+            assembly=True,
+            variant_of=template,
+        )
+
+        sub_part = Part.objects.create(
+            name='Sub Part', description='A sub-part', component=True
+        )
+        alt = Part.objects.create(name='Alt', description='Alt', component=True)
+
+        bom_item = BomItem.objects.create(
+            part=template, sub_part=sub_part, quantity=1, inherited=True
+        )
+
+        variant.locked = True
+        variant.save()
+
+        with self.assertRaises(django_exceptions.ValidationError):
+            BomItemSubstitute.objects.create(bom_item=bom_item, part=alt)
+
+        self.assertEqual(BomItemSubstitute.objects.filter(bom_item=bom_item).count(), 0)
+
     def test_bom_hash_order_consistency(self):
         """Regression test for BOM checksum instability due to non-deterministic item ordering.
 
