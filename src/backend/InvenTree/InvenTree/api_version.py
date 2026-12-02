@@ -1,14 +1,20 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 588
+INVENTREE_API_VERSION = 590
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
 
-v588 -> 2026-12-02 : https://github.com/inventree/InvenTree/pull/13435
+v590 -> 2026-12-02 : https://github.com/inventree/InvenTree/pull/13435
     - API endpoints which use role-based permissions now deny access (for non-superusers) when the required role cannot be determined from the endpoint
     - Plugin API views without a model-backed serializer must declare "role_required"
+
+v589 -> 2026-12-02 : https://github.com/inventree/InvenTree/pull/13434
+    - The "PartThumb" API endpoint now requires that the user has the 'part view' role permission
+
+v588 -> 2026-12-01 : https://github.com/inventree/InvenTree/pull/13430
+    - The "quantity" field for the barcode sales order allocation endpoint must be greater than zero
 
 v587 -> 2026-11-30 : https://github.com/inventree/InvenTree/pull/13418
     - "tags" fields are now reported with the "tags" type (instead of "list") in OPTIONS responses
