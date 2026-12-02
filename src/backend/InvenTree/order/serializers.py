@@ -2324,13 +2324,18 @@ class ReturnOrderLineItemReceiveSerializer(serializers.Serializer):
         default=None, required=False, allow_blank=True
     )
 
-    def validate_line_item(self, item):
+    def validate_item(self, item):
         """Validation for a single line item."""
         if item.order != self.context['order']:
             raise ValidationError(_('Line item does not match return order'))
 
         if item.received:
             raise ValidationError(_('Line item has already been received'))
+
+        if item.item.customer_id != item.order.customer_id:
+            raise ValidationError(
+                _('Stock item is not assigned to the return order customer')
+            )
 
         return item
 
