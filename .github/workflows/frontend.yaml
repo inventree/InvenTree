@@ -137,7 +137,8 @@ jobs:
           pip-dependency: psycopg
       - name: Set up test data
         run: |
-          invoke dev.setup-test -iv --bulk
+          # TODO: Remove the demo-dataset branch pin (stock item cost data) before merging #13294
+          invoke dev.setup-test -iv -b stock-item-cost
           invoke int.rebuild-thumbnails
       - name: Install dependencies
         run: invoke int.frontend-compile --extract
@@ -219,7 +220,8 @@ jobs:
           pip-dependency: psycopg
       - name: Set up test data
         run: |
-          invoke dev.setup-test -iv --bulk
+          # TODO: Remove the demo-dataset branch pin (stock item cost data) before merging #13294
+          invoke dev.setup-test -iv --bulk -b stock-item-cost
           invoke int.rebuild-thumbnails
       - name: Install dependencies
         run: invoke int.frontend-compile --extract
