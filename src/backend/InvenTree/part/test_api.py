@@ -1322,6 +1322,38 @@ class PartAPITest(PartAPITestBase):
 
         self.get(url)
 
+    def test_thumbs_permission(self):
+        """The part thumbnail list requires the 'part.view' role."""
+        url = reverse('api-part-thumbs')
+
+        part = Part.objects.get(pk=1)
+        Part.objects.filter(pk=part.pk).update(image='part_images/thumb_perm_test.png')
+
+        def matches(response):
+            """Return the thumbnail entries which reference the test image."""
+            return [
+                row
+                for row in response.data
+                if 'thumb_perm_test' in str(row.get('image', ''))
+            ]
+
+        # With the 'part.view' role, the image is returned (control)
+        response = self.get(url, {'search': part.name}, expected_code=200)
+        self.assertEqual(len(matches(response)), 1)
+
+        # Without any roles, the thumbnail list (and search) is denied
+        self.clearRoles()
+
+        for params in [{}, {'search': part.name}]:
+            response = self.get(url, params, expected_code=403)
+            self.assertNotIn('thumb_perm_test', str(response.data))
+
+        # Restore the 'part.view' role - access is granted again
+        self.assignRole('part.view')
+
+        response = self.get(url, {'search': part.name}, expected_code=200)
+        self.assertEqual(len(matches(response)), 1)
+
     def test_paginate(self):
         """Test pagination of the Part list API."""
         for n in [1, 5, 10]:
