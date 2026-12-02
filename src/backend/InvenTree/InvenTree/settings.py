@@ -815,8 +815,7 @@ EMAIL_HOST_USER = get_setting('INVENTREE_EMAIL_USERNAME', 'email.username')
 EMAIL_HOST_PASSWORD = get_setting('INVENTREE_EMAIL_PASSWORD', 'email.password')
 EMAIL_USE_TLS = get_boolean_setting('INVENTREE_EMAIL_TLS', 'email.tls', False)
 EMAIL_USE_SSL = get_boolean_setting('INVENTREE_EMAIL_SSL', 'email.ssl', False)
-# Anymail: read for every backend, so Anymail backends from other packages
-# and the ESP webhooks get their settings
+# Anymail
 ANYMAIL = get_setting('INVENTREE_ANYMAIL', 'email.anymail', None, dict)
 
 EMAIL_SUBJECT_PREFIX = get_setting(

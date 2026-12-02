@@ -100,7 +100,6 @@ class InvenTreeMailLoggingBackend(BaseEmailBackend):
         super().__init__(*args, **kwargs)
         klass = import_string(settings.INTERNAL_EMAIL_BACKEND)
         self.backend: BaseEmailBackend = klass(*args, **kwargs)
-        # Anymail ESP backend, built in or shipped by another package
         self.is_anymail = isinstance(self.backend, AnymailBaseBackend)
 
     def open(self):
