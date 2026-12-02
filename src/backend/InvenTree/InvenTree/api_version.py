@@ -1,10 +1,23 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 586
+INVENTREE_API_VERSION = 590
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v590 -> 2026-12-02 : https://github.com/inventree/InvenTree/pull/13437
+    - Add notes to the search field for AuditLog list endpoint
+
+v589 -> 2026-12-02 : https://github.com/inventree/InvenTree/pull/13434
+    - The "PartThumb" API endpoint now requires that the user has the 'part view' role permission
+
+v588 -> 2026-12-01 : https://github.com/inventree/InvenTree/pull/13430
+    - The "quantity" field for the barcode sales order allocation endpoint must be greater than zero
+
+v587 -> 2026-11-30 : https://github.com/inventree/InvenTree/pull/13418
+    - "tags" fields are now reported with the "tags" type (instead of "list") in OPTIONS responses
+    - "tags" fields can now be imported via the data importer (as a comma-separated list)
 
 v586 -> 2026-11-29 : https://github.com/inventree/InvenTree/pull/13410
     - Stock, build and order "action" endpoints now require the correct user role action (e.g. "change") rather than "add"

@@ -884,7 +884,7 @@ SITE_ID = get_setting('INVENTREE_SITE_ID', 'site_id', 1 if SITE_MULTI else None)
 if not SITE_MULTI:
     INSTALLED_APPS.remove('django.contrib.sites')
 
-# List of allowed hosts (default = allow all)
+# List of allowed hosts (default = host of SITE_URL; all hosts in debug mode)
 # Ref: https://docs.djangoproject.com/en/4.2/ref/settings/#allowed-hosts
 ALLOWED_HOSTS = get_setting(
     'INVENTREE_ALLOWED_HOSTS',
@@ -918,6 +918,11 @@ for i, host in enumerate(ALLOWED_HOSTS):
 
     if ':' in host:
         ALLOWED_HOSTS[i] = host = host.split(':')[0]
+
+if '*' in ALLOWED_HOSTS and not DEBUG and isInServerThread():
+    logger.warning(
+        'INVE-W23: ALLOWED_HOSTS is set to allow all hosts. This is not secure, and should not be used in production'
+    )
 
 # List of trusted origins for unsafe requests
 # Ref: https://docs.djangoproject.com/en/4.2/ref/settings/#csrf-trusted-origins

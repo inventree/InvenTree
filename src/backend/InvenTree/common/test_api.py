@@ -1385,14 +1385,8 @@ class InstanceInfoAPITests(InvenTreeAPITestCase):
         self.assertEqual(response.data['note_count'], 1)
         self.assertEqual(response.data['parameter_count'], 1)
 
-    def test_note_count_respects_view_permission(self):
-        """note_count is gated by 'view' permission on the target model, matching NoteList.
-
-        attachment_count / parameter_count are *not* gated (matching AttachmentList /
-        ParameterList, neither of which apply view-permission filtering today) - this
-        pins down that intentional asymmetry rather than accidentally widening or
-        narrowing either behaviour.
-        """
+    def test_counts_respect_view_permission(self):
+        """Check that the user's view permission on the target model affects the counts returned."""
         from django.contrib.contenttypes.models import ContentType
 
         from common.models import Note, Parameter, ParameterTemplate
@@ -1418,14 +1412,18 @@ class InstanceInfoAPITests(InvenTreeAPITestCase):
         url, params = self._url('part', self.part.pk)
         response = self.get(url, data=params, expected_code=200)
 
-        self.assertEqual(response.data['attachment_count'], 1)
+        self.assertEqual(response.data['attachment_count'], 0)
         self.assertEqual(response.data['note_count'], 0)
-        self.assertEqual(response.data['parameter_count'], 1)
+        self.assertEqual(response.data['parameter_count'], 0)
+        self.assertIsNone(response.data['locked'])
 
-        # Once granted view permission, the note becomes visible too
+        # Once granted view permission, all counts become visible
         self.assignRole('part.view')
         response = self.get(url, data=params, expected_code=200)
+        self.assertEqual(response.data['attachment_count'], 1)
         self.assertEqual(response.data['note_count'], 1)
+        self.assertEqual(response.data['parameter_count'], 1)
+        self.assertIsNotNone(response.data['locked'])
 
 
 class NoteAPITests(InvenTreeAPITestCase):
@@ -3679,6 +3677,7 @@ class AdminMessageAPITests(InvenTreeAPITestCase):
         'email',
         'migrations',
         'cors',
+        'allowed_hosts',
         'basic_auth',
         'plugin_integration',
     }
@@ -3728,6 +3727,7 @@ class AdminMessageAPITests(InvenTreeAPITestCase):
             self.assertIsNone(msg['plugin'])
 
         self.assertEqual(messages['basic_auth']['code'], 'INVE-W18')
+        self.assertEqual(messages['allowed_hosts']['code'], 'INVE-W23')
 
     def test_ordering(self):
         """Messages are returned most-severe first."""
@@ -3747,6 +3747,12 @@ class AdminMessageAPITests(InvenTreeAPITestCase):
             messages = self._messages()
             self.assertEqual(messages['cors']['classifier'], 'success')
             self.assertEqual(messages['basic_auth']['classifier'], 'success')
+
+        with override_settings(ALLOWED_HOSTS=['testserver', '*']):
+            self.assertEqual(self._messages()['allowed_hosts']['classifier'], 'warning')
+
+        with override_settings(ALLOWED_HOSTS=['testserver', 'inventree.example.com']):
+            self.assertEqual(self._messages()['allowed_hosts']['classifier'], 'success')
 
         set_global_setting('_PENDING_MIGRATIONS', 3, None)
         set_global_setting('SERVER_RESTART_REQUIRED', True, None)
