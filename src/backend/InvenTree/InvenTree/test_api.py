@@ -1217,15 +1217,17 @@ class GeneralApiTests(InvenTreeAPITestCase):
 
 
 class RolePermissionCoverageTests(TestCase):
-    """Ensure that write API endpoints do not bypass the RolePermission check."""
+    """Ensure that API endpoints do not bypass the RolePermission check."""
 
-    def test_write_views_have_role(self):
-        """Every write view using RolePermission must resolve a model or role.
+    def test_views_have_role(self):
+        """Every view using RolePermission must resolve a model or role.
 
         Views whose serializer has no Meta.model (e.g. action endpoints backed by
-        a plain Serializer) cause RolePermission to skip the role check, leaving
-        only the DjangoModelPermissions check (which maps POST to 'add').
-        Such views must declare 'role_required' explicitly.
+        a plain Serializer) cannot be mapped to a role. RolePermission denies
+        access to such views (for non-superusers), so they must declare
+        'role_required' explicitly.
+
+        This applies to read-only views as well as write views.
         """
         from django.urls import URLPattern, URLResolver, get_resolver
 
@@ -1259,12 +1261,6 @@ class RolePermissionCoverageTests(TestCase):
                 if getattr(cls, 'role_required', None):
                     continue
 
-                if not any(
-                    hasattr(cls, method)
-                    for method in ('post', 'put', 'patch', 'delete')
-                ):
-                    continue
-
                 view = cls()
                 view.request = None
                 view.kwargs = {}
@@ -1288,3 +1284,92 @@ class RolePermissionCoverageTests(TestCase):
             [],
             'API views must define role_required when no model can be determined',
         )
+
+
+class RolePermissionFailClosedTests(InvenTreeTestCase):
+    """RolePermission denies access when the required role cannot be determined."""
+
+    roles = []
+
+    def check(self, view_class, user=None, method='get'):
+        """Return the result of RolePermission.has_permission for the given view."""
+        from rest_framework.request import Request
+        from rest_framework.test import APIRequestFactory
+
+        from InvenTree.permissions import RolePermission
+
+        request = Request(getattr(APIRequestFactory(), method)('/api/test/'))
+
+        # Mark the request as authenticated (session-style) for the given user
+        request.user = user or self.user
+        request._authenticator = None
+
+        view = view_class()
+        view.kwargs = {}
+
+        return RolePermission().has_permission(request, view)
+
+    def test_fail_closed(self):
+        """A view without a model or role_required is denied for normal users."""
+        from rest_framework import serializers
+        from rest_framework.generics import GenericAPIView
+
+        from part.models import Part
+
+        class PlainSerializer(serializers.Serializer):
+            """Serializer without a Meta.model."""
+
+            value = serializers.IntegerField()
+
+        class ModelSerializer(serializers.ModelSerializer):
+            """Serializer with a Meta.model."""
+
+            class Meta:
+                model = Part
+                fields = ['pk']
+
+        class PlainView(GenericAPIView):
+            serializer_class = PlainSerializer
+
+        class NoneModelView(GenericAPIView):
+            serializer_class = PlainSerializer
+
+            def get_permission_model(self):
+                return None
+
+        class RoleView(GenericAPIView):
+            serializer_class = PlainSerializer
+            role_required = 'part'
+
+        class ModelView(GenericAPIView):
+            serializer_class = ModelSerializer
+
+        # Ensure the test user is a normal (non-superuser) account
+        self.user.is_superuser = False
+        self.user.is_staff = False
+        self.user.save()
+
+        # No model can be determined: denied for all request methods
+        for view_class in [PlainView, NoneModelView]:
+            for method in ['get', 'post', 'patch', 'delete']:
+                self.assertFalse(self.check(view_class, method=method))
+
+        # Without roles, explicit role and model views are also denied
+        self.assertFalse(self.check(RoleView))
+        self.assertFalse(self.check(ModelView))
+
+        # With the 'part.view' role, explicit role and model views are allowed
+        self.assignRole('part.view')
+
+        self.assertTrue(self.check(RoleView))
+        self.assertTrue(self.check(ModelView))
+
+        # ... but a view without a model is still denied
+        self.assertFalse(self.check(PlainView))
+
+        # Superusers bypass the role check entirely
+        superuser = get_user_model().objects.create_user(
+            username='fail_closed_admin', password='password', is_superuser=True
+        )
+
+        self.assertTrue(self.check(PlainView, user=superuser))
