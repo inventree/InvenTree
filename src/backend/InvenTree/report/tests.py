@@ -38,6 +38,43 @@ from report.tasks import print_labels
 from stock.models import StockItem, StockLocation
 
 
+class RegionalRenderingTest(InvenTreeAPITestCase):
+    """Exercise the shared rendering context used by reports and labels."""
+
+    def test_worker_rendering(self):
+        """Render with a freshly loaded user or no user, including filenames."""
+        from django.utils import translation
+
+        from common.locales import get_locale
+
+        set_global_setting('REGIONAL_LOCALE', 'en-US')
+        self.user.profile.regional_locale = 'de-DE'
+        self.user.profile.language = 'en'
+        self.user.profile.save()
+        user = type(self.user).objects.get(pk=self.user.pk)
+        content = '{% load report i18n %}{% get_current_language as language %}{{ language }}:{% format_number 1234.5 separator=True %}'
+
+        for model in [ReportTemplate, LabelTemplate]:
+            template = model.objects.create(
+                name='Regional worker rendering',
+                model_type='stockitem',
+                template=ContentFile(content.encode(), name=f'{model.__name__}.html'),
+                filename_pattern='{% load report %}{% format_number 1234.5 %}.pdf',
+            )
+            with translation.override('fr'):
+                self.assertEqual(
+                    template.render_as_string(None, context={'user': user}),
+                    'en:1.234,5',
+                )
+                self.assertEqual(
+                    template.generate_filename({'user': user}), '1234,5.pdf'
+                )
+                self.assertEqual(translation.get_language(), 'fr')
+                self.assertEqual(str(get_locale()), 'en_US')
+
+            self.assertIn('1,234.5', template.render_as_string(None, context={}))
+
+
 class ReportTest(InvenTreeAPITestCase):
     """Base class for unit testing reporting models."""
 
@@ -415,7 +452,14 @@ class ReportTest(InvenTreeAPITestCase):
 
     def test_print_custom_template(self):
         """Create a new template, print it, and check the output."""
+        self.user.profile.regional_locale = 'de-DE'
+        self.user.profile.language = 'en'
+        self.user.profile.save()
         template_string = """
+        {% load report %}
+        Regional number: {% format_number 1234.5 separator=True %}
+        {% load inventree_extras %}
+        Legacy number: {% decimal 1234.5 %}
         Hello {{ user.username }}
         Your user ID is {{ user.pk }}.
         Template name: {{ template.name }}
@@ -448,6 +492,8 @@ class ReportTest(InvenTreeAPITestCase):
         assert item is not None
 
         test_strings = [
+            'Regional number: 1.234,5',
+            'Legacy number: 1234,5',
             f'Hello {self.user.username}',
             f'Your user ID is {self.user.pk}.',
             f'Template name: {template.name}',
@@ -757,7 +803,14 @@ class LabelTest(InvenTreeAPITestCase):
 
     def test_print_custom_template(self):
         """Test printing against a custom template file."""
+        self.user.profile.regional_locale = 'de-DE'
+        self.user.profile.language = 'en'
+        self.user.profile.save()
         template_string = """
+        {% load report %}
+        Regional number: {% format_number 1234.5 separator=True %}
+        {% load inventree_extras %}
+        Legacy number: {% decimal 1234.5 %}
         Hello {{ user.username }} - your user ID is {{ user.pk }}.
         Template name: {{ template.name }}
         Barcode: {{ qr_data }}
@@ -787,6 +840,8 @@ class LabelTest(InvenTreeAPITestCase):
         plugin = registry.get_plugin('inventreelabel')
 
         test_strings = [
+            'Regional number: 1.234,5',
+            'Legacy number: 1234,5',
             f'Hello {self.user.username} - your user ID is {self.user.pk}.',
             f'Template name: {template.name}',
             f'Location ID: {location.pk}',

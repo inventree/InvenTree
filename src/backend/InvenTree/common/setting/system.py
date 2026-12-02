@@ -255,6 +255,14 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
         'default': '',
         'after_save': update_instance_url,
     },
+    'REGIONAL_LOCALE': {
+        'name': _('Regional Locale'),
+        'description': _(
+            'Locale for dates, numbers and currency, e.g. en-NL. Leave blank to use the server language.'
+        ),
+        'default': '',
+        'validator': common.validators.validate_locale,
+    },
     'INVENTREE_DEFAULT_CURRENCY': {
         'name': _('Default Currency'),
         'description': _('Select base currency for pricing calculations'),
@@ -647,6 +655,7 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
         'description': _('Starting day of the week, for display in calendar views'),
         'default': '1',
         'choices': [
+            ('locale', _('Use regional locale')),
             ('0', _('Sunday')),
             ('1', _('Monday')),
             ('2', _('Tuesday')),

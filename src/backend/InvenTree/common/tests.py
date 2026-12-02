@@ -671,6 +671,20 @@ class SettingsTest(InvenTreeTestCase):
 class GlobalSettingsApiTest(InvenTreeAPITestCase):
     """Tests for the global settings API."""
 
+    def test_regional_locale_setting(self):
+        """Validate a string locale without altering existing date/week defaults."""
+        url = reverse('api-global-setting-detail', kwargs={'key': 'REGIONAL_LOCALE'})
+        response = self.patch(url, {'value': 'en_NL'})
+        self.assertEqual(response.data['value'], 'en-NL')
+        self.assertFalse(response.data['choices'])
+        self.patch(url, {'value': 'xx-ZZ'}, expected_code=400)
+        self.assertEqual(self.patch(url, {'value': ''}).data['value'], '')
+        self.assertEqual(InvenTreeSetting.get_setting('WEEK_STARTS_ON'), '1')
+        self.assertEqual(
+            InvenTreeUserSetting.get_setting('DATE_DISPLAY_FORMAT', user=self.user),
+            'YYYY-MM-DD',
+        )
+
     def setUp(self):
         """Ensure cache is cleared as part of test setup."""
         cache.clear()

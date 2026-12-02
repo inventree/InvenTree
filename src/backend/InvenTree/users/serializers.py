@@ -11,6 +11,11 @@ from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
 
 import InvenTree.helpers
+from common.locales import (
+    RegionalLocaleInfo,
+    get_regional_locale_info,
+    normalize_locale,
+)
 from InvenTree.serializers import (
     FilterableSerializerMixin,
     InvenTreeModelSerializer,
@@ -181,11 +186,23 @@ class BriefUserProfileSerializer(InvenTreeModelSerializer):
 class UserProfileSerializer(BriefUserProfileSerializer):
     """Serializer for the UserProfile model."""
 
+    regional_locale_info = serializers.SerializerMethodField()
+
+    def get_regional_locale_info(self, obj) -> RegionalLocaleInfo:
+        """Return the resolved preference and its calendar conventions."""
+        return get_regional_locale_info(obj.user)
+
+    def validate_regional_locale(self, value):
+        """Accept canonical tags and underscore aliases without a large choice enum."""
+        return normalize_locale(value) if value is not None else None
+
     class Meta(BriefUserProfileSerializer.Meta):
         """Meta options for UserProfileSerializer."""
 
         fields = [
             'language',
+            'regional_locale',
+            'regional_locale_info',
             'theme',
             'widgets',
             *BriefUserProfileSerializer.Meta.fields,

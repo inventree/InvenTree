@@ -39,6 +39,7 @@ export function AccountDetailPanel() {
 
   const profileFields: ApiFormFieldSet = useMemo(() => {
     return {
+      regional_locale: { placeholder: 'en-NL' },
       displayname: {},
       position: {},
       status: {},
@@ -82,6 +83,10 @@ export function AccountDetailPanel() {
 
   const profileDetailFields = useMemo(
     () => [
+      {
+        label: t`Regional Locale`,
+        value: user?.profile?.regional_locale || t`System default`
+      },
       { label: t`Display Name`, value: user?.profile?.displayname },
       { label: t`Position`, value: user?.profile?.position },
       { label: t`Status`, value: user?.profile?.status },
