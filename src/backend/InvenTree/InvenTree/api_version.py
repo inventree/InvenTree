@@ -6,7 +6,7 @@ INVENTREE_API_VERSION = 588
 
 INVENTREE_API_TEXT = """
 
-v588 -> 2026-12-02 : https://github.com/inventree/InvenTree/pull/XXXXX
+v588 -> 2026-12-02 : https://github.com/inventree/InvenTree/pull/13435
     - API endpoints which use role-based permissions now deny access (for non-superusers) when the required role cannot be determined from the endpoint
     - Plugin API views without a model-backed serializer must declare "role_required"
 
