@@ -31,8 +31,11 @@ import { StylishText } from '@lib/components/StylishText';
 import { TableColumnSelect } from '@lib/components/TableColumnSelect';
 import { resolveItem } from '@lib/functions/Conversion';
 import type { TableFilter } from '@lib/types/Filters';
-import type { TableSearchField, TableState } from '@lib/types/Tables';
-import type { InvenTreeTableProps } from '@lib/types/Tables';
+import type {
+  InvenTreeTableProps,
+  TableSearchField,
+  TableState
+} from '@lib/types/Tables';
 import { showNotification } from '@mantine/notifications';
 import useDataExport from '../../hooks/UseDataExport';
 import { useDeleteApiFormModal } from '../../hooks/UseForm';
@@ -278,7 +281,8 @@ export default function InvenTreeTableHeader({
             />
           )}
           {tableProps.tableActions?.map((group, idx) => (
-            <Fragment key={idx}>{group}</Fragment>
+            // biome-ignore lint/suspicious/noArrayIndexKey: no stable key
+            <Fragment key={`table-action-${idx}`}>{group}</Fragment>
           ))}
         </Group>
         {!tableProps.tableActionsFullWidth && <Space />}
