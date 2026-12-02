@@ -1,10 +1,13 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 588
+INVENTREE_API_VERSION = 589
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v589 -> 2026-12-02 : https://github.com/inventree/InvenTree/pull/13434
+    - The "PartThumb" API endpoint now requires that the user has the 'part view' role permission
 
 v588 -> 2026-12-01 : https://github.com/inventree/InvenTree/pull/13430
     - The "quantity" field for the barcode sales order allocation endpoint must be greater than zero
