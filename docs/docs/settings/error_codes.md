@@ -297,6 +297,15 @@ The message lists each affected plugin, together with the plugin settings which 
 
 If the check itself fails, the message "Unable to check plugin integrations" is shown instead. Check the server log for details.
 
+#### INVE-W23
+**Allowed hosts is set to allow all hosts - Backend**
+
+The `INVENTREE_ALLOWED_HOSTS` / `allowed_hosts` setting contains `*`, which allows requests with any `Host` header. Older versions of the configuration file template set this value by default.
+
+It is recommended to remove `*` and set the [site URL](../start/config.md#site-url) instead; the host of the site URL is allowed automatically. Any additional host names can be added to the allowed hosts list - see the [allowed hosts settings](../start/config.md#allowed-hosts).
+
+This warning is also shown in [debug mode](../start/config.md#debug-mode), where all hosts are allowed if no allowed hosts are specified.
+
 
 ### INVE-I (InvenTree Information)
 Information — These are not errors but information messages. They might point out potential issues or just provide information.
