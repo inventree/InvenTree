@@ -3642,11 +3642,54 @@ class BomItemSubstitute(
 
         return ContentType.objects.get_for_model(Part), str(part_id)
 
+    def check_part_lock(self, bom_item: BomItem | None = None):
+        """Check if the assembly associated with the BomItem is locked.
+
+        Arguments:
+            bom_item: The BomItem to check (defaults to self.bom_item)
+
+        Raises:
+            ValidationError: If the assembly (or a variant assembly) is locked
+        """
+        bom_item = bom_item or self.bom_item
+
+        if bom_item:
+            bom_item.check_part_lock(bom_item.part)
+
     def save(self, *args, **kwargs):
-        """Enforce a full_clean when saving the BomItemSubstitute model."""
+        """Enforce a full_clean when saving the BomItemSubstitute model.
+
+        Raises:
+            ValidationError: If the substitute is invalid, or the assembly is locked
+        """
         self.full_clean()
 
+        self.check_part_lock()
+
+        # If this substitute is being moved from a different BomItem, check that one too
+        if self.pk:
+            old_bom_item_id = (
+                BomItemSubstitute.objects
+                .filter(pk=self.pk)
+                .values_list('bom_item', flat=True)
+                .first()
+            )
+
+            if old_bom_item_id and old_bom_item_id != self.bom_item_id:
+                if old_bom_item := BomItem.objects.filter(pk=old_bom_item_id).first():
+                    self.check_part_lock(old_bom_item)
+
         super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        """Prevent deletion of a BomItemSubstitute if the assembly is locked.
+
+        Raises:
+            ValidationError: If the assembly is locked
+        """
+        self.check_part_lock()
+
+        return super().delete(*args, **kwargs)
 
     def validate_unique(self, exclude=None):
         """Ensure that this BomItemSubstitute is "unique".
