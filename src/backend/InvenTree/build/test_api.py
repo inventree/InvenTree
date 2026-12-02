@@ -3,6 +3,7 @@
 from datetime import datetime, timedelta
 from typing import Optional
 
+import django.core.exceptions as django_exceptions
 from django.db import connection
 from django.db.models import F, Sum
 from django.test.utils import CaptureQueriesContext
@@ -3595,3 +3596,225 @@ class BuildActionRoleTest(InvenTreeAPITestCase):
         # Request now passes the permission check (and fails validation)
         self.assignRole('build.delete')
         self.post(url, {'outputs': []}, expected_code=400)
+
+
+class CrossBuildAllocationTest(BuildAPITest):
+    """Stock cannot be allocated spanning different build orders."""
+
+    def setUp(self):
+        """Create two builds of the same tracked assembly."""
+        super().setUp()
+
+        self.assembly = Part.objects.create(
+            name='Cross Assembly',
+            description='A tracked assembly',
+            assembly=True,
+            trackable=True,
+        )
+
+        self.component = Part.objects.create(
+            name='Cross Component',
+            description='A tracked component',
+            component=True,
+            trackable=True,
+        )
+
+        BomItem.objects.create(part=self.assembly, sub_part=self.component, quantity=1)
+
+        self.b1 = Build.objects.create(
+            part=self.assembly, reference='BO-7001', quantity=1
+        )
+        self.b2 = Build.objects.create(
+            part=self.assembly, reference='BO-7002', quantity=1
+        )
+
+        self.b1_line = self.b1.build_lines.get()
+        self.b2_line = self.b2.build_lines.get()
+
+        self.b1_output = self.b1.create_build_output(1, serials=['7001']).first()
+        self.b2_output = self.b2.create_build_output(1, serials=['7002']).first()
+
+        self.location = StockLocation.objects.get(pk=1)
+
+        self.s1 = StockItem.objects.create(
+            part=self.component, quantity=1, serial='C-1', location=self.location
+        )
+        self.s2 = StockItem.objects.create(
+            part=self.component, quantity=1, serial='C-2', location=self.location
+        )
+
+        self.n = BuildItem.objects.count()
+
+    def test_build_item_api(self):
+        """The BuildItem API rejects a build line and output from different builds."""
+        url = reverse('api-build-item-list')
+
+        # B2's line, installed into B1's output
+        response = self.post(
+            url,
+            {
+                'build_line': self.b2_line.pk,
+                'stock_item': self.s1.pk,
+                'install_into': self.b1_output.pk,
+                'quantity': 1,
+            },
+            expected_code=400,
+        )
+
+        self.assertIn(
+            'Build output does not match the parent build', str(response.data)
+        )
+        self.assertEqual(BuildItem.objects.count(), self.n)
+
+        # Allocating against the matching build is still allowed
+        self.post(
+            url,
+            {
+                'build_line': self.b1_line.pk,
+                'stock_item': self.s1.pk,
+                'install_into': self.b1_output.pk,
+                'quantity': 1,
+            },
+            expected_code=201,
+        )
+
+        self.assertEqual(BuildItem.objects.count(), self.n + 1)
+
+    def test_build_item_model(self):
+        """BuildItem model validation rejects a cross-build allocation."""
+        with self.assertRaises(django_exceptions.ValidationError):
+            BuildItem.objects.create(
+                build_line=self.b2_line,
+                stock_item=self.s1,
+                install_into=self.b1_output,
+                quantity=1,
+            )
+
+        self.assertEqual(BuildItem.objects.count(), self.n)
+
+    def test_allocate_api(self):
+        """The build allocation API rejects lines and outputs from a different build."""
+        url = reverse('api-build-allocate', kwargs={'pk': self.b1.pk})
+
+        # A build line from B2
+        response = self.post(
+            url,
+            {
+                'items': [
+                    {
+                        'build_line': self.b2_line.pk,
+                        'stock_item': self.s1.pk,
+                        'output': self.b1_output.pk,
+                        'quantity': 1,
+                    }
+                ]
+            },
+            expected_code=400,
+        )
+
+        self.assertIn('Build line does not match the parent build', str(response.data))
+
+        # An output from B2
+        response = self.post(
+            url,
+            {
+                'items': [
+                    {
+                        'build_line': self.b1_line.pk,
+                        'stock_item': self.s1.pk,
+                        'output': self.b2_output.pk,
+                        'quantity': 1,
+                    }
+                ]
+            },
+            expected_code=400,
+        )
+
+        self.assertIn(
+            'Build output does not match the parent build', str(response.data)
+        )
+
+        self.assertEqual(BuildItem.objects.count(), self.n)
+
+        # Matching line and output is allowed
+        self.post(
+            url,
+            {
+                'items': [
+                    {
+                        'build_line': self.b1_line.pk,
+                        'stock_item': self.s1.pk,
+                        'output': self.b1_output.pk,
+                        'quantity': 1,
+                    }
+                ]
+            },
+            expected_code=201,
+        )
+
+        self.assertEqual(BuildItem.objects.count(), self.n + 1)
+
+    def create_legacy_cross_allocation(self):
+        """Simulate a cross-build allocation created before validation was added."""
+        BuildItem.objects.bulk_create([
+            BuildItem(
+                build_line=self.b2_line,
+                stock_item=self.s1,
+                install_into=self.b1_output,
+                quantity=1,
+            ),
+            BuildItem(
+                build_line=self.b1_line,
+                stock_item=self.s2,
+                install_into=self.b1_output,
+                quantity=1,
+            ),
+        ])
+
+    def test_complete_with_cross_allocation(self):
+        """A build output with stock allocated from another build cannot be completed."""
+        self.create_legacy_cross_allocation()
+
+        url = reverse('api-build-output-complete', kwargs={'pk': self.b1.pk})
+
+        response = self.post(
+            url,
+            {'outputs': [{'output': self.b1_output.pk}], 'location': self.location.pk},
+            expected_code=400,
+        )
+
+        self.assertIn('allocated from a different build order', str(response.data))
+
+        # Nothing has been consumed
+        self.s1.refresh_from_db()
+        self.b1_output.refresh_from_db()
+        self.b2_line.refresh_from_db()
+
+        self.assertTrue(self.s1.in_stock)
+        self.assertIsNone(self.s1.consumed_by)
+        self.assertTrue(self.b1_output.is_building)
+        self.assertEqual(self.b2_line.consumed, 0)
+
+    def test_scrap_with_cross_allocation(self):
+        """A build output with stock allocated from another build cannot be scrapped."""
+        self.create_legacy_cross_allocation()
+
+        url = reverse('api-build-output-scrap', kwargs={'pk': self.b1.pk})
+
+        response = self.post(
+            url,
+            {
+                'outputs': [{'output': self.b1_output.pk}],
+                'location': self.location.pk,
+                'notes': 'Scrap',
+            },
+            expected_code=400,
+        )
+
+        self.assertIn('allocated from a different build order', str(response.data))
+
+        self.s1.refresh_from_db()
+        self.b1_output.refresh_from_db()
+
+        self.assertTrue(self.s1.in_stock)
+        self.assertTrue(self.b1_output.is_building)
