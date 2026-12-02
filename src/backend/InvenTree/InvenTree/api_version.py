@@ -1,13 +1,16 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 590
+INVENTREE_API_VERSION = 591
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
 
-v590 -> 2026-12-02 : https://github.com/inventree/InvenTree/issues/12853
+v591 -> 2026-12-02 : https://github.com/inventree/InvenTree/issues/12853
     - Adds independent regional formatting preferences and calendar metadata to user profiles and server information
+
+v590 -> 2026-12-02 : https://github.com/inventree/InvenTree/pull/13437
+    - Add notes to the search field for AuditLog list endpoint
 
 v589 -> 2026-12-02 : https://github.com/inventree/InvenTree/pull/13434
     - The "PartThumb" API endpoint now requires that the user has the 'part view' role permission
