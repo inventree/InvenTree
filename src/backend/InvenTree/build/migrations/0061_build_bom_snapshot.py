@@ -8,7 +8,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("build", "0060_remove_build_notes"),
-        ("part", "0156_bomsnapshot"),
+        ("part", "0157_bomsnapshot"),
     ]
 
     operations = [

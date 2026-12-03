@@ -1545,7 +1545,8 @@ class BomSnapshotList(ListAPI):
     """
 
     serializer_class = part_serializers.BomSnapshotSerializer
-    queryset = BomSnapshot.objects.all().select_related('created_by')
+    # The (potentially large) 'data' field is not used by the list serializer
+    queryset = BomSnapshot.objects.all().select_related('created_by').defer('data')
 
     filter_backends = ORDER_FILTER
 

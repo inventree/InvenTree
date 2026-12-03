@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("part", "0155_move_pricing_models"),
+        ("part", "0156_upload_size_validator"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
