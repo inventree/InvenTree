@@ -1399,6 +1399,8 @@ class Build(
         if output.build != self:
             raise ValidationError(_('Build output does not match Build Order'))
 
+        self.check_output_allocations(output)
+
         # If quantity is not specified, assume the entire output quantity
         if quantity is None:
             quantity = output.quantity
@@ -1448,6 +1450,20 @@ class Build(
             # Delete allocations
             allocated_items.all().delete()
 
+    def check_output_allocations(self, output: stock.models.StockItem) -> None:
+        """Ensure that all stock allocated to a build output belongs to this build.
+
+        Arguments:
+            output: The StockItem instance (build output) to check
+
+        Raises:
+            ValidationError: If any allocation belongs to a different build
+        """
+        if output.items_to_install.exclude(build_line__build=self).exists():
+            raise ValidationError(
+                _('Build output has stock allocated from a different build order')
+            )
+
     def can_complete_output(
         self,
         output: stock.models.StockItem,
@@ -1475,6 +1491,8 @@ class Build(
 
         if output.build != self:
             raise ValidationError(_('Build output does not match Build Order'))
+
+        self.check_output_allocations(output)
 
         prevent_incomplete = get_global_setting(
             'PREVENT_BUILD_COMPLETION_HAVING_INCOMPLETED_TESTS'
@@ -2417,6 +2435,16 @@ class BuildItem(InvenTreeMetadataModel):
                         'Build item must specify a build output, as master part is marked as trackable'
                     )
                 )
+
+            # The build output must belong to the same build as the build line
+            if (
+                self.install_into
+                and self.build_line
+                and self.install_into.build_id != self.build_line.build_id
+            ):
+                raise ValidationError({
+                    'install_into': _('Build output does not match the parent build')
+                })
 
             # Expired stock may only be newly allocated if permitted
             # (existing allocations of since-expired stock remain editable)

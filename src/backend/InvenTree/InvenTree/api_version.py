@@ -1,15 +1,24 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 588
+INVENTREE_API_VERSION = 591
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
 
-v588 -> 2026-10-29 : https://github.com/inventree/InvenTree/pull/13133
+v591 -> 2026-12-03 : https://github.com/inventree/InvenTree/pull/13133
     - Adds BOM snapshot API endpoints (/api/bom/snapshot/), recording the BOM each time it is validated
     - Adds optional "note" field to the BOM validation API endpoint
     - Adds read-only "bom_snapshot" field to the BuildOrder API
+
+v590 -> 2026-12-02 : https://github.com/inventree/InvenTree/pull/13437
+    - Add notes to the search field for AuditLog list endpoint
+
+v589 -> 2026-12-02 : https://github.com/inventree/InvenTree/pull/13434
+    - The "PartThumb" API endpoint now requires that the user has the 'part view' role permission
+
+v588 -> 2026-12-01 : https://github.com/inventree/InvenTree/pull/13430
+    - The "quantity" field for the barcode sales order allocation endpoint must be greater than zero
 
 v587 -> 2026-11-30 : https://github.com/inventree/InvenTree/pull/13418
     - "tags" fields are now reported with the "tags" type (instead of "list") in OPTIONS responses

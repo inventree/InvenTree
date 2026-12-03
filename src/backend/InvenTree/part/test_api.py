@@ -1322,6 +1322,38 @@ class PartAPITest(PartAPITestBase):
 
         self.get(url)
 
+    def test_thumbs_permission(self):
+        """The part thumbnail list requires the 'part.view' role."""
+        url = reverse('api-part-thumbs')
+
+        part = Part.objects.get(pk=1)
+        Part.objects.filter(pk=part.pk).update(image='part_images/thumb_perm_test.png')
+
+        def matches(response):
+            """Return the thumbnail entries which reference the test image."""
+            return [
+                row
+                for row in response.data
+                if 'thumb_perm_test' in str(row.get('image', ''))
+            ]
+
+        # With the 'part.view' role, the image is returned (control)
+        response = self.get(url, {'search': part.name}, expected_code=200)
+        self.assertEqual(len(matches(response)), 1)
+
+        # Without any roles, the thumbnail list (and search) is denied
+        self.clearRoles()
+
+        for params in [{}, {'search': part.name}]:
+            response = self.get(url, params, expected_code=403)
+            self.assertNotIn('thumb_perm_test', str(response.data))
+
+        # Restore the 'part.view' role - access is granted again
+        self.assignRole('part.view')
+
+        response = self.get(url, {'search': part.name}, expected_code=200)
+        self.assertEqual(len(matches(response)), 1)
+
     def test_paginate(self):
         """Test pagination of the Part list API."""
         for n in [1, 5, 10]:
@@ -3390,6 +3422,83 @@ class BomItemTest(InvenTreeAPITestCase):
         response = self.get(stock_url, {'bom_item': bom_item.pk}, expected_code=200)
 
         self.assertEqual(len(response.data), 2)
+
+    def test_substitutes_locked_assembly(self):
+        """Substitutes cannot be created, edited or deleted via the API for a locked assembly."""
+        self.assignRole('bom.view')
+        self.assignRole('bom.add')
+        self.assignRole('bom.change')
+        self.assignRole('bom.delete')
+
+        list_url = reverse('api-bom-substitute-list')
+
+        assembly = Part.objects.create(
+            name='Locked API Assembly', description='An assembly', assembly=True
+        )
+        sub_part = Part.objects.create(
+            name='API Sub Part', description='A sub-part', component=True
+        )
+        alt_1 = Part.objects.create(name='API Alt 1', description='Alt', component=True)
+        alt_2 = Part.objects.create(name='API Alt 2', description='Alt', component=True)
+
+        bom_item = BomItem.objects.create(part=assembly, sub_part=sub_part, quantity=1)
+        substitute = BomItemSubstitute.objects.create(bom_item=bom_item, part=alt_1)
+
+        # Validate, then lock the assembly
+        assembly.validate_bom(self.user)
+        assembly.locked = True
+        assembly.save()
+
+        assembly.refresh_from_db()
+        checksum = assembly.bom_checksum
+        self.assertTrue(assembly.is_bom_valid())
+
+        detail_url = reverse('api-bom-substitute-detail', kwargs={'pk': substitute.pk})
+
+        # Adding a new BOM item is blocked (control)
+        self.post(
+            reverse('api-bom-list'),
+            {'part': assembly.pk, 'sub_part': alt_2.pk, 'quantity': 1},
+            expected_code=400,
+        )
+
+        # Adding a substitute is blocked
+        response = self.post(
+            list_url, {'bom_item': bom_item.pk, 'part': alt_2.pk}, expected_code=400
+        )
+        self.assertIn('assembly is locked', str(response.data))
+
+        # Editing a substitute is blocked
+        response = self.patch(detail_url, {'part': alt_2.pk}, expected_code=400)
+        self.assertIn('assembly is locked', str(response.data))
+
+        # Deleting a substitute is blocked
+        response = self.delete(detail_url, expected_code=400)
+        self.assertIn('assembly is locked', str(response.data))
+
+        # Nothing has changed
+        self.assertEqual(
+            list(
+                BomItemSubstitute.objects.filter(bom_item=bom_item).values_list(
+                    'part', flat=True
+                )
+            ),
+            [alt_1.pk],
+        )
+
+        assembly.refresh_from_db()
+        self.assertTrue(assembly.locked)
+        self.assertEqual(assembly.bom_checksum, checksum)
+        self.assertTrue(assembly.is_bom_valid())
+
+        # Unlock the assembly - changes are now allowed
+        assembly.locked = False
+        assembly.save()
+
+        self.post(
+            list_url, {'bom_item': bom_item.pk, 'part': alt_2.pk}, expected_code=201
+        )
+        self.delete(detail_url, expected_code=204)
 
     def test_substitutes(self):
         """Tests for BomItem substitutes."""

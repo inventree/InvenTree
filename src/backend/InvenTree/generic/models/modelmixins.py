@@ -1324,16 +1324,16 @@ class InvenTreeBarcodeMixin(ModelFeatureMixin, models.Model):
                 view_class = match.func.view_class
                 serializer_class = view_class.serializer_class
 
-                kwargs = {}
+                new_kwargs = {}
 
                 # Pass the requesting user through, so that field-level permission
                 # checks (e.g. role-gated or nested OptionalFields) are applied
                 from InvenTree.serializers import FilterableSerializerMixin
 
                 if issubclass(serializer_class, FilterableSerializerMixin):
-                    kwargs[serializer_class.PERMISSION_USER_KWARG] = user
+                    new_kwargs[serializer_class.PERMISSION_USER_KWARG] = user
 
-                serializer = serializer_class(self, **kwargs)
+                serializer = serializer_class(self, **new_kwargs)
                 data['instance'] = serializer.data
             except Exception:
                 pass

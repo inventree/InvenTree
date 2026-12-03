@@ -458,6 +458,10 @@ class PartThumbs(ListAPI):
     queryset = Part.objects.all()
     serializer_class = part_serializers.PartThumbSerializer
 
+    # PartThumbSerializer is not a ModelSerializer,
+    # so the required role must be specified explicitly
+    role_required = 'part'
+
     def get_queryset(self):
         """Return a queryset which excludes any parts without images."""
         queryset = super().get_queryset()

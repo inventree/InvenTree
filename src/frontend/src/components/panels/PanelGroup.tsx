@@ -45,8 +45,7 @@ import {
   cancelEvent,
   useInvenTreeHotkeys
 } from '@lib/functions/Events';
-import { eventModified } from '@lib/functions/Navigation';
-import { navigateToLink } from '@lib/functions/Navigation';
+import { eventModified, navigateToLink } from '@lib/functions/Navigation';
 import type {
   PanelGroupType,
   PanelIndicatorType,
