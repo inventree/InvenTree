@@ -29,7 +29,9 @@ class RegionalLocaleInfo(TypedDict):
 def normalize_locale(value: str) -> str:
     """Validate a Babel-supported locale and return its canonical BCP 47 tag."""
     if not isinstance(value, str):
-        raise ValidationError(_('Regional locale must be a string'))
+        raise ValidationError(
+            _('Regional locale must be a string'), code='invalid_locale'
+        )
     value = value.strip().replace('_', '-')
     if not value:
         return ''
@@ -40,7 +42,9 @@ def normalize_locale(value: str) -> str:
         locale = Locale.parse(value, sep='-', resolve_likely_subtags=False)
     except (UnknownLocaleError, ValueError, TypeError):
         raise ValidationError(
-            _('Invalid regional locale: %(locale)s'), params={'locale': value}
+            _('Invalid regional locale: %(locale)s'),
+            code='invalid_locale',
+            params={'locale': value},
         )
 
     return str(locale).replace('_', '-')

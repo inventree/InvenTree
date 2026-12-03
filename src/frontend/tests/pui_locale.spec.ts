@@ -71,7 +71,10 @@ test('Regional locale - profile, dates and calendar', async ({ page }) => {
 
     await doLogin(page, { username, password });
     await navigate(page, 'manufacturing/build-order/22/');
-    await page.keyboard.press('Control+E');
+    await page
+      .getByLabel('action-menu-build-order-actions', { exact: true })
+      .click();
+    await page.getByLabel('action-menu-build-order-actions-edit').click();
     const startDate = page.getByLabel('date-field-start_date');
     await expect(startDate).toHaveValue('2025-01-01');
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -84,7 +87,10 @@ test('Regional locale - profile, dates and calendar', async ({ page }) => {
       ).ok()
     ).toBeTruthy();
     await page.reload({ waitUntil: 'networkidle' });
-    await page.keyboard.press('Control+E');
+    await page
+      .getByLabel('action-menu-build-order-actions', { exact: true })
+      .click();
+    await page.getByLabel('action-menu-build-order-actions-edit').click();
     const regionalDate = (day: number) =>
       new Intl.DateTimeFormat('en-NL', {
         year: 'numeric',

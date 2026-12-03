@@ -15,7 +15,8 @@ from common.locales import (
     normalize_locale,
     regional_locale_context,
 )
-from common.settings import set_global_setting
+from common.models import InvenTreeSetting
+from common.settings import get_global_setting, set_global_setting
 from InvenTree.unit_test import InvenTreeTestCase
 
 
@@ -43,9 +44,31 @@ class RegionalLocaleTest(InvenTreeTestCase):
             'root',
             'en_US@euro',
             123,
+            None,
         ]:
-            with self.subTest(value=value), self.assertRaises(ValidationError):
-                normalize_locale(value)
+            with self.subTest(value=value):
+                with self.assertRaises(ValidationError) as error:
+                    normalize_locale(value)
+                self.assertEqual(error.exception.code, 'invalid_locale')
+
+    def test_setting_validation(self):
+        """Python setting writes validate and normalize before storing or caching."""
+        for value, expected in [('en_NL', 'en-NL'), (' de_de ', 'de-DE'), ('', '')]:
+            with self.subTest(value=value):
+                set_global_setting('REGIONAL_LOCALE', value)
+                self.assertEqual(get_global_setting('REGIONAL_LOCALE'), expected)
+                self.assertEqual(
+                    InvenTreeSetting.objects.get(key='REGIONAL_LOCALE').value, expected
+                )
+
+        set_global_setting('REGIONAL_LOCALE', 'en_NL')
+        with self.assertRaises(ValidationError) as error:
+            set_global_setting('REGIONAL_LOCALE', 'xx-ZZ')
+        self.assertEqual(error.exception.code, 'invalid_locale')
+        self.assertEqual(get_global_setting('REGIONAL_LOCALE'), 'en-NL')
+        self.assertEqual(
+            InvenTreeSetting.objects.get(key='REGIONAL_LOCALE').value, 'en-NL'
+        )
 
     @override_settings(LANGUAGE_CODE='en')
     def test_resolution(self):

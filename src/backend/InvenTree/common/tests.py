@@ -678,7 +678,10 @@ class GlobalSettingsApiTest(InvenTreeAPITestCase):
         self.assertEqual(response.data['value'], 'en-NL')
         self.assertFalse(response.data['choices'])
         self.patch(url, {'value': 'xx-ZZ'}, expected_code=400)
+        self.assertEqual(self.get(url).data['value'], 'en-NL')
+        self.assertEqual(InvenTreeSetting.get_setting('REGIONAL_LOCALE'), 'en-NL')
         self.assertEqual(self.patch(url, {'value': ''}).data['value'], '')
+        self.assertEqual(self.patch(url, {'value': None}).data['value'], '')
         self.assertEqual(InvenTreeSetting.get_setting('WEEK_STARTS_ON'), '1')
         self.assertEqual(
             InvenTreeUserSetting.get_setting('DATE_DISPLAY_FORMAT', user=self.user),

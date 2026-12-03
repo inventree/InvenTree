@@ -66,6 +66,13 @@ def update_instance_url(setting):
         site_obj.save()
 
 
+def normalize_regional_locale(setting):
+    """Store the regional locale setting as a canonical BCP 47 tag."""
+    from common.locales import normalize_locale
+
+    setting.value = normalize_locale(setting.value)
+
+
 def settings_group_options():
     """Build up group tuple for settings based on your choices."""
     from django.contrib.auth.models import Group
@@ -262,6 +269,7 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
         ),
         'default': '',
         'validator': common.validators.validate_locale,
+        'before_save': normalize_regional_locale,
     },
     'INVENTREE_DEFAULT_CURRENCY': {
         'name': _('Default Currency'),

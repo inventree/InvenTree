@@ -172,15 +172,6 @@ class SettingsSerializer(InvenTreeModelSerializer):
 class GlobalSettingsSerializer(SettingsSerializer):
     """Serializer for the InvenTreeSetting model."""
 
-    def validate_value(self, value):
-        """Normalize regional locale settings before saving."""
-        value = super().validate_value(value)
-        if self.instance and self.instance.key == 'REGIONAL_LOCALE':
-            from common.locales import normalize_locale
-
-            return normalize_locale(value)
-        return value
-
     class Meta:
         """Meta options for GlobalSettingsSerializer."""
 
