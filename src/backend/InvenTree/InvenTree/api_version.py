@@ -1,10 +1,13 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 590
+INVENTREE_API_VERSION = 591
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v591 -> 2026-12-02 : https://github.com/inventree/InvenTree/pull/13347
+    - Adds bulk create support to the BomItem API endpoint (POST a list of items)
 
 v590 -> 2026-12-02 : https://github.com/inventree/InvenTree/pull/13437
     - Add notes to the search field for AuditLog list endpoint
