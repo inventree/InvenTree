@@ -10,6 +10,7 @@ from django_filters.rest_framework.filterset import FilterSet
 import common.filters
 import part.models
 from data_exporter.mixins import DataExportViewMixin
+from generic.search import search_provider
 from InvenTree.api import ListCreateDestroyAPIView, ParameterListMixin, meta_path
 from InvenTree.fields import InvenTreeOutputOption, OutputConfiguration
 from InvenTree.filters import SEARCH_ORDER_FILTER
@@ -45,7 +46,14 @@ class CompanyFilter(FilterSet):
         """Metaclass options."""
 
         model = Company
-        fields = ['is_customer', 'is_manufacturer', 'is_supplier', 'name', 'active']
+        fields = [
+            'is_customer',
+            'is_manufacturer',
+            'is_supplier',
+            'is_internal',
+            'name',
+            'active',
+        ]
 
     tag_name = common.filters.TagsFilter()
 
@@ -64,6 +72,14 @@ class CompanyMixin(OutputOptionsMixin):
         return queryset
 
 
+@search_provider(
+    ref_names=['company', 'supplier', 'manufacturer', 'customer'],
+    default_filters={
+        'supplier': {'is_supplier': True},
+        'manufacturer': {'is_manufacturer': True},
+        'customer': {'is_customer': True},
+    },
+)
 class CompanyList(CompanyMixin, ParameterListMixin, DataExportViewMixin, ListCreateAPI):
     """API endpoint for accessing a list of Company objects.
 
@@ -91,7 +107,7 @@ class CompanyDetail(CompanyMixin, RetrieveUpdateDestroyAPI):
 class ContactList(DataExportViewMixin, ListCreateDestroyAPIView):
     """API endpoint for list view of Company model."""
 
-    queryset = Contact.objects.all()
+    queryset = Contact.objects.all().select_related('company')
     serializer_class = ContactSerializer
 
     filter_backends = SEARCH_ORDER_FILTER
@@ -108,7 +124,7 @@ class ContactList(DataExportViewMixin, ListCreateDestroyAPIView):
 class ContactDetail(RetrieveUpdateDestroyAPI):
     """Detail endpoint for Company model."""
 
-    queryset = Contact.objects.all()
+    queryset = Contact.objects.all().select_related('company')
     serializer_class = ContactSerializer
 
 
@@ -130,6 +146,8 @@ class AddressList(DataExportViewMixin, ListCreateDestroyAPIView):
         'postal_city',
         'postal_code',
         'country',
+        'phone',
+        'email',
     ]
 
     ordering_fields = ['title']
@@ -203,6 +221,7 @@ class ManufacturerPartMixin(SerializerContextMixin):
         return queryset
 
 
+@search_provider(ref_names=['manufacturerpart'])
 class ManufacturerPartList(
     DataExportViewMixin,
     ManufacturerPartMixin,
@@ -318,6 +337,15 @@ class SupplierPartFilter(FilterSet):
         else:
             return queryset.exclude(in_stock__gt=0)
 
+    on_order = rest_filters.BooleanFilter(label=_('On Order'), method='filter_on_order')
+
+    def filter_on_order(self, queryset, name, value):
+        """Filter the queryset based on whether the SupplierPart has stock on order."""
+        if value:
+            return queryset.filter(on_order__gt=0)
+        else:
+            return queryset.exclude(on_order__gt=0)
+
     tag_name = common.filters.TagsFilter()
 
 
@@ -369,6 +397,7 @@ class SupplierPartMixin:
         return queryset
 
 
+@search_provider(ref_names=['supplierpart'])
 class SupplierPartList(
     DataExportViewMixin,
     SupplierPartMixin,
@@ -398,6 +427,7 @@ class SupplierPartList(
         'packaging',
         'pack_quantity',
         'in_stock',
+        'on_order',
         'updated',
     ]
 
@@ -463,6 +493,11 @@ class SupplierPriceBreakMixin:
 
     queryset = SupplierPriceBreak.objects.all()
     serializer_class = SupplierPriceBreakSerializer
+
+    def get_queryset(self):
+        """Return annotated queryset for the SupplierPriceBreak endpoints."""
+        queryset = super().get_queryset()
+        return SupplierPriceBreakSerializer.annotate_queryset(queryset)
 
 
 class SupplierPriceBreakOutputOptions(OutputConfiguration):

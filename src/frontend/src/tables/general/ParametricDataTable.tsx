@@ -9,7 +9,6 @@ import {
   ApiEndpoints,
   type ApiFormFieldSet,
   type ModelType,
-  UserRoles,
   YesNoButton,
   apiUrl,
   formatDecimal
@@ -40,6 +39,7 @@ import {
   useEditApiFormModal
 } from '../../hooks/UseForm';
 import { openGlobalPreview } from '../../states/PreviewDrawerState';
+import { useUserSettingsState } from '../../states/SettingsStates';
 import { useUserState } from '../../states/UserState';
 import {
   PARAMETER_FILTER_OPERATORS,
@@ -79,8 +79,7 @@ function ParameterCell({
 
   if (
     template.units &&
-    parameter &&
-    parameter.data_numeric &&
+    parameter?.data_numeric &&
     parameter.data_numeric != parameter.data
   ) {
     const numeric = formatDecimal(parameter.data_numeric, { digits: 15 });
@@ -153,7 +152,7 @@ export default function ParametricDataTable({
   customColumns,
   customActions,
   refreshRef
-}: {
+}: Readonly<{
   modelType: ModelType;
   modelId?: number;
   relatedModel?: string;
@@ -164,11 +163,17 @@ export default function ParametricDataTable({
   customColumns?: TableColumn[];
   customActions?: ReactNode[];
   refreshRef?: RefObject<() => void>;
-}) {
+}>) {
   const api = useApi();
   const table = useTable(`parametric-data-${modelType}`);
   const user = useUserState();
   const navigate = useNavigate();
+
+  const userSettings = useUserSettingsState();
+
+  const showPreviewPanel = useMemo(() => {
+    return userSettings.isSet('ENABLE_PREVIEW_PANEL');
+  }, [userSettings]);
 
   useEffect(() => {
     if (refreshRef) {
@@ -178,7 +183,14 @@ export default function ParametricDataTable({
 
   // Fetch all active parameter templates for the given model type
   const parameterTemplates = useQuery({
-    queryKey: ['parameter-templates', modelType],
+    queryKey: [
+      'parameter-templates',
+      modelType,
+      modelId,
+      relatedModel,
+      relatedModelId
+    ],
+    staleTime: 5 * 60 * 1000, // 5 minutes
     queryFn: async () => {
       return api
         .get(apiUrl(ApiEndpoints.parameter_template_list), {
@@ -338,7 +350,8 @@ export default function ParametricDataTable({
       }
     },
     initialData: {
-      part: selectedInstance,
+      model_type: modelType,
+      model_id: selectedInstance,
       template: selectedTemplate
     }
   });
@@ -405,7 +418,7 @@ export default function ParametricDataTable({
           <ParameterCell
             record={record}
             template={template}
-            canEdit={user.hasChangeRole(UserRoles.part)}
+            canEdit={user.hasChangePermission(modelType)}
           />
         ),
         filtering: Object.keys(filters).length > 0,
@@ -422,7 +435,7 @@ export default function ParametricDataTable({
         }
       };
     });
-  }, [user, parameterTemplates.data, parameterFilters]);
+  }, [user, modelType, parameterTemplates.data, parameterFilters]);
 
   // Callback function when a parameter cell is clicked
   const onParameterClick = useCallback((template: number, instance: any) => {
@@ -495,7 +508,7 @@ export default function ParametricDataTable({
               onParameterClick(col.extra.template, record);
             } else if (record?.pk) {
               const url = getDetailUrl(modelType, record.pk);
-              if (eventModified(event as any)) {
+              if (!showPreviewPanel || eventModified(event as any)) {
                 navigateToLink(url, navigate, event);
               } else {
                 openGlobalPreview(modelType, record.pk);

@@ -5,6 +5,8 @@ import os
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 
+from common.models import InvenTreeSetting
+from common.settings import set_global_setting
 from part.models import Part
 
 from .models import (
@@ -118,6 +120,7 @@ class CompanySimpleTest(TestCase):
     def test_metadata(self):
         """Unit tests for the metadata field."""
         p = Company.objects.first()
+        assert p is not None
         self.assertIn(p.metadata, [None, {}])
 
         self.assertIsNone(p.get_metadata('test'))
@@ -159,6 +162,57 @@ class ContactSimpleTest(TestCase):
         self.assertEqual(Contact.objects.count(), 0)
 
 
+class InternalCompanyTest(TestCase):
+    """Unit tests for internal company support."""
+
+    SETTING = 'INVENTREE_DEFAULT_INTERNAL_COMPANY'
+
+    @classmethod
+    def setUpTestData(cls):
+        """Create some companies to work with."""
+        super().setUpTestData()
+
+        cls.supplier = Company.objects.create(name='Supplier', is_supplier=True)
+        cls.hq = Company.objects.create(name='HQ', is_supplier=False, is_internal=True)
+
+    def test_default(self):
+        """Test the Company.get_default_internal() helper."""
+        set_global_setting(self.SETTING, '')
+
+        # A single internal company is used as the default
+        self.assertEqual(Company.get_default_internal(), self.hq)
+
+        # Multiple internal companies, with no setting, is ambiguous
+        site = Company.objects.create(name='Site', is_supplier=False, is_internal=True)
+        self.assertIsNone(Company.get_default_internal())
+
+        # The setting selects between them
+        set_global_setting(self.SETTING, site.pk)
+        self.assertEqual(Company.get_default_internal(), site)
+
+        # A setting which no longer points to an internal company is ignored
+        site.is_internal = False
+        site.save()
+        self.assertEqual(Company.get_default_internal(), self.hq)
+
+        # No internal companies at all
+        Company.objects.filter(is_internal=True).update(is_internal=False)
+        self.assertIsNone(Company.get_default_internal())
+
+    def test_setting_validation(self):
+        """The setting may only reference an internal company."""
+        setting = InvenTreeSetting.get_setting_object(self.SETTING, create=True)
+
+        for value in [self.supplier.pk, 99999, 'abc']:
+            setting.value = value
+            with self.assertRaises(ValidationError):
+                setting.full_clean()
+
+        for value in ['', self.hq.pk]:
+            setting.value = value
+            setting.full_clean()
+
+
 class AddressTest(TestCase):
     """Unit tests for the Address model."""
 
@@ -187,14 +241,20 @@ class AddressTest(TestCase):
 
         self.assertEqual(Address.objects.count(), 2)
 
-        self.assertTrue(Address.objects.first().primary)
+        address = Address.objects.first()
+        assert address is not None
+        self.assertTrue(address.primary)
 
         # Create another address, specify *this* as primary
         Address.objects.create(company=self.c, primary=True)
 
         self.assertEqual(Address.objects.count(), 3)
-        self.assertFalse(Address.objects.first().primary)
-        self.assertTrue(Address.objects.last().primary)
+        address = Address.objects.first()
+        assert address is not None
+        self.assertFalse(address.primary)
+        address = Address.objects.last()
+        assert address is not None
+        self.assertTrue(address.primary)
 
     def test_first_address_is_primary(self):
         """Test that first address related to company is always set to primary."""
@@ -277,6 +337,7 @@ class ManufacturerPartSimpleTest(TestCase):
         """Unit tests for the metadata field."""
         for model in [ManufacturerPart, SupplierPart]:
             p = model.objects.first()
+            assert p is not None
             self.assertIn(p.metadata, [None, {}])
 
             self.assertIsNone(p.get_metadata('test'))

@@ -47,10 +47,12 @@ export default function SystemSettings() {
               keys={[
                 'INVENTREE_BASE_URL',
                 'INVENTREE_COMPANY_NAME',
+                'INVENTREE_DEFAULT_INTERNAL_COMPANY',
                 'INVENTREE_INSTANCE',
                 'INVENTREE_INSTANCE_TITLE',
                 'INVENTREE_INSTANCE_ID',
                 'INVENTREE_ANNOUNCE_ID',
+                'INVENTREE_LINK_PROOF',
                 'INVENTREE_SHOW_SUPERUSER_BANNER',
                 'INVENTREE_SHOW_ADMIN_BANNER',
                 'INVENTREE_RESTRICT_ABOUT',
@@ -115,7 +117,6 @@ export default function SystemSettings() {
           <GlobalSettingList
             keys={[
               'BARCODE_ENABLE',
-              'BARCODE_INPUT_DELAY',
               'BARCODE_WEBCAM_SUPPORT',
               'BARCODE_SHOW_TEXT',
               'BARCODE_GENERATION_PLUGIN',
@@ -228,7 +229,6 @@ export default function SystemSettings() {
                 'PART_ENABLE_LOCKING',
                 'PART_ENABLE_REVISION',
                 'PART_REVISION_ASSEMBLY_ONLY',
-                'PART_SHOW_RELATED',
                 'PART_BOM_ALLOW_ZERO_QUANTITY',
                 'PART_CATEGORY_DEFAULT_ICON'
               ]}
@@ -269,7 +269,6 @@ export default function SystemSettings() {
                 'STOCK_BATCH_CODE_TEMPLATE',
                 'STOCK_OWNERSHIP_CONTROL',
                 'STOCK_LOCATION_DEFAULT_ICON',
-                'STOCK_SHOW_INSTALLED_ITEMS',
                 'STOCK_ENFORCE_BOM_INSTALLATION',
                 'STOCK_ALLOW_OUT_OF_STOCK_TRANSFER',
                 'STOCK_MERGE_ON_TRANSFER',
@@ -293,13 +292,6 @@ export default function SystemSettings() {
                 'STOCKTAKE_AUTO_DAYS',
                 'STOCKTAKE_DELETE_OLD_ENTRIES',
                 'STOCKTAKE_DELETE_DAYS'
-              ]}
-            />
-            <GlobalSettingList
-              heading={t`Stock Tracking`}
-              keys={[
-                'STOCK_TRACKING_DELETE_OLD_ENTRIES',
-                'STOCK_TRACKING_DELETE_DAYS'
               ]}
             />
             <GlobalSettingList
@@ -357,6 +349,7 @@ export default function SystemSettings() {
               'PURCHASEORDER_CONVERT_CURRENCY',
               'PURCHASEORDER_EDIT_COMPLETED_ORDERS',
               'PURCHASEORDER_AUTO_COMPLETE',
+              'PURCHASEORDER_MERGE_LINE_ITEMS',
               'PURCHASEORDER_DEFAULT_RECEIVE_LOCATION'
             ]}
           />

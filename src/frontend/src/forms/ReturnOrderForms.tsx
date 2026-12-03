@@ -176,38 +176,36 @@ function ReturnOrderLineItemFormRow({
   }, [record.quantity, record.item_detail]);
 
   return (
-    <>
-      <Table.Tr>
-        <Table.Td>
-          <Flex gap='sm' align='center'>
-            <Thumbnail
-              size={40}
-              src={record.part_detail.thumbnail}
-              align='center'
-            />
-            <div>{record.part_detail.name}</div>
-          </Flex>
-        </Table.Td>
-        <Table.Td>{quantityDisplay}</Table.Td>
-        <Table.Td>
-          <StandaloneField
-            fieldDefinition={{
-              field_type: 'choice',
-              label: t`Status`,
-              choices: statusOptions,
-              onValueChange: (value) => {
-                props.changeFn(props.rowId, 'status', value);
-              }
-            }}
-            defaultValue={record.item_detail?.status}
-            error={props.rowErrors?.status?.message}
+    <Table.Tr>
+      <Table.Td>
+        <Flex gap='sm' align='center'>
+          <Thumbnail
+            size={40}
+            src={record.part_detail.thumbnail}
+            align='center'
           />
-        </Table.Td>
-        <Table.Td>
-          <RemoveRowButton onClick={() => props.removeFn(props.rowId)} />
-        </Table.Td>
-      </Table.Tr>
-    </>
+          <div>{record.part_detail.name}</div>
+        </Flex>
+      </Table.Td>
+      <Table.Td>{quantityDisplay}</Table.Td>
+      <Table.Td>
+        <StandaloneField
+          fieldDefinition={{
+            field_type: 'choice',
+            label: t`Status`,
+            choices: statusOptions,
+            onValueChange: (value) => {
+              props.changeFn(props.rowId, 'status', value);
+            }
+          }}
+          defaultValue={record.item_detail?.status}
+          error={props.rowErrors?.status?.message}
+        />
+      </Table.Td>
+      <Table.Td>
+        <RemoveRowButton onClick={() => props.removeFn(props.rowId)} />
+      </Table.Td>
+    </Table.Tr>
   );
 }
 

@@ -89,6 +89,7 @@ class BarcodeAPITest(InvenTreeAPITestCase):
     def test_find_stock_item(self):
         """Test that we can lookup a stock item based on ID."""
         item = StockItem.objects.first()
+        assert item is not None
 
         # Save barcode scan results to database
         set_global_setting('BARCODE_STORE_RESULTS', True)
@@ -106,6 +107,7 @@ class BarcodeAPITest(InvenTreeAPITestCase):
         self.assertEqual(BarcodeScanResult.objects.count(), n + 1)
 
         result = BarcodeScanResult.objects.last()
+        assert result is not None
 
         self.assertTrue(result.result)
         self.assertEqual(result.data, item.format_barcode())
@@ -116,6 +118,54 @@ class BarcodeAPITest(InvenTreeAPITestCase):
 
         for k in ['barcode_data', 'stockitem', 'success']:
             self.assertIn(k, response)
+
+    def test_field_permissions(self):
+        """Field-level permissions are applied to the serialized barcode instance.
+
+        A user must not be able to read role-gated or nested fields via a barcode
+        scan which they cannot read via the standard API endpoints.
+        """
+        item = StockItem.objects.first()
+        part = item.part
+
+        # Without the 'pricing' role, pricing fields are hidden
+        self.assertFalse(self.user.has_perm('pricing.view_partpricing'))
+
+        part_url = reverse('api-part-detail', kwargs={'pk': part.pk})
+        data = self.get(part_url, expected_code=200).data
+        self.assertNotIn('pricing_min', data)
+
+        data = self.postBarcode(self.scan_url, part.format_barcode(), 200).data
+        instance = data['part']['instance']
+        self.assertEqual(instance['pk'], part.pk)
+
+        for key in ['pricing_min', 'pricing_max', 'pricing_updated']:
+            self.assertNotIn(key, instance)
+
+        # With the 'pricing' role, pricing fields are returned
+        self.assignRole('pricing.view')
+
+        data = self.postBarcode(self.scan_url, part.format_barcode(), 200).data
+        instance = data['part']['instance']
+
+        for key in ['pricing_min', 'pricing_max', 'pricing_updated']:
+            self.assertIn(key, instance)
+
+        # Without the 'part' role, nested part data is hidden for a stock item
+        self.clearRoles()
+        self.assignRole('stock.view')
+        self.assignRole('stock_location.view')
+
+        self.get(part_url, expected_code=403)
+
+        stock_url = reverse('api-stock-detail', kwargs={'pk': item.pk})
+        data = self.get(stock_url, {'part_detail': True}, expected_code=200).data
+        self.assertIsNone(data.get('part_detail'))
+
+        data = self.postBarcode(self.scan_url, item.format_barcode(), 200).data
+        instance = data['stockitem']['instance']
+        self.assertEqual(instance['pk'], item.pk)
+        self.assertIsNone(instance.get('part_detail'))
 
     def test_invalid_item(self):
         """Test response for invalid stock item."""
@@ -259,6 +309,48 @@ class BarcodeAPITest(InvenTreeAPITestCase):
             response = self.post(self.unassign_url, {k: 999999999}, expected_code=400)
 
             self.assertIn('object does not exist', str(response.data[k]))
+
+
+class BarcodePluginPriorityTest(InvenTreeAPITestCase):
+    """Tests for the ordering of barcode plugins by BARCODE_PRIORITY."""
+
+    def test_sort_order(self):
+        """Plugins are sorted by priority (highest first), retaining registry order for ties."""
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from plugin.base.barcodes.api import get_barcode_plugins
+
+        plugins = [
+            SimpleNamespace(slug='a', BARCODE_PRIORITY=0),
+            SimpleNamespace(slug='fallback', BARCODE_PRIORITY=-100),
+            SimpleNamespace(slug='b', BARCODE_PRIORITY=0),
+            SimpleNamespace(slug='high', BARCODE_PRIORITY=10),
+            SimpleNamespace(slug='missing'),  # No attribute - defaults to 0
+            SimpleNamespace(slug='invalid', BARCODE_PRIORITY='abc'),  # Defaults to 0
+        ]
+
+        with mock.patch(
+            'plugin.base.barcodes.api.registry.with_mixin', return_value=plugins
+        ):
+            slugs = [plg.slug for plg in get_barcode_plugins()]
+
+        self.assertEqual(slugs, ['high', 'a', 'b', 'missing', 'invalid', 'fallback'])
+
+    def test_registry_order(self):
+        """The fallback manufacturer barcode plugin is queried last."""
+        from plugin import PluginMixinEnum, registry
+        from plugin.base.barcodes.api import get_barcode_plugins
+
+        registry.set_plugin_states({'manufacturerbarcode': True})
+
+        slugs = [plg.slug for plg in get_barcode_plugins(PluginMixinEnum.BARCODE)]
+
+        self.assertGreater(len(slugs), 1)
+        self.assertEqual(slugs[-1], 'manufacturerbarcode')
+        self.assertLess(
+            slugs.index('inventreebarcode'), slugs.index('manufacturerbarcode')
+        )
 
 
 class BarcodeScanResultAPITest(InvenTreeAPITestCase):
@@ -496,6 +588,7 @@ class SOAllocateTest(InvenTreeAPITestCase):
 
         # Test with a barcode that matches a *different* stock item
         item = StockItem.objects.exclude(pk=self.stock_item.pk).first()
+        assert item is not None
         item.assign_barcode(barcode_data='123456789')
 
         result = self.postBarcode(
@@ -556,3 +649,115 @@ class SOAllocateTest(InvenTreeAPITestCase):
         self.line_item.refresh_from_db()
         self.assertEqual(self.line_item.allocated_quantity(), 10)
         self.assertTrue(self.line_item.is_fully_allocated())
+
+    def allocations(self, line=None):
+        """Return the allocations against the provided line item (default: the test line)."""
+        line = line or self.line_item
+        return order.models.SalesOrderAllocation.objects.filter(line=line)
+
+    def test_invalid_quantity(self):
+        """Zero or negative allocation quantities are rejected, and nothing is saved."""
+        for qty in [-2, -0.5, 0]:
+            response = self.postBarcode(
+                self.stock_item.format_barcode(),
+                sales_order=self.sales_order.pk,
+                line=self.line_item.pk,
+                shipment=self.shipment.pk,
+                quantity=qty,
+                expected_code=400,
+            )
+
+            self.assertIn('Quantity must be greater than zero', str(response))
+
+        self.assertEqual(self.allocations().count(), 0)
+
+        # Stock availability is unaffected
+        self.stock_item.refresh_from_db()
+        self.assertEqual(self.stock_item.unallocated_quantity(), 100)
+
+    def test_fractional_quantity(self):
+        """Fractional quantities greater than zero accepted."""
+        response = self.postBarcode(
+            self.stock_item.format_barcode(),
+            sales_order=self.sales_order.pk,
+            line=self.line_item.pk,
+            shipment=self.shipment.pk,
+            quantity=0.5,
+            expected_code=200,
+        )
+
+        self.assertIn('Stock item allocated', str(response['success']))
+
+        allocations = self.allocations()
+        self.assertEqual(allocations.count(), 1)
+        self.assertEqual(float(allocations.first().quantity), 0.5)
+
+    def test_line_from_other_order(self):
+        """A line belonging to a different order is rejected."""
+        other_order = order.models.SalesOrder.objects.create(customer=self.customer)
+
+        other_line = order.models.SalesOrderLineItem.objects.create(
+            order=other_order, part=self.part, quantity=10
+        )
+
+        # Shipment belonging to the first order
+        response = self.postBarcode(
+            self.stock_item.format_barcode(),
+            sales_order=self.sales_order.pk,
+            line=other_line.pk,
+            shipment=self.shipment.pk,
+            quantity=1,
+            expected_code=400,
+        )
+
+        self.assertIn('Line item does not match sales order', str(response['error']))
+
+        # Shipment determined automatically
+        response = self.postBarcode(
+            self.stock_item.format_barcode(),
+            sales_order=self.sales_order.pk,
+            line=other_line.pk,
+            quantity=1,
+            expected_code=400,
+        )
+
+        self.assertIn('Line item does not match sales order', str(response['error']))
+
+        self.assertEqual(self.allocations(other_line).count(), 0)
+        self.assertEqual(self.allocations().count(), 0)
+
+    def test_model_validation(self):
+        """Allocation is validated against the model before save."""
+        import datetime
+
+        set_global_setting('STOCK_ENABLE_EXPIRY', True)
+        set_global_setting('STOCK_ALLOW_EXPIRED_SALE', False)
+
+        self.stock_item.expiry_date = datetime.date(2000, 1, 1)
+        self.stock_item.save()
+
+        response = self.postBarcode(
+            self.stock_item.format_barcode(),
+            sales_order=self.sales_order.pk,
+            line=self.line_item.pk,
+            shipment=self.shipment.pk,
+            quantity=1,
+            expected_code=400,
+        )
+
+        self.assertIn('Expired stock cannot be used', str(response['error']))
+        self.assertEqual(self.allocations().count(), 0)
+
+        # Allow expired stock to be sold - the allocation should now succeed
+        set_global_setting('STOCK_ALLOW_EXPIRED_SALE', True)
+
+        self.postBarcode(
+            self.stock_item.format_barcode(),
+            sales_order=self.sales_order.pk,
+            line=self.line_item.pk,
+            shipment=self.shipment.pk,
+            quantity=1,
+            expected_code=200,
+        )
+
+        self.assertEqual(self.allocations().count(), 1)

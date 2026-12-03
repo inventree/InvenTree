@@ -3,7 +3,15 @@
 from __future__ import annotations
 
 from django.contrib.auth.models import User
-from django.db.models import DecimalField, F, OuterRef, Q, Subquery, Sum
+from django.db.models import (
+    DecimalField,
+    ExpressionWrapper,
+    F,
+    OuterRef,
+    Q,
+    Subquery,
+    Sum,
+)
 from django.db.models.functions import Coalesce
 from django.urls import include, path
 from django.utils.translation import gettext_lazy as _
@@ -26,6 +34,7 @@ import stock.serializers
 from build.models import Build, BuildItem, BuildLine
 from build.status_codes import BuildStatus, BuildStatusGroups
 from data_exporter.mixins import DataExportViewMixin
+from generic.search import search_provider
 from generic.states.api import StatusView
 from InvenTree.api import BulkDeleteMixin, ParameterListMixin, meta_path
 from InvenTree.fields import InvenTreeOutputOption, OutputConfiguration
@@ -36,6 +45,7 @@ from InvenTree.filters import (
 )
 from InvenTree.helpers import str2bool
 from InvenTree.mixins import (
+    ActionLockMixin,
     CreateAPI,
     ListCreateAPI,
     OutputOptionsMixin,
@@ -333,6 +343,7 @@ class BuildListOutputOptions(OutputConfiguration):
     OPTIONS = [InvenTreeOutputOption('part_detail', default=True)]
 
 
+@search_provider(ref_names=['build'])
 class BuildList(
     DataExportViewMixin,
     BuildMixin,
@@ -429,6 +440,7 @@ class BuildUnallocate(CreateAPI):
     """
 
     queryset = Build.objects.none()
+    role_required = 'build.change'
 
     serializer_class = build.serializers.BuildUnallocationSerializer
 
@@ -614,8 +626,16 @@ class BuildLineMixin(SerializerContextMixin):
 
         source_build = self.source_build
 
-        return build.serializers.BuildLineSerializer.annotate_queryset(
+        queryset = build.serializers.BuildLineSerializer.annotate_queryset(
             queryset, build=source_build
+        )
+
+        # Quantity required per assembly (used for ordering)
+        return queryset.alias(
+            unit_quantity=ExpressionWrapper(
+                F('bom_item__quantity') * F('bom_item__piece_count'),
+                output_field=DecimalField(),
+            )
         )
 
 
@@ -682,7 +702,6 @@ class BuildLineList(
         'part': 'bom_item__sub_part__name',
         'IPN': 'bom_item__sub_part__IPN',
         'reference': 'bom_item__reference',
-        'unit_quantity': 'bom_item__quantity',
         'category': 'bom_item__sub_part__category__name',
         'consumable': 'bom_item__consumable',
         'optional': 'bom_item__optional',
@@ -722,8 +741,17 @@ class BuildLineDetail(BuildLineMixin, OutputOptionsMixin, RetrieveUpdateDestroyA
         return None
 
 
-class BuildOrderContextMixin:
-    """Mixin class which adds build order as serializer context variable."""
+class BuildOrderContextMixin(ActionLockMixin):
+    """Mixin class which adds build order as serializer context variable.
+
+    The build order row is locked for the duration of the action (see ActionLockMixin),
+    so the action operates on (and saves) up-to-date build order data.
+    """
+
+    lock_model = Build
+
+    # Action endpoints use plain serializers, so the required role must be explicit
+    role_required = 'build.change'
 
     def get_build(self):
         """Return the Build object associated with this API endpoint."""
@@ -767,6 +795,7 @@ class BuildOutputCreate(BuildOrderContextMixin, CreateAPI):
     """API endpoint for creating new build output(s)."""
 
     queryset = Build.objects.none()
+    role_required = 'build.add'
 
     serializer_class = build.serializers.BuildOutputCreateSerializer
     pagination_class = None
@@ -780,7 +809,9 @@ class BuildOutputCreate(BuildOrderContextMixin, CreateAPI):
         outputs = serializer.save()
 
         queryset = stock.serializers.StockItemSerializer.annotate_queryset(outputs)
-        response = stock.serializers.StockItemSerializer(queryset, many=True)
+        response = stock.serializers.StockItemSerializer(
+            queryset, many=True, permission_user=request.user
+        )
 
         # Return the created outputs
         return Response(response.data, status=status.HTTP_201_CREATED)
@@ -884,6 +915,7 @@ class BuildOutputDelete(BuildOrderContextMixin, CreateAPI):
         return ctx
 
     queryset = Build.objects.none()
+    role_required = 'build.delete'
     serializer_class = build.serializers.BuildOutputDeleteSerializer
 
     @extend_schema(responses={200: common.serializers.TaskDetailSerializer})
@@ -1011,14 +1043,28 @@ class BuildConsume(BuildOrderContextMixin, CreateAPI):
         lines = data.get('lines', [])
         notes = data.get('notes', '')
 
+        line_ids = [line['build_line'].pk for line in lines]
+        item_ids = [item['build_item'].pk for item in items]
+
+        # Snapshot the current allocated quantity of every affected BuildItem.
+        # The task only consumes against build items which still match this snapshot,
+        # making it idempotent against task redelivery (and stale double-submission)
+        expected = dict(
+            BuildItem.objects
+            .filter(Q(build_line__pk__in=line_ids) | Q(pk__in=item_ids))
+            .filter(build_line__build=build)
+            .values_list('pk', 'quantity')
+        )
+
         # Offload the task to the background worker
         task_id = offload_task(
             consume_build_stock,
             build.pk,
-            lines=[line['build_line'].pk for line in lines],
+            lines=line_ids,
             items={item['build_item'].pk: item['quantity'] for item in items},
             user_id=self.request.user.pk,
             notes=notes,
+            expected=expected,
         )
 
         response = common.serializers.TaskDetailSerializer.from_task(task_id).data

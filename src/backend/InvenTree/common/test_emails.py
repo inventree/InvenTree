@@ -1,18 +1,26 @@
 """Tests for the custom email backend and models."""
 
+from django.conf import settings
 from django.core import mail
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.test.utils import override_settings
 from django.urls import reverse
 
+from anymail.backends.test import EmailBackend as AnymailTestBackend
 from anymail.inbound import AnymailInboundMessage
 from anymail.signals import AnymailInboundEvent, AnymailTrackingEvent, inbound, tracking
 
-from common.models import EmailMessage, Priority
+from common.models import HEADER_MSG_ID, EmailMessage, Priority
 from common.settings import set_global_setting
+from InvenTree.backends import InvenTreeMailLoggingBackend
+from InvenTree.config import CONFIG_LOOKUPS
 from InvenTree.helpers_email import send_email
 from InvenTree.unit_test import InvenTreeAPITestCase
+
+
+class ExternalAnymailBackend(AnymailTestBackend):
+    """Anymail backend that lives outside the anymail package."""
 
 
 class EmailTests(InvenTreeAPITestCase):
@@ -97,6 +105,53 @@ class EmailTests(InvenTreeAPITestCase):
         self.assertEqual(headers['X-My-Header'], 'my value')
         """
 
+    def test_backend_detects_anymail(self):
+        """Test that Anymail backends are detected by class, wherever they live."""
+        for backend, expected in (
+            ('anymail.backends.test.EmailBackend', True),
+            ('common.test_emails.ExternalAnymailBackend', True),
+            ('django.core.mail.backends.locmem.EmailBackend', False),
+        ):
+            with self.subTest(backend=backend):
+                with self.settings(INTERNAL_EMAIL_BACKEND=backend):
+                    self.assertEqual(InvenTreeMailLoggingBackend().is_anymail, expected)
+
+    @override_settings(
+        EMAIL_BACKEND='InvenTree.backends.InvenTreeMailLoggingBackend',
+        INTERNAL_EMAIL_BACKEND='common.test_emails.ExternalAnymailBackend',
+    )
+    def test_email_send_anymail_external(self):
+        """Test that an Anymail backend from another package gets the Anymail handling."""
+        send_email(subject='test sub', body='test msg', recipients=['to@example.org'])
+
+        self.assertEqual(len(mail.outbox), 1)
+        message = mail.outbox[0]
+        self.assertNotIn(HEADER_MSG_ID, message.extra_headers)
+
+        msg = EmailMessage.objects.get()
+        self.assertEqual(msg.status, EmailMessage.EmailStatus.SENT)
+        self.assertEqual(msg.message_id_key, str(message.anymail_status.message_id))
+
+    @override_settings(
+        EMAIL_BACKEND='InvenTree.backends.InvenTreeMailLoggingBackend',
+        INTERNAL_EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+    )
+    def test_email_send_keeps_message_id(self):
+        """Test that other backends keep the Message-ID InvenTree stamped."""
+        send_email(subject='test sub', body='test msg', recipients=['to@example.org'])
+
+        self.assertEqual(len(mail.outbox), 1)
+        message_id = mail.outbox[0].extra_headers[HEADER_MSG_ID]
+
+        msg = EmailMessage.objects.get()
+        self.assertEqual(msg.status, EmailMessage.EmailStatus.SENT)
+        self.assertEqual(msg.message_id_key, message_id)
+
+    def test_anymail_settings_always_loaded(self):
+        """Test that the Anymail settings are read whatever the backend."""
+        self.assertIn('INVENTREE_ANYMAIL', CONFIG_LOOKUPS)
+        self.assertIsInstance(settings.ANYMAIL, dict)
+
     @override_settings(
         EMAIL_BACKEND='InvenTree.backends.InvenTreeMailLoggingBackend',
         INTERNAL_EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
@@ -129,6 +184,7 @@ class EmailTests(InvenTreeAPITestCase):
 
         # There should be an error logged on the message
         msg = EmailMessage.objects.first()
+        assert msg is not None
         self.assertEqual(msg.status, EmailMessage.EmailStatus.FAILED)
         self.assertEqual(msg.error_message, 'Test error sending email')
 
@@ -249,6 +305,7 @@ class EmailEventsTests(TestCase):
 
         # Check that the email was saved
         msg = EmailMessage.objects.filter(to=['comments@example.net']).first()
+        assert msg is not None
         self.assertEqual(EmailMessage.objects.count(), 1)
         self.assertEqual(msg.status, EmailMessage.EmailStatus.READ)
         self.assertEqual(msg.direction, EmailMessage.EmailDirection.INBOUND)

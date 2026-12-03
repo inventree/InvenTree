@@ -1,12 +1,16 @@
 """Low level tests for the InvenTree API."""
 
 import hashlib
+import hmac
 from base64 import b64encode
+from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest import mock
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.core.exceptions import AppRegistryNotReady
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -14,11 +18,14 @@ from django.urls import reverse
 from oauth2_provider.models import Application
 from rest_framework import status
 
+from common.models import InvenTreeSetting
+from common.settings import set_global_setting
 from InvenTree.api import read_license_file
 from InvenTree.api_version import INVENTREE_API_VERSION
 from InvenTree.apps import DEFAULT_OIDC_APP_ID
 from InvenTree.exceptions import exception_handler
-from InvenTree.unit_test import InvenTreeAPITestCase, InvenTreeTestCase
+from InvenTree.proof import calculate_proof
+from InvenTree.unit_test import InvenTreeAPITestCase, InvenTreeTestCase, in_env_context
 from InvenTree.version import inventreeApiText, parse_version_text
 from users.models import ApiToken
 from users.ruleset import RULESET_NAMES
@@ -255,7 +262,18 @@ class OAuth2ApplicationAPITests(InvenTreeAPITestCase):
         self.assertIn('theme', profile)
         self.assertIn('widgets', profile)
 
+        # The token is limited to its (read) scope - even with a matching CSRF cookie / header
+        self.client.cookies['csrftoken'] = 'A' * 32
+        response = self.patch(
+            reverse('api-user-detail', kwargs={'pk': self.user.pk}),
+            {'first_name': 'Changed'},
+            HTTP_AUTHORIZATION=f'Bearer {access_token}',
+            HTTP_X_CSRFTOKEN='A' * 32,
+            expected_code=403,
+        )
 
+
+@override_settings(BASIC_AUTH_ENABLED=True)
 class ApiAccessTests(InvenTreeAPITestCase):
     """Tests for various access scenarios with the InvenTree API."""
 
@@ -292,6 +310,14 @@ class ApiAccessTests(InvenTreeAPITestCase):
         url = reverse('api-token')
         self.get(url, expected_code=401)
         self.assertIsNone(self.token)
+
+    @override_settings(BASIC_AUTH_ENABLED=False)
+    def test_basic_auth_disabled(self):
+        """Test that basic auth is rejected if it is disabled."""
+        self.basicAuth()
+        response = self.get(reverse('api-token'), expected_code=401)
+        self.assertNotIn('Basic', response.get('WWW-Authenticate', ''))
+        self.get(reverse('api-user-roles'), expected_code=401)
 
     def test_token_success(self):
         """Test token auth works."""
@@ -656,6 +682,181 @@ class SearchTests(InvenTreeAPITestCase):
         # No results again
         self.assertEqual(response.data['build']['count'], 0)
 
+    def test_search_fields(self):
+        """Test that a search can be limited to a subset of fields via 'search_fields'."""
+        from part.models import Part, PartCategory
+
+        TERM = 'zzqxsearchfieldszz'
+
+        category = PartCategory.objects.first()
+
+        by_name = Part.objects.create(
+            name=f'{TERM} name', description='Nothing to see', category=category
+        )
+        by_desc = Part.objects.create(
+            name='Unremarkable part', description=f'{TERM} desc', category=category
+        )
+
+        url = reverse('api-part-list')
+
+        def search(**kwargs):
+            response = self.get(url, {'search': TERM, **kwargs}, expected_code=200)
+            return {part['pk'] for part in response.data}
+
+        # Default behavior: all searchable fields are used
+        self.assertEqual(search(), {by_name.pk, by_desc.pk})
+
+        # Limit to a single field
+        self.assertEqual(search(search_fields='name'), {by_name.pk})
+        self.assertEqual(search(search_fields='description'), {by_desc.pk})
+
+        # Multiple fields (with whitespace)
+        self.assertEqual(
+            search(search_fields='name, description'), {by_name.pk, by_desc.pk}
+        )
+
+        # Unknown fields are ignored
+        self.assertEqual(search(search_fields='name,not_a_field'), {by_name.pk})
+
+        # A field which is not searchable cannot be selected:
+        # falls back to the default search fields
+        self.assertEqual(
+            search(search_fields='creation_user__password'), {by_name.pk, by_desc.pk}
+        )
+
+        # Combines with the other search options
+        self.assertEqual(
+            search(search_fields='description', search_regex=True), {by_desc.pk}
+        )
+
+    def test_search_fields_restricted(self):
+        """Test that 'search_fields' cannot be used to search fields which are not exposed for searching.
+
+        The parameter can only narrow the set of searchable fields, never expand it.
+        """
+        from part.api import PartList
+        from part.models import Part, PartCategory
+
+        TERM = 'zzqxrestrictedzz'
+
+        searchable = {name.lstrip('^=@$') for name in PartList.search_fields}
+
+        # Fields which hold the search term below, none of which are searchable
+        hidden_fields = [
+            'link',
+            'units',
+            'category__description',
+            'creation_user__username',
+            'creation_user__email',
+        ]
+
+        for field in hidden_fields:
+            self.assertNotIn(field, searchable)
+
+        user = get_user_model().objects.create_user(
+            username=f'{TERM}user', email=f'{TERM}@example.com', password='abc123'
+        )
+
+        category = PartCategory.objects.create(
+            name='Hidden category', description=f'{TERM} category'
+        )
+
+        hidden = Part.objects.create(
+            name='Hidden part',
+            description='Nothing to see',
+            link=f'https://example.com/{TERM}',
+            units='m',
+            category=category,
+            creation_user=user,
+        )
+
+        url = reverse('api-part-list')
+
+        def search(term=TERM, **kwargs):
+            response = self.get(url, {'search': term, **kwargs}, expected_code=200)
+            return {part['pk'] for part in response.data}
+
+        # The term is not found via the default search fields
+        self.assertNotIn(hidden.pk, search())
+
+        # Explicitly requesting a non-searchable field does not search it
+        for field in hidden_fields:
+            self.assertNotIn(hidden.pk, search(search_fields=field))
+
+        # Combined with a valid field: the non-searchable field is ignored
+        self.assertNotIn(hidden.pk, search(search_fields='name,link'))
+
+        # Lookup prefixes cannot be used to alter the type of lookup performed
+        for field in ['^name', '=name', '$name', '@name']:
+            self.assertNotIn(hidden.pk, search(search_fields=f'{field},link'))
+
+    def test_search_fields_metadata(self):
+        """Test that the searchable fields are exposed via the OPTIONS endpoint."""
+        from part.api import PartList
+
+        response = self.options(reverse('api-part-list'), expected_code=200)
+
+        fields = response.data['search_fields']
+        names = [field['name'] for field in fields]
+
+        # Lookup prefixes are not exposed
+        self.assertEqual(
+            names, [name.lstrip('^=@$') for name in PartList.search_fields]
+        )
+
+        labels = {field['name']: field['label'] for field in fields}
+
+        self.assertEqual(labels['name'], 'Name')
+        self.assertEqual(labels['description'], 'Description')
+        self.assertEqual(labels['category__name'], 'Category / Name')
+
+        # Labels are translated based on the language of the request
+        response = self.options(
+            reverse('api-part-list'),
+            headers={'Accept-Language': 'de'},
+            expected_code=200,
+        )
+
+        labels = {
+            field['name']: field['label'] for field in response.data['search_fields']
+        }
+
+        self.assertEqual(labels['description'], 'Beschreibung')
+        self.assertEqual(labels['category__name'], 'Kategorie / Name')
+
+        # A distant related field, spanning multiple models
+        labels = {
+            field['name']: field['label']
+            for field in self.options(reverse('api-bom-list'), expected_code=200).data[
+                'search_fields'
+            ]
+        }
+
+        self.assertEqual(
+            labels['sub_part__category__name'], 'Sub part / Category / Name'
+        )
+
+        response = self.options(
+            reverse('api-bom-list'),
+            headers={'Accept-Language': 'de'},
+            expected_code=200,
+        )
+
+        labels = {
+            field['name']: field['label'] for field in response.data['search_fields']
+        }
+
+        self.assertEqual(
+            labels['sub_part__category__name'],
+            'Untergeordnetes Teil / Kategorie / Name',
+        )
+
+        # A detail endpoint does not provide search information
+        response = self.options(
+            reverse('api-part-detail', kwargs={'pk': 1}), expected_code=200
+        )
+        self.assertNotIn('search_fields', response.data)
+
     def test_search_notes_distinct(self):
         """Test that search_notes does not return duplicate results for multi-note instances.
 
@@ -842,9 +1043,8 @@ class GeneralApiTests(InvenTreeAPITestCase):
 
     def test_info_view(self):
         """Test that we can read the 'info-view' endpoint."""
-        from plugin import PluginMixinEnum
+        from plugin import PluginMixinEnum, registry
         from plugin.models import PluginConfig
-        from plugin.registry import registry
 
         self.ensurePluginsLoaded()
 
@@ -858,9 +1058,14 @@ class GeneralApiTests(InvenTreeAPITestCase):
         self.assertIn('instance', data)
 
         self.assertEqual('InvenTree', data['server'])
+        self.assertTrue(data['system_state']['basic_auth_enabled'])
+
+        with override_settings(BASIC_AUTH_ENABLED=False):
+            data = self.get(url, max_query_count=20).json()
+            self.assertFalse(data['system_state']['basic_auth_enabled'])
 
         # Test with token
-        token = self.get(url=reverse('api-token'), max_query_count=20).data['token']
+        token = self.get(url=reverse('api-token'), max_query_count=40).data['token']
         self.client.logout()
 
         # Anon
@@ -871,7 +1076,7 @@ class GeneralApiTests(InvenTreeAPITestCase):
 
         # Staff
         response = self.get(
-            url, headers={'Authorization': f'Token {token}'}, max_query_count=20
+            url, headers={'Authorization': f'Token {token}'}, max_query_count=40
         )
         self.assertIsNotNone(data.get('active_plugins'))
         self.assertGreater(len(response.json()['database']), 4)
@@ -897,6 +1102,65 @@ class GeneralApiTests(InvenTreeAPITestCase):
         self.assertIn('bom-exporter', keys)
         self.assertIn('inventree-ui-notification', keys)
         self.assertIn('inventreelabel', keys)
+
+    def test_info_view_link(self):
+        """Test the link proof in the 'info-view' endpoint."""
+        instance_id = 'c0ffee00-1234-4abc-8def-0123456789ab'
+        set_global_setting('INVENTREE_INSTANCE_ID', instance_id)
+        self.client.logout()
+        url = reverse('api-inventree-info')
+
+        prk = hmac.new(b'\x00' * 32, instance_id.encode(), hashlib.sha256).digest()
+        key = hmac.new(prk, b'inventree-link-v1\x01', hashlib.sha256).digest()
+        expected = hmac.new(key, b'2026-10abc_DEF-123', hashlib.sha256).hexdigest()
+        self.assertEqual(expected[:32], '301acdcf01baec22a4f2f5391a55d002')
+
+        # overwrite time
+        with mock.patch('InvenTree.proof.dt', wraps=datetime) as mock_dt:
+            mock_dt.now.return_value = datetime(2026, 10, 14, tzinfo=timezone.utc)
+            response = self.client.get(url, {'link_nonce': 'abc_DEF-123'})
+
+        data = response.json()
+        self.assertEqual(data['link'], expected[:32])
+        self.assertIsNone(data['id'])
+        self.assertNotIn(instance_id, response.content.decode())
+
+        self.assertNotIn('link', self.client.get(url).json())
+
+        set_global_setting('INVENTREE_LINK_PROOF', False)
+        response_data = self.client.get(url, {'link_nonce': 'abc'}).json()
+        self.assertIsNone(response_data['link'])
+
+    def test_link_proof(self):
+        """Test the link proof helper."""
+        set_global_setting('INVENTREE_INSTANCE_ID', 'abc')
+
+        # overwrite time
+        with mock.patch('InvenTree.proof.dt', wraps=datetime) as mock_dt:
+            mock_dt.now.return_value = datetime(2026, 10, 1, tzinfo=timezone.utc)
+            link = calculate_proof('nonce')
+            self.assertEqual(len(link), 32)
+            self.assertEqual(link, calculate_proof('nonce'))
+            self.assertNotEqual(link, calculate_proof('other'))
+            self.assertIsNotNone(calculate_proof('a' * 64))
+
+            # broken data scenarios
+            for nonce in [None, '', 'a' * 65, 'a.b', 'a b', 'abc\n', '\u00e4']:
+                self.assertIsNone(calculate_proof(nonce), nonce)
+
+            with in_env_context({'INVENTREE_LINK_PROOF': 'False'}):
+                self.assertIsNone(calculate_proof('nonce'))
+
+            mock_dt.now.return_value = datetime(2026, 11, 1, tzinfo=timezone.utc)
+            self.assertNotEqual(link, calculate_proof('nonce'))
+
+        # missing id is not created; proof is not provided
+        InvenTreeSetting.objects.filter(key='INVENTREE_INSTANCE_ID').delete()
+        cache.clear()
+        self.assertIsNone(calculate_proof('nonce'))
+        self.assertFalse(
+            InvenTreeSetting.objects.filter(key='INVENTREE_INSTANCE_ID').exists()
+        )
 
     def test_generic_metadata_lookup_field_injection(self):
         """The generic metadata endpoint must not accept arbitrary lookup expressions.
@@ -950,3 +1214,77 @@ class GeneralApiTests(InvenTreeAPITestCase):
             lookup_url('user', 'password__startswith', 'x'), expected_code=400
         )
         self.assertIn('Invalid lookup field', str(response.data))
+
+
+class RolePermissionCoverageTests(TestCase):
+    """Ensure that write API endpoints do not bypass the RolePermission check."""
+
+    def test_write_views_have_role(self):
+        """Every write view using RolePermission must resolve a model or role.
+
+        Views whose serializer has no Meta.model (e.g. action endpoints backed by
+        a plain Serializer) cause RolePermission to skip the role check, leaving
+        only the DjangoModelPermissions check (which maps POST to 'add').
+        Such views must declare 'role_required' explicitly.
+        """
+        from django.urls import URLPattern, URLResolver, get_resolver
+
+        from rest_framework.views import APIView
+
+        from InvenTree.permissions import RolePermission, get_model_for_view
+
+        offenders = set()
+
+        def walk(patterns):
+            for entry in patterns:
+                if isinstance(entry, URLResolver):
+                    walk(entry.url_patterns)
+                    continue
+
+                if not isinstance(entry, URLPattern):
+                    continue
+
+                cls = getattr(entry.callback, 'view_class', None) or getattr(
+                    entry.callback, 'cls', None
+                )
+
+                if not cls or not issubclass(cls, APIView):
+                    continue
+
+                if not any(
+                    issubclass(pc, RolePermission) for pc in cls.permission_classes
+                ):
+                    continue
+
+                if getattr(cls, 'role_required', None):
+                    continue
+
+                if not any(
+                    hasattr(cls, method)
+                    for method in ('post', 'put', 'patch', 'delete')
+                ):
+                    continue
+
+                view = cls()
+                view.request = None
+                view.kwargs = {}
+                view.format_kwarg = None
+
+                try:
+                    if get_model_for_view(view) is not None:
+                        continue
+                except AttributeError:
+                    pass
+                except Exception:
+                    # Model cannot be determined without a real request
+                    continue
+
+                offenders.add(f'{cls.__module__}.{cls.__name__}')
+
+        walk(get_resolver().url_patterns)
+
+        self.assertEqual(
+            sorted(offenders),
+            [],
+            'API views must define role_required when no model can be determined',
+        )

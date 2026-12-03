@@ -25,10 +25,8 @@ import type { ApiFormFieldSet } from '@lib/types/Forms';
 import type { PanelType } from '@lib/types/Panel';
 import AdminButton from '../../components/buttons/AdminButton';
 import PrimaryActionButton from '../../components/buttons/PrimaryActionButton';
-import { PrintingActions } from '../../components/buttons/PrintingActions';
 import DetailsBadge from '../../components/details/DetailsBadge';
 import {
-  BarcodeActionDropdown,
   CancelItemAction,
   DuplicateItemAction,
   EditItemAction,
@@ -37,10 +35,7 @@ import {
 } from '../../components/items/ActionDropdown';
 import InstanceDetail from '../../components/nav/InstanceDetail';
 import { PageDetail } from '../../components/nav/PageDetail';
-import AttachmentPanel from '../../components/panels/AttachmentPanel';
-import NotesPanel from '../../components/panels/NotesPanel';
 import { PanelGroup } from '../../components/panels/PanelGroup';
-import ParametersPanel from '../../components/panels/ParametersPanel';
 import { StatusRenderer } from '../../components/render/StatusRenderer';
 import { RenderStockLocation } from '../../components/render/Stock';
 import { useBuildOrderFields } from '../../forms/BuildForms';
@@ -49,7 +44,7 @@ import {
   useEditApiFormModal
 } from '../../hooks/UseForm';
 import { useInstance } from '../../hooks/UseInstance';
-import { useInstanceInfo } from '../../hooks/UseInstanceInfo';
+import { useModelFeatureActions } from '../../hooks/UseModelFeatureActions';
 import useStatusCodes from '../../hooks/UseStatusCodes';
 import { useGlobalSettingsState } from '../../states/SettingsStates';
 import { useUserState } from '../../states/UserState';
@@ -232,11 +227,6 @@ export default function BuildDetail() {
     refetchOnMount: true
   });
 
-  const { instanceInfo } = useInstanceInfo({
-    modelType: ModelType.build,
-    modelId: build?.pk
-  });
-
   const buildPanels: PanelType[] = useMemo(() => {
     return [
       {
@@ -360,29 +350,12 @@ export default function BuildDetail() {
         ) : (
           <Skeleton />
         )
-      },
-      ParametersPanel({
-        model_type: ModelType.build,
-        model_id: build.pk,
-        parameter_count: instanceInfo.parameter_count
-      }),
-      AttachmentPanel({
-        model_type: ModelType.build,
-        model_id: build.pk,
-        attachment_count: instanceInfo.attachment_count
-      }),
-      NotesPanel({
-        model_type: ModelType.build,
-        model_id: build.pk,
-        note_count: instanceInfo.note_count
-      })
+      }
     ];
   }, [
     build,
     id,
     user,
-    instanceInfo,
-
     buildStatus,
     globalSettings,
     showChildBuilds,
@@ -402,7 +375,6 @@ export default function BuildDetail() {
     title: t`Edit Build Order`,
     modalId: 'edit-build-order',
     fields: editBuildOrderFields,
-    queryParams: new URLSearchParams({ tags: 'true' }),
     onFormSuccess: refreshInstance
   });
 
@@ -488,6 +460,11 @@ export default function BuildDetail() {
     fields: completeOrderFields
   });
 
+  const featureActions = useModelFeatureActions({
+    model: ModelType.build,
+    instance: build
+  });
+
   const buildActions = useMemo(() => {
     const canEdit = user.hasChangeRole(UserRoles.build);
 
@@ -525,17 +502,7 @@ export default function BuildDetail() {
         onClick={completeOrder.open}
       />,
       <AdminButton model={ModelType.build} id={build.pk} />,
-      <BarcodeActionDropdown
-        model={ModelType.build}
-        pk={build.pk}
-        hash={build?.barcode_hash}
-      />,
-      <PrintingActions
-        modelType={ModelType.build}
-        items={[build.pk]}
-        enableLabels
-        enableReports
-      />,
+      ...featureActions,
       <OptionsActionDropdown
         tooltip={t`Build Order Actions`}
         actions={[
@@ -562,7 +529,7 @@ export default function BuildDetail() {
         ]}
       />
     ];
-  }, [id, build, user, buildStatus]);
+  }, [featureActions, id, build, user, buildStatus]);
 
   const buildBadges = useMemo(() => {
     return instanceQuery.isFetching
@@ -575,6 +542,7 @@ export default function BuildDetail() {
           />,
           <DetailsBadge
             label={t`External`}
+            tooltip={t`This build order is fulfilled by an external supplier`}
             color='blue'
             key='external'
             visible={build.external}
@@ -593,6 +561,8 @@ export default function BuildDetail() {
       <InstanceDetail query={instanceQuery} requiredRole={UserRoles.build}>
         <Stack gap='xs'>
           <PageDetail
+            model={ModelType.build}
+            id={build.pk}
             title={`${t`Build Order`}: ${build.reference}`}
             subtitle={`${build.quantity} x ${build.part_detail?.full_name}`}
             badges={buildBadges}

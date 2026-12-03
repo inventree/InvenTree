@@ -9,8 +9,8 @@
 # - Runs InvenTree web server under django development server
 # - Monitors source files for any changes, and live-reloads server
 
-# Base image last bumped 2026-06-16
-FROM python:3.14.7-slim-trixie@sha256:cad9a2c871761c413caa6fdd6441c783451e740a48aaeba60ae62a8b53525ef6 AS inventree_base
+# Base image last bumped 2026-11-01
+FROM python:3.14.10-slim-trixie@sha256:3cabfd7d7aaf394e6040e79fa1eec6ca1c52b74ed9188650472695d9a9326999 AS inventree_base
 
 # Build arguments for this image
 ARG commit_tag=""
@@ -63,8 +63,10 @@ LABEL org.opencontainers.image.vendor="inventree" \
 # Install basic system level packages
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git gettext libldap2 wget curl ssh \
-    # Weasyprint requirements : https://doc.courtbouillon.org/weasyprint/stable/first_steps.html#alpine-3-12
-    weasyprint libpango-1.0-0 libcairo2 poppler-utils \
+    # Native libraries for the weasyprint python package (installed from requirements.txt) instead of weasyprint:
+    # https://doc.courtbouillon.org/weasyprint/stable/first_steps.html#debian-11
+    libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 \
+    libcairo2 poppler-utils \
     # Database client libraries
     postgresql-client mariadb-client \
     # font support
@@ -72,11 +74,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     # Cleanup
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
-
-# Remove heavy python packages installed by weasyprint (that we don't need)
-RUN rm -rf /usr/lib/python3/dist-packages/numpy \
-    && rm -rf /usr/lib/python3/dist-packages/scipy \
-    && rm -rf /usr/lib/python3/dist-packages/sympy
 
 EXPOSE 8000
 
@@ -100,10 +97,6 @@ ENTRYPOINT ["/bin/bash", "./init.sh"]
 # Multi-stage build to compile project requirements
 FROM inventree_base AS builder_stage
 
-# Copy source files
-COPY src ${INVENTREE_HOME}/src
-COPY tasks.py ${INVENTREE_HOME}/tasks.py
-
 # Install backend build dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
     pkg-config build-essential \
@@ -117,6 +110,10 @@ RUN pip install --user --require-hashes -r base_requirements.txt --no-cache-dir 
     pip install --user --require-hashes -r requirements.txt --no-cache-dir && \
     pip cache purge && \
     rm -rf /root/.cache/pip
+
+# Copy source files
+COPY src ${INVENTREE_HOME}/src
+COPY tasks.py ${INVENTREE_HOME}/tasks.py
 
 # Install frontend build dependencies
 # pinned to v0.40.5

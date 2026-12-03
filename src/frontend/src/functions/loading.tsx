@@ -12,7 +12,7 @@ import { theme } from '../theme';
 
 function LoadingFallback({
   fullHeight = false
-}: { fullHeight: boolean }): JSX.Element {
+}: Readonly<{ fullHeight: boolean }>): JSX.Element {
   return (
     <MantineProvider theme={theme} colorSchemeManager={colorSchema}>
       <Stack h={fullHeight ? '100vh' : undefined}>
@@ -38,11 +38,6 @@ export function Loadable(
       <Component {...props} />
     </Suspense>
   );
-}
-
-export function LoadingItem({ item }: Readonly<{ item: any }>): JSX.Element {
-  const Itm = Loadable(item);
-  return <Itm />;
 }
 
 /**
@@ -74,7 +69,7 @@ export function EagerLoadable(
     return componentPromise;
   }
 
-  function EagerLoaded(props: JSX.IntrinsicAttributes) {
+  function EagerLoaded(props: Readonly<JSX.IntrinsicAttributes>) {
     const [Component, setComponent] = useState<ComponentType<any> | null>(null);
 
     useEffect(() => {

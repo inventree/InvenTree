@@ -9,6 +9,7 @@ import { useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
+import { ModelFeature } from '@lib/enums/ModelFeature';
 import { ModelType } from '@lib/enums/ModelType';
 import { UserRoles } from '@lib/enums/Roles';
 import { getDetailUrl } from '@lib/functions/Navigation';
@@ -22,10 +23,7 @@ import {
 } from '../../components/items/ActionDropdown';
 import InstanceDetail from '../../components/nav/InstanceDetail';
 import { PageDetail } from '../../components/nav/PageDetail';
-import AttachmentPanel from '../../components/panels/AttachmentPanel';
-import NotesPanel from '../../components/panels/NotesPanel';
 import { PanelGroup } from '../../components/panels/PanelGroup';
-import ParametersPanel from '../../components/panels/ParametersPanel';
 import { useManufacturerPartFields } from '../../forms/CompanyForms';
 import {
   useCreateApiFormModal,
@@ -33,7 +31,7 @@ import {
   useEditApiFormModal
 } from '../../hooks/UseForm';
 import { useInstance } from '../../hooks/UseInstance';
-import { useInstanceInfo } from '../../hooks/UseInstanceInfo';
+import { useModelFeatureActions } from '../../hooks/UseModelFeatureActions';
 import { useUserState } from '../../states/UserState';
 import { SupplierPartTable } from '../../tables/purchasing/SupplierPartTable';
 import { StockItemTable } from '../../tables/stock/StockItemTable';
@@ -57,11 +55,6 @@ export default function ManufacturerPartDetail() {
       manufacturer_detail: true,
       tags: true
     }
-  });
-
-  const { instanceInfo } = useInstanceInfo({
-    modelType: ModelType.manufacturerpart,
-    modelId: manufacturerPart?.pk
   });
 
   const panels: PanelType[] = useMemo(() => {
@@ -105,24 +98,9 @@ export default function ManufacturerPartDetail() {
         ) : (
           <Skeleton />
         )
-      },
-      ParametersPanel({
-        model_type: ModelType.manufacturerpart,
-        model_id: manufacturerPart?.pk,
-        parameter_count: instanceInfo.parameter_count
-      }),
-      AttachmentPanel({
-        model_type: ModelType.manufacturerpart,
-        model_id: manufacturerPart?.pk,
-        attachment_count: instanceInfo.attachment_count
-      }),
-      NotesPanel({
-        model_type: ModelType.manufacturerpart,
-        model_id: manufacturerPart?.pk,
-        note_count: instanceInfo.note_count
-      })
+      }
     ];
-  }, [user, manufacturerPart, instanceInfo]);
+  }, [user, manufacturerPart]);
 
   const editManufacturerPartFields = useManufacturerPartFields();
 
@@ -131,7 +109,6 @@ export default function ManufacturerPartDetail() {
     pk: manufacturerPart?.pk,
     title: t`Edit Manufacturer Part`,
     fields: editManufacturerPartFields,
-    queryParams: new URLSearchParams({ tags: 'true' }),
     onFormSuccess: refreshInstance
   });
 
@@ -159,6 +136,14 @@ export default function ManufacturerPartDetail() {
     }
   });
 
+  const featureActions = useModelFeatureActions({
+    model: ModelType.manufacturerpart,
+    instance: manufacturerPart,
+    permission: {
+      [ModelFeature.barcode]: user.hasChangeRole(UserRoles.purchase_order)
+    }
+  });
+
   const manufacturerPartActions = useMemo(() => {
     return [
       <AdminButton
@@ -166,6 +151,7 @@ export default function ManufacturerPartDetail() {
         model={ModelType.manufacturerpart}
         id={manufacturerPart.pk}
       />,
+      ...featureActions,
       <OptionsActionDropdown
         key='options'
         tooltip={t`Manufacturer Part Actions`}
@@ -185,7 +171,7 @@ export default function ManufacturerPartDetail() {
         ]}
       />
     ];
-  }, [user, manufacturerPart]);
+  }, [featureActions, user, manufacturerPart]);
 
   const breadcrumbs = useMemo(() => {
     return [
@@ -211,6 +197,8 @@ export default function ManufacturerPartDetail() {
       >
         <Stack gap='xs'>
           <PageDetail
+            model={ModelType.manufacturerpart}
+            id={manufacturerPart.pk}
             title={t`Manufacturer Part`}
             subtitle={`${manufacturerPart.MPN} - ${manufacturerPart.part_detail?.name}`}
             breadcrumbs={breadcrumbs}

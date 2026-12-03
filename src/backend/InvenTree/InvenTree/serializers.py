@@ -9,7 +9,6 @@ from typing import Optional
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.core.files.storage import default_storage
 from django.db import models
 from django.db.models import QuerySet
 from django.utils.translation import gettext_lazy as _
@@ -29,7 +28,7 @@ from taggit.serializers import TaggitSerializer
 import InvenTree.ready
 from common.currency import currency_code_default, currency_code_mappings
 from InvenTree.fields import InvenTreeRestURLField, InvenTreeURLField
-from InvenTree.helpers import str2bool
+from InvenTree.helpers import get_media_url, str2bool
 from InvenTree.helpers_model import getModelsWithMixin
 
 
@@ -86,13 +85,22 @@ class FilterableSerializerMixin:
     This introduces overhead during initialization, so only use this mixin when necessary.
     """
 
-    optional_filters: dict = None
-    fields_to_remove: set = None
-    optional_fields: set = None
+    optional_filters: Optional[dict[str, bool]] = None
+    fields_to_remove: Optional[set[str]] = None
+    optional_fields: Optional[set[str]] = None
     filter_on_query: bool = True
+
+    # Keyword argument used to pass the requesting user to nested serializers
+    PERMISSION_USER_KWARG = 'permission_user'
 
     def __init__(self, *args, **kwargs):
         """Initialization routine for the serializer. This gathers and applies filters through kwargs."""
+        # The requesting user, as provided by a parent serializer (if this serializer is nested)
+        # Note: This is used *only* for permission checks against optional fields.
+        # A nested serializer does not receive the request itself,
+        # so that query parameters are only applied to the top-level serializer.
+        self.permission_user = kwargs.pop(self.PERMISSION_USER_KWARG, None)
+
         # Extract some useful context information for later use
         context = kwargs.get('context', {})
         self.request = context.get('request', None) or getattr(self, 'request', None)
@@ -105,12 +113,27 @@ class FilterableSerializerMixin:
         super().__init__(*args, **kwargs)
 
         # Ensure any fields we are *not* using are removed
-        for field_name in self.fields_to_remove:
-            self.fields.pop(field_name, None)
+        if _fields := self.fields_to_remove:
+            for field_name in _fields:
+                self.fields.pop(field_name, None)
 
     def is_exporting(self) -> bool:
         """Determine if we are exporting data."""
         return getattr(self, '_exporting_data', False)
+
+    def is_importing(self, kwargs: dict) -> bool:
+        """Determine if the serializer is being constructed for data import.
+
+        This is the case if the 'importing' flag is provided either as a keyword argument
+        (when determining the importable fields) or via the serializer context
+        (when validating imported data).
+        """
+        if getattr(self, '_is_importing', False):
+            return True
+
+        context = kwargs.get('context') or {}
+
+        return bool(kwargs.get('importing') or context.get('importing'))
 
     def is_field_included(
         self, field_name: str, field: OptionalField, kwargs: dict
@@ -144,8 +167,11 @@ class FilterableSerializerMixin:
         # This allows multiple optional fields to share the same filter value
         # Note: fields sharing a filter_ref may still embed different models, so the
         # permission gate is re-applied per-field even when the raw value is cached
-        cached_value = self.optional_filters.get(field_ref, None)
-
+        cached_value = (
+            self.optional_filters.get(field_ref, None)
+            if self.optional_filters is not None
+            else None
+        )
         if cached_value is not None:
             return self.check_field_permission(field, cached_value)
 
@@ -157,11 +183,15 @@ class FilterableSerializerMixin:
         if InvenTree.ready.isGeneratingSchema():
             return True
 
-        if value is not None:
+        if value is not None and self.optional_filters is not None:
             # Cache the value for future reference
             self.optional_filters[field_ref] = value
 
         field_kwargs = field.serializer_kwargs or {}
+
+        # When importing data, any writable optional fields (e.g. 'tags') are available
+        if self.is_importing(kwargs) and not field_kwargs.get('read_only', False):
+            return self.check_field_permission(field, True)
 
         # Skip filtering for a write request
         # All fields should be present for data creation,
@@ -237,7 +267,7 @@ class FilterableSerializerMixin:
         if model in (get_user_model(), Group, Owner, RuleSet):
             return included
 
-        user = getattr(self.request, 'user', None)
+        user = self.get_permission_user()
 
         if user is None:
             return included
@@ -308,38 +338,63 @@ class FilterableSerializerMixin:
         field_names = list(super().get_field_names(declared_fields, info))
 
         # Add any optional fields which are included
-        for field_name in self.optional_fields:
-            if field_name not in field_names:
-                field_names.append(field_name)
+        if _fields := self.optional_fields:
+            for field_name in _fields:
+                if field_name not in field_names:
+                    field_names.append(field_name)
 
         # Remove any fields which are marked for removal
-        for field_name in self.fields_to_remove:
-            if field_name in field_names:
-                field_names.remove(field_name)
+        if _fields := self.fields_to_remove:
+            for field_name in _fields:
+                if field_name in field_names:
+                    field_names.remove(field_name)
 
         return field_names
+
+    def get_permission_user(self):
+        """Return the user against which optional field permissions are checked.
+
+        This is the user associated with the request (for a top-level serializer),
+        or the user provided by the parent serializer (for a nested serializer).
+        """
+        if user := getattr(self.request, 'user', None):
+            return user
+
+        return self.permission_user
 
     def build_optional_field(self, field_name: str):
         """Build an optional field, based on the provided field name."""
         field = getattr(self, field_name, None)
 
         if field and isinstance(field, OptionalField):
-            serializer_kwargs = {**field.serializer_kwargs} or {}
+            serializer_kwargs = {**(field.serializer_kwargs or {})}
+
+            # Pass the requesting user through to any nested filterable serializer,
+            # so that it can check permissions for its own optional fields
+            if isinstance(field.serializer_class, type) and issubclass(
+                field.serializer_class, FilterableSerializerMixin
+            ):
+                serializer_kwargs[self.PERMISSION_USER_KWARG] = (
+                    self.get_permission_user()
+                )
+
             return field.serializer_class, serializer_kwargs
 
     def build_relational_field(self, field_name, relation_info):
         """Handle a special case where an OptionalField shadows a model relation."""
-        if field_name in self.optional_fields:
-            if field := self.build_optional_field(field_name):
-                return field
+        if _fields := self.optional_fields:
+            if field_name in _fields:
+                if field := self.build_optional_field(field_name):
+                    return field
 
         return super().build_relational_field(field_name, relation_info)
 
     def build_property_field(self, field_name, model_class):
         """Handle a special case where an OptionalField shadows a model property."""
-        if field_name in self.optional_fields:
-            if field := self.build_optional_field(field_name):
-                return field
+        if _fields := self.optional_fields:
+            if field_name in _fields:
+                if field := self.build_optional_field(field_name):
+                    return field
 
         return super().build_property_field(field_name, model_class)
 
@@ -911,7 +966,27 @@ class InvenTreeAttachmentSerializerField(serializers.FileField):
         if not value:
             return None
 
-        return default_storage.url(str(value))
+        return get_media_url(str(value))
+
+
+class InvenTreeThumbnailField(serializers.CharField):
+    """Read-only field which renders the thumbnail URL for a model instance.
+
+    The instance must implement get_thumbnail_url() (e.g. InvenTreeImageMixin).
+
+    Note: This is more efficient than CharField(source='get_thumbnail_url'),
+    as DRF inspects the signature of a callable source for every serialized row.
+    """
+
+    def __init__(self, **kwargs):
+        """Initialize the field as read-only, sourced from the instance itself."""
+        kwargs['source'] = '*'
+        kwargs['read_only'] = True
+        super().__init__(**kwargs)
+
+    def to_representation(self, value):
+        """Return the thumbnail URL for the provided instance."""
+        return value.get_thumbnail_url()
 
 
 class InvenTreeImageSerializerField(serializers.ImageField):
@@ -925,7 +1000,7 @@ class InvenTreeImageSerializerField(serializers.ImageField):
         if not value:
             return None
 
-        return default_storage.url(str(value))
+        return get_media_url(str(value))
 
 
 class InvenTreeDecimalField(serializers.FloatField):
@@ -1202,7 +1277,7 @@ def apply_duplicate_copy_options(
     at each call site rather than a new copy-pasted `if duplicate.get(...): instance.copy_..._
     from(...)` block. Any duplicate flag whose target method doesn't follow the
     copy_<x>_from() naming convention (e.g. Part's copy_bom/copy_image/copy_tests, or
-    StockItem's copy_history/copy_tests) must still be handled separately by the caller.
+    StockItem's copy_tests) must still be handled separately by the caller.
 
     Arguments:
         instance: The newly created instance to copy data onto

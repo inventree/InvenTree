@@ -10,6 +10,7 @@ import { type ReactNode, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
+import { ModelFeature } from '@lib/enums/ModelFeature';
 import { ModelType } from '@lib/enums/ModelType';
 import { UserRoles } from '@lib/enums/Roles';
 import { formatDecimal } from '@lib/functions/Formatting';
@@ -18,7 +19,6 @@ import type { PanelType } from '@lib/types/Panel';
 import AdminButton from '../../components/buttons/AdminButton';
 import DetailsBadge from '../../components/details/DetailsBadge';
 import {
-  BarcodeActionDropdown,
   DeleteItemAction,
   DuplicateItemAction,
   EditItemAction,
@@ -26,10 +26,7 @@ import {
 } from '../../components/items/ActionDropdown';
 import InstanceDetail from '../../components/nav/InstanceDetail';
 import { PageDetail } from '../../components/nav/PageDetail';
-import AttachmentPanel from '../../components/panels/AttachmentPanel';
-import NotesPanel from '../../components/panels/NotesPanel';
 import { PanelGroup } from '../../components/panels/PanelGroup';
-import ParametersPanel from '../../components/panels/ParametersPanel';
 import { useSupplierPartFields } from '../../forms/CompanyForms';
 import {
   useCreateApiFormModal,
@@ -37,7 +34,7 @@ import {
   useEditApiFormModal
 } from '../../hooks/UseForm';
 import { useInstance } from '../../hooks/UseInstance';
-import { useInstanceInfo } from '../../hooks/UseInstanceInfo';
+import { useModelFeatureActions } from '../../hooks/UseModelFeatureActions';
 import { useUserState } from '../../states/UserState';
 import { PurchaseOrderTable } from '../../tables/purchasing/PurchaseOrderTable';
 import SupplierPriceBreakTable from '../../tables/purchasing/SupplierPriceBreakTable';
@@ -65,11 +62,6 @@ export default function SupplierPartDetail() {
       manufacturer_detail: true,
       tags: true
     }
-  });
-
-  const { instanceInfo } = useInstanceInfo({
-    modelType: ModelType.supplierpart,
-    modelId: supplierPart?.pk
   });
 
   const panels: PanelType[] = useMemo(() => {
@@ -122,34 +114,22 @@ export default function SupplierPartDetail() {
         ) : (
           <Skeleton />
         )
-      },
-      ParametersPanel({
-        model_type: ModelType.supplierpart,
-        model_id: supplierPart?.pk,
-        parameter_count: instanceInfo.parameter_count
-      }),
-      AttachmentPanel({
-        model_type: ModelType.supplierpart,
-        model_id: supplierPart?.pk,
-        attachment_count: instanceInfo.attachment_count
-      }),
-      NotesPanel({
-        model_type: ModelType.supplierpart,
-        model_id: supplierPart?.pk,
-        note_count: instanceInfo.note_count
-      })
+      }
     ];
-  }, [supplierPart, instanceInfo]);
+  }, [supplierPart]);
+
+  const featureActions = useModelFeatureActions({
+    model: ModelType.supplierpart,
+    instance: supplierPart,
+    permission: {
+      [ModelFeature.barcode]: user.hasChangeRole(UserRoles.purchase_order)
+    }
+  });
 
   const supplierPartActions = useMemo(() => {
     return [
       <AdminButton model={ModelType.supplierpart} id={supplierPart.pk} />,
-      <BarcodeActionDropdown
-        model={ModelType.supplierpart}
-        pk={supplierPart.pk}
-        hash={supplierPart.barcode_hash}
-        perm={user.hasChangeRole(UserRoles.purchase_order)}
-      />,
+      ...featureActions,
       <OptionsActionDropdown
         tooltip={t`Supplier Part Actions`}
         actions={[
@@ -168,7 +148,7 @@ export default function SupplierPartDetail() {
         ]}
       />
     ];
-  }, [user, supplierPart]);
+  }, [featureActions, user, supplierPart]);
 
   const supplierPartFields = useSupplierPartFields({});
 
@@ -177,7 +157,6 @@ export default function SupplierPartDetail() {
     pk: supplierPart?.pk,
     title: t`Edit Supplier Part`,
     fields: supplierPartFields,
-    queryParams: new URLSearchParams({ tags: 'true' }),
     onFormSuccess: refreshInstance
   });
 
@@ -222,11 +201,13 @@ export default function SupplierPartDetail() {
     return [
       <DetailsBadge
         label={t`Inactive`}
+        tooltip={t`This supplier part is inactive`}
         color='red'
         visible={supplierPart.active == false}
       />,
       <DetailsBadge
         label={`${t`In Stock`}: ${formatDecimal(supplierPart.in_stock)}`}
+        tooltip={t`Quantity of this supplier part in stock`}
         color={'green'}
         visible={
           supplierPart?.active &&
@@ -237,12 +218,14 @@ export default function SupplierPartDetail() {
       />,
       <DetailsBadge
         label={t`No Stock`}
+        tooltip={t`There is no stock available for this supplier part`}
         color={'red'}
         visible={supplierPart.active && supplierPart.in_stock == 0}
         key='no_stock'
       />,
       <DetailsBadge
         label={`${t`On Order`}: ${formatDecimal(supplierPart.on_order)}`}
+        tooltip={t`Quantity on order from outstanding purchase orders`}
         color='blue'
         visible={supplierPart.on_order > 0}
         key='on_order'
@@ -261,6 +244,8 @@ export default function SupplierPartDetail() {
       >
         <Stack gap='xs'>
           <PageDetail
+            model={ModelType.supplierpart}
+            id={supplierPart.pk}
             title={t`Supplier Part`}
             subtitle={`${supplierPart.SKU} - ${supplierPart?.part_detail?.name}`}
             breadcrumbs={breadcrumbs}

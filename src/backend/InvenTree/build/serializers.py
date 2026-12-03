@@ -6,16 +6,7 @@ from typing import Optional
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import models, transaction
-from django.db.models import (
-    BooleanField,
-    Case,
-    ExpressionWrapper,
-    F,
-    FloatField,
-    Q,
-    Value,
-    When,
-)
+from django.db.models import BooleanField, Case, ExpressionWrapper, F, Q, Value, When
 from django.db.models.functions import Coalesce, Greatest
 from django.utils.translation import gettext_lazy as _
 
@@ -164,7 +155,7 @@ class BuildSerializer(
         },
         default_include=True,
         filter_name='user_detail',
-        prefetch_fields=['responsible'],
+        prefetch_fields=['responsible', 'responsible__owner'],
     )
 
     barcode_hash = serializers.CharField(read_only=True)
@@ -400,6 +391,7 @@ class BuildOutputCreateSerializer(serializers.Serializer):
         return quantity
 
     batch_code = serializers.CharField(
+        max_length=StockItem._meta.get_field('batch').max_length,
         required=False,
         allow_blank=True,
         default=generate_batch_code,
@@ -535,6 +527,7 @@ class BuildOutputScrapSerializer(serializers.Serializer):
 
     notes = serializers.CharField(
         label=_('Notes'),
+        max_length=stock_models.StockItem.TRACKING_NOTES_MAX_LENGTH,
         help_text=_('Reason for scrapping build output(s)'),
         required=True,
         allow_blank=False,
@@ -595,7 +588,12 @@ class BuildOutputCompleteSerializer(serializers.Serializer):
         help_text=_('Complete outputs if stock has not been fully allocated'),
     )
 
-    notes = serializers.CharField(label=_('Notes'), required=False, allow_blank=True)
+    notes = serializers.CharField(
+        label=_('Notes'),
+        max_length=stock_models.StockItem.TRACKING_NOTES_MAX_LENGTH,
+        required=False,
+        allow_blank=True,
+    )
 
     def validate(self, data):
         """Perform data validation for this serializer."""
@@ -883,6 +881,10 @@ class BuildAllocationItemSerializer(serializers.Serializer):
         """Check if the parts match."""
         build = self.context['build']
 
+        # The build line must belong to this build
+        if build_line.build_id != build.pk:
+            raise ValidationError(_('Build line does not match the parent build'))
+
         # BomItem should point to the same 'part' as the parent build
         if build.part != build_line.bom_item.part:
             # If not, it may be marked as "inherited" from a parent part
@@ -912,6 +914,9 @@ class BuildAllocationItemSerializer(serializers.Serializer):
         """Perform validation of the stock_item field."""
         if not stock_item.in_stock:
             raise ValidationError(_('Item must be in stock'))
+
+        # Expired stock may only be allocated if permitted
+        stock_item.check_expired_allowed('STOCK_ALLOW_EXPIRED_BUILD')
 
         return stock_item
 
@@ -944,7 +949,13 @@ class BuildAllocationItemSerializer(serializers.Serializer):
         quantity = data['quantity']
         output = data.get('output', None)
 
-        # build = self.context['build']
+        build = self.context['build']
+
+        # The build output must belong to this build
+        if output is not None and output.build_id != build.pk:
+            raise ValidationError({
+                'output': _('Build output does not match the parent build')
+            })
 
         # Check that the "stock item" is valid for the referenced "sub_part"
         # Fast path: direct part match, avoids querying substitutes / variants below
@@ -1433,7 +1444,8 @@ class BuildLineSerializer(
     )
 
     quantity = serializers.FloatField(label=_('Quantity'))
-    consumed = serializers.FloatField(label=_('Consumed'))
+    # Note: The 'consumed' quantity is only adjusted by consuming allocated stock
+    consumed = serializers.FloatField(label=_('Consumed'), read_only=True)
 
     bom_item = serializers.PrimaryKeyRelatedField(label=_('BOM Item'), read_only=True)
 
@@ -1551,25 +1563,18 @@ class BuildLineSerializer(
         Note: If the 'build' is provided, we can use it to filter available stock, depending on the specified location for the build
 
         """
-        queryset = queryset.select_related(
-            'build',
-            'build__part',
-            'build__part__pricing_data',
-            'bom_item',
-            'bom_item__part',
-            'bom_item__part__pricing_data',
-            'bom_item__sub_part',
-            'bom_item__sub_part__pricing_data',
+        # Note: Only join the tables which are required for every row.
+        # The build (and its part) are shared across many rows, so a prefetch is cheaper
+        # than constructing duplicate model instances for each row via select_related.
+        # Other related data is prefetched by the optional fields (where required).
+        queryset = queryset.select_related('bom_item', 'bom_item__sub_part')
+
+        queryset = queryset.prefetch_related(
+            'build', 'build__part', 'build__part__pricing_data'
         )
 
         # Defer expensive fields which we do not need for this serializer
-
-        queryset = queryset.defer(
-            'build__metadata',
-            'bom_item__metadata',
-            'bom_item__part__metadata',
-            'bom_item__sub_part__metadata',
-        )
+        queryset = queryset.defer('bom_item__metadata', 'bom_item__sub_part__metadata')
 
         # Annotate the "allocated" quantity
         queryset = queryset.annotate(
@@ -1678,32 +1683,9 @@ class BuildLineSerializer(
         )
 
         # Annotate the queryset with 'available variant stock' information
-        variant_stock_query = part.filters.variant_stock_query(
-            reference='bom_item__sub_part__', filter=stock_filter
-        )
-
-        queryset = queryset.alias(
-            variant_stock_total=part.filters.annotate_variant_quantity(
-                variant_stock_query, reference='quantity'
-            ),
-            variant_bo_allocations=part.filters.annotate_variant_quantity(
-                variant_stock_query, reference='sales_order_allocations__quantity'
-            ),
-            variant_so_allocations=part.filters.annotate_variant_quantity(
-                variant_stock_query, reference='allocations__quantity'
-            ),
-        )
-
         queryset = queryset.annotate(
-            available_variant_stock=Greatest(
-                ExpressionWrapper(
-                    F('variant_stock_total')
-                    - F('variant_bo_allocations')
-                    - F('variant_so_allocations'),
-                    output_field=FloatField(),
-                ),
-                0,
-                output_field=FloatField(),
+            available_variant_stock=part.filters.annotate_available_variant_stock(
+                reference='bom_item__sub_part__', filter=stock_filter
             )
         )
 
@@ -1779,6 +1761,7 @@ class BuildConsumeSerializer(serializers.Serializer):
 
     notes = serializers.CharField(
         label=_('Notes'),
+        max_length=stock_models.StockItem.TRACKING_NOTES_MAX_LENGTH,
         help_text=_('Optional notes for the stock consumption'),
         required=False,
         allow_blank=True,

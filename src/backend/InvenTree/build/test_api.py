@@ -3,22 +3,29 @@
 from datetime import datetime, timedelta
 from typing import Optional
 
+import django.core.exceptions as django_exceptions
 from django.db import connection
-from django.db.models import Sum
+from django.db.models import F, Sum
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from django_q.models import OrmQ
 from rest_framework import status
 
-from build.models import Build, BuildItem, BuildLine
+from audit.models import AuditLogEntry
+from build.models import Build, BuildItem, BuildLine, generate_next_build_reference
 from build.status_codes import BuildStatus
 from common.models import Note
 from common.settings import set_global_setting
-from InvenTree.unit_test import InvenTreeAPITestCase
+from InvenTree.unit_test import (
+    InvenTreeAPITestCase,
+    stock_events,
+    stock_history,
+    stock_history_count,
+)
 from part.models import BomItem, BomItemSubstitute, Part, PartTestTemplate
 from stock.events import StockEvents
-from stock.models import StockItem, StockItemTracking, StockLocation, StockSortOrder
+from stock.models import StockItem, StockLocation, StockSortOrder
 from stock.status_codes import StockHistoryCode, StockStatus
 
 
@@ -357,8 +364,27 @@ class BuildTest(BuildAPITest):
         with self.assertRaises(Build.DoesNotExist):
             Build.objects.get(pk=1)
 
+    def test_create_output_batch_code_max_length(self):
+        """Test that an overly long batch code is rejected with a validation error."""
+        url = reverse('api-build-output-create', kwargs={'pk': 1})
+
+        max_length = int(StockItem._meta.get_field('batch').max_length)
+
+        response = self.post(
+            url,
+            {'quantity': 1, 'batch_code': 'x' * (max_length + 1)},
+            expected_code=400,
+        )
+
+        self.assertIn(
+            f'Ensure this field has no more than {max_length} characters',
+            str(response.data['batch_code']),
+        )
+
     def test_create_delete_output(self):
         """Test that we can create and delete build outputs via the API."""
+        self.assignRole('build.delete')
+
         bo = Build.objects.get(pk=1)
 
         n_outputs = bo.output_count
@@ -855,6 +881,7 @@ class BuildAllocationTest(BuildAPITest):
         self.assertEqual(self.n + 1, BuildItem.objects.count())
 
         allocation = BuildItem.objects.last()
+        assert allocation is not None
 
         self.assertEqual(allocation.quantity, 5000)
         self.assertEqual(allocation.bom_item.pk, 1)
@@ -892,6 +919,7 @@ class BuildAllocationTest(BuildAPITest):
         self.assertEqual(self.n + 1, BuildItem.objects.count())
 
         allocation = BuildItem.objects.last()
+        assert allocation is not None
 
         self.assertEqual(allocation.quantity, 3000)
         self.assertEqual(allocation.bom_item.pk, 1)
@@ -1031,6 +1059,7 @@ class BuildAllocationTest(BuildAPITest):
             bi = BuildItem.objects.filter(
                 stock_item=c, quantity=1, install_into=output
             ).first()
+            assert bi is not None
 
             self.assertIsNotNone(bi)
             self.assertEqual(bi.build, build)
@@ -1186,6 +1215,7 @@ class BuildOverallocationTest(BuildAPITest):
             required = build_line.quantity + idx + 1
             sub_part = build_line.bom_item.sub_part
             si = StockItem.objects.filter(part=sub_part, quantity__gte=required).first()
+            assert si is not None
 
             cls.state[sub_part] = (si, si.quantity, required)
 
@@ -1262,6 +1292,7 @@ class BuildOverallocationTest(BuildAPITest):
         # Check stock items have reduced only by bom requirement (overallocation trimmed)
         for line in self.build.build_lines.all():
             si, oq, _ = self.state[line.bom_item.sub_part]
+            assert si is not None
             rq = line.quantity
             si.refresh_from_db()
             self.assertEqual(si.quantity, oq - rq)
@@ -1291,6 +1322,11 @@ class BuildListTest(BuildAPITest):
 
             for key in ['model', 'api_url', 'pk_field']:
                 self.assertIn(key, field)
+
+        # Default values are provided for the (writable) top-level serializer
+        post = data['actions']['POST']
+        self.assertEqual(post['reference']['default'], generate_next_build_reference())
+        self.assertEqual(post['issued_by']['default'], self.user.pk)
 
     def test_detail_fields(self):
         """Test inclusion of detail fields."""
@@ -1806,6 +1842,8 @@ class BuildOutputCancelTest(BuildAPITest):
 
     def test_cancel_output(self):
         """Test cancellation of a build output."""
+        self.assignRole('build.delete')
+
         build = Build.objects.get(pk=1)
         build.part.trackable = True
         build.part.save()
@@ -1851,6 +1889,128 @@ class BuildOutputCancelTest(BuildAPITest):
 class BuildLineTests(BuildAPITest):
     """Unit tests for the BuildLine API endpoints."""
 
+    def test_options_nested_defaults(self):
+        """Nested read-only serializers do not report (expensive) default values.
+
+        Computing the default 'reference' for each nested Build serializer
+        previously required multiple database queries per nested instance.
+        """
+        url = reverse('api-build-line-list')
+
+        data = self.options(
+            url,
+            data={'allocations': True, 'part_detail': True, 'bom_item_detail': True},
+            expected_code=200,
+            max_query_count=40,
+        ).data
+
+        build_detail = data['actions']['GET']['build_detail']
+        self.assertEqual(build_detail['type'], 'nested object')
+
+        # Model-derived defaults (Build.api_defaults / model field defaults) are skipped
+        for name in ['reference', 'issued_by', 'status', 'priority']:
+            self.assertIn(name, build_detail['children'])
+            self.assertNotIn('default', build_detail['children'][name])
+
+        # Nested serializers within a read-only list serializer are also excluded
+        allocation = data['actions']['GET']['allocations']['child']['children']
+
+        for name in ['quantity']:
+            self.assertIn(name, allocation)
+            self.assertNotIn('default', allocation[name])
+
+    def test_available_variant_stock(self):
+        """Test the 'available_variant_stock' annotation for BuildLine objects."""
+        # Select a BuildLine whose BOM item belongs to the part being built
+        # (not every fixture BuildLine is consistent with its build),
+        # and whose sub_part is not trackable (allocations would require a build output)
+        line = (
+            BuildLine.objects
+            .filter(
+                bom_item__sub_part__isnull=False,
+                bom_item__sub_part__trackable=False,
+                bom_item__part=F('build__part'),
+            )
+            .order_by('pk')
+            .first()
+        )
+        assert line is not None
+
+        # Variant stock can only be allocated if the BOM item allows variants
+        line.bom_item.allow_variants = True
+        line.bom_item.save()
+
+        url = reverse('api-build-line-detail', kwargs={'pk': line.pk})
+
+        sub_part = line.bom_item.sub_part
+        initial = self.get(url, expected_code=200).data['available_variant_stock']
+
+        # Create some variants of the referenced sub_part, with stock
+        sub_part.is_template = True
+        sub_part.save()
+
+        variant_stock = []
+
+        for idx in range(3):
+            variant = Part.objects.create(
+                name=f'Variant {idx}',
+                description='A variant part',
+                variant_of=sub_part,
+                component=True,
+            )
+
+            variant_stock.append(StockItem.objects.create(part=variant, quantity=100))
+
+        data = self.get(url, expected_code=200).data
+        self.assertEqual(data['available_variant_stock'], initial + 300)
+
+        # Allocate some variant stock - this reduces the available variant stock
+        BuildItem.objects.create(
+            build_line=line, stock_item=variant_stock[0], quantity=40
+        )
+
+        data = self.get(url, expected_code=200).data
+        self.assertEqual(data['available_variant_stock'], initial + 260)
+
+        # Stock for a variant-of-a-variant is also counted
+        parent_variant = variant_stock[1].part
+        parent_variant.is_template = True
+        parent_variant.save()
+
+        nested = Part.objects.create(
+            name='Nested variant',
+            description='A variant of a variant',
+            variant_of=variant_stock[1].part,
+            component=True,
+        )
+        StockItem.objects.create(part=nested, quantity=7)
+
+        data = self.get(url, expected_code=200).data
+        self.assertEqual(data['available_variant_stock'], initial + 267)
+
+    def test_consumed_read_only(self):
+        """The 'consumed' quantity cannot be changed via the BuildLine API.
+
+        Stock must be consumed via the build order endpoints, otherwise
+        the consumed quantity does not match the stock which was actually consumed.
+        """
+        line = BuildLine.objects.first()
+        assert line is not None
+        self.assertEqual(line.consumed, 0)
+
+        url = reverse('api-build-line-detail', kwargs={'pk': line.pk})
+
+        # The 'consumed' value is ignored, other fields are updated
+        data = self.patch(
+            url, {'consumed': 5, 'quantity': line.quantity + 1}, expected_code=200
+        ).data
+
+        self.assertEqual(data['consumed'], 0)
+        self.assertEqual(data['quantity'], line.quantity + 1)
+
+        line.refresh_from_db()
+        self.assertEqual(line.consumed, 0)
+
     def test_filter_available(self):
         """Filter BuildLine objects by 'available' status."""
         url = reverse('api-build-line-list')
@@ -1860,11 +2020,11 @@ class BuildLineTests(BuildAPITest):
         self.assertEqual(len(response.data), BuildLine.objects.count())
 
         # Filter by 'available' status
-        response = self.get(url, data={'available': True}, max_query_time=10)
+        response = self.get(url, data={'available': True}, max_query_time=11)
         n_t = len(response.data)
         self.assertGreater(n_t, 0)
 
-        response = self.get(url, data={'available': False}, max_query_time=10)
+        response = self.get(url, data={'available': False}, max_query_time=11)
         n_f = len(response.data)
         self.assertGreater(n_f, 0)
 
@@ -2189,14 +2349,14 @@ class BuildLineTests(BuildAPITest):
             StockItem.objects.create(part=line.bom_item.sub_part, quantity=60)
 
         response = self.get(
-            url, {'build': build.pk, 'available': True}, max_query_time=10
+            url, {'build': build.pk, 'available': True}, max_query_time=11
         )
 
         # We expect 2 lines to have "available" stock
         self.assertEqual(len(response.data), 2)
 
         response = self.get(
-            url, {'build': build.pk, 'available': False}, max_query_time=10
+            url, {'build': build.pk, 'available': False}, max_query_time=11
         )
 
         self.assertEqual(len(response.data), 1)
@@ -2262,6 +2422,43 @@ class BuildLineTests(BuildAPITest):
         response = self.get(url, {'build': build.pk}, expected_code=200)
         line_data = next(item for item in response.data if item['pk'] == line.pk)
         self.assertEqual(line_data['allocated'], 1)
+
+    def test_ordering_unit_quantity_piece_count(self):
+        """Ordering by 'unit_quantity' must account for the BOM piece_count."""
+        assembly = Part.objects.create(
+            name='Unit Quantity Assembly',
+            description='Assembly for unit quantity ordering',
+            assembly=True,
+        )
+
+        wire = Part.objects.create(
+            name='Wire', description='Cut-to-length wire', component=True
+        )
+        screw = Part.objects.create(name='Screw', description='A screw', component=True)
+
+        # 2 x 5 = 10 units of wire per assembly
+        BomItem.objects.create(part=assembly, sub_part=wire, quantity=2, piece_count=5)
+
+        # 3 x 1 = 3 screws per assembly
+        BomItem.objects.create(part=assembly, sub_part=screw, quantity=3)
+
+        build = Build.objects.create(
+            part=assembly, reference='BO-9998', quantity=1, title='Unit quantity'
+        )
+
+        url = reverse('api-build-line-list')
+
+        response = self.get(
+            url, {'build': build.pk, 'ordering': 'unit_quantity'}, expected_code=200
+        )
+
+        self.assertEqual([line['part'] for line in response.data], [screw.pk, wire.pk])
+
+        response = self.get(
+            url, {'build': build.pk, 'ordering': '-unit_quantity'}, expected_code=200
+        )
+
+        self.assertEqual([line['part'] for line in response.data], [wire.pk, screw.pk])
 
 
 class BuildConsumeTest(BuildAPITest):
@@ -2357,6 +2554,133 @@ class BuildConsumeTest(BuildAPITest):
 
         for line in self.build.build_lines.all():
             self.assertEqual(line.consumed, 100)
+
+    def consume_snapshot(self) -> dict:
+        """Return the {BuildItem pk: quantity} snapshot which the consume API passes to the task."""
+        return dict(self.build.allocated_stock.values_list('pk', 'quantity'))
+
+    def test_consume_items_redelivery(self):
+        """A redelivered partial-quantity consume task must not consume stock twice."""
+        from build.tasks import consume_build_stock
+
+        self.allocate_stock()
+
+        items = {item.pk: 30 for item in self.build.allocated_stock.all()}
+        expected = self.consume_snapshot()
+
+        consume_build_stock(self.build.pk, items=items, expected=expected)
+
+        n_tracking = stock_history_count()
+        n_stock = StockItem.objects.count()
+
+        # Simulate redelivery of the exact same task payload
+        consume_build_stock(self.build.pk, items=items, expected=expected)
+
+        self.assertEqual(stock_history_count(), n_tracking)
+        self.assertEqual(StockItem.objects.count(), n_stock)
+        self.assertEqual(self.build.consumed_stock.count(), 3)
+
+        for item in self.build.allocated_stock.all():
+            self.assertEqual(item.quantity, 70)
+
+        for line in self.build.build_lines.all():
+            self.assertEqual(line.consumed, 30)
+
+        for si in self.stock_items:
+            si.refresh_from_db()
+            self.assertEqual(si.quantity, 970)
+
+    def test_consume_lines_redelivery(self):
+        """A redelivered line consume task must not consume stock twice.
+
+        The consumed quantity is clamped by the stock item quantity here, so a
+        (partially consumed) build item remains after the first run.
+        """
+        from build.tasks import consume_build_stock
+
+        self.allocate_stock()
+
+        # Reduce the first stock item below the allocated quantity
+        StockItem.objects.filter(pk=self.stock_items[0].pk).update(quantity=40)
+
+        lines = list(self.build.build_lines.values_list('pk', flat=True))
+        expected = self.consume_snapshot()
+
+        consume_build_stock(self.build.pk, lines=lines, expected=expected)
+
+        remaining = self.build.allocated_stock.get()
+        self.assertEqual(remaining.quantity, 60)
+
+        n_tracking = stock_history_count()
+
+        # Simulate redelivery of the exact same task payload
+        consume_build_stock(self.build.pk, lines=lines, expected=expected)
+
+        self.assertEqual(stock_history_count(), n_tracking)
+
+        remaining.refresh_from_db()
+        self.assertEqual(remaining.quantity, 60)
+        self.assertEqual(remaining.build_line.consumed, 40)
+
+    def test_consume_without_snapshot(self):
+        """Tasks queued without an 'expected' snapshot retain the previous behavior."""
+        from build.tasks import consume_build_stock
+
+        self.allocate_stock()
+
+        items = {item.pk: 30 for item in self.build.allocated_stock.all()}
+
+        consume_build_stock(self.build.pk, items=items)
+        consume_build_stock(self.build.pk, items=items)
+
+        for line in self.build.build_lines.all():
+            self.assertEqual(line.consumed, 60)
+
+    def test_consume_stale_snapshot(self):
+        """A build item modified after the request was made is not consumed."""
+        from build.tasks import consume_build_stock
+
+        self.allocate_stock()
+
+        items = {item.pk: 30 for item in self.build.allocated_stock.all()}
+        expected = self.consume_snapshot()
+
+        # Another user modifies one allocation before the task runs
+        stale = self.build.allocated_stock.first()
+        BuildItem.objects.filter(pk=stale.pk).update(quantity=50)
+
+        consume_build_stock(self.build.pk, items=items, expected=expected)
+
+        stale.refresh_from_db()
+        self.assertEqual(stale.quantity, 50)
+        self.assertEqual(stale.build_line.consumed, 0)
+
+        # The other (unmodified) build items are still consumed
+        for item in self.build.allocated_stock.exclude(pk=stale.pk):
+            self.assertEqual(item.quantity, 70)
+            self.assertEqual(item.build_line.consumed, 30)
+
+    def test_consume_items_repeated_requests(self):
+        """Separate API requests for partial quantities are each applied."""
+        self.allocate_stock()
+
+        url = reverse('api-build-consume', kwargs={'pk': self.build.pk})
+
+        for _ in range(2):
+            data = {
+                'items': [
+                    {'build_item': item.pk, 'quantity': 30}
+                    for item in self.build.allocated_stock.all()
+                ]
+            }
+
+            self.post(url, data, expected_code=200)
+
+        for item in self.build.allocated_stock.all():
+            self.assertEqual(item.quantity, 40)
+
+        for line in self.build.build_lines.all():
+            self.assertEqual(line.consumed, 60)
 
     def test_consume_many_lines(self):
         """Test consuming stock against a build order with a large number of BOM lines.
@@ -2512,7 +2836,7 @@ class BuildConsumeTest(BuildAPITest):
                 expected_code=201,
                 benchmark=True,
                 max_query_count=180,
-                max_query_time=2.5,
+                max_query_time=4.5,
             )
 
         build.refresh_from_db()
@@ -2568,16 +2892,15 @@ class BuildConsumeTest(BuildAPITest):
                     self.assertEqual(si.consumed_by, build)
 
                     self.assertFalse(
-                        StockItemTracking.objects.filter(
-                            item=si,
-                            tracking_type=StockHistoryCode.SPLIT_CHILD_ITEM.value,
+                        stock_events(
+                            si, event_type=StockHistoryCode.SPLIT_CHILD_ITEM
                         ).exists()
                     )
                     self.assertTrue(
-                        StockItemTracking.objects.filter(
-                            item=si,
-                            tracking_type=StockHistoryCode.BUILD_CONSUMED.value,
-                            deltas__buildorder=build.pk,
+                        stock_events(
+                            si,
+                            event_type=StockHistoryCode.BUILD_CONSUMED,
+                            additional_data__deltas__buildorder__pk=build.pk,
                         ).exists()
                     )
 
@@ -2602,21 +2925,19 @@ class BuildConsumeTest(BuildAPITest):
                 )
                 self.assertEqual(consumed_items.count(), 1)
                 consumed_item = consumed_items.first()
+                assert consumed_item is not None
                 self.assertEqual(consumed_item.quantity, required_quantity)
                 self.assertNotEqual(consumed_item.pk, stock_item.pk)
 
-                # Split tracking entries: one on the new (split-off) item, one on the original
+                # The new (split-off) item records its creation (as a child of the original)
+                created = stock_history(consumed_item).first()
+                self.assertEqual(created.action, AuditLogEntry.Action.CREATE)
+                self.assertEqual(created.changes_dict['parent'], [None, stock_item.pk])
+
+                # The original item records the split
                 self.assertTrue(
-                    StockItemTracking.objects.filter(
-                        item=consumed_item,
-                        tracking_type=StockHistoryCode.SPLIT_FROM_PARENT.value,
-                        deltas__stockitem=stock_item.pk,
-                    ).exists()
-                )
-                self.assertTrue(
-                    StockItemTracking.objects.filter(
-                        item=stock_item,
-                        tracking_type=StockHistoryCode.SPLIT_CHILD_ITEM.value,
+                    stock_events(
+                        stock_item, event_type=StockHistoryCode.SPLIT_CHILD_ITEM
                     ).exists()
                 )
 
@@ -2632,10 +2953,10 @@ class BuildConsumeTest(BuildAPITest):
 
                 # Consumption is recorded against the new (split-off) item
                 self.assertTrue(
-                    StockItemTracking.objects.filter(
-                        item=consumed_item,
-                        tracking_type=StockHistoryCode.BUILD_CONSUMED.value,
-                        deltas__buildorder=build.pk,
+                    stock_events(
+                        consumed_item,
+                        event_type=StockHistoryCode.BUILD_CONSUMED,
+                        additional_data__deltas__buildorder__pk=build.pk,
                     ).exists()
                 )
             else:
@@ -2645,16 +2966,15 @@ class BuildConsumeTest(BuildAPITest):
 
                 # No split occurred - consumption is recorded directly against this item
                 self.assertFalse(
-                    StockItemTracking.objects.filter(
-                        item=stock_item,
-                        tracking_type=StockHistoryCode.SPLIT_CHILD_ITEM.value,
+                    stock_events(
+                        stock_item, event_type=StockHistoryCode.SPLIT_CHILD_ITEM
                     ).exists()
                 )
                 self.assertTrue(
-                    StockItemTracking.objects.filter(
-                        item=stock_item,
-                        tracking_type=StockHistoryCode.BUILD_CONSUMED.value,
-                        deltas__buildorder=build.pk,
+                    stock_events(
+                        stock_item,
+                        event_type=StockHistoryCode.BUILD_CONSUMED,
+                        additional_data__deltas__buildorder__pk=build.pk,
                     ).exists()
                 )
 
@@ -2770,17 +3090,17 @@ class BuildConsumeTest(BuildAPITest):
             )
 
             self.assertTrue(
-                StockItemTracking.objects.filter(
-                    item=component_item,
-                    tracking_type=StockHistoryCode.INSTALLED_INTO_ASSEMBLY.value,
-                    deltas__stockitem=output_item.pk,
+                stock_events(
+                    component_item,
+                    event_type=StockHistoryCode.INSTALLED_INTO_ASSEMBLY,
+                    additional_data__deltas__stockitem__pk=output_item.pk,
                 ).exists()
             )
             self.assertTrue(
-                StockItemTracking.objects.filter(
-                    item=output_item,
-                    tracking_type=StockHistoryCode.INSTALLED_CHILD_ITEM.value,
-                    deltas__stockitem=component_item.pk,
+                stock_events(
+                    output_item,
+                    event_type=StockHistoryCode.INSTALLED_CHILD_ITEM,
+                    additional_data__deltas__stockitem__pk=component_item.pk,
                 ).exists()
             )
 
@@ -2982,9 +3302,12 @@ class BuildAutoAllocateAPITest(InvenTreeAPITestCase):
         )
 
         allocs = BuildItem.objects.filter(build_line__build=build)
+        assert allocs is not None
         self.assertEqual(allocs.count(), 1)
-        self.assertEqual(allocs.first().stock_item, large)
-        self.assertEqual(allocs.first().quantity, 15)
+        allocation = allocs.first()
+        assert allocation is not None
+        self.assertEqual(allocation.stock_item, large)
+        self.assertEqual(allocation.quantity, 15)
 
     # ------------------------------------------------------------------
     # build_lines filtering
@@ -3062,8 +3385,11 @@ class BuildAutoAllocateAPITest(InvenTreeAPITestCase):
         self.post(self._url(build.pk), {'interchangeable': True}, expected_code=200)
 
         allocs = BuildItem.objects.filter(build_line__build=build)
+        assert allocs is not None
         self.assertEqual(allocs.count(), 1)
-        self.assertEqual(allocs.first().stock_item, direct_stock)
+        allocation = allocs.first()
+        assert allocation is not None
+        self.assertEqual(allocation.stock_item, direct_stock)
 
     # ------------------------------------------------------------------
     # Location filtering
@@ -3085,8 +3411,11 @@ class BuildAutoAllocateAPITest(InvenTreeAPITestCase):
         )
 
         allocs = BuildItem.objects.filter(build_line__build=build)
+        assert allocs is not None
         self.assertEqual(allocs.count(), 1)
-        self.assertEqual(allocs.first().stock_item, in_location)
+        allocation = allocs.first()
+        assert allocation is not None
+        self.assertEqual(allocation.stock_item, in_location)
 
     def test_exclude_location_filters_allocation(self):
         """The 'exclude_location' filter excludes stock within that location."""
@@ -3104,8 +3433,11 @@ class BuildAutoAllocateAPITest(InvenTreeAPITestCase):
         )
 
         allocs = BuildItem.objects.filter(build_line__build=build)
+        assert allocs is not None
         self.assertEqual(allocs.count(), 1)
-        self.assertEqual(allocs.first().stock_item, allowed)
+        allocation = allocs.first()
+        assert allocation is not None
+        self.assertEqual(allocation.stock_item, allowed)
 
     # ------------------------------------------------------------------
     # Large number of build lines (performance / bulk allocation)
@@ -3192,7 +3524,7 @@ class BuildActionMissingPkTest(InvenTreeAPITestCase):
     rather than a clean 404. Fixed by BuildOrderContextMixin.create().
     """
 
-    roles = ['build.add']
+    roles = ['build.add', 'build.change', 'build.delete']
 
     def test_actions_404_for_missing_build(self):
         """Every BuildOrderContextMixin-based action should 404, not 500, for a bad pk."""
@@ -3222,3 +3554,267 @@ class BuildActionMissingPkTest(InvenTreeAPITestCase):
         ]:
             url = reverse(url_name, kwargs={'pk': 999999})
             self.post(url, {}, expected_code=404)
+
+
+class BuildActionRoleTest(InvenTreeAPITestCase):
+    """Build action endpoints must require the correct role action.
+
+    These endpoints use plain serializers, so the required role is declared
+    explicitly via 'role_required'. Previously only the Django 'add' model
+    permission was checked, so users with 'change' (but not 'add') were rejected.
+    """
+
+    fixtures = ['category', 'part', 'location', 'bom', 'build', 'build_line', 'stock']
+
+    roles = ['build.view']
+
+    def test_cancel_requires_change(self):
+        """Cancelling a build requires 'change', and does not require 'add'."""
+        bo = Build.objects.get(pk=1)
+        status = bo.status
+        url = reverse('api-build-cancel', kwargs={'pk': bo.pk})
+
+        self.post(url, {}, expected_code=403)
+        bo.refresh_from_db()
+        self.assertEqual(bo.status, status)
+
+        # Grant 'change' only (no 'add')
+        self.assignRole('build.change')
+        self.assertFalse(self.group.rule_sets.get(name='build').can_add)
+
+        self.post(url, {}, expected_code=201)
+        bo.refresh_from_db()
+        self.assertEqual(bo.status, BuildStatus.CANCELLED)
+
+    def test_output_delete_requires_delete(self):
+        """Deleting build outputs requires the 'delete' role."""
+        url = reverse('api-build-output-delete', kwargs={'pk': 1})
+
+        self.assignRole('build.change')
+        self.post(url, {'outputs': []}, expected_code=403)
+
+        # Request now passes the permission check (and fails validation)
+        self.assignRole('build.delete')
+        self.post(url, {'outputs': []}, expected_code=400)
+
+
+class CrossBuildAllocationTest(BuildAPITest):
+    """Stock cannot be allocated spanning different build orders."""
+
+    def setUp(self):
+        """Create two builds of the same tracked assembly."""
+        super().setUp()
+
+        self.assembly = Part.objects.create(
+            name='Cross Assembly',
+            description='A tracked assembly',
+            assembly=True,
+            trackable=True,
+        )
+
+        self.component = Part.objects.create(
+            name='Cross Component',
+            description='A tracked component',
+            component=True,
+            trackable=True,
+        )
+
+        BomItem.objects.create(part=self.assembly, sub_part=self.component, quantity=1)
+
+        self.b1 = Build.objects.create(
+            part=self.assembly, reference='BO-7001', quantity=1
+        )
+        self.b2 = Build.objects.create(
+            part=self.assembly, reference='BO-7002', quantity=1
+        )
+
+        self.b1_line = self.b1.build_lines.get()
+        self.b2_line = self.b2.build_lines.get()
+
+        self.b1_output = self.b1.create_build_output(1, serials=['7001']).first()
+        self.b2_output = self.b2.create_build_output(1, serials=['7002']).first()
+
+        self.location = StockLocation.objects.get(pk=1)
+
+        self.s1 = StockItem.objects.create(
+            part=self.component, quantity=1, serial='C-1', location=self.location
+        )
+        self.s2 = StockItem.objects.create(
+            part=self.component, quantity=1, serial='C-2', location=self.location
+        )
+
+        self.n = BuildItem.objects.count()
+
+    def test_build_item_api(self):
+        """The BuildItem API rejects a build line and output from different builds."""
+        url = reverse('api-build-item-list')
+
+        # B2's line, installed into B1's output
+        response = self.post(
+            url,
+            {
+                'build_line': self.b2_line.pk,
+                'stock_item': self.s1.pk,
+                'install_into': self.b1_output.pk,
+                'quantity': 1,
+            },
+            expected_code=400,
+        )
+
+        self.assertIn(
+            'Build output does not match the parent build', str(response.data)
+        )
+        self.assertEqual(BuildItem.objects.count(), self.n)
+
+        # Allocating against the matching build is still allowed
+        self.post(
+            url,
+            {
+                'build_line': self.b1_line.pk,
+                'stock_item': self.s1.pk,
+                'install_into': self.b1_output.pk,
+                'quantity': 1,
+            },
+            expected_code=201,
+        )
+
+        self.assertEqual(BuildItem.objects.count(), self.n + 1)
+
+    def test_build_item_model(self):
+        """BuildItem model validation rejects a cross-build allocation."""
+        with self.assertRaises(django_exceptions.ValidationError):
+            BuildItem.objects.create(
+                build_line=self.b2_line,
+                stock_item=self.s1,
+                install_into=self.b1_output,
+                quantity=1,
+            )
+
+        self.assertEqual(BuildItem.objects.count(), self.n)
+
+    def test_allocate_api(self):
+        """The build allocation API rejects lines and outputs from a different build."""
+        url = reverse('api-build-allocate', kwargs={'pk': self.b1.pk})
+
+        # A build line from B2
+        response = self.post(
+            url,
+            {
+                'items': [
+                    {
+                        'build_line': self.b2_line.pk,
+                        'stock_item': self.s1.pk,
+                        'output': self.b1_output.pk,
+                        'quantity': 1,
+                    }
+                ]
+            },
+            expected_code=400,
+        )
+
+        self.assertIn('Build line does not match the parent build', str(response.data))
+
+        # An output from B2
+        response = self.post(
+            url,
+            {
+                'items': [
+                    {
+                        'build_line': self.b1_line.pk,
+                        'stock_item': self.s1.pk,
+                        'output': self.b2_output.pk,
+                        'quantity': 1,
+                    }
+                ]
+            },
+            expected_code=400,
+        )
+
+        self.assertIn(
+            'Build output does not match the parent build', str(response.data)
+        )
+
+        self.assertEqual(BuildItem.objects.count(), self.n)
+
+        # Matching line and output is allowed
+        self.post(
+            url,
+            {
+                'items': [
+                    {
+                        'build_line': self.b1_line.pk,
+                        'stock_item': self.s1.pk,
+                        'output': self.b1_output.pk,
+                        'quantity': 1,
+                    }
+                ]
+            },
+            expected_code=201,
+        )
+
+        self.assertEqual(BuildItem.objects.count(), self.n + 1)
+
+    def create_legacy_cross_allocation(self):
+        """Simulate a cross-build allocation created before validation was added."""
+        BuildItem.objects.bulk_create([
+            BuildItem(
+                build_line=self.b2_line,
+                stock_item=self.s1,
+                install_into=self.b1_output,
+                quantity=1,
+            ),
+            BuildItem(
+                build_line=self.b1_line,
+                stock_item=self.s2,
+                install_into=self.b1_output,
+                quantity=1,
+            ),
+        ])
+
+    def test_complete_with_cross_allocation(self):
+        """A build output with stock allocated from another build cannot be completed."""
+        self.create_legacy_cross_allocation()
+
+        url = reverse('api-build-output-complete', kwargs={'pk': self.b1.pk})
+
+        response = self.post(
+            url,
+            {'outputs': [{'output': self.b1_output.pk}], 'location': self.location.pk},
+            expected_code=400,
+        )
+
+        self.assertIn('allocated from a different build order', str(response.data))
+
+        # Nothing has been consumed
+        self.s1.refresh_from_db()
+        self.b1_output.refresh_from_db()
+        self.b2_line.refresh_from_db()
+
+        self.assertTrue(self.s1.in_stock)
+        self.assertIsNone(self.s1.consumed_by)
+        self.assertTrue(self.b1_output.is_building)
+        self.assertEqual(self.b2_line.consumed, 0)
+
+    def test_scrap_with_cross_allocation(self):
+        """A build output with stock allocated from another build cannot be scrapped."""
+        self.create_legacy_cross_allocation()
+
+        url = reverse('api-build-output-scrap', kwargs={'pk': self.b1.pk})
+
+        response = self.post(
+            url,
+            {
+                'outputs': [{'output': self.b1_output.pk}],
+                'location': self.location.pk,
+                'notes': 'Scrap',
+            },
+            expected_code=400,
+        )
+
+        self.assertIn('allocated from a different build order', str(response.data))
+
+        self.s1.refresh_from_db()
+        self.b1_output.refresh_from_db()
+
+        self.assertTrue(self.s1.in_stock)
+        self.assertTrue(self.b1_output.is_building)

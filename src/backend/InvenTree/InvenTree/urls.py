@@ -16,6 +16,7 @@ from flags.urls import flagged_path
 from oauth2_provider import urls as oauth2_urls
 from sesame.views import LoginView
 
+import audit.api
 import build.api
 import common.api
 import company.api
@@ -25,6 +26,7 @@ import machine.api
 import order.api
 import part.api
 import plugin.api
+import pricing.api
 import report.api
 import scim.api
 import stock.api
@@ -41,9 +43,10 @@ from .api import (
     VersionTextView,
     VersionView,
 )
+from .auth_overrides import guard_password_reset_urls
 from .config import get_setting
 from .magic_login import GetSimpleLoginView
-from .views import auth_request
+from .views import AccountLoginRedirectView, auth_request
 
 # Set admin header from config or use default
 admin.site.site_header = get_setting(
@@ -54,6 +57,7 @@ admin.site.site_header = get_setting(
 apipatterns = [
     # Global search
     path('admin/', include(common.api.admin_api_urls)),
+    path('audit/', include(audit.api.audit_api_urls)),
     path('bom/', include(part.api.bom_api_urls)),
     path('build/', include(build.api.build_api_urls)),
     path('company/', include(company.api.company_api_urls)),
@@ -62,6 +66,7 @@ apipatterns = [
     path('machine/', include(machine.api.machine_api_urls)),
     path('order/', include(order.api.order_api_urls)),
     path('part/', include(part.api.part_api_urls)),
+    path('pricing/', include(pricing.api.pricing_api_urls)),
     path('report/', include(report.api.report_api_urls)),
     path('search/', APISearchView.as_view(), name='api-search'),
     path('settings/', include(common.api.settings_api_urls)),
@@ -111,7 +116,12 @@ apipatterns = [
             path(
                 '',
                 include(
-                    (build_urlpatterns(Client.BROWSER), 'headless'), namespace='browser'
+                    (
+                        # Password reset views are guarded by the LOGIN_ENABLE_PWD_FORGOT setting
+                        guard_password_reset_urls(build_urlpatterns(Client.BROWSER)),
+                        'headless',
+                    ),
+                    namespace='browser',
                 ),
             ),  # Allauth headless logic (only the browser client is included as we only use sessions based auth there)
         ]),
@@ -141,10 +151,8 @@ backendpatterns = [
     # SCIM 2 provisioning endpoint
     path('scim/v2/', include(scim.api)),
     path(
-        'accounts/login/',
-        RedirectView.as_view(url=f'/{settings.FRONTEND_URL_BASE}', permanent=False),
-        name='account_login',
-    ),  # Add a redirect for login views
+        'accounts/login/', AccountLoginRedirectView.as_view(), name='account_login'
+    ),  # Redirect for login views; keeps any 'next' parameter through to the SPA
     path('anymail/', include('anymail.urls')),  # Emails
 ]
 

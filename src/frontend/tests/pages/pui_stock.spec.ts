@@ -1,14 +1,17 @@
+import { createApi } from '../api';
 import { expect, test } from '../baseFixtures.js';
-import { stevenuser } from '../defaults.js';
+import { adminuser, readeruser, stevenuser } from '../defaults.js';
 import {
   clearTableFilters,
   clickButtonIfVisible,
   loadTab,
   navigate,
   openFilterDrawer,
-  setTableChoiceFilter
+  setTableChoiceFilter,
+  tableSearch
 } from '../helpers.js';
 import { doCachedLogin } from '../login.js';
+import { setSettingState } from '../settings.js';
 
 test('Stock - Basic Tests', async ({ browser }) => {
   const page = await doCachedLogin(browser, { url: 'stock/location/index/' });
@@ -30,7 +33,6 @@ test('Stock - Basic Tests', async ({ browser }) => {
   await navigate(page, 'stock/item/1194/details');
   await page.getByText('D.123 | Doohickey').waitFor();
   await page.getByText('Batch Code: BX-123-2024-2-7').waitFor();
-  await loadTab(page, 'Stock Tracking');
   await loadTab(page, 'Test Results');
   await page.getByText('395c6d5586e5fb656901d047be27e1f7').waitFor();
   await loadTab(page, 'Installed Items');
@@ -47,12 +49,6 @@ test('Stock - Basic Tests', async ({ browser }) => {
 
   // Automatically navigate through to the newly created stock item
   await page.getByText('Quantity: 987').first().waitFor();
-  await loadTab(page, 'Stock Tracking');
-  await page
-    .getByRole('cell', { name: 'Stock item created' })
-    .first()
-    .waitFor();
-  await page.getByRole('cell', { name: 'allaccess Ally Access' }).waitFor();
 });
 
 test('Stock - Location Tree', async ({ browser }) => {
@@ -62,8 +58,16 @@ test('Stock - Location Tree', async ({ browser }) => {
 
   await page.getByLabel('nav-breadcrumb-action').click();
   await page.getByLabel('nav-tree-toggle-1}').click();
+
+  await expect(page.getByLabel('nav-tree-item-2')).toHaveAttribute(
+    'href',
+    /\/web\/stock\/location\/2\/?$/
+  );
   await page.getByLabel('nav-tree-item-2').click();
 
+  await expect(
+    page.getByRole('link', { name: 'breadcrumb-1-factory' })
+  ).toHaveAttribute('href', /\/web\/stock\/location\/1\/?$/);
   await page.getByLabel('breadcrumb-2-storage-room-a').waitFor();
   await page.getByLabel('breadcrumb-1-factory').click();
 
@@ -86,6 +90,173 @@ test('Stock - Location Tree', async ({ browser }) => {
   await page.getByRole('textbox', { name: 'nav-tree-search' }).fill('room');
   await page.getByText('Storage Room A').first().waitFor();
   await page.getByText('Storage Room B').first().waitFor();
+});
+
+test('Stock - Location Type Parameters', async ({ browser }) => {
+  const api = await createApi({});
+  const suffix = Date.now();
+  const typePrefix = `Small Drawer - ${suffix}`;
+  const typeName = `${typePrefix} for electronics assembly workbench storage, 120 mm wide and 200 mm deep`;
+  const typeDescription = `Drawer for electronics storage ${suffix}`;
+  const updatedDescription = `Drawer for sensitive electronics ${suffix}`;
+  const templateName = `Internal Width ${suffix}`;
+  const typeActions = 'action-menu-location-type-actions';
+  const adminAction = 'action-button-open-in-admin-interface';
+  const locationTypesPage = 'settings/admin/location-types';
+  let typeId: number | undefined;
+  let locationId: number | undefined;
+  let templateId: number | undefined;
+
+  try {
+    const typeResponse = await api.post('stock/location-type/', {
+      data: { name: typeName, description: typeDescription }
+    });
+    await expect(typeResponse).toBeOK();
+    typeId = (await typeResponse.json()).pk;
+
+    const locationResponse = await api.post('stock/location/', {
+      data: { name: `Drawer ${suffix}`, location_type: typeId }
+    });
+    await expect(locationResponse).toBeOK();
+    locationId = (await locationResponse.json()).pk;
+
+    const templateResponse = await api.post('parameter/template/', {
+      data: {
+        name: templateName,
+        model_type: 'stock.stocklocationtype',
+        units: 'mm'
+      }
+    });
+    await expect(templateResponse).toBeOK();
+    templateId = (await templateResponse.json()).pk;
+
+    const page = await doCachedLogin(browser, { user: adminuser });
+    await setSettingState({
+      setting: 'ENABLE_PREVIEW_PANEL',
+      value: true,
+      type: 'user'
+    });
+    await setSettingState({
+      setting: 'ENABLE_LAST_BREADCRUMB',
+      value: true,
+      type: 'user'
+    });
+    await navigate(page, locationTypesPage);
+    await tableSearch(page, typePrefix);
+    const typeCell = page.getByRole('cell', {
+      name: typeDescription,
+      exact: true
+    });
+    await typeCell.click();
+    const preview = page.getByRole('dialog', {
+      name: `details-stocklocationtype-${typeId}`
+    });
+    await expect(
+      preview.getByText(typeDescription, { exact: true })
+    ).toBeVisible();
+    await preview
+      .getByRole('link', { name: `details-stocklocationtype-${typeId}` })
+      .click();
+    const detailUrl = new RegExp(`/stock/location-type/${typeId}/`);
+    await expect(page).toHaveURL(detailUrl);
+
+    // disable panel
+    await setSettingState({
+      setting: 'ENABLE_PREVIEW_PANEL',
+      value: false,
+      type: 'user'
+    });
+    await navigate(page, locationTypesPage);
+    await tableSearch(page, typePrefix);
+    await typeCell.click();
+    await expect(page).toHaveURL(detailUrl);
+    await loadTab(page, 'Details');
+    await expect(
+      page.getByTestId('breadcrumb-list').getByText(typeName, { exact: true })
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: adminAction })).toBeVisible();
+
+    const actionsMenu = page.getByRole('button', { name: typeActions });
+    await actionsMenu.click();
+    await page.getByRole('menuitem', { name: `${typeActions}-edit` }).click();
+    const description = page.getByRole('textbox', {
+      name: 'text-field-description'
+    });
+    await expect(description).toHaveValue(typeDescription);
+    await description.fill(updatedDescription);
+    await page.getByRole('button', { name: 'Submit' }).click();
+    await expect(
+      page.getByText(updatedDescription, { exact: true })
+    ).toBeVisible();
+
+    await loadTab(page, 'Parameters');
+
+    await page
+      .getByRole('button', { name: 'action-menu-add-parameters' })
+      .click();
+    await page
+      .getByRole('menuitem', {
+        name: 'action-menu-add-parameters-create-parameter'
+      })
+      .click();
+    await page
+      .getByRole('combobox', { name: 'related-field-template' })
+      .fill(templateName);
+    await page.getByRole('option', { name: templateName }).click();
+    await page.getByRole('textbox', { name: 'text-field-data' }).fill('120 mm');
+    await page.getByRole('button', { name: 'Submit' }).click();
+    await expect(
+      page.getByRole('cell', { name: '120 mm', exact: true })
+    ).toBeVisible();
+    const bulkDeleteButton = 'action-button-delete-selected-records';
+    await expect(
+      page.getByRole('button', { name: bulkDeleteButton })
+    ).toBeVisible();
+
+    const reader = await doCachedLogin(browser, {
+      user: readeruser,
+      url: `stock/location/${locationId}/details`
+    });
+    await reader.getByRole('link', { name: typeName, exact: true }).click();
+    await loadTab(reader, 'Parameters');
+    await expect(reader.getByRole('button', { name: adminAction })).toHaveCount(
+      0
+    );
+    await expect(reader.getByRole('button', { name: typeActions })).toHaveCount(
+      0
+    );
+    await expect(
+      reader.getByRole('cell', { name: '120 mm', exact: true })
+    ).toBeVisible();
+    await expect(
+      reader.getByRole('button', { name: bulkDeleteButton })
+    ).toHaveCount(0);
+    await expect(reader.getByLabel('Select all records')).toHaveCount(0);
+
+    await actionsMenu.click();
+    await page.getByRole('menuitem', { name: `${typeActions}-delete` }).click();
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(page).toHaveURL(/\/settings\/admin\/location-types\/?$/);
+    const remainingLocation = await api.get(`stock/location/${locationId}/`);
+    await expect(remainingLocation).toBeOK();
+    expect((await remainingLocation.json()).location_type).toBeNull();
+    typeId = undefined;
+  } finally {
+    await setSettingState({
+      setting: 'ENABLE_PREVIEW_PANEL',
+      value: false,
+      type: 'user'
+    });
+    if (locationId) {
+      const response = await api.delete(`stock/location/${locationId}/`, {
+        data: { delete_stock_items: false, delete_sub_locations: false }
+      });
+      await expect.soft(response).toBeOK();
+    }
+    if (typeId) await api.delete(`stock/location-type/${typeId}/`);
+    if (templateId) await api.delete(`parameter/template/${templateId}/`);
+    await api.dispose();
+  }
 });
 
 test('Stock - Location Delete', async ({ browser }) => {
@@ -310,8 +481,19 @@ test('Stock - Serialize', async ({ browser }) => {
 
   await page.getByRole('button', { name: 'Submit' }).click();
 
+  // Initially - quantity too high for available stock
   await page
-    .getByText('Number of unique serial numbers (51) must match quantity (100)')
+    .getByText(
+      'Stock item is allocated: quantity must not exceed the unallocated quantity'
+    )
+    .waitFor();
+
+  // Reduce quantity and re-submit
+  await page.getByRole('textbox', { name: 'number-field-quantity' }).fill('90');
+  await page.getByRole('button', { name: 'Submit' }).click();
+
+  await page
+    .getByText('Number of unique serial numbers (51) must match quantity (90)')
     .waitFor();
 
   await page
@@ -321,7 +503,7 @@ test('Stock - Serialize', async ({ browser }) => {
   await page.getByRole('button', { name: 'Submit' }).click();
 
   await page
-    .getByText('Number of unique serial numbers (3) must match quantity (100)')
+    .getByText('Number of unique serial numbers (3) must match quantity (90)')
     .waitFor();
 
   await page.getByRole('button', { name: 'Cancel' }).click();
@@ -353,6 +535,13 @@ test('Stock - Stock Actions', async ({ browser }) => {
     .getByRole('menuitem', { name: 'action-menu-stock-item-actions-duplicate' })
     .click();
   await page.getByRole('button', { name: 'Submit' }).click();
+
+  // Wait until we have navigated to the newly created (duplicate) stock item
+  await page.waitForURL(
+    (url) =>
+      /\/stock\/item\/\d+\//.test(url.pathname) &&
+      !url.pathname.includes('/stock/item/1225/')
+  );
   await page.waitForLoadState('networkidle');
 
   // Check for required values
@@ -508,24 +697,59 @@ test('Stock - Return Items', async ({ browser }) => {
   await page.getByText('This field is required.').first().waitFor();
 });
 
-test('Stock - Tracking', async ({ browser }) => {
-  const page = await doCachedLogin(browser, { url: 'stock/item/176/details' });
+test('Stock - History (Stock Item)', async ({ browser }) => {
+  // Note: The 'admin' user has the "Show Change History" setting enabled
+  const page = await doCachedLogin(browser, {
+    user: adminuser,
+    url: 'stock/item/193/history'
+  });
+
+  await page.getByText('widget.purple | Purple Widget').first().waitFor();
+
+  // Stock tracking events are displayed in the "History" tab
+  await page.getByText('Installed into assembly').first().waitFor();
+  await page.getByText('Assigned serial number').first().waitFor();
+  await page.getByText('Stock item created').first().waitFor();
+
+  // Event deltas link to the related stock item
+  await page.getByText('Widget Board (assembled) #159').first().waitFor();
+});
+
+test('Stock - History (Part)', async ({ browser }) => {
+  // Note: The 'admin' user has the "Show Change History" setting enabled
+  const page = await doCachedLogin(browser, {
+    user: adminuser,
+    url: 'part/76/history'
+  });
+
+  await page.getByText('widget.purple | Purple Widget').first().waitFor();
+
+  // The history of the part includes stock tracking events for its stock items
+  await page.getByText('Shipped against Sales Order').first().waitFor();
+  await page.getByText('Customer D').first().waitFor();
+  await page.getByText('SO0009').first().waitFor();
+  await page.getByText('Installed into assembly').first().waitFor();
+  await page.getByText('Purple Widget #35').first().waitFor();
+
+  // ...as well as changes to the part itself (e.g. parameters)
+  await page.getByText('Color: Purple').first().waitFor();
+});
+
+test('Stock - History', async ({ browser }) => {
+  // Note: The 'admin' user has the "Show Change History" setting enabled
+  const page = await doCachedLogin(browser, {
+    user: adminuser,
+    url: 'stock/item/176/details'
+  });
 
   await page.getByRole('link', { name: 'Widget Assembly # 2' }).waitFor();
 
-  // Navigate to the "stock tracking" tab
-  await loadTab(page, 'Stock Tracking');
-
-  await page.getByText('Factory/Office Block/Room').first().waitFor();
-  await page.getByRole('link', { name: 'Widget Assembly' }).waitFor();
-  await page.getByRole('cell', { name: 'Installed into assembly' }).waitFor();
-
-  /* Add some more stock items and tracking information:
+  /* Add some more stock items and history information:
    * - Duplicate this stock item
    * - Give it a unique serial number
-   * - Ensure the tracking information is duplicated correctly
+   * - Ensure the creation of the new item is recorded
    * - Delete the new stock item
-   * - Ensure that the tracking information is retained against the base part
+   * - Ensure that the history is retained against the base part
    */
 
   // Duplicate the stock item
@@ -540,13 +764,10 @@ test('Stock - Tracking', async ({ browser }) => {
     .fill('9876');
   await page.getByRole('button', { name: 'Submit' }).click();
 
-  // Check stock tracking information is correct
+  // Check that the creation of the new item is recorded
   await page.getByText('Serial Number: 9876').first().waitFor();
-  await loadTab(page, 'Stock Tracking');
-  await page
-    .getByRole('cell', { name: 'Stock item created' })
-    .first()
-    .waitFor();
+  await loadTab(page, 'History', true);
+  await page.getByText('Stock item created').first().waitFor();
 
   // Delete this stock item
   await page
@@ -557,17 +778,10 @@ test('Stock - Tracking', async ({ browser }) => {
     .click();
   await page.getByRole('button', { name: 'Delete' }).click();
 
-  // Check stock tracking for base part
-  await loadTab(page, 'Stock History');
-  await page.getByRole('button', { name: 'Stock Tracking' }).click();
-
-  await page.getByText('Stock item no longer exists').first().waitFor();
-  await page
-    .getByRole('cell', { name: 'Thumbnail Blue Widget' })
-    .first()
-    .waitFor();
-
-  await page.getByText('# 162').first().waitFor();
+  // The history of the deleted item is retained against the base part
+  await loadTab(page, 'History', true);
+  await page.getByText('Object was deleted').first().waitFor();
+  await page.getByText('Stock item created').first().waitFor();
 });
 
 test('Stock - Location', async ({ browser }) => {

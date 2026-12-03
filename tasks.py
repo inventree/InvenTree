@@ -20,6 +20,15 @@ import invoke
 from invoke import Collection, task
 from invoke.exceptions import Exit, UnexpectedExit
 
+try:
+    import structlog
+
+    logger = structlog.get_logger('inventree')
+except ImportError:
+    import logging
+
+    logger = logging.getLogger('inventree')
+
 
 def safe_value(fnc):
     """Helper function to safely get value from function, catching import exceptions."""
@@ -167,28 +176,36 @@ def wrap_color(text: str, color: str) -> str:
     return f'\033[{color}m{text}\033[0m'
 
 
+JSON_LOG = os.environ.get('INVENTREE_JSON_LOG', 'false').lower() == 'true'
+COLOR_MAP = {92: 20, 91: 40, 93: 30, 94: 20}
+
+
+def _structured_logging(color: int, *args):
+    msg = ' '.join(map(str, args))
+    if JSON_LOG:
+        logger.log(COLOR_MAP.get(color, 10), msg)
+    else:
+        print(wrap_color(msg, str(color)))
+
+
 def success(*args):
     """Print a success message to the console."""
-    msg = ' '.join(map(str, args))
-    print(wrap_color(msg, '92'))
+    _structured_logging(92, *args)
 
 
 def error(*args):
     """Print an error message to the console."""
-    msg = ' '.join(map(str, args))
-    print(wrap_color(msg, '91'))
+    _structured_logging(91, *args)
 
 
 def warning(*args):
     """Print a warning message to the console."""
-    msg = ' '.join(map(str, args))
-    print(wrap_color(msg, '93'))
+    _structured_logging(93, *args)
 
 
 def info(*args):
     """Print an informational message to the console."""
-    msg = ' '.join(map(str, args))
-    print(wrap_color(msg, '94'))
+    _structured_logging(94, *args)
 
 
 def state_logger(fn=None, method_name=None):
@@ -319,6 +336,7 @@ def main():
 def builtin_apps():
     """Returns a list of installed apps."""
     return [
+        'audit',
         'build',
         'common',
         'company',
@@ -326,6 +344,7 @@ def builtin_apps():
         'machine',
         'order',
         'part',
+        'pricing',
         'report',
         'stock',
         'users',
@@ -340,6 +359,7 @@ def builtin_apps():
 
 def content_excludes(
     allow_auth: bool = True,
+    allow_currency: bool = True,
     allow_email: bool = False,
     allow_plugins: bool = True,
     allow_session: bool = True,
@@ -350,6 +370,7 @@ def content_excludes(
 
     Arguments:
         allow_auth (bool): Allow user authentication data to be exported / imported
+        allow_currency (bool): Allow currency exchange rate data to be exported / imported
         allow_email (bool): Allow email log data to be exported / imported
         allow_plugins (bool): Allow plugin information to be exported / imported
         allow_session (bool): Allow user session data to be exported / imported
@@ -364,8 +385,6 @@ def content_excludes(
         'django_q.schedule',
         'django_q.task',
         'django_q.ormq',
-        'exchange.rate',
-        'exchange.exchangebackend',
         'common.dataoutput',
         'common.newsfeedentry',
         'common.notificationentry',
@@ -374,6 +393,10 @@ def content_excludes(
         'importer.dataimportcolumnmap',
         'importer.dataimportrow',
     ]
+
+    # Optionally exclude currency exchange rate data
+    if not allow_currency:
+        excludes.extend(['exchange.rate', 'exchange.exchangebackend'])
 
     # Optional exclude email message logs
     if not allow_email:
@@ -536,9 +559,27 @@ def manage_interactive(cmd: str, env=None, verbose: bool = False):
         raise Exit(code=result.returncode)
 
 
-def installed_apps(c) -> list[str]:
-    """Returns a list of all installed apps, including plugins."""
-    result = manage(c, 'list_apps', pty=False, hide=True)
+def installed_apps(
+    c, labels: bool = False, plugins_only: bool = False, exclude_plugins: bool = False
+) -> list[str]:
+    """Returns a list of all installed apps, including plugins.
+
+    Arguments:
+        c: Command line context.
+        labels: If True, return app labels (e.g. 'auth') rather than full app names (e.g. 'django.contrib.auth').
+        plugins_only: If True, only return apps which are provided by plugins.
+        exclude_plugins: If True, do not return apps which are provided by plugins.
+    """
+    cmd = 'list_apps'
+
+    if labels:
+        cmd += ' --labels'
+    if plugins_only:
+        cmd += ' --plugins-only'
+    if exclude_plugins:
+        cmd += ' --exclude-plugins'
+
+    result = manage(c, cmd, pty=False, hide=True)
     output = result.stdout.strip()
 
     # Look for the expected pattern
@@ -547,7 +588,8 @@ def installed_apps(c) -> list[str]:
     if not match:
         raise ValueError(f"Unexpected output from 'list_apps' command: {output}")
 
-    return match[0].split(',')
+    # An empty list is output as '>>>  <<<' - filter out the empty string
+    return [app for app in match[0].split(',') if app]
 
 
 def run_install(
@@ -1203,11 +1245,14 @@ def update(
         'include_permissions': 'Include user and group permissions in the output file (default = False)',
         'include_tokens': 'Include API tokens in the output file (default = False)',
         'exclude_plugins': 'Exclude plugin data from the output file (default = False)',
+        'exclude_currency': 'Exclude currency exchange rate data from the output file (default = False)',
         'include_sso': 'Include SSO token data in the output file (default = False)',
         'include_session': 'Include user session data in the output file (default = False)',
+        'include_remote_addr': 'Include remote IP addresses for audit log entries in the output file (default = False)',
         'prettify': 'Pretty-print the output file with indentation (default = False)',
         'bulk': 'Use bulkdumpdata for improved performance on large datasets (default = False)',
         'verbose': 'Print verbose output from management commands',
+        'summary': 'Write a summary of the exported records (record counts and metadata) to the specified JSON file',
     }
 )
 @state_logger
@@ -1219,11 +1264,14 @@ def export_records(
     include_permissions: bool = False,
     include_tokens: bool = False,
     exclude_plugins: bool = False,
+    exclude_currency: bool = False,
     include_sso: bool = False,
     include_session: bool = False,
+    include_remote_addr: bool = False,
     prettify: bool = False,
     bulk: bool = False,
     verbose: bool = False,
+    summary: Optional[str] = None,
 ):
     """Export all database records to a file."""
     # Get an absolute path to the file
@@ -1231,19 +1279,36 @@ def export_records(
     if not target.is_absolute():
         target = local_dir().joinpath(filename).resolve()
 
+    summary_target = None
+
+    if summary:
+        summary_target = Path(summary)
+        if not summary_target.is_absolute():
+            summary_target = local_dir().joinpath(summary).resolve()
+
     info(f"Exporting database records to file '{target}'")
 
     wait(c, verbose=verbose)
 
     check_file_existence(target, overwrite)
 
+    if summary_target:
+        check_file_existence(summary_target, overwrite)
+
     excludes = content_excludes(
         allow_email=include_email,
         allow_tokens=include_tokens,
         allow_plugins=not exclude_plugins,
+        allow_currency=not exclude_currency,
         allow_session=include_session,
         allow_sso=include_sso,
     )
+
+    if exclude_plugins:
+        # Also exclude any data from apps provided by plugins (AppMixin)
+        if plugin_labels := installed_apps(c, labels=True, plugins_only=True):
+            info(f'Excluding plugin apps: {", ".join(plugin_labels)}')
+            excludes += ' ' + ' '.join(f'--exclude {label}' for label in plugin_labels)
 
     with tempfile.NamedTemporaryFile(
         suffix='.json', encoding='utf-8', mode='w+t', delete=True
@@ -1271,7 +1336,7 @@ def export_records(
         'django_version': get_django_version(),
         'python_version': python_version(),
         'source_commit': get_commit_hash(),
-        'installed_apps': installed_apps(c),
+        'installed_apps': installed_apps(c, exclude_plugins=exclude_plugins),
     }
 
     def entries_out():
@@ -1297,9 +1362,16 @@ def export_records(
                 if model_name == 'auth.user':
                     entry['fields']['user_permissions'] = []
 
+            # Remove remote IP addresses from audit log entries
+            if include_remote_addr is False and model_name == 'audit.auditlogentry':
+                entry['fields']['remote_addr'] = None
+
             yield entry
 
     indent = 2 if prettify else None
+
+    # Number of exported records, for each model type
+    record_counts: dict[str, int] = {}
 
     # Write the processed data to file, one entry at a time - avoids ever
     # holding a second full copy of the (potentially huge) dataset in memory,
@@ -1312,9 +1384,24 @@ def export_records(
             if prettify:
                 f_out.write('\n')
             f_out.write(json.dumps(entry, indent=indent))
+
+            if model_name := entry.get('model'):
+                record_counts[model_name] = record_counts.get(model_name, 0) + 1
         if prettify:
             f_out.write('\n')
         f_out.write(']')
+
+    if summary_target:
+        info(f"Writing export summary to file '{summary_target}'")
+
+        summary_data = {
+            'metadata': metadata_entry,
+            'total_records': sum(record_counts.values()),
+            'records': dict(sorted(record_counts.items())),
+        }
+
+        with open(summary_target, 'w', encoding='utf-8') as f_out:
+            json.dump(summary_data, f_out, indent=2)
 
     success('Data export completed')
 
@@ -1447,6 +1534,16 @@ def import_records(
     # A dict containing metadata associated with the data file
     metadata = {}
 
+    # When excluding plugins, records belonging to plugin-provided apps (AppMixin)
+    # must also be skipped - those apps will not be installed in the target
+    # environment (as the plugin configs are not imported), and so the records
+    # would otherwise fail with "Invalid model identifier"
+    local_app_labels: Optional[set[str]] = None
+    skipped_records: dict[str, int] = {}
+
+    if exclude_plugins:
+        local_app_labels = set(installed_apps(c, labels=True))
+
     def load_data(
         title: str,
         data: list[dict],
@@ -1498,6 +1595,18 @@ def import_records(
             continue
 
         if model := entry.get('model', None):
+            if exclude_plugins:
+                app_label = model.split('.')[0]
+
+                # Skip records for apps which are not installed (i.e. plugin apps)
+                if app_label not in local_app_labels:
+                    skipped_records[model] = skipped_records.get(model, 0) + 1
+                    continue
+
+                # Remove references to plugin configs which are not being imported
+                if model == 'common.selectionlist':
+                    entry['fields']['source_plugin'] = None
+
             # Clear out any permissions specified for a group
             # (these are regenerated after import)
             if model == 'auth.group':
@@ -1524,6 +1633,11 @@ def import_records(
             print(entry)
             if strict:
                 sys.exit(1)
+
+    for model, count in sorted(skipped_records.items()):
+        warning(
+            f"Skipping {count} '{model}' records - app is not installed (--exclude-plugins)"
+        )
 
     # Check the metadata associated with the imported data
     # Do not validate the 'apps' list yet - as the plugins have not yet been loaded
@@ -1579,8 +1693,14 @@ def delete_data(c, force: bool = False, migrate: bool = False, verbose: bool = F
     success('Existing data deleted')
 
 
-@task(post=[rebuild_models, rebuild_thumbnails])
-def import_fixtures(c):
+@task(
+    post=[rebuild_models, rebuild_thumbnails],
+    help={
+        'clear': 'Clear existing data before importing fixtures',
+        'verbose': 'Print verbose output from management commands',
+    },
+)
+def import_fixtures(c, clear: bool = False, verbose: bool = False):
     """Import fixture data into the database.
 
     This command imports all existing test fixture data into the database.
@@ -1590,6 +1710,9 @@ def import_fixtures(c):
         - Running this command may overwrite existing database data!!
         - Don't say you were not warned...
     """
+    if clear:
+        delete_data(c, force=True, verbose=verbose)
+
     fixtures = [
         # Build model
         'build',
@@ -1617,7 +1740,7 @@ def import_fixtures(c):
 
     command = 'loaddata ' + ' '.join(fixtures)
 
-    manage(c, command, pty=True)
+    manage(c, command, pty=True, verbose=verbose)
 
 
 # Execution tasks
@@ -1927,6 +2050,7 @@ def test(
         'validate_files': 'Validate media files are correctly copied',
         'use_ssh': 'Use SSH protocol for cloning the demo dataset (requires SSH key)',
         'branch': 'Specify branch of demo-dataset to clone',
+        'bulk': 'Use the faster bulkloaddata command when importing records (default = False)',
         'verbose': 'Print verbose output from management commands',
     }
 )
@@ -1940,8 +2064,9 @@ def setup_test(
     verbose: bool = False,
     path: str = 'inventree-demo-dataset',
     branch: Optional[str] = None,
+    bulk: bool = False,
 ):
-    """Setup a testing environment."""
+    """Setup a testing environment, filled out with demo data."""
     from src.backend.InvenTree.InvenTree.config import (  # type: ignore[import]
         get_media_dir,
     )
@@ -2006,6 +2131,7 @@ def setup_test(
         filename=template_dir.joinpath('inventree_data.json'),
         clear=True,
         ignore_nonexistent=True,
+        bulk=bulk,
         verbose=verbose,
     )
 
@@ -2116,6 +2242,8 @@ def export_definitions(c, basedir: str = ''):
         base_path.joinpath('inventree_report_context.json'),
         base_path.joinpath('inventree_status_codes.json'),
         base_path.joinpath('inventree_roles.json'),
+        base_path.joinpath('inventree_audited_models.json'),
+        base_path.joinpath('inventree_fsm.json'),
     ]
 
     info('Exporting definitions...')
@@ -2135,6 +2263,12 @@ def export_definitions(c, basedir: str = ''):
 
     check_file_existence(filenames[5], overwrite=True)
     manage(c, f'export_roles {filenames[5]}', pty=True)
+
+    check_file_existence(filenames[6], overwrite=True)
+    manage(c, f'export_audited_models {filenames[6]}', pty=True)
+
+    check_file_existence(filenames[7], overwrite=True)
+    manage(c, f'export_fsm {filenames[7]}', pty=True)
 
     info('Exporting definitions complete')
 
@@ -2545,6 +2679,22 @@ def doc_schema(c):
     run(c, 'python docs/extract_schema.py docs/generated/schema.yml')
 
 
+# Configuration file for building the documentation with zensical
+DOCS_CONFIG = 'docs/mkdocs.yml'
+
+
+def doc_checks(c):
+    """Check that all settings and status codes are documented.
+
+    Zensical does not support mkdocs hooks, so the 'on_post_build' hook
+    is run separately, after the documentation has been built.
+    """
+    run(
+        c,
+        'python -c "import sys; sys.path.insert(0, \'docs/docs\'); import hooks; hooks.on_post_build()"',
+    )
+
+
 @task(
     help={
         'address': 'Host and port to run the server on (default: localhost:8080)',
@@ -2558,7 +2708,7 @@ def docs_server(
     compile_schema: bool = False,
     export_settings: bool = True,
 ):
-    """Start a local mkdocs server to view the documentation."""
+    """Start a local zensical server to view the documentation."""
     # Extract settings definitions
     if export_settings:
         export_definitions(c, basedir='docs')
@@ -2566,23 +2716,27 @@ def docs_server(
     if compile_schema:
         doc_schema(c)
 
-    run(c, f'mkdocs serve -a {address} -f docs/mkdocs.yml')
+    run(c, f'zensical serve -a {address} -f {DOCS_CONFIG}')
 
 
 @task(
-    help={'mkdocs': 'Build the documentation using mkdocs at the end (default: False)'}
+    help={
+        'build': 'Build the documentation using zensical at the end (default: False)',
+        'clean': 'Clear the zensical build cache first (default: False)',
+    }
 )
-def build_docs(c, mkdocs=False):
-    """Build the required documents for building the docs. Optionally build the documentation using mkdocs."""
+def build_docs(c, build=False, clean=False):
+    """Build the required documents for building the docs. Optionally build the documentation using zensical."""
     migrate(c)
     export_definitions(c, basedir='docs')
     doc_schema(c)
 
-    if mkdocs:
-        run(c, 'mkdocs build  -f docs/mkdocs.yml')
+    if build:
+        run(c, f'zensical build {"--clean " if clean else ""}-f {DOCS_CONFIG}')
+        doc_checks(c)
         info('Documentation build complete')
     else:
-        info('Documentation build complete, but mkdocs not requested')
+        info('Documentation build complete, but zensical build not requested')
 
 
 @task

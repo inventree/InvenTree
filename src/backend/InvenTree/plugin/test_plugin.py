@@ -17,9 +17,8 @@ from django.test import TestCase, override_settings
 
 import plugin.templatetags.plugin_extras as plugin_tags
 from InvenTree.unit_test import PluginRegistryMixin, TestQueryMixin
-from plugin import InvenTreePlugin, PluginMixinEnum
-from plugin.installer import install_plugin, update_plugins_file
-from plugin.registry import registry
+from plugin import InvenTreePlugin, PluginMixinEnum, registry
+from plugin._internal.installer import install_plugin, update_plugins_file
 from plugin.samples.integration.another_sample import (
     NoIntegrationPlugin,
     WrongIntegrationPlugin,
@@ -324,6 +323,83 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
             self.run_package_test(str(new_dir))
 
     @override_settings(PLUGIN_TESTING_SETUP=True)
+    def test_package_update_reload(self):
+        """Test that reloading the registry picks up a plugin package updated on disk.
+
+        The plugin class reads its version from the package __init__.py
+        (as per the plugin-creator template), so reloading only the module
+        which defines the class would still report the old version.
+        """
+        import sys
+
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+
+        pkg = 'inventree_reload_test_plugin'
+
+        def write_package(version: str):
+            """Write the plugin package (and its dist-info) to disk."""
+            for dist_info in tmp.glob('*.dist-info'):
+                shutil.rmtree(dist_info)
+
+            src = tmp.joinpath(pkg)
+            src.mkdir(exist_ok=True)
+            src.joinpath('__init__.py').write_text(f"PLUGIN_VERSION = '{version}'\n")
+            src.joinpath('helper.py').write_text(f"LABEL = 'helper-{version}'\n")
+            src.joinpath('core.py').write_text(
+                textwrap.dedent("""
+                from plugin import InvenTreePlugin
+
+                from . import PLUGIN_VERSION
+                from .helper import LABEL
+
+
+                class ReloadTestPlugin(InvenTreePlugin):
+                    NAME = 'ReloadTestPlugin'
+                    SLUG = 'reload-test-plugin'
+                    VERSION = PLUGIN_VERSION
+                    LABEL = LABEL
+                """)
+            )
+
+            dist_info = tmp.joinpath(f'{pkg}-{version}.dist-info')
+            dist_info.mkdir()
+            dist_info.joinpath('METADATA').write_text(
+                f'Metadata-Version: 2.1\nName: {pkg}\nVersion: {version}\n'
+            )
+            dist_info.joinpath('entry_points.txt').write_text(
+                f'[inventree_plugins]\nReloadTestPlugin = {pkg}.core:ReloadTestPlugin\n'
+            )
+
+        def cleanup():
+            sys.path.remove(str(tmp))
+            for name in [n for n in sys.modules if n.split('.')[0] == pkg]:
+                del sys.modules[name]
+            registry.reload_plugins(full_reload=True, collect=True)
+
+        # Avoid stale bytecode, as the files are rewritten within the same second
+        self.enterContext(mock.patch.object(sys, 'dont_write_bytecode', True))
+
+        write_package('1.0.0')
+        sys.path.insert(0, str(tmp))
+        self.addCleanup(cleanup)
+
+        registry.reload_plugins(full_reload=True, collect=True)
+        plg = registry.get_plugin('reload-test-plugin', active=None)
+        self.assertEqual(plg.version, '1.0.0')
+        self.assertEqual(plg.LABEL, 'helper-1.0.0')
+        old_hash = registry.registry_hash
+
+        # Update the package on disk, and reload the registry
+        write_package('1.2.3')
+        registry.reload_plugins(full_reload=True, collect=True)
+
+        plg = registry.get_plugin('reload-test-plugin', active=None)
+        self.assertEqual(plg.version, '1.2.3')
+        self.assertEqual(plg.LABEL, 'helper-1.2.3')
+        self.assertNotEqual(registry.registry_hash, old_hash)
+
+    @override_settings(PLUGIN_TESTING_SETUP=True)
     def test_package_loading(self):
         """Test that package distributed plugins work."""
         # Restore the registry to its normal state once this test finishes -
@@ -610,6 +686,110 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
             registry.registry_hash = 'abc'
             self.assertTrue(registry.check_reload())
 
+    def test_check_reload_mismatch(self):
+        """Test that a persistent registry hash mismatch is reported, rather than looping.
+
+        Simulates another process publishing a registry hash which this process
+        cannot reproduce (e.g. it has loaded a different plugin version).
+        """
+        from error_report.models import Error
+
+        from common.settings import get_global_setting, set_global_setting
+
+        def published_hash():
+            return get_global_setting(
+                '_PLUGIN_REGISTRY_HASH', '', create=False, cache=False
+            )
+
+        with self.settings(TESTING=False, PLUGIN_TESTING_RELOAD=True):
+            registry.reload_plugins(full_reload=True, collect=True, force_reload=True)
+            local_hash = registry.registry_hash
+
+            set_global_setting('_PLUGIN_REGISTRY_HASH', 'other-process-hash')
+            errors = Error.objects.filter(kind='Plugin Registry Mismatch')
+            assert errors is not None
+            self.assertEqual(errors.count(), 0)
+
+            # First reload does not reproduce the hash - retried, not yet reported
+            self.assertTrue(registry.check_reload())
+            self.assertEqual(registry.mismatch_count, 1)
+            self.assertEqual(errors.count(), 0)
+
+            # The following process must not publish its own hash (which would
+            # trigger the other process to reload in turn)
+            self.assertEqual(published_hash(), 'other-process-hash')
+            self.assertEqual(registry.registry_hash, local_hash)
+
+            # Second reload still does not match - the error is reported
+            self.assertTrue(registry.check_reload())
+            self.assertEqual(errors.count(), 1)
+            error = errors.first()
+            assert error is not None
+            self.assertIn(local_hash, error.data)
+
+            # No further reloads (or errors) for the same hash
+            self.assertFalse(registry.check_reload())
+            self.assertEqual(errors.count(), 1)
+
+            # Once the registry state matches again, mismatch tracking is reset
+            registry.registry_hash = 'abc'
+            set_global_setting('_PLUGIN_REGISTRY_HASH', local_hash)
+            self.assertTrue(registry.check_reload())
+            self.assertIsNone(registry.mismatch_hash)
+            self.assertEqual(registry.mismatch_count, 0)
+
+    def test_reload_requested_during_reload(self):
+        """Test that a reload requested by another thread while loading is not lost.
+
+        Previously, a reload requested while another thread held the loading lock
+        was silently dropped. If a plugin was activated in that window, the registry
+        (and its hash) would not reflect the new state until the server restarted.
+        """
+        import threading
+
+        from plugin.models import PluginConfig
+
+        slug = 'sample-printer-machine-plugin'
+
+        PluginConfig.objects.filter(key=slug).update(active=False)
+        registry.reload_plugins(full_reload=True, collect=True, force_reload=True)
+        self.assertNotIn(slug, [p.slug for p in registry.with_mixin('machine')])
+
+        original_load = registry._load_plugins
+        calls = []
+
+        def load_plugins(*args, **kwargs):
+            """Activate the plugin from 'another thread' during the first reload."""
+            calls.append(1)
+
+            if len(calls) == 1:
+                PluginConfig.objects.filter(key=slug).update(active=True)
+
+                # The reload request from the other thread cannot acquire the lock
+                results = []
+                thread = threading.Thread(
+                    target=lambda: results.append(
+                        registry.reload_plugins(full_reload=True, collect=True)
+                    )
+                )
+                thread.start()
+                thread.join()
+                self.assertEqual(results, [False])
+
+            return original_load(*args, **kwargs)
+
+        with patch.object(registry, '_load_plugins', side_effect=load_plugins):
+            self.assertTrue(
+                registry.reload_plugins(
+                    full_reload=True, collect=True, force_reload=True
+                )
+            )
+
+        # The deferred request caused a second reload pass
+        self.assertEqual(len(calls), 2)
+        self.assertFalse(registry._reload_pending)
+        self.assertIn(slug, [p.slug for p in registry.with_mixin('machine')])
+
     def test_registry_hash_order_independence(self):
         """Test that the registry hash does not depend on plugin iteration order.
 
@@ -639,7 +819,7 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
         from django.db.utils import ProgrammingError
 
         from common.models import InvenTreeSetting
-        from plugin.lease import release_lease, try_acquire_lease
+        from plugin._internal.lease import release_lease, try_acquire_lease
 
         with mock.patch.object(
             InvenTreeSetting.objects,
@@ -658,7 +838,7 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
 
     def test_lease_acquire_release(self):
         """Test that try_acquire_lease / release_lease provide mutual exclusion."""
-        from plugin.lease import release_lease, try_acquire_lease
+        from plugin._internal.lease import release_lease, try_acquire_lease
 
         key = '_test_lease_acquire_release'
 
@@ -681,7 +861,7 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
         from django.utils import timezone
 
         from common.settings import set_global_setting
-        from plugin.lease import CLAIM_LEASE, release_lease, try_acquire_lease
+        from plugin._internal.lease import CLAIM_LEASE, release_lease, try_acquire_lease
 
         key = '_test_lease_expiry'
 
@@ -703,7 +883,7 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
         """Test that acquire_lease_blocking gives up after its timeout, rather than hanging."""
         import time
 
-        from plugin.lease import (
+        from plugin._internal.lease import (
             acquire_lease_blocking,
             release_lease,
             try_acquire_lease,
@@ -738,7 +918,7 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
         installed, and no future check would ever retry it.
         """
         from common.settings import get_global_setting
-        from plugin.registry import registry
+        from plugin import registry
 
         hash_during_install = 'unset'
 
@@ -755,16 +935,17 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
 
         with (
             tempfile.TemporaryDirectory() as tmpdir,
-            mock.patch('plugin.installer._env_plugin_hash_cache', None),
+            mock.patch('plugin._internal.installer._env_plugin_hash_cache', None),
             mock.patch(
-                'plugin.installer.plugin_env_marker_path',
+                'plugin._internal.installer.plugin_env_marker_path',
                 return_value=Path(tmpdir) / '.inventree_plugins_hash',
             ),
             mock.patch(
-                'plugin.installer.plugins_file_hash', return_value='test-hash-1'
+                'plugin._internal.installer.plugins_file_hash',
+                return_value='test-hash-1',
             ),
             mock.patch(
-                'plugin.installer.install_plugins_file',
+                'plugin._internal.installer.install_plugins_file',
                 side_effect=fake_install_plugins_file,
             ),
         ):
@@ -782,21 +963,24 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
     def test_install_plugin_file_failure_does_not_persist_hash(self):
         """Test that a failed install leaves the hash unset, so it is retried next time."""
         from common.settings import get_global_setting, set_global_setting
-        from plugin.registry import registry
+        from plugin import registry
 
         set_global_setting('_PLUGIN_FILE_HASH', '')
 
         with (
             tempfile.TemporaryDirectory() as tmpdir,
-            mock.patch('plugin.installer._env_plugin_hash_cache', None),
+            mock.patch('plugin._internal.installer._env_plugin_hash_cache', None),
             mock.patch(
-                'plugin.installer.plugin_env_marker_path',
+                'plugin._internal.installer.plugin_env_marker_path',
                 return_value=Path(tmpdir) / '.inventree_plugins_hash',
             ),
             mock.patch(
-                'plugin.installer.plugins_file_hash', return_value='test-hash-2'
+                'plugin._internal.installer.plugins_file_hash',
+                return_value='test-hash-2',
             ),
-            mock.patch('plugin.installer.install_plugins_file', return_value=False),
+            mock.patch(
+                'plugin._internal.installer.install_plugins_file', return_value=False
+            ),
         ):
             registry.install_plugin_file()
 
@@ -804,20 +988,21 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
 
     def test_install_plugin_file_skips_if_already_current(self):
         """Test that install_plugin_file() is a no-op once the hash already matches."""
-        from plugin.registry import registry
+        from plugin import registry
 
         with (
             tempfile.TemporaryDirectory() as tmpdir,
-            mock.patch('plugin.installer._env_plugin_hash_cache', None),
+            mock.patch('plugin._internal.installer._env_plugin_hash_cache', None),
             mock.patch(
-                'plugin.installer.plugin_env_marker_path',
+                'plugin._internal.installer.plugin_env_marker_path',
                 return_value=Path(tmpdir) / '.inventree_plugins_hash',
             ),
             mock.patch(
-                'plugin.installer.plugins_file_hash', return_value='test-hash-3'
+                'plugin._internal.installer.plugins_file_hash',
+                return_value='test-hash-3',
             ),
             mock.patch(
-                'plugin.installer.install_plugins_file', return_value=True
+                'plugin._internal.installer.install_plugins_file', return_value=True
             ) as mock_install,
         ):
             registry.install_plugin_file()
@@ -837,7 +1022,7 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
         previous environment's successful install of the exact same file.
         """
         from common.settings import set_global_setting
-        from plugin.registry import registry
+        from plugin import registry
 
         # Simulate a database that already believes this hash is installed -
         # as if a *previous* (now-replaced) environment installed it
@@ -845,17 +1030,18 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
 
         with (
             tempfile.TemporaryDirectory() as tmpdir,
-            mock.patch('plugin.installer._env_plugin_hash_cache', None),
+            mock.patch('plugin._internal.installer._env_plugin_hash_cache', None),
             mock.patch(
-                'plugin.installer.plugin_env_marker_path',
+                'plugin._internal.installer.plugin_env_marker_path',
                 # A fresh environment has no marker file at all
                 return_value=Path(tmpdir) / '.inventree_plugins_hash',
             ),
             mock.patch(
-                'plugin.installer.plugins_file_hash', return_value='test-hash-4'
+                'plugin._internal.installer.plugins_file_hash',
+                return_value='test-hash-4',
             ),
             mock.patch(
-                'plugin.installer.install_plugins_file', return_value=True
+                'plugin._internal.installer.install_plugins_file', return_value=True
             ) as mock_install,
         ):
             registry.install_plugin_file()
@@ -879,7 +1065,7 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
         process start.
         """
         from common.settings import set_global_setting
-        from plugin.registry import registry
+        from plugin import registry
 
         set_global_setting('_PLUGIN_FILE_HASH', '')
 
@@ -888,13 +1074,16 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
         marker.write_text.side_effect = OSError('Read-only file system')
 
         with (
-            mock.patch('plugin.installer._env_plugin_hash_cache', None),
-            mock.patch('plugin.installer.plugin_env_marker_path', return_value=marker),
+            mock.patch('plugin._internal.installer._env_plugin_hash_cache', None),
             mock.patch(
-                'plugin.installer.plugins_file_hash', return_value='test-hash-5'
+                'plugin._internal.installer.plugin_env_marker_path', return_value=marker
             ),
             mock.patch(
-                'plugin.installer.install_plugins_file', return_value=True
+                'plugin._internal.installer.plugins_file_hash',
+                return_value='test-hash-5',
+            ),
+            mock.patch(
+                'plugin._internal.installer.install_plugins_file', return_value=True
             ) as mock_install,
         ):
             registry.install_plugin_file()
@@ -907,8 +1096,8 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
 
     def test_builtin_mandatory_plugins(self):
         """Test that mandatory builtin plugins are always loaded."""
+        from plugin import registry
         from plugin.models import PluginConfig
-        from plugin.registry import registry
 
         # Start with a 'clean slate'
         PluginConfig.objects.all().delete()
@@ -953,8 +1142,8 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
 
     def test_mandatory_plugins(self):
         """Test that plugins marked as 'mandatory' are always active."""
+        from plugin import registry
         from plugin.models import PluginConfig
-        from plugin.registry import registry
 
         # Start with a 'clean slate'
         PluginConfig.objects.all().delete()
@@ -1009,8 +1198,8 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
 
     def test_with_mixin(self):
         """Tests for the 'with_mixin' registry method."""
+        from plugin import registry
         from plugin.models import PluginConfig
-        from plugin.registry import registry
 
         self.ensurePluginsLoaded()
 
@@ -1058,6 +1247,7 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
 
             for slug in loaded_but_unmatched:
                 plugin = registry.plugins.get(slug)
+                assert plugin is not None
                 cfg = registry.get_plugin_config(slug)
                 try:
                     mixin_result = f'mixin_enabled(base)={plugin.mixin_enabled("base")}'
@@ -1109,6 +1299,37 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
         self.assertTrue(cfg.is_builtin())
         self.assertFalse(cfg.is_package())
         self.assertFalse(cfg.is_sample())
+
+    def test_activate_reloads_on_commit(self):
+        """Activating a plugin within a transaction defers the registry reload until commit.
+
+        Otherwise the reload publishes the new registry state to other threads / processes
+        before the new 'active' value is visible to them in the database.
+        """
+        self.ensurePluginsLoaded()
+
+        cfg = registry.get_plugin_config('sample')
+        self.assertIsNotNone(cfg)
+
+        with patch.object(registry, 'reload_plugins') as reload_plugins:
+            initial = cfg.active
+
+            # Toggle the plugin state, and then restore it
+            for state in [not initial, initial]:
+                with self.captureOnCommitCallbacks(execute=False) as callbacks:
+                    cfg.activate(state)
+
+                # Not reloaded yet - the transaction has not been committed
+                reload_plugins.assert_not_called()
+
+                # Commit the transaction
+                for callback in callbacks:
+                    callback()
+
+                reload_plugins.assert_called_once_with(
+                    full_reload=True, force_reload=True, collect=True
+                )
+                reload_plugins.reset_mock()
 
 
 class InstallerTests(TestCase):

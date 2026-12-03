@@ -13,7 +13,8 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
-from django.core.files.storage import default_storage
+from django.core.files.storage import Storage, default_storage
+from django.template import Context, TemplateDoesNotExist, engines
 from django.template.loader import render_to_string
 from django.test import TestCase
 from django.urls import reverse
@@ -27,10 +28,11 @@ from build.models import Build
 from common.models import Attachment, Note
 from common.settings import set_global_setting
 from InvenTree.config import get_base_dir
+from InvenTree.template import InvenTreeStorageTemplateLoader
 from InvenTree.unit_test import AdminTestCase, InvenTreeAPITestCase
 from order.models import PurchaseOrder, ReturnOrder, SalesOrder
 from part.models import Part
-from plugin.registry import registry
+from plugin import registry
 from report.models import LabelTemplate, ReportTemplate
 from report.tasks import print_labels
 from stock.models import StockItem, StockLocation
@@ -64,6 +66,24 @@ class ReportTest(InvenTreeAPITestCase):
         apps.get_app_config('report').create_default_reports()
 
         return super().setUp()
+
+    def test_internal_company_context(self):
+        """Test that the default internal company is available in the base context."""
+        from company.models import Company
+
+        template = ReportTemplate.objects.first()
+        assert template is not None
+        self.assertIsNone(template.base_context()['internal_company'])
+
+        company = Company.objects.create(
+            name='Our Company', is_supplier=False, is_internal=True
+        )
+
+        # Value is cached against the template instance
+        self.assertIsNone(template.base_context()['internal_company'])
+
+        template = ReportTemplate.objects.get(pk=template.pk)
+        self.assertEqual(template.base_context()['internal_company'], company)
 
     def test_list_endpoint(self):
         """Test that the LIST endpoint works for each report."""
@@ -227,6 +247,7 @@ class ReportTest(InvenTreeAPITestCase):
     def test_metadata(self):
         """Unit tests for the metadata field."""
         p = ReportTemplate.objects.first()
+        assert p is not None
 
         self.assertEqual(p.metadata, {})
 
@@ -304,16 +325,21 @@ class ReportTest(InvenTreeAPITestCase):
         template = ReportTemplate.objects.filter(
             enabled=True, model_type='stockitem'
         ).first()
+        assert template is not None
 
         # Gather some items
         items = StockItem.objects.all()[0:5]
 
         output = template.print(items)
+        assert output is not None
 
         self.assertTrue(output.complete)
         self.assertEqual(output.total, 5)
         self.assertIsNotNone(output.output)
-        self.assertTrue(output.output.name.endswith('.pdf'))
+        assert output.output is not None
+        output_name = output.output.name
+        assert output_name is not None
+        self.assertTrue(output_name.endswith('.pdf'))
 
     def test_print_build_order(self):
         """Test that the built-in Build Order report renders correctly.
@@ -338,10 +364,14 @@ class ReportTest(InvenTreeAPITestCase):
         )
 
         output = template.print([build])
+        assert output is not None
 
         self.assertTrue(output.complete)
         self.assertIsNotNone(output.output)
-        self.assertTrue(output.output.name.endswith('.pdf'))
+        assert output.output is not None
+        output_name = output.output.name
+        assert output_name is not None
+        self.assertTrue(output_name.endswith('.pdf'))
 
     def test_print_stock_location(self):
         """Test that the built-in Stock Location report renders each item's note.
@@ -415,6 +445,7 @@ class ReportTest(InvenTreeAPITestCase):
         )
 
         item = StockItem.objects.first()
+        assert item is not None
 
         test_strings = [
             f'Hello {self.user.username}',
@@ -503,6 +534,7 @@ class LabelTest(InvenTreeAPITestCase):
         """Test manual printing of label templates."""
         # Find a suitable label template
         template = LabelTemplate.objects.filter(enabled=True, model_type='part').first()
+        assert template is not None
 
         # Gather some items
         parts = Part.objects.all()[0:10]
@@ -514,20 +546,29 @@ class LabelTest(InvenTreeAPITestCase):
         self.assertIsNotNone(plugin)
 
         output = template.print(items=parts, plugin=plugin)
+        assert output is not None
 
         self.assertTrue(output.complete)
         self.assertEqual(output.total, 10)
         self.assertIsNotNone(output.output)
+        assert output.output is not None
         self.assertEqual(output.plugin, 'inventreelabel')
-        self.assertTrue(output.output.name.endswith('.pdf'))
+        output_name = output.output.name
+        assert output_name is not None
+        self.assertTrue(output_name.endswith('.pdf'))
 
         # Filename patterns without an extension must still produce PDF filenames.
         template.filename_pattern = 'unit_test_label'
+        assert template is not None
         template.save()
 
         output = template.print(items=parts[:1], plugin=plugin)
+        assert output is not None
 
-        self.assertTrue(output.output.name.endswith('.pdf'))
+        assert output.output is not None
+        output_name = output.output.name
+        assert output_name is not None
+        self.assertTrue(output_name.endswith('.pdf'))
 
     def test_generated_file_filename(self):
         """PDF filenames retain existing suffixes and default when empty."""
@@ -557,7 +598,9 @@ class LabelTest(InvenTreeAPITestCase):
         OrmQ.objects.all().delete()
 
         template = LabelTemplate.objects.filter(enabled=True, model_type='part').first()
+        assert template is not None
         part = Part.objects.first()
+        assert part is not None
 
         with patch('InvenTree.status.is_worker_running', return_value=True):
             response = self.post(
@@ -585,6 +628,7 @@ class LabelTest(InvenTreeAPITestCase):
     def test_print_failure(self):
         """Printing failures retain their details and propagate to the caller."""
         template = LabelTemplate.objects.filter(enabled=True, model_type='part').first()
+        assert template is not None
         parts = list(Part.objects.all()[:1])
 
         for worker in [False, True]:
@@ -640,11 +684,13 @@ class LabelTest(InvenTreeAPITestCase):
     def test_print_unavailable_plugin(self):
         """An unavailable worker plugin records a failure instead of hanging."""
         template = LabelTemplate.objects.filter(enabled=True, model_type='part').first()
+        assert template is not None
         output = report_models.DataOutput.objects.create(
             output_type=report_models.DataOutput.DataOutputTypes.LABEL,
             template_name=template.name,
             plugin='unavailable-label',
         )
+        assert output is not None
 
         with (
             patch.object(registry, 'get_plugin', return_value=None) as get_plugin,
@@ -667,6 +713,7 @@ class LabelTest(InvenTreeAPITestCase):
     def test_print_task_duplicate(self):
         """Duplicate tasks skip completed or deleted outputs before plugin lookup."""
         template = LabelTemplate.objects.filter(enabled=True, model_type='part').first()
+        assert template is not None
 
         for deleted in [False, True]:
             with self.subTest(deleted=deleted):
@@ -730,7 +777,9 @@ class LabelTest(InvenTreeAPITestCase):
             filename_pattern='unit_test_label.pdf',
         )
 
-        location = StockItem.objects.exclude(location=None).first().location
+        stock_item = StockItem.objects.exclude(location=None).first()
+        assert stock_item is not None
+        location = stock_item.location
 
         url = reverse('api-label-print')
         post_data = {'template': template.pk, 'items': [location.pk]}
@@ -798,10 +847,12 @@ class LabelTest(InvenTreeAPITestCase):
         for f in invalid:
             with self.assertRaises(ValidationError):
                 template.filters = f
+                assert template is not None
                 template.clean()
 
         for f in valid:
             template.filters = f
+            assert template is not None
             template.clean()
 
         # Test a specific example
@@ -1020,6 +1071,7 @@ class TestReportTest(PrintTestMixins, ReportTest):
 
         # Now print with a valid StockItem
         item = StockItem.objects.first()
+        assert item is not None
 
         n = item.attachments.count()
 
@@ -1039,6 +1091,7 @@ class TestReportTest(PrintTestMixins, ReportTest):
 
         # Now try again, but attach the generated PDF to the StockItem
         template.attach_to_model = True
+        assert template is not None
         template.save()
 
         response = self.post(
@@ -1059,6 +1112,7 @@ class TestReportTest(PrintTestMixins, ReportTest):
         template_merge = ReportTemplate.objects.filter(
             enabled=True, model_type='stockitem', merge=True
         ).first()
+        assert template_merge is not None
 
         # Grab the first 3 stock items
         items = StockItem.objects.all()[:3]
@@ -1124,6 +1178,7 @@ class ReportPrintPermissionTest(InvenTreeAPITestCase):
         template = ReportTemplate.objects.filter(
             enabled=True, model_type='purchaseorder'
         ).first()
+        assert template is not None
         self.assertIsNotNone(template)
 
         items = PurchaseOrder.objects.all()[:2]
@@ -1150,6 +1205,7 @@ class ReportPrintPermissionTest(InvenTreeAPITestCase):
         template = ReportTemplate.objects.filter(
             enabled=True, model_type='purchaseorder'
         ).first()
+        assert template is not None
         self.assertIsNotNone(template)
 
         items = PurchaseOrder.objects.all()[:2]
@@ -1163,6 +1219,7 @@ class ReportPrintPermissionTest(InvenTreeAPITestCase):
 
         # Disable the template and retry: should be rejected
         template.enabled = False
+        assert template is not None
         template.save()
 
         self.post(url, data=post_data, expected_code=400)
@@ -1185,6 +1242,7 @@ class LabelPrintPermissionTest(InvenTreeAPITestCase):
     def test_label_print_model_permission(self):
         """A user without VIEW permission on the model type must receive 403; granting the role allows printing."""
         template = LabelTemplate.objects.filter(enabled=True, model_type='part').first()
+        assert template is not None
         self.assertIsNotNone(template)
         self.assertGreater(template.width, 0)
         self.assertGreater(template.height, 0)
@@ -1211,6 +1269,7 @@ class LabelPrintPermissionTest(InvenTreeAPITestCase):
         cache.clear()
 
         template = LabelTemplate.objects.filter(enabled=True, model_type='part').first()
+        assert template is not None
         self.assertIsNotNone(template)
         self.assertGreater(template.width, 0)
         self.assertGreater(template.height, 0)
@@ -1226,6 +1285,7 @@ class LabelPrintPermissionTest(InvenTreeAPITestCase):
 
         # Disable the template and retry: should be rejected
         template.enabled = False
+        assert template is not None
         template.save()
 
         self.post(url, data=post_data, expected_code=400)
@@ -1275,6 +1335,7 @@ class URLFetcherE2ETest(ReportTest):
         template_pk = response.data['pk']
 
         item = StockItem.objects.first()
+        assert item is not None
         self.assertIsNotNone(item)
 
         # Render the template.  WeasyPrint catches the ValueError from our fetcher and
@@ -1327,6 +1388,7 @@ class URLFetcherE2ETest(ReportTest):
         template_pk = response.data['pk']
 
         item = StockItem.objects.first()
+        assert item is not None
         self.assertIsNotNone(item)
 
         # Render the template.  WeasyPrint catches the ValueError from our fetcher and
@@ -1383,6 +1445,7 @@ class URLFetcherE2ETest(ReportTest):
         template_pk = response.data['pk']
 
         item = StockItem.objects.first()
+        assert item is not None
         self.assertIsNotNone(item)
 
         set_global_setting('REPORT_FETCH_URLS', False, change_user=None)
@@ -1543,3 +1606,231 @@ class DefaultTemplateFileTest(TestCase):
                 # Size and content must match the raw bytes exactly
                 self.assertEqual(content_file.size, len(raw))
                 self.assertEqual(content_file.read(), raw)
+
+
+class MockS3Storage(Storage):
+    """Mock storage simulating S3 backend with prefix/location."""
+
+    def __init__(self, location='inventree-server'):
+        """Initialize mock storage with a location."""
+        self.location = location
+        self.files = {}
+
+    def _save(self, name, content):
+        data = content.read() if hasattr(content, 'read') else content
+        if isinstance(data, str):
+            data = data.encode('utf-8')
+        self.files[name] = data
+        return name
+
+    def _open(self, name, mode='rb'):
+        if name not in self.files:
+            raise FileNotFoundError(f'{name} not found in MockS3Storage')
+        return ContentFile(self.files[name], name=name)
+
+    def exists(self, name):
+        """Check if file exists in mock storage."""
+        return name in self.files
+
+    def path(self, name):
+        """Raise NotImplementedError to simulate S3 remote storage."""
+        raise NotImplementedError("This backend doesn't support absolute paths.")
+
+
+class S3ReportTemplateTest(TestCase):
+    """Unit tests for S3 cloud storage report template loading (Issue #12426)."""
+
+    def setUp(self):
+        """Setup test fixtures."""
+        super().setUp()
+        self.storage = MockS3Storage(location='inventree-server')
+
+    def test_template_name_remote_storage(self):
+        """Test template_name property when file only exists in remote cloud storage."""
+        template = ReportTemplate(
+            name='Remote S3 Report',
+            description='Test S3 report loading',
+            model_type='part',
+        )
+        template.template.name = 'report/report_template/remote_template.html'
+        template.template.storage = self.storage
+
+        # Since the file does not exist locally under settings.MEDIA_ROOT,
+        # template_name should return the relative storage path, not a non-existent MEDIA_ROOT path.
+        self.assertEqual(
+            template.template_name, 'report/report_template/remote_template.html'
+        )
+
+    def test_get_template_content_with_prefix(self):
+        """Test get_template_content resolves templates with bucket/location prefix."""
+        template = ReportTemplate(
+            name='Prefixed S3 Report',
+            description='Test prefix resolution',
+            model_type='part',
+        )
+        template.template.name = 'report/report_template/test_prefix.html'
+        template.template.storage = self.storage
+
+        # S3 storage stores file with location prefix
+        content = b'<h1>Report: {{ part.name }}</h1>'
+        self.storage.files[
+            'inventree-server/report/report_template/test_prefix.html'
+        ] = content
+
+        result = template.get_template_content()
+        self.assertEqual(result, '<h1>Report: {{ part.name }}</h1>')
+
+    def test_get_template_content_without_prefix(self):
+        """Test get_template_content when template file is stored without location prefix."""
+        template = ReportTemplate(
+            name='Direct S3 Report',
+            description='Test direct resolution',
+            model_type='part',
+        )
+        template.template.name = 'report/report_template/direct.html'
+        template.template.storage = self.storage
+
+        content = b'<p>Direct template</p>'
+        self.storage.files['report/report_template/direct.html'] = content
+
+        result = template.get_template_content()
+        self.assertEqual(result, '<p>Direct template</p>')
+
+    def test_get_template_content_missing(self):
+        """Test get_template_content raises TemplateDoesNotExist when file not in storage."""
+        template = ReportTemplate(
+            name='Missing S3 Report',
+            description='Test missing template',
+            model_type='part',
+        )
+        template.template.name = 'report/report_template/missing.html'
+        template.template.storage = self.storage
+
+        with self.assertRaises(TemplateDoesNotExist):
+            template.get_template_content()
+
+    def test_render_as_string_fallback(self):
+        """Test render_as_string falls back to storage when TemplateDoesNotExist is caught."""
+        template = ReportTemplate(
+            name='Render S3 Report',
+            description='Test render fallback',
+            model_type='part',
+        )
+        template.template.name = 'report/report_template/render_test.html'
+        template.template.storage = self.storage
+
+        # Put template into S3 storage with location prefix
+        self.storage.files[
+            'inventree-server/report/report_template/render_test.html'
+        ] = b'<div>Hello {{ test_val }}</div>'
+
+        rendered = template.render_as_string(None, context={'test_val': 'World'})
+        self.assertEqual(rendered, '<div>Hello World</div>')
+
+    def test_storage_template_loader_resolution(self):
+        """Test InvenTreeStorageTemplateLoader loads templates from default_storage."""
+        with patch('InvenTree.template.default_storage', self.storage):
+            self.storage.files['inventree-server/report/snippets/header.html'] = (
+                b'<header>{{ title }}</header>'
+            )
+
+            loader = InvenTreeStorageTemplateLoader(engines['django'].engine)
+            tmpl = loader.get_template('report/snippets/header.html')
+            self.assertIsNotNone(tmpl)
+            rendered = tmpl.render(Context({'title': 'S3 Header Test'}))
+            self.assertEqual(rendered, '<header>S3 Header Test</header>')
+
+            with self.assertRaises(TemplateDoesNotExist):
+                loader.get_template('does/not/exist.html')
+
+    def test_render_to_string_with_storage_loader(self):
+        """Test Django render_to_string resolves via InvenTreeStorageTemplateLoader."""
+        with patch('InvenTree.template.default_storage', self.storage):
+            self.storage.files['inventree-server/report/custom_snippet.html'] = (
+                b'<span>User: {{ username }}</span>'
+            )
+
+            result = render_to_string(
+                'report/custom_snippet.html', {'username': 'testuser'}
+            )
+            self.assertEqual(result, '<span>User: testuser</span>')
+
+
+class ReportSecurityTest(InvenTreeAPITestCase):
+    """Tests for restricted database access while rendering templates."""
+
+    fixtures = ['category', 'part', 'location']
+
+    def render(self, source):
+        """Render a template string."""
+        from django.template import Context, Template
+
+        from report.security import restricted_db_access
+
+        with restricted_db_access():
+            return Template('{% load report %}' + source).render(Context({}))
+
+    def test_blocked_models(self):
+        """Blocked models cannot be queried via the template tag."""
+        from django.core.exceptions import PermissionDenied
+
+        for label in ['sessions.session', 'common.emailmessage', 'users.apitoken']:
+            with self.assertRaises(PermissionDenied):
+                self.render(f"{{% filter_db_model '{label}' as q %}}{{{{ q|length }}}}")
+
+    def test_traversal_blocked(self):
+        """Raw queries on blocked tables are rejected, even without the tag."""
+        from django.contrib.sessions.models import Session
+        from django.core.exceptions import PermissionDenied
+
+        from report.security import restricted_db_access
+
+        with restricted_db_access(), self.assertRaises(PermissionDenied):
+            list(Session.objects.all())
+
+    def test_normal_access(self):
+        """Regular models still work."""
+        out = self.render("{% filter_db_model 'part.part' as q %}{{ q|length }}")
+        self.assertGreater(int(out), 0)
+
+
+class ReportTraversalSecurityTest(InvenTreeAPITestCase):
+    """Restricted models cannot be reached by dot-notation traversal."""
+
+    fixtures = ['category', 'part', 'location', 'stock', 'build']
+
+    def test_traversal_to_api_tokens(self):
+        """Traversing build.issued_by.api_tokens must be denied."""
+        from django.core.exceptions import PermissionDenied
+        from django.template import Context, Template
+
+        from build.models import Build
+        from users.models import ApiToken
+
+        build = Build.objects.first()
+        build.issued_by = self.user
+        build.save()
+
+        ApiToken.objects.create(user=self.user, name='secret-token')
+
+        source = (
+            '{% for token in build.issued_by.api_tokens.all %}'
+            '{{ token.key }}|{{ token.name }}{% endfor %}'
+        )
+        context = {'build': build}
+
+        # Without the guard the token is readable (sanity check)
+        out = Template(source).render(Context(context))
+        self.assertIn('secret-token', out)
+
+        # Rendering through the report machinery is denied
+        template = ReportTemplate.objects.create(
+            name='traversal',
+            description='traversal test',
+            model_type='build',
+            template=ContentFile(source, 'traversal.html'),
+            enabled=True,
+        )
+
+        with self.assertRaises(PermissionDenied):
+            template.render_as_string(build, context=context)

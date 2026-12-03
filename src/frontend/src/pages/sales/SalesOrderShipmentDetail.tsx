@@ -16,20 +16,15 @@ import { getDetailUrl } from '@lib/functions/Navigation';
 import type { PanelType } from '@lib/types/Panel';
 import AdminButton from '../../components/buttons/AdminButton';
 import PrimaryActionButton from '../../components/buttons/PrimaryActionButton';
-import { PrintingActions } from '../../components/buttons/PrintingActions';
 import DetailsBadge from '../../components/details/DetailsBadge';
 import {
-  BarcodeActionDropdown,
   CancelItemAction,
   EditItemAction,
   OptionsActionDropdown
 } from '../../components/items/ActionDropdown';
 import InstanceDetail from '../../components/nav/InstanceDetail';
 import { PageDetail } from '../../components/nav/PageDetail';
-import AttachmentPanel from '../../components/panels/AttachmentPanel';
-import NotesPanel from '../../components/panels/NotesPanel';
 import { PanelGroup } from '../../components/panels/PanelGroup';
-import ParametersPanel from '../../components/panels/ParametersPanel';
 import {
   useCheckShipmentForm,
   useCompleteShipmentForm,
@@ -41,7 +36,7 @@ import {
   useEditApiFormModal
 } from '../../hooks/UseForm';
 import { useInstance } from '../../hooks/UseInstance';
-import { useInstanceInfo } from '../../hooks/UseInstanceInfo';
+import { useModelFeatureActions } from '../../hooks/UseModelFeatureActions';
 import { useUserState } from '../../states/UserState';
 import SalesOrderAllocationTable from '../../tables/sales/SalesOrderAllocationTable';
 import { SalesOrderShipmentDetailsPanel } from './SalesOrderShipmentDetailsPanel';
@@ -64,11 +59,6 @@ export default function SalesOrderShipmentDetail() {
       order_detail: true,
       tags: true
     }
-  });
-
-  const { instanceInfo } = useInstanceInfo({
-    modelType: ModelType.salesordershipment,
-    modelId: shipment?.pk
   });
 
   const isPending = useMemo(() => !shipment.shipment_date, [shipment]);
@@ -101,24 +91,9 @@ export default function SalesOrderShipmentDetail() {
             modelTarget={ModelType.stockitem}
           />
         )
-      },
-      ParametersPanel({
-        model_type: ModelType.salesordershipment,
-        model_id: shipment.pk,
-        parameter_count: instanceInfo.parameter_count
-      }),
-      AttachmentPanel({
-        model_type: ModelType.salesordershipment,
-        model_id: shipment.pk,
-        attachment_count: instanceInfo.attachment_count
-      }),
-      NotesPanel({
-        model_type: ModelType.salesordershipment,
-        model_id: shipment.pk,
-        note_count: instanceInfo.note_count
-      })
+      }
     ];
-  }, [isPending, shipment, instanceInfo]);
+  }, [isPending, shipment]);
 
   const editShipmentFields = useSalesOrderShipmentFields({
     pending: isPending,
@@ -130,7 +105,6 @@ export default function SalesOrderShipmentDetail() {
     pk: shipment.pk,
     fields: editShipmentFields,
     title: t`Edit Shipment`,
-    queryParams: new URLSearchParams({ tags: 'true' }),
     onFormSuccess: refreshShipment
   });
 
@@ -168,35 +142,45 @@ export default function SalesOrderShipmentDetail() {
       <DetailsBadge
         key='pending'
         label={t`Pending`}
+        tooltip={t`This shipment has not yet been sent`}
         color='gray'
         visible={isPending}
       />,
       <DetailsBadge
         key='checked'
         label={t`Checked`}
+        tooltip={t`This shipment has been checked`}
         color='green'
         visible={isPending && isChecked}
       />,
       <DetailsBadge
         key='not-checked'
         label={t`Not Checked`}
+        tooltip={t`This shipment has not been checked`}
         color='red'
         visible={isPending && !isChecked}
       />,
       <DetailsBadge
         key='shipped'
         label={t`Shipped`}
+        tooltip={t`This shipment has been sent`}
         color='green'
         visible={!isPending}
       />,
       <DetailsBadge
         key='delivered'
         label={t`Delivered`}
+        tooltip={t`This shipment has been delivered`}
         color='blue'
         visible={!!shipment.delivery_date}
       />
     ];
   }, [isPending, isChecked, shipment.deliveryDate, shipmentQuery.isFetching]);
+
+  const featureActions = useModelFeatureActions({
+    model: ModelType.salesordershipment,
+    instance: shipment
+  });
 
   const shipmentActions = useMemo(() => {
     const canEdit: boolean = user.hasChangePermission(
@@ -215,19 +199,7 @@ export default function SalesOrderShipmentDetail() {
         }}
       />,
       <AdminButton model={ModelType.salesordershipment} id={shipment.pk} />,
-      <BarcodeActionDropdown
-        key='barcode'
-        model={ModelType.salesordershipment}
-        pk={shipment.pk}
-        hash={shipment?.barcode_hash}
-      />,
-      <PrintingActions
-        key='print'
-        modelType={ModelType.salesordershipment}
-        items={[shipment.pk]}
-        enableLabels
-        enableReports
-      />,
+      ...featureActions,
       <OptionsActionDropdown
         key='actions'
         tooltip={t`Shipment Actions`}
@@ -259,7 +231,7 @@ export default function SalesOrderShipmentDetail() {
         ]}
       />
     ];
-  }, [isChecked, isPending, user, shipment]);
+  }, [featureActions, isChecked, isPending, user, shipment]);
 
   return (
     <>
@@ -274,6 +246,8 @@ export default function SalesOrderShipmentDetail() {
       >
         <Stack gap='xs'>
           <PageDetail
+            model={ModelType.salesordershipment}
+            id={shipment.pk}
             title={`${t`Sales Order Shipment`}: ${shipment.reference}`}
             subtitle={`${t`Sales Order`}: ${shipment.order_detail?.reference}`}
             breadcrumbs={[

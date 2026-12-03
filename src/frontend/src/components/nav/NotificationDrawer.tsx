@@ -29,9 +29,11 @@ import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelInformationDict } from '@lib/enums/ModelInformation';
 import type { ModelType } from '@lib/enums/ModelType';
 import { apiUrl } from '@lib/functions/Api';
-import { getDetailUrl } from '@lib/functions/Navigation';
-import { getBaseUrl } from '@lib/functions/Navigation';
-import { navigateToLink } from '@lib/functions/Navigation';
+import {
+  getBaseUrl,
+  getDetailUrl,
+  navigateToLink
+} from '@lib/functions/Navigation';
 import { api } from '../../App';
 import { useUserState } from '../../states/UserState';
 
@@ -63,6 +65,24 @@ function NotificationEntry({
   }
 
   const base = `/${getBaseUrl()}`;
+
+  // The backend may provide an absolute URL (e.g. https://host/web/part/1/)
+  // If it points to a page within this frontend, reduce it to a path,
+  // so that it can be routed internally rather than reloading the page
+  if (link && !link.startsWith('/')) {
+    try {
+      const url = new URL(link);
+      if (
+        url.origin === window.location.origin &&
+        url.pathname.startsWith(`${base}/`)
+      ) {
+        link = `${url.pathname}${url.search}${url.hash}`;
+      }
+    } catch {
+      // Not a valid URL - leave as-is
+    }
+  }
+
   const href =
     link?.startsWith('/') && !link.startsWith(base) ? `${base}${link}` : link;
 

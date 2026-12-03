@@ -71,6 +71,35 @@ class CompanyTest(InvenTreeAPITestCase):
         response = self.get(url, data)
         self.assertEqual(len(response.data), 2)
 
+    def test_company_internal(self):
+        """Test the 'is_internal' field and filter."""
+        url = reverse('api-company-list')
+
+        self.assertEqual(len(self.get(url, {'is_internal': True}).data), 0)
+
+        response = self.post(
+            url,
+            {'name': 'Our Company', 'is_internal': True, 'is_supplier': False},
+            expected_code=201,
+        )
+        self.assertTrue(response.data['is_internal'])
+        pk = response.data['pk']
+
+        response = self.get(url, {'is_internal': True})
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]['pk'], pk)
+
+        self.assertEqual(len(self.get(url, {'is_internal': False}).data), 3)
+
+        # Only an internal company can be selected as the default
+        setting_url = reverse(
+            'api-global-setting-detail',
+            kwargs={'key': 'INVENTREE_DEFAULT_INTERNAL_COMPANY'},
+        )
+
+        self.patch(setting_url, {'value': self.acme.pk}, expected_code=400)
+        self.patch(setting_url, {'value': pk}, expected_code=200)
+
     def test_company_detail(self):
         """Tests for the Company detail endpoint."""
         url = reverse('api-company-detail', kwargs={'pk': self.acme.pk})
@@ -120,8 +149,11 @@ class CompanyTest(InvenTreeAPITestCase):
         )
 
         duplicate = Company.objects.get(pk=response.data['pk'])
+        assert duplicate is not None
         self.assertEqual(duplicate.notes.count(), 1)
-        self.assertEqual(duplicate.notes.first().content, '<p>Some notes</p>')
+        note = duplicate.notes.first()
+        assert note is not None
+        self.assertEqual(note.content, '<p>Some notes</p>')
 
         # Explicitly disabling copy_notes must not copy any notes
         response = self.post(
@@ -201,6 +233,7 @@ class CompanyTest(InvenTreeAPITestCase):
         # Set one company to inactive
         c = Company.objects.first()
         c.active = False
+        assert c is not None
         c.save()
 
         self.assertEqual(
@@ -329,6 +362,7 @@ class ContactTest(InvenTreeAPITestCase):
 
         # Get the contact again
         contact = Contact.objects.first()
+        assert contact is not None
         self.assertEqual(contact.role, 'x')
 
     def test_delete(self):
@@ -426,6 +460,8 @@ class AddressTest(InvenTreeAPITestCase):
             'postal_city',
             'province',
             'country',
+            'phone',
+            'email',
         ]:
             self.assertIn(key, response.data)
 
@@ -446,6 +482,44 @@ class AddressTest(InvenTreeAPITestCase):
         data = self.get(url, expected_code=200).data
 
         self.assertEqual(data['title'], 'World')
+
+    def test_phone_email(self):
+        """Test setting the phone and email fields for an Address."""
+        addr = Address.objects.first()
+        assert addr
+
+        url = reverse('api-address-detail', kwargs={'pk': addr.pk})
+
+        self.assignRole('purchase_order.change')
+
+        # Fields are optional, and blank by default
+        data = self.get(url, expected_code=200).data
+        self.assertEqual(data['phone'], '')
+        self.assertEqual(data['email'], '')
+
+        # Invalid email address is rejected
+        response = self.patch(url, {'email': 'not-an-email'}, expected_code=400)
+        self.assertIn('email', response.data)
+
+        data = self.patch(
+            url,
+            {'phone': '+61 2 1234 5678', 'email': 'shipping@example.com'},
+            expected_code=200,
+        ).data
+
+        self.assertEqual(data['phone'], '+61 2 1234 5678')
+        self.assertEqual(data['email'], 'shipping@example.com')
+
+        # Search by phone number and email address
+        for term in ['1234 5678', 'shipping@example']:
+            response = self.get(self.url, {'search': term}, expected_code=200)
+            self.assertEqual(len(response.data), 1)
+            self.assertEqual(response.data[0]['pk'], addr.pk)
+
+        # Fields can be cleared
+        data = self.patch(url, {'phone': '', 'email': ''}, expected_code=200).data
+        self.assertEqual(data['phone'], '')
+        self.assertEqual(data['email'], '')
 
     def test_delete(self):
         """Test deleting an object."""
@@ -480,6 +554,25 @@ class ManufacturerTest(InvenTreeAPITestCase):
 
     roles = ['part.add', 'part.change', 'purchase_order.view']
 
+    def test_barcode_hash_read_only(self):
+        """The 'barcode_hash' field cannot be changed via the ManufacturerPart API."""
+        part = ManufacturerPart.objects.first()
+        assert part is not None
+        self.assertEqual(part.barcode_hash, '')
+
+        url = reverse('api-manufacturer-part-detail', kwargs={'pk': part.pk})
+
+        # The 'barcode_hash' value is ignored, other fields are updated
+        data = self.patch(
+            url, {'barcode_hash': 'abc123', 'description': 'Updated'}, expected_code=200
+        ).data
+
+        self.assertEqual(data['barcode_hash'], '')
+        self.assertEqual(data['description'], 'Updated')
+
+        part.refresh_from_db()
+        self.assertEqual(part.barcode_hash, '')
+
     def test_manufacturer_part_list(self):
         """Test the ManufacturerPart API list functionality."""
         url = reverse('api-manufacturer-part-list')
@@ -506,6 +599,7 @@ class ManufacturerTest(InvenTreeAPITestCase):
     def test_manufacturer_part_detail(self):
         """Tests for the ManufacturerPart detail endpoint."""
         mp = ManufacturerPart.objects.first()
+        assert mp is not None
 
         self.assertIsNotNone(mp)
 
@@ -536,6 +630,7 @@ class ManufacturerTest(InvenTreeAPITestCase):
         url = reverse('api-manufacturer-part-list')
 
         original = ManufacturerPart.objects.first()
+        assert original is not None
         self.assertIsNotNone(original)
 
         create_note(original)
@@ -552,8 +647,11 @@ class ManufacturerTest(InvenTreeAPITestCase):
         )
 
         duplicate = ManufacturerPart.objects.get(pk=response.data['pk'])
+        assert duplicate is not None
         self.assertEqual(duplicate.notes.count(), 1)
-        self.assertEqual(duplicate.notes.first().content, '<p>Some notes</p>')
+        note = duplicate.notes.first()
+        assert note is not None
+        self.assertEqual(note.content, '<p>Some notes</p>')
 
         # Explicitly disabling copy_notes must not copy any notes
         response = self.post(
@@ -663,6 +761,7 @@ class SupplierPartTest(InvenTreeAPITestCase):
         url = reverse('api-supplier-part-list')
 
         original = SupplierPart.objects.first()
+        assert original is not None
         self.assertIsNotNone(original)
 
         create_note(original)
@@ -679,8 +778,11 @@ class SupplierPartTest(InvenTreeAPITestCase):
         )
 
         duplicate = SupplierPart.objects.get(pk=response.data['pk'])
+        assert duplicate is not None
         self.assertEqual(duplicate.notes.count(), 1)
-        self.assertEqual(duplicate.notes.first().content, '<p>Some notes</p>')
+        note = duplicate.notes.first()
+        assert note is not None
+        self.assertEqual(note.content, '<p>Some notes</p>')
 
         # Explicitly disabling copy_notes must not copy any notes
         response = self.post(
@@ -699,6 +801,7 @@ class SupplierPartTest(InvenTreeAPITestCase):
     def test_output_options(self):
         """Test the output options for SupplierPart detail."""
         sp = SupplierPart.objects.all().first()
+        assert sp is not None
         self.run_output_test(
             reverse('api-supplier-part-detail', kwargs={'pk': sp.pk}),
             [

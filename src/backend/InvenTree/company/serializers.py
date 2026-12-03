@@ -23,6 +23,7 @@ from InvenTree.serializers import (
     InvenTreeModelSerializer,
     InvenTreeMoneySerializer,
     InvenTreeTaggitSerializer,
+    InvenTreeThumbnailField,
     OptionalField,
     apply_duplicate_copy_options,
 )
@@ -58,7 +59,7 @@ class CompanyBriefSerializer(InvenTreeModelSerializer):
 
     image = InvenTreeImageSerializerField(read_only=True)
 
-    thumbnail = serializers.CharField(source='get_thumbnail_url', read_only=True)
+    thumbnail = InvenTreeThumbnailField()
 
 
 @register_importer()
@@ -80,6 +81,8 @@ class AddressSerializer(DataImportExportSerializerMixin, InvenTreeModelSerialize
             'postal_city',
             'province',
             'country',
+            'phone',
+            'email',
             'shipping_notes',
             'internal_shipping_notes',
             'link',
@@ -101,6 +104,8 @@ class AddressBriefSerializer(InvenTreeModelSerializer):
             'postal_city',
             'province',
             'country',
+            'phone',
+            'email',
             'shipping_notes',
             'internal_shipping_notes',
         ]
@@ -142,6 +147,7 @@ class CompanySerializer(
             'is_customer',
             'is_manufacturer',
             'is_supplier',
+            'is_internal',
             'parts_supplied',
             'parts_manufactured',
             'primary_address',
@@ -262,6 +268,9 @@ class ManufacturerPartSerializer(
             'tags',
             'parameters',
         ]
+
+        # Note: Barcodes are assigned via the dedicated barcode endpoints
+        read_only_fields = ['barcode_hash']
 
     tags = common.filters.enable_tags_filter()
 

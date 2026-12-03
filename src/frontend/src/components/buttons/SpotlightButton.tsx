@@ -3,12 +3,14 @@ import { ActionIcon, Tooltip } from '@mantine/core';
 import { IconCommand } from '@tabler/icons-react';
 
 import { useLocalLibState } from '@lib/states/LocalLibState';
-import { firstSpotlight, searchShortcutKey } from '../nav/Layout';
+import { firstSpotlight, searchShortcutKey } from '../nav/spotlightStore';
 
 /**
  * A button which opens the quick command modal
  */
-export function SpotlightButton({ hotkey = false }: { hotkey?: boolean }) {
+export function SpotlightButton({
+  hotkey = false
+}: Readonly<{ hotkey?: boolean }>) {
   if (hotkey) {
     useLocalLibState
       .getState()
@@ -20,6 +22,7 @@ export function SpotlightButton({ hotkey = false }: { hotkey?: boolean }) {
         onClick={() => firstSpotlight.open()}
         variant='transparent'
         aria-label='open-spotlight'
+        id='tip-ftu-cmd'
       >
         <IconCommand />
       </ActionIcon>

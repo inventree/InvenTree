@@ -25,9 +25,9 @@ const ScheduledTasksTable = Loadable(
 
 function BackgroundWorkerStatus({
   isRunning
-}: {
+}: Readonly<{
   isRunning?: boolean;
-}) {
+}>) {
   if (isRunning === null || isRunning === undefined) {
     return <Skeleton animate />;
   }

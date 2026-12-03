@@ -12,9 +12,7 @@ import { apiUrl } from '@lib/functions/Api';
 import type { PanelType } from '@lib/types/Panel';
 import AdminButton from '../../components/buttons/AdminButton';
 import PrimaryActionButton from '../../components/buttons/PrimaryActionButton';
-import { PrintingActions } from '../../components/buttons/PrintingActions';
 import {
-  BarcodeActionDropdown,
   CancelItemAction,
   DuplicateItemAction,
   EditItemAction,
@@ -23,10 +21,7 @@ import {
 } from '../../components/items/ActionDropdown';
 import InstanceDetail from '../../components/nav/InstanceDetail';
 import { PageDetail } from '../../components/nav/PageDetail';
-import AttachmentPanel from '../../components/panels/AttachmentPanel';
-import NotesPanel from '../../components/panels/NotesPanel';
 import { PanelGroup } from '../../components/panels/PanelGroup';
-import ParametersPanel from '../../components/panels/ParametersPanel';
 import { StatusRenderer } from '../../components/render/StatusRenderer';
 import { useReturnOrderFields } from '../../forms/ReturnOrderForms';
 import {
@@ -34,7 +29,7 @@ import {
   useEditApiFormModal
 } from '../../hooks/UseForm';
 import { useInstance } from '../../hooks/UseInstance';
-import { useInstanceInfo } from '../../hooks/UseInstanceInfo';
+import { useModelFeatureActions } from '../../hooks/UseModelFeatureActions';
 import useStatusCodes from '../../hooks/UseStatusCodes';
 import { useGlobalSettingsState } from '../../states/SettingsStates';
 import { useUserState } from '../../states/UserState';
@@ -63,11 +58,6 @@ export default function ReturnOrderDetail() {
       customer_detail: true,
       tags: true
     }
-  });
-
-  const { instanceInfo } = useInstanceInfo({
-    modelType: ModelType.returnorder,
-    modelId: order?.pk
   });
 
   const roStatus = useStatusCodes({ modelType: ModelType.returnorder });
@@ -153,24 +143,9 @@ export default function ReturnOrderDetail() {
             </Accordion.Item>
           </Accordion>
         )
-      },
-      ParametersPanel({
-        model_type: ModelType.returnorder,
-        model_id: order.pk,
-        parameter_count: instanceInfo.parameter_count
-      }),
-      AttachmentPanel({
-        model_type: ModelType.returnorder,
-        model_id: order.pk,
-        attachment_count: instanceInfo.attachment_count
-      }),
-      NotesPanel({
-        model_type: ModelType.returnorder,
-        model_id: order.pk,
-        note_count: instanceInfo.note_count
-      })
+      }
     ];
-  }, [order, id, user, instanceInfo]);
+  }, [order, id, user]);
 
   const orderBadges: ReactNode[] = useMemo(() => {
     return instanceQuery.isLoading
@@ -195,7 +170,6 @@ export default function ReturnOrderDetail() {
     pk: order.pk,
     title: t`Edit Return Order`,
     fields: returnOrderFields,
-    queryParams: new URLSearchParams({ tags: 'true' }),
     onFormSuccess: () => {
       refreshInstance();
     }
@@ -251,6 +225,11 @@ export default function ReturnOrderDetail() {
     successMessage: t`Order completed`
   });
 
+  const featureActions = useModelFeatureActions({
+    model: ModelType.returnorder,
+    instance: order
+  });
+
   const orderActions = useMemo(() => {
     const canEdit: boolean = user.hasChangeRole(UserRoles.return_order);
 
@@ -289,17 +268,7 @@ export default function ReturnOrderDetail() {
         onClick={() => completeOrder.open()}
       />,
       <AdminButton model={ModelType.returnorder} id={order.pk} />,
-      <BarcodeActionDropdown
-        model={ModelType.returnorder}
-        pk={order.pk}
-        hash={order?.barcode_hash}
-      />,
-      <PrintingActions
-        modelType={ModelType.returnorder}
-        items={[order.pk]}
-        enableReports
-        enableLabels
-      />,
+      ...featureActions,
       <OptionsActionDropdown
         tooltip={t`Order Actions`}
         actions={[
@@ -328,7 +297,7 @@ export default function ReturnOrderDetail() {
         ]}
       />
     ];
-  }, [user, order, orderOpen, roStatus]);
+  }, [featureActions, user, order, orderOpen, roStatus]);
 
   const subtitle: string = useMemo(() => {
     let t = order.customer_detail?.name || '';
@@ -354,6 +323,8 @@ export default function ReturnOrderDetail() {
       >
         <Stack gap='xs'>
           <PageDetail
+            model={ModelType.returnorder}
+            id={order.pk}
             title={`${t`Return Order`}: ${order.reference}`}
             subtitle={subtitle}
             imageUrl={order.customer_detail?.image}

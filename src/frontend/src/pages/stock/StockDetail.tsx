@@ -5,7 +5,6 @@ import {
   IconBookmark,
   IconBoxPadding,
   IconChecklist,
-  IconHistory,
   IconInfoCircle,
   IconPackages,
   IconShoppingCart,
@@ -18,6 +17,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 
 import { StylishText } from '@lib/components/StylishText';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
+import { ModelFeature } from '@lib/enums/ModelFeature';
 import { ModelType } from '@lib/enums/ModelType';
 import { UserRoles } from '@lib/enums/Roles';
 import { apiUrl } from '@lib/functions/Api';
@@ -27,11 +27,9 @@ import type { PanelType } from '@lib/types/Panel';
 import { notifications } from '@mantine/notifications';
 import { useBarcodeScanDialog } from '../../components/barcodes/BarcodeScanDialog';
 import AdminButton from '../../components/buttons/AdminButton';
-import { PrintingActions } from '../../components/buttons/PrintingActions';
 import DetailsBadge from '../../components/details/DetailsBadge';
 import {
   ActionDropdown,
-  BarcodeActionDropdown,
   DeleteItemAction,
   DuplicateItemAction,
   EditItemAction,
@@ -40,8 +38,6 @@ import {
 import InstanceDetail from '../../components/nav/InstanceDetail';
 import NavigationTree from '../../components/nav/NavigationTree';
 import { PageDetail } from '../../components/nav/PageDetail';
-import AttachmentPanel from '../../components/panels/AttachmentPanel';
-import NotesPanel from '../../components/panels/NotesPanel';
 import { PanelGroup } from '../../components/panels/PanelGroup';
 import LocateItemButton from '../../components/plugins/LocateItemButton';
 import { StatusRenderer } from '../../components/render/StatusRenderer';
@@ -60,7 +56,7 @@ import {
   useEditApiFormModal
 } from '../../hooks/UseForm';
 import { useInstance } from '../../hooks/UseInstance';
-import { useInstanceInfo } from '../../hooks/UseInstanceInfo';
+import { useModelFeatureActions } from '../../hooks/UseModelFeatureActions';
 import { useStockAdjustActions } from '../../hooks/UseStockAdjustActions';
 import { useGlobalSettingsState } from '../../states/SettingsStates';
 import { useUserState } from '../../states/UserState';
@@ -69,7 +65,6 @@ import SalesOrderAllocationTable from '../../tables/sales/SalesOrderAllocationTa
 import InstalledItemsTable from '../../tables/stock/InstalledItemsTable';
 import { StockItemTable } from '../../tables/stock/StockItemTable';
 import StockItemTestResultTable from '../../tables/stock/StockItemTestResultTable';
-import { StockTrackingTable } from '../../tables/stock/StockTrackingTable';
 import TransferOrderAllocationTable from '../../tables/stock/TransferOrderAllocationTable';
 import { StockDetailsPanel } from './StockDetailsPanel';
 
@@ -111,11 +106,6 @@ export default function StockDetail() {
     pk: stockitem?.part,
     hasPrimaryKey: true,
     defaultValue: {}
-  });
-
-  const { instanceInfo } = useInstanceInfo({
-    modelType: ModelType.stockitem,
-    modelId: stockitem?.pk
   });
 
   const showBuildAllocations: boolean = useMemo(() => {
@@ -195,16 +185,6 @@ export default function StockDetail() {
             showSerialNav
             refreshInstance={refreshInstance}
           />
-        )
-      },
-      {
-        name: 'tracking',
-        label: t`Stock Tracking`,
-        icon: <IconHistory />,
-        content: stockitem.pk ? (
-          <StockTrackingTable itemId={stockitem.pk} />
-        ) : (
-          <Skeleton />
         )
       },
       {
@@ -305,22 +285,14 @@ export default function StockDetail() {
         content: stockitem?.pk ? (
           <StockItemTable
             tableName='child-stock'
+            showConsumedBy
+            defaultInStock={null}
             params={{ parent: stockitem.pk }}
           />
         ) : (
           <Skeleton />
         )
-      },
-      AttachmentPanel({
-        model_type: ModelType.stockitem,
-        model_id: stockitem.pk,
-        attachment_count: instanceInfo.attachment_count
-      }),
-      NotesPanel({
-        model_type: ModelType.stockitem,
-        model_id: stockitem.pk,
-        note_count: instanceInfo.note_count
-      })
+      }
     ];
   }, [
     showSalesAllocations,
@@ -328,8 +300,7 @@ export default function StockDetail() {
     showInstalledItems,
     stockitem,
     id,
-    user,
-    instanceInfo
+    user
   ]);
 
   const breadcrumbs = useMemo(
@@ -356,7 +327,6 @@ export default function StockDetail() {
     title: t`Edit Stock Item`,
     modalId: 'edit-stock-item',
     fields: editStockItemFields,
-    queryParams: new URLSearchParams({ tags: 'true' }),
     onFormSuccess: refreshInstance
   });
 
@@ -546,6 +516,26 @@ export default function StockDetail() {
     }
   });
 
+  const featureActionOverrides = useMemo(
+    () => ({
+      [ModelFeature.barcode]: [
+        {
+          name: t`Scan into location`,
+          icon: <InvenTreeIcon icon='location' />,
+          tooltip: t`Scan this item into a location`,
+          onClick: scanIntoLocation.open
+        }
+      ]
+    }),
+    [scanIntoLocation.open]
+  );
+
+  const featureActions = useModelFeatureActions({
+    model: ModelType.stockitem,
+    instance: stockitem,
+    actions: featureActionOverrides
+  });
+
   const stockActions = useMemo(() => {
     const serial = stockitem.serial;
     const serialized =
@@ -560,26 +550,7 @@ export default function StockDetail() {
     return [
       <AdminButton model={ModelType.stockitem} id={stockitem.pk} />,
       <LocateItemButton stockId={stockitem.pk} />,
-      <BarcodeActionDropdown
-        model={ModelType.stockitem}
-        pk={stockitem.pk}
-        hash={stockitem?.barcode_hash}
-        perm={user.hasChangeRole(UserRoles.stock)}
-        actions={[
-          {
-            name: t`Scan into location`,
-            icon: <InvenTreeIcon icon='location' />,
-            tooltip: t`Scan this item into a location`,
-            onClick: scanIntoLocation.open
-          }
-        ]}
-      />,
-      <PrintingActions
-        modelType={ModelType.stockitem}
-        items={[stockitem.pk]}
-        enableReports
-        enableLabels
-      />,
+      ...featureActions,
       <ActionDropdown
         tooltip={t`Stock Operations`}
         icon={<IconPackages />}
@@ -648,11 +619,32 @@ export default function StockDetail() {
         ]}
       />
     ];
-  }, [id, stockitem, part, user, stockAdjustActions.menuActions]);
+  }, [
+    featureActions,
+    id,
+    stockitem,
+    part,
+    user,
+    stockAdjustActions.menuActions
+  ]);
 
   const stockBadges: ReactNode[] = useMemo(() => {
-    let available = (stockitem?.quantity ?? 0) - (stockitem?.allocated ?? 0);
+    const quantity: number = stockitem?.quantity ?? 0;
+    const allocated: number = stockitem?.allocated ?? 0;
+
+    let available = quantity - allocated;
     available = Math.max(0, available);
+
+    // Tolerance for comparing (decimal) quantities
+    const epsilon = 1e-6;
+
+    const isAllocated: boolean = allocated > epsilon;
+    const overAllocated: boolean =
+      isAllocated && allocated > quantity + epsilon;
+    const fullyAllocated: boolean =
+      isAllocated && !overAllocated && allocated >= quantity - epsilon;
+
+    const allocatedTooltip = `${t`Allocated Quantity`}: ${formatDecimal(allocated)} / ${formatDecimal(quantity)}`;
 
     return instanceQuery.isLoading
       ? []
@@ -660,23 +652,27 @@ export default function StockDetail() {
           <DetailsBadge
             color='yellow'
             label={t`In Production`}
+            tooltip={t`This stock item is currently being built`}
             visible={stockitem.is_building}
           />,
           <DetailsBadge
             color='blue'
             label={`${t`Serial Number`}: ${stockitem.serial}`}
+            tooltip={t`Serial number of this stock item`}
             visible={!!stockitem.serial}
             key='serial'
           />,
           <DetailsBadge
             color='blue'
             label={`${t`Quantity`}: ${formatDecimal(stockitem.quantity)}`}
+            tooltip={t`Total quantity of this stock item`}
             visible={!stockitem.serial}
             key='quantity'
           />,
           <DetailsBadge
             color='yellow'
             label={`${t`Available`}: ${formatDecimal(available)}`}
+            tooltip={t`Quantity which is not allocated to orders`}
             visible={
               stockitem.in_stock &&
               !stockitem.serial &&
@@ -686,7 +682,29 @@ export default function StockDetail() {
           />,
           <DetailsBadge
             color='blue'
+            label={`${t`Allocated`}: ${formatDecimal(allocated)}`}
+            tooltip={allocatedTooltip}
+            visible={isAllocated}
+            key='allocated'
+          />,
+          <DetailsBadge
+            color='orange'
+            label={t`Fully Allocated`}
+            tooltip={allocatedTooltip}
+            visible={fullyAllocated}
+            key='fully-allocated'
+          />,
+          <DetailsBadge
+            color='red'
+            label={t`Over Allocated`}
+            tooltip={allocatedTooltip}
+            visible={overAllocated}
+            key='over-allocated'
+          />,
+          <DetailsBadge
+            color='blue'
             label={`${t`Batch Code`}: ${stockitem.batch}`}
+            tooltip={t`Batch code of this stock item`}
             visible={!!stockitem.batch}
             key='batch'
           />,
@@ -702,18 +720,21 @@ export default function StockDetail() {
           <DetailsBadge
             color='yellow'
             label={t`Stale`}
+            tooltip={t`This stock item is approaching its expiry date`}
             visible={enableExpiry && stockitem.stale && !stockitem.expired}
             key='stale'
           />,
           <DetailsBadge
             color='orange'
             label={t`Expired`}
+            tooltip={t`This stock item has passed its expiry date`}
             visible={enableExpiry && stockitem.expired}
             key='expired'
           />,
           <DetailsBadge
             color='red'
             label={t`Unavailable`}
+            tooltip={t`This stock item is not available in stock`}
             visible={stockitem.in_stock == false}
             key='unavailable'
           />
@@ -728,47 +749,51 @@ export default function StockDetail() {
         requiredPermission={ModelType.stockitem}
       >
         <Stack>
-          {user.hasViewRole(UserRoles.stock_location) && (
-            <NavigationTree
-              title={t`Stock Locations`}
-              modelType={ModelType.stocklocation}
-              endpoint={ApiEndpoints.stock_location_tree}
-              childIdentifier='sublocations'
-              opened={treeOpen}
-              onClose={() => setTreeOpen(false)}
-              selectedId={stockitem?.location}
-            />
-          )}
-          <PageDetail
-            title={t`Stock Item`}
-            subtitle={stockitem.part_detail?.full_name}
-            imageUrl={stockitem.part_detail?.thumbnail}
-            editAction={editStockItem.open}
-            editEnabled={user.hasChangePermission(ModelType.stockitem)}
-            badges={stockBadges}
-            breadcrumbs={
-              user.hasViewRole(UserRoles.stock_location)
-                ? breadcrumbs
-                : undefined
-            }
-            lastCrumb={[
-              {
-                name: stockitem.name,
-                url: `/stock/item/${stockitem.pk}/`
-              }
-            ]}
-            breadcrumbAction={() => {
-              setTreeOpen(true);
-            }}
-            actions={stockActions}
-          />
-          <PanelGroup
-            pageKey='stockitem'
-            panels={stockPanels}
-            model={ModelType.stockitem}
-            id={stockitem.pk}
-            instance={stockitem}
-          />
+          <NavigationTree
+            hidden={!user.hasViewRole(UserRoles.stock_location)}
+            title={t`Stock Locations`}
+            modelType={ModelType.stocklocation}
+            endpoint={ApiEndpoints.stock_location_tree}
+            childIdentifier='sublocations'
+            opened={treeOpen}
+            onClose={() => setTreeOpen(false)}
+            selectedId={stockitem?.location}
+          >
+            <Stack>
+              <PageDetail
+                model={ModelType.stockitem}
+                id={stockitem.pk}
+                title={t`Stock Item`}
+                subtitle={stockitem.part_detail?.full_name}
+                imageUrl={stockitem.part_detail?.thumbnail}
+                editAction={editStockItem.open}
+                editEnabled={user.hasChangePermission(ModelType.stockitem)}
+                badges={stockBadges}
+                breadcrumbs={
+                  user.hasViewRole(UserRoles.stock_location)
+                    ? breadcrumbs
+                    : undefined
+                }
+                lastCrumb={[
+                  {
+                    name: stockitem.name,
+                    url: `/stock/item/${stockitem.pk}/`
+                  }
+                ]}
+                breadcrumbAction={() => {
+                  setTreeOpen(true);
+                }}
+                actions={stockActions}
+              />
+              <PanelGroup
+                pageKey='stockitem'
+                panels={stockPanels}
+                model={ModelType.stockitem}
+                id={stockitem.pk}
+                instance={stockitem}
+              />
+            </Stack>
+          </NavigationTree>
         </Stack>
       </InstanceDetail>
       {editStockItem.modal}

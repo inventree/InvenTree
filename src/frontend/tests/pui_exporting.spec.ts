@@ -1,7 +1,14 @@
 import { test } from './baseFixtures';
 import { stevenuser } from './defaults';
-import { globalSearch, loadTab, navigate } from './helpers';
+import {
+  globalSearch,
+  loadTab,
+  navigate,
+  tableSearch,
+  waitForDataOutput
+} from './helpers';
 import { doCachedLogin } from './login';
+import { setSettingState } from './settings';
 
 // Helper function to open the export data dialog
 const openExportDialog = async (page) => {
@@ -19,6 +26,16 @@ test('Exporting - Orders', async ({ browser }) => {
     url: 'purchasing/index/purchase-orders'
   });
 
+  // Ensure preview panel is disabled for this user
+  await setSettingState({
+    setting: 'ENABLE_PREVIEW_PANEL',
+    value: false,
+    type: 'user',
+    user: stevenuser
+  });
+
+  await page.reload();
+
   await openExportDialog(page);
 
   // // Select export format
@@ -30,32 +47,26 @@ test('Exporting - Orders', async ({ browser }) => {
   await page.getByRole('option', { name: 'InvenTree Exporter' }).click();
 
   // // Export the data
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
-  await page.getByText('Process completed successfully').waitFor();
+  await waitForDataOutput(page, () =>
+    page.getByRole('button', { name: 'Export', exact: true }).click()
+  );
 
   // Download list of purchase order items
+  await tableSearch(page, 'PO0014');
   await page.getByRole('cell', { name: 'PO0014' }).click();
-
-  // Click through to the PurchaseOrder from the detail tab
-  await page
-    .getByLabel('Purchase Order PO0014 (PCBWOY)')
-    .getByRole('cell', { name: 'Ordering some PCBs' })
-    .waitFor();
-  await page
-    .getByRole('link', { name: 'details-purchaseorder-14' })
-    .first()
-    .click();
 
   await loadTab(page, 'Line Items');
   await openExportDialog(page);
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
-  await page.getByText('Process completed successfully').waitFor();
+  await waitForDataOutput(page, () =>
+    page.getByRole('button', { name: 'Export', exact: true }).click()
+  );
 
   // Download a list of build orders
   await navigate(page, 'manufacturing/index/buildorders/');
   await openExportDialog(page);
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
-  await page.getByText('Process completed successfully').waitFor();
+  await waitForDataOutput(page, () =>
+    page.getByRole('button', { name: 'Export', exact: true }).click()
+  );
 
   // Finally, navigate to the admin center and ensure the export data is available
   await navigate(page, 'settings/admin/export/');
@@ -118,8 +129,9 @@ test('Exporting - BOM', async ({ browser }) => {
     .nth(1)
     .click();
 
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
-  await page.getByText('Process completed successfully').waitFor();
+  await waitForDataOutput(page, () =>
+    page.getByRole('button', { name: 'Export', exact: true }).click()
+  );
 
   // Finally, navigate to the admin center and ensure the export data is available
   await navigate(page, 'settings/admin/export/');

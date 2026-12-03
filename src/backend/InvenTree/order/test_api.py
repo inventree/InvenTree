@@ -5,13 +5,15 @@ import io
 import json
 import threading
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 from typing import Optional
 from unittest import mock
 
+from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db import connection
-from django.test import TransactionTestCase, skipUnlessDBFeature
+from django.test import TransactionTestCase, override_settings, skipUnlessDBFeature
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
@@ -23,8 +25,9 @@ from rest_framework.exceptions import ValidationError as DRFValidationError
 from common.currency import currency_codes
 from common.models import InvenTreeCustomUserStateModel, InvenTreeSetting
 from common.settings import set_global_setting
-from company.models import Company, SupplierPart, SupplierPriceBreak
-from InvenTree.unit_test import InvenTreeAPITestCase
+from company.models import Address, Company, Contact, SupplierPart, SupplierPriceBreak
+from InvenTree.helpers_mfa import get_codes
+from InvenTree.unit_test import InvenTreeAPITestCase, stock_history
 from order import models
 from order.models import SalesOrderAllocation, SalesOrderLineItem, SalesOrderShipment
 from order.serializers import TransferOrderSerialAllocationSerializer
@@ -82,6 +85,19 @@ class PurchaseOrderTest(OrderTest):
 
     LIST_URL = reverse('api-po-list')
 
+    def assert_available_transitions(self, po, available, unavailable):
+        """Assert which transitions are available for a purchase order."""
+        response = self.get(
+            reverse('api-po-transitions', kwargs={'pk': po.pk}), expected_code=200
+        )
+        transitions = {transition['url_path'] for transition in response.json()}
+
+        for transition in available:
+            self.assertIn(transition, transitions)
+
+        for transition in unavailable:
+            self.assertNotIn(transition, transitions)
+
     def test_options(self):
         """Test the PurchaseOrder OPTIONS endpoint."""
         self.assignRole('purchase_order.add')
@@ -100,6 +116,17 @@ class PurchaseOrderTest(OrderTest):
             for k, v in spec.items():
                 self.assertIn(k, field_data)
                 self.assertEqual(field_data[k], v)
+
+        # Checks for the 'address' field
+        check_options(
+            post,
+            'address',
+            {
+                'type': 'related field',
+                'label': 'Supplier Address',
+                'help_text': 'Supplier address for this order',
+            },
+        )
 
         # Checks for the 'order_currency' field
         check_options(
@@ -607,6 +634,16 @@ class PurchaseOrderTest(OrderTest):
         po = models.PurchaseOrder.objects.get(pk=response.data['pk'])
         self.assertEqual(po.creation_date, creation_date)
 
+        # Next, check that the creation_date is read-only on update
+        po_pk = po.pk
+        response = self.patch(
+            reverse('api-po-detail', kwargs={'pk': po_pk}),
+            {'creation_date': '2000-01-01'},
+            expected_code=200,
+        )
+        po.refresh_from_db()
+        self.assertEqual(po.creation_date, creation_date)
+
     def test_po_duplicate(self):
         """Test that we can duplicate a PurchaseOrder via the API."""
         self.assignRole('purchase_order.add')
@@ -711,10 +748,11 @@ class PurchaseOrderTest(OrderTest):
         )
 
         po_dup = models.PurchaseOrder.objects.get(pk=response.data['pk'])
+        assert po_dup is not None
         self.assertEqual(po_dup.notes.count(), 1)
-        self.assertEqual(
-            po_dup.notes.first().content, '<p>Some purchase order notes</p>'
-        )
+        note = po_dup.notes.first()
+        assert note is not None
+        self.assertEqual(note.content, '<p>Some purchase order notes</p>')
 
         # Explicitly disabling copy_notes must not copy any notes
         response = self.post(
@@ -788,6 +826,37 @@ class PurchaseOrderTest(OrderTest):
 
         self.assertEqual(po.status, PurchaseOrderStatus.COMPLETE)
 
+        # Completing again must report the order as already complete,
+        # rather than a generic "transition not available" message
+        response = self.post(url, {'accept_incomplete': True}, expected_code=400)
+        self.assertEqual(response.data['detail'], 'Purchase Order is already Complete')
+
+    def test_po_complete_rejected_on_save(self):
+        """A validation error raised while saving the completed order is reported as-is.
+
+        Regression test: django-fsm sets the status to the target before the save, so a
+        save-time rejection (e.g. from a validation plugin) was previously reported as
+        "Transition 'complete_order' is not available from state '30'", hiding the cause.
+        """
+        po = models.PurchaseOrder.objects.get(pk=3)
+        self.assertEqual(po.status, PurchaseOrderStatus.PLACED)
+
+        url = reverse('api-po-complete', kwargs={'pk': po.pk})
+        self.assignRole('purchase_order.add')
+
+        with mock.patch.object(
+            models.PurchaseOrder,
+            'run_plugin_validation',
+            side_effect=ValidationError('Rejected by plugin'),
+        ):
+            response = self.post(url, {'accept_incomplete': True}, expected_code=400)
+
+        self.assertEqual(response.data['detail'], 'Rejected by plugin')
+        self.assertEqual(response.data['state'], PurchaseOrderStatus.PLACED.value)
+
+        po.refresh_from_db()
+        self.assertEqual(po.status, PurchaseOrderStatus.PLACED)
+
     def test_po_complete_stale_instance_is_noop(self):
         """A second completion attempt with a stale order instance must be a no-op.
 
@@ -838,13 +907,26 @@ class PurchaseOrderTest(OrderTest):
         po = models.PurchaseOrder.objects.get(pk=2)
 
         url = reverse('api-po-issue', kwargs={'pk': po.pk})
+        transitions_url = reverse('api-po-transitions', kwargs={'pk': po.pk})
 
         # Try to issue the PO, without required permissions
+        self.clearRoles()
         self.post(url, {}, expected_code=403)
+        # Check introspection endpoint too
+        self.get(transitions_url, expected_code=403)
 
+        self.assignRole('purchase_order.view')
         self.assignRole('purchase_order.add')
+        self.get(transitions_url, expected_code=200)
+        self.assert_available_transitions(
+            po, available=['issue'], unavailable=['complete']
+        )
 
         self.post(url, {}, expected_code=201)
+
+        self.assert_available_transitions(
+            po, available=['complete'], unavailable=['issue']
+        )
 
         po.refresh_from_db()
 
@@ -955,6 +1037,7 @@ class PurchaseOrderTest(OrderTest):
             resp_dict['detail'], 'Authentication credentials were not provided.'
         )
 
+    @override_settings(BASIC_AUTH_ENABLED=True)
     def test_po_calendar_auth(self):
         """Test accessing calendar with header authorization."""
         self.client.logout()
@@ -967,6 +1050,76 @@ class PurchaseOrderTest(OrderTest):
             headers={'authorization': f'basic {base64_token}'},
         )
         self.assertEqual(response.status_code, 200)
+
+    @override_settings(BASIC_AUTH_ENABLED=False)
+    def test_po_calendar_auth_disabled(self):
+        """Test that header authorization is rejected if basic auth is disabled."""
+        self.client.logout()
+        base64_token = base64.b64encode(
+            f'{self.username}:{self.password}'.encode('ascii')
+        ).decode('ascii')
+        response = self.client.get(
+            reverse('api-po-so-calendar', kwargs={'ordertype': 'purchase-order'}),
+            format='json',
+            headers={'authorization': f'basic {base64_token}'},
+        )
+        self.assertEqual(response.status_code, 401)
+        self.assertNotIn('WWW-Authenticate', response)
+
+    @override_settings(BASIC_AUTH_ENABLED=True)
+    def test_po_calendar_auth_password_colon(self):
+        """Test header authorization with a password containing a colon."""
+        password = 'pass:word:123'
+        self.user.set_password(password)
+        self.user.save()
+        self.client.logout()
+
+        base64_token = base64.b64encode(f'{self.username}:{password}'.encode()).decode(
+            'ascii'
+        )
+        response = self.client.get(
+            reverse('api-po-so-calendar', kwargs={'ordertype': 'purchase-order'}),
+            format='json',
+            headers={'authorization': f'basic {base64_token}'},
+        )
+        self.assertEqual(response.status_code, 200)
+
+    @override_settings(BASIC_AUTH_ENABLED=True)
+    def test_po_calendar_auth_malformed(self):
+        """Test that malformed basic authorization headers return 401, not 500."""
+        self.client.logout()
+        url = reverse('api-po-so-calendar', kwargs={'ordertype': 'purchase-order'})
+
+        for token in [
+            'not-base64!!',  # invalid base64
+            base64.b64encode(b'\xff\xfe\xfd').decode('ascii'),  # invalid utf-8
+            base64.b64encode(b'no-colon-here').decode('ascii'),  # no separator
+        ]:
+            response = self.client.get(
+                url, format='json', headers={'authorization': f'basic {token}'}
+            )
+            self.assertEqual(response.status_code, 401)
+            self.assertEqual(response['WWW-Authenticate'], 'Basic realm="api"')
+
+    @override_settings(BASIC_AUTH_ENABLED=True)
+    def test_po_calendar_auth_mfa(self):
+        """Test that header authorization creates no session, and is refused for users with MFA."""
+        self.client.logout()
+        url = reverse('api-po-so-calendar', kwargs={'ordertype': 'purchase-order'})
+        base64_token = base64.b64encode(
+            f'{self.username}:{self.password}'.encode('ascii')
+        ).decode('ascii')
+        headers = {'authorization': f'basic {base64_token}'}
+
+        response = self.client.get(url, format='json', headers=headers)
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn(settings.SESSION_COOKIE_NAME, response.cookies)
+
+        get_codes(self.user)
+
+        response = self.client.get(url, format='json', headers=headers)
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response['WWW-Authenticate'], 'Basic realm="api"')
 
     def test_po_calendar_no_permission(self):
         """Test that an authenticated user without purchase_order view permission is denied."""
@@ -1068,6 +1221,269 @@ class PurchaseOrderTest(OrderTest):
         )
 
 
+class PurchaseOrderReceivingCompanyTest(OrderTest):
+    """Unit tests for the 'receiving_company' and 'delivery_address' fields of the PurchaseOrder API."""
+
+    LIST_URL = reverse('api-po-list')
+
+    @classmethod
+    def setUpTestData(cls):
+        """Create internal companies and addresses for testing."""
+        super().setUpTestData()
+
+        cls.supplier = Company.objects.get(pk=1)
+
+        cls.alpha = Company.objects.create(name='Alpha Internal', is_internal=True)
+        cls.beta = Company.objects.create(name='Beta Internal', is_internal=True)
+
+        cls.alpha_address = Address.objects.create(company=cls.alpha, title='Alpha HQ')
+        cls.beta_address = Address.objects.create(company=cls.beta, title='Beta HQ')
+        cls.supplier_address = Address.objects.create(
+            company=cls.supplier, title='Supplier HQ'
+        )
+
+    def setUp(self):
+        """Ensure the default internal company setting is configured for each test."""
+        super().setUp()
+
+        self.assignRole('purchase_order.add')
+        self.assignRole('purchase_order.change')
+
+        # Unless otherwise specified, 'beta' is the default internal company
+        set_global_setting('INVENTREE_DEFAULT_INTERNAL_COMPANY', self.beta.pk)
+
+        self.reference_idx = 0
+
+    def tearDown(self):
+        """Reset the default internal company setting."""
+        set_global_setting('INVENTREE_DEFAULT_INTERNAL_COMPANY', '')
+        super().tearDown()
+
+    def order_data(self, **kwargs) -> dict:
+        """Construct data for creating a new PurchaseOrder via the API."""
+        self.reference_idx += 1
+
+        return {
+            'reference': f'PO-9999{self.reference_idx:04d}',
+            'supplier': self.supplier.pk,
+            'description': 'A test purchase order',
+            **kwargs,
+        }
+
+    def create_order(self, **kwargs) -> models.PurchaseOrder:
+        """Create a new PurchaseOrder (with the specified receiving company and address)."""
+        self.reference_idx += 1
+
+        return models.PurchaseOrder.objects.create(
+            reference=f'PO-8888{self.reference_idx:04d}',
+            supplier=self.supplier,
+            **kwargs,
+        )
+
+    def options_default(self):
+        """Return the default value for 'receiving_company' from an OPTIONS request."""
+        response = self.options(self.LIST_URL, expected_code=200)
+        field = response.data['actions']['POST']['receiving_company']
+
+        # Only internal companies can be selected
+        self.assertEqual(field['filters'], {'is_internal': True})
+
+        return field.get('default')
+
+    def test_options_default(self):
+        """The default internal company is presented as the default in an OPTIONS request."""
+        self.assertEqual(self.options_default(), self.beta.pk)
+
+        # Changing the setting changes the presented default
+        set_global_setting('INVENTREE_DEFAULT_INTERNAL_COMPANY', self.alpha.pk)
+        self.assertEqual(self.options_default(), self.alpha.pk)
+
+    def test_options_default_single_company(self):
+        """A single internal company is presented as the default, even without the setting."""
+        set_global_setting('INVENTREE_DEFAULT_INTERNAL_COMPANY', '')
+
+        # Multiple internal companies, and no setting - no default
+        self.assertIsNone(self.options_default())
+
+        # Only a single internal company - it is the default
+        self.beta.is_internal = False
+        self.beta.save()
+
+        self.assertEqual(self.options_default(), self.alpha.pk)
+
+        # No internal companies - no default
+        self.alpha.is_internal = False
+        self.alpha.save()
+
+        self.assertIsNone(self.options_default())
+
+    def test_create_default(self):
+        """The default internal company is used when no receiving company is specified."""
+        response = self.post(self.LIST_URL, self.order_data(), expected_code=201)
+        self.assertEqual(response.data['receiving_company'], self.beta.pk)
+
+        po = models.PurchaseOrder.objects.get(pk=response.data['pk'])
+        self.assertEqual(po.receiving_company, self.beta)
+
+        # Without a default internal company, the field is left blank
+        set_global_setting('INVENTREE_DEFAULT_INTERNAL_COMPANY', '')
+
+        response = self.post(self.LIST_URL, self.order_data(), expected_code=201)
+        self.assertIsNone(response.data['receiving_company'])
+
+    def test_create_explicit(self):
+        """A specified receiving company takes priority over the default."""
+        response = self.post(
+            self.LIST_URL,
+            self.order_data(receiving_company=self.alpha.pk),
+            expected_code=201,
+        )
+        self.assertEqual(response.data['receiving_company'], self.alpha.pk)
+
+        po = models.PurchaseOrder.objects.get(pk=response.data['pk'])
+        self.assertEqual(po.receiving_company, self.alpha)
+
+        # An explicit null value is also respected
+        response = self.post(
+            self.LIST_URL, self.order_data(receiving_company=None), expected_code=201
+        )
+        self.assertIsNone(response.data['receiving_company'])
+
+    def test_create_non_internal(self):
+        """A non-internal company cannot be specified as the receiving company."""
+        self.assertFalse(self.supplier.is_internal)
+
+        response = self.post(
+            self.LIST_URL,
+            self.order_data(receiving_company=self.supplier.pk),
+            expected_code=400,
+        )
+        self.assertIn('receiving_company', response.data)
+
+    def test_create_delivery_address(self):
+        """Regression test: the delivery address must match the receiving company on creation."""
+        # Matching address (with the default receiving company)
+        response = self.post(
+            self.LIST_URL,
+            self.order_data(delivery_address=self.beta_address.pk),
+            expected_code=201,
+        )
+        self.assertEqual(response.data['receiving_company'], self.beta.pk)
+        self.assertEqual(response.data['delivery_address'], self.beta_address.pk)
+        self.assertEqual(
+            response.data['delivery_address_detail']['pk'], self.beta_address.pk
+        )
+
+        # Matching address (with an explicit receiving company)
+        response = self.post(
+            self.LIST_URL,
+            self.order_data(
+                receiving_company=self.alpha.pk, delivery_address=self.alpha_address.pk
+            ),
+            expected_code=201,
+        )
+        self.assertEqual(response.data['delivery_address'], self.alpha_address.pk)
+
+        # Address belongs to a different internal company
+        n = models.PurchaseOrder.objects.count()
+
+        for company, address in [
+            (self.alpha, self.beta_address),
+            (self.beta, self.alpha_address),
+            (self.beta, self.supplier_address),
+        ]:
+            response = self.post(
+                self.LIST_URL,
+                self.order_data(
+                    receiving_company=company.pk, delivery_address=address.pk
+                ),
+                expected_code=400,
+            )
+            self.assertIn(
+                'Delivery address does not match selected receiving company',
+                str(response.data['delivery_address']),
+            )
+
+        # Address specified without a receiving company
+        response = self.post(
+            self.LIST_URL,
+            self.order_data(
+                receiving_company=None, delivery_address=self.beta_address.pk
+            ),
+            expected_code=400,
+        )
+        self.assertIn(
+            'Receiving company must be specified when a delivery address is provided',
+            str(response.data['receiving_company']),
+        )
+
+        # No orders were created by the invalid requests
+        self.assertEqual(models.PurchaseOrder.objects.count(), n)
+
+    def test_update_delivery_address(self):
+        """Regression test: the delivery address must match the receiving company on update."""
+        po = self.create_order(receiving_company=self.alpha)
+        url = reverse('api-po-detail', kwargs={'pk': po.pk})
+
+        # Address belongs to a different company
+        for address in [self.beta_address, self.supplier_address]:
+            response = self.patch(
+                url, {'delivery_address': address.pk}, expected_code=400
+            )
+            self.assertIn(
+                'Delivery address does not match selected receiving company',
+                str(response.data['delivery_address']),
+            )
+
+        # Matching address
+        response = self.patch(
+            url, {'delivery_address': self.alpha_address.pk}, expected_code=200
+        )
+        self.assertEqual(response.data['delivery_address'], self.alpha_address.pk)
+
+        # Changing the receiving company without changing the address is rejected
+        response = self.patch(
+            url, {'receiving_company': self.beta.pk}, expected_code=400
+        )
+        self.assertIn(
+            'Delivery address does not match selected receiving company',
+            str(response.data['delivery_address']),
+        )
+
+        # Clearing the receiving company while an address is set is rejected
+        response = self.patch(url, {'receiving_company': None}, expected_code=400)
+        self.assertIn(
+            'Receiving company must be specified when a delivery address is provided',
+            str(response.data['receiving_company']),
+        )
+
+        # The order is unchanged by the rejected requests
+        po.refresh_from_db()
+        self.assertEqual(po.receiving_company, self.alpha)
+        self.assertEqual(po.delivery_address, self.alpha_address)
+
+        # Changing both the company and the address together is accepted
+        response = self.patch(
+            url,
+            {
+                'receiving_company': self.beta.pk,
+                'delivery_address': self.beta_address.pk,
+            },
+            expected_code=200,
+        )
+        self.assertEqual(response.data['receiving_company'], self.beta.pk)
+        self.assertEqual(response.data['delivery_address'], self.beta_address.pk)
+
+        # Clearing both the company and the address together is accepted
+        response = self.patch(
+            url,
+            {'receiving_company': None, 'delivery_address': None},
+            expected_code=200,
+        )
+        self.assertIsNone(response.data['receiving_company'])
+        self.assertIsNone(response.data['delivery_address'])
+
+
 class PurchaseOrderLineItemTest(OrderTest):
     """Unit tests for PurchaseOrderLineItems."""
 
@@ -1097,15 +1513,49 @@ class PurchaseOrderLineItemTest(OrderTest):
         url = reverse('api-po-line-list')
 
         # Deletion should fail without the correct role
-        self.delete(url, {'items': [1, 2]}, expected_code=403)
+        self.delete(url, {'items': [1, 3]}, expected_code=403)
 
         self.assignRole('purchase_order.delete')
 
         # Try to delete a set of line items via their IDs
-        self.delete(url, {'items': [1, 2]}, expected_code=200)
+        self.delete(url, {'items': [1, 3]}, expected_code=200)
 
         # We should have 2 less PurchaseOrderLineItems after deleting them
         self.assertEqual(models.PurchaseOrderLineItem.objects.count(), n - 2)
+
+    def test_po_line_delete_received(self):
+        """Line items against which stock has been received cannot be deleted."""
+        self.assignRole('purchase_order.delete')
+
+        n = models.PurchaseOrderLineItem.objects.count()
+
+        # Line item 2 is partially received (fixture data)
+        self.assertGreater(models.PurchaseOrderLineItem.objects.get(pk=2).received, 0)
+
+        # Single delete
+        response = self.delete(
+            reverse('api-po-line-detail', kwargs={'pk': 2}), expected_code=400
+        )
+        self.assertIn(
+            'Cannot delete line items which have received stock', str(response.data)
+        )
+
+        # Bulk delete - received line item is mixed in with unreceived line items
+        url = reverse('api-po-line-list')
+        self.delete(url, {'items': [1, 2, 3]}, expected_code=400)
+
+        # Bulk delete by filter
+        self.delete(url, {'filters': {'order': 1}}, expected_code=400)
+
+        # Nothing has been deleted
+        self.assertEqual(models.PurchaseOrderLineItem.objects.count(), n)
+
+        # Line items without received stock can still be deleted
+        self.delete(url, {'items': [1, 3]}, expected_code=200)
+        self.delete(reverse('api-po-line-detail', kwargs={'pk': 23}), expected_code=204)
+
+        self.assertEqual(models.PurchaseOrderLineItem.objects.count(), n - 3)
+        self.assertTrue(models.PurchaseOrderLineItem.objects.filter(pk=2).exists())
 
     def test_po_extra_line_bulk_delete(self):
         """Test that we can bulk delete multiple PurchaseOrderExtraLine items via the API."""
@@ -1524,23 +1974,29 @@ class PurchaseOrderReceiveTest(OrderTest):
         self.assertEqual(line_2.received, 250)
 
         stock_1 = StockItem.objects.filter(supplier_part=line_1.part)
+        assert stock_1 is not None
         stock_2 = StockItem.objects.filter(supplier_part=line_2.part)
+        assert stock_2 is not None
 
         # 1 new stock item created for each supplier part
         self.assertEqual(stock_1.count(), 1)
         self.assertEqual(stock_2.count(), 1)
 
         # Check received locations
-        self.assertEqual(stock_1.last().location.pk, 1)
-        self.assertEqual(stock_2.last().location.pk, 2)
+        received_1 = stock_1.last()
+        received_2 = stock_2.last()
+        assert received_1 is not None
+        assert received_2 is not None
+        self.assertEqual(received_1.location.pk, 1)
+        self.assertEqual(received_2.location.pk, 2)
 
         # Expiry dates should be set
-        self.assertEqual(stock_1.last().expiry_date, one_week_from_today)
-        self.assertEqual(stock_2.last().expiry_date, one_week_from_today)
+        self.assertEqual(received_1.expiry_date, one_week_from_today)
+        self.assertEqual(received_2.expiry_date, one_week_from_today)
 
         # creation_date must be populated on both received items
-        self.assertIsNotNone(stock_1.last().creation_date)
-        self.assertIsNotNone(stock_2.last().creation_date)
+        self.assertIsNotNone(received_1.creation_date)
+        self.assertIsNotNone(received_2.creation_date)
 
         # Barcodes should have been assigned to the stock items
         self.assertTrue(
@@ -1574,10 +2030,54 @@ class PurchaseOrderReceiveTest(OrderTest):
         self.assertEqual(n + 2, StockItem.objects.count())
 
         item_1 = StockItem.objects.filter(supplier_part=line_1.part).first()
+        assert item_1 is not None
         item_2 = StockItem.objects.filter(supplier_part=line_2.part).first()
+        assert item_2 is not None
 
         self.assertEqual(item_1.batch, 'B-abc-123')
         self.assertEqual(item_2.batch, 'B-xyz-789')
+
+    def test_field_max_length(self):
+        """Test that overly long values are rejected with a validation error."""
+
+        def stock_field(name):
+            return StockItem._meta.get_field(name).max_length
+
+        limits = {
+            'batch_code': stock_field('batch'),
+            'packaging': stock_field('packaging'),
+            'barcode': stock_field('barcode_data'),
+            'note': StockItem.TRACKING_NOTES_MAX_LENGTH,
+        }
+
+        line_data = {'line_item': 1, 'quantity': 10}
+
+        for field, max_length in limits.items():
+            line_data[field] = 'x' * (max_length + 1)
+
+        data = {
+            'items': [line_data],
+            'location': 1,
+            'batch_code': 'x' * (limits['batch_code'] + 1),
+        }
+
+        n = StockItem.objects.count()
+
+        response = self.post(self.url, data, expected_code=400)
+
+        expected = 'Ensure this field has no more than {} characters'
+
+        self.assertIn(
+            expected.format(limits['batch_code']), str(response.data['batch_code'])
+        )
+
+        for field, max_length in limits.items():
+            self.assertIn(
+                expected.format(max_length), str(response.data['items'][0][field])
+            )
+
+        # No stock items should have been created
+        self.assertEqual(n, StockItem.objects.count())
 
     def test_top_level_batch_code(self):
         """Test the top-level 'batch_code' field.
@@ -1604,7 +2104,9 @@ class PurchaseOrderReceiveTest(OrderTest):
         self.assertEqual(n + 2, StockItem.objects.count())
 
         item_1 = StockItem.objects.filter(supplier_part=line_1.part).first()
+        assert item_1 is not None
         item_2 = StockItem.objects.filter(supplier_part=line_2.part).first()
+        assert item_2 is not None
 
         # Line item 1 did not specify its own batch code - falls back to top-level value
         self.assertEqual(item_1.batch, 'B-top-level')
@@ -1658,6 +2160,7 @@ class PurchaseOrderReceiveTest(OrderTest):
         self.assertEqual(items.count(), 1)
 
         item = items.first()
+        assert item is not None
 
         self.assertEqual(item.quantity, 10)
         self.assertEqual(item.batch, 'B-xyz-789')
@@ -1704,6 +2207,7 @@ class PurchaseOrderReceiveTest(OrderTest):
         from stock.status_codes import StockStatus
 
         sp = SupplierPart.objects.first()
+        assert sp is not None
 
         # Create a new order
         po = models.PurchaseOrder.objects.create(
@@ -1729,6 +2233,7 @@ class PurchaseOrderReceiveTest(OrderTest):
         N_ITEMS = StockItem.objects.count()
 
         # Receive all items in a single request
+        # Includes a fixed overhead (independent of N_LINES) for recording audit entries
         response = self.post(
             url,
             {
@@ -1742,7 +2247,7 @@ class PurchaseOrderReceiveTest(OrderTest):
                 ],
                 'location': location.pk,
             },
-            max_query_count=104 + 3 * N_LINES,
+            max_query_count=124 + 3 * N_LINES,
         ).data
 
         # Check for expected response
@@ -1756,13 +2261,15 @@ class PurchaseOrderReceiveTest(OrderTest):
             self.assertEqual(item['status'], StockStatus.QUARANTINED)
 
             stock_item = StockItem.objects.get(pk=item['pk'])
-            # Check that the item has tracking entries
-            self.assertEqual(stock_item.tracking_info.count(), 1)
-            entry = stock_item.tracking_info.first()
-            self.assertEqual(entry.deltas['quantity'], stock_item.quantity)
-            self.assertEqual(entry.user, self.user)
+            # Check that the item has a single stock history entry (its creation)
+            self.assertEqual(stock_history(stock_item).count(), 1)
+            entry = stock_history(stock_item).first()
             self.assertEqual(
-                entry.tracking_type, StockHistoryCode.RECEIVED_AGAINST_PURCHASE_ORDER
+                Decimal(entry.changes_dict['quantity'][1]), stock_item.quantity
+            )
+            self.assertEqual(entry.actor, self.user)
+            self.assertEqual(
+                entry.event_type, StockHistoryCode.RECEIVED_AGAINST_PURCHASE_ORDER
             )
 
         # Check that the order has been completed
@@ -1797,10 +2304,10 @@ class PurchaseOrderReceiveTest(OrderTest):
 
         stock_item = StockItem.objects.get(pk=response[0]['pk'])
 
-        self.assertEqual(stock_item.tracking_info.count(), 1)
-        entry = stock_item.tracking_info.first()
+        self.assertEqual(stock_history(stock_item).count(), 1)
+        entry = stock_history(stock_item).first()
         self.assertEqual(
-            entry.tracking_type, StockHistoryCode.RECEIVED_AGAINST_PURCHASE_ORDER
+            entry.event_type, StockHistoryCode.RECEIVED_AGAINST_PURCHASE_ORDER
         )
         self.assertEqual(entry.notes, 'Damaged box, 2 units short')
 
@@ -1829,15 +2336,92 @@ class PurchaseOrderReceiveTest(OrderTest):
 
         for i in range(200, 203):
             item = StockItem.objects.get(serial_int=i)
-            self.assertEqual(item.tracking_info.count(), 1)
-            entry = item.tracking_info.first()
+            self.assertEqual(stock_history(item).count(), 1)
+            entry = stock_history(item).first()
+            self.assertEqual(
+                entry.event_type, StockHistoryCode.RECEIVED_AGAINST_PURCHASE_ORDER
+            )
             self.assertEqual(entry.notes, 'Received via serialized batch')
+
+    def test_receive_serialized_status(self):
+        """Test that the selected status (including custom status values) is applied to received serialized items.
+
+        Regression test: the status was previously only applied to the (already created)
+        serialized items in memory, and was never saved to the database.
+        """
+        self.post(
+            self.url,
+            {
+                'items': [
+                    {
+                        'line_item': 1,
+                        'quantity': 3,
+                        'serial_numbers': '300+',
+                        'status': StockStatus.DAMAGED.value,
+                    }
+                ],
+                'location': 1,
+            },
+            expected_code=201,
+        )
+
+        for i in range(300, 303):
+            item = StockItem.objects.get(serial_int=i)
+            self.assertEqual(item.status, StockStatus.DAMAGED.value)
+
+            # The status is recorded against the creation of the item
+            [entry] = stock_history(item)
+            self.assertEqual(
+                entry.changes_dict['status'], [None, StockStatus.DAMAGED.value]
+            )
+
+        # A custom status value is also applied (and recorded)
+        custom_status = InvenTreeCustomUserStateModel.objects.create(
+            key=1055,
+            name='Damaged (cosmetic)',
+            label='Damaged (cosmetic)',
+            color='warning',
+            logical_key=StockStatus.DAMAGED.value,
+            model=ContentType.objects.get_for_model(StockItem),
+            reference_status='StockStatus',
+        )
+
+        self.post(
+            self.url,
+            {
+                'items': [
+                    {
+                        'line_item': 1,
+                        'quantity': 3,
+                        'serial_numbers': '400+',
+                        'status': custom_status.key,
+                    }
+                ],
+                'location': 1,
+            },
+            expected_code=201,
+        )
+
+        for i in range(400, 403):
+            item = StockItem.objects.get(serial_int=i)
+            self.assertEqual(item.status, StockStatus.DAMAGED.value)
+            self.assertEqual(item.status_custom_key, custom_status.key)
+            self.assertEqual(item.get_custom_status(), custom_status.key)
+
+            [entry] = stock_history(item)
+            self.assertEqual(
+                entry.changes_dict['status'], [None, StockStatus.DAMAGED.value]
+            )
+            self.assertEqual(
+                entry.changes_dict['status_custom_key'], [None, custom_status.key]
+            )
 
     def test_bulk_receive_query_benchmark(self):
         """Benchmark: measure the number of DB queries required to receive 100 line items at once."""
         InvenTreeSetting.set_setting('ENABLE_PLUGINS_EVENTS', True, change_user=None)
 
         sp = SupplierPart.objects.first()
+        assert sp is not None
 
         po = models.PurchaseOrder.objects.create(
             reference='PO-BENCHMARK-100', supplier=sp.supplier
@@ -1864,11 +2448,12 @@ class PurchaseOrderReceiveTest(OrderTest):
             'location': location.pk,
         }
 
+        # Includes a fixed overhead (independent of N_LINES) for recording audit entries
         with self.settings(
             PLUGIN_TESTING_EVENTS=True, PLUGIN_TESTING_EVENTS_ASYNC=True
         ):
             response = self.post(
-                url, data, max_query_count=400, benchmark=True, format='json'
+                url, data, max_query_count=420, benchmark=True, format='json'
             )
 
         self.assertEqual(response.status_code, 201)
@@ -1899,9 +2484,11 @@ class PurchaseOrderReceiveTest(OrderTest):
         self.post(self.url, data, expected_code=201)
 
         item_1 = StockItem.objects.filter(supplier_part=line_1.part).first()
+        assert item_1 is not None
         self.assertEqual(item_1.packaging, 'Reel')
 
         item_2 = StockItem.objects.filter(supplier_part=line_2.part).first()
+        assert item_2 is not None
         self.assertEqual(item_2.packaging, 'Tube')
 
         # Receive items and override packaging data
@@ -1916,9 +2503,11 @@ class PurchaseOrderReceiveTest(OrderTest):
         self.post(self.url, data, expected_code=201)
 
         item_1 = StockItem.objects.filter(supplier_part=line_1.part).last()
+        assert item_1 is not None
         self.assertEqual(item_1.packaging, 'Bag')
 
         item_2 = StockItem.objects.filter(supplier_part=line_2.part).last()
+        assert item_2 is not None
         self.assertEqual(item_2.packaging, 'Box')
 
         # Check that the expected number of stock items has been created
@@ -2297,10 +2886,11 @@ class SalesOrderTest(OrderTest):
         )
 
         duplicate_so = models.SalesOrder.objects.get(pk=response.data['pk'])
+        assert duplicate_so is not None
         self.assertEqual(duplicate_so.notes.count(), 1)
-        self.assertEqual(
-            duplicate_so.notes.first().content, '<p>Some sales order notes</p>'
-        )
+        note = duplicate_so.notes.first()
+        assert note is not None
+        self.assertEqual(note.content, '<p>Some sales order notes</p>')
 
         # Explicitly disabling copy_notes must not copy any notes
         response = self.post(
@@ -2324,10 +2914,13 @@ class SalesOrderTest(OrderTest):
 
         url = reverse('api-so-cancel', kwargs={'pk': so.pk})
 
-        # Try to cancel, without permission
+        # Try to cancel, without permission ('view' only)
+        self.clearRoles()
+        self.assignRole('sales_order.view')
         self.post(url, {}, expected_code=403)
 
-        self.assignRole('sales_order.add')
+        # The 'change' role is sufficient (the 'add' role is not required)
+        self.assignRole('sales_order.change')
 
         self.post(url, {}, expected_code=201)
 
@@ -2661,15 +3254,13 @@ class SalesOrderLineItemTest(OrderTest):
         n_parts = Part.objects.filter(salable=True).count()
 
         # List by part
-        for part in Part.objects.filter(salable=True)[:3]:
+        for part in Part.objects.filter(salable=True).order_by('pk')[:3]:
             response = self.get(self.url, {'part': part.pk, 'limit': 10})
-
             self.assertEqual(response.data['count'], n_orders)
 
         # List by order
-        for order in models.SalesOrder.objects.all()[:3]:
+        for order in models.SalesOrder.objects.order_by('pk')[:3]:
             response = self.get(self.url, {'order': order.pk, 'limit': 10})
-
             self.assertEqual(response.data['count'], n_parts)
 
         # Filter by has_pricing status
@@ -3165,6 +3756,25 @@ class SalesOrderAllocateTest(OrderTest):
         self.assertEqual(self.shipment.delivery_date, datetime(2023, 12, 5).date())
         self.assertTrue(self.shipment.is_delivered())
 
+    def test_shipment_barcode_hash_read_only(self):
+        """The 'barcode_hash' field cannot be changed via the SalesOrderShipment API."""
+        url = reverse('api-so-shipment-detail', kwargs={'pk': self.shipment.pk})
+
+        self.assertEqual(self.shipment.barcode_hash, '')
+
+        # The 'barcode_hash' value is ignored, other fields are updated
+        data = self.patch(
+            url,
+            {'barcode_hash': 'abc123', 'tracking_number': 'TRK999'},
+            expected_code=200,
+        ).data
+
+        self.assertEqual(data['barcode_hash'], '')
+        self.assertEqual(data['tracking_number'], 'TRK999')
+
+        self.shipment.refresh_from_db()
+        self.assertEqual(self.shipment.barcode_hash, '')
+
     def test_shipment_delivery_date(self):
         """Test delivery date functions via API."""
         url = reverse('api-so-shipment-detail', kwargs={'pk': self.shipment.pk})
@@ -3186,6 +3796,49 @@ class SalesOrderAllocateTest(OrderTest):
         # Shipment should now be marked as delivered
         self.assertTrue(self.shipment.is_delivered())
         self.assertEqual(self.shipment.delivery_date, datetime(2023, 5, 15).date())
+
+    def test_shipment_contact(self):
+        """Test setting the 'contact' field for a shipment via the API."""
+        url = reverse('api-so-shipment-detail', kwargs={'pk': self.shipment.pk})
+
+        customer = self.shipment.order.customer
+        other_company = Company.objects.exclude(pk=customer.pk).first()
+
+        contact = Contact.objects.create(company=customer, name='Shipment Contact')
+        other_contact = Contact.objects.create(
+            company=other_company, name='Other Contact'
+        )
+
+        # No contact set by default
+        response = self.get(url, expected_code=200)
+        self.assertIsNone(response.data['contact'])
+        self.assertIsNone(response.data['contact_detail'])
+
+        # A contact for a different company is rejected
+        response = self.patch(url, {'contact': other_contact.pk}, expected_code=400)
+        self.assertIn('Contact does not match the customer', str(response.data))
+
+        self.shipment.refresh_from_db()
+        self.assertIsNone(self.shipment.contact)
+
+        # A contact for the customer is accepted
+        response = self.patch(url, {'contact': contact.pk}, expected_code=200)
+        self.assertEqual(response.data['contact'], contact.pk)
+        self.assertEqual(response.data['contact_detail']['name'], contact.name)
+
+        self.shipment.refresh_from_db()
+        self.assertEqual(self.shipment.contact, contact)
+
+        # The contact can be cleared
+        response = self.patch(url, {'contact': None}, expected_code=200)
+        self.assertIsNone(response.data['contact'])
+
+        # Deleting the contact clears the reference
+        self.shipment.contact = contact
+        self.shipment.save()
+        contact.delete()
+        self.shipment.refresh_from_db()
+        self.assertIsNone(self.shipment.contact)
 
     def test_sales_order_shipment_list(self):
         """Test the SalesOrderShipment list API endpoint."""
@@ -3249,8 +3902,11 @@ class SalesOrderAllocateTest(OrderTest):
         )
 
         duplicate = models.SalesOrderShipment.objects.get(pk=response.data['pk'])
+        assert duplicate is not None
         self.assertEqual(duplicate.notes.count(), 1)
-        self.assertEqual(duplicate.notes.first().content, '<p>Some shipment notes</p>')
+        note = duplicate.notes.first()
+        assert note is not None
+        self.assertEqual(note.content, '<p>Some shipment notes</p>')
 
         # Explicitly disabling copy_notes must not copy any notes
         response = self.post(
@@ -3542,6 +4198,27 @@ class ReturnOrderTests(InvenTreeAPITestCase):
     ]
     roles = ['return_order.view']
 
+    def test_receive_note_max_length(self):
+        """Test that an overly long 'note' value is rejected with a validation error."""
+        self.assignRole('return_order.add')
+
+        rma = models.ReturnOrder.objects.first()
+        assert rma is not None
+        url = reverse('api-return-order-receive', kwargs={'pk': rma.pk})
+
+        max_length = StockItem.TRACKING_NOTES_MAX_LENGTH
+
+        response = self.post(
+            url,
+            {'items': [], 'location': 1, 'note': 'x' * (max_length + 1)},
+            expected_code=400,
+        )
+
+        self.assertIn(
+            f'Ensure this field has no more than {max_length} characters',
+            str(response.data['note']),
+        )
+
     def test_options(self):
         """Test the OPTIONS endpoint."""
         self.assignRole('return_order.add')
@@ -3750,7 +4427,7 @@ class ReturnOrderTests(InvenTreeAPITestCase):
         # Get a reference to one of the stock items
         stock_item = rma.lines.first().item
 
-        n_tracking = stock_item.tracking_info.count()
+        n_tracking = stock_history(stock_item).count()
 
         # Receive items successfully
         data = receive(
@@ -3762,16 +4439,19 @@ class ReturnOrderTests(InvenTreeAPITestCase):
             self.assertTrue(line.received)
             self.assertIsNotNone(line.received_date)
 
-        # A single tracking entry should have been added to the item
-        self.assertEqual(stock_item.tracking_info.count(), n_tracking + 1)
+        # A single audit entry should have been added to the item
+        self.assertEqual(stock_history(stock_item).count(), n_tracking + 1)
 
-        tracking_entry = stock_item.tracking_info.last()
-        deltas = tracking_entry.deltas
+        entry = stock_history(stock_item).last()
+        self.assertEqual(
+            entry.event_type, StockHistoryCode.RETURNED_AGAINST_RETURN_ORDER
+        )
 
-        self.assertEqual(deltas['status'], StockStatus.QUARANTINED)
-        self.assertEqual(deltas['customer'], customer.pk)
-        self.assertEqual(deltas['location'], 1)
-        self.assertEqual(deltas['returnorder'], rma.pk)
+        # Field changes are recorded as such (and not duplicated in the deltas)
+        self.assertEqual(entry.changes_dict['status'][1], StockStatus.QUARANTINED)
+        self.assertEqual(entry.changes_dict['customer'], [customer.pk, None])
+        self.assertEqual(entry.changes_dict['location'][1], 1)
+        self.assertEqual(entry.additional_data['deltas']['returnorder']['pk'], rma.pk)
 
     def test_receive_untracked(self):
         """Test that we can receive untracked items against a ReturnOrder.
@@ -3895,6 +4575,140 @@ class ReturnOrderTests(InvenTreeAPITestCase):
 
         stock_item.refresh_from_db()
         self.assertEqual(stock_item.quantity, 6)
+
+    def test_line_item_customer_mismatch(self):
+        """Stock not assigned to the order's customer cannot be added to a return.
+
+        Regression test: ReturnOrderLineItem.clean() did not check that the
+        stock item belonged to the return order customer, so any stock could
+        be added to a return order and quarantined on receipt.
+        """
+        customer = Company.objects.get(pk=4)
+        other = Company.objects.get(pk=5)
+
+        rma = models.ReturnOrder.objects.create(
+            customer=customer, description='A return order'
+        )
+
+        part = Part.objects.get(pk=25)
+
+        own_item = StockItem.objects.create(part=part, customer=customer, quantity=10)
+        other_item = StockItem.objects.create(part=part, customer=other, quantity=10)
+        warehouse_item = StockItem.objects.create(part=part, quantity=10)
+
+        self.assignRole('return_order.add')
+        self.assignRole('return_order.change')
+
+        url = reverse('api-return-order-line-list')
+
+        n = models.ReturnOrderLineItem.objects.count()
+
+        # Stock belonging to a different customer, or to no customer, is rejected
+        for item in [other_item, warehouse_item]:
+            response = self.post(
+                url,
+                {'order': rma.pk, 'item': item.pk, 'quantity': 1},
+                expected_code=400,
+            )
+            self.assertIn(
+                'Stock item is not assigned to the return order customer',
+                str(response.data['item']),
+            )
+
+        self.assertEqual(models.ReturnOrderLineItem.objects.count(), n)
+
+        # Stock belonging to the order's customer is accepted
+        line_pk = self.post(
+            url,
+            {'order': rma.pk, 'item': own_item.pk, 'quantity': 1},
+            expected_code=201,
+        ).data['pk']
+
+        # The line cannot be changed to point at unrelated stock
+        detail_url = reverse('api-return-order-line-detail', kwargs={'pk': line_pk})
+        self.patch(detail_url, {'item': warehouse_item.pk}, expected_code=400)
+
+        line = models.ReturnOrderLineItem.objects.get(pk=line_pk)
+        self.assertEqual(line.item, own_item)
+
+        # Other fields can still be edited
+        self.patch(detail_url, {'reference': 'Updated'}, expected_code=200)
+
+    def test_receive_customer_changed(self):
+        """Receipt is refused if the stock item no longer belongs to the customer."""
+        customer = Company.objects.get(pk=4)
+        other = Company.objects.get(pk=5)
+
+        rma = models.ReturnOrder.objects.create(
+            customer=customer, description='A return order'
+        )
+        rma.issue_order()
+
+        part = Part.objects.get(pk=25)
+        location = StockLocation.objects.get(pk=1)
+
+        stock_item = StockItem.objects.create(part=part, customer=customer, quantity=10)
+        line = models.ReturnOrderLineItem.objects.create(
+            order=rma, item=stock_item, quantity=4
+        )
+
+        # The stock item is reassigned after the line was added
+        stock_item.customer = other
+        stock_item.save()
+
+        n_items = StockItem.objects.count()
+
+        self.assignRole('return_order.add')
+
+        url = reverse('api-return-order-receive', kwargs={'pk': rma.pk})
+
+        response = self.post(
+            url, {'items': [{'item': line.pk}], 'location': 1}, expected_code=400
+        )
+        self.assertIn(
+            'Stock item is not assigned to the return order customer',
+            str(response.data),
+        )
+
+        # The model method refuses too
+        with self.assertRaises(ValidationError):
+            rma.receive_line_item(line, location, None)
+
+        # Nothing was split, moved or quarantined
+        self.assertEqual(StockItem.objects.count(), n_items)
+
+        stock_item.refresh_from_db()
+        self.assertEqual(stock_item.quantity, 10)
+        self.assertEqual(stock_item.customer, other)
+        self.assertIsNone(stock_item.location)
+
+        line.refresh_from_db()
+        self.assertIsNone(line.received_date)
+
+    def test_receive_line_from_other_order(self):
+        """A line item from a different return order cannot be received."""
+        customer = Company.objects.get(pk=4)
+
+        rma_a = models.ReturnOrder.objects.create(customer=customer, description='A')
+        rma_b = models.ReturnOrder.objects.create(customer=customer, description='B')
+        rma_a.issue_order()
+        rma_b.issue_order()
+
+        part = Part.objects.get(pk=25)
+        stock_item = StockItem.objects.create(part=part, customer=customer, quantity=1)
+        line = models.ReturnOrderLineItem.objects.create(order=rma_b, item=stock_item)
+
+        self.assignRole('return_order.add')
+
+        url = reverse('api-return-order-receive', kwargs={'pk': rma_a.pk})
+
+        response = self.post(
+            url, {'items': [{'item': line.pk}], 'location': 1}, expected_code=400
+        )
+        self.assertIn('Line item does not match return order', str(response.data))
+
+        line.refresh_from_db()
+        self.assertIsNone(line.received_date)
 
     def test_complete_stale_instance_is_noop(self):
         """A second completion attempt with a stale instance must be a no-op.
@@ -4026,8 +4840,101 @@ class ReturnOrderTests(InvenTreeAPITestCase):
         )
 
 
+class OrderDateReadOnlyTests(InvenTreeAPITestCase):
+    """The 'issue_date' and 'complete_date' fields are set by issuing / completing an order."""
+
+    fixtures = [
+        'category',
+        'part',
+        'company',
+        'location',
+        'supplier_part',
+        'stock',
+        'order',
+        'sales_order',
+        'return_order',
+        'transfer_order',
+    ]
+
+    superuser = True
+
+    def test_dates_read_only(self):
+        """The 'issue_date' and 'complete_date' fields cannot be changed via the order API."""
+        orders = [
+            (models.PurchaseOrder, 'api-po-detail', ['issue_date', 'complete_date']),
+            (models.SalesOrder, 'api-so-detail', ['issue_date']),
+            (
+                models.ReturnOrder,
+                'api-return-order-detail',
+                ['issue_date', 'complete_date'],
+            ),
+            (
+                models.TransferOrder,
+                'api-transfer-order-detail',
+                ['issue_date', 'complete_date'],
+            ),
+        ]
+
+        for model, url_name, fields in orders:
+            with self.subTest(model=model.__name__):
+                # Select a "pending" order, which can be freely edited
+                order = model.objects.filter(status=10).first()
+                assert order is not None
+                self.assertIsNotNone(order)
+
+                # Start from a known state, without going via the API
+                # (some fixture orders do not have a valid reference)
+                model.objects.filter(pk=order.pk).update(
+                    reference=model.generate_reference(), **dict.fromkeys(fields)
+                )
+
+                url = reverse(url_name, kwargs={'pk': order.pk})
+
+                # The date values are ignored, other fields are updated
+                data = self.patch(
+                    url,
+                    {**dict.fromkeys(fields, '2024-01-01'), 'description': 'Updated'},
+                    expected_code=200,
+                ).data
+
+                self.assertEqual(data['description'], 'Updated')
+
+                order.refresh_from_db()
+
+                for field in fields:
+                    self.assertIsNone(data[field])
+                    self.assertIsNone(getattr(order, field))
+
+
 class ReturnOrderLineItemTests(InvenTreeAPITestCase):
     """Unit tests for ReturnOrderLineItem API endpoints."""
+
+    def test_received_date_read_only(self):
+        """The 'received_date' field cannot be changed via the ReturnOrderLineItem API.
+
+        Line items must be received via the return order 'receive' endpoint,
+        otherwise the returned stock item is never actually received into stock.
+        """
+        self.assignRole('return_order.change')
+
+        line = models.ReturnOrderLineItem.objects.filter(received_date=None).first()
+        assert line is not None
+        self.assertIsNotNone(line)
+
+        url = reverse('api-return-order-line-detail', kwargs={'pk': line.pk})
+
+        # The 'received_date' value is ignored, other fields are updated
+        data = self.patch(
+            url,
+            {'received_date': '2024-01-01', 'reference': 'Updated'},
+            expected_code=200,
+        ).data
+
+        self.assertIsNone(data['received_date'])
+        self.assertEqual(data['reference'], 'Updated')
+
+        line.refresh_from_db()
+        self.assertIsNone(line.received_date)
 
     fixtures = [
         'category',
@@ -4447,10 +5354,13 @@ class TransferOrderTest(OrderTest):
 
         url = reverse('api-transfer-order-cancel', kwargs={'pk': to.pk})
 
-        # Try to cancel, without permission
+        # Try to cancel, without permission ('view' only)
+        self.clearRoles()
+        self.assignRole('transfer_order.view')
         self.post(url, {}, expected_code=403)
 
-        self.assignRole('transfer_order.add')
+        # The 'change' role is sufficient (the 'add' role is not required)
+        self.assignRole('transfer_order.change')
 
         self.post(url, {}, expected_code=201)
 
@@ -4499,10 +5409,13 @@ class TransferOrderTest(OrderTest):
 
         url = reverse('api-transfer-order-hold', kwargs={'pk': to.pk})
 
-        # Try to hold, without permission
+        # Try to hold, without permission ('view' only)
+        self.clearRoles()
+        self.assignRole('transfer_order.view')
         self.post(url, {}, expected_code=403)
 
-        self.assignRole('transfer_order.add')
+        # The 'change' role is sufficient (the 'add' role is not required)
+        self.assignRole('transfer_order.change')
 
         self.post(url, {}, expected_code=201)
 
@@ -5674,9 +6587,12 @@ class SalesOrderAutoAllocateAPITest(InvenTreeAPITestCase):
         self.post(self._url(order.pk), {}, expected_code=200)
 
         allocs = SalesOrderAllocation.objects.filter(line=line)
+        assert allocs is not None
         self.assertEqual(allocs.count(), 1)
-        self.assertEqual(allocs.first().item, item)
-        self.assertEqual(allocs.first().quantity, 30)
+        allocation = allocs.first()
+        assert allocation is not None
+        self.assertEqual(allocation.item, item)
+        self.assertEqual(allocation.quantity, 30)
 
     def test_line_items_subset_only_allocates_selected_lines(self):
         """When line_items is specified only those lines are allocated."""
@@ -5715,8 +6631,11 @@ class SalesOrderAutoAllocateAPITest(InvenTreeAPITestCase):
         )
 
         allocs = SalesOrderAllocation.objects.filter(line=line)
+        assert allocs is not None
         self.assertEqual(allocs.count(), 1)
-        self.assertEqual(allocs.first().item, serial_item)
+        allocation = allocs.first()
+        assert allocation is not None
+        self.assertEqual(allocation.item, serial_item)
 
     def test_unserialized_stock_only(self):
         """serialized_stock='unserialized' skips serialized items."""
@@ -5766,8 +6685,11 @@ class SalesOrderAutoAllocateAPITest(InvenTreeAPITestCase):
         )
 
         allocs = SalesOrderAllocation.objects.filter(line=line)
+        assert allocs is not None
         self.assertEqual(allocs.count(), 1)
-        self.assertEqual(allocs.first().quantity, 15)
+        allocation = allocs.first()
+        assert allocation is not None
+        self.assertEqual(allocation.quantity, 15)
 
     def test_location_filter(self):
         """Only stock within the specified location is used."""
@@ -5778,8 +6700,11 @@ class SalesOrderAutoAllocateAPITest(InvenTreeAPITestCase):
         self.post(self._url(order.pk), {'location': self.loc_a.pk}, expected_code=200)
 
         allocs = SalesOrderAllocation.objects.filter(line=line)
+        assert allocs is not None
         self.assertEqual(allocs.count(), 1)
-        self.assertEqual(allocs.first().item.location, self.loc_a)
+        allocation = allocs.first()
+        assert allocation is not None
+        self.assertEqual(allocation.item.location, self.loc_a)
 
     def test_exclude_location_filter(self):
         """Stock in the excluded location is not used."""
@@ -5792,8 +6717,11 @@ class SalesOrderAutoAllocateAPITest(InvenTreeAPITestCase):
         )
 
         allocs = SalesOrderAllocation.objects.filter(line=line)
+        assert allocs is not None
         self.assertEqual(allocs.count(), 1)
-        self.assertEqual(allocs.first().item.location, self.loc_b)
+        allocation = allocs.first()
+        assert allocation is not None
+        self.assertEqual(allocation.item.location, self.loc_b)
 
     def test_shipment_assigned_to_allocations(self):
         """When a shipment is specified, all allocations are assigned to it."""
