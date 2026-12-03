@@ -17,7 +17,7 @@ function kbdRenderer(value: string, os: UseOSReturnValue) {
     return (
       <>
         {parts.map((part, idx) => (
-          <Fragment key={idx}>
+          <Fragment key={`${part}-${os}`}>
             <Kbd>{modRenderer(part, os)}</Kbd>
             {idx < parts.length - 1 && ' + '}
           </Fragment>

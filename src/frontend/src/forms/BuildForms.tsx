@@ -304,32 +304,30 @@ function BuildOutputFormRow({
   }, [props, record]);
 
   return (
-    <>
-      <Table.Tr>
+    <Table.Tr>
+      <Table.Td>
+        <RenderPartColumn part={record.part_detail} />
+      </Table.Td>
+      <Table.Td>{stockItemColumn}</Table.Td>
+      {withQuantityColumn && (
         <Table.Td>
-          <RenderPartColumn part={record.part_detail} />
+          <TableFieldErrorWrapper props={props} errorKey='output'>
+            {quantityColumn}
+          </TableFieldErrorWrapper>
         </Table.Td>
-        <Table.Td>{stockItemColumn}</Table.Td>
-        {withQuantityColumn && (
-          <Table.Td>
-            <TableFieldErrorWrapper props={props} errorKey='output'>
-              {quantityColumn}
-            </TableFieldErrorWrapper>
-          </Table.Td>
-        )}
-        <Table.Td>{record.batch}</Table.Td>
-        <Table.Td>
-          <StatusRenderer
-            status={record.custom_status_key || record.status}
-            fallbackStatus={record.status}
-            type={ModelType.stockitem}
-          />{' '}
-        </Table.Td>
-        <Table.Td style={{ width: '1%', whiteSpace: 'nowrap' }}>
-          <RemoveRowButton onClick={() => props.removeFn(props.rowId)} />
-        </Table.Td>
-      </Table.Tr>
-    </>
+      )}
+      <Table.Td>{record.batch}</Table.Td>
+      <Table.Td>
+        <StatusRenderer
+          status={record.custom_status_key || record.status}
+          fallbackStatus={record.status}
+          type={ModelType.stockitem}
+        />{' '}
+      </Table.Td>
+      <Table.Td style={{ width: '1%', whiteSpace: 'nowrap' }}>
+        <RemoveRowButton onClick={() => props.removeFn(props.rowId)} />
+      </Table.Td>
+    </Table.Tr>
   );
 }
 

@@ -56,8 +56,11 @@ import {
 import { useServerApiState } from '../../states/ServerApiState';
 import { EditApiForm } from '../forms/ApiForm';
 import { Thumbnail } from '../images/Thumbnail';
-import { RenderInstance, RenderRemoteInstance } from '../render/Instance';
-import { RenderInlineModel } from '../render/Instance';
+import {
+  RenderInlineModel,
+  RenderInstance,
+  RenderRemoteInstance
+} from '../render/Instance';
 
 // Lazy loaded: useInvenTreeContext is used by the always-mounted nav Layout
 // to build the context handed to plugins, but tables.renderTable is only

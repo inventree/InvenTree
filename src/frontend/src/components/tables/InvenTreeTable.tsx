@@ -5,18 +5,21 @@ import { ModelInformationDict } from '@lib/enums/ModelInformation';
 import { resolveItem } from '@lib/functions/Conversion';
 import { cancelEvent } from '@lib/functions/Events';
 import { mapFields } from '@lib/functions/Forms';
-import { eventModified, getDetailUrl } from '@lib/functions/Navigation';
-import { navigateToLink } from '@lib/functions/Navigation';
+import {
+  eventModified,
+  getDetailUrl,
+  navigateToLink
+} from '@lib/functions/Navigation';
 import { useStoredTableState } from '@lib/states/StoredTableState';
 import type { TableFilter } from '@lib/types/Filters';
 import type { ApiFormFieldSet } from '@lib/types/Forms';
 import type {
   InvenTreeTableProps,
   InvenTreeTableRenderProps,
+  TableColumn,
   TableSearchField,
   TableState
 } from '@lib/types/Tables';
-import type { TableColumn } from '@lib/types/Tables';
 import { t } from '@lingui/core/macro';
 import { ActionIcon, Box, Stack } from '@mantine/core';
 import { IconArrowRight, IconClick } from '@tabler/icons-react';
@@ -1330,77 +1333,72 @@ export function InvenTreeTableInternal<T extends Record<string, any>>({
   }, [displayRecords]);
 
   return (
-    <>
-      <Stack gap='xs'>
-        {!tableProps.noHeader && (
-          <Boundary label={`InvenTreeTableHeader-${cacheKey}`}>
-            <InvenTreeTableHeader
-              tableUrl={url}
-              searchFieldOptions={searchFieldOptions}
-              searchFields={searchFields}
-              setSearchFields={setSearchFields}
-              tableState={tableState}
-              tableProps={tableProps}
-              hasSwitchableColumns={hasSwitchableColumns}
-              columns={dataColumns}
-              filters={filters}
-              queryFilters={tableSearchParams}
-              clearQueryFilters={clearTableSearchParams}
-              toggleColumn={toggleColumn}
-            />
-          </Boundary>
-        )}
-        <Boundary label={`InvenTreeTable-${cacheKey}`}>
-          <Box pos='relative'>
-            <DataTable
-              className={
-                rotateTableHeaders ? 'rotate-table-headers' : undefined
-              }
-              style={{
-                stickyHeader: stickyTableHeader ? 'top' : undefined
-              }}
-              height={
-                tableProps.height ??
-                (stickyTableHeader ? autoHeight : undefined)
-              }
-              withTableBorder={!tableProps.noHeader}
-              withColumnBorders
-              striped
-              highlightOnHover
-              loaderType={userTheme.loader}
-              pinLastColumn={tableProps.rowActions != undefined}
-              idAccessor={rowIdAccessor}
-              minHeight={tableProps.minHeight ?? 300}
-              sortStatus={sortStatus}
-              onSortStatusChange={handleSortStatusChange}
-              selectedRecords={
-                enableSelection ? tableState.selectedRecords : undefined
-              }
-              onSelectedRecordsChange={
-                enableSelection ? onSelectedRecordsChange : undefined
-              }
-              isRecordSelectable={isRecordSelectable}
-              rowStyle={tableProps.rowStyle}
-              rowExpansion={rowExpansion}
-              fetching={isFetching}
-              noRecordsText={missingRecordsText}
-              records={displayRecords}
-              storeColumnsKey={cacheKey}
-              columns={tableColumns.effectiveColumns}
-              onCellClick={supportsCellClick ? handleCellClick : undefined}
-              noHeader={tableProps.noHeader ?? false}
-              defaultColumnProps={{
-                textAlign: 'left'
-              }}
-              onCellContextMenu={
-                supportsContextMenu ? handleCellContextMenu : undefined
-              }
-              {...optionalParams}
-            />
-          </Box>
+    <Stack gap='xs'>
+      {!tableProps.noHeader && (
+        <Boundary label={`InvenTreeTableHeader-${cacheKey}`}>
+          <InvenTreeTableHeader
+            tableUrl={url}
+            searchFieldOptions={searchFieldOptions}
+            searchFields={searchFields}
+            setSearchFields={setSearchFields}
+            tableState={tableState}
+            tableProps={tableProps}
+            hasSwitchableColumns={hasSwitchableColumns}
+            columns={dataColumns}
+            filters={filters}
+            queryFilters={tableSearchParams}
+            clearQueryFilters={clearTableSearchParams}
+            toggleColumn={toggleColumn}
+          />
         </Boundary>
-      </Stack>
-    </>
+      )}
+      <Boundary label={`InvenTreeTable-${cacheKey}`}>
+        <Box pos='relative'>
+          <DataTable
+            className={rotateTableHeaders ? 'rotate-table-headers' : undefined}
+            style={{
+              stickyHeader: stickyTableHeader ? 'top' : undefined
+            }}
+            height={
+              tableProps.height ?? (stickyTableHeader ? autoHeight : undefined)
+            }
+            withTableBorder={!tableProps.noHeader}
+            withColumnBorders
+            striped
+            highlightOnHover
+            loaderType={userTheme.loader}
+            pinLastColumn={tableProps.rowActions != undefined}
+            idAccessor={rowIdAccessor}
+            minHeight={tableProps.minHeight ?? 300}
+            sortStatus={sortStatus}
+            onSortStatusChange={handleSortStatusChange}
+            selectedRecords={
+              enableSelection ? tableState.selectedRecords : undefined
+            }
+            onSelectedRecordsChange={
+              enableSelection ? onSelectedRecordsChange : undefined
+            }
+            isRecordSelectable={isRecordSelectable}
+            rowStyle={tableProps.rowStyle}
+            rowExpansion={rowExpansion}
+            fetching={isFetching}
+            noRecordsText={missingRecordsText}
+            records={displayRecords}
+            storeColumnsKey={cacheKey}
+            columns={tableColumns.effectiveColumns}
+            onCellClick={supportsCellClick ? handleCellClick : undefined}
+            noHeader={tableProps.noHeader ?? false}
+            defaultColumnProps={{
+              textAlign: 'left'
+            }}
+            onCellContextMenu={
+              supportsContextMenu ? handleCellContextMenu : undefined
+            }
+            {...optionalParams}
+          />
+        </Box>
+      </Boundary>
+    </Stack>
   );
 }
 

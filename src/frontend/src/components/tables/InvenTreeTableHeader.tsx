@@ -338,7 +338,8 @@ export default function InvenTreeTableHeader({
               />
             ))}
           {tableProps.tableActions?.map((group, idx) => (
-            <Fragment key={idx}>{group}</Fragment>
+            // biome-ignore lint/suspicious/noArrayIndexKey: no stable key
+            <Fragment key={`table-action-${idx}`}>{group}</Fragment>
           ))}
         </Group>
         {!tableProps.tableActionsFullWidth && <Space />}

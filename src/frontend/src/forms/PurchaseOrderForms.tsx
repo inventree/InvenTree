@@ -16,6 +16,7 @@ import {
   IconAddressBook,
   IconBuildingSkyscraper,
   IconCalendar,
+  IconCalendarExclamation,
   IconCoins,
   IconCurrencyDollar,
   IconHash,
@@ -31,7 +32,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActionButton } from '@lib/components/ActionButton';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelType } from '@lib/enums/ModelType';
-import { IconCalendarExclamation } from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import RemoveRowButton from '../components/buttons/RemoveRowButton';
 import { StandaloneField } from '../components/forms/StandaloneField';
