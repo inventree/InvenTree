@@ -74,8 +74,9 @@ function ErrorDetail({ errorId }: Readonly<{ errorId?: number }>) {
           <Table.Tr>
             <Table.Td colSpan={2}>
               <Stack gap={3}>
-                {error.data?.split('\n').map((line: string, index: number) => (
-                  <Text size='xs' key={`error-line-${index}`}>
+                {error.data?.split('\n').map((line: string, idx: number) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: no unique key
+                  <Text size='xs' key={`error-line-${idx}`}>
                     {line}
                   </Text>
                 ))}
