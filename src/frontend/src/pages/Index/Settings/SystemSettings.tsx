@@ -230,6 +230,7 @@ export default function SystemSettings() {
                 'PART_ENABLE_REVISION',
                 'PART_REVISION_ASSEMBLY_ONLY',
                 'PART_BOM_ALLOW_ZERO_QUANTITY',
+                'PART_BOM_SNAPSHOT',
                 'PART_CATEGORY_DEFAULT_ICON'
               ]}
             />

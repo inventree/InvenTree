@@ -1,10 +1,15 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 590
+INVENTREE_API_VERSION = 591
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v591 -> 2026-12-03 : https://github.com/inventree/InvenTree/pull/13133
+    - Adds BOM snapshot API endpoints (/api/bom/snapshot/), recording the BOM each time it is validated
+    - Adds optional "note" field to the BOM validation API endpoint
+    - Adds read-only "bom_snapshot" field to the BuildOrder API
 
 v590 -> 2026-12-02 : https://github.com/inventree/InvenTree/pull/13437
     - Add notes to the search field for AuditLog list endpoint
@@ -17,7 +22,6 @@ v588 -> 2026-12-01 : https://github.com/inventree/InvenTree/pull/13430
 
 v587 -> 2026-11-30 : https://github.com/inventree/InvenTree/pull/13418
     - "tags" fields are now reported with the "tags" type (instead of "list") in OPTIONS responses
-    - "tags" fields can now be imported via the data importer (as a comma-separated list)
 
 v586 -> 2026-11-29 : https://github.com/inventree/InvenTree/pull/13410
     - Stock, build and order "action" endpoints now require the correct user role action (e.g. "change") rather than "add"
@@ -87,7 +91,6 @@ v568 -> 2026-10-30 : https://github.com/inventree/InvenTree/pull/13141
     - token endpoints now have a warning if notifications cannot be sent
 
 v567 -> 2026-10-28 : https://github.com/inventree/InvenTree/pull/13128
-    - Allow ordering of SupplierPart API by "on_order" field
 
 v566 -> 2026-10-25 : https://github.com/inventree/InvenTree/pull/13101
     - Audit log API (/api/audit/) is available to all authenticated users (entries are filtered by model permissions)
