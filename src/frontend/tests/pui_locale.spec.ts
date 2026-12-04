@@ -1,3 +1,5 @@
+import type { APIRequestContext } from '@playwright/test';
+
 import {
   formatCurrencyValue,
   formatDecimal,
@@ -30,25 +32,31 @@ test('Regional locale - profile, dates and calendar', async ({ page }) => {
   const admin = await createApi({});
   const username = `locale-${generateUUID().slice(0, 12)}`;
   const password = `Locale-${generateUUID()}`;
-  const created = await admin.post('user/', {
-    data: {
-      username,
-      first_name: 'Locale',
-      last_name: 'Test',
-      email: `${username}@example.org`,
-      is_staff: true,
-      is_superuser: true
-    }
-  });
-  expect(created.status(), await created.text()).toBe(201);
-  const user = await created.json();
-  const credentials = await admin.put(`user/${user.pk}/set-password/`, {
-    data: { password, override_warning: true }
-  });
-  expect(credentials.ok()).toBeTruthy();
-  const api = await createApi({ username, password });
+  let userId: number | undefined;
+  let api: APIRequestContext | undefined;
 
   try {
+    const created = await admin.post('user/', {
+      data: {
+        username,
+        first_name: 'Locale',
+        last_name: 'Test',
+        email: `${username}@example.org`,
+        is_staff: true,
+        is_superuser: true
+      }
+    });
+    expect(created.status(), await created.text()).toBe(201);
+    const user = await created.json();
+    userId = user.pk;
+    expect(user.is_staff).toBe(true);
+    expect(user.is_superuser).toBe(true);
+    const credentials = await admin.put(`user/${userId}/set-password/`, {
+      data: { password, override_warning: true }
+    });
+    expect(credentials.ok()).toBeTruthy();
+    api = await createApi({ username, password });
+
     expect(
       (
         await api.patch('user/me/profile/', {
@@ -127,16 +135,25 @@ test('Regional locale - profile, dates and calendar', async ({ page }) => {
 
     await navigate(page, 'settings/user/');
     await loadTab(page, 'Account');
-    await page
-      .getByRole('button', { name: 'Edit Profile', exact: true })
-      .click();
-    const locale = page.getByPlaceholder('en-NL');
+    const editProfile = page.getByRole('button', {
+      name: 'action-button-edit-profile-information',
+      exact: true
+    });
+    await editProfile.click();
+    const profileDialog = page.getByRole('dialog', {
+      name: 'Edit Profile Information',
+      exact: true
+    });
+    const locale = profileDialog.getByPlaceholder('en-NL');
     await locale.fill('de_DE');
-    await page.getByRole('button', { name: 'Submit', exact: true }).click();
+    await profileDialog
+      .getByRole('button', { name: 'Submit', exact: true })
+      .click();
+    await expect(profileDialog).toBeHidden();
     await expect(
       page.getByRole('row', { name: 'Regional Locale de-DE' })
     ).toBeVisible();
-    await page.reload();
+    await page.reload({ waitUntil: 'networkidle' });
     await expect(
       page.getByRole('row', { name: 'Regional Locale de-DE' })
     ).toBeVisible();
@@ -144,11 +161,12 @@ test('Regional locale - profile, dates and calendar', async ({ page }) => {
       'en'
     );
 
-    await page
-      .getByRole('button', { name: 'Edit Profile', exact: true })
-      .click();
+    await editProfile.click();
     await locale.fill('');
-    await page.getByRole('button', { name: 'Submit', exact: true }).click();
+    await profileDialog
+      .getByRole('button', { name: 'Submit', exact: true })
+      .click();
+    await expect(profileDialog).toBeHidden();
     await expect(
       page.getByRole('row', { name: 'Regional Locale System default' })
     ).toBeVisible();
@@ -158,8 +176,14 @@ test('Regional locale - profile, dates and calendar', async ({ page }) => {
       server.default_regional_locale
     );
   } finally {
-    await api.dispose();
-    await admin.delete(`user/${user.pk}/`);
-    await admin.dispose();
+    try {
+      if (userId !== undefined) {
+        const deleted = await admin.delete(`user/${userId}/`);
+        expect(deleted.status(), await deleted.text()).toBe(204);
+      }
+    } finally {
+      await api?.dispose();
+      await admin.dispose();
+    }
   }
 });
