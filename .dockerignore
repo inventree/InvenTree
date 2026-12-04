@@ -1,0 +1,10 @@
+# reduce image context to make faster and safer
+.git
+docs
+**/node_modules
+**/__pycache__
+src/backend/InvenTree/web/static/web
+**/config.yaml
+**/secret_key.txt
+**/oidc.pem
+**/.env
