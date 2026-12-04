@@ -942,3 +942,71 @@ test('Stock - Default Location', async ({ browser }) => {
   await expect(locationField()).toHaveValue('Factory/Mechanical Lab');
   await page.getByRole('button', { name: 'Cancel' }).click();
 });
+
+test('Stock - Location Owner', async ({ browser }) => {
+  const api = await createApi({});
+  const suffix = Date.now();
+  const parentName = `Owned Store ${suffix}`;
+  const childName = `Owned Shelf ${suffix}`;
+  let parentId: number | undefined;
+  let childId: number | undefined;
+
+  try {
+    // Find the "owner" instance which matches the admin user
+    const me = await (await api.get('user/me/')).json();
+    const owners = await (await api.get('user/owner/')).json();
+    const owner = owners.find(
+      (o: any) => o.label == 'user' && o.owner_id == me.pk
+    );
+    expect(owner).toBeDefined();
+
+    // Parent location is owned by the admin user, child location inherits
+    const parentResponse = await api.post('stock/location/', {
+      data: { name: parentName, owner: owner.pk }
+    });
+    await expect(parentResponse).toBeOK();
+    parentId = (await parentResponse.json()).pk;
+
+    const childResponse = await api.post('stock/location/', {
+      data: { name: childName, parent: parentId }
+    });
+    await expect(childResponse).toBeOK();
+    childId = (await childResponse.json()).pk;
+
+    const page = await doCachedLogin(browser, {
+      user: adminuser,
+      url: `stock/location/${childId}/details`
+    });
+
+    // The inherited owner is displayed on the child location
+    await page.getByText('Owner (from parent location)').waitFor();
+    await page.getByText(owner.name, { exact: true }).first().waitFor();
+
+    // The parent location displays the owner directly
+    await navigate(page, `stock/location/${parentId}/details`);
+    await page.getByRole('cell', { name: 'Owner', exact: true }).waitFor();
+    await page.getByText(owner.name, { exact: true }).first().waitFor();
+
+    // The "owned by me" filter shows the inherited sublocation
+    await loadTab(page, 'Sublocations');
+    await clearTableFilters(page);
+    await setTableChoiceFilter(page, 'Owned By Me', 'Yes');
+    await page.getByRole('cell', { name: childName, exact: true }).waitFor();
+
+    // ... and hides it when inverted
+    await clearTableFilters(page);
+    await setTableChoiceFilter(page, 'Owned By Me', 'No');
+    await page.getByText('No records found').waitFor();
+    await clearTableFilters(page);
+  } finally {
+    for (const pk of [childId, parentId]) {
+      if (pk) {
+        const response = await api.delete(`stock/location/${pk}/`, {
+          data: { delete_stock_items: false, delete_sub_locations: false }
+        });
+        await expect.soft(response).toBeOK();
+      }
+    }
+    await api.dispose();
+  }
+});
