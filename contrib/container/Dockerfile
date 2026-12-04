@@ -78,7 +78,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 EXPOSE 8000
 
 # Fix invoke command path for InvenTree environment check
-RUN python -m pip install --no-cache-dir -U invoke
+RUN python -m pip install --no-cache-dir -U pip invoke
 
 RUN mkdir -p ${INVENTREE_HOME}
 WORKDIR ${INVENTREE_HOME}
