@@ -1,10 +1,14 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 590
+INVENTREE_API_VERSION = 591
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v591 -> 2026-12-04 : https://github.com/inventree/InvenTree/pull/13446
+    - The report and label template list endpoints now expose the "model_type" filter as a string without a static enum in OpenAPI
+    - Available "model_type" choices are provided in OPTIONS responses
 
 v590 -> 2026-12-02 : https://github.com/inventree/InvenTree/pull/13437
     - Add notes to the search field for AuditLog list endpoint
