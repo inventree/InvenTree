@@ -51,6 +51,7 @@ Some models record named *events* in the audit log, in addition to field changes
 - **Event type** - The type of event (displayed in place of the action in the audit log table)
 - **Notes** - Optional notes provided by the user when the event was recorded
 - **Deltas** - Additional information about the event, such as quantities or references to related objects. References to related objects are recorded as they were at the time of the event.
+- **Context** - Point in time "snapshots" of relevant object fields to for later review. Context is captured on every event, regardless if the captured field is changed during the event. For example, the quantity of a stock item is captured in context during a status change.
 
 An event may be recorded even if no fields of the item were changed.
 

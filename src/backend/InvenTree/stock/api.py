@@ -1444,7 +1444,7 @@ class StockList(
                 # Note: This automatically creates a tracking entry
                 item = StockItem(**serializer.validated_data)
 
-                if status_value and not item.compare_status(status_value):
+                if status_value and not item.compare_status(status_value, exact=True):
                     item.set_status(status_value)
 
                 item.save(user=user)

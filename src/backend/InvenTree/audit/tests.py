@@ -1647,3 +1647,398 @@ class AuditEventTest(InvenTreeAPITestCase):
         item = self.get(url, {'event_type': AuditTestEvents.MOVED}).data[0]
         self.assertEqual(item['deltas']['part']['pk'], self.part.pk)
         self.assertEqual(item['deltas']['part']['str'], str(self.part))
+
+
+class AuditContextTest(InvenTreeAPITestCase):
+    """Tests for AUDIT_CONTEXT_FIELDS / get_audit_context() point-in-time snapshots."""
+
+    roles = ['purchase_order.view', 'purchase_order.change']
+
+    @classmethod
+    def setUpTestData(cls):
+        """Create test data."""
+        super().setUpTestData()
+
+        cls.part = Part.objects.create(
+            name='Context Part', description='A part', purchaseable=True
+        )
+        cls.supplier = Company.objects.create(name='Context Supplier', is_supplier=True)
+
+    def entries(self, instance):
+        """Return audit entries for an instance (oldest first)."""
+        return AuditLogEntry.objects.get_for_object(instance).order_by('pk')
+
+    def test_context_fields_crud(self):
+        """AUDIT_CONTEXT_FIELDS are captured on CREATE, UPDATE and DELETE."""
+        with mock.patch.object(
+            Company, 'AUDIT_CONTEXT_FIELDS', ('name', 'currency'), create=True
+        ):
+            company = Company.objects.create(
+                name='Snapshot Co', currency='USD', is_supplier=True
+            )
+
+            # CREATE
+            create_entry = self.entries(company).last()
+            self.assertEqual(
+                create_entry.context, {'name': 'Snapshot Co', 'currency': 'USD'}
+            )
+
+            # UPDATE to an unrelated field still captures context fields
+            company.description = 'Changed'
+            company.save()
+
+            update_entry = self.entries(company).last()
+            self.assertEqual(
+                update_entry.context, {'name': 'Snapshot Co', 'currency': 'USD'}
+            )
+
+            # UPDATE to a context field itself also captures the new snapshot value
+            company.currency = 'EUR'
+            company.save()
+
+            currency_entry = self.entries(company).last()
+            self.assertEqual(
+                currency_entry.context, {'name': 'Snapshot Co', 'currency': 'EUR'}
+            )
+            self.assertEqual(currency_entry.changes_dict['currency'], ['USD', 'EUR'])
+
+            # DELETE
+            company_pk = company.pk
+            company.delete()
+
+            delete_entry = AuditLogEntry.objects.filter(
+                content_type=ContentType.objects.get_for_model(Company),
+                object_pk=str(company_pk),
+                action=AuditLogEntry.Action.DELETE,
+            ).last()
+            self.assertEqual(
+                delete_entry.context, {'name': 'Snapshot Co', 'currency': 'EUR'}
+            )
+
+    def test_context_deferred_expression(self):
+        """Deferred F() expression updates capture the resolved post-save context value."""
+        from django.db.models import F
+
+        from build.models import Build
+
+        assembly = Part.objects.create(
+            name='Context Assembly', description='An assembly', assembly=True
+        )
+        build = Build.objects.create(
+            part=assembly, reference='BO-9955', quantity=10, priority=1
+        )
+        n = self.entries(build).count()
+
+        with mock.patch.object(
+            Build, 'AUDIT_CONTEXT_FIELDS', ('priority',), create=True
+        ):
+            build.priority = F('priority') + 4
+            build.save(update_fields=['priority'])
+
+        [entry] = list(self.entries(build)[n:])
+        self.assertEqual(entry.changes_dict['priority'], [1, 5])
+        self.assertEqual(entry.context, {'priority': 5})
+
+    def test_context_masked(self):
+        """Row-level masking strips context snapshots from the audit log."""
+        with (
+            mock.patch.object(
+                Company, 'AUDIT_CONTEXT_FIELDS', ('name', 'currency'), create=True
+            ),
+            mock.patch.object(
+                Company, 'is_audit_masked', lambda self: True, create=True
+            ),
+        ):
+            company = Company.objects.create(
+                name='Secret Co', currency='USD', is_supplier=True
+            )
+
+        entry = self.entries(company).last()
+        self.assertEqual(entry.context, {})
+        self.assertIsNone(entry.additional_data)
+        self.assertNotIn('Secret Co', str(entry.additional_data))
+
+    def test_context_api_and_redaction(self):
+        """Context snapshots are exposed on the API, stripped from additional_data, and redacted."""
+        with mock.patch.object(
+            Company,
+            'get_audit_context',
+            lambda self, action, changes: {'part': self.test_part, 'count': 42},
+            create=True,
+        ):
+            self.supplier.test_part = self.part
+            self.supplier.description = 'With context'
+            self.supplier.save()
+
+        entry = self.entries(self.supplier).last()
+        url = reverse('api-audit-log-detail', kwargs={'pk': entry.pk})
+
+        data = self.get(url).data
+
+        self.assertEqual(data['context']['count'], 42)
+        # Context is promoted to its own field and removed from additional_data
+        self.assertIsNone(data['additional_data'])
+        # User lacks part.view -> model reference in context is redacted
+        self.assertEqual(
+            data['context']['part'],
+            {'model_type': 'part.part', 'pk': None, 'str': None},
+        )
+
+        self.assignRole('part.view')
+        data = self.get(url).data
+        self.assertEqual(data['context']['part']['pk'], self.part.pk)
+        self.assertEqual(data['context']['part']['str'], str(self.part))
+
+
+class AuditStatusTransitionTest(InvenTreeAPITestCase):
+    """Tests for custom status completion, get_status_transition(), and changes_detail."""
+
+    roles = ['stock.view', 'stock.change', 'part.view', 'return_order.view']
+
+    @classmethod
+    def setUpTestData(cls):
+        """Create test data and custom status codes."""
+        super().setUpTestData()
+
+        from common.models import InvenTreeCustomUserStateModel
+        from stock.models import StockItem
+        from stock.status_codes import StockStatus
+
+        cls.part = Part.objects.create(
+            name='Status Audit Part', description='A part', component=True
+        )
+        cls.item = StockItem.objects.create(part=cls.part, quantity=20)
+
+        stock_ct = ContentType.objects.get_for_model(StockItem)
+
+        cls.custom_attention = InvenTreeCustomUserStateModel.objects.create(
+            reference_status=StockStatus.__name__,
+            logical_key=StockStatus.ATTENTION.value,
+            key=101,
+            name='RECEIVING_INSPECTION',
+            label='Receiving Inspection',
+            color='warning',
+            model=stock_ct,
+        )
+        cls.custom_ok_a = InvenTreeCustomUserStateModel.objects.create(
+            reference_status=StockStatus.__name__,
+            logical_key=StockStatus.OK.value,
+            key=102,
+            name='OK_VERIFIED',
+            label='OK Verified',
+            color='success',
+            model=stock_ct,
+        )
+        cls.custom_ok_b = InvenTreeCustomUserStateModel.objects.create(
+            reference_status=StockStatus.__name__,
+            logical_key=StockStatus.OK.value,
+            key=103,
+            name='OK_RELEASED',
+            label='OK Released',
+            color='success',
+            model=stock_ct,
+        )
+
+    def latest_entry(self, instance):
+        """Return the most recent audit entry for instance."""
+        return AuditLogEntry.objects.get_for_object(instance).order_by('pk').last()
+
+    def detail_rows(self, entry):
+        """Fetch changes_detail rows for a single audit entry via the API."""
+        url = reverse('api-audit-log-detail', kwargs={'pk': entry.pk})
+        return self.get(url, {'changes_detail': True}).data['changes_detail']
+
+    def test_all_status_transitions_and_changes_detail(self):
+        """Every status transition records paired status changes and merges in changes_detail."""
+        from stock.models import StockItem
+        from stock.status_codes import StockStatus
+
+        item = StockItem.objects.create(part=self.part, quantity=10)
+
+        # CREATE entry
+        create_entry = self.latest_entry(item)
+        self.assertEqual(
+            create_entry.get_status_transition(), (None, StockStatus.OK.value)
+        )
+        create_rows = self.detail_rows(create_entry)
+        status_rows = [r for r in create_rows if r['field'] == 'status']
+        self.assertEqual(len(status_rows), 1)
+        self.assertEqual(status_rows[0]['type'], 'status')
+        self.assertEqual(status_rows[0]['status_class'], 'StockStatus')
+        self.assertEqual(status_rows[0]['new'], StockStatus.OK.value)
+        self.assertEqual(status_rows[0]['new_display'], 'OK')
+        self.assertNotIn('status_custom_key', [r['field'] for r in create_rows])
+
+        # Non-status update returns None
+        item.batch = 'B1'
+        item.save()
+        self.assertIsNone(self.latest_entry(item).get_status_transition())
+
+        transitions = [
+            # Standard -> Standard
+            (StockStatus.DAMAGED.value, StockStatus.OK.value, 'OK', 'Damaged'),
+            # Standard -> Custom (different logical key)
+            (
+                self.custom_attention.key,
+                StockStatus.DAMAGED.value,
+                'Damaged',
+                'Receiving Inspection',
+            ),
+            # Custom -> Standard (different logical key)
+            (
+                StockStatus.OK.value,
+                self.custom_attention.key,
+                'Receiving Inspection',
+                'OK',
+            ),
+            # Standard -> Custom (same logical key: OK -> OK Verified)
+            (self.custom_ok_a.key, StockStatus.OK.value, 'OK', 'OK Verified'),
+            # Custom A -> Custom B (same logical key: OK Verified -> OK Released)
+            (self.custom_ok_b.key, self.custom_ok_a.key, 'OK Verified', 'OK Released'),
+            # Custom -> Standard (same logical key: OK Released -> OK)
+            (StockStatus.OK.value, self.custom_ok_b.key, 'OK Released', 'OK'),
+            # Standard -> Custom -> Custom (different logical key)
+            (self.custom_ok_a.key, StockStatus.OK.value, 'OK', 'OK Verified'),
+            (
+                self.custom_attention.key,
+                self.custom_ok_a.key,
+                'OK Verified',
+                'Receiving Inspection',
+            ),
+        ]
+
+        for (
+            new_status,
+            expected_old,
+            expected_old_label,
+            expected_new_label,
+        ) in transitions:
+            with self.subTest(old=expected_old, new=new_status):
+                item.set_status(new_status)
+                item.save()
+
+                entry = self.latest_entry(item)
+
+                # 'status' is always present in changes_dict (even for same-logical-key changes)
+                self.assertIn('status', entry.changes_dict)
+                self.assertEqual(
+                    entry.get_status_transition(), (expected_old, new_status)
+                )
+
+                rows = self.detail_rows(entry)
+                fields = [r['field'] for r in rows]
+
+                # Paired status & status_custom_key are merged into a single 'status' row
+                self.assertEqual(fields, ['status'])
+                row = rows[0]
+                self.assertEqual(row['type'], 'status')
+                self.assertEqual(row['status_class'], 'StockStatus')
+                self.assertEqual(row['old'], expected_old)
+                self.assertEqual(row['new'], new_status)
+                self.assertEqual(row['old_display'], expected_old_label)
+                self.assertEqual(row['new_display'], expected_new_label)
+
+    def test_legacy_custom_key_only_entry(self):
+        """Legacy UPDATE entries with only status_custom_key still resolve old/new properly."""
+        from stock.status_codes import StockStatus
+
+        ct = ContentType.objects.get_for_model(self.item)
+        entry = AuditLogEntry.objects.create(
+            content_type=ct,
+            object_pk=str(self.item.pk),
+            object_repr=str(self.item),
+            action=AuditLogEntry.Action.UPDATE,
+            changes={'status_custom_key': [self.custom_ok_a.key, None]},
+        )
+
+        self.assertEqual(
+            entry.get_status_transition(), (self.custom_ok_a.key, StockStatus.OK.value)
+        )
+
+        [row] = self.detail_rows(entry)
+        self.assertEqual(row['field'], 'status')
+        self.assertEqual(row['type'], 'status')
+        self.assertEqual(row['status_class'], 'StockStatus')
+        self.assertEqual(row['old'], self.custom_ok_a.key)
+        self.assertEqual(row['new'], StockStatus.OK.value)
+        self.assertEqual(row['old_display'], 'OK Verified')
+        self.assertEqual(row['new_display'], 'OK')
+
+    def test_deleted_custom_status_fallback(self):
+        """If a custom status is later deleted, changes_detail falls back to logical label + key."""
+        from stock.status_codes import StockStatus
+
+        ct = ContentType.objects.get_for_model(self.item)
+        entry = AuditLogEntry.objects.create(
+            content_type=ct,
+            object_pk=str(self.item.pk),
+            object_repr=str(self.item),
+            action=AuditLogEntry.Action.UPDATE,
+            changes={
+                'status': [StockStatus.ATTENTION.value, StockStatus.OK.value],
+                'status_custom_key': [9999, None],
+            },
+        )
+
+        self.assertEqual(entry.get_status_transition(), (9999, StockStatus.OK.value))
+
+        [row] = self.detail_rows(entry)
+        self.assertEqual(row['type'], 'status')
+        self.assertEqual(row['old'], 9999)
+        self.assertEqual(row['new'], StockStatus.OK.value)
+        self.assertEqual(row['old_display'], 'Attention needed (9999)')
+        self.assertEqual(row['new_display'], 'OK')
+
+    def test_masked_status_entry(self):
+        """Masked entries do not expose status transitions or badges."""
+        ct = ContentType.objects.get_for_model(self.item)
+        entry = AuditLogEntry.objects.create(
+            content_type=ct,
+            object_pk=str(self.item.pk),
+            object_repr=str(self.item),
+            action=AuditLogEntry.Action.UPDATE,
+            changes={
+                'status': [MASKED_VALUE, MASKED_VALUE],
+                'status_custom_key': [MASKED_VALUE, MASKED_VALUE],
+            },
+        )
+
+        self.assertIsNone(entry.get_status_transition())
+
+        [row] = self.detail_rows(entry)
+        self.assertEqual(row['type'], 'value')
+        self.assertIsNone(row['status_class'])
+        self.assertEqual(row['old'], MASKED_VALUE)
+        self.assertEqual(row['new'], MASKED_VALUE)
+
+    def test_non_status_named_custom_status_field(self):
+        """Models whose custom status field is not named 'status' (e.g. outcome) also merge."""
+        from order.models import ReturnOrderLineItem
+        from order.status_codes import ReturnOrderLineStatus
+
+        ct = ContentType.objects.get_for_model(ReturnOrderLineItem)
+        entry = AuditLogEntry.objects.create(
+            content_type=ct,
+            object_pk='1',
+            object_repr='Line 1',
+            action=AuditLogEntry.Action.UPDATE,
+            changes={
+                'outcome': [
+                    ReturnOrderLineStatus.PENDING.value,
+                    ReturnOrderLineStatus.REPAIR.value,
+                ],
+                'outcome_custom_key': [None, None],
+            },
+        )
+
+        self.assertEqual(
+            entry.get_status_transition('outcome'),
+            (ReturnOrderLineStatus.PENDING.value, ReturnOrderLineStatus.REPAIR.value),
+        )
+
+        [row] = self.detail_rows(entry)
+        self.assertEqual(row['field'], 'outcome')
+        self.assertEqual(row['type'], 'status')
+        self.assertEqual(row['status_class'], 'ReturnOrderLineStatus')
+        self.assertEqual(row['old_display'], 'Pending')
+        self.assertEqual(row['new_display'], 'Repair')

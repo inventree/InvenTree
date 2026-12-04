@@ -1447,12 +1447,8 @@ class StockChangeStatusSerializer(serializers.Serializer):
         with write_batched():
             for item in items:
                 # Ignore items which are already in the desired status
-
-                # Careful check for custom status codes also
-                if item.compare_status(status):
-                    custom_status = item.get_custom_status()
-                    if status == custom_status or custom_status is None:
-                        continue
+                if item.compare_status(status, exact=True):
+                    continue
 
                 item.set_status(status, custom_values=custom_status_codes)
 
@@ -2403,10 +2399,19 @@ class StockTransferSerializer(StockAdjustmentSerializer):
                                 if field_name in kwargs:
                                     transfer_deltas[field_name] = kwargs[field_name]
 
-                            # Apply the new status (in memory only, as the item is about to be merged)
-                            # so that the merge checks compare against the requested status
-                            if status := kwargs.get('status'):
-                                stock_item.set_status(status)
+                            # If the transfer changes the status, persist the transition
+                            # before merging/deleting the item so the status change is audited
+                            if (status := kwargs.get('status')) and not (
+                                stock_item.compare_status(status, exact=True)
+                            ):
+                                if stock_item.set_status(status):
+                                    with audit_event(
+                                        stock_item,
+                                        None,
+                                        notes=notes,
+                                        actor=request.user,
+                                    ):
+                                        stock_item.save(add_note=False)
 
                             merge_kwargs['transfer_deltas'] = transfer_deltas
                             target.merge_stock_items([stock_item], **merge_kwargs)

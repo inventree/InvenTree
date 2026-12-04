@@ -6,6 +6,10 @@ INVENTREE_API_VERSION = 593
 
 INVENTREE_API_TEXT = """
 
+v594 -> 2026-12-06
+    - Adds "context" field to AuditLogEntry API responses for point-in-time field snapshots (e.g. StockItem quantity)
+    - Merges custom status changes into a single "status" change detail row with "status_class" and display labels
+
 v593 -> 2026-12-06 : https://github.com/inventree/InvenTree/issues/12853
     - Adds independent regional formatting preferences and calendar metadata to user profiles and server information
 

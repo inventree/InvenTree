@@ -334,11 +334,19 @@ class StatusCodeMixin:
         """Return the custom status code for this object."""
         return getattr(self, f'{self.STATUS_FIELD}_custom_key', None)
 
-    def compare_status(self, status: int) -> bool:
+    def get_effective_status(self) -> int:
+        """Return the custom status code if set, otherwise the logical status code."""
+        custom = self.get_custom_status()
+        return custom if custom is not None else self.get_status()
+
+    def compare_status(self, status: int, exact: bool = False) -> bool:
         """Determine if the current status matches the provided status code.
 
         Arguments:
             status: The status code to compare against
+            exact: If True, compare strictly against the effective status (custom status
+                if set, otherwise logical status). If False (default), match if either
+                the logical status or custom status equals the provided code.
 
         Returns:
             True if the status matches, False otherwise.
@@ -348,6 +356,9 @@ class StatusCodeMixin:
         except (ValueError, TypeError):
             # Value cannot be converted to integer - so it cannot match
             return False
+
+        if exact:
+            return status == self.get_effective_status()
 
         if status == self.get_status():
             return True
