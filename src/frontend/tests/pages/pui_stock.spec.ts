@@ -769,6 +769,27 @@ test('Stock - History', async ({ browser }) => {
   await loadTab(page, 'History', true);
   await page.getByText('Stock item created').first().waitFor();
 
+  // Change status to a custom status and verify friendly status badges in History
+  await page
+    .getByRole('button', { name: 'action-menu-stock-item-actions' })
+    .click();
+  await page
+    .getByRole('menuitem', { name: 'action-menu-stock-item-actions-edit' })
+    .click();
+  await page.getByLabel('choice-field-status_custom_key').click();
+  await page.getByRole('option', { name: 'Incoming goods inspection' }).click();
+  await page.getByRole('button', { name: 'Submit' }).click();
+
+  // History shows a single unified Status transition with human-readable badges
+  await page
+    .locator('table')
+    .getByText('Incoming goods inspection')
+    .first()
+    .waitFor();
+  await expect(
+    page.locator('table').getByText('Custom status key')
+  ).toHaveCount(0);
+
   // Delete this stock item
   await page
     .getByRole('button', { name: 'action-menu-stock-item-actions' })
