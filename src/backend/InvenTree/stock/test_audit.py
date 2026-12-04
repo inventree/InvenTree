@@ -254,8 +254,11 @@ class StockAuditTest(StockAuditTestBase):
             [StockStatus.OK.value, StockStatus.DAMAGED.value],
         )
 
-        # Status information is recorded as field changes (not as deltas)
-        self.assertIsNone(entry.additional_data)
+        # Status information is recorded as field changes (not as deltas),
+        # while the point-in-time quantity is captured in context
+        self.assertEqual(entry.deltas, {})
+        self.assertEqual(entry.context, {'quantity': 100.0})
+        self.assertEqual(entry.additional_data, {'context': {'quantity': 100.0}})
 
     def test_edit(self):
         """Editing a stock item (e.g. changing the status) records a regular update entry."""
@@ -567,3 +570,350 @@ class StockEventCoverageTest(StockAuditTestBase):
         self.assertEqual(
             entry.additional_data['deltas']['stockitem']['pk'], self.item.pk
         )
+
+
+class StockStatusTransitionAuditTest(StockAuditTestBase):
+    """Tests for StockItem status transitions and quantity context across all operations."""
+
+    @classmethod
+    def setUpTestData(cls):
+        """Create custom stock statuses for transition testing."""
+        super().setUpTestData()
+
+        from common.models import InvenTreeCustomUserStateModel
+
+        stock_ct = ContentType.objects.get_for_model(StockItem)
+
+        cls.receiving_inspection = InvenTreeCustomUserStateModel.objects.create(
+            reference_status=StockStatus.__name__,
+            logical_key=StockStatus.ATTENTION.value,
+            key=201,
+            name='RECEIVING_INSPECTION',
+            label='Receiving Inspection',
+            color='warning',
+            model=stock_ct,
+        )
+        cls.ok_custom = InvenTreeCustomUserStateModel.objects.create(
+            reference_status=StockStatus.__name__,
+            logical_key=StockStatus.OK.value,
+            key=202,
+            name='OK_CUSTOM',
+            label='OK Custom',
+            color='success',
+            model=stock_ct,
+        )
+
+    def test_quantity_context_across_operations(self):
+        """Every StockItem audit entry records the item quantity in entry.context."""
+        # CREATE
+        [create_entry] = self.entries(self.item)
+        self.assertEqual(create_entry.context['quantity'], 100.0)
+
+        # Status change via API (quantity unchanged, still captured in context)
+        n = self.entries(self.item).count()
+        self.post(
+            reverse('api-stock-change-status'),
+            {'items': [self.item.pk], 'status': self.receiving_inspection.key},
+            expected_code=201,
+        )
+        [status_entry] = self.new_entries(self.item, n)
+        self.assertEqual(status_entry.context['quantity'], 100.0)
+        self.assertEqual(
+            status_entry.get_status_transition(),
+            (StockStatus.OK.value, self.receiving_inspection.key),
+        )
+
+        # Take stock -> subsequent status change captures the NEW quantity (75.0),
+        # while the earlier status entry retains 100.0
+        self.item.refresh_from_db()
+        self.item.take_stock(25, self.user)
+        take_entry = self.entries(self.item).last()
+        self.assertEqual(take_entry.context['quantity'], 75.0)
+
+        self.patch(
+            reverse('api-stock-detail', kwargs={'pk': self.item.pk}),
+            {'status': StockStatus.OK.value},
+        )
+        accept_entry = self.entries(self.item).last()
+        self.assertEqual(accept_entry.context['quantity'], 75.0)
+        self.assertEqual(
+            accept_entry.get_status_transition(),
+            (self.receiving_inspection.key, StockStatus.OK.value),
+        )
+
+        # Earlier entry still reflects its historical quantity
+        status_entry.refresh_from_db()
+        self.assertEqual(status_entry.context['quantity'], 100.0)
+
+        # Add stock, stocktake, move, delete
+        self.item.refresh_from_db()
+        self.item.add_stock(5, self.user)
+        self.assertEqual(self.entries(self.item).last().context['quantity'], 80.0)
+
+        self.item.stocktake(80, self.user)
+        self.assertEqual(self.entries(self.item).last().context['quantity'], 80.0)
+
+        self.item.move(self.loc_b, 'Moved', self.user)
+        self.assertEqual(self.entries(self.item).last().context['quantity'], 80.0)
+
+        pk = self.item.pk
+        self.item.delete()
+        delete_entry = AuditLogEntry.objects.filter(
+            content_type=ContentType.objects.get_for_model(StockItem),
+            object_pk=str(pk),
+            action=ACTION.DELETE,
+        ).last()
+        self.assertEqual(delete_entry.context['quantity'], 80.0)
+
+    def test_split_stock_without_status_change(self):
+        """Splitting stock without changing status creates only a single CREATE entry on the child."""
+        child = self.item.splitStock(30, self.loc_b, self.user, notes='Plain split')
+
+        entries = list(self.entries(child))
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0].action, ACTION.CREATE)
+        self.assertEqual(entries[0].event_type, StockHistoryCode.SPLIT_FROM_PARENT)
+        self.assertEqual(entries[0].context['quantity'], 30.0)
+
+    def test_split_stock_with_status_change(self):
+        """Splitting stock with a new status records a standard UPDATE transition on the child."""
+        # Start item in custom 'Receiving Inspection' status
+        self.item.set_status(self.receiving_inspection.key)
+        self.item.save()
+
+        # Partial transfer (accept 40 of 100 into OK)
+        self.post(
+            reverse('api-stock-transfer'),
+            {
+                'items': [
+                    {'pk': self.item.pk, 'quantity': 40, 'status': StockStatus.OK.value}
+                ],
+                'location': self.loc_b.pk,
+                'notes': 'Accepted partial lot',
+            },
+            expected_code=201,
+        )
+
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.quantity, 60)
+        self.assertEqual(
+            self.item.get_effective_status(), self.receiving_inspection.key
+        )
+
+        child = StockItem.objects.get(parent=self.item)
+        self.assertEqual(child.quantity, 40)
+        self.assertEqual(child.get_effective_status(), StockStatus.OK.value)
+
+        child_entries = list(self.entries(child))
+        self.assertEqual(len(child_entries), 2)
+
+        create_entry, status_entry = child_entries
+
+        # Step 1: CREATE carries parent's original status
+        self.assertEqual(create_entry.action, ACTION.CREATE)
+        self.assertEqual(create_entry.event_type, StockHistoryCode.SPLIT_FROM_PARENT)
+        self.assertEqual(
+            create_entry.get_status_transition(), (None, self.receiving_inspection.key)
+        )
+        self.assertEqual(create_entry.context['quantity'], 40.0)
+
+        # Step 2: UPDATE carries [old, new] status transition + quantity context
+        self.assertEqual(status_entry.action, ACTION.UPDATE)
+        self.assertIsNone(status_entry.event_type)
+        self.assertEqual(status_entry.notes, 'Accepted partial lot')
+        self.assertEqual(status_entry.actor, self.user)
+        self.assertEqual(
+            status_entry.get_status_transition(),
+            (self.receiving_inspection.key, StockStatus.OK.value),
+        )
+        self.assertEqual(status_entry.context['quantity'], 40.0)
+
+    def test_split_stock_same_logical_key_transition(self):
+        """Splitting stock from a custom status to its own logical base status records the transition."""
+        self.item.set_status(self.ok_custom.key)
+        self.item.save()
+
+        child = self.item.splitStock(
+            25, self.loc_b, self.user, status=StockStatus.OK.value
+        )
+
+        self.assertEqual(child.status, StockStatus.OK.value)
+        self.assertIsNone(child.status_custom_key)
+
+        [create_entry, status_entry] = list(self.entries(child))
+        self.assertEqual(create_entry.action, ACTION.CREATE)
+        self.assertEqual(
+            create_entry.get_status_transition(), (None, self.ok_custom.key)
+        )
+
+        self.assertEqual(status_entry.action, ACTION.UPDATE)
+        self.assertIn('status', status_entry.changes_dict)
+        self.assertEqual(
+            status_entry.get_status_transition(),
+            (self.ok_custom.key, StockStatus.OK.value),
+        )
+        self.assertEqual(status_entry.context['quantity'], 25.0)
+
+    def test_transfer_merge_with_status_change(self):
+        """Transferring with merge=True and a status change records the transition for full & partial transfers."""
+        target = StockItem.objects.create(
+            part=self.part,
+            quantity=10,
+            location=self.loc_b,
+            status=StockStatus.OK.value,
+        )
+
+        # Case 1: Full-quantity transfer with merge=True and status change
+        full_src = StockItem.objects.create(
+            part=self.part, quantity=15, location=self.loc_a
+        )
+        full_src.set_status(self.receiving_inspection.key)
+        full_src.save()
+        full_src_pk = full_src.pk
+        n_full = self.entries(full_src).count()
+
+        self.post(
+            reverse('api-stock-transfer'),
+            {
+                'items': [
+                    {
+                        'pk': full_src.pk,
+                        'quantity': 15,
+                        'status': StockStatus.OK.value,
+                        'merge': True,
+                    }
+                ],
+                'location': self.loc_b.pk,
+                'notes': 'Full accept & merge',
+            },
+            expected_code=201,
+        )
+
+        self.assertFalse(StockItem.objects.filter(pk=full_src_pk).exists())
+        target.refresh_from_db()
+        self.assertEqual(target.quantity, 25)
+
+        full_entries = list(
+            AuditLogEntry.objects.filter(
+                content_type=ContentType.objects.get_for_model(StockItem),
+                object_pk=str(full_src_pk),
+            ).order_by('pk')[n_full:]
+        )
+        # UPDATE status transition recorded before DELETE
+        status_entries = [
+            e
+            for e in full_entries
+            if e.action == ACTION.UPDATE
+            and e.get_status_transition()
+            == (self.receiving_inspection.key, StockStatus.OK.value)
+        ]
+        self.assertEqual(len(status_entries), 1)
+        self.assertEqual(status_entries[0].context['quantity'], 15.0)
+        self.assertEqual(status_entries[0].notes, 'Full accept & merge')
+        self.assertEqual(status_entries[0].actor, self.user)
+
+        # Case 2: Partial-quantity transfer with merge=True and status change
+        part_src = StockItem.objects.create(
+            part=self.part, quantity=50, location=self.loc_a
+        )
+        part_src.set_status(self.receiving_inspection.key)
+        part_src.save()
+
+        max_entry_pk = AuditLogEntry.objects.order_by('-pk').first().pk
+
+        self.post(
+            reverse('api-stock-transfer'),
+            {
+                'items': [
+                    {
+                        'pk': part_src.pk,
+                        'quantity': 20,
+                        'status': StockStatus.OK.value,
+                        'merge': True,
+                    }
+                ],
+                'location': self.loc_b.pk,
+                'notes': 'Partial accept & merge',
+            },
+            expected_code=201,
+        )
+
+        part_src.refresh_from_db()
+        self.assertEqual(part_src.quantity, 30)
+        self.assertEqual(part_src.get_effective_status(), self.receiving_inspection.key)
+        target.refresh_from_db()
+        self.assertEqual(target.quantity, 45)
+
+        new_stock_entries = AuditLogEntry.objects.filter(
+            pk__gt=max_entry_pk,
+            content_type=ContentType.objects.get_for_model(StockItem),
+            action=ACTION.UPDATE,
+        )
+        transition_entries = [
+            e
+            for e in new_stock_entries
+            if e.get_status_transition()
+            == (self.receiving_inspection.key, StockStatus.OK.value)
+        ]
+        self.assertEqual(len(transition_entries), 1)
+        self.assertEqual(transition_entries[0].context['quantity'], 20.0)
+        self.assertEqual(transition_entries[0].notes, 'Partial accept & merge')
+        self.assertEqual(transition_entries[0].actor, self.user)
+
+    def test_custom_to_own_logical_status_all_paths(self):
+        """Reverting from a custom status back to its own logical status works across all stock actions."""
+        paths = [
+            'move',
+            'stocktake_same_qty',
+            'add_stock',
+            'take_stock',
+            'return_to_stock',
+            'change_status_api',
+        ]
+
+        for path in paths:
+            with self.subTest(path=path):
+                item = StockItem.objects.create(
+                    part=self.part, quantity=10, location=self.loc_a
+                )
+                item.set_status(self.ok_custom.key)
+                item.save()
+                n = self.entries(item).count()
+
+                if path == 'move':
+                    item.move(
+                        self.loc_b,
+                        'Move back to OK',
+                        self.user,
+                        status=StockStatus.OK.value,
+                    )
+                elif path == 'stocktake_same_qty':
+                    item.stocktake(10, self.user, status=StockStatus.OK.value)
+                elif path == 'add_stock':
+                    item.add_stock(2, self.user, status=StockStatus.OK.value)
+                elif path == 'take_stock':
+                    item.take_stock(2, self.user, status=StockStatus.OK.value)
+                elif path == 'return_to_stock':
+                    item.return_to_stock(
+                        self.loc_b, self.user, merge=False, status=StockStatus.OK.value
+                    )
+                elif path == 'change_status_api':
+                    self.post(
+                        reverse('api-stock-change-status'),
+                        {'items': [item.pk], 'status': StockStatus.OK.value},
+                        expected_code=201,
+                    )
+
+                item.refresh_from_db()
+                self.assertEqual(item.status, StockStatus.OK.value)
+                self.assertIsNone(item.status_custom_key)
+
+                new_entries = self.new_entries(item, n)
+                transitions = [
+                    e.get_status_transition()
+                    for e in new_entries
+                    if e.get_status_transition() is not None
+                ]
+                self.assertEqual(
+                    transitions, [(self.ok_custom.key, StockStatus.OK.value)]
+                )
