@@ -277,7 +277,12 @@ export function useStockFields({
       serial: {
         placeholderAutofill: true,
         placeholder: serialGenerator.result,
-        disabled: !create && !globalSettings.isSet('STOCK_ALLOW_EDIT_SERIAL'),
+        // If serial editing is disabled, an existing serial number cannot be changed
+        // (but a serial number can still be assigned to an item which does not have one)
+        disabled:
+          !create &&
+          !globalSettings.isSet('STOCK_ALLOW_EDIT_SERIAL') &&
+          !!stockItem?.serial,
         hidden:
           create ||
           partInstance.trackable == false ||

@@ -39,6 +39,9 @@ class ValidationMixin:
     - The method passes and returns None (the code then moves on to the next plugin)
     - The method passes and returns True (and no subsequent plugins are checked)
 
+    Note that for serial numbers, the builtin uniqueness check is always performed,
+    even if a plugin returns True.
+
     """
 
     class MixinMeta:

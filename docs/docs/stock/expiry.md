@@ -10,7 +10,11 @@ The stock expiry feature is disabled by default, and must be enabled using the {
 
 {{ image("stock/enable_stock_expiry.png", title="Enable stock expiry feature") }}
 
-While the stock expiry feature is disabled, expiry dates are hidden from the stock forms and tables, and expired stock is not treated any differently to other stock.
+While the stock expiry feature is disabled:
+
+- Expiry dates are hidden from the stock forms and tables
+- The [default expiry time](#part-expiry-time) of a part is not applied to new stock items
+- Expired stock is not treated any differently to other stock
 
 !!! info "Non Expiring Stock"
     If a stock item is not expected to expire, leave its expiry date blank.
@@ -74,7 +78,7 @@ When automatically allocating stock to a [build order](../manufacturing/allocate
 
 In addition to allowing manual configuration of expiry dates on a per-item basis, InvenTree also provides the ability to set a "default expiry time" for a particular Part. This expiry time (specified in *days*) is then used to automatically calculate the expiry date when creating a new Stock Item as an instance of the given Part.
 
-For example, if a Part has a default expiry time of 30 days, then any Stock Items created for that Part will automatically have their expiry date set to 30 days in the future (unless an expiry date is specified).
+For example, if a Part has a default expiry time of 30 days, then any Stock Items created for that Part will automatically have their expiry date set to 30 days in the future (unless an expiry date is specified). The default expiry time is only applied if the {{ globalsetting("STOCK_ENABLE_EXPIRY", short=True) }} setting is enabled.
 
 !!! info "Non Expiring Parts"
     If a part is not expected to expire, set the default expiry time to 0 (zero) days.

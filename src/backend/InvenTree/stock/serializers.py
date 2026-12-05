@@ -1251,6 +1251,7 @@ class DisassembleStockItemSerializer(serializers.Serializer):
         """Validate the disassembly operation.
 
         - The stock item must be "in stock"
+        - The part must be an assembly
         - Each line must reference a valid BOM item for the part
         - Each BOM item may only be referenced once
         """
@@ -1263,6 +1264,11 @@ class DisassembleStockItemSerializer(serializers.Serializer):
 
         if not item.in_stock:
             raise ValidationError(_('Stock item is unavailable'))
+
+        if not item.part.assembly:
+            raise ValidationError(
+                _('Only stock items for assembly parts can be disassembled')
+            )
 
         # Disassembled stock is taken from the item, which retains its allocations
         validate_allocation_boundary(

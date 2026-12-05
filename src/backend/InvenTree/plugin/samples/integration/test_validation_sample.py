@@ -1,5 +1,7 @@
 """Unit tests for the SampleValidatorPlugin class."""
 
+from unittest.mock import patch
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.test import override_settings
@@ -7,6 +9,7 @@ from django.urls import reverse
 
 import build.models
 import part.models
+import stock.models
 from InvenTree.unit_test import InvenTreeAPITestCase, InvenTreeTestCase
 from plugin import registry
 
@@ -214,6 +217,36 @@ class SampleValidatorPluginTest(InvenTreeAPITestCase, InvenTreeTestCase):
         # Setting disabled - change is allowed again
         plg.set_setting('IPN_CHANGE_STAFF_ONLY', False)
         self.part.save()
+
+    def test_validate_serial_number_unique(self):
+        """A plugin which accepts a serial number does not bypass the uniqueness check."""
+        self.part.trackable = True
+        self.part.save()
+
+        stock.models.StockItem.objects.create(part=self.part, quantity=1, serial='123')
+
+        self.enable_plugin(True)
+        plg = self.get_plugin()
+        self.assertIsNotNone(plg)
+
+        with patch.object(plg, 'validate_serial_number', return_value=True) as mock:
+            # A duplicate serial number is still rejected
+            self.assertFalse(self.part.validate_serial_number('123'))
+
+            with self.assertRaises(ValidationError):
+                self.part.validate_serial_number('123', raise_error=True)
+
+            item = stock.models.StockItem(part=self.part, quantity=1, serial='123')
+
+            with self.assertRaises(ValidationError):
+                item.save()
+
+            # A unique serial number is accepted
+            self.assertTrue(self.part.validate_serial_number('456'))
+
+            self.assertTrue(mock.called)
+
+        self.enable_plugin(False)
 
     def test_validate_generate_batch_code(self):
         """Test the generate_batch_code function."""

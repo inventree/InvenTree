@@ -251,6 +251,11 @@ Custom serial number validation can be implemented using the `validate_serial_nu
       summary: False
       members: []
 
+!!! info "Return Value"
+    If the `validate_serial_number` method returns `True`, the serial number is accepted by the plugin, and any remaining validation plugins are not run. If the method returns `None`, the next validation plugin (if any) is checked.
+
+    In either case, the builtin uniqueness check is always performed afterwards - a plugin cannot bypass the requirement for serial numbers to be [unique](../../stock/traceability.md#uniqueness-requirements).
+
 !!! info "Stock Item"
     If the `stock_item` argument is provided, then this stock item has already been assigned with the provided serial number. This stock item should be excluded from any subsequent checks for *uniqueness*. The `stock_item` parameter is optional, and may be `None` if the serial number is being validated in a context where no stock item is available.
 

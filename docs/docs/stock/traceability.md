@@ -83,6 +83,9 @@ Use a hyphen character (`-`) to specify a *range* of sequential values, inclusiv
 | --- | --- |
 | `10-15` | `10, 11, 12, 13, 14, 15` |
 
+!!! warning "Ranges For A Single Item"
+    A range is only expanded if more than one serial number is required. If the number of values entered matches the quantity exactly, each value is used *as entered*. For example, entering `10-15` when creating a single stock item creates one item with the serial number `10-15` - no warning is shown. Refer to the [rules](#rules) below.
+
 ##### Starting Value Range
 
 A *starting value* can be supplied, followed by the plus (`+`) character to indicate a number of sequential values following the provided starting value. The `+` character should be followed by an integer value to indicate the number of serial numbers which will be generated.
@@ -160,12 +163,15 @@ Note that any serial number adjustments are subject to the same validation rules
 {{ image("stock/serial_edit_error.png", title="Error while editing a serial number") }}
 
 !!! info "Disable Serial Number Editing"
-    If you wish to prevent users from editing serial numbers, this can be achieved by disabling the `Allow Edit Serial Number` setting in the system settings view.
+    If you wish to prevent users from editing serial numbers, this can be achieved by disabling the {{ globalsetting("STOCK_ALLOW_EDIT_SERIAL", short=True) }} setting. When this setting is disabled, the serial number of a stock item cannot be changed once it has been assigned. A serial number can still be assigned to a stock item which does not yet have one.
 
 #### Plugin Support
 
 Custom serial number functionality, with any arbitrary requirements or level of complexity, can be implemented using the [Validation Plugin Mixin class](../plugins/mixins/validation.md#serial-numbers). Refer to the documentation for this plugin for technical details.
 
 A custom plugin allows the user to determine how a "valid" serial number is defined, and (crucially) how any given serial number value is incremented to provide the next value in the sequence.
+
+!!! info "Uniqueness Checks"
+    Custom serial number validation is performed *in addition to* the builtin [uniqueness requirements](#uniqueness-requirements) - a plugin can reject a serial number, but cannot allow a duplicate serial number. Refer to the [plugin documentation](../plugins/mixins/validation.md#serial-number-validation) for details.
 
 Implementing custom methods for these two considerations allows for complex serial number schema to be supported with minimal effort.
