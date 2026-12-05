@@ -2612,9 +2612,9 @@ scim2-models==0.12.7 \
     # via
     #   -c src/backend/requirements.txt
     #   -r src/backend/requirements.in
-sentry-sdk==3.0.1 \
-    --hash=sha256:f70e3b7e789e2bfbb8d5614615037ab73303647aa7f782cc442452c6289696d7 \
-    --hash=sha256:feb0c131d2e497842e968f13363ef5f065f61d2517be005328766bc00e28e4b8
+sentry-sdk==2.77.0 \
+    --hash=sha256:23ae3aa73b440ad45f335a7e10218df73dce1a951d6e2743da7a03ad1f173870 \
+    --hash=sha256:994e09dc433129323511c424c31f6f1a3c7ae2950c7b224d3cdea85d7b20d11e
     # via
     #   -c src/backend/requirements.txt
     #   -r src/backend/requirements.in
