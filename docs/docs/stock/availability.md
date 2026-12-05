@@ -18,6 +18,22 @@ The *In Stock* quantity represents the total number of items physically present 
 
 For example, if a stock item has a quantity of 100, it means there are 100 units of that part physically present in the specified location.
 
+#### Stock Which Is Not "In Stock"
+
+Not every stock item counts towards the *In Stock* quantity. A stock item is **not** considered to be *in stock* if any of the following apply:
+
+- Its [status](./status.md) is not one of the *available* status codes (for example, *Destroyed*, *Lost* or *Quarantined*)
+- Its quantity is zero
+- It has been assigned to a customer, or shipped against a sales order
+- It is [installed](./tracking.md#installed-stock-items) inside another stock item
+- It has been consumed by a build order
+- It is a build output which is still in production
+- It is located in a stock location which is marked as [Exclude from Stock](./index.md#exclude-from-stock)
+
+Stock items which are not *in stock* are not counted towards the stock levels of the part, and cannot be allocated to orders.
+
+When calculating the total stock for a [template part](../part/template.md), stock for all of its variant parts is included.
+
 ### Allocated
 
 The *Allocated* quantity indicates the number of stock items that have been reserved for specific orders, builds, or other commitments. This number is specified against each stock item when it is allocated.
@@ -41,6 +57,18 @@ Once allocated stock quantities are consumed (e.g. when fulfilling an order or c
 ### Delete on Deplete
 
 Stock items can be designated with the `Delete on Deplete` flag. When this flag is set, if the stock quantity of the item reaches zero, the stock item will be automatically deleted from the system.
+
+The default value of this flag for new stock items is set by the {{ globalsetting("STOCK_DELETE_DEPLETED_DEFAULT", short=True) }} setting.
+
+A depleted stock item is **not** deleted (even if the flag is set) if:
+
+- The stock item is serialized (serialized stock items are never deleted on depletion)
+- Other stock items are installed inside it
+- It has been assigned to a sales order
+- It is allocated to a build order, or has active allocations against a sales order or transfer order
+- It is referenced by a return order line item
+
+In these cases, the stock item is retained with a quantity of zero.
 
 ## Part Stock Levels
 

@@ -63,6 +63,10 @@ If the stock expiry feature is enabled, expired stock cannot be allocated to [bu
 
 Existing allocations are not affected if the allocated stock expires (or if these settings are changed).
 
+These restrictions apply only to build orders and sales orders. Expired stock *can* be allocated to [transfer orders](./transfer_order.md).
+
+When automatically allocating stock to a [build order](../manufacturing/allocate.md#auto-allocation-options) or [sales order](../sales/sales_order.md#auto-allocation-options), the *Stock Priority* option can be set to *Soonest expiry date first*, so that the stock which will expire soonest is used first.
+
 !!! info "Stock Availability"
     Expired stock is still counted as *in stock* - refer to the [stock availability](./availability.md) documentation.
 

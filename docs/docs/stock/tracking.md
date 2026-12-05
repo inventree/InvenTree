@@ -86,3 +86,6 @@ Stock tracking history is recorded in the audit log, and is subject to the [audi
 
 !!! info "Audit Log Retention"
     The *Delete Old Stock Tracking Entries* and *Stock Tracking Deletion Interval* settings have been removed. The retention of stock tracking history is now controlled by the audit log settings.
+
+!!! warning "Intermediate Events Are Deleted"
+    If {{ globalsetting("AUDIT_LOG_DELETE_OLD_ENTRIES", short=True) }} is enabled (it is disabled by default), audit log entries older than {{ globalsetting("AUDIT_LOG_DELETE_DAYS", short=True) }} are deleted - including stock tracking events. When the {{ globalsetting("AUDIT_LOG_DELETE_KEEP_SUMMARY", short=True) }} setting is also enabled (the default), the *creation* entry and the *most recent* entry for each stock item are always kept, but any older events in between are deleted. This means that the detailed history of a stock item (for example, each individual transfer or adjustment) is lost once it is older than the configured number of days.
