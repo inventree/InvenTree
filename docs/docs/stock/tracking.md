@@ -35,6 +35,9 @@ Stock tracking events are recorded in the [audit log](../concepts/audit.md), alo
 !!! warning "Audit Log Required"
     Stock tracking history is recorded in the audit log. If the audit log is disabled (via the `Enable Audit Log` system setting), **no stock tracking history is recorded**. Refer to the [audit log documentation](../concepts/audit.md#settings) for more information.
 
+!!! info "Show Change History"
+    The *History* panel for stock items and parts is only displayed if the {{ usersetting("DISPLAY_HISTORY_TAB", short=True) }} user setting is enabled. This setting is **disabled by default**, and must be enabled by each user who wants to view the history. Refer to the [audit log documentation](../concepts/audit.md#viewing-change-history) for more information.
+
 ### Stock Item History
 
 The stock tracking history for a particular stock item is displayed in the *History* panel of the *Stock Item Detail* page:
@@ -48,9 +51,6 @@ Each entry displays the type of event, along with any changes made to the stock 
 The history of all stock items for a particular part is displayed in the *History* panel of the *Part Detail* page, along with any changes made to the part itself:
 
 {{ image("stock/part_stock_history.png", "Part stock history") }}
-
-!!! info "Show Change History"
-    The *History* panel is only displayed if the *Show Change History* user setting is enabled. Refer to the [audit log documentation](../concepts/audit.md#viewing-change-history) for more information.
 
 !!! info "Deleted Stock Items"
     Even if a stock item is deleted from the system, the associated history is retained for historical reference. It is visible in the history of the part, but not in the history of the stock item (as the stock item itself has been deleted).

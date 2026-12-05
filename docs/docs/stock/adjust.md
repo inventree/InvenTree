@@ -58,7 +58,14 @@ Moreover, if one of the item:
 
 then the merge would not be possible.
 
-If the conditions are met, the process of merging will add up the stock quantity for all items involved in the merge and create a new stock item with the final calculated quantity.
+If the conditions are met, the other stock items are merged *into* the first item in the merge form. No new stock item is created:
+
+- The quantity of the first item is increased by the quantity of each of the other items
+- The first item is moved to the selected **Location** (a location must be selected)
+- Any build order and sales order allocations against the other items are moved to the first item
+- The purchase price of the first item is updated to the quantity-weighted average of all merged items (prices in a different currency are converted, where an exchange rate is available)
+- The other stock items are deleted. Their history is retained in the history of the part, but they no longer exist as separate stock items
+- A *Merged stock items* event is recorded in the [stock tracking history](./tracking.md) of the first item
 
 To merge stock items, check two or more items in a stock table and click on the {{ icon("packages", title="Stock Actions") }} icon above the table, then click on {{ icon("arrow-merge", title="Merge") }} menu option.
 

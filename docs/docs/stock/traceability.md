@@ -90,7 +90,10 @@ A *starting value* can be supplied, followed by the plus (`+`) character to indi
 | Pattern | Serial Numbers |
 | --- | --- |
 | `10+3` | `10, 11, 12, 13` |
-| `100 + 2` | `100, 101, 102` |
+| `100+2` | `100, 101, 102` |
+
+!!! warning "No Spaces"
+	Range patterns must not contain spaces. Spaces (like commas) separate individual serial numbers, so `100 + 2` is read as three separate serial numbers (`100`, `+` and `2`) rather than a range. Write ranges as `100+2` or `10-15`.
 
 ##### Next Value
 

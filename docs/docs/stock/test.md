@@ -6,7 +6,7 @@ title: Stock Test Result
 
 Stock items which are associated with a [testable part](../part/index.md#testable) can have associated test data - this is particularly useful for tracking unit testing / commissioning / acceptance data against a serialized stock item.
 
-The master "Part" record for the stock item can define multiple [test templates](../part/test.md), against which test data can be uploaded. Additionally, arbitrary test information can be assigned to the stock item.
+The master "Part" record for the stock item can define multiple [test templates](../part/test.md), against which test data can be uploaded. Every test result must be linked to a test template, defined either for the part itself or for one of its [template parts](../part/template.md). A test result cannot be recorded for a test which does not have a matching template.
 
 {{ image("stock/test_results.png", title="Stock Item Test Results") }}
 
@@ -15,6 +15,8 @@ The master "Part" record for the stock item can define multiple [test templates]
 #### Test Template
 
 The *template* field links to a [Part Test Template](../part/test.md#part-test-templates) object. Each test result instance must link to a test template.
+
+When uploading test results via the API, the name of the test can be provided (in the `test` field) instead of the template ID. The name is matched against the [test key](../part/test.md#test-key) of the templates available for the part, and an error is returned if no matching template is found.
 
 #### Result
 
