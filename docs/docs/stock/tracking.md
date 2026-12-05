@@ -16,7 +16,7 @@ Some examples of operations that record stock tracking events include:
 
 - Manual stock adjustments (e.g. correcting inventory counts)
 - Creation of new stock items (e.g. receiving new inventory)
-- Allocation of stock items to orders (e.g. shipping items against sales orders)
+- Shipping stock items against orders (e.g. shipping items against a sales order). Allocating stock to an order does not itself record a tracking event
 - Consumption of stock items during build processes (e.g. using items to complete a build order)
 
 ### Tracking Event Types

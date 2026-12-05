@@ -22,15 +22,17 @@ For example, if a stock item has a quantity of 100, it means there are 100 units
 
 The *Allocated* quantity indicates the number of stock items that have been reserved for specific orders, builds, or other commitments. This number is specified against each stock item when it is allocated.
 
-Note that the *Allocated* quantity is always less than or equal to the *In Stock* quantity.
+For example, if a stock item has an *In Stock* quantity of 100, and 30 units have been allocated to fulfill orders, then the *Allocated* quantity is 30. In this case the *In Stock* quantity remains 100, until the allocated quantity is actually consumed.
 
-For example, if a stock item has an *In Stock* quantity of 100, and 30 units have been allocated to fulfill orders, then the *Allocated* quantity is 30. In this case the *In Stock* quantity remains 100, until the alloacted quantity is actually consumed.
+The *Allocated* quantity is normally less than or equal to the *In Stock* quantity. However, it is possible for a stock item to become *over-allocated* - for example, if the stock quantity is reduced by a [stock count](./adjust.md#count-stock) after the stock has been allocated. In this case, the *Allocated* quantity is greater than the *In Stock* quantity.
 
 ### Available
 
 The *Available* quantity for a given stock item is the difference between the *In Stock* quantity and the *Allocated* quantity.
 
 For example, if a stock item has an *In Stock* quantity of 100, and 30 units have been allocated, then the *Available* quantity is 70.
+
+The *Available* quantity is never less than zero. If a stock item is over-allocated, the *Available* quantity is zero.
 
 ## Consumed or Depleted Stock
 
