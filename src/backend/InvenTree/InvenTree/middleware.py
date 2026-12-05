@@ -20,6 +20,7 @@ from rest_framework.exceptions import AuthenticationFailed
 import InvenTree.helpers
 from InvenTree.cache import create_session_cache, delete_session_cache
 from InvenTree.config import CONFIG_LOOKUPS, inventreeInstaller
+from InvenTree.context import current_request
 from InvenTree.version import (
     inventreeApiVersion,
     inventreePythonVersion,
@@ -340,6 +341,22 @@ class InvenTreeExceptionProcessor(ExceptionProcessor):
         from InvenTree.exceptions import log_error
 
         log_error(path)
+
+
+class InvenTreeCurrentRequestMiddleware:
+    """Track the current request, so that the current user can be determined without access to the request object.
+
+    Refer to InvenTree.context.get_current_user
+    """
+
+    def __init__(self, get_response):
+        """Initialize the middleware."""
+        self.get_response = get_response
+
+    def __call__(self, request):
+        """Process the request within the current request context."""
+        with current_request(request):
+            return self.get_response(request)
 
 
 class InvenTreeRequestCacheMiddleware(MiddlewareMixin):
