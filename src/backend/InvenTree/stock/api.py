@@ -1272,7 +1272,8 @@ class StockList(
         expiry_date = data.get('expiry_date', None)
 
         # An expiry date was *not* specified - try to infer it!
-        if expiry_date is None and part.default_expiry > 0:
+        # The default expiry is only applied if the stock expiry feature is enabled
+        if expiry_date is None and part.default_expiry > 0 and stock_expiry_enabled():
             data['expiry_date'] = InvenTree.helpers.current_date() + timedelta(
                 days=part.default_expiry
             )
