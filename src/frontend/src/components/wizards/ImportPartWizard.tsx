@@ -382,7 +382,7 @@ const ParametersStep = ({
       )}
       <Stack gap='xs'>
         {parameters.map((p, i) => (
-          <Stack key={i}>
+          <Stack key={`parameter-${i}`}>
             {p.on_category === false &&
               parameters[i - 1]?.on_category === true && (
                 <>

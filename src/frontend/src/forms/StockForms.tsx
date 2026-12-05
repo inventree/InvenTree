@@ -253,7 +253,12 @@ export function useStockFields({
       serial: {
         placeholderAutofill: true,
         placeholder: serialGenerator.result,
-        disabled: !create && !globalSettings.isSet('STOCK_ALLOW_EDIT_SERIAL'),
+        // If serial editing is disabled, an existing serial number cannot be changed
+        // (but a serial number can still be assigned to an item which does not have one)
+        disabled:
+          !create &&
+          !globalSettings.isSet('STOCK_ALLOW_EDIT_SERIAL') &&
+          !!stockItem?.serial,
         hidden:
           create ||
           partInstance.trackable == false ||
@@ -2587,8 +2592,6 @@ export function useDeleteStockItem(props: StockOperationProps) {
 }
 
 export function useStockLocationFields(): ApiFormFieldSet {
-  const globalSettings = useGlobalSettingsState();
-
   const fields: ApiFormFieldSet = {
     parent: {
       description: t`Parent stock location`,
@@ -2607,12 +2610,6 @@ export function useStockLocationFields(): ApiFormFieldSet {
     },
     location_type: {}
   };
-
-  // Ownership of a stock location is only relevant if
-  // stock ownership control is enabled
-  if (!globalSettings.isSet('STOCK_OWNERSHIP_CONTROL')) {
-    delete fields.owner;
-  }
 
   return fields;
 }

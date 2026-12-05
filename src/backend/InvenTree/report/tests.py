@@ -14,6 +14,7 @@ from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.files.storage import Storage, default_storage
+from django.db import OperationalError
 from django.template import Context, TemplateDoesNotExist, engines
 from django.template.loader import render_to_string
 from django.test import TestCase
@@ -36,6 +37,47 @@ from plugin import registry
 from report.models import LabelTemplate, ReportTemplate
 from report.tasks import print_labels
 from stock.models import StockItem, StockLocation
+
+
+class TemplateModelTypeFilterTest(InvenTreeAPITestCase):
+    """Tests for the shared report and label model type filter."""
+
+    superuser = True
+
+    def test_model_type_filter_recovers(self):
+        """Test that valid model types are available again after a database error."""
+        report_config = apps.get_app_config('report')
+        report_config.create_default_reports()
+        report_config.create_default_labels()
+
+        for endpoint, template_model, model_type in [
+            ('api-report-template-list', ReportTemplate, 'purchaseorder'),
+            ('api-label-template-list', LabelTemplate, 'part'),
+        ]:
+            with self.subTest(endpoint=endpoint):
+                url = reverse(endpoint)
+                params = {'model_type': model_type}
+
+                with patch.object(
+                    ContentType.objects, 'all', side_effect=OperationalError
+                ):
+                    response = self.get(url, params, expected_code=400)
+                    self.assertIn('model_type', response.data)
+
+                response = self.get(url, params)
+                expected = template_model.objects.filter(model_type=model_type)
+                self.assertTrue(expected.exists())
+                self.assertCountEqual(
+                    [item['pk'] for item in response.data],
+                    expected.values_list('pk', flat=True),
+                )
+
+                response = self.get(url, {'model_type': 'invalid'}, expected_code=400)
+                self.assertIn('model_type', response.data)
+
+                response = self.options(url, expected_code=200)
+                choices = response.data['filters']['model_type']['choices']
+                self.assertIn(model_type, [choice['value'] for choice in choices])
 
 
 class ReportTest(InvenTreeAPITestCase):
@@ -122,18 +164,7 @@ class ReportTest(InvenTreeAPITestCase):
         report = ReportTemplate.objects.filter(model_type='part').first()
         assert report
 
-        try:
-            response = self.get(
-                url, {'model_type': 'part', 'items': part_pk}, expected_code=400
-            )
-            self.assertIn('model_type', response.data)
-            self.assertIn(
-                'Select a valid choice. part is not one of the available choices.',
-                str(response.data),
-            )
-            return  # pragma: no cover
-        except AssertionError:
-            response = self.get(url, {'model_type': 'part', 'items': part_pk})
+        response = self.get(url, {'model_type': 'part', 'items': part_pk})
 
         self.assertEqual(len(response.data), 1)
         self.assertEqual(response.data[0]['pk'], report.pk)

@@ -244,6 +244,14 @@ export function StockDetailsPanel({
       hidden: !instance?.location
     },
     {
+      type: 'text',
+      name: 'effective_owner',
+      label: instance?.owner ? t`Owner` : t`Owner (from location)`,
+      badge: 'owner',
+      icon: 'user',
+      hidden: !instance?.effective_owner
+    },
+    {
       type: 'link',
       name: 'belongs_to',
       label: t`Installed In`,

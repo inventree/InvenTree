@@ -17,6 +17,7 @@ import { RenderInlineModel } from '../../components/render/Instance';
 import {
   DateColumn,
   DescriptionColumn,
+  EffectiveOwnerColumn,
   IPNColumn,
   LocationColumn,
   PartColumn,
@@ -32,10 +33,12 @@ import {
   IncludeVariantsFilter,
   IsSerializedFilter,
   ManufacturerFilter,
+  OwnedByMeFilter,
   SerialFilter,
   SerialGTEFilter,
   SerialLTEFilter,
   StatusFilterOptions,
+  StockOwnerFilter,
   SupplierFilter,
   TagsFilter,
   UpdatedAfterFilter,
@@ -121,6 +124,10 @@ function stockItemTableColumns({
     LocationColumn({
       hidden: !showLocation,
       accessor: 'location_detail'
+    }),
+    EffectiveOwnerColumn({
+      inheritedLabel: t`Inherited from location`,
+      defaultVisible: false
     }),
     {
       accessor: 'purchase_order',
@@ -365,6 +372,8 @@ function stockItemTableFilters({
       label: t`Exclude from Stock`,
       description: t`Show items in a location excluded from stock calculations`
     },
+    StockOwnerFilter(),
+    OwnedByMeFilter(),
     TagsFilter({ modelType: ModelType.stockitem })
   ];
 }

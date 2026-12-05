@@ -402,6 +402,28 @@ export function ResponsibleFilter(): TableFilter {
   });
 }
 
+/**
+ * Filter by the (effective) owner of a stock item or location
+ */
+export function StockOwnerFilter(): TableFilter {
+  return OwnerFilter({
+    name: 'owner',
+    label: t`Owner`,
+    description: t`Filter by owner (including owners inherited from the location)`
+  });
+}
+
+/**
+ * Filter by stock items or locations owned by the current user (or their groups)
+ */
+export function OwnedByMeFilter(): TableFilter {
+  return {
+    name: 'owned_by_me',
+    label: t`Owned By Me`,
+    description: t`Show items owned by me or my groups`
+  };
+}
+
 export function TagsFilter({
   modelType
 }: {

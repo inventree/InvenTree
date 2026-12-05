@@ -101,9 +101,9 @@ Refer to the [Bundled Items](../purchasing/purchase_order.md#bundled-items) docu
 The following limitations are enforced when disassembling a stock item:
 
 - The part associated with the stock item must be marked as an *assembly*
-- The stock item must currently be [in stock](./status.md) - for example, it cannot be allocated to a sales order, installed in another assembly, or already fully consumed
+- The stock item must currently be [in stock](./status.md) - for example, it cannot be assigned to a customer or sales order (i.e. already shipped), installed in another assembly, or already fully consumed
 - At least one BOM line item must be selected for disassembly
-- The disassembly quantity cannot exceed the available quantity of the stock item
+- The disassembly quantity cannot exceed the *unallocated* quantity of the stock item. Stock which is allocated to a build order, sales order or transfer order cannot be disassembled (but the unallocated remainder of the stock item can be)
 - A serialized stock item must be disassembled in its entirety (its quantity cannot be partially reduced)
 - Each BOM line may only be referenced once per disassembly operation
 - A selected BOM line must be a valid line item for the part associated with the stock item

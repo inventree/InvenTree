@@ -881,6 +881,10 @@ class BuildAllocationItemSerializer(serializers.Serializer):
         """Check if the parts match."""
         build = self.context['build']
 
+        # The build line must belong to this build
+        if build_line.build_id != build.pk:
+            raise ValidationError(_('Build line does not match the parent build'))
+
         # BomItem should point to the same 'part' as the parent build
         if build.part != build_line.bom_item.part:
             # If not, it may be marked as "inherited" from a parent part
@@ -945,7 +949,13 @@ class BuildAllocationItemSerializer(serializers.Serializer):
         quantity = data['quantity']
         output = data.get('output', None)
 
-        # build = self.context['build']
+        build = self.context['build']
+
+        # The build output must belong to this build
+        if output is not None and output.build_id != build.pk:
+            raise ValidationError({
+                'output': _('Build output does not match the parent build')
+            })
 
         # Check that the "stock item" is valid for the referenced "sub_part"
         # Fast path: direct part match, avoids querying substitutes / variants below

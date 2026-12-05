@@ -125,6 +125,9 @@ When receiving items from a purchase order, the location of the items must be sp
 
 Each item marked as "received" is automatically converted into a stock item.
 
+!!! info "Virtual Parts"
+    Line items which reference a [virtual part](../part/virtual.md#purchase-orders) are marked as received, but no stock item is created.
+
 To see the list of stock items created from the purchase order, click on the <span class="badge inventree nav side">{{ icon("arrow-right") }} Received Items</span> tab.
 
 ### Serial Numbers

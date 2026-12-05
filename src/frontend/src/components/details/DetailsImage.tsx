@@ -437,41 +437,39 @@ export function DetailsImage(props: Readonly<DetailImageProps>) {
   };
 
   return (
-    <>
-      <Grid.Col span={{ base: 12, sm: 4 }}>
-        <AspectRatio
-          ref={ref}
-          maw={IMAGE_DIMENSION}
-          ratio={1}
-          pos='relative'
-          visibleFrom='xs'
-        >
-          <>
-            <ApiImage
-              src={img}
-              thumbnail={props.thumbnail}
-              mah={IMAGE_DIMENSION}
-              maw={IMAGE_DIMENSION}
-              onClick={expandImage}
-            />
-            {props.appRole &&
-              permissions.hasChangeRole(props.appRole) &&
-              hasOverlay &&
-              hovered && (
-                <Overlay color='black' opacity={0.8} onClick={expandImage}>
-                  <ImageActionButtons
-                    visible={hovered}
-                    actions={props.imageActions}
-                    apiPath={props.apiPath}
-                    hasImage={!!props.src}
-                    pk={props.pk}
-                    setImage={setAndRefresh}
-                  />
-                </Overlay>
-              )}
-          </>
-        </AspectRatio>
-      </Grid.Col>
-    </>
+    <Grid.Col span={{ base: 12, sm: 4 }}>
+      <AspectRatio
+        ref={ref}
+        maw={IMAGE_DIMENSION}
+        ratio={1}
+        pos='relative'
+        visibleFrom='xs'
+      >
+        <>
+          <ApiImage
+            src={img}
+            thumbnail={props.thumbnail}
+            mah={IMAGE_DIMENSION}
+            maw={IMAGE_DIMENSION}
+            onClick={expandImage}
+          />
+          {props.appRole &&
+            permissions.hasChangeRole(props.appRole) &&
+            hasOverlay &&
+            hovered && (
+              <Overlay color='black' opacity={0.8} onClick={expandImage}>
+                <ImageActionButtons
+                  visible={hovered}
+                  actions={props.imageActions}
+                  apiPath={props.apiPath}
+                  hasImage={!!props.src}
+                  pk={props.pk}
+                  setImage={setAndRefresh}
+                />
+              </Overlay>
+            )}
+        </>
+      </AspectRatio>
+    </Grid.Col>
   );
 }

@@ -1025,6 +1025,66 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         )
         self.patch(quantity_url, {'lookup_field': 'IPN'}, expected_code=400)
 
+    def test_accept_rows_rejects_invalid_batch_without_partial_import(self):
+        """Reject a mixed-validity batch without importing any rows."""
+        from part.models import Part
+        from stock.models import StockItem
+
+        part = Part.objects.create(
+            name='Mixed batch test part',
+            description='Valid part in a rejected import batch',
+        )
+        initial_count = StockItem.objects.count()
+        self.assignRole('stock.change')
+
+        session_data = self.post(
+            reverse('api-importer-session-list'),
+            {
+                'model_type': 'stockitem',
+                'data_file': ContentFile(
+                    f'Part,Quantity\n{part.pk},5\nunknown-part,3\n',
+                    'mixed_validity.csv',
+                ),
+            },
+            format='multipart',
+            expected_code=201,
+        ).data
+        session_id = session_data['pk']
+
+        self.post(
+            reverse('api-import-session-accept-fields', kwargs={'pk': session_id}),
+            expected_code=200,
+        )
+
+        rows = list(
+            DataImportRow.objects.filter(session_id=session_id).order_by('row_index')
+        )
+        self.assertEqual(len(rows), 2)
+        valid_row, invalid_row = rows
+        self.assertTrue(valid_row.valid)
+        self.assertFalse(valid_row.errors)
+        self.assertFalse(invalid_row.valid)
+        self.assertIn('part', invalid_row.errors)
+        self.assertFalse(valid_row.complete)
+        self.assertFalse(invalid_row.complete)
+        self.assertEqual(StockItem.objects.count(), initial_count)
+
+        # Put the valid row first to detect partial imports before rejection.
+        response = self.post(
+            reverse('api-import-session-accept-rows', kwargs={'pk': session_id}),
+            {'rows': [valid_row.pk, invalid_row.pk]},
+            format='json',
+            expected_code=400,
+        )
+        self.assertIn('rows', response.data)
+        self.assertTrue(response.data['rows'])
+
+        self.assertEqual(StockItem.objects.count(), initial_count)
+        valid_row.refresh_from_db()
+        invalid_row.refresh_from_db()
+        self.assertFalse(valid_row.complete)
+        self.assertFalse(invalid_row.complete)
+
     def test_session_list(self):
         """Test API endpoint which details the list of import sessions."""
         url = reverse('api-importer-session-list')

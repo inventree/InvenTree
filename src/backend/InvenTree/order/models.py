@@ -3751,6 +3751,12 @@ class ReturnOrder(AuditedOrderMixin, TotalPriceMixin, Order):
             logger.warning('receive_line_item called with item already returned')
             return
 
+        if line.order_id != self.pk:
+            raise ValidationError(_('Line item does not match return order'))
+
+        # The stock item may have been reassigned since the line was added
+        line.validate_item_customer()
+
         stock_item = line.item
 
         if not stock_item.serialized and line.quantity < stock_item.quantity:
@@ -3845,6 +3851,34 @@ class ReturnOrderLineItem(AuditedLineItemMixin, StatusCodeMixin, OrderLineItem):
         if self.item.serialized and self.quantity != 1:
             raise ValidationError({
                 'quantity': _('Invalid quantity for serialized stock item')
+            })
+
+        # The stock item must belong to the customer of the return order.
+        # Only check when the line is created, or the item is changed:
+        # once received, the item's customer reference is cleared.
+        item_changed = True
+
+        if self.pk:
+            previous_item_id = (
+                ReturnOrderLineItem.objects
+                .filter(pk=self.pk)
+                .values_list('item_id', flat=True)
+                .first()
+            )
+            item_changed = previous_item_id != self.item_id
+
+        if item_changed and not self.received:
+            self.validate_item_customer()
+
+    def validate_item_customer(self):
+        """Ensure that the linked StockItem belongs to the order's customer.
+
+        Raises:
+            ValidationError: If the stock item is not assigned to the customer
+        """
+        if not self.order_id or self.item.customer_id != self.order.customer_id:
+            raise ValidationError({
+                'item': _('Stock item is not assigned to the return order customer')
             })
 
     def __str__(self):
