@@ -3768,6 +3768,106 @@ class BomItemTest(InvenTreeAPITestCase):
                 self.assertEqual(str(row['Assembly']), '100')
                 self.assertEqual(str(row['BOM Level']), '1')
 
+    def test_bom_export_related_permissions(self):
+        """BOM exporter must not leak related model data the user cannot view.
+
+        The BOM exporter includes supplier, manufacturer, substitute and parameter
+        data which is not part of the BomItem serializer. Each of these must be
+        gated on the exporting user's view permission for the related models.
+        """
+        from common.models import Parameter
+        from company.models import ManufacturerPart
+        from part.models import BomItemSubstitute
+
+        url = reverse('api-bom-list')
+
+        sub_part = Part.objects.get(pk=1)
+        bom_item = BomItem.objects.get(pk=1)
+
+        supplier = Company.objects.create(
+            name='Restricted Supplier Co', is_supplier=True
+        )
+        manufacturer = Company.objects.create(
+            name='Restricted Manufacturer Co', is_manufacturer=True
+        )
+        mp = ManufacturerPart.objects.create(
+            part=sub_part, manufacturer=manufacturer, MPN='RESTRICTED-MPN'
+        )
+        SupplierPart.objects.create(
+            part=sub_part, supplier=supplier, manufacturer_part=mp, SKU='SECRET-SKU'
+        )
+
+        template = ParameterTemplate.objects.create(name='Restricted Param')
+        Parameter.objects.create(
+            content_object=sub_part, template=template, data='RESTRICTED-VALUE'
+        )
+
+        substitute = Part.objects.create(
+            name='Restricted Substitute', description='A substitute', component=True
+        )
+        BomItemSubstitute.objects.create(bom_item=bom_item, part=substitute)
+
+        restricted_values = [
+            'Restricted Supplier Co',
+            'Restricted Manufacturer Co',
+            'RESTRICTED-MPN',
+            'RESTRICTED-VALUE',
+            'Restricted Substitute',
+        ]
+
+        def do_export():
+            """Export the BOM for part 100, and return the raw CSV text."""
+            with self.export_data(
+                url,
+                {'part': 100},
+                export_plugin='bom-exporter',
+                export_supplier_data=True,
+                export_manufacturer_data=True,
+                export_parameter_data=True,
+                export_substitute_data=True,
+            ) as data_file:
+                text = data_file.read()
+                if isinstance(text, bytes):
+                    text = text.decode()
+                return text
+
+        # BOM view only: no Part, Company, SupplierPart or ManufacturerPart access
+        self.clearRoles()
+        self.assignRole('bom.view')
+
+        text = do_export()
+
+        for value in [*restricted_values, 'SECRET-SKU']:
+            self.assertNotIn(value, text)
+
+        self.assertNotIn('Supplier 1', text)
+        self.assertNotIn('Manufacturer 1', text)
+        self.assertNotIn('Substitute 1', text)
+        self.assertNotIn('Restricted Param', text)
+
+        # Part view grants SupplierPart / ManufacturerPart access, but not Company
+        self.assignRole('part.view')
+
+        text = do_export()
+
+        # Part-scoped data is now available
+        self.assertIn('RESTRICTED-VALUE', text)
+        self.assertIn('Restricted Substitute', text)
+
+        # Company-scoped data is still restricted
+        self.assertNotIn('Restricted Supplier Co', text)
+        self.assertNotIn('Restricted Manufacturer Co', text)
+        self.assertNotIn('Supplier 1', text)
+        self.assertNotIn('Manufacturer 1', text)
+
+        # With purchase order view permission, company data is now available
+        self.assignRole('purchase_order.view')
+
+        text = do_export()
+
+        for value in [*restricted_values, 'SECRET-SKU']:
+            self.assertIn(value, text)
+
     def test_can_build(self):
         """Test that the 'can_build' annotation works as expected."""
         # Create an assembly part
