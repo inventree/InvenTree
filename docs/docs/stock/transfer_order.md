@@ -122,7 +122,7 @@ After the transfer order is completed, the *Allocated Stock* panel is renamed to
 
 ### Cancel Order
 
-To cancel a pending (or on hold) order, select *Cancel* from the *Order Actions* menu. Confirm then click on the <span class="badge inventree confirm">Submit</span> to cancel the order.
+A transfer order which is pending, issued or on hold can be cancelled. To cancel the order, select *Cancel* from the *Order Actions* menu. Confirm then click on the <span class="badge inventree confirm">Submit</span> to cancel the order.
 
 Cancelling an order removes all stock allocations against the order.
 

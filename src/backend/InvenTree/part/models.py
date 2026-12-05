@@ -910,7 +910,8 @@ class Part(
             # First, throw the serial number against each of the loaded validation plugins
             for plugin in registry.with_mixin(PluginMixinEnum.VALIDATION):
                 # Run the serial number through each custom validator
-                # If the plugin returns 'True' we will skip any subsequent validation
+                # If the plugin returns 'True' we skip any subsequent *plugins*,
+                # but the uniqueness check (below) is still performed
 
                 try:
                     result = False
@@ -928,7 +929,7 @@ class Part(
                             result = plugin.validate_serial_number(serial, self)
 
                     if result is True:
-                        return True
+                        break
                 except ValidationError as exc:
                     if raise_error:
                         # Re-throw the error
@@ -939,7 +940,7 @@ class Part(
                     log_error('validate_serial_number', plugin=plugin.slug)
 
         """
-        If we are here, none of the loaded plugins (if any) threw an error or exited early
+        If we are here, none of the loaded plugins (if any) threw an error
 
         Now, we run the "default" serial number validation routine,
         which checks that the serial number is not duplicated
