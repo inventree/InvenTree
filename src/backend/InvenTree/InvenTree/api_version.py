@@ -6,7 +6,7 @@ INVENTREE_API_VERSION = 592
 
 INVENTREE_API_TEXT = """
 
-v592 -> 2026-12-04 : https://github.com/inventree/InvenTree/pull/xxxxx
+v592 -> 2026-12-04 : https://github.com/inventree/InvenTree/pull/13456
     - Adds read-only "effective_owner" field to the StockItem and StockLocation API endpoints
     - Adds "owner" and "owned_by_me" filters to the StockItem and StockLocation list endpoints
 
