@@ -9,8 +9,8 @@
 # - Runs InvenTree web server under django development server
 # - Monitors source files for any changes, and live-reloads server
 
-# Base image last bumped 2026-11-01
-FROM python:3.14.10-slim-trixie@sha256:3cabfd7d7aaf394e6040e79fa1eec6ca1c52b74ed9188650472695d9a9326999 AS inventree_base
+# Base image last bumped 2026-12-04
+FROM python:3.14.10-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604 AS inventree_base
 
 # Build arguments for this image
 ARG commit_tag=""
@@ -62,7 +62,7 @@ LABEL org.opencontainers.image.vendor="inventree" \
 
 # Install basic system level packages
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    git gettext libldap2 wget curl ssh \
+    git gettext libldap2 wget curl openssh-client \
     # Native libraries for the weasyprint python package (installed from requirements.txt) instead of weasyprint:
     # https://doc.courtbouillon.org/weasyprint/stable/first_steps.html#debian-11
     libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 \
@@ -78,24 +78,35 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 EXPOSE 8000
 
 # Fix invoke command path for InvenTree environment check
-RUN python -m pip install --no-cache-dir -U invoke
+RUN python -m pip install --no-cache-dir -U pip invoke
 
 RUN mkdir -p ${INVENTREE_HOME}
 WORKDIR ${INVENTREE_HOME}
 
-COPY contrib/container/requirements.txt base_requirements.txt
-
-COPY tasks.py \
-     src/backend/requirements.txt \
-     contrib/container/gunicorn.conf.py \
-     contrib/container/init.sh \
-     ./
-RUN chmod +x init.sh
-
 ENTRYPOINT ["/bin/bash", "./init.sh"]
 
+# use separate node env
+FROM inventree_base AS node_stage
+
+# Install frontend build dependencies
+# pinned to v0.40.5
+RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/1889911f0841e669de0be5bd02c737a3f1fd20fa/install.sh | bash && \
+    bash -c "export NVM_DIR="$HOME/.nvm" && source $HOME/.nvm/nvm.sh && \
+    nvm install $NODE_VERSION && corepack enable yarn && yarn config set network-timeout 600000 -g"
+
+# Frontend build in parallel with dep stage
+FROM node_stage AS frontend_stage
+
+COPY src/frontend ${INVENTREE_HOME}/src/frontend
+COPY src/backend/InvenTree/InvenTree/__init__.py \
+     src/backend/InvenTree/InvenTree/version.py \
+     src/backend/InvenTree/InvenTree/api_version.py \
+     ${INVENTREE_HOME}/src/backend/InvenTree/InvenTree/
+COPY tasks.py ${INVENTREE_HOME}/tasks.py
+RUN bash -c "source $HOME/.nvm/nvm.sh && cd '${INVENTREE_HOME}' && invoke int.frontend-compile --extract"
+
 # Multi-stage build to compile project requirements
-FROM inventree_base AS builder_stage
+FROM node_stage AS builder_stage
 
 # Install backend build dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -105,22 +116,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
+COPY contrib/container/requirements.txt base_requirements.txt
+COPY src/backend/requirements.txt requirements.txt
+
 # Build and install python dependencies
 RUN pip install --user --require-hashes -r base_requirements.txt --no-cache-dir && \
     pip install --user --require-hashes -r requirements.txt --no-cache-dir && \
     pip cache purge && \
     rm -rf /root/.cache/pip
-
-# Copy source files
-COPY src ${INVENTREE_HOME}/src
-COPY tasks.py ${INVENTREE_HOME}/tasks.py
-
-# Install frontend build dependencies
-# pinned to v0.40.5
-RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/1889911f0841e669de0be5bd02c737a3f1fd20fa/install.sh | bash && \
-    bash -c "export NVM_DIR="$HOME/.nvm" && source $HOME/.nvm/nvm.sh && \
-    nvm install $NODE_VERSION && corepack enable yarn && yarn config set network-timeout 600000 -g"
-RUN bash -c "source $HOME/.nvm/nvm.sh && cd '${INVENTREE_HOME}' && invoke int.frontend-compile --extract"
 
 # InvenTree production image:
 # - Copies required files from local directory
@@ -133,15 +136,22 @@ ENV INVENTREE_DEBUG=False
 ENV INVENTREE_COMMIT_HASH="${commit_hash}"
 ENV INVENTREE_COMMIT_DATE="${commit_date}"
 
-# Copy source code
-COPY src/backend/InvenTree ${INVENTREE_BACKEND_DIR}/InvenTree
-COPY src/backend/requirements.txt ${INVENTREE_BACKEND_DIR}/requirements.txt
-
 # Copy compiled dependencies from prebuild image
 ENV PATH=/root/.local/bin:$PATH
 
-COPY --from=builder_stage ${INVENTREE_BACKEND_DIR}/InvenTree/web/static/web ${INVENTREE_BACKEND_DIR}/InvenTree/web/static/web
+COPY --from=frontend_stage ${INVENTREE_BACKEND_DIR}/InvenTree/web/static/web ${INVENTREE_BACKEND_DIR}/InvenTree/web/static/web
 COPY --from=builder_stage /root/.local /root/.local
+
+COPY tasks.py \
+     src/backend/requirements.txt \
+     contrib/container/gunicorn.conf.py \
+     contrib/container/init.sh \
+     ./
+RUN chmod +x init.sh
+
+# Copy source code
+COPY src/backend/InvenTree ${INVENTREE_BACKEND_DIR}/InvenTree
+COPY src/backend/requirements.txt ${INVENTREE_BACKEND_DIR}/requirements.txt
 
 # Compile Django backend translations during image build
 RUN bash -c "cd '${INVENTREE_HOME}' && invoke int.backend-compilemessages"
