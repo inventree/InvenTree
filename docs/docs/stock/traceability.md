@@ -6,7 +6,7 @@ title: Stock Traceability
 
 It may be desirable to track individual stock items, or groups of stock items, with unique identifier values. Stock items may be *tracked* using either *Batch Codes* or *Serial Numbers*.
 
-Individual stock items can be assigned a batch code, or a serial number, or both, or neither, as requirements dictate.
+Individual stock items can be assigned a batch code, or a serial number, or both, or neither, as requirements dictate. Note that serial numbers are only available for stock items of [trackable parts](../part/index.md#trackable), and a serialized stock item must have a quantity of 1.
 
 {{ image("stock/batch_and_serial.png", title="Batch and Serial Number Tracking") }}
 
@@ -53,7 +53,7 @@ A serial "number" is used to uniquely identify a single, unique stock item. Note
 
 #### Uniqueness Requirements
 
-By default, serial numbers must be unique across any given [Part](../part/index.md) instance (including any variants of that part).
+By default, serial numbers must be unique within the *variant tree* of a [Part](../part/index.md). This includes the part itself, any [variants](../part/template.md) of the part, its template part(s), and any other variants of those templates.
 
 However, it is also possible to specify that serial numbers must be globally unique across all types of parts. This is configurable in the settings display (see below):
 
@@ -90,7 +90,10 @@ A *starting value* can be supplied, followed by the plus (`+`) character to indi
 | Pattern | Serial Numbers |
 | --- | --- |
 | `10+3` | `10, 11, 12, 13` |
-| `100 + 2` | `100, 101, 102` |
+| `100+2` | `100, 101, 102` |
+
+!!! warning "No Spaces"
+	Range patterns must not contain spaces. Spaces (like commas) separate individual serial numbers, so `100 + 2` is read as three separate serial numbers (`100`, `+` and `2`) rather than a range. Write ranges as `100+2` or `10-15`.
 
 ##### Next Value
 
@@ -115,7 +118,17 @@ Any of the above patterns can be combined using multiple groups separated by the
 | `40+4, 50+4` | `40, 41, 42, 43, 44, 50, 51, 52, 53, 54` |
 | `10, 14, 20+3, 30-35` | `10, 14, 20, 21, 22, 23, 30, 31, 32, 33, 34, 35` |
 
-In the default implementation, InvenTree assumes that serial "numbers" are integer values in a simple incrementing sequence e.g. `{1, 2, 3, 4, 5, 6}`. When generating the *next* value for a serial number, the algorithm looks for the *most recent* serial number, and attempts to coerce that value into an integer, and then increment that value.
+##### Rules
+
+The following rules apply when serial numbers are entered:
+
+- The total number of serial numbers must match the quantity of stock items being created. For example, the pattern `1-5` cannot be used to create 3 items.
+- Each serial number must be unique - duplicate values (e.g. `1, 1, 2`) are rejected.
+- A *starting value* followed by `+` without a count (e.g. `5+`) generates as many sequential values as are needed to fill the quantity. For example, `5+` for a quantity of 3 generates `5, 6, 7`.
+- If the number of separate values provided (separated by commas or spaces) is exactly equal to the quantity, each value is used *as entered*, and is not interpreted as a range. For example, `10-15` for a quantity of 1 creates a single item with the serial number `10-15`, rather than a range of values.
+- A maximum of 1000 serial numbers can be generated in a single operation.
+
+In the default implementation, InvenTree assumes that serial "numbers" are integer values in a simple incrementing sequence e.g. `{1, 2, 3, 4, 5, 6}`. When generating the *next* value for a serial number, the algorithm looks for the *highest* existing serial number (within the variant tree of the part, or across all parts if serial numbers are globally unique), and increments the number at the end of that value. Any prefix and zero-padding is retained, for example `001` becomes `002`, and `AB01` becomes `AB02`.
 
 While this approach is reasonably robust, it is definitely simplistic and is not expected to meet the requirements of every installation. For this reason, more complex serial number management is intended to be implemented using a custom plugin (see below).
 
