@@ -212,6 +212,7 @@ USER_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
         'description': _('Preferred format for displaying dates'),
         'default': 'YYYY-MM-DD',
         'choices': [
+            ('locale', _('Use regional locale')),
             ('YYYY-MM-DD', '2022-02-22'),
             ('YYYY/MM/DD', '2022/02/22'),
             ('DD-MM-YYYY', '22-02-2022'),

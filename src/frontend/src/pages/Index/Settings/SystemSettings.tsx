@@ -132,9 +132,14 @@ export default function SystemSettings() {
         icon: <IconDeviceDesktop />,
         content: (
           <GlobalSettingList
+            onChange={() => {
+              useServerApiState.getState().fetchServerApiState(true);
+              useUserState.getState().fetchUserState();
+            }}
             keys={[
               'DISPLAY_FULL_NAMES',
               'DISPLAY_PROFILE_INFO',
+              'REGIONAL_LOCALE',
               'WEEK_STARTS_ON',
               'CALENDAR_HORIZON_MONTHS'
             ]}
