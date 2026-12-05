@@ -26,6 +26,10 @@ To quickly jump to a specific installation method, refer to the following links:
 !!! info "Further Reading"
     For more information on the InvenTree tech stack, continue reading below!
 
+### Managed server option
+
+[Deploy InvenTree on Weeny Cloud](https://weeny.cloud/deploy/inventree) to run the Docker stack with PostgreSQL, a background worker, and a private HTTPS address. Use the [deployment guide](https://weeny.cloud/recipes/inventree) to retrieve the generated administrator password and find the persistent data directories.
+
 ### Configuration Options
 
 Independent of the preferred installation method, InvenTree provides a number of [configuration options](./config.md) which can be used to customize the server environment.
