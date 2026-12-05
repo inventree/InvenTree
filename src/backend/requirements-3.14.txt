@@ -2606,9 +2606,9 @@ s3transfer==0.19.3 \
     # via
     #   -c src/backend/requirements.txt
     #   boto3
-scim2-models==0.12.7 \
-    --hash=sha256:cb6b0ef0bbb8e9310e9cd03643686f998cdcafe9d3545bac4da3d3a97c636551 \
-    --hash=sha256:da71f5f651940fb486149336bedc85d7f819c922b2b8c4ca82269c85dce91f2e
+scim2-models==0.12.4 \
+    --hash=sha256:d219558358557a674e0a5b85f6d11cb2cd8cdf3182c4942df0956891be052e8e \
+    --hash=sha256:d3cfaafbe49d6daa61b63afe0f0536774e7543218eaa222164ccb95ecb8871aa
     # via
     #   -c src/backend/requirements.txt
     #   -r src/backend/requirements.in

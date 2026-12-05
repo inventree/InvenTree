@@ -875,16 +875,16 @@ scim2-client==0.14.1 \
     --hash=sha256:6f60caa7f3df6657a28885bd7b3dbbe5773ffb747bdc3cee0eaf35cb02452bc7 \
     --hash=sha256:bf7c3f3cf9da7cb8e813eaf560cfeab8037f6c1b5ab81b56cf137d8f94d3b7cd
     # via scim2-tester
-scim2-models==0.12.7 \
-    --hash=sha256:cb6b0ef0bbb8e9310e9cd03643686f998cdcafe9d3545bac4da3d3a97c636551 \
-    --hash=sha256:da71f5f651940fb486149336bedc85d7f819c922b2b8c4ca82269c85dce91f2e
+scim2-models==0.12.4 \
+    --hash=sha256:d219558358557a674e0a5b85f6d11cb2cd8cdf3182c4942df0956891be052e8e \
+    --hash=sha256:d3cfaafbe49d6daa61b63afe0f0536774e7543218eaa222164ccb95ecb8871aa
     # via
     #   -c src/backend/requirements.txt
     #   scim2-client
     #   scim2-tester
-scim2-tester==0.6.6 \
-    --hash=sha256:0c44bcba955e72be7033269b67a5f3bfe619b939c03c9393ff3bb2abb1cd4591 \
-    --hash=sha256:d92afd79b2f9e9c6d8ee8cb6ca36bdd61c62632f0c9c51db7f2e6a3420b869b6
+scim2-tester==0.6.5 \
+    --hash=sha256:e31bf17eef9adda3dcb13932b055a0581b24ea129ce451831b25fe9bdd3ba2eb \
+    --hash=sha256:ee49ea896b63562cb466f913b66f35593428b38b691450ed10058245c83404c4
     # via -r src/backend/requirements-dev.in
 setuptools==84.2.1 \
     --hash=sha256:3ff8b3b5492a0aa66960f4419365a86b84e013070d4313e4d4a6894f5d64d6bc \

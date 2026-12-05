@@ -2356,9 +2356,9 @@ s3transfer==0.19.3 \
     --hash=sha256:24eb7535804306355e31c952a90022bf5b2f9d760f9a11062c7493a217c08553 \
     --hash=sha256:8326acc3d056d7f7b8a37110c7d2aea41f67e83f6ae79cd3b5fbcca34c726406
     # via boto3
-scim2-models==0.12.7 \
-    --hash=sha256:cb6b0ef0bbb8e9310e9cd03643686f998cdcafe9d3545bac4da3d3a97c636551 \
-    --hash=sha256:da71f5f651940fb486149336bedc85d7f819c922b2b8c4ca82269c85dce91f2e
+scim2-models==0.12.4 \
+    --hash=sha256:d219558358557a674e0a5b85f6d11cb2cd8cdf3182c4942df0956891be052e8e \
+    --hash=sha256:d3cfaafbe49d6daa61b63afe0f0536774e7543218eaa222164ccb95ecb8871aa
     # via -r src/backend/requirements.in
 sentry-sdk==2.77.0 \
     --hash=sha256:23ae3aa73b440ad45f335a7e10218df73dce1a951d6e2743da7a03ad1f173870 \
