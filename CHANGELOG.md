@@ -15,14 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- [#13456](https://github.com/inventree/InvenTree/pull/13456) Adds an `effective_owner` field to the stock item and stock location API (the owner, or the owner inherited from the location), and `owner` and `owned_by_me` filters to the stock item and stock location list endpoints.
 - [#12121](https://github.com/inventree/InvenTree/issues/12121) adds support for custom parameters on stock location types.
-
 - [#13266](https://github.com/inventree/InvenTree/pull/13266) Adds a "Manufacturer Barcode" plugin, which provides fallback barcode matching against manufacturer part numbers, and a `BARCODE_PRIORITY` attribute which controls the order in which barcode plugins are queried.
-
 - [#13208](https://github.com/inventree/InvenTree/pull/13208) Shows the consuming build order in the stock item Child Items table, which includes consumed children by default for users without saved filters.
-
 - [#13166](https://github.com/inventree/InvenTree/pull/13166) Adds an "exclude_from_stock" attribute to the StockLocation model, allowing stock items in specified locations to be excluded from stock availability calculations.
-
 - [#13420](https://github.com/inventree/InvenTree/pull/13420) Anymail backends from other packages (subclasses of `AnymailBaseBackend`) now get the same handling as the built-in ones, and the `ANYMAIL` settings are read for every backend.
 
 ### Changed
@@ -35,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- [#xxxxx](https://github.com/inventree/InvenTree/pull/xxxxx) Removes the `STOCK_OWNERSHIP_CONTROL` setting. Stock ownership was never enforced by the API (and has had no effect at all since the legacy user interface was removed), so the setting gave a false impression of access control. The `owner` field on stock items and locations is retained as informational only, like the `responsible` field on orders: it does not restrict which users can view or edit stock. Use roles to control access. The `check_ownership()` methods on the `StockItem` and `StockLocation` models have also been removed.
 - [#13404](https://github.com/inventree/InvenTree/pull/13404) Removes the `ENABLE_PLUGINS_NAVIGATION` setting, which had no effect since the legacy user interface was removed. The `NavigationMixin` is retained for compatibility, but its navigation links are not displayed - plugins should use the `get_ui_navigation_items` method of the `UserInterfaceMixin` instead.
 - [#13369](https://github.com/inventree/InvenTree/pull/13369) Removes settings which have had no effect since the legacy user interface was removed (or were never implemented): `STOCK_SHOW_INSTALLED_ITEMS`, `PART_SHOW_RELATED`, `BARCODE_INPUT_DELAY` and `PLUGIN_UPDATE_CHECK` (global), and `REPORT_INLINE` and `LABEL_INLINE` (user).
 
