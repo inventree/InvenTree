@@ -97,6 +97,11 @@ RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/1889911f0841e669de0be5
 # Frontend build in parallel with dep stage
 FROM node_stage AS frontend_stage
 
+# install frontend dependencies
+COPY src/frontend/package.json src/frontend/yarn.lock ${INVENTREE_HOME}/src/frontend/
+RUN bash -c "source $HOME/.nvm/nvm.sh && cd ${INVENTREE_HOME}/src/frontend && yarn install --frozen-lockfile"
+
+# build frontend assets
 COPY src/frontend ${INVENTREE_HOME}/src/frontend
 COPY src/backend/InvenTree/InvenTree/__init__.py \
      src/backend/InvenTree/InvenTree/version.py \
