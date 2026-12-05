@@ -1085,6 +1085,78 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         self.assertFalse(valid_row.complete)
         self.assertFalse(invalid_row.complete)
 
+    def test_accept_rows_rejects_duplicate_row_ids(self):
+        """Reject repeated row IDs without creating duplicate stock items."""
+        from part.models import Part
+        from stock.models import StockItem
+
+        part = Part.objects.create(
+            name='Duplicate row import part',
+            description='Part shared by distinct import rows',
+        )
+        initial_count = StockItem.objects.count()
+        self.assignRole('stock.change')
+
+        session_data = self.post(
+            reverse('api-importer-session-list'),
+            {
+                'model_type': 'stockitem',
+                'data_file': ContentFile(
+                    f'Part,Quantity\n{part.pk},5\n{part.pk},7\n', 'duplicate_rows.csv'
+                ),
+            },
+            format='multipart',
+            expected_code=201,
+        ).data
+        session_id = session_data['pk']
+        self.post(
+            reverse('api-import-session-accept-fields', kwargs={'pk': session_id}),
+            expected_code=200,
+        )
+
+        rows = list(
+            DataImportRow.objects.filter(session_id=session_id).order_by('row_index')
+        )
+        self.assertEqual(len(rows), 2)
+        first_row, second_row = rows
+        for row in rows:
+            self.assertTrue(row.valid)
+            self.assertFalse(row.errors)
+            self.assertFalse(row.complete)
+        self.assertEqual(StockItem.objects.count(), initial_count)
+
+        url = reverse('api-import-session-accept-rows', kwargs={'pk': session_id})
+        response = self.post(
+            url,
+            {'rows': [first_row.pk, second_row.pk, first_row.pk]},
+            format='json',
+            expected_code=400,
+        )
+        self.assertIn('rows', response.data)
+        self.assertTrue(response.data['rows'])
+        self.assertEqual(StockItem.objects.count(), initial_count)
+        for row in rows:
+            row.refresh_from_db()
+            self.assertFalse(row.complete)
+
+        # Distinct rows referencing the same part must still import normally.
+        self.post(
+            url,
+            {'rows': [first_row.pk, second_row.pk]},
+            format='json',
+            expected_code=201,
+        )
+        self.assertEqual(StockItem.objects.count(), initial_count + 2)
+        self.assertEqual(
+            list(
+                StockItem.objects
+                .filter(part=part)
+                .order_by('quantity')
+                .values_list('quantity', flat=True)
+            ),
+            [5, 7],
+        )
+
     def test_session_list(self):
         """Test API endpoint which details the list of import sessions."""
         url = reverse('api-importer-session-list')
