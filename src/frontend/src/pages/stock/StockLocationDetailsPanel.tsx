@@ -61,6 +61,14 @@ export function StockLocationDetailsPanel({
           ? `${location.name} - ${location.description}`
           : location?.name,
       hidden: !instance?.parent
+    },
+    {
+      type: 'text',
+      name: 'effective_owner',
+      label: instance?.owner ? t`Owner` : t`Owner (from parent location)`,
+      badge: 'owner',
+      icon: 'user',
+      hidden: !instance?.effective_owner
     }
   ];
 
