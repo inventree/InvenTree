@@ -236,6 +236,43 @@ class BarcodeAPITest(InvenTreeAPITestCase):
         self.clearRoles()
         self.generateBarcode('stockitem', item.pk, expected_code=403)
 
+    def test_barcode_generation_plugin_fallback(self):
+        """Barcode generation falls back to the builtin plugin if the selected plugin is unavailable."""
+        from unittest import mock
+
+        from plugin import registry
+        from plugin.base.barcodes import helper
+
+        item = StockItem.objects.get(pk=522)
+        slug = 'manufacturerbarcode'
+
+        # Selected plugin exists, but is inactive
+        registry.set_plugin_state(slug, False)
+        set_global_setting('BARCODE_GENERATION_PLUGIN', slug, None)
+
+        data = self.generateBarcode('stockitem', item.pk, expected_code=200).data
+        self.assertEqual(data['barcode'], 'INV-SI522')
+        self.assertEqual(item.barcode, 'INV-SI522')
+        self.assertEqual(
+            helper.get_barcode_generation_plugin().slug, 'inventreebarcode'
+        )
+
+        # Selected plugin does not exist at all
+        set_global_setting('BARCODE_GENERATION_PLUGIN', 'no-such-plugin', None)
+        self.assertEqual(item.barcode, 'INV-SI522')
+
+        # Selected plugin is active - it is used (no fallback)
+        registry.set_plugin_state(slug, True)
+        set_global_setting('BARCODE_GENERATION_PLUGIN', slug, None)
+
+        selected = registry.get_plugin(slug)
+        self.assertIsNotNone(selected)
+
+        with mock.patch.object(selected, 'generate', return_value='CUSTOM-522'):
+            self.assertEqual(item.barcode, 'CUSTOM-522')
+
+        registry.set_plugin_state(slug, False)
+
     def test_barcode_generation_invalid(self):
         """Test barcode generation for invalid model/pk."""
         self.generateBarcode('invalidmodel', 1, expected_code=400)
