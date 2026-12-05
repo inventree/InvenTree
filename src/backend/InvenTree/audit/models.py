@@ -12,6 +12,7 @@ from django.utils.translation import gettext_lazy as _
 from auditlog.models import AbstractLogEntry, LogEntryManager
 
 import audit.context
+from InvenTree.context import get_current_user
 
 MASKED_VALUE = '***'
 
@@ -184,7 +185,7 @@ class AuditLogEntryManager(LogEntryManager):
 
         # The actor is (in order of preference) provided explicitly, by the event, or by the request
         if 'actor' not in kwargs and (
-            actor := (event and event.actor) or audit.context.get_request_actor()
+            actor := (event and event.actor) or get_current_user()
         ):
             kwargs['actor'] = actor
             kwargs['actor_email'] = getattr(actor, 'email', None)

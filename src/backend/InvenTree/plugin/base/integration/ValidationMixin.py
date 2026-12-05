@@ -2,6 +2,7 @@
 
 from typing import Optional
 
+from django.contrib.auth.base_user import AbstractBaseUser
 from django.core.exceptions import ValidationError
 from django.db.models import Model
 
@@ -53,6 +54,24 @@ class ValidationMixin:
     def raise_error(self, message):
         """Raise a ValidationError with the given message."""
         raise ValidationError(message)
+
+    def get_current_user(self) -> Optional[AbstractBaseUser]:
+        """Return the user who is responsible for the current operation.
+
+        This method can be called from within any of the validation methods,
+        to determine which user (if any) initiated the change being validated.
+
+        Returns:
+            The authenticated user associated with the current request,
+            or None if there is no authenticated user (e.g. background tasks, management commands)
+
+        Note:
+            A return value of None means "no known user" - it does not indicate a trusted system context.
+            If the result is used to restrict an action, a plugin should treat None as "not permitted".
+        """
+        from InvenTree.context import get_current_user
+
+        return get_current_user()
 
     def validate_model_deletion(self, instance: Model) -> None:
         """Run custom validation when a model instance is being deleted.
