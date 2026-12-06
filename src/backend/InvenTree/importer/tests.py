@@ -225,6 +225,41 @@ class ImporterTest(ImporterMixin, InvenTreeTestCase):
         self.assertEqual(tags('Single tag company'), ['gamma'])
         self.assertEqual(tags('Untagged company'), [])
 
+    def test_column_mapped_once(self):
+        """Each data column is automatically mapped to (at most) one field.
+
+        Regression test: the set of already-matched columns was never updated, so a
+        column matching the name, label or help text of several fields was mapped to
+        all of them - and the duplicate mapping then failed validation when edited.
+        """
+        fields = {
+            'name': {'label': 'Name', 'help_text': 'Company name'},
+            # The help text of this field also matches the 'Company name' column,
+            # which appears in the file before the 'Contact' column
+            'contact': {'label': 'Contact', 'help_text': 'Company name'},
+            'description': {'label': 'Description', 'help_text': 'Description'},
+        }
+
+        with mock.patch.object(
+            DataImportSession, 'available_fields', return_value=fields
+        ):
+            session = DataImportSession.objects.create(
+                data_file=self.helper_file('companies.csv'), model_type='company'
+            )
+
+        mappings = {m.field: m.column for m in session.column_mappings.all()}
+
+        columns = list(session.columns)
+        self.assertLess(columns.index('Company name'), columns.index('Contact'))
+
+        # 'Company name' is mapped to the first matching field only -
+        # the next field falls through to its own (label) match
+        self.assertEqual(mappings['name'], 'Company name')
+        self.assertEqual(mappings['contact'], 'Contact')
+
+        columns = [column for column in mappings.values() if column]
+        self.assertEqual(len(columns), len(set(columns)))
+
     def test_import_header_whitespace(self):
         """Test that column headers with leading/trailing whitespace are handled correctly.
 

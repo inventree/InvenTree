@@ -320,6 +320,10 @@ class DataImportSession(models.Model):
                     column_name = column
                     break
 
+            # Each column can only be mapped to a single field
+            if column_name:
+                matched_columns.add(column_name)
+
             column_mappings.append(
                 DataImportColumnMap(session=self, column=column_name, field=field)
             )
