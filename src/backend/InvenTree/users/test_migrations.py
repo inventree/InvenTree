@@ -5,6 +5,37 @@ from django_test_migrations.contrib.unittest_case import MigratorTestCase
 from InvenTree import unit_test
 
 
+class TestRegionalLocaleMigration(MigratorTestCase):
+    """Existing profiles inherit the system preference without changing language."""
+
+    migrate_from = ('users', '0019_pricing_role')
+    migrate_to = ('users', '0020_userprofile_regional_locale')
+
+    def prepare(self):
+        """Create a profile with existing language and theme preferences."""
+        User = self.old_state.apps.get_model('auth', 'user')
+        Profile = self.old_state.apps.get_model('users', 'UserProfile')
+        user = User.objects.create(username='regional')
+        Profile.objects.create(user=user, language='de', theme={'color': 'blue'})
+
+    def test_profile_preferences(self):
+        """The new field is nullable and the schema migration is reversible."""
+        Profile = self.new_state.apps.get_model('users', 'UserProfile')
+        profile = Profile.objects.get(user__username='regional')
+        self.assertIsNone(profile.regional_locale)
+        self.assertEqual(profile.language, 'de')
+        self.assertEqual(profile.theme, {'color': 'blue'})
+        profile.regional_locale = 'en-NL'
+        profile.save()
+
+        state = self._migrator.apply_tested_migration(self.migrate_from)
+        Profile = state.apps.get_model('users', 'UserProfile')
+        profile = Profile.objects.get(user__username='regional')
+        self.assertFalse(hasattr(profile, 'regional_locale'))
+        self.assertEqual(profile.language, 'de')
+        self.assertEqual(profile.theme, {'color': 'blue'})
+
+
 class TestForwardMigrations(MigratorTestCase):
     """Test entire schema migration sequence for the users app."""
 
