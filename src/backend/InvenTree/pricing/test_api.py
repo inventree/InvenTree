@@ -665,7 +665,17 @@ class StockItemCostEntryApiTests(StockItemCostApiTestBase):
 
         def assertRecent(value):
             date = datetime.datetime.fromisoformat(str(value).replace('Z', '+00:00'))
-            self.assertLess(abs(timezone.now() - date), timedelta(minutes=1))
+
+            # The serialized date may omit the UTC offset, depending on settings
+            if timezone.is_naive(date):
+                date = timezone.make_aware(date)
+
+            now = timezone.now()
+
+            if timezone.is_naive(now):
+                now = timezone.make_aware(now)
+
+            self.assertLess(abs(now - date), timedelta(minutes=1))
 
         # Create a new (manual) entry
         response = self.post(
