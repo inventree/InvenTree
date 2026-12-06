@@ -14,6 +14,7 @@ from django.db.models.signals import post_delete, post_save
 from django.db.utils import IntegrityError
 from django.dispatch import receiver
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 import structlog
@@ -1541,6 +1542,9 @@ class StockItemCostEntryManager(models.Manager):
                 'min_cost': min_total / total_quantity,
                 'max_cost': max_total / total_quantity,
                 'currency': currency,
+                # The merged entry is as recent as the newest of the original entries
+                # (so that merging does not make old costs appear new - see PRICING_STOCK_ITEM_AGE_DAYS)
+                'date': max(entry.date for entry in group),
                 'notes': str(_('Weighted average of merged stock items')),
                 'source_data': {
                     'merged_items': sorted(contributing),
@@ -1825,8 +1829,11 @@ class StockItemCostEntry(InvenTreeAuditMixin, models.Model):
         help_text=_('Maximum unit cost, converted to the default currency'),
     )
 
+    # Note: Not auto_now - Django applies auto_now on every insert (including bulk_create),
+    # which would reset the date of copied entries (split, serialize, ship, merge, etc).
+    # The date is set in save() instead, so entries copied in bulk keep their original date.
     date = models.DateTimeField(
-        auto_now=True,
+        default=timezone.now,
         editable=False,
         verbose_name=_('Date'),
         help_text=_('Date at which this cost entry was last updated'),
@@ -1998,8 +2005,19 @@ class StockItemCostEntry(InvenTreeAuditMixin, models.Model):
             self.convert_costs()
 
     def save(self, *args, **kwargs):
-        """Validate and save this entry, and update the cached cost summary for the stock item."""
+        """Validate and save this entry, and update the cached cost summary for the stock item.
+
+        The date of the entry is set to the current time - every entry created or edited via
+        save() (manually, via the API or the admin interface) is dated when it was saved.
+        Entries copied in bulk (see copy_costs) do not pass through save(), and retain the
+        date of the original entry.
+        """
         self.prepare()
+
+        self.date = timezone.now()
+
+        if (update_fields := kwargs.get('update_fields')) is not None:
+            kwargs['update_fields'] = {*update_fields, 'date'}
 
         with transaction.atomic():
             StockItemCost.objects.lock_stock_items([self.stock_item_id])

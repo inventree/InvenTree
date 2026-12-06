@@ -346,6 +346,44 @@ class PartPricingTests(InvenTreeTestCase):
 
         set_global_setting('PRICING_STOCK_ITEM_AGE_DAYS', 0, None)
 
+    def test_stock_cost_age_after_split(self):
+        """Splitting a stock item does not make an old cost count as new.
+
+        Regression test: the date of a cost entry was 'auto_now', which Django applies to
+        every insert - so the entries copied when splitting stock were dated 'now', and an
+        old cost reappeared within the PRICING_STOCK_ITEM_AGE_DAYS window.
+        """
+        set_global_setting('PRICING_USE_STOCK_PRICING', True, None)
+        set_global_setting('PRICING_STOCK_ITEM_AGE_DAYS', 30, None)
+
+        try:
+            p = part.models.Part.objects.create(
+                name='Aged', description='A part', purchaseable=True
+            )
+            item = stock.models.StockItem.objects.create(part=p, quantity=10)
+
+            entry = StockItemCostEntry.objects.create_cost(
+                item, CostType.PURCHASE, CostSource.MANUAL, min_cost=Money(5, 'USD')
+            )
+
+            old_date = timezone.now() - timedelta(days=60)
+            StockItemCostEntry.objects.filter(pk=entry.pk).update(date=old_date)
+
+            pricing = p.pricing
+            pricing.update_pricing()
+            self.assertIsNone(pricing.purchase_cost_min)
+
+            # Split the stock item - the cost is copied, with its original date
+            new_item = item.splitStock(4)
+            copied = new_item.cost_entries.get()
+            self.assertEqual(copied.date, old_date)
+
+            pricing.update_pricing()
+            self.assertIsNone(pricing.purchase_cost_min)
+            self.assertIsNone(pricing.purchase_cost_max)
+        finally:
+            set_global_setting('PRICING_STOCK_ITEM_AGE_DAYS', 0, None)
+
     @override_settings(TESTING_PRICING=True)
     def test_stock_item_cost_schedules_update(self):
         """Changing the cost entries of a stock item schedules a part pricing update."""

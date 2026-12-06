@@ -416,6 +416,36 @@ class MergeCostTests(StockItemCostLifecycleBase):
         self.assertEqual(summary.min_cost, Decimal('1.5'))
         self.assertTrue(summary.incomplete)
 
+    def test_merge_date(self):
+        """A merged entry is dated as the newest of the original entries (not 'now')."""
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        a = self.make_item(quantity=10)
+        b = self.make_item(quantity=10)
+
+        old = self.add_cost(a, min_cost=Money(4, 'USD'))
+        newer = self.add_cost(b, min_cost=Money(6, 'USD'))
+        landed = self.add_cost(b, CostType.LANDED, min_cost=Money(1, 'USD'))
+
+        dates = {
+            old.pk: timezone.now() - timedelta(days=200),
+            newer.pk: timezone.now() - timedelta(days=50),
+            landed.pk: timezone.now() - timedelta(days=500),
+        }
+
+        for pk, date in dates.items():
+            StockItemCostEntry.objects.filter(pk=pk).update(date=date)
+
+        a.merge_stock_items([b])
+
+        entries = self.merged_entries(a)
+
+        # Each merged entry takes the newest date of its own original entries
+        self.assertEqual(entries[CostType.PURCHASE, 'USD'].date, dates[newer.pk])
+        self.assertEqual(entries[CostType.LANDED, 'USD'].date, dates[landed.pk])
+
     def test_merge_single_currency(self):
         """A cost type with a single (non default) currency is averaged in that currency."""
         a = self.make_item(quantity=10)

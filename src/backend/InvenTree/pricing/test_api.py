@@ -1,5 +1,6 @@
 """API unit tests for the 'pricing' app."""
 
+import datetime
 import json
 from decimal import Decimal
 
@@ -655,6 +656,50 @@ class StockItemCostEntryApiTests(StockItemCostApiTestBase):
         self.entry.refresh_from_db()
         self.assertEqual(self.entry.stock_item, self.item)
         self.assertEqual(self.entry.max_cost, Decimal('15'))
+
+    def test_date(self):
+        """Entries created or edited via the API are dated when they were saved."""
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        def assertRecent(value):
+            date = datetime.datetime.fromisoformat(str(value).replace('Z', '+00:00'))
+            self.assertLess(abs(timezone.now() - date), timedelta(minutes=1))
+
+        # Create a new (manual) entry
+        response = self.post(
+            self.LIST_URL,
+            {'stock_item': self.other_item.pk, 'cost_type': 20, 'min_cost': 1},
+            expected_code=201,
+        )
+        assertRecent(response.data['date'])
+
+        # The date cannot be set via the API
+        old_date = timezone.now() - timedelta(days=400)
+
+        response = self.post(
+            self.LIST_URL,
+            {
+                'stock_item': self.other_item.pk,
+                'cost_type': 20,
+                'min_cost': 1,
+                'date': old_date.isoformat(),
+            },
+            expected_code=201,
+        )
+        assertRecent(response.data['date'])
+
+        # Editing an existing entry updates its date
+        StockItemCostEntry.objects.filter(pk=self.entry.pk).update(date=old_date)
+        self.entry.refresh_from_db()
+        self.assertEqual(self.entry.date, old_date)
+
+        response = self.patch(self.detail_url(self.entry.pk), {'notes': 'Edited'})
+        assertRecent(response.data['date'])
+
+        self.entry.refresh_from_db()
+        assertRecent(self.entry.date)
 
     def test_delete(self):
         """Test deleting a cost entry via the API."""

@@ -4,6 +4,7 @@ import InvenTree.models
 import InvenTree.validators
 import common.currency
 import django.db.models.deletion
+import django.utils.timezone
 import pricing.models
 from django.conf import settings
 from django.db import migrations, models
@@ -198,7 +199,8 @@ class Migration(migrations.Migration):
                 (
                     'date',
                     models.DateTimeField(
-                        auto_now=True,
+                        default=django.utils.timezone.now,
+                        editable=False,
                         help_text='Date at which this cost entry was last updated',
                         verbose_name='Date',
                     ),

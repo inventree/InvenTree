@@ -1,10 +1,12 @@
 """Unit tests for the stock item cost models in the 'pricing' app."""
 
+from datetime import timedelta
 from decimal import Decimal
 from unittest import mock
 
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
+from django.utils import timezone
 
 from djmoney.contrib.exchange.models import Rate, get_default_backend_name
 from djmoney.money import Money
@@ -405,6 +407,85 @@ class StockItemCostConversionTests(StockItemCostTestBase):
             InvenTree.tasks.update_exchange_rates(force=True)
 
         offload.assert_not_called()
+
+
+class StockItemCostDateTests(StockItemCostTestBase):
+    """The date of a cost entry is set when it is saved - but not when it is copied."""
+
+    def setUp(self):
+        """Create a cost entry with a date in the past."""
+        super().setUp()
+
+        self.old_date = timezone.now() - timedelta(days=400)
+
+        self.entry = StockItemCostEntry.objects.create_cost(
+            self.item, CostType.PURCHASE, CostSource.MANUAL, min_cost=5, currency='USD'
+        )
+        StockItemCostEntry.objects.filter(pk=self.entry.pk).update(date=self.old_date)
+        self.entry.refresh_from_db()
+
+    def assertRecent(self, date):
+        """Check that a date is (very nearly) now."""
+        self.assertLess(abs(timezone.now() - date), timedelta(minutes=1))
+
+    def test_create(self):
+        """A new entry is dated now."""
+        entry = StockItemCostEntry.objects.create_cost(
+            self.item, CostType.LANDED, CostSource.MANUAL, min_cost=1, currency='USD'
+        )
+        self.assertRecent(entry.date)
+
+        # Including entries created in bulk
+        created = StockItemCostEntry.objects.bulk_create_costs([
+            {
+                'stock_item': self.other_item,
+                'cost_type': CostType.FEES,
+                'source': CostSource.MANUAL,
+                'min_cost': 1,
+                'currency': 'USD',
+            }
+        ])
+        self.assertRecent(StockItemCostEntry.objects.get(pk=created[0].pk).date)
+
+    def test_update(self):
+        """Editing an entry updates its date."""
+        StockItemCostEntry.objects.update_cost(self.entry, min_cost=6, max_cost=6)
+
+        self.entry.refresh_from_db()
+        self.assertRecent(self.entry.date)
+
+    def test_update_fields(self):
+        """save() with 'update_fields' also updates the date."""
+        self.entry.notes = 'Updated'
+        self.entry.save(update_fields=['notes'])
+
+        self.entry.refresh_from_db()
+        self.assertEqual(self.entry.notes, 'Updated')
+        self.assertRecent(self.entry.date)
+
+    def test_copy_keeps_date(self):
+        """Copied entries keep the date of the original entry."""
+        new_item = StockItem.objects.create(part=self.item.part, quantity=1)
+
+        StockItemCostEntry.objects.copy_costs([(self.item, new_item)])
+
+        copied = new_item.cost_entries.get()
+        self.assertEqual(copied.date, self.old_date)
+
+        # The original entry is unchanged
+        self.entry.refresh_from_db()
+        self.assertEqual(self.entry.date, self.old_date)
+
+    def test_reconvert_keeps_date(self):
+        """Re-converting an entry does not change its date (it is not an edit)."""
+        InvenTreeSetting.set_setting('INVENTREE_DEFAULT_CURRENCY', 'AUD', None)
+        self.generate_exchange_rates()
+
+        self.assertEqual(StockItemCostEntry.objects.reconvert_costs(), 1)
+
+        self.entry.refresh_from_db()
+        self.assertEqual(self.entry.converted_currency, 'AUD')
+        self.assertEqual(self.entry.date, self.old_date)
 
 
 class StockItemCostReconvertBatchTests(StockItemCostTestBase):
