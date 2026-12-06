@@ -272,7 +272,6 @@ export default function SystemSettings() {
                 'STOCK_ALLOW_DELETE_SERIALIZED',
                 'STOCK_DELETE_DEPLETED_DEFAULT',
                 'STOCK_BATCH_CODE_TEMPLATE',
-                'STOCK_OWNERSHIP_CONTROL',
                 'STOCK_LOCATION_DEFAULT_ICON',
                 'STOCK_ENFORCE_BOM_INSTALLATION',
                 'STOCK_ALLOW_OUT_OF_STOCK_TRANSFER',

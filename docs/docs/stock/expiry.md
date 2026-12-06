@@ -10,7 +10,11 @@ The stock expiry feature is disabled by default, and must be enabled using the {
 
 {{ image("stock/enable_stock_expiry.png", title="Enable stock expiry feature") }}
 
-While the stock expiry feature is disabled, expiry dates are hidden from the stock forms and tables, and expired stock is not treated any differently to other stock.
+While the stock expiry feature is disabled:
+
+- Expiry dates are hidden from the stock forms and tables
+- The [default expiry time](#part-expiry-time) of a part is not applied to new stock items
+- Expired stock is not treated any differently to other stock
 
 !!! info "Non Expiring Stock"
     If a stock item is not expected to expire, leave its expiry date blank.
@@ -32,9 +36,11 @@ The expiry date can be adjusted in the stock item edit form.
 A stock item is:
 
 - **Expired** - if its expiry date has passed
-- **Stale** - if its expiry date is approaching, within the number of days specified by the {{ globalsetting("STOCK_STALE_DAYS", short=True) }} setting
+- **Stale** - if its expiry date is within the number of days specified by the {{ globalsetting("STOCK_STALE_DAYS", short=True) }} setting
 
-The stock item detail page displays an *Expired* or *Stale* badge where applicable, along with the expiry date of the stock item:
+Note that *stale* stock also includes stock which has already expired. For example, the *Stale* table filter and the *Stale Stock Items* dashboard widget include expired stock items. If {{ globalsetting("STOCK_STALE_DAYS", short=True) }} is set to zero (the default), no stock is considered stale.
+
+The stock item detail page displays an *Expired* or *Stale* badge where applicable, along with the expiry date of the stock item. Expired stock items display the *Expired* badge (rather than the *Stale* badge):
 
 {{ image("stock/item_expired.png", title="Display expiry date") }}
 
@@ -61,6 +67,10 @@ If the stock expiry feature is enabled, expired stock cannot be allocated to [bu
 
 Existing allocations are not affected if the allocated stock expires (or if these settings are changed).
 
+These restrictions apply only to build orders and sales orders. Expired stock *can* be allocated to [transfer orders](./transfer_order.md).
+
+When automatically allocating stock to a [build order](../manufacturing/allocate.md#auto-allocation-options) or [sales order](../sales/sales_order.md#auto-allocation-options), the *Stock Priority* option can be set to *Soonest expiry date first*, so that the stock which will expire soonest is used first.
+
 !!! info "Stock Availability"
     Expired stock is still counted as *in stock* - refer to the [stock availability](./availability.md) documentation.
 
@@ -68,7 +78,7 @@ Existing allocations are not affected if the allocated stock expires (or if thes
 
 In addition to allowing manual configuration of expiry dates on a per-item basis, InvenTree also provides the ability to set a "default expiry time" for a particular Part. This expiry time (specified in *days*) is then used to automatically calculate the expiry date when creating a new Stock Item as an instance of the given Part.
 
-For example, if a Part has a default expiry time of 30 days, then any Stock Items created for that Part will automatically have their expiry date set to 30 days in the future (unless an expiry date is specified).
+For example, if a Part has a default expiry time of 30 days, then any Stock Items created for that Part will automatically have their expiry date set to 30 days in the future (unless an expiry date is specified). The default expiry time is only applied if the {{ globalsetting("STOCK_ENABLE_EXPIRY", short=True) }} setting is enabled.
 
 !!! info "Non Expiring Parts"
     If a part is not expected to expire, set the default expiry time to 0 (zero) days.
@@ -97,7 +107,7 @@ The system runs a daily background task that:
 
 1. **Checks for stale stock**: Identifies stock items with expiry dates within the configured threshold
 2. **Groups by user**: Organizes stale items by users who are subscribed to notifications for the relevant parts
-3. **Sends consolidated emails**: Each user receives a single email containing all their stale stock items
+3. **Sends consolidated notifications**: Each user receives a single notification containing all their stale stock items, via each enabled notification method (e.g. in the user interface, and by email)
 
 ### Prerequisites
 
@@ -105,7 +115,7 @@ For stale stock notifications to work:
 
 1. **Stock expiry must be enabled**: The {{ globalsetting("STOCK_ENABLE_EXPIRY", short=True) }} setting must be enabled
 2. **Stale days configured**: The {{ globalsetting("STOCK_STALE_DAYS", short=True) }} setting must be greater than 0
-3. **Email configuration**: [Email settings](../settings/email.md) must be properly configured
+3. **Email configuration**: To receive notifications by email, the [email settings](../settings/email.md) must be properly configured
 4. **User subscriptions**: Users must be subscribed to notifications for the relevant parts
 
 ### User Subscriptions

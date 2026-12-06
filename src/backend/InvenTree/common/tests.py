@@ -398,7 +398,7 @@ class SettingsTest(InvenTreeTestCase):
         result = InvenTreeSetting.allValues()
         self.assertIn('INVENTREE_INSTANCE', result)
         self.assertIn('PART_COPY_TESTS', result)
-        self.assertIn('STOCK_OWNERSHIP_CONTROL', result)
+        self.assertIn('STOCK_ENABLE_EXPIRY', result)
         self.assertIn('SIGNUP_GROUP', result)
         self.assertIn('SERVER_RESTART_REQUIRED', result)
 

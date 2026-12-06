@@ -364,6 +364,7 @@ class StockItemSerializer(
             'is_building',
             'link',
             'owner',
+            'effective_owner',
             'packaging',
             'parent',
             'purchase_order',
@@ -651,6 +652,11 @@ class StockItemSerializer(
         # Annotate with the total number of "child items" (split stock items)
         queryset = queryset.annotate(child_items=SubqueryCount('children'))
 
+        # Annotate with the "effective" owner (item owner, or inherited from location)
+        queryset = queryset.annotate(
+            effective_owner=stock.filters.annotate_item_owner()
+        )
+
         return queryset
 
     SKU = serializers.CharField(
@@ -746,6 +752,15 @@ class StockItemSerializer(
         read_only=True, allow_null=True, label=_('Child Items')
     )
     stale = serializers.BooleanField(read_only=True, allow_null=True, label=_('Stale'))
+
+    effective_owner = serializers.IntegerField(
+        read_only=True,
+        allow_null=True,
+        label=_('Effective Owner'),
+        help_text=_(
+            'Owner of this stock item, or the owner inherited from its location'
+        ),
+    )
 
     purchase_price = InvenTree.serializers.InvenTreeMoneySerializer(
         label=_('Purchase Price'),
@@ -1236,6 +1251,7 @@ class DisassembleStockItemSerializer(serializers.Serializer):
         """Validate the disassembly operation.
 
         - The stock item must be "in stock"
+        - The part must be an assembly
         - Each line must reference a valid BOM item for the part
         - Each BOM item may only be referenced once
         """
@@ -1248,6 +1264,11 @@ class DisassembleStockItemSerializer(serializers.Serializer):
 
         if not item.in_stock:
             raise ValidationError(_('Stock item is unavailable'))
+
+        if not item.part.assembly:
+            raise ValidationError(
+                _('Only stock items for assembly parts can be disassembled')
+            )
 
         # Disassembled stock is taken from the item, which retains its allocations
         validate_allocation_boundary(
@@ -1550,6 +1571,7 @@ class LocationSerializer(
             'items',
             'sublocations',
             'owner',
+            'effective_owner',
             'icon',
             'custom_icon',
             'structural',
@@ -1573,6 +1595,7 @@ class LocationSerializer(
         queryset = queryset.annotate(
             items=stock.filters.annotate_location_items(),
             sublocations=stock.filters.annotate_sub_locations(),
+            effective_owner=stock.filters.annotate_location_owner(),
         )
 
         return queryset
@@ -1589,6 +1612,15 @@ class LocationSerializer(
     items = serializers.IntegerField(read_only=True, label=_('Stock Items'))
 
     sublocations = serializers.IntegerField(read_only=True, label=_('Sublocations'))
+
+    effective_owner = serializers.IntegerField(
+        read_only=True,
+        allow_null=True,
+        label=_('Effective Owner'),
+        help_text=_(
+            'Owner of this location, or the owner inherited from a parent location'
+        ),
+    )
 
     level = serializers.IntegerField(read_only=True)
 

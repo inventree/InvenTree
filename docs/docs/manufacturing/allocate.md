@@ -33,6 +33,8 @@ Before continuing, it is important that the difference between *untracked* and *
 
 A [Bill of Materials](./bom.md) to generate an assembly may consist of a mixture of *untracked* and *tracked* components. The build order process can facilitate this, as documented in the sections below.
 
+The stock items which can be allocated against a particular line item are determined by the BOM line item. In addition to the specified part, stock for any [substitute](./bom.md#substitute-bom-line-items) parts can be allocated, and stock for any [variants](../part/template.md) of the specified part can be allocated if the line item [allows variants](./bom.md#allow-variants).
+
 ### Tracked Build Outputs
 
 If the [BOM](./bom.md) for the assembled part contains one or more *tracked* (trackable) components, some extra restrictions apply when creating build outputs:

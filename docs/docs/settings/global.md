@@ -230,7 +230,6 @@ Configuration of stock item options
 {{ globalsetting("STOCK_STALE_DAYS") }}
 {{ globalsetting("STOCK_ALLOW_EXPIRED_SALE") }}
 {{ globalsetting("STOCK_ALLOW_EXPIRED_BUILD") }}
-{{ globalsetting("STOCK_OWNERSHIP_CONTROL") }}
 {{ globalsetting("STOCK_LOCATION_DEFAULT_ICON") }}
 {{ globalsetting("STOCK_ENFORCE_BOM_INSTALLATION") }}
 {{ globalsetting("STOCK_ALLOW_OUT_OF_STOCK_TRANSFER") }}

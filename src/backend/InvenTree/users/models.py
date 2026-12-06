@@ -717,8 +717,9 @@ def create_owner(sender, instance, **kwargs):
 @receiver(post_delete, sender=get_user_model(), dispatch_uid='delete_owner')
 def delete_owner(sender, instance, **kwargs):
     """Callback function to delete an owner instance after either a new group or user instance is deleted."""
-    owner = Owner.get_owner(instance)
-    owner.delete()
+    # The Owner may not exist (e.g. if the user or group was created during data import)
+    if owner := Owner.get_owner(instance):
+        owner.delete()
 
 
 @receiver(post_save, sender=Group, dispatch_uid='create_missing_rule_sets')

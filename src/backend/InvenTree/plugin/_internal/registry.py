@@ -439,6 +439,13 @@ class PluginsRegistry:
                     continue
             except MixinNotImplementedError:
                 continue
+            except Exception:
+                # The "enabled" check may call plugin-defined code;
+                # a broken plugin must not break the lookup for all other plugins.
+                logger.exception(
+                    "Error checking mixin '%s' for plugin '%s'", mixin, plugin.slug
+                )
+                continue
 
             config = self.get_plugin_config(plugin.slug, configs=configs)
 
