@@ -2197,7 +2197,8 @@ class StockItem(
 
         summary = StockItemCost.objects.filter(stock_item=self).first()
 
-        if not summary:
+        # An incomplete summary only holds part of the cost - nothing can be allocated
+        if not summary or summary.incomplete:
             return None
 
         min_cost = (
@@ -2222,6 +2223,10 @@ class StockItem(
         ).select_related('stock_item')
 
         for cost in installed_costs:
+            if cost.incomplete:
+                # Cannot determine the (full) cost of this installed item
+                return None
+
             item_quantity = Decimal(cost.stock_item.quantity)
 
             values = [
@@ -2281,7 +2286,6 @@ class StockItem(
             'explicit': explicit_total,
             'remaining_min': remaining_min,
             'remaining_max': remaining_max,
-            'incomplete': summary.incomplete,
         }
 
     def record_disassembly_costs(
@@ -2371,7 +2375,6 @@ class StockItem(
                             str(pool['remaining_min']),
                             str(pool['remaining_max']),
                         ],
-                        'incomplete': pool['incomplete'],
                     },
                 )
 

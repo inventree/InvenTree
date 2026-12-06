@@ -1,4 +1,5 @@
 import { t } from '@lingui/core/macro';
+import { Badge, Group, Text, Tooltip } from '@mantine/core';
 import { useMemo, useState } from 'react';
 import { type NavigateFunction, useNavigate } from 'react-router-dom';
 
@@ -14,6 +15,7 @@ import type { TableFilter } from '@lib/types/Filters';
 import type { StockOperationProps } from '@lib/types/Forms';
 import type { TableColumn } from '@lib/types/Tables';
 import { RenderInlineModel } from '../../components/render/Instance';
+import { RenderCostRange } from '../../components/render/Pricing';
 import {
   DateColumn,
   DescriptionColumn,
@@ -161,11 +163,13 @@ function stockItemTableColumns({
       hidden: !showPricing || !showCost,
       defaultVisible: false,
       render: (record: any) =>
-        record.pricing_detail &&
-        formatPriceRange(
-          record.pricing_detail.min_cost,
-          record.pricing_detail.max_cost,
-          { currency: record.pricing_detail.currency }
+        record.pricing_detail && (
+          <RenderCostRange
+            minCost={record.pricing_detail.min_cost}
+            maxCost={record.pricing_detail.max_cost}
+            currency={record.pricing_detail.currency}
+            incomplete={record.pricing_detail.incomplete}
+          />
         )
     },
     {
@@ -174,21 +178,42 @@ function stockItemTableColumns({
       sortable: false,
       hidden: !showPricing,
       render: (record: any) => {
-        // Use the stock item cost (if available), otherwise fall back to part pricing
         const cost = record.pricing_detail;
 
-        const min_price = cost
-          ? cost.min_cost
-          : record.part_detail?.pricing_min;
-        const max_price = cost
-          ? cost.max_cost
-          : record.part_detail?.pricing_max;
-        const currency = cost ? cost.currency : undefined;
+        // Use the stock item cost, if it is known (complete)
+        if (cost && !cost.incomplete) {
+          return formatPriceRange(cost.min_cost, cost.max_cost, {
+            currency: cost.currency,
+            multiplier: record.quantity
+          });
+        }
 
-        return formatPriceRange(min_price, max_price, {
-          currency: currency,
-          multiplier: record.quantity
-        });
+        // Otherwise, estimate the value from part pricing
+        const estimate = formatPriceRange(
+          record.part_detail?.pricing_min,
+          record.part_detail?.pricing_max,
+          { multiplier: record.quantity }
+        );
+
+        if (!cost?.incomplete) {
+          return estimate;
+        }
+
+        // The stock item cost is incomplete - the value is estimated from part pricing
+        return (
+          <Group gap='xs' wrap='nowrap'>
+            <Text size='sm'>{estimate}</Text>
+            <Tooltip
+              label={t`The cost of this stock item is incomplete (one or more costs could not be converted to the default currency). The value is estimated from part pricing.`}
+              multiline
+              w={260}
+            >
+              <Badge color='orange' size='xs' variant='light'>
+                {t`Incomplete`}
+              </Badge>
+            </Tooltip>
+          </Group>
+        );
       }
     },
     {
@@ -312,6 +337,11 @@ function stockItemTableFilters({
             name: 'has_unit_cost',
             label: t`Has Unit Cost`,
             description: t`Show items which have a unit cost`
+          },
+          {
+            name: 'incomplete_cost',
+            label: t`Incomplete Cost`,
+            description: t`Show items with costs which could not be converted to the default currency`
           }
         ]
       : []),

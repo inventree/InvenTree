@@ -76,10 +76,10 @@ Stock tables display the *Unit Cost* of each stock item (this column is hidden b
 
 The *Stock Value* is calculated from the unit cost of the stock item (in the [default currency](../concepts/pricing.md#default-currency)), multiplied by the stock quantity. If the stock item does not have any recorded costs, the stock value is instead estimated from the [pricing data](../part/pricing.md) of the part.
 
-!!! warning "Unconverted Costs"
-    If a stock item has cost entries, but none of them could be [converted](#currency-conversion) to the default currency (for example, no exchange rate is available), its *Stock Value* is shown as blank. It does *not* fall back to the part pricing data, as the stock item does have a recorded cost. The value is shown once the costs are [re-converted](#re-converting-costs), which happens automatically when the exchange rates are next updated.
+!!! warning "Incomplete Costs"
+    If any cost entry of a stock item could not be [converted](#currency-conversion) to the default currency (for example, no exchange rate is available), the unit cost of the stock item only covers part of its cost, and is marked as *Incomplete* (in the stock tables, and on the *Stock Details* panel). An incomplete unit cost is treated as unknown: the *Stock Value* is estimated from the part pricing data instead (and also marked as *Incomplete*). The costs are [re-converted](#re-converting-costs) automatically when the exchange rates are next updated.
 
-Stock tables can also be filtered by the *Has Unit Cost* filter, and sorted by *Unit Cost*.
+Stock tables can also be filtered by the *Has Unit Cost* and *Incomplete Cost* filters, and sorted by *Unit Cost*. These filters are only available to users with *view* permission for the *Pricing* role.
 
 ## Item Costs Panel
 
@@ -208,7 +208,7 @@ If the {{ globalsetting("PRICING_USE_STOCK_PRICING", short=True) }} setting is e
 
 ### Stocktake
 
-The unit cost of each stock item is used to calculate the value of stock on hand, when performing a [stocktake](../part/stocktake.md).
+The unit cost of each stock item is used to calculate the value of stock on hand, when performing a [stocktake](../part/stocktake.md). A stock item with an [incomplete](#stock-tables) unit cost is valued using the part pricing data instead, as its unit cost only covers part of its cost.
 
 ## Permissions
 
@@ -274,7 +274,7 @@ Stock item costs are available via the following API endpoints:
 Additionally, the stock item API (`/api/stock/`) supports:
 
 - The optional `pricing_detail` field, which includes the unit cost of each stock item
-- The `has_unit_cost` filter, and the `unit_cost` ordering option
+- The `has_unit_cost` and `incomplete_cost` filters, and the `unit_cost` ordering option
 - The `copy_costs` option, when [duplicating](#duplicating-stock-items) a stock item
 
 !!! info "Read Only Fields"

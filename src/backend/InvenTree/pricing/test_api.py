@@ -1252,6 +1252,51 @@ class StockItemPricingDetailTests(StockItemCostApiTestBase):
 
         self.assertEqual(pks(ordering='-unit_cost'), pks())
 
+    def test_incomplete_cost_filter(self):
+        """Stock items can be filtered by incomplete cost (with the 'pricing' view role)."""
+        url = reverse('api-stock-list')
+        total = StockItem.objects.count()
+
+        def pks(**params):
+            return {row['pk'] for row in self.get(url, params).data}
+
+        self.assertEqual(pks(incomplete_cost=True), set())
+        self.assertEqual(len(pks(incomplete_cost=False)), total)
+
+        # A cost entry which cannot be converted (no exchange rate for JPY)
+        StockItemCostEntry.objects.create_cost(
+            self.other_item,
+            CostType.LANDED,
+            CostSource.MANUAL,
+            min_cost=1000,
+            currency='JPY',
+        )
+
+        self.assertTrue(
+            StockItemCost.objects.get(stock_item=self.other_item).incomplete
+        )
+
+        self.assertEqual(pks(incomplete_cost=True), {self.other_item.pk})
+
+        # Items with complete pricing, and items without any pricing, are not incomplete
+        complete = pks(incomplete_cost=False)
+        self.assertEqual(len(complete), total - 1)
+        self.assertIn(self.item.pk, complete)
+        self.assertNotIn(self.other_item.pk, complete)
+
+        # The cost summary reports the incomplete cost
+        response = self.get(
+            reverse('api-stock-detail', kwargs={'pk': self.other_item.pk}),
+            {'pricing_detail': True},
+        )
+        self.assertTrue(response.data['pricing_detail']['incomplete'])
+
+        # Without the 'pricing' view role, the filter is ignored
+        self.set_roles(*[f'stock.{perm}' for perm in self.ALL_PERMISSIONS])
+
+        self.assertEqual(len(pks(incomplete_cost=True)), total)
+        self.assertEqual(len(pks(incomplete_cost=False)), total)
+
     def test_pricing_detail_queries(self):
         """The cost summary is prefetched (a single additional query, regardless of the number of rows)."""
         from django.db import connection

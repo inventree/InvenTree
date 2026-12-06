@@ -361,6 +361,7 @@ export function StockDetailsPanel({
           maxCost={instance.pricing_detail.max_cost}
           currency={instance.pricing_detail.currency}
           multiplier={instance.quantity}
+          incomplete={instance.pricing_detail.incomplete}
         />
       )
     },

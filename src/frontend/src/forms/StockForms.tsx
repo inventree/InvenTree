@@ -587,6 +587,12 @@ export function getDisassemblyCostStatus({
   const minCost = cost?.min_cost ?? cost?.max_cost;
   const maxCost = cost?.max_cost ?? cost?.min_cost;
 
+  // An incomplete cost (some costs could not be converted) is not the full cost -
+  // nothing is allocated. Mirrors StockItem.disassembly_cost_pool (server side)
+  if (cost?.incomplete) {
+    return { ...status, mode: 'none', reason: 'unconverted' };
+  }
+
   if (isBlankValue(minCost) || isBlankValue(maxCost)) {
     // A cost summary without values means the cost could not be converted
     return {
@@ -609,14 +615,15 @@ export function getDisassemblyCostStatus({
     };
   }
 
-  // An installed item with a cost summary but no values (its cost could not be converted)
+  // An installed item with an incomplete cost (some of its costs could not be converted)
   // means the remaining cost cannot be determined - so no cost is allocated.
   // Mirrors StockItem.disassembly_cost_pool (server side)
   const unconverted = installedItems.filter(
     (item: any) =>
       !!item.pricing_detail &&
-      isBlankValue(item.pricing_detail.min_cost) &&
-      isBlankValue(item.pricing_detail.max_cost)
+      (item.pricing_detail.incomplete ||
+        (isBlankValue(item.pricing_detail.min_cost) &&
+          isBlankValue(item.pricing_detail.max_cost)))
   );
 
   if (unconverted.length > 0) {
@@ -744,7 +751,7 @@ function DisassemblyCostInfo({
           reason = t`This stock item does not have a recorded cost.`;
           break;
         case 'unconverted':
-          reason = t`The cost of this stock item could not be converted to the default currency (no exchange rate is available).`;
+          reason = t`The cost of this stock item is incomplete: one or more of its costs could not be converted to the default currency (no exchange rate is available), so its full cost is unknown.`;
           break;
         case 'missing-pricing':
           reason = (
@@ -764,7 +771,7 @@ function DisassemblyCostInfo({
           reason = (
             <Stack gap={2}>
               <Text size='sm'>
-                {t`The cost of the following installed items could not be converted to the default currency (no exchange rate is available), so the remaining cost cannot be determined:`}
+                {t`The cost of the following installed items is incomplete (one or more costs could not be converted to the default currency), so the remaining cost cannot be determined:`}
               </Text>
               <List size='sm'>
                 {(status.unconvertedItems ?? []).map(

@@ -1062,6 +1062,29 @@ class StockFilter(FilterSet):
             return queryset.filter(has_cost)
         return queryset.exclude(has_cost)
 
+    incomplete_cost = rest_filters.BooleanFilter(
+        label=_('Incomplete cost'), method='filter_incomplete_cost'
+    )
+
+    def filter_incomplete_cost(self, queryset, name, value):
+        """Filter by whether the stock item has an incomplete cost.
+
+        The cost is incomplete if any cost entry of the stock item could not be converted
+        to the default currency (so the unit cost only covers part of the cost).
+        Stock items without any cost entries are not incomplete.
+
+        Cost data is only available to users with the 'pricing' view role -
+        for any other user, this filter is ignored.
+        """
+        if not user_can_view_costs(getattr(self.request, 'user', None)):
+            return queryset
+
+        incomplete = Q(cost__incomplete=True)
+
+        if str2bool(value):
+            return queryset.filter(incomplete)
+        return queryset.exclude(incomplete)
+
     category = rest_filters.ModelChoiceFilter(
         label=_('Category'),
         queryset=PartCategory.objects.all(),

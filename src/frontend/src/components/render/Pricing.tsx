@@ -37,7 +37,9 @@ export function RenderCostRange({
       </Text>
       {incomplete && (
         <Tooltip
-          label={t`One or more costs could not be included (e.g. no exchange rate available)`}
+          label={t`One or more costs could not be converted to the default currency, so this is not the full cost. Stock valuation uses part pricing instead.`}
+          multiline
+          w={280}
         >
           <Badge color='orange' size='xs' variant='light'>
             {t`Incomplete`}

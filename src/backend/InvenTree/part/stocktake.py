@@ -16,15 +16,26 @@ from InvenTree.helpers import current_date, escape_export_value
 logger = structlog.get_logger('inventree')
 
 
-def stock_item_unit_cost(item):
+def stock_item_unit_cost(item, allow_incomplete: bool = True):
     """Return the (min, max) unit cost of a stock item, from its cost summary.
+
+    Arguments:
+        item: The StockItem to return the unit cost for
+        allow_incomplete: If False, an incomplete summary (one or more cost entries
+            could not be converted to the default currency, so the summary only holds
+            part of the cost) is treated as unknown, and None is returned.
+            Callers which cannot handle a partial cost should pass False.
 
     Returns:
         A tuple of Money values, or None if the stock item has no recorded cost
+        (or only an incomplete cost, when allow_incomplete is False)
     """
     try:
         summary = item.cost
     except ObjectDoesNotExist:
+        return None
+
+    if summary.incomplete and not allow_incomplete:
         return None
 
     min_cost = summary.min_cost if summary.min_cost is not None else summary.max_cost
@@ -187,7 +198,9 @@ def perform_stocktake(
             )
 
             # Use the recorded unit cost of the stock item (if available)
-            if cost := stock_item_unit_cost(item):
+            # An incomplete (partial) cost would understate the stock value -
+            # such stock items are valued using part pricing instead
+            if cost := stock_item_unit_cost(item, allow_incomplete=False):
                 entry_cost_min, entry_cost_max = cost
 
             try:

@@ -756,6 +756,54 @@ class DisassemblyCostTests(StockItemCostLifecycleBase):
         self.assertEqual(len(created), 1)
         self.assertNoCost(created[0])
 
+    def test_incomplete_assembly_cost(self):
+        """Nothing is allocated if the cost of the disassembled item is incomplete."""
+        item = self.make_item(quantity=5, part=self.assembly)
+        self.add_cost(item, min_cost=Money(10, 'USD'))
+
+        # No exchange rate for JPY - the summary of the assembly is incomplete
+        self.add_cost(item, CostType.LANDED, min_cost=Money(1000, 'JPY'))
+        self.assertTrue(StockItemCost.objects.get(stock_item=item).incomplete)
+
+        self.set_pricing(self.components[0], 1)
+        self.set_pricing(self.components[1], 1)
+
+        components = self.disassemble(
+            item,
+            [
+                (self.bom_items[0], {'quantity': 4}),
+                (self.bom_items[1], {'quantity': 6}),
+            ],
+        )
+
+        for component in components:
+            self.assertNoCost(component)
+
+    def test_incomplete_installed_cost(self):
+        """Nothing is allocated if the cost of an installed item is incomplete."""
+        item = self.make_item(quantity=1, part=self.assembly)
+        self.add_cost(item, min_cost=Money(20, 'USD'))
+        self.set_pricing(self.components[1], 1)
+
+        installed = self.make_item(quantity=1, part=self.components[0])
+        installed.belongs_to = item
+        installed.save()
+        self.add_cost(installed, min_cost=Money(3, 'USD'))
+        self.add_cost(installed, CostType.LANDED, min_cost=Money(1000, 'JPY'))
+
+        components = item.disassemble(
+            1,
+            [
+                {'bom_item': self.bom_items[0], 'quantity': 1},
+                {'bom_item': self.bom_items[1], 'quantity': 1},
+            ],
+            user=None,
+        )
+
+        created = [c for c in components if c.pk != installed.pk]
+        self.assertEqual(len(created), 1)
+        self.assertNoCost(created[0])
+
     def install(self, item, part, quantity=1, min_cost=None, max_cost=None):
         """Install a new stock item (with an optional cost range) into another item."""
         installed = self.make_item(quantity=quantity, part=part)
@@ -1025,3 +1073,55 @@ class StocktakeCostTests(StockItemCostLifecycleBase):
         self.assertAlmostEqual(stocktake.cost_min.amount, Decimal(70), places=4)
         self.assertAlmostEqual(stocktake.cost_max.amount, Decimal(80), places=4)
         self.assertEqual(str(stocktake.cost_min.currency), 'USD')
+
+    def test_stocktake_incomplete(self):
+        """A stock item with an incomplete cost is valued using part pricing.
+
+        Regression test: the partial (converted) cost of a stock item with an
+        unconvertible cost entry was used as its full unit cost.
+        """
+        from common.settings import set_global_setting
+        from part.models import PartStocktake
+        from part.stocktake import perform_stocktake, stock_item_unit_cost
+
+        set_global_setting('STOCKTAKE_ENABLE', True)
+        self.generate_exchange_rates()
+
+        part = Part.objects.create(name='Valued part', description='A part')
+
+        pricing = part.pricing
+        pricing.override_min = Money(7, 'USD')
+        pricing.override_max = Money(7, 'USD')
+        pricing.save()
+
+        # Complete cost: 2 USD
+        a = self.make_item(quantity=10, part=part)
+        self.add_cost(a, min_cost=Money(2, 'USD'))
+
+        # Incomplete cost: 1 USD + 1000 JPY (no exchange rate)
+        b = self.make_item(quantity=5, part=part)
+        self.add_cost(b, min_cost=Money(1, 'USD'))
+        self.add_cost(b, CostType.LANDED, min_cost=Money(1000, 'JPY'))
+
+        summary = StockItemCost.objects.get(stock_item=b)
+        self.assertTrue(summary.incomplete)
+        self.assertEqual(summary.min_cost, Decimal(1))
+
+        # By default, the (partial) unit cost is returned
+        b.refresh_from_db()
+        self.assertEqual(stock_item_unit_cost(b), (Money(1, 'USD'), Money(1, 'USD')))
+        self.assertIsNone(stock_item_unit_cost(b, allow_incomplete=False))
+
+        a.refresh_from_db()
+        self.assertEqual(
+            stock_item_unit_cost(a, allow_incomplete=False),
+            (Money(2, 'USD'), Money(2, 'USD')),
+        )
+
+        perform_stocktake(part_id=part.pk)
+
+        stocktake = PartStocktake.objects.get(part=part)
+
+        # 10 x 2 (recorded cost) + 5 x 7 (part pricing - not the partial cost of 1)
+        self.assertAlmostEqual(stocktake.cost_min.amount, Decimal(55), places=4)
+        self.assertAlmostEqual(stocktake.cost_max.amount, Decimal(55), places=4)
