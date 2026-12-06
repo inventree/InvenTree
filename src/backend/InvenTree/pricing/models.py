@@ -1406,7 +1406,7 @@ class StockItemCostEntryManager(models.Manager):
 
         return objs
 
-    def copy_costs(self, pairs) -> list:
+    def copy_costs(self, pairs, schedule_pricing: bool = False) -> list:
         """Copy all cost entries from source stock items onto target stock items.
 
         Used whenever a stock item is duplicated (split, serialized, partially consumed
@@ -1420,6 +1420,10 @@ class StockItemCostEntryManager(models.Manager):
         Arguments:
             pairs: Iterable of (source, target) pairs - each either a StockItem or a primary key.
                 A source may be copied onto any number of targets.
+            schedule_pricing: If True, schedule a part pricing update for the parts of the
+                target stock items. Defaults to False: the copied entries are identical to
+                the source entries (including their date), and the purchase cost of a part
+                considers all of its stock items - so copying costs cannot change it
 
         Returns:
             The created StockItemCostEntry objects
@@ -1470,7 +1474,9 @@ class StockItemCostEntryManager(models.Manager):
 
             # Note: Targets without any copied entries are included,
             # so that any (stale) summary is removed
-            StockItemCost.objects.update_for_stock_items(target_ids)
+            StockItemCost.objects.update_for_stock_items(
+                target_ids, schedule_pricing=schedule_pricing
+            )
 
         return created
 

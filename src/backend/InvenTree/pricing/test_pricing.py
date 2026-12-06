@@ -23,6 +23,7 @@ from pricing.models import (
     CostSource,
     PartInternalPriceBreak,
     PartPricing,
+    StockItemCost,
     StockItemCostEntry,
 )
 from pricing.status_codes import CostType
@@ -409,6 +410,54 @@ class PartPricingTests(InvenTreeTestCase):
                 entry.delete()
 
             schedule.assert_called_with(create=True, refresh=False)
+
+    @override_settings(TESTING_PRICING=True)
+    def test_copy_costs_no_pricing_update(self):
+        """Copying cost entries does not schedule a part pricing update (by default).
+
+        The copied entries are identical to the source entries (including their date),
+        and the purchase cost of a part considers all of its stock items - so copying
+        costs (split, serialize, shipment, consumption, duplicate) cannot change it.
+
+        Note: Saving a stock item schedules its own pricing update (see
+        stock.models.after_save_stock_item) - this test checks only the cost entries.
+        """
+        p = part.models.Part.objects.create(name='Copied', description='A part')
+        item = stock.models.StockItem.objects.create(part=p, quantity=10)
+
+        StockItemCostEntry.objects.create_cost(
+            item, CostType.PURCHASE, CostSource.MANUAL, min_cost=Money(1, 'USD')
+        )
+
+        with mock.patch.object(
+            StockItemCost.objects, 'schedule_part_pricing_updates'
+        ) as schedule:
+            # Splitting stock copies the cost entries
+            with self.captureOnCommitCallbacks(execute=True):
+                new_item = item.splitStock(4)
+
+            self.assertEqual(new_item.cost_entries.count(), 1)
+            schedule.assert_not_called()
+
+            # Copying directly
+            other = stock.models.StockItem.objects.create(part=p, quantity=1)
+
+            with self.captureOnCommitCallbacks(execute=True):
+                StockItemCostEntry.objects.copy_costs([(item, other)])
+
+            self.assertEqual(other.cost_entries.count(), 1)
+            schedule.assert_not_called()
+
+            # Unless explicitly requested
+            target = stock.models.StockItem.objects.create(part=p, quantity=1)
+
+            with self.captureOnCommitCallbacks(execute=True):
+                StockItemCostEntry.objects.copy_costs(
+                    [(item, target)], schedule_pricing=True
+                )
+
+            schedule.assert_called_once()
+            self.assertEqual(set(schedule.call_args.args[0]), {target.pk})
 
     @override_settings(TESTING_PRICING=True)
     def test_bom_pricing(self):
