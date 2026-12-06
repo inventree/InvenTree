@@ -227,6 +227,7 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: true
           sbom: true
+          no-cache: ${{ github.event_name == 'release' }}
           provenance: mode=max
           target: production
           tags: ${{ env.docker_tags }}
