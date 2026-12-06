@@ -1,7 +1,11 @@
 """Copy existing StockItem.purchase_price values into StockItemCostEntry records.
 
-Each stock item with a purchase price (including a zero price) receives one
-PURCHASE cost entry with source='legacy', and its StockItemCost summary is (re)calculated.
+Each stock item with a (non-zero) purchase price receives one PURCHASE cost entry
+with source='legacy', and its StockItemCost summary is (re)calculated.
+
+A zero purchase price is not migrated: a zero cost is never recorded (the same rule
+applies when receiving a zero-price purchase order line item), so such stock items
+have no recorded cost.
 
 Note: This migration uses historical models only, so exchange rates and the
 default currency are read directly from the database (rather than via the
@@ -137,9 +141,11 @@ def create_legacy_entries(apps, schema_editor):
         'stock_item_id'
     )
 
+    # Note: A zero purchase price is *not* migrated
     items = (
         StockItem.objects
         .filter(purchase_price__isnull=False)
+        .exclude(purchase_price=0)
         .exclude(pk__in=existing)
         .order_by('pk')
         .values_list('pk', 'purchase_price', 'purchase_price_currency')
@@ -156,6 +162,11 @@ def create_legacy_entries(apps, schema_editor):
     for pk, price, price_currency in items.iterator(chunk_size=BATCH_SIZE):
         price_currency = (price_currency or currency).strip().upper()
         price = round(price, COST_DECIMAL_PLACES)
+
+        if price == 0:
+            # Rounds to zero at the stored precision - not recorded
+            continue
+
         converted = rates.convert(price, price_currency, currency)
 
         if converted is None:

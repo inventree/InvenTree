@@ -279,7 +279,7 @@ class TestLegacyPurchasePriceEntries(MigratorTestCase):
             'cross': make_item(Decimal('3'), 'EUR'),
             # No exchange rate available
             'no_rate': make_item(Decimal('1000'), 'JPY'),
-            # Zero price is retained
+            # Zero price - not migrated (a zero cost is never recorded)
             'zero': make_item(Decimal('0'), 'AUD'),
             # No price
             'none': make_item(None),
@@ -344,7 +344,6 @@ class TestLegacyPurchasePriceEntries(MigratorTestCase):
             ('default', 'AUD', Decimal('10.5'), Decimal('10.5')),
             ('base', 'USD', Decimal('10'), Decimal('15')),
             ('cross', 'EUR', Decimal('3'), Decimal('6')),
-            ('zero', 'AUD', Decimal('0'), Decimal('0')),
         ]
 
         for key, currency, value, converted in expected:
@@ -379,11 +378,14 @@ class TestLegacyPurchasePriceEntries(MigratorTestCase):
         self.assertIsNone(cost.max_cost)
         self.assertTrue(cost.incomplete)
 
-        # No purchase price - no entry or summary
-        self.assertFalse(
-            StockItemCostEntry.objects.filter(stock_item_id=self.items['none']).exists()
-        )
-        self.assertIsNone(summary('none'))
+        # No purchase price, or a zero price - no entry or summary
+        for key in ['none', 'zero']:
+            self.assertFalse(
+                StockItemCostEntry.objects.filter(
+                    stock_item_id=self.items[key]
+                ).exists()
+            )
+            self.assertIsNone(summary(key))
 
         # Existing entries are retained, and the (stale) summary is recalculated
         self.assertEqual(
@@ -414,8 +416,8 @@ class TestLegacyPurchasePriceEntries(MigratorTestCase):
             1,
         )
 
-        self.assertEqual(StockItemCostEntry.objects.filter(source='legacy').count(), 7)
-        self.assertEqual(StockItemCost.objects.count(), 7)
+        self.assertEqual(StockItemCostEntry.objects.filter(source='legacy').count(), 6)
+        self.assertEqual(StockItemCost.objects.count(), 6)
 
 
 class TestRemoveLegacyPurchasePriceEntries(MigratorTestCase):

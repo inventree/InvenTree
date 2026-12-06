@@ -175,6 +175,8 @@ When a stock item is [disassembled](./disassemble.md), *Material* cost entries a
 
 Earlier versions of InvenTree recorded a single *purchase price* against each stock item. When upgrading, any existing purchase price is converted into a *Purchase* cost entry with the `legacy` source.
 
+A purchase price of zero is *not* converted, as a zero cost is never recorded automatically (the same rule applies when [receiving a purchase order](#receiving-purchase-orders) line item without a price). Stock items which had a zero purchase price have no recorded cost after upgrading, and are valued using the part [pricing data](../part/pricing.md).
+
 ## Currency Conversion
 
 Each cost entry is converted to the [default currency](../concepts/pricing.md#default-currency) when it is recorded, using the [exchange rates](../concepts/pricing.md#exchange-rate-data) available at that time. Both the original and the converted values are stored against the cost entry.

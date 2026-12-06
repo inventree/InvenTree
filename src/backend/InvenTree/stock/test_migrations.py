@@ -638,8 +638,8 @@ class TestStockTrackingAuditMigration(MigratorTestCase):
 class TestRestorePurchasePrice(MigratorTestCase):
     """Test that reversing the removal of StockItem.purchase_price restores the legacy values."""
 
-    migrate_from = ('stock', '0132_remove_stockitem_purchase_price')
-    migrate_to = ('stock', '0131_stocklocation_exclude_from_stock')
+    migrate_from = ('stock', '0133_remove_stockitem_purchase_price')
+    migrate_to = ('stock', '0132_upload_size_validator')
 
     def prepare(self):
         """Create stock items with (and without) legacy cost entries."""
