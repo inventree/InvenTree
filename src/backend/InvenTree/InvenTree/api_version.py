@@ -1,10 +1,13 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 592
+INVENTREE_API_VERSION = 593
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v593 -> 2026-12-06 : https://github.com/inventree/InvenTree/issues/12853
+    - Adds independent regional formatting preferences and calendar metadata to user profiles and server information
 
 v592 -> 2026-12-04 : https://github.com/inventree/InvenTree/pull/13456
     - Adds read-only "effective_owner" field to the StockItem and StockLocation API endpoints

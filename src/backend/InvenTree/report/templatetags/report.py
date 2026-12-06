@@ -17,15 +17,12 @@ from django.core.exceptions import SuspiciousFileOperation, ValidationError
 from django.core.files.storage import default_storage
 from django.db.models import Model
 from django.db.models.query import QuerySet
-from django.utils import translation
 from django.utils.html import conditional_escape, format_html
 from django.utils.safestring import SafeString, mark_safe
 from django.utils.translation import gettext_lazy as _
 
 import lxml.html
 import nh3
-from babel import Locale
-from babel.core import UnknownLocaleError
 from babel.dates import format_date as babel_format_date
 from babel.dates import format_datetime as babel_format_datetime
 from babel.numbers import format_decimal as babel_format_decimal
@@ -41,6 +38,7 @@ import common.models
 import InvenTree.helpers
 import InvenTree.helpers_model
 import report.helpers
+from common.locales import get_locale
 from common.settings import get_global_setting
 from company.models import Company
 from part.models import Part
@@ -63,22 +61,6 @@ def raise_error(message: str):
         ValidationError: Whenever this tag is evaluated.
     """
     raise ValidationError(message)
-
-
-def get_locale(locale: Optional[str] = None) -> Locale:
-    """Resolve and return a babel Locale.
-
-    Args:
-        locale: Optional locale string (e.g. 'en-us'). Falls back to LANGUAGE_CODE.
-
-    Raises:
-        ValidationError: If the locale string is invalid.
-    """
-    language = locale or settings.LANGUAGE_CODE
-    try:
-        return Locale.parse(translation.to_locale(language))
-    except (UnknownLocaleError, ValueError) as e:
-        raise ValidationError(f"Invalid locale '{language}' - {e}")
 
 
 @register.simple_tag()
@@ -980,7 +962,7 @@ def render_currency(
         include_symbol: If True, include the currency symbol in the output
         leading: Minimum number of leading digits to render before the decimal point (default = 1)
         fmt: Optional Babel number pattern string. When provided, takes priority over all other formatting options.
-        locale: Optional locale override (e.g. 'en-us', 'de-de'). Defaults to server LANGUAGE_CODE.
+        locale: Optional locale override (e.g. 'en-US', 'de-DE'). Defaults to the user's regional locale, then the system preference.
     """
     if money in [None, '']:
         return '-'
