@@ -8,7 +8,7 @@ msgstr ""
 "Language: hu\n"
 "Project-Id-Version: inventree\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-05 20:41\n"
+"PO-Revision-Date: 2026-12-05 23:14\n"
 "Last-Translator: \n"
 "Language-Team: Hungarian\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
@@ -98,13 +98,13 @@ msgstr "Mégsem"
 #: lib/components/RowActions.tsx:149
 #: src/components/nav/NavigationDrawer.tsx:185
 #: src/forms/PurchaseOrderForms.tsx:1001
-#: src/forms/StockForms.tsx:952
-#: src/forms/StockForms.tsx:1520
-#: src/forms/StockForms.tsx:1568
-#: src/forms/StockForms.tsx:1637
-#: src/forms/StockForms.tsx:1686
-#: src/forms/StockForms.tsx:1725
-#: src/forms/StockForms.tsx:1843
+#: src/forms/StockForms.tsx:957
+#: src/forms/StockForms.tsx:1525
+#: src/forms/StockForms.tsx:1573
+#: src/forms/StockForms.tsx:1642
+#: src/forms/StockForms.tsx:1691
+#: src/forms/StockForms.tsx:1730
+#: src/forms/StockForms.tsx:1848
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:774
 msgid "Actions"
 msgstr "Műveletek"
@@ -171,16 +171,16 @@ msgstr "Nem"
 #: src/forms/PurchaseOrderForms.tsx:997
 #: src/forms/ReturnOrderForms.tsx:240
 #: src/forms/SalesOrderForms.tsx:435
-#: src/forms/StockForms.tsx:434
-#: src/forms/StockForms.tsx:1515
-#: src/forms/StockForms.tsx:1563
-#: src/forms/StockForms.tsx:1632
-#: src/forms/StockForms.tsx:1681
-#: src/forms/StockForms.tsx:1720
-#: src/forms/StockForms.tsx:1769
-#: src/forms/StockForms.tsx:1839
-#: src/forms/StockForms.tsx:1886
-#: src/forms/StockForms.tsx:1930
+#: src/forms/StockForms.tsx:439
+#: src/forms/StockForms.tsx:1520
+#: src/forms/StockForms.tsx:1568
+#: src/forms/StockForms.tsx:1637
+#: src/forms/StockForms.tsx:1686
+#: src/forms/StockForms.tsx:1725
+#: src/forms/StockForms.tsx:1774
+#: src/forms/StockForms.tsx:1844
+#: src/forms/StockForms.tsx:1891
+#: src/forms/StockForms.tsx:1935
 #: src/forms/TransferOrderForms.tsx:239
 #: src/pages/build/BuildOrderDetailsPanel.tsx:45
 #: src/pages/part/PartDetail.tsx:775
@@ -513,7 +513,7 @@ msgstr "Visszavétel sortételek"
 
 #: lib/enums/ModelInformation.tsx:243
 #: src/components/previews/models/TransferOrderPreview.tsx:15
-#: src/pages/stock/TransferOrderDetail.tsx:346
+#: src/pages/stock/TransferOrderDetail.tsx:348
 #: src/tables/general/AuditLogTable.tsx:254
 #: src/tables/stock/TransferOrderAllocationTable.tsx:98
 msgid "Transfer Order"
@@ -1581,7 +1581,7 @@ msgid "Remove the associated image from this item?"
 msgstr "Tételhez rendelt kép eltávolítása?"
 
 #: src/components/details/DetailsImage.tsx:82
-#: src/forms/StockForms.tsx:1636
+#: src/forms/StockForms.tsx:1641
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:144
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:235
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:703
@@ -1890,7 +1890,7 @@ msgstr ""
 
 #: src/components/editors/NotesEditor.tsx:705
 #: src/components/panels/NotesPanel.tsx:24
-#: src/forms/StockForms.tsx:1588
+#: src/forms/StockForms.tsx:1593
 #: src/tables/part/PartTestResultTable.tsx:218
 msgid "Notes"
 msgstr "Megjegyzések"
@@ -2518,7 +2518,7 @@ msgstr ""
 
 #: src/components/forms/fields/TreeField.tsx:419
 #: src/components/wizards/ImportPartWizard.tsx:221
-#: src/forms/StockForms.tsx:1309
+#: src/forms/StockForms.tsx:1314
 msgid "Loading..."
 msgstr "Betöltés..."
 
@@ -2905,7 +2905,7 @@ msgid "Change"
 msgstr "Módosítás"
 
 #: src/components/items/RoleTable.tsx:149
-#: src/forms/StockForms.tsx:1685
+#: src/forms/StockForms.tsx:1690
 #: src/tables/stock/StockItemTestResultTable.tsx:372
 msgid "Add"
 msgstr "Hozzáadás"
@@ -3464,14 +3464,14 @@ msgstr "Kijelentkezés"
 #: src/components/render/Part.tsx:36
 #: src/components/wizards/ImportPartWizard.tsx:808
 #: src/defaults/links.tsx:47
-#: src/forms/StockForms.tsx:1518
+#: src/forms/StockForms.tsx:1523
 #: src/pages/Index/Settings/SystemSettings.tsx:259
 #: src/pages/part/PartDetail.tsx:299
 #: src/pages/stock/LocationDetail.tsx:389
 #: src/pages/stock/LocationDetail.tsx:434
 #: src/pages/stock/LocationTypeDetail.tsx:114
 #: src/pages/stock/StockDetail.tsx:308
-#: src/pages/stock/TransferOrderDetail.tsx:352
+#: src/pages/stock/TransferOrderDetail.tsx:354
 #: src/tables/stock/StockItemTable.tsx:89
 msgid "Stock"
 msgstr "Készlet"
@@ -3972,17 +3972,17 @@ msgstr "Kategória"
 #: src/components/tables/Filter.tsx:529
 #: src/forms/BuildForms.tsx:867
 #: src/forms/PurchaseOrderForms.tsx:755
-#: src/forms/StockForms.tsx:676
-#: src/forms/StockForms.tsx:714
-#: src/forms/StockForms.tsx:1516
-#: src/forms/StockForms.tsx:1564
-#: src/forms/StockForms.tsx:1633
-#: src/forms/StockForms.tsx:1682
-#: src/forms/StockForms.tsx:1721
-#: src/forms/StockForms.tsx:1770
-#: src/forms/StockForms.tsx:1840
-#: src/forms/StockForms.tsx:1887
-#: src/forms/StockForms.tsx:1931
+#: src/forms/StockForms.tsx:681
+#: src/forms/StockForms.tsx:719
+#: src/forms/StockForms.tsx:1521
+#: src/forms/StockForms.tsx:1569
+#: src/forms/StockForms.tsx:1638
+#: src/forms/StockForms.tsx:1687
+#: src/forms/StockForms.tsx:1726
+#: src/forms/StockForms.tsx:1775
+#: src/forms/StockForms.tsx:1845
+#: src/forms/StockForms.tsx:1892
+#: src/forms/StockForms.tsx:1936
 #: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:88
 #: src/pages/core/UserDetailsPanel.tsx:136
 #: src/pages/stock/StockDetailsPanel.tsx:237
@@ -3991,7 +3991,7 @@ msgid "Location"
 msgstr "Hely"
 
 #: src/components/render/Stock.tsx:95
-#: src/forms/StockForms.tsx:721
+#: src/forms/StockForms.tsx:726
 #: src/pages/stock/StockDetail.tsx:660
 #: src/pages/stock/StockDetailsPanel.tsx:135
 #: src/tables/build/BuildOutputTable.tsx:110
@@ -4009,9 +4009,9 @@ msgstr "Sorozatszám"
 #: src/forms/PurchaseOrderForms.tsx:1000
 #: src/forms/ReturnOrderForms.tsx:241
 #: src/forms/SalesOrderForms.tsx:438
-#: src/forms/StockForms.tsx:726
-#: src/forms/StockForms.tsx:950
-#: src/forms/StockForms.tsx:1566
+#: src/forms/StockForms.tsx:731
+#: src/forms/StockForms.tsx:955
+#: src/forms/StockForms.tsx:1571
 #: src/forms/TransferOrderForms.tsx:242
 #: src/pages/build/BuildIndex.tsx:47
 #: src/pages/part/PartStockHistoryDetail.tsx:63
@@ -4038,15 +4038,15 @@ msgstr "Mennyiség"
 #: src/forms/BuildForms.tsx:383
 #: src/forms/BuildForms.tsx:466
 #: src/forms/BuildForms.tsx:541
-#: src/forms/StockForms.tsx:1517
-#: src/forms/StockForms.tsx:1565
-#: src/forms/StockForms.tsx:1634
-#: src/forms/StockForms.tsx:1683
-#: src/forms/StockForms.tsx:1722
-#: src/forms/StockForms.tsx:1771
-#: src/forms/StockForms.tsx:1841
-#: src/forms/StockForms.tsx:1888
-#: src/forms/StockForms.tsx:1932
+#: src/forms/StockForms.tsx:1522
+#: src/forms/StockForms.tsx:1570
+#: src/forms/StockForms.tsx:1639
+#: src/forms/StockForms.tsx:1688
+#: src/forms/StockForms.tsx:1727
+#: src/forms/StockForms.tsx:1776
+#: src/forms/StockForms.tsx:1846
+#: src/forms/StockForms.tsx:1893
+#: src/forms/StockForms.tsx:1937
 #: src/tables/build/BuildLineTable.tsx:161
 msgid "Batch"
 msgstr "Köteg"
@@ -4401,7 +4401,7 @@ msgstr "Batch kóddal rendelkező tételek megjelenítése"
 
 #: src/components/tables/Filter.tsx:125
 #: src/forms/PurchaseOrderForms.tsx:825
-#: src/forms/StockForms.tsx:733
+#: src/forms/StockForms.tsx:738
 #: src/pages/build/BuildOrderDetailsPanel.tsx:203
 #: src/pages/stock/StockDetail.tsx:706
 #: src/pages/stock/StockDetailsPanel.tsx:220
@@ -4420,13 +4420,13 @@ msgstr "Tételek szűrése batch kód szerint"
 
 #: src/components/tables/Filter.tsx:134
 #: src/components/wizards/OrderPartsWizard.tsx:130
-#: src/forms/StockForms.tsx:1635
-#: src/forms/StockForms.tsx:1684
-#: src/forms/StockForms.tsx:1723
-#: src/forms/StockForms.tsx:1772
-#: src/forms/StockForms.tsx:1842
-#: src/forms/StockForms.tsx:1889
-#: src/forms/StockForms.tsx:1933
+#: src/forms/StockForms.tsx:1640
+#: src/forms/StockForms.tsx:1689
+#: src/forms/StockForms.tsx:1728
+#: src/forms/StockForms.tsx:1777
+#: src/forms/StockForms.tsx:1847
+#: src/forms/StockForms.tsx:1894
+#: src/forms/StockForms.tsx:1938
 #: src/pages/company/SupplierPartDetail.tsx:209
 #: src/pages/company/SupplierPartDetailsPanel.tsx:144
 #: src/pages/part/PartDetail.tsx:528
@@ -4632,8 +4632,8 @@ msgstr "Alkatrész változatok eredményeinek bevonása"
 #: src/forms/PurchaseOrderForms.tsx:891
 #: src/forms/ReturnOrderForms.tsx:195
 #: src/forms/ReturnOrderForms.tsx:242
-#: src/forms/StockForms.tsx:691
-#: src/forms/StockForms.tsx:1430
+#: src/forms/StockForms.tsx:696
+#: src/forms/StockForms.tsx:1435
 #: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:87
 #: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:104
 #: src/pages/build/BuildOrderDetailsPanel.tsx:75
@@ -6414,7 +6414,7 @@ msgid "This part is virtual, no physical stock will be received."
 msgstr ""
 
 #: src/forms/PurchaseOrderForms.tsx:647
-#: src/forms/StockForms.tsx:618
+#: src/forms/StockForms.tsx:623
 msgid "Set Location"
 msgstr "Helyszín beállítása"
 
@@ -6435,13 +6435,13 @@ msgid "Set Expiry Date"
 msgstr "Lejárati dátum beállítása"
 
 #: src/forms/PurchaseOrderForms.tsx:687
-#: src/forms/StockForms.tsx:1400
+#: src/forms/StockForms.tsx:1405
 msgid "Adjust Packaging"
 msgstr "Csomagolás módosítása"
 
 #: src/forms/PurchaseOrderForms.tsx:696
-#: src/forms/StockForms.tsx:626
-#: src/forms/StockForms.tsx:1391
+#: src/forms/StockForms.tsx:631
+#: src/forms/StockForms.tsx:1396
 #: src/hooks/UseStockAdjustActions.tsx:152
 msgid "Change Status"
 msgstr "Állapot megváltoztatása"
@@ -6486,7 +6486,7 @@ msgid "Enter an expiry date for received items"
 msgstr "Lejárati dátum megadása a fogadott tételekhez"
 
 #: src/forms/PurchaseOrderForms.tsx:877
-#: src/forms/StockForms.tsx:1446
+#: src/forms/StockForms.tsx:1451
 #: src/pages/company/SupplierPartDetailsPanel.tsx:126
 #: src/pages/company/SupplierPartDetailsPanel.tsx:184
 #: src/pages/stock/StockDetailsPanel.tsx:363
@@ -6596,59 +6596,59 @@ msgstr "Add meg a kezdeti mennyiséget ehhez a készlet tételhez"
 msgid "Enter serial numbers for new stock (or leave blank)"
 msgstr "Add meg az új készlet tételhez tartozó sorozatszámokat (vagy hagyd üresen)"
 
-#: src/forms/StockForms.tsx:292
+#: src/forms/StockForms.tsx:297
 msgid "Stock Status"
 msgstr "Készlet állapota"
 
-#: src/forms/StockForms.tsx:390
+#: src/forms/StockForms.tsx:395
 #: src/pages/stock/StockDetail.tsx:374
 #: src/tables/stock/StockItemTable.tsx:463
 #: src/tables/stock/StockItemTable.tsx:507
 msgid "Add Stock Item"
 msgstr "Új készlet tétel"
 
-#: src/forms/StockForms.tsx:435
+#: src/forms/StockForms.tsx:440
 msgid "Select the part to install"
 msgstr "Válassza ki a telepítendő alkatrészt"
 
-#: src/forms/StockForms.tsx:567
+#: src/forms/StockForms.tsx:572
 #: src/pages/stock/StockDetail.tsx:275
 msgid "Installed Items"
 msgstr "Beépített tételek"
 
-#: src/forms/StockForms.tsx:598
+#: src/forms/StockForms.tsx:603
 msgid "Automatic"
 msgstr ""
 
-#: src/forms/StockForms.tsx:638
+#: src/forms/StockForms.tsx:643
 msgid "This row cannot be removed as it has installed items"
 msgstr ""
 
-#: src/forms/StockForms.tsx:651
+#: src/forms/StockForms.tsx:656
 msgid "The following installed items will be uninstalled during disassembly"
 msgstr ""
 
-#: src/forms/StockForms.tsx:677
+#: src/forms/StockForms.tsx:682
 msgid "Custom location for the component items"
 msgstr ""
 
-#: src/forms/StockForms.tsx:692
+#: src/forms/StockForms.tsx:697
 msgid "Status for the component items"
 msgstr ""
 
-#: src/forms/StockForms.tsx:715
+#: src/forms/StockForms.tsx:720
 msgid "No location set"
 msgstr "Nincs hely megadva"
 
-#: src/forms/StockForms.tsx:799
+#: src/forms/StockForms.tsx:804
 msgid "Additional Installed Items"
 msgstr ""
 
-#: src/forms/StockForms.tsx:803
+#: src/forms/StockForms.tsx:808
 msgid "The following items are installed within this stock item, but do not match a listed component. They will be uninstalled during disassembly."
 msgstr ""
 
-#: src/forms/StockForms.tsx:948
+#: src/forms/StockForms.tsx:953
 #: src/pages/part/pricing/BomPricingPanel.tsx:83
 #: src/pages/part/pricing/BomPricingPanel.tsx:107
 #: src/tables/bom/UsedInTable.tsx:66
@@ -6656,12 +6656,12 @@ msgstr ""
 msgid "Component"
 msgstr "Összetevő"
 
-#: src/forms/StockForms.tsx:949
+#: src/forms/StockForms.tsx:954
 #: src/tables/build/BuildLineTable.tsx:470
 msgid "Unit Quantity"
 msgstr "Mennyiségi egység"
 
-#: src/forms/StockForms.tsx:951
+#: src/forms/StockForms.tsx:956
 #: src/pages/part/pricing/BomPricingPanel.tsx:135
 #: src/pages/part/pricing/PriceBreakPanel.tsx:174
 #: src/pages/part/pricing/PurchaseHistoryPanel.tsx:72
@@ -6676,200 +6676,200 @@ msgstr "Mennyiségi egység"
 msgid "Unit Price"
 msgstr "Egységár"
 
-#: src/forms/StockForms.tsx:970
+#: src/forms/StockForms.tsx:975
 msgid "Disassemble Stock Item"
 msgstr ""
 
-#: src/forms/StockForms.tsx:979
+#: src/forms/StockForms.tsx:984
 msgid "Stock item disassembled"
 msgstr ""
 
-#: src/forms/StockForms.tsx:1062
+#: src/forms/StockForms.tsx:1067
 msgid "Confirm Stock Transfer"
 msgstr "Mozgatás megerősítése"
 
-#: src/forms/StockForms.tsx:1184
+#: src/forms/StockForms.tsx:1189
 msgid "Confirm Stock Return"
 msgstr ""
 
-#: src/forms/StockForms.tsx:1196
-#: src/forms/StockForms.tsx:1379
+#: src/forms/StockForms.tsx:1201
+#: src/forms/StockForms.tsx:1384
 msgid "Move to default location"
 msgstr "Mozgatás az alapértelmezett helyre"
 
-#: src/forms/StockForms.tsx:1409
-#: src/forms/StockForms.tsx:1582
+#: src/forms/StockForms.tsx:1414
+#: src/forms/StockForms.tsx:1587
 msgid "Merge into existing stock"
 msgstr ""
 
-#: src/forms/StockForms.tsx:1519
+#: src/forms/StockForms.tsx:1524
 msgid "Move"
 msgstr "Áthelyezés"
 
-#: src/forms/StockForms.tsx:1567
+#: src/forms/StockForms.tsx:1572
 msgid "Return"
 msgstr "Visszavétel"
 
-#: src/forms/StockForms.tsx:1583
+#: src/forms/StockForms.tsx:1588
 msgid "Merge returned items into existing stock items if possible"
 msgstr ""
 
-#: src/forms/StockForms.tsx:1589
+#: src/forms/StockForms.tsx:1594
 msgid "Stock transaction notes"
 msgstr ""
 
-#: src/forms/StockForms.tsx:1724
+#: src/forms/StockForms.tsx:1729
 msgid "Count"
 msgstr "Mennyiség"
 
-#: src/forms/StockForms.tsx:2002
+#: src/forms/StockForms.tsx:2007
 #: src/hooks/UseStockAdjustActions.tsx:112
 msgid "Add Stock"
 msgstr "Készlethez ad"
 
-#: src/forms/StockForms.tsx:2003
+#: src/forms/StockForms.tsx:2008
 msgid "Stock added"
 msgstr "Raktárkészlet hozzáadva"
 
-#: src/forms/StockForms.tsx:2006
+#: src/forms/StockForms.tsx:2011
 msgid "Increase the quantity of the selected stock items by a given amount."
 msgstr "Kiválasztott készlettételek mennyiségének növelése adott értékkel."
 
-#: src/forms/StockForms.tsx:2017
+#: src/forms/StockForms.tsx:2022
 #: src/hooks/UseStockAdjustActions.tsx:122
 msgid "Remove Stock"
 msgstr "Készlet csökkentése"
 
-#: src/forms/StockForms.tsx:2018
+#: src/forms/StockForms.tsx:2023
 msgid "Stock removed"
 msgstr "Készlet eltávolítva"
 
-#: src/forms/StockForms.tsx:2021
+#: src/forms/StockForms.tsx:2026
 msgid "Decrease the quantity of the selected stock items by a given amount."
 msgstr "Kiválasztott készlettételek mennyiségének csökkentése adott értékkel."
 
-#: src/forms/StockForms.tsx:2043
+#: src/forms/StockForms.tsx:2048
 #: src/hooks/UseStockAdjustActions.tsx:132
 msgid "Transfer Stock"
 msgstr "Készlet áthelyezése"
 
-#: src/forms/StockForms.tsx:2044
+#: src/forms/StockForms.tsx:2049
 msgid "Stock transferred"
 msgstr "Készlet áthelyezve"
 
-#: src/forms/StockForms.tsx:2047
+#: src/forms/StockForms.tsx:2052
 msgid "Transfer selected items to the specified location."
 msgstr "Kiválasztott tétele mozgatása a meghatározott készlethelyre."
 
-#: src/forms/StockForms.tsx:2058
+#: src/forms/StockForms.tsx:2063
 #: src/hooks/UseStockAdjustActions.tsx:182
 msgid "Return Stock"
 msgstr "Visszavételi készlet"
 
-#: src/forms/StockForms.tsx:2059
+#: src/forms/StockForms.tsx:2064
 msgid "Stock returned"
 msgstr "Készlet visszavéve"
 
-#: src/forms/StockForms.tsx:2062
+#: src/forms/StockForms.tsx:2067
 msgid "Return selected items into stock, to the specified location."
 msgstr "Kiválasztott tételek visszavétele készletre a megadott helyre."
 
-#: src/forms/StockForms.tsx:2078
+#: src/forms/StockForms.tsx:2083
 #: src/hooks/UseStockAdjustActions.tsx:102
 msgid "Count Stock"
 msgstr "Leltározás"
 
-#: src/forms/StockForms.tsx:2079
+#: src/forms/StockForms.tsx:2084
 msgid "Stock counted"
 msgstr "Készlet számlálva"
 
-#: src/forms/StockForms.tsx:2082
+#: src/forms/StockForms.tsx:2087
 msgid "Count the selected stock items, and adjust the quantity accordingly."
 msgstr "Számolja meg a kiválasztott készlet tételeket és módosítsa a mennyiséget ennek megfelelően."
 
-#: src/forms/StockForms.tsx:2093
+#: src/forms/StockForms.tsx:2098
 msgid "Change Stock Status"
 msgstr "Készlet állapot módosítása"
 
-#: src/forms/StockForms.tsx:2094
+#: src/forms/StockForms.tsx:2099
 msgid "Stock status changed"
 msgstr "Készlet státusz megváltozott"
 
-#: src/forms/StockForms.tsx:2097
+#: src/forms/StockForms.tsx:2102
 msgid "Change the status of the selected stock items."
 msgstr "A kiválasztott készlet tételek státuszának módosítása."
 
-#: src/forms/StockForms.tsx:2120
+#: src/forms/StockForms.tsx:2125
 #: src/hooks/UseStockAdjustActions.tsx:162
 msgid "Change Batch Code"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2123
+#: src/forms/StockForms.tsx:2128
 msgid "Change batch code for the selected stock items"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2140
+#: src/forms/StockForms.tsx:2145
 #: src/hooks/UseStockAdjustActions.tsx:142
 msgid "Merge Stock"
 msgstr "Készlet összevonása"
 
-#: src/forms/StockForms.tsx:2141
+#: src/forms/StockForms.tsx:2146
 msgid "Stock merged"
 msgstr "Készlet összevonva"
 
-#: src/forms/StockForms.tsx:2143
+#: src/forms/StockForms.tsx:2148
 msgid "Merge Stock Items"
 msgstr "Készlet tételek összevonása"
 
-#: src/forms/StockForms.tsx:2145
+#: src/forms/StockForms.tsx:2150
 msgid "Merge operation cannot be reversed"
 msgstr "Az összevonási művelet nem visszafordítható"
 
-#: src/forms/StockForms.tsx:2146
+#: src/forms/StockForms.tsx:2151
 msgid "Tracking information may be lost when merging items"
 msgstr "Nyomonkövetési információk elveszhetnek tételek összevonásakor"
 
-#: src/forms/StockForms.tsx:2147
+#: src/forms/StockForms.tsx:2152
 msgid "Supplier information may be lost when merging items"
 msgstr "Beszállítói információk elveszhetnek tételek összevonásakor"
 
-#: src/forms/StockForms.tsx:2165
+#: src/forms/StockForms.tsx:2170
 msgid "Assign Stock to Customer"
 msgstr "Készlet hozzárendelése ügyfélhez"
 
-#: src/forms/StockForms.tsx:2166
+#: src/forms/StockForms.tsx:2171
 msgid "Stock assigned to customer"
 msgstr "Készlet hozzárendelve az ügyfélhez"
 
-#: src/forms/StockForms.tsx:2176
+#: src/forms/StockForms.tsx:2181
 msgid "Delete Stock Items"
 msgstr "Készlet tétel törlése"
 
-#: src/forms/StockForms.tsx:2177
+#: src/forms/StockForms.tsx:2182
 msgid "Stock deleted"
 msgstr "Készlet törölve"
 
-#: src/forms/StockForms.tsx:2180
+#: src/forms/StockForms.tsx:2185
 msgid "This operation will permanently delete the selected stock items."
 msgstr "Ez a művelet véglegesen törli a kiválasztott készlet tételeket."
 
-#: src/forms/StockForms.tsx:2189
+#: src/forms/StockForms.tsx:2194
 msgid "Parent stock location"
 msgstr "Szülő készlet hely"
 
-#: src/forms/StockForms.tsx:2330
+#: src/forms/StockForms.tsx:2335
 msgid "Find Serial Number"
 msgstr "Sorozatszám keresése"
 
-#: src/forms/StockForms.tsx:2341
+#: src/forms/StockForms.tsx:2346
 msgid "No matching items"
 msgstr "Nincs egyező tétel"
 
-#: src/forms/StockForms.tsx:2347
+#: src/forms/StockForms.tsx:2352
 msgid "Multiple matching items"
 msgstr "Több egyező tétel"
 
-#: src/forms/StockForms.tsx:2356
+#: src/forms/StockForms.tsx:2361
 msgid "Invalid response from server"
 msgstr "Érvénytelen válasz a szervertől"
 
@@ -9463,7 +9463,7 @@ msgstr "Megrendelés teljesítve"
 #: src/pages/purchasing/PurchaseOrderDetail.tsx:259
 #: src/pages/sales/ReturnOrderDetail.tsx:257
 #: src/pages/sales/SalesOrderDetail.tsx:302
-#: src/pages/stock/TransferOrderDetail.tsx:279
+#: src/pages/stock/TransferOrderDetail.tsx:281
 msgid "Issue Order"
 msgstr "Rendelés kiküldése"
 
@@ -9471,7 +9471,7 @@ msgstr "Rendelés kiküldése"
 #: src/pages/purchasing/PurchaseOrderDetail.tsx:266
 #: src/pages/sales/ReturnOrderDetail.tsx:264
 #: src/pages/sales/SalesOrderDetail.tsx:316
-#: src/pages/stock/TransferOrderDetail.tsx:286
+#: src/pages/stock/TransferOrderDetail.tsx:288
 msgid "Complete Order"
 msgstr "Rendelés teljesítése"
 
@@ -9483,7 +9483,7 @@ msgstr "Gyártáshoz foglalások"
 #: src/pages/purchasing/PurchaseOrderDetail.tsx:279
 #: src/pages/sales/ReturnOrderDetail.tsx:277
 #: src/pages/sales/SalesOrderDetail.tsx:330
-#: src/pages/stock/TransferOrderDetail.tsx:299
+#: src/pages/stock/TransferOrderDetail.tsx:301
 msgid "Edit order"
 msgstr "Rendelés szerkesztése"
 
@@ -9491,7 +9491,7 @@ msgstr "Rendelés szerkesztése"
 #: src/pages/purchasing/PurchaseOrderDetail.tsx:287
 #: src/pages/sales/ReturnOrderDetail.tsx:283
 #: src/pages/sales/SalesOrderDetail.tsx:335
-#: src/pages/stock/TransferOrderDetail.tsx:305
+#: src/pages/stock/TransferOrderDetail.tsx:307
 msgid "Duplicate order"
 msgstr "Rendelés duplikálása"
 
@@ -9499,7 +9499,7 @@ msgstr "Rendelés duplikálása"
 #: src/pages/purchasing/PurchaseOrderDetail.tsx:290
 #: src/pages/sales/ReturnOrderDetail.tsx:288
 #: src/pages/sales/SalesOrderDetail.tsx:338
-#: src/pages/stock/TransferOrderDetail.tsx:310
+#: src/pages/stock/TransferOrderDetail.tsx:312
 msgid "Hold order"
 msgstr "Rendelés felfüggesztése"
 
@@ -9507,7 +9507,7 @@ msgstr "Rendelés felfüggesztése"
 #: src/pages/purchasing/PurchaseOrderDetail.tsx:295
 #: src/pages/sales/ReturnOrderDetail.tsx:293
 #: src/pages/sales/SalesOrderDetail.tsx:343
-#: src/pages/stock/TransferOrderDetail.tsx:315
+#: src/pages/stock/TransferOrderDetail.tsx:317
 msgid "Cancel order"
 msgstr "Rendelés törlése"
 
@@ -10755,7 +10755,7 @@ msgstr "Beszerzési megrendelés lezárása"
 #: src/pages/purchasing/PurchaseOrderDetail.tsx:275
 #: src/pages/sales/ReturnOrderDetail.tsx:273
 #: src/pages/sales/SalesOrderDetail.tsx:325
-#: src/pages/stock/TransferOrderDetail.tsx:295
+#: src/pages/stock/TransferOrderDetail.tsx:297
 msgid "Order Actions"
 msgstr "Rendelés műveletek"
 
