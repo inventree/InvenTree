@@ -1610,6 +1610,9 @@ class StockItemCostEntryManager(models.Manager):
 
         return created
 
+    # Number of stock items processed per transaction by reconvert_costs
+    RECONVERT_BATCH_SIZE = 100
+
     def reconvert_costs(self, queryset=None) -> int:
         """Re-attempt currency conversion for entries which need it.
 
@@ -1618,6 +1621,13 @@ class StockItemCostEntryManager(models.Manager):
 
         The cached StockItemCost summary for every affected stock item is recalculated,
         including those whose entries still cannot be converted.
+
+        The affected stock items are processed in batches (RECONVERT_BATCH_SIZE), each
+        in its own short transaction. This may affect every costed stock item (e.g. after
+        the default currency changes), so a single transaction would hold a row lock on
+        all of them for the entire run - blocking any concurrent stock operation.
+        Note: Called from within an existing transaction (e.g. a stock merge), each batch
+        is a savepoint, and the locks are held until that outer transaction completes.
 
         Arguments:
             queryset: Optional queryset of entries to check (defaults to all entries)
@@ -1636,34 +1646,54 @@ class StockItemCostEntryManager(models.Manager):
             | ~Q(converted_currency=currency)
         )
 
-        updated = []
+        # Determine the affected stock items up front (a plain read - no locks)
+        stock_item_ids = sorted(
+            set(queryset.order_by().values_list('stock_item_id', flat=True).distinct())
+        )
 
-        with transaction.atomic():
-            stock_item_ids = set(
-                queryset.order_by().values_list('stock_item_id', flat=True).distinct()
+        count = 0
+        batch_size = max(1, int(self.RECONVERT_BATCH_SIZE))
+
+        for idx in range(0, len(stock_item_ids), batch_size):
+            batch = stock_item_ids[idx : idx + batch_size]
+
+            with transaction.atomic():
+                # Lock the stock items *before* (re)reading their entries, so that a
+                # concurrent edit of an entry is not overwritten with stale values.
+                # Entries which no longer need conversion are skipped by the filter.
+                StockItemCost.objects.lock_stock_items(batch)
+
+                updated = []
+
+                for entry in queryset.filter(stock_item_id__in=batch).order_by('pk'):
+                    entry.convert_costs()
+
+                    if entry.converted_currency:
+                        updated.append(entry)
+
+                self.bulk_update(
+                    updated,
+                    ['converted_currency', 'converted_min_cost', 'converted_max_cost'],
+                    batch_size=500,
+                )
+
+                StockItemCost.objects.update_for_stock_items(
+                    batch, schedule_pricing=False
+                )
+
+            count += len(updated)
+
+        # Schedule part pricing updates once for all affected stock items
+        # (rather than once per batch, which would queue the same part repeatedly)
+        if stock_item_ids:
+            transaction.on_commit(
+                lambda ids=frozenset(stock_item_ids): (
+                    StockItemCost.objects.schedule_part_pricing_updates(ids)
+                ),
+                using=self.db,
             )
 
-            # Lock the affected stock items *before* reading the entries,
-            # so that a concurrent edit of an entry is not overwritten with stale values
-            StockItemCost.objects.lock_stock_items(stock_item_ids)
-
-            for entry in queryset.filter(stock_item_id__in=stock_item_ids).order_by(
-                'pk'
-            ):
-                entry.convert_costs()
-
-                if entry.converted_currency:
-                    updated.append(entry)
-
-            self.bulk_update(
-                updated,
-                ['converted_currency', 'converted_min_cost', 'converted_max_cost'],
-                batch_size=500,
-            )
-
-            StockItemCost.objects.update_for_stock_items(stock_item_ids)
-
-        return len(updated)
+        return count
 
 
 class StockItemCostEntry(InvenTreeAuditMixin, models.Model):
@@ -2060,7 +2090,7 @@ class StockItemCostManager(models.Manager):
             .values_list('pk', flat=True)
         )
 
-    def update_for_stock_items(self, stock_item_ids):
+    def update_for_stock_items(self, stock_item_ids, schedule_pricing: bool = True):
         """(Re)calculate the cached cost summary for each of the provided stock items.
 
         The summary is calculated from the stored converted values of each entry,
@@ -2077,6 +2107,10 @@ class StockItemCostManager(models.Manager):
 
         Arguments:
             stock_item_ids: Iterable of StockItem primary keys
+            schedule_pricing: If True (default), schedule a part pricing update for the
+                affected parts once the transaction commits. A caller which updates
+                summaries in several batches passes False, and schedules the update once
+                itself (see schedule_part_pricing_updates)
         """
         stock_item_ids = {pk for pk in stock_item_ids if pk is not None}
 
@@ -2156,6 +2190,9 @@ class StockItemCostManager(models.Manager):
                     upsert_kwargs['unique_fields'] = ['stock_item']
 
                 self.bulk_create(summaries, batch_size=500, **upsert_kwargs)
+
+        if not schedule_pricing:
+            return
 
         # Schedule part pricing updates once the changes are committed - otherwise a
         # background worker could recalculate part pricing from uncommitted (or rolled back) data

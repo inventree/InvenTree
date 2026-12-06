@@ -1,6 +1,7 @@
 """Unit tests for the stock item cost models in the 'pricing' app."""
 
 from decimal import Decimal
+from unittest import mock
 
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
@@ -404,6 +405,130 @@ class StockItemCostConversionTests(StockItemCostTestBase):
             InvenTree.tasks.update_exchange_rates(force=True)
 
         offload.assert_not_called()
+
+
+class StockItemCostReconvertBatchTests(StockItemCostTestBase):
+    """Re-conversion processes the affected stock items in batches.
+
+    Re-conversion can affect every costed stock item (e.g. after the default currency
+    changes) - a single transaction would hold a row lock on all of them for the
+    entire run, blocking concurrent stock operations.
+    """
+
+    def setUp(self):
+        """Create unconverted (AUD) cost entries for several stock items."""
+        super().setUp()
+
+        self.items = list(StockItem.objects.all().order_by('pk')[:5])
+        self.assertEqual(len(self.items), 5)
+
+        # No exchange rates are available - none of these entries can be converted
+        for idx, item in enumerate(self.items):
+            entry = StockItemCostEntry.objects.create_cost(
+                item,
+                CostType.PURCHASE,
+                CostSource.MANUAL,
+                min_cost=Decimal(3 * (idx + 1)),
+                currency='AUD',
+            )
+            self.assertIsNone(entry.converted_min_cost)
+
+        # Once exchange rates are available, the entries can be converted
+        self.generate_exchange_rates()
+
+    def test_batches(self):
+        """Each transaction locks (and recalculates) at most one batch of stock items."""
+        manager = StockItemCostEntry.objects
+        summaries = StockItemCost.objects
+
+        with (
+            mock.patch.object(type(manager), 'RECONVERT_BATCH_SIZE', 2),
+            mock.patch.object(
+                summaries, 'lock_stock_items', wraps=summaries.lock_stock_items
+            ) as lock,
+            mock.patch.object(
+                summaries,
+                'update_for_stock_items',
+                wraps=summaries.update_for_stock_items,
+            ) as update,
+        ):
+            self.assertEqual(manager.reconvert_costs(), 5)
+
+        # Locks are taken per batch (never all of the items at once)
+        locked = [sorted(call.args[0]) for call in lock.call_args_list]
+        self.assertTrue(all(len(ids) <= 2 for ids in locked), locked)
+
+        expected = [item.pk for item in self.items]
+        self.assertEqual(sorted({pk for ids in locked for pk in ids}), expected)
+
+        # Three batches (2 + 2 + 1), each recalculating its own summaries
+        batches = [sorted(call.args[0]) for call in update.call_args_list]
+        self.assertEqual(batches, [expected[0:2], expected[2:4], expected[4:5]])
+
+        for call in update.call_args_list:
+            self.assertFalse(call.kwargs.get('schedule_pricing', True))
+
+        # Every entry is converted (3 AUD = 2 USD), and every summary is complete
+        for idx, item in enumerate(self.items):
+            summary = self.summary(item)
+            self.assertEqual(summary.min_cost, Decimal(2 * (idx + 1)))
+            self.assertFalse(summary.incomplete)
+
+        # Nothing left to convert
+        self.assertEqual(manager.reconvert_costs(), 0)
+
+    def test_batch_rereads_entries(self):
+        """Entries converted (or edited) before their batch is processed are not overwritten."""
+        manager = StockItemCostEntry.objects
+
+        # Another process converts an entry of the last stock item in the meantime
+        last = self.items[-1].cost_entries.get()
+        last.min_cost = Decimal(30)
+        last.max_cost = Decimal(30)
+        last.currency = 'USD'
+        last.save()
+
+        with mock.patch.object(type(manager), 'RECONVERT_BATCH_SIZE', 2):
+            # Only the four remaining entries still need conversion
+            self.assertEqual(manager.reconvert_costs(), 4)
+
+        last.refresh_from_db()
+        self.assertEqual(last.converted_min_cost, Decimal(30))
+        self.assertEqual(self.summary(self.items[-1]).min_cost, Decimal(30))
+
+    def test_pricing_scheduled_once(self):
+        """Part pricing updates are scheduled once, for all stock items (not per batch)."""
+        manager = StockItemCostEntry.objects
+        summaries = StockItemCost.objects
+
+        with (
+            mock.patch.object(type(manager), 'RECONVERT_BATCH_SIZE', 2),
+            mock.patch.object(summaries, 'schedule_part_pricing_updates') as schedule,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            manager.reconvert_costs()
+
+        schedule.assert_called_once()
+        self.assertEqual(
+            set(schedule.call_args.args[0]), {item.pk for item in self.items}
+        )
+
+    def test_no_entries(self):
+        """Nothing is locked or scheduled when no entries need conversion."""
+        manager = StockItemCostEntry.objects
+        manager.reconvert_costs()
+
+        summaries = StockItemCost.objects
+
+        with (
+            mock.patch.object(summaries, 'lock_stock_items') as lock,
+            mock.patch.object(summaries, 'schedule_part_pricing_updates') as schedule,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            self.assertEqual(manager.reconvert_costs(), 0)
+
+        lock.assert_not_called()
+        schedule.assert_not_called()
 
 
 class StockItemCostSummaryTests(StockItemCostTestBase):
