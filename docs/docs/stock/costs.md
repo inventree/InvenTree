@@ -160,10 +160,11 @@ As costs are recorded per unit, any operation which creates a new stock item fro
 
 ### Merging Stock Items
 
-When stock items are merged, the costs of the merged stock items are combined into a single cost entry per [cost type](#cost-types), calculated as the average unit cost weighted by the quantity of each stock item:
+When stock items are merged, the costs of the merged stock items are combined into one cost entry per [cost type](#cost-types) and currency, calculated as the average unit cost weighted by the quantity of each stock item:
 
 - Stock items which do not have *any* recorded costs have an unknown cost, and are excluded from the calculation
-- If all costs of a particular type are in the same currency, the average is calculated in that currency. Otherwise, the average is calculated in the [default currency](../concepts/pricing.md#default-currency)
+- Each currency is averaged separately, in that currency - so no currency conversion is required, and the total cost of the merged stock items is preserved exactly. For example, merging a stock item with a purchase cost in USD and another with a purchase cost in AUD gives two *Purchase* cost entries, one in each currency
+- Each new cost entry is [converted](#currency-conversion) to the default currency when it is created. If no exchange rate is available for a currency, that cost entry is still kept, and the unit cost of the merged stock item is marked as *Incomplete*
 - The original cost entries are recorded in the *source data* of the new cost entries
 
 ### Disassembly

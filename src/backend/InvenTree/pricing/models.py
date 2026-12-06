@@ -1479,15 +1479,23 @@ class StockItemCostEntryManager(models.Manager):
         Must be called *before* the merge takes place - i.e. while all of the merged stock items
         (and their cost entries) still exist, and before any quantities change.
 
-        One entry is calculated per cost type, as the quantity-weighted average of the per-unit
-        costs of the merged stock items. The original entries are recorded in 'source_data'.
+        One entry is calculated per (cost type, currency) pair, as the quantity-weighted
+        average of the per-unit costs of the merged stock items, in that currency:
+
+            sum(quantity x unit cost) / total quantity
+
+        This sum splits exactly by currency, so no currency conversion is required and no
+        cost is ever excluded: costs of one type in several currencies produce several
+        entries (one per currency). Conversion to the default currency happens when each
+        merged entry is saved - if an exchange rate is missing, the merged entry is stored
+        unconverted and the cost summary of the merged stock item is marked as incomplete.
 
         Rules:
         - Stock items without *any* cost entries have an unknown cost, and are excluded entirely
-        - A stock item without an entry of a particular cost type contributes zero for that type
-        - If every entry of a cost type has the same (original) currency, the average is
-          calculated in that currency. Otherwise, the stored converted values are used, and any
-          entry without a converted value is excluded (and recorded in 'source_data')
+          (their quantity does not count towards the total quantity)
+        - A stock item without an entry of a particular cost type and currency
+          contributes zero for that pair
+        - The original entries are recorded in the 'source_data' of each merged entry
 
         Arguments:
             target: The StockItem which the other items are being merged into
@@ -1499,12 +1507,7 @@ class StockItemCostEntryManager(models.Manager):
         """
         quantities = {item.pk: Decimal(item.quantity) for item in [target, *items]}
 
-        queryset = self.filter(stock_item_id__in=quantities.keys())
-
-        # Re-attempt conversion of any entries without a (current) converted value
-        self.reconvert_costs(queryset)
-
-        entries = list(queryset.order_by('pk'))
+        entries = list(self.filter(stock_item_id__in=quantities.keys()).order_by('pk'))
 
         contributing = {entry.stock_item_id for entry in entries}
 
@@ -1517,50 +1520,21 @@ class StockItemCostEntryManager(models.Manager):
         if total_quantity <= 0:
             return None
 
-        default_currency = currency_code_default()
-
-        by_type = collections.defaultdict(list)
+        groups = collections.defaultdict(list)
 
         for entry in entries:
-            by_type[entry.cost_type].append(entry)
+            groups[entry.cost_type, entry.currency].append(entry)
 
         results = []
 
-        for cost_type, type_entries in sorted(by_type.items()):
-            currencies = {entry.currency for entry in type_entries}
-
-            if len(currencies) == 1:
-                # Average in the original currency (exact - no conversion required)
-                currency = currencies.pop()
-                values = [
-                    (entry, entry.min_cost, entry.max_cost) for entry in type_entries
-                ]
-            else:
-                # Use the stored converted values (if current)
-                currency = default_currency
-                values = [
-                    (entry, entry.converted_min_cost, entry.converted_max_cost)
-                    if entry.converted_currency == default_currency
-                    else (entry, None, None)
-                    for entry in type_entries
-                ]
-
+        for (cost_type, currency), group in sorted(groups.items()):
             min_total = Decimal(0)
             max_total = Decimal(0)
-            excluded = []
 
-            for entry, min_cost, max_cost in values:
-                if min_cost is None or max_cost is None:
-                    excluded.append(entry.pk)
-                    continue
-
+            for entry in group:
                 quantity = quantities[entry.stock_item_id]
-                min_total += min_cost * quantity
-                max_total += max_cost * quantity
-
-            if len(excluded) == len(type_entries):
-                # No usable values for this cost type
-                continue
+                min_total += entry.min_cost * quantity
+                max_total += entry.max_cost * quantity
 
             results.append({
                 'cost_type': cost_type,
@@ -1573,8 +1547,7 @@ class StockItemCostEntryManager(models.Manager):
                     'quantities': {
                         str(pk): str(quantities[pk]) for pk in sorted(contributing)
                     },
-                    'excluded_entries': excluded,
-                    'entries': [entry.snapshot() for entry in type_entries],
+                    'entries': [entry.snapshot() for entry in group],
                 },
             })
 

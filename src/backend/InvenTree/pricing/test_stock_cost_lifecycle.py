@@ -4,6 +4,7 @@ Covers the business logic which creates, copies or combines stock item cost entr
 splitting, serializing, merging, disassembly and shipping.
 """
 
+import collections
 from decimal import Decimal
 
 from django.contrib.auth.models import User
@@ -266,8 +267,22 @@ class MergeCostTests(StockItemCostLifecycleBase):
         # The original entries no longer exist
         self.assertFalse(StockItemCostEntry.objects.filter(pk__in=old_entries).exists())
 
+    def merged_entries(self, item) -> dict:
+        """Return the merged entries of a stock item, keyed by (cost type, currency)."""
+        entries = {(e.cost_type, e.currency): e for e in item.cost_entries.all()}
+
+        for entry in entries.values():
+            self.assertEqual(entry.source, CostSource.MERGE)
+
+        return entries
+
     def test_merge_mixed_currencies(self):
-        """Mixed currencies are averaged using the converted values."""
+        """Mixed currencies produce one entry per currency - nothing is converted or excluded.
+
+        Regression test: entries without an exchange rate were excluded from the average,
+        while their stock item still counted towards the total quantity. The merged entry
+        understated the cost, and was stored as a complete (converted) cost.
+        """
         self.generate_exchange_rates()
 
         a = self.make_item(quantity=10)
@@ -279,19 +294,127 @@ class MergeCostTests(StockItemCostLifecycleBase):
         # 15 AUD = 10 USD
         self.add_cost(b, min_cost=Money(15, 'AUD'))
 
-        # No exchange rate available - excluded (contributes zero)
-        self.add_cost(c, min_cost=Money(1000, 'JPY'))
+        # No exchange rate available for JPY
+        jpy = self.add_cost(c, min_cost=Money(1000, 'JPY'))
+        self.assertIsNone(jpy.converted_min_cost)
 
         a.merge_stock_items([b, c])
 
-        entry = a.cost_entries.get()
-        self.assertEqual(entry.currency, 'USD')
+        entries = self.merged_entries(a)
 
-        # (10 x 10 + 10 x 10 + 0 x 20) / 40 = 5
-        self.assertEqual(entry.min_cost, Decimal(5))
-        self.assertEqual(len(entry.source_data['excluded_entries']), 1)
+        self.assertEqual(
+            set(entries.keys()),
+            {
+                (CostType.PURCHASE, 'USD'),
+                (CostType.PURCHASE, 'AUD'),
+                (CostType.PURCHASE, 'JPY'),
+            },
+        )
 
-        self.assertSummary(a, 5, 5)
+        # Each currency is averaged over the total quantity (40), in that currency
+        # USD: 10 x 10 / 40 = 2.5 ; AUD: 15 x 10 / 40 = 3.75 ; JPY: 1000 x 20 / 40 = 500
+        usd = entries[CostType.PURCHASE, 'USD']
+        aud = entries[CostType.PURCHASE, 'AUD']
+        jpy = entries[CostType.PURCHASE, 'JPY']
+
+        self.assertEqual(usd.min_cost, Decimal('2.5'))
+        self.assertEqual(aud.min_cost, Decimal('3.75'))
+        self.assertEqual(jpy.min_cost, Decimal(500))
+
+        # Each merged entry records only its own original entries
+        self.assertEqual([e['currency'] for e in jpy.source_data['entries']], ['JPY'])
+        self.assertNotIn('excluded_entries', jpy.source_data)
+
+        # The JPY entry cannot be converted - it is kept, and the summary is incomplete
+        self.assertIsNone(jpy.converted_min_cost)
+
+        summary = StockItemCost.objects.get(stock_item=a)
+        self.assertEqual(summary.min_cost, Decimal(5))
+        self.assertEqual(summary.max_cost, Decimal(5))
+        self.assertTrue(summary.incomplete)
+
+    def test_merge_preserves_total_cost(self):
+        """The total cost of the merged stock items is preserved exactly, per currency."""
+        items = [self.make_item(quantity=q) for q in (3, 7, 11)]
+
+        costs = [
+            (items[0], CostType.PURCHASE, 'USD', '1.10', '1.30'),
+            (items[0], CostType.LANDED, 'GBP', '0.20', '0.20'),
+            (items[1], CostType.PURCHASE, 'USD', '0.95', '1.05'),
+            (items[1], CostType.PURCHASE, 'CNY', '6.00', '7.00'),
+            (items[2], CostType.LANDED, 'GBP', '0.05', '0.15'),
+            (items[2], CostType.FEES, 'JPY', '12', '12'),
+        ]
+
+        totals = collections.defaultdict(lambda: [Decimal(0), Decimal(0)])
+
+        for item, cost_type, currency, low, high in costs:
+            self.add_cost(
+                item,
+                cost_type,
+                min_cost=Money(low, currency),
+                max_cost=Money(high, currency),
+            )
+            totals[cost_type, currency][0] += Decimal(low) * item.quantity
+            totals[cost_type, currency][1] += Decimal(high) * item.quantity
+
+        items[0].merge_stock_items(items[1:])
+        items[0].refresh_from_db()
+
+        total_quantity = Decimal(items[0].quantity)
+        self.assertEqual(total_quantity, 21)
+
+        entries = self.merged_entries(items[0])
+        self.assertEqual(set(entries.keys()), set(totals.keys()))
+
+        for key, (low, high) in totals.items():
+            entry = entries[key]
+            self.assertAlmostEqual(entry.min_cost * total_quantity, low, places=4)
+            self.assertAlmostEqual(entry.max_cost * total_quantity, high, places=4)
+
+    def test_merge_unconvertible_cost_type(self):
+        """A cost type with no convertible entries is kept (not dropped).
+
+        Regression test: when no entry of a cost type had a usable converted value,
+        the cost type was skipped entirely - and the original entries were deleted along
+        with the merged stock items, losing the cost (and any record of it).
+        """
+        # No exchange rates are available at all
+        a = self.make_item(quantity=10)
+        b = self.make_item(quantity=30)
+
+        self.add_cost(a, CostType.LANDED, min_cost=Money(7, 'CNY'))
+        self.add_cost(b, CostType.LANDED, min_cost=Money(300, 'JPY'))
+        self.add_cost(b, CostType.PURCHASE, min_cost=Money(2, 'USD'))
+
+        a.merge_stock_items([b])
+
+        entries = self.merged_entries(a)
+
+        self.assertEqual(
+            set(entries.keys()),
+            {
+                (CostType.LANDED, 'CNY'),
+                (CostType.LANDED, 'JPY'),
+                (CostType.PURCHASE, 'USD'),
+            },
+        )
+
+        # CNY: 7 x 10 / 40 = 1.75 ; JPY: 300 x 30 / 40 = 225 ; USD: 2 x 30 / 40 = 1.5
+        self.assertEqual(entries[CostType.LANDED, 'CNY'].min_cost, Decimal('1.75'))
+        self.assertEqual(entries[CostType.LANDED, 'JPY'].min_cost, Decimal(225))
+        self.assertEqual(entries[CostType.PURCHASE, 'USD'].min_cost, Decimal('1.5'))
+
+        # The original values are recorded against the merged entries
+        self.assertEqual(
+            entries[CostType.LANDED, 'JPY'].source_data['entries'][0]['min_cost'],
+            '300.000000',
+        )
+
+        # The summary only includes the USD cost, and is incomplete
+        summary = StockItemCost.objects.get(stock_item=a)
+        self.assertEqual(summary.min_cost, Decimal('1.5'))
+        self.assertTrue(summary.incomplete)
 
     def test_merge_single_currency(self):
         """A cost type with a single (non default) currency is averaged in that currency."""
