@@ -86,6 +86,27 @@ class DataExportMixin:
         # The default implementation returns the queryset unchanged
         return queryset
 
+    def get_export_user(self, serializer_context: Optional[dict] = None, output=None):
+        """Return the user who requested the data export.
+
+        Plugins which export data beyond what the base serializer provides
+        (e.g. related model data) must use this user to check view permissions.
+
+        Arguments:
+            serializer_context: The serializer context passed to export_data
+            output: The DataOutput object for the export
+
+        Returns:
+            The requesting user, or None if it cannot be determined
+        """
+        request = (serializer_context or {}).get('request', None)
+
+        if user := getattr(request, 'user', None):
+            if getattr(user, 'is_authenticated', False):
+                return user
+
+        return getattr(output, 'user', None)
+
     def export_data(
         self,
         queryset: QuerySet,
