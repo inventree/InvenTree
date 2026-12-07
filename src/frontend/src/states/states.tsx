@@ -1,4 +1,5 @@
 import type { PluginProps } from '@lib/types/Plugins';
+import type { RegionalLocaleInfo } from '@lib/types/User';
 import { removeTraceId, setApiDefaults, setTraceId } from '../App';
 import { useGlobalStatusState } from './GlobalStatusState';
 import { useIconState } from './IconState';
@@ -27,6 +28,8 @@ export interface ServerAPIProps {
   installer: null | string;
   target: null | string;
   default_locale: null | string;
+  default_regional_locale: null | string;
+  regional_locale_info: RegionalLocaleInfo | null;
   django_admin: null | string;
   settings: {
     sso_enabled: null | boolean;
