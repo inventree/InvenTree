@@ -9,6 +9,9 @@ The information on this page serves as useful theory and background information 
 !!! tip "Docker Install"
     To jump right into the installation process, refer to the [docker installation guide](./docker_install.md)
 
+!!! tip "Docker on a Weeny Cloud VM"
+    To use a preconfigured stack, [deploy InvenTree on Weeny Cloud](https://weeny.cloud/deploy/inventree). It runs InvenTree, PostgreSQL and a background worker on your own VM. The [deployment guide](https://weeny.cloud/recipes/inventree) describes the first sign-in and persistent data directories.
+
 ## Docker Theory
 
 The most convenient method of installing and running InvenTree is to use the official [docker image](https://hub.docker.com/r/inventree/inventree), available from docker-hub.
