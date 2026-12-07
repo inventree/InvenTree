@@ -149,23 +149,12 @@ RUN pip-licenses --format=json --with-license-file --no-license-path > "${INVENT
     && test -s "${INVENTREE_BACKEND_DIR}/InvenTree/InvenTree/licenses.txt"
 
 # label last to enable efficient rebuilds
-ARG commit_tag=""
 ARG commit_hash=""
 ARG commit_date=""
 
 # As .git directory is not available in production image, we pass the commit information via ENV
 ENV INVENTREE_COMMIT_HASH="${commit_hash}"
 ENV INVENTREE_COMMIT_DATE="${commit_date}"
-
-LABEL org.opencontainers.image.vendor="inventree" \
-      org.opencontainers.image.title="InvenTree backend server" \
-      org.opencontainers.image.description="InvenTree is the open-source inventory management system" \
-      org.opencontainers.image.url="https://inventree.org" \
-      org.opencontainers.image.documentation="https://docs.inventree.org" \
-      org.opencontainers.image.source="https://github.com/inventree/InvenTree" \
-      org.opencontainers.image.revision=${commit_hash} \
-      org.opencontainers.image.licenses="MIT" \
-      org.opencontainers.image.version=${commit_tag}
 
 # Launch the production server
 CMD ["sh", "-c", "exec gunicorn -c ./gunicorn.conf.py InvenTree.wsgi -b ${INVENTREE_WEB_ADDR}:${INVENTREE_WEB_PORT} --chdir ${INVENTREE_BACKEND_DIR}/InvenTree"]

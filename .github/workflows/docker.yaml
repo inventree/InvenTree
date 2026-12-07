@@ -216,6 +216,14 @@ jobs:
           images: |
             inventree/inventree
             ghcr.io/${{ github.repository }}
+          labels: |
+            org.opencontainers.image.revision=${{ env.git_commit_hash }}
+            org.opencontainers.image.vendor=inventree
+            org.opencontainers.image.title=InvenTree backend server
+            org.opencontainers.image.description=InvenTree is the open-source inventory management system
+            org.opencontainers.image.url=https://inventree.org
+            org.opencontainers.image.documentation=https://docs.inventree.org
+            org.opencontainers.image.licenses=MIT
       - uses: depot/setup-action@91bc8495a33ebfc504ffc89e5674379ccf23c29c # v1
       - name: Push Docker Images
         id: push-docker
@@ -231,6 +239,7 @@ jobs:
           provenance: mode=max
           target: production
           tags: ${{ env.docker_tags }}
+          labels: ${{ steps.meta.outputs.labels }}
           build-args: |
             commit_hash=${{ env.git_commit_hash }}
             commit_date=${{ env.git_commit_date }}
