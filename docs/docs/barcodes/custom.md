@@ -12,11 +12,33 @@ A custom barcode plugin can be used to (for example) perform a particular action
 
 ### Scanning a Barcode
 
-To scan (process) a barcode, the barcode data is sent via a `POST` request to the `/api/barcode/` API endpoint.
+To scan (process) a barcode, send a `POST` request to the
+`/api/barcode/` API endpoint with the barcode data in JSON format.
+
+For example:
+
+```http
+POST /api/barcode/
+Authorization: Token YOUR_API_TOKEN
+Content-Type: application/json
+
+{
+    "barcode": "INV-SI522"
+}
+```
+
+Replace `YOUR_API_TOKEN` with a valid API token and `INV-SI522`
+with the barcode to be scanned.
+
+The authenticated user must have the appropriate permissions
+to access the associated item.
+
+For more information about authentication, refer to the
+[API documentation](../api/index.md).
 
 ### Barcode Scanning Priority
 
-When a barcode is scanned (sent to the `/barcode/scan/` endpoint), each available "plugin" is checked to see if it returns a valid result for the provided barcode data. The first plugin to return a result prevents any further plugins from being checked.
+When a barcode is scanned (sent to the `/api/barcode/` endpoint), each available "plugin" is checked to see if it returns a valid result for the provided barcode data. The first plugin to return a result prevents any further plugins from being checked.
 
 The barcode is tested as follows, in decreasing order of priority:
 
