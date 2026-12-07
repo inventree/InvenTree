@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- [#13455](https://github.com/inventree/InvenTree/pull/13455) Adds a `get_current_user` method to the `ValidationMixin` plugin class, allowing validation plugins to determine which user initiated the change being validated.
 - [#13456](https://github.com/inventree/InvenTree/pull/13456) Adds an `effective_owner` field to the stock item and stock location API (the owner, or the owner inherited from the location), and `owner` and `owned_by_me` filters to the stock item and stock location list endpoints.
 - [#12121](https://github.com/inventree/InvenTree/issues/12121) adds support for custom parameters on stock location types.
 - [#13266](https://github.com/inventree/InvenTree/pull/13266) Adds a "Manufacturer Barcode" plugin, which provides fallback barcode matching against manufacturer part numbers, and a `BARCODE_PRIORITY` attribute which controls the order in which barcode plugins are queried.

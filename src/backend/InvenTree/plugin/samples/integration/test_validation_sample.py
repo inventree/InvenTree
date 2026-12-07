@@ -2,7 +2,9 @@
 
 from unittest.mock import patch
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.test import override_settings
 from django.urls import reverse
 
 import build.models
@@ -129,6 +131,91 @@ class SampleValidatorPluginTest(InvenTreeAPITestCase, InvenTreeTestCase):
 
         self.part.IPN = 'LMNOPQ'
 
+        self.part.save()
+
+    def test_get_current_user(self):
+        """Test the get_current_user helper method."""
+        from django.contrib.auth.models import AnonymousUser
+        from django.test import RequestFactory
+
+        from InvenTree.context import current_request
+
+        self.enable_plugin(True)
+        plg = self.get_plugin()
+        self.assertIsNotNone(plg)
+
+        # No request context (e.g. background task)
+        self.assertIsNone(plg.get_current_user())
+
+        request = RequestFactory().get('/')
+
+        # Unauthenticated request
+        request.user = AnonymousUser()
+
+        with current_request(request):
+            self.assertIsNone(plg.get_current_user())
+
+        # Authenticated request
+        request.user = self.user
+
+        with current_request(request):
+            self.assertEqual(plg.get_current_user(), self.user)
+
+        # Context is cleared after the request
+        self.assertIsNone(plg.get_current_user())
+
+    def test_ipn_change_staff_only(self):
+        """Test validation which depends on the current user."""
+        self.assignRole('part.change')
+
+        self.enable_plugin(True)
+        plg = self.get_plugin()
+        self.assertIsNotNone(plg)
+
+        url = reverse('api-part-detail', kwargs={'pk': self.part.pk})
+
+        # Setting disabled - any user can change the IPN
+        plg.set_setting('IPN_CHANGE_STAFF_ONLY', False)
+        self.user.is_staff = False
+        self.user.save()
+
+        self.patch(url, {'IPN': 'IPN-001'}, expected_code=200)
+
+        plg.set_setting('IPN_CHANGE_STAFF_ONLY', True)
+
+        # Non-staff user cannot change the IPN
+        response = self.patch(url, {'IPN': 'IPN-002'}, expected_code=400)
+        self.assertIn('Only staff users can change the IPN', str(response.data))
+
+        # Other fields can still be edited
+        self.patch(url, {'description': 'A longer test part'}, expected_code=200)
+
+        # The current user does not depend on the audit log middleware
+        middleware = [
+            m
+            for m in settings.MIDDLEWARE
+            if m != 'audit.middleware.InvenTreeAuditlogMiddleware'
+        ]
+
+        with override_settings(MIDDLEWARE=middleware):
+            self.patch(url, {'IPN': 'IPN-002'}, expected_code=400)
+
+        # Staff user can change the IPN
+        self.user.is_staff = True
+        self.user.save()
+
+        response = self.patch(url, {'IPN': 'IPN-003'}, expected_code=200)
+        self.assertEqual(response.data['IPN'], 'IPN-003')
+
+        # Outside of a request, there is no user - the change is rejected
+        self.part.refresh_from_db()
+        self.part.IPN = 'IPN-004'
+
+        with self.assertRaises(ValidationError):
+            self.part.save()
+
+        # Setting disabled - change is allowed again
+        plg.set_setting('IPN_CHANGE_STAFF_ONLY', False)
         self.part.save()
 
     def test_validate_serial_number_unique(self):
