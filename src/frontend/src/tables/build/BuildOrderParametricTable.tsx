@@ -14,9 +14,9 @@ import BuildOrderFilters from './BuildOrderFilters';
 
 export default function BuildOrderParametricTable({
   queryParams
-}: {
+}: Readonly<{
   queryParams?: Record<string, any>;
-}): ReactNode {
+}>): ReactNode {
   const globalSettings = useGlobalSettingsState();
 
   const customColumns: TableColumn[] = useMemo(() => {

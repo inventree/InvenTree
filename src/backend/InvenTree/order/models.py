@@ -55,6 +55,7 @@ from generic.models.modelmixins import (
     InvenTreeAttachmentMixin,
     InvenTreeAuditMixin,
     InvenTreeBarcodeMixin,
+    InvenTreeLockableMixin,
     InvenTreeNoteMixin,
     InvenTreeParameterMixin,
     InvenTreeReferenceIndexingMixin,
@@ -364,6 +365,7 @@ class TransferOrderReportContext(BaseOrderReportContext, TypedDict):
 
 
 class Order(
+    InvenTreeLockableMixin,
     StatusCodeMixin,
     StateTransitionMixin,
     InvenTreeParameterMixin,
@@ -1698,7 +1700,11 @@ class SalesOrder(AuditedOrderMixin, TotalPriceMixin, Order):
                 continue
 
             available_stock = stock.models.StockItem.objects.filter(
-                stock.models.StockItem.IN_STOCK_FILTER, part=line_item.part
+                stock.models.StockItem.IN_STOCK_FILTER,
+                stock.models.StockItem.allowed_expiry_filter(
+                    'STOCK_ALLOW_EXPIRED_SALE'
+                ),
+                part=line_item.part,
             )
 
             if location:
@@ -1838,6 +1844,13 @@ class SalesOrder(AuditedOrderMixin, TotalPriceMixin, Order):
                 continue
 
             if not stock_item.in_stock:
+                serials_unavailable.add(serial)
+                continue
+
+            # Expired stock may only be allocated if permitted
+            try:
+                stock_item.check_expired_allowed('STOCK_ALLOW_EXPIRED_SALE')
+            except ValidationError:
                 serials_unavailable.add(serial)
                 continue
 
@@ -3330,6 +3343,14 @@ class SalesOrderAllocation(models.Model):
         if self.quantity > self.item.quantity:
             errors['quantity'] = _('Allocation quantity cannot exceed stock quantity')
 
+        # Expired stock may only be newly allocated if permitted
+        # (existing allocations of since-expired stock remain editable)
+        if self._state.adding:
+            try:
+                self.item.check_expired_allowed('STOCK_ALLOW_EXPIRED_SALE')
+            except ValidationError as exc:
+                errors['item'] = exc.messages
+
         # Ensure that we do not 'over allocate' a stock item
         build_allocation_count = self.item.build_allocation_count()
         sales_allocation_count = self.item.sales_order_allocation_count(
@@ -3688,6 +3709,12 @@ class ReturnOrder(AuditedOrderMixin, TotalPriceMixin, Order):
             logger.warning('receive_line_item called with item already returned')
             return
 
+        if line.order_id != self.pk:
+            raise ValidationError(_('Line item does not match return order'))
+
+        # The stock item may have been reassigned since the line was added
+        line.validate_item_customer()
+
         stock_item = line.item
 
         if not stock_item.serialized and line.quantity < stock_item.quantity:
@@ -3782,6 +3809,34 @@ class ReturnOrderLineItem(AuditedLineItemMixin, StatusCodeMixin, OrderLineItem):
         if self.item.serialized and self.quantity != 1:
             raise ValidationError({
                 'quantity': _('Invalid quantity for serialized stock item')
+            })
+
+        # The stock item must belong to the customer of the return order.
+        # Only check when the line is created, or the item is changed:
+        # once received, the item's customer reference is cleared.
+        item_changed = True
+
+        if self.pk:
+            previous_item_id = (
+                ReturnOrderLineItem.objects
+                .filter(pk=self.pk)
+                .values_list('item_id', flat=True)
+                .first()
+            )
+            item_changed = previous_item_id != self.item_id
+
+        if item_changed and not self.received:
+            self.validate_item_customer()
+
+    def validate_item_customer(self):
+        """Ensure that the linked StockItem belongs to the order's customer.
+
+        Raises:
+            ValidationError: If the stock item is not assigned to the customer
+        """
+        if not self.order_id or self.item.customer_id != self.order.customer_id:
+            raise ValidationError({
+                'item': _('Stock item is not assigned to the return order customer')
             })
 
     def __str__(self):

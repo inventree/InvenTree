@@ -1,15 +1,46 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 585
+INVENTREE_API_VERSION = 594
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
 
-v585 -> 2026-11-25 : https://github.com/inventree/InvenTree/pull/12072
+v594 -> 2026-12-07 : https://github.com/inventree/InvenTree/pull/12072
     - Adds API endpoints for RepairOrder, RepairOrderLineItem, and RepairOrderAllocation models
     - RepairOrder status transitions use the generic transition API (adds /api/build/repair/<id>/_transitions/)
     - Adds "consumed_by_repair" field (and filter) to the StockItem API
+
+v593 -> 2026-12-06 : https://github.com/inventree/InvenTree/issues/12853
+    - Adds independent regional formatting preferences and calendar metadata to user profiles and server information
+
+v592 -> 2026-12-04 : https://github.com/inventree/InvenTree/pull/13456
+    - Adds read-only "effective_owner" field to the StockItem and StockLocation API endpoints
+    - Adds "owner" and "owned_by_me" filters to the StockItem and StockLocation list endpoints
+
+v591 -> 2026-12-04 : https://github.com/inventree/InvenTree/pull/13446
+    - The report and label template list endpoints now expose the "model_type" filter as a string without a static enum in OpenAPI
+    - Available "model_type" choices are provided in OPTIONS responses
+
+v590 -> 2026-12-02 : https://github.com/inventree/InvenTree/pull/13437
+    - Add notes to the search field for AuditLog list endpoint
+
+v589 -> 2026-12-02 : https://github.com/inventree/InvenTree/pull/13434
+    - The "PartThumb" API endpoint now requires that the user has the 'part view' role permission
+
+v588 -> 2026-12-01 : https://github.com/inventree/InvenTree/pull/13430
+    - The "quantity" field for the barcode sales order allocation endpoint must be greater than zero
+
+v587 -> 2026-11-30 : https://github.com/inventree/InvenTree/pull/13418
+    - "tags" fields are now reported with the "tags" type (instead of "list") in OPTIONS responses
+    - "tags" fields can now be imported via the data importer (as a comma-separated list)
+
+v586 -> 2026-11-29 : https://github.com/inventree/InvenTree/pull/13410
+    - Stock, build and order "action" endpoints now require the correct user role action (e.g. "change") rather than "add"
+    - Deleting build outputs now requires the "build.delete" role
+
+v585 -> 2026-11-23 : https://github.com/inventree/InvenTree/pull/13356
+    - Adds "locked" field to the instance-info API endpoint as a new generic model mixin is added for lockable models
 
 v584 -> 2026-11-23 : https://github.com/inventree/InvenTree/pull/13346
     - Adds "search_fields" query parameter to list endpoints, to limit a search to a subset of the searchable fields

@@ -27,6 +27,7 @@ from audit.serializers import AuditLogEntrySerializer
 from audit.tasks import delete_old_audit_entries
 from common.settings import set_global_setting
 from company.models import Company, SupplierPart
+from InvenTree.context import current_request
 from InvenTree.unit_test import InvenTreeAPITestCase
 from order.models import PurchaseOrder, PurchaseOrderLineItem
 from part.models import Part
@@ -1037,7 +1038,7 @@ class AuditSourceTest(InvenTreeAPITestCase):
         """A task run synchronously within a request is attributed to the request."""
         request = mock.Mock(user=self.user)
 
-        with audit.context.audit_request(request):
+        with current_request(request), audit.context.audit_request():
             self.run_task('From request')
 
         entry = self.last_update()

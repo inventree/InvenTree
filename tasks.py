@@ -359,6 +359,7 @@ def builtin_apps():
 
 def content_excludes(
     allow_auth: bool = True,
+    allow_currency: bool = True,
     allow_email: bool = False,
     allow_plugins: bool = True,
     allow_session: bool = True,
@@ -369,6 +370,7 @@ def content_excludes(
 
     Arguments:
         allow_auth (bool): Allow user authentication data to be exported / imported
+        allow_currency (bool): Allow currency exchange rate data to be exported / imported
         allow_email (bool): Allow email log data to be exported / imported
         allow_plugins (bool): Allow plugin information to be exported / imported
         allow_session (bool): Allow user session data to be exported / imported
@@ -383,8 +385,6 @@ def content_excludes(
         'django_q.schedule',
         'django_q.task',
         'django_q.ormq',
-        'exchange.rate',
-        'exchange.exchangebackend',
         'common.dataoutput',
         'common.newsfeedentry',
         'common.notificationentry',
@@ -393,6 +393,10 @@ def content_excludes(
         'importer.dataimportcolumnmap',
         'importer.dataimportrow',
     ]
+
+    # Optionally exclude currency exchange rate data
+    if not allow_currency:
+        excludes.extend(['exchange.rate', 'exchange.exchangebackend'])
 
     # Optional exclude email message logs
     if not allow_email:
@@ -555,9 +559,27 @@ def manage_interactive(cmd: str, env=None, verbose: bool = False):
         raise Exit(code=result.returncode)
 
 
-def installed_apps(c) -> list[str]:
-    """Returns a list of all installed apps, including plugins."""
-    result = manage(c, 'list_apps', pty=False, hide=True)
+def installed_apps(
+    c, labels: bool = False, plugins_only: bool = False, exclude_plugins: bool = False
+) -> list[str]:
+    """Returns a list of all installed apps, including plugins.
+
+    Arguments:
+        c: Command line context.
+        labels: If True, return app labels (e.g. 'auth') rather than full app names (e.g. 'django.contrib.auth').
+        plugins_only: If True, only return apps which are provided by plugins.
+        exclude_plugins: If True, do not return apps which are provided by plugins.
+    """
+    cmd = 'list_apps'
+
+    if labels:
+        cmd += ' --labels'
+    if plugins_only:
+        cmd += ' --plugins-only'
+    if exclude_plugins:
+        cmd += ' --exclude-plugins'
+
+    result = manage(c, cmd, pty=False, hide=True)
     output = result.stdout.strip()
 
     # Look for the expected pattern
@@ -566,7 +588,8 @@ def installed_apps(c) -> list[str]:
     if not match:
         raise ValueError(f"Unexpected output from 'list_apps' command: {output}")
 
-    return match[0].split(',')
+    # An empty list is output as '>>>  <<<' - filter out the empty string
+    return [app for app in match[0].split(',') if app]
 
 
 def run_install(
@@ -1222,6 +1245,7 @@ def update(
         'include_permissions': 'Include user and group permissions in the output file (default = False)',
         'include_tokens': 'Include API tokens in the output file (default = False)',
         'exclude_plugins': 'Exclude plugin data from the output file (default = False)',
+        'exclude_currency': 'Exclude currency exchange rate data from the output file (default = False)',
         'include_sso': 'Include SSO token data in the output file (default = False)',
         'include_session': 'Include user session data in the output file (default = False)',
         'include_remote_addr': 'Include remote IP addresses for audit log entries in the output file (default = False)',
@@ -1240,6 +1264,7 @@ def export_records(
     include_permissions: bool = False,
     include_tokens: bool = False,
     exclude_plugins: bool = False,
+    exclude_currency: bool = False,
     include_sso: bool = False,
     include_session: bool = False,
     include_remote_addr: bool = False,
@@ -1274,9 +1299,16 @@ def export_records(
         allow_email=include_email,
         allow_tokens=include_tokens,
         allow_plugins=not exclude_plugins,
+        allow_currency=not exclude_currency,
         allow_session=include_session,
         allow_sso=include_sso,
     )
+
+    if exclude_plugins:
+        # Also exclude any data from apps provided by plugins (AppMixin)
+        if plugin_labels := installed_apps(c, labels=True, plugins_only=True):
+            info(f'Excluding plugin apps: {", ".join(plugin_labels)}')
+            excludes += ' ' + ' '.join(f'--exclude {label}' for label in plugin_labels)
 
     with tempfile.NamedTemporaryFile(
         suffix='.json', encoding='utf-8', mode='w+t', delete=True
@@ -1304,7 +1336,7 @@ def export_records(
         'django_version': get_django_version(),
         'python_version': python_version(),
         'source_commit': get_commit_hash(),
-        'installed_apps': installed_apps(c),
+        'installed_apps': installed_apps(c, exclude_plugins=exclude_plugins),
     }
 
     def entries_out():
@@ -1502,6 +1534,16 @@ def import_records(
     # A dict containing metadata associated with the data file
     metadata = {}
 
+    # When excluding plugins, records belonging to plugin-provided apps (AppMixin)
+    # must also be skipped - those apps will not be installed in the target
+    # environment (as the plugin configs are not imported), and so the records
+    # would otherwise fail with "Invalid model identifier"
+    local_app_labels: Optional[set[str]] = None
+    skipped_records: dict[str, int] = {}
+
+    if exclude_plugins:
+        local_app_labels = set(installed_apps(c, labels=True))
+
     def load_data(
         title: str,
         data: list[dict],
@@ -1553,6 +1595,18 @@ def import_records(
             continue
 
         if model := entry.get('model', None):
+            if exclude_plugins:
+                app_label = model.split('.')[0]
+
+                # Skip records for apps which are not installed (i.e. plugin apps)
+                if app_label not in local_app_labels:
+                    skipped_records[model] = skipped_records.get(model, 0) + 1
+                    continue
+
+                # Remove references to plugin configs which are not being imported
+                if model == 'common.selectionlist':
+                    entry['fields']['source_plugin'] = None
+
             # Clear out any permissions specified for a group
             # (these are regenerated after import)
             if model == 'auth.group':
@@ -1579,6 +1633,11 @@ def import_records(
             print(entry)
             if strict:
                 sys.exit(1)
+
+    for model, count in sorted(skipped_records.items()):
+        warning(
+            f"Skipping {count} '{model}' records - app is not installed (--exclude-plugins)"
+        )
 
     # Check the metadata associated with the imported data
     # Do not validate the 'apps' list yet - as the plugins have not yet been loaded
@@ -1991,6 +2050,7 @@ def test(
         'validate_files': 'Validate media files are correctly copied',
         'use_ssh': 'Use SSH protocol for cloning the demo dataset (requires SSH key)',
         'branch': 'Specify branch of demo-dataset to clone',
+        'bulk': 'Use the faster bulkloaddata command when importing records (default = False)',
         'verbose': 'Print verbose output from management commands',
     }
 )
@@ -2004,8 +2064,9 @@ def setup_test(
     verbose: bool = False,
     path: str = 'inventree-demo-dataset',
     branch: Optional[str] = None,
+    bulk: bool = False,
 ):
-    """Setup a testing environment."""
+    """Setup a testing environment, filled out with demo data."""
     from src.backend.InvenTree.InvenTree.config import (  # type: ignore[import]
         get_media_dir,
     )
@@ -2070,6 +2131,7 @@ def setup_test(
         filename=template_dir.joinpath('inventree_data.json'),
         clear=True,
         ignore_nonexistent=True,
+        bulk=bulk,
         verbose=verbose,
     )
 

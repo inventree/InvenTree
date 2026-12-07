@@ -12,9 +12,9 @@ import ParametricDataTable from '../general/ParametricDataTable';
 
 export default function ParametricCompanyTable({
   queryParams
-}: {
+}: Readonly<{
   queryParams?: any;
-}) {
+}>) {
   const customFilters: TableFilter[] = useMemo(() => {
     return [
       {

@@ -236,6 +236,66 @@ class BarcodeAPITest(InvenTreeAPITestCase):
         self.clearRoles()
         self.generateBarcode('stockitem', item.pk, expected_code=403)
 
+    def test_barcode_generation_plugin_fallback(self):
+        """Barcode generation falls back to the builtin plugin if the selected plugin is unavailable."""
+        from unittest import mock
+
+        import common.settings
+        from plugin import registry
+        from plugin.base.barcodes import helper
+
+        item = StockItem.objects.get(pk=522)
+        slug = 'manufacturerbarcode'
+
+        real_get_global_setting = common.settings.get_global_setting
+
+        def selected_plugin(value):
+            """Simulate a stored BARCODE_GENERATION_PLUGIN value.
+
+            Note: The setting validates its choices on save, so an unavailable
+            plugin cannot be stored directly. In practice this state arises when
+            the selected plugin is deactivated (or uninstalled) after selection.
+            """
+
+            def get_setting(key, *args, **kwargs):
+                if key == 'BARCODE_GENERATION_PLUGIN':
+                    return value
+                return real_get_global_setting(key, *args, **kwargs)
+
+            return mock.patch.object(
+                common.settings, 'get_global_setting', side_effect=get_setting
+            )
+
+        # Selected plugin exists, but is inactive
+        registry.set_plugin_state(slug, False)
+
+        with selected_plugin(slug):
+            data = self.generateBarcode('stockitem', item.pk, expected_code=200).data
+            self.assertEqual(data['barcode'], 'INV-SI522')
+            self.assertEqual(item.barcode, 'INV-SI522')
+            self.assertEqual(
+                helper.get_barcode_generation_plugin().slug, 'inventreebarcode'
+            )
+
+        # Selected plugin does not exist at all
+        with selected_plugin('no-such-plugin'):
+            self.assertEqual(item.barcode, 'INV-SI522')
+
+        # Selected plugin is active - it is used (no fallback)
+        registry.set_plugin_state(slug, True)
+
+        try:
+            selected = registry.get_plugin(slug)
+            self.assertIsNotNone(selected)
+
+            with (
+                selected_plugin(slug),
+                mock.patch.object(selected, 'generate', return_value='CUSTOM-522'),
+            ):
+                self.assertEqual(item.barcode, 'CUSTOM-522')
+        finally:
+            registry.set_plugin_state(slug, False)
+
     def test_barcode_generation_invalid(self):
         """Test barcode generation for invalid model/pk."""
         self.generateBarcode('invalidmodel', 1, expected_code=400)
@@ -649,3 +709,115 @@ class SOAllocateTest(InvenTreeAPITestCase):
         self.line_item.refresh_from_db()
         self.assertEqual(self.line_item.allocated_quantity(), 10)
         self.assertTrue(self.line_item.is_fully_allocated())
+
+    def allocations(self, line=None):
+        """Return the allocations against the provided line item (default: the test line)."""
+        line = line or self.line_item
+        return order.models.SalesOrderAllocation.objects.filter(line=line)
+
+    def test_invalid_quantity(self):
+        """Zero or negative allocation quantities are rejected, and nothing is saved."""
+        for qty in [-2, -0.5, 0]:
+            response = self.postBarcode(
+                self.stock_item.format_barcode(),
+                sales_order=self.sales_order.pk,
+                line=self.line_item.pk,
+                shipment=self.shipment.pk,
+                quantity=qty,
+                expected_code=400,
+            )
+
+            self.assertIn('Quantity must be greater than zero', str(response))
+
+        self.assertEqual(self.allocations().count(), 0)
+
+        # Stock availability is unaffected
+        self.stock_item.refresh_from_db()
+        self.assertEqual(self.stock_item.unallocated_quantity(), 100)
+
+    def test_fractional_quantity(self):
+        """Fractional quantities greater than zero accepted."""
+        response = self.postBarcode(
+            self.stock_item.format_barcode(),
+            sales_order=self.sales_order.pk,
+            line=self.line_item.pk,
+            shipment=self.shipment.pk,
+            quantity=0.5,
+            expected_code=200,
+        )
+
+        self.assertIn('Stock item allocated', str(response['success']))
+
+        allocations = self.allocations()
+        self.assertEqual(allocations.count(), 1)
+        self.assertEqual(float(allocations.first().quantity), 0.5)
+
+    def test_line_from_other_order(self):
+        """A line belonging to a different order is rejected."""
+        other_order = order.models.SalesOrder.objects.create(customer=self.customer)
+
+        other_line = order.models.SalesOrderLineItem.objects.create(
+            order=other_order, part=self.part, quantity=10
+        )
+
+        # Shipment belonging to the first order
+        response = self.postBarcode(
+            self.stock_item.format_barcode(),
+            sales_order=self.sales_order.pk,
+            line=other_line.pk,
+            shipment=self.shipment.pk,
+            quantity=1,
+            expected_code=400,
+        )
+
+        self.assertIn('Line item does not match sales order', str(response['error']))
+
+        # Shipment determined automatically
+        response = self.postBarcode(
+            self.stock_item.format_barcode(),
+            sales_order=self.sales_order.pk,
+            line=other_line.pk,
+            quantity=1,
+            expected_code=400,
+        )
+
+        self.assertIn('Line item does not match sales order', str(response['error']))
+
+        self.assertEqual(self.allocations(other_line).count(), 0)
+        self.assertEqual(self.allocations().count(), 0)
+
+    def test_model_validation(self):
+        """Allocation is validated against the model before save."""
+        import datetime
+
+        set_global_setting('STOCK_ENABLE_EXPIRY', True)
+        set_global_setting('STOCK_ALLOW_EXPIRED_SALE', False)
+
+        self.stock_item.expiry_date = datetime.date(2000, 1, 1)
+        self.stock_item.save()
+
+        response = self.postBarcode(
+            self.stock_item.format_barcode(),
+            sales_order=self.sales_order.pk,
+            line=self.line_item.pk,
+            shipment=self.shipment.pk,
+            quantity=1,
+            expected_code=400,
+        )
+
+        self.assertIn('Expired stock cannot be used', str(response['error']))
+        self.assertEqual(self.allocations().count(), 0)
+
+        # Allow expired stock to be sold - the allocation should now succeed
+        set_global_setting('STOCK_ALLOW_EXPIRED_SALE', True)
+
+        self.postBarcode(
+            self.stock_item.format_barcode(),
+            sales_order=self.sales_order.pk,
+            line=self.line_item.pk,
+            shipment=self.shipment.pk,
+            quantity=1,
+            expected_code=200,
+        )
+
+        self.assertEqual(self.allocations().count(), 1)

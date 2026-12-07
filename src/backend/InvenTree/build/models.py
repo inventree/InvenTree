@@ -252,6 +252,17 @@ class Build(
                 )
             })
 
+        # A build order can only be marked as external if the feature is enabled.
+        # Existing external build orders remain valid if the feature is later disabled.
+        if (
+            self.external
+            and (self.pk is None or self.has_field_changed('external'))
+            and not get_global_setting('BUILDORDER_EXTERNAL_BUILDS', cache=False)
+        ):
+            raise ValidationError({
+                'external': _('External build orders are not enabled')
+            })
+
         if get_global_setting('BUILDORDER_REQUIRE_RESPONSIBLE'):
             if not self.responsible:
                 raise ValidationError({
@@ -1374,6 +1385,8 @@ class Build(
         if output.build != self:
             raise ValidationError(_('Build output does not match Build Order'))
 
+        self.check_output_allocations(output)
+
         # If quantity is not specified, assume the entire output quantity
         if quantity is None:
             quantity = output.quantity
@@ -1423,6 +1436,20 @@ class Build(
             # Delete allocations
             allocated_items.all().delete()
 
+    def check_output_allocations(self, output: stock.models.StockItem) -> None:
+        """Ensure that all stock allocated to a build output belongs to this build.
+
+        Arguments:
+            output: The StockItem instance (build output) to check
+
+        Raises:
+            ValidationError: If any allocation belongs to a different build
+        """
+        if output.items_to_install.exclude(build_line__build=self).exists():
+            raise ValidationError(
+                _('Build output has stock allocated from a different build order')
+            )
+
     def can_complete_output(
         self,
         output: stock.models.StockItem,
@@ -1450,6 +1477,8 @@ class Build(
 
         if output.build != self:
             raise ValidationError(_('Build output does not match Build Order'))
+
+        self.check_output_allocations(output)
 
         prevent_incomplete = get_global_setting(
             'PREVENT_BUILD_COMPLETION_HAVING_INCOMPLETED_TESTS'
@@ -1701,6 +1730,11 @@ class Build(
         """
         location = kwargs.get('location')
         exclude_location = kwargs.get('exclude_location')
+
+        # Exclude expired stock (unless it may be used for building)
+        expiry_filter = stock.models.StockItem.allowed_expiry_filter(
+            'STOCK_ALLOW_EXPIRED_BUILD'
+        )
         substitutes = kwargs.get('substitutes', True)
         optional_items = kwargs.get('optional_items', False)
 
@@ -1749,6 +1783,8 @@ class Build(
                 part__virtual=False,
                 serial=output.serial,
             ).exclude(Q(serial=None) | Q(serial=''))
+
+            available_stock = available_stock.filter(expiry_filter)
 
             if location:
                 # Filter only stock items located "below" the specified location
@@ -1832,6 +1868,11 @@ class Build(
         stock_sort_by = kwargs.get('stock_sort_by', stock.models.STOCK_SORT_DEFAULT)
         line_ids = kwargs.get('line_ids')
 
+        # Exclude expired stock (unless it may be used for building)
+        expiry_filter = stock.models.StockItem.allowed_expiry_filter(
+            'STOCK_ALLOW_EXPIRED_BUILD'
+        )
+
         def stock_sort(item, bom_item, variant_parts):
             if item.part == bom_item.sub_part:
                 return 1
@@ -1900,7 +1941,7 @@ class Build(
             # function below, which inspects item.part for every candidate.
             available_stock = stock.models.StockItem.objects.select_related(
                 'part'
-            ).filter(stock.models.StockItem.IN_STOCK_FILTER)
+            ).filter(stock.models.StockItem.IN_STOCK_FILTER, expiry_filter)
 
             # Filter by list of available parts
             available_stock = available_stock.filter(part__in=list(available_parts))
@@ -2379,6 +2420,23 @@ class BuildItem(InvenTreeMetadataModel):
                     _(
                         'Build item must specify a build output, as master part is marked as trackable'
                     )
+                )
+
+            # The build output must belong to the same build as the build line
+            if (
+                self.install_into
+                and self.build_line
+                and self.install_into.build_id != self.build_line.build_id
+            ):
+                raise ValidationError({
+                    'install_into': _('Build output does not match the parent build')
+                })
+
+            # Expired stock may only be newly allocated if permitted
+            # (existing allocations of since-expired stock remain editable)
+            if self._state.adding:
+                self.stock_item.check_expired_allowed(
+                    'STOCK_ALLOW_EXPIRED_BUILD', field='stock_item'
                 )
 
             self.check_allocated_quantity(raise_error=raise_error)

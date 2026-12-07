@@ -148,6 +148,11 @@ class PluginsRegistry:
         self._loading_thread: Optional[int] = None  # Thread currently holding the lock
         self._reload_pending: bool = False  # Reload requested while lock was held
 
+        # Incremented each time the registry is (re)loaded.
+        # Allows dependent registries (e.g. machines) to detect that the set of
+        # loaded plugins may have changed underneath them.
+        self.reload_count: int = 0
+
         # flags
         self.plugins_loaded = (
             False  # Marks if the registry fully loaded and all django apps are reloaded
@@ -261,7 +266,10 @@ class PluginsRegistry:
                 InvenTree.cache.set_session_cache(cache_key, configs)
             except (ProgrammingError, OperationalError):
                 # The database is not ready yet
-                logger.warning('plugin.registry.get_plugin_configs: Database not ready')
+                if not InvenTree.ready.isRunningMigrations():
+                    logger.warning(
+                        'plugin.registry.get_plugin_configs: Database not ready'
+                    )
                 return None
 
         return configs
@@ -417,7 +425,8 @@ class PluginsRegistry:
 
         if configs is None:
             # The database is not ready yet
-            logger.warning('plugin.registry.with_mixin: Database not ready')
+            if not InvenTree.ready.isRunningMigrations():
+                logger.warning('plugin.registry.with_mixin: Database not ready')
             return []
 
         mixin = str(mixin).lower().strip()
@@ -429,6 +438,13 @@ class PluginsRegistry:
                 if not plugin.mixin_enabled(mixin):
                     continue
             except MixinNotImplementedError:
+                continue
+            except Exception:
+                # The "enabled" check may call plugin-defined code;
+                # a broken plugin must not break the lookup for all other plugins.
+                logger.exception(
+                    "Error checking mixin '%s' for plugin '%s'", mixin, plugin.slug
+                )
                 continue
 
             config = self.get_plugin_config(plugin.slug, configs=configs)
@@ -603,6 +619,9 @@ class PluginsRegistry:
         _internal: Optional[list],
     ) -> bool:
         """Perform the plugin registry reload - the caller must hold the loading lock."""
+        # Mark the start of a new load cycle *before* any plugins are unloaded
+        self.reload_count += 1
+
         # Reset the loading error state
         if clear_errors:
             self.errors = {}
@@ -1250,7 +1269,6 @@ class PluginsRegistry:
             'ENABLE_PLUGINS_APP',
             'ENABLE_PLUGINS_EVENTS',
             'ENABLE_PLUGINS_INTERFACE',
-            'ENABLE_PLUGINS_NAVIGATION',
             'ENABLE_PLUGINS_SCHEDULE',
             'ENABLE_PLUGINS_URL',
             'ENABLE_PLUGINS_MAILS',

@@ -25,12 +25,12 @@ export function ModelHoverCard({
   model,
   pk,
   navigate
-}: {
+}: Readonly<{
   children: ReactNode;
   model: ModelType | undefined;
   pk: number | null | undefined;
   navigate?: NavigateFunction | null;
-}) {
+}>) {
   const modelInfo = model ? ModelInformationDict[model] : undefined;
 
   if (!modelInfo || !pk) {

@@ -66,6 +66,13 @@ def update_instance_url(setting):
         site_obj.save()
 
 
+def normalize_regional_locale(setting):
+    """Store the regional locale setting as a canonical BCP 47 tag."""
+    from common.locales import normalize_locale
+
+    setting.value = normalize_locale(setting.value)
+
+
 def settings_group_options():
     """Build up group tuple for settings based on your choices."""
     from django.contrib.auth.models import Group
@@ -255,6 +262,15 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
         'default': '',
         'after_save': update_instance_url,
     },
+    'REGIONAL_LOCALE': {
+        'name': _('Regional Locale'),
+        'description': _(
+            'Locale for dates, numbers and currency, e.g. en-NL. Leave blank to use the server language.'
+        ),
+        'default': '',
+        'validator': common.validators.validate_locale,
+        'before_save': normalize_regional_locale,
+    },
     'INVENTREE_DEFAULT_CURRENCY': {
         'name': _('Default Currency'),
         'description': _('Select base currency for pricing calculations'),
@@ -376,13 +392,6 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
         'description': _('Maximum number of barcode scan results to store'),
         'default': 100,
         'validator': [int, MinValueValidator(1)],
-    },
-    'BARCODE_INPUT_DELAY': {
-        'name': _('Barcode Input Delay'),
-        'description': _('Barcode input processing delay time'),
-        'default': 50,
-        'validator': [int, MinValueValidator(1)],
-        'units': 'ms',
     },
     'BARCODE_WEBCAM_SUPPORT': {
         'name': _('Barcode Webcam Support'),
@@ -550,24 +559,10 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
         'validator': bool,
         'requires_restart': True,
     },
-    'PLUGIN_UPDATE_CHECK': {
-        'name': _('Check for plugin updates'),
-        'description': _('Enable periodic checks for updates to installed plugins'),
-        'default': True,
-        'validator': bool,
-    },
     # Settings for plugin mixin features
     'ENABLE_PLUGINS_URL': {
         'name': _('Enable URL integration'),
         'description': _('Enable plugins to add URL routes'),
-        'default': False,
-        'validator': bool,
-        'after_save': reload_plugin_registry,
-        'flags': [SettingFlag.TOGGLE],
-    },
-    'ENABLE_PLUGINS_NAVIGATION': {
-        'name': _('Enable navigation integration'),
-        'description': _('Enable plugins to integrate into navigation'),
         'default': False,
         'validator': bool,
         'after_save': reload_plugin_registry,
@@ -668,6 +663,7 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
         'description': _('Starting day of the week, for display in calendar views'),
         'default': '1',
         'choices': [
+            ('locale', _('Use regional locale')),
             ('0', _('Sunday')),
             ('1', _('Monday')),
             ('2', _('Tuesday')),

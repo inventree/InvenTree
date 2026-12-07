@@ -41,7 +41,7 @@ import InvenTree.helpers_model
 import InvenTree.tasks
 from common.currency import currency_codes
 from common.models import CustomUnit, InvenTreeSetting
-from common.settings import get_global_setting
+from common.settings import get_global_setting, set_global_setting
 from InvenTree import apps
 from InvenTree.helpers_mixin import ClassProviderMixin, ClassValidationMixin
 from InvenTree.sanitizer import sanitize_svg
@@ -1567,8 +1567,23 @@ class TestSettings(InvenTreeTestCase):
         self.assertIsNone(version.inventree_identifier())
 
         # with env set
-        with in_env_context({'INVENTREE_ANNOUNCE_ID': 'True'}):
-            self.assertEqual(val, version.inventree_identifier())
+        for enabled in ['True', 'true', '1', 'yes']:
+            with in_env_context({'INVENTREE_ANNOUNCE_ID': enabled}):
+                self.assertEqual(val, version.inventree_identifier())
+
+        # "False-y" environment values must not announce the ID
+        for disabled in ['False', 'false', '0', 'no']:
+            with in_env_context({'INVENTREE_ANNOUNCE_ID': disabled}):
+                self.assertIsNone(version.inventree_identifier())
+
+        # Database setting (no environment override)
+        set_global_setting('INVENTREE_ANNOUNCE_ID', True)
+        self.assertEqual(val, version.inventree_identifier())
+        set_global_setting('INVENTREE_ANNOUNCE_ID', False)
+        self.assertIsNone(version.inventree_identifier())
+
+        # Override always returns the ID
+        self.assertEqual(val, version.inventree_identifier(override_announce=True))
 
 
 class TestInstanceName(InvenTreeTestCase):
@@ -1838,7 +1853,7 @@ class MagicLoginTest(InvenTreeTestCase):
         self.assertEqual(mail.outbox[0].subject, '[InvenTree] Log in to the app')
 
         # Check that the token is in the email
-        self.assertIn('http://testserver/api/email/login/', mail.outbox[0].body)
+        self.assertIn(f'{settings.SITE_URL}/api/email/login/', mail.outbox[0].body)
         token = mail.outbox[0].body.split('/')[-1].split('\n')[0][8:]
         self.assertEqual(get_user(token), self.user)
 
@@ -1863,6 +1878,41 @@ class MagicLoginTest(InvenTreeTestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.data, {'status': 'ok'})
         self.assertEqual(len(mail.outbox), 0)
+
+    def test_forged_host_header(self):
+        """Emailed login and password reset links must not use the request Host header.
+
+        With a permissive ALLOWED_HOSTS, an anonymous user could otherwise send a
+        forged Host and have the token mailed inside a link to their own server.
+        """
+        self.client.logout()
+        site_url = 'https://inventree.example.com'
+        requests = [
+            (reverse('sesame-generate'), '/api/email/login/?sesame='),
+            ('/api/auth/v1/auth/password/request', '/web/set-password?key='),
+        ]
+
+        # CustomAccountAdapter only sends mail if EMAIL_HOST is configured
+        with self.settings(
+            ALLOWED_HOSTS=['*'],
+            SITE_URL=site_url,
+            EMAIL_HOST='localhost',
+            TESTING_BYPASS_MAILCHECK=True,
+        ):
+            for url, path in requests:
+                mail.outbox.clear()
+                resp = self.client.post(
+                    url,
+                    {'email': self.user.email},
+                    content_type='application/json',
+                    HTTP_HOST='attacker.example',
+                )
+                self.assertEqual(resp.status_code, 200)
+                self.assertEqual(len(mail.outbox), 1)
+
+                body = mail.outbox[0].body
+                self.assertIn(site_url + path, body)
+                self.assertNotIn('attacker.example', body)
 
 
 class MaintenanceModeTest(InvenTreeTestCase):

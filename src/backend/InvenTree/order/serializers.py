@@ -1825,6 +1825,9 @@ class SalesOrderShipmentAllocationItemSerializer(serializers.Serializer):
                 'quantity': _('Quantity must be 1 for serialized stock item')
             })
 
+        # Expired stock may only be allocated if permitted
+        stock_item.check_expired_allowed('STOCK_ALLOW_EXPIRED_SALE', field='stock_item')
+
         q = normalize(stock_item.unallocated_quantity())
 
         if quantity > q:
@@ -2321,13 +2324,18 @@ class ReturnOrderLineItemReceiveSerializer(serializers.Serializer):
         default=None, required=False, allow_blank=True
     )
 
-    def validate_line_item(self, item):
+    def validate_item(self, item):
         """Validation for a single line item."""
         if item.order != self.context['order']:
             raise ValidationError(_('Line item does not match return order'))
 
         if item.received:
             raise ValidationError(_('Line item has already been received'))
+
+        if item.item.customer_id != item.order.customer_id:
+            raise ValidationError(
+                _('Stock item is not assigned to the return order customer')
+            )
 
         return item
 

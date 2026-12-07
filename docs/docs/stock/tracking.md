@@ -16,7 +16,7 @@ Some examples of operations that record stock tracking events include:
 
 - Manual stock adjustments (e.g. correcting inventory counts)
 - Creation of new stock items (e.g. receiving new inventory)
-- Allocation of stock items to orders (e.g. shipping items against sales orders)
+- Shipping stock items against orders (e.g. shipping items against a sales order). Allocating stock to an order does not itself record a tracking event
 - Consumption of stock items during build processes (e.g. using items to complete a build order)
 
 ### Tracking Event Types
@@ -35,6 +35,9 @@ Stock tracking events are recorded in the [audit log](../concepts/audit.md), alo
 !!! warning "Audit Log Required"
     Stock tracking history is recorded in the audit log. If the audit log is disabled (via the `Enable Audit Log` system setting), **no stock tracking history is recorded**. Refer to the [audit log documentation](../concepts/audit.md#settings) for more information.
 
+!!! info "Show Change History"
+    The *History* panel for stock items and parts is only displayed if the {{ usersetting("DISPLAY_HISTORY_TAB", short=True) }} user setting is enabled. This setting is **disabled by default**, and must be enabled by each user who wants to view the history. Refer to the [audit log documentation](../concepts/audit.md#viewing-change-history) for more information.
+
 ### Stock Item History
 
 The stock tracking history for a particular stock item is displayed in the *History* panel of the *Stock Item Detail* page:
@@ -48,9 +51,6 @@ Each entry displays the type of event, along with any changes made to the stock 
 The history of all stock items for a particular part is displayed in the *History* panel of the *Part Detail* page, along with any changes made to the part itself:
 
 {{ image("stock/part_stock_history.png", "Part stock history") }}
-
-!!! info "Show Change History"
-    The *History* panel is only displayed if the *Show Change History* user setting is enabled. Refer to the [audit log documentation](../concepts/audit.md#viewing-change-history) for more information.
 
 !!! info "Deleted Stock Items"
     Even if a stock item is deleted from the system, the associated history is retained for historical reference. It is visible in the history of the part, but not in the history of the stock item (as the stock item itself has been deleted).
@@ -72,7 +72,7 @@ There are two ways that a stock item can become installed inside another:
 
 Any stock items installed within a particular stock item are displayed on the *Installed Items* tab of the *Stock Item Detail* page.
 
-By default, installed stock items are hidden from general stock item tables (as they are not directly available for use) - this can be changed using the {{ globalsetting("STOCK_SHOW_INSTALLED_ITEMS", short=True) }} setting.
+Installed stock items are not *in stock*, so they are hidden from stock item tables which only display in-stock items (the default). To display installed items in a stock table, remove the *In Stock* filter, or use the *Installed* filter.
 
 ### Removing Installed Items
 
@@ -86,3 +86,6 @@ Stock tracking history is recorded in the audit log, and is subject to the [audi
 
 !!! info "Audit Log Retention"
     The *Delete Old Stock Tracking Entries* and *Stock Tracking Deletion Interval* settings have been removed. The retention of stock tracking history is now controlled by the audit log settings.
+
+!!! warning "Intermediate Events Are Deleted"
+    If {{ globalsetting("AUDIT_LOG_DELETE_OLD_ENTRIES", short=True) }} is enabled (it is disabled by default), audit log entries older than {{ globalsetting("AUDIT_LOG_DELETE_DAYS", short=True) }} are deleted - including stock tracking events. When the {{ globalsetting("AUDIT_LOG_DELETE_KEEP_SUMMARY", short=True) }} setting is also enabled (the default), the *creation* entry and the *most recent* entry for each stock item are always kept, but any older events in between are deleted. This means that the detailed history of a stock item (for example, each individual transfer or adjustment) is lost once it is older than the configured number of days.

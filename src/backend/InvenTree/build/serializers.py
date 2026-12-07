@@ -12,7 +12,6 @@ from django.db.models import (
     DecimalField,
     ExpressionWrapper,
     F,
-    FloatField,
     Q,
     Sum,
     Value,
@@ -899,6 +898,10 @@ class BuildAllocationItemSerializer(serializers.Serializer):
         """Check if the parts match."""
         build = self.context['build']
 
+        # The build line must belong to this build
+        if build_line.build_id != build.pk:
+            raise ValidationError(_('Build line does not match the parent build'))
+
         # BomItem should point to the same 'part' as the parent build
         if build.part != build_line.bom_item.part:
             # If not, it may be marked as "inherited" from a parent part
@@ -928,6 +931,9 @@ class BuildAllocationItemSerializer(serializers.Serializer):
         """Perform validation of the stock_item field."""
         if not stock_item.in_stock:
             raise ValidationError(_('Item must be in stock'))
+
+        # Expired stock may only be allocated if permitted
+        stock_item.check_expired_allowed('STOCK_ALLOW_EXPIRED_BUILD')
 
         return stock_item
 
@@ -960,7 +966,13 @@ class BuildAllocationItemSerializer(serializers.Serializer):
         quantity = data['quantity']
         output = data.get('output', None)
 
-        # build = self.context['build']
+        build = self.context['build']
+
+        # The build output must belong to this build
+        if output is not None and output.build_id != build.pk:
+            raise ValidationError({
+                'output': _('Build output does not match the parent build')
+            })
 
         # Check that the "stock item" is valid for the referenced "sub_part"
         # Fast path: direct part match, avoids querying substitutes / variants below
@@ -1688,32 +1700,9 @@ class BuildLineSerializer(
         )
 
         # Annotate the queryset with 'available variant stock' information
-        variant_stock_query = part.filters.variant_stock_query(
-            reference='bom_item__sub_part__', filter=stock_filter
-        )
-
-        queryset = queryset.alias(
-            variant_stock_total=part.filters.annotate_variant_quantity(
-                variant_stock_query, reference='quantity'
-            ),
-            variant_bo_allocations=part.filters.annotate_variant_quantity(
-                variant_stock_query, reference='sales_order_allocations__quantity'
-            ),
-            variant_so_allocations=part.filters.annotate_variant_quantity(
-                variant_stock_query, reference='allocations__quantity'
-            ),
-        )
-
         queryset = queryset.annotate(
-            available_variant_stock=Greatest(
-                ExpressionWrapper(
-                    F('variant_stock_total')
-                    - F('variant_bo_allocations')
-                    - F('variant_so_allocations'),
-                    output_field=FloatField(),
-                ),
-                0,
-                output_field=FloatField(),
+            available_variant_stock=part.filters.annotate_available_variant_stock(
+                reference='bom_item__sub_part__', filter=stock_filter
             )
         )
 
@@ -2101,7 +2090,7 @@ class RepairOrderAdjustSerializer(serializers.Serializer):
 
     @property
     def order(self):
-        """Return the order object associated with this serializer.
+        """The order object associated with this serializer.
 
         Note: It is passed in via the serializer context data.
         """

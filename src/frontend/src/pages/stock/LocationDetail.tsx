@@ -45,8 +45,10 @@ import {
 import { useInstance } from '../../hooks/UseInstance';
 import { useModelFeatureActions } from '../../hooks/UseModelFeatureActions';
 import { useStockAdjustActions } from '../../hooks/UseStockAdjustActions';
-import { useUserSettingsState } from '../../states/SettingsStates';
-import { useGlobalSettingsState } from '../../states/SettingsStates';
+import {
+  useGlobalSettingsState,
+  useUserSettingsState
+} from '../../states/SettingsStates';
 import { useUserState } from '../../states/UserState';
 import { PartListTable } from '../../tables/part/PartTable';
 import { StockItemTable } from '../../tables/stock/StockItemTable';
@@ -277,6 +279,7 @@ export default function Stock() {
   const scanInStockItem = useBarcodeScanDialog({
     title: t`Scan Stock Item`,
     modelType: ModelType.stockitem,
+    allowMultiple: true,
     callback: async (barcode, response) => {
       const item = response.stockitem.instance;
 

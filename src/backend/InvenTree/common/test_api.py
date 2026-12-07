@@ -1,6 +1,7 @@
 """API unit tests for InvenTree common functionality."""
 
 import io
+import os
 
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
@@ -1384,14 +1385,8 @@ class InstanceInfoAPITests(InvenTreeAPITestCase):
         self.assertEqual(response.data['note_count'], 1)
         self.assertEqual(response.data['parameter_count'], 1)
 
-    def test_note_count_respects_view_permission(self):
-        """note_count is gated by 'view' permission on the target model, matching NoteList.
-
-        attachment_count / parameter_count are *not* gated (matching AttachmentList /
-        ParameterList, neither of which apply view-permission filtering today) - this
-        pins down that intentional asymmetry rather than accidentally widening or
-        narrowing either behaviour.
-        """
+    def test_counts_respect_view_permission(self):
+        """Check that the user's view permission on the target model affects the counts returned."""
         from django.contrib.contenttypes.models import ContentType
 
         from common.models import Note, Parameter, ParameterTemplate
@@ -1417,14 +1412,18 @@ class InstanceInfoAPITests(InvenTreeAPITestCase):
         url, params = self._url('part', self.part.pk)
         response = self.get(url, data=params, expected_code=200)
 
-        self.assertEqual(response.data['attachment_count'], 1)
+        self.assertEqual(response.data['attachment_count'], 0)
         self.assertEqual(response.data['note_count'], 0)
-        self.assertEqual(response.data['parameter_count'], 1)
+        self.assertEqual(response.data['parameter_count'], 0)
+        self.assertIsNone(response.data['locked'])
 
-        # Once granted view permission, the note becomes visible too
+        # Once granted view permission, all counts become visible
         self.assignRole('part.view')
         response = self.get(url, data=params, expected_code=200)
+        self.assertEqual(response.data['attachment_count'], 1)
         self.assertEqual(response.data['note_count'], 1)
+        self.assertEqual(response.data['parameter_count'], 1)
+        self.assertIsNotNone(response.data['locked'])
 
 
 class NoteAPITests(InvenTreeAPITestCase):
@@ -1591,6 +1590,31 @@ class NoteAPITests(InvenTreeAPITestCase):
         self.assertFalse(note.primary)
         self.assertTrue(Note.objects.filter(pk=note.pk).exists())
         self.assertEqual(len(attempts), 1)
+
+    def test_locked_instance(self):
+        """Notes cannot be changed while the linked instance is locked."""
+        self.assignRole('part.view')
+        self.assignRole('part.change')
+
+        info = {'model_type': 'part', 'model_id': self.part.pk}
+        note = self._create_note('Note').data
+        url = self._note_url(note['pk'])
+
+        self.part.locked = True
+        self.part.save()
+
+        # Part locking is disabled - part is not locked
+        set_global_setting('PART_ENABLE_LOCKING', False)
+        self.assertFalse(self.get(reverse('api-instance-info'), info).data['locked'])
+        self.patch(url, {'title': 'Edited'}, expected_code=200)
+
+        # Part locking is enabled - part is locked
+        set_global_setting('PART_ENABLE_LOCKING', True)
+        self.assertTrue(self.get(reverse('api-instance-info'), info).data['locked'])
+        self._create_note('Another', expected_code=403)
+        self.patch(url, {'title': 'Edited again'}, expected_code=403)
+        self.delete(url, expected_code=403)
+        self.get(url, expected_code=200)
 
 
 class NoteModelTypeValidationTests(InvenTreeAPITestCase):
@@ -3099,6 +3123,34 @@ class NotesImageAPITests(InvenTreeAPITestCase):
         buf.seek(0)
         return SimpleUploadedFile(name, buf.read(), content_type='image/png')
 
+    def test_upload_size_limit(self):
+        """Notes images which exceed INVENTREE_UPLOAD_MAX_SIZE are rejected."""
+        from common.settings import set_global_setting
+
+        set_global_setting('INVENTREE_UPLOAD_MAX_SIZE', 1, change_user=None)
+
+        # Random noise does not compress, so this image is > 1 MB
+        buf = io.BytesIO()
+        Image.frombytes('RGB', (700, 700), os.urandom(700 * 700 * 3)).save(
+            buf, format='PNG'
+        )
+        large = SimpleUploadedFile('large.png', buf.getvalue(), 'image/png')
+        self.assertGreater(large.size, 1024 * 1024)
+
+        n = common.models.NotesImage.objects.count()
+
+        response = self.post(
+            reverse('api-notes-image-list'),
+            data={'image': large, 'note': self.note.pk},
+            format='multipart',
+            expected_code=400,
+        )
+        self.assertIn('image', response.data)
+        self.assertIn('exceeds maximum upload limit of 1 MB', str(response.data))
+        self.assertEqual(common.models.NotesImage.objects.count(), n)
+
+        set_global_setting('INVENTREE_UPLOAD_MAX_SIZE', 10, change_user=None)
+
     def test_upload_requires_note(self):
         """Uploading an image without a linked 'note' is rejected."""
         n = common.models.NotesImage.objects.count()
@@ -3625,6 +3677,7 @@ class AdminMessageAPITests(InvenTreeAPITestCase):
         'email',
         'migrations',
         'cors',
+        'allowed_hosts',
         'basic_auth',
         'plugin_integration',
     }
@@ -3674,6 +3727,7 @@ class AdminMessageAPITests(InvenTreeAPITestCase):
             self.assertIsNone(msg['plugin'])
 
         self.assertEqual(messages['basic_auth']['code'], 'INVE-W18')
+        self.assertEqual(messages['allowed_hosts']['code'], 'INVE-W23')
 
     def test_ordering(self):
         """Messages are returned most-severe first."""
@@ -3693,6 +3747,12 @@ class AdminMessageAPITests(InvenTreeAPITestCase):
             messages = self._messages()
             self.assertEqual(messages['cors']['classifier'], 'success')
             self.assertEqual(messages['basic_auth']['classifier'], 'success')
+
+        with override_settings(ALLOWED_HOSTS=['testserver', '*']):
+            self.assertEqual(self._messages()['allowed_hosts']['classifier'], 'warning')
+
+        with override_settings(ALLOWED_HOSTS=['testserver', 'inventree.example.com']):
+            self.assertEqual(self._messages()['allowed_hosts']['classifier'], 'success')
 
         set_global_setting('_PENDING_MIGRATIONS', 3, None)
         set_global_setting('SERVER_RESTART_REQUIRED', True, None)
@@ -3718,11 +3778,7 @@ class AdminMessageAPITests(InvenTreeAPITestCase):
         # The 'sample' plugin makes use of the (gated) URL integration
         registry.set_plugin_state('sample', True)
 
-        for key in [
-            'ENABLE_PLUGINS_APP',
-            'ENABLE_PLUGINS_NAVIGATION',
-            'ENABLE_PLUGINS_URL',
-        ]:
+        for key in ['ENABLE_PLUGINS_APP', 'ENABLE_PLUGINS_URL']:
             set_global_setting(key, True, None)
 
         self.assertNotIn('SampleIntegrationPlugin', message()['message'])
@@ -3799,7 +3855,6 @@ class AdminMessageAPITests(InvenTreeAPITestCase):
             'ENABLE_PLUGINS_APP',
             'ENABLE_PLUGINS_EVENTS',
             'ENABLE_PLUGINS_MAILS',
-            'ENABLE_PLUGINS_NAVIGATION',
             'ENABLE_PLUGINS_SCHEDULE',
             'ENABLE_PLUGINS_URL',
             'ENABLE_PLUGINS_INTERFACE',

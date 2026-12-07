@@ -19,27 +19,11 @@ def label_printer_options():
 
 
 USER_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
-    'LABEL_INLINE': {
-        'name': _('Inline label display'),
-        'description': _(
-            'Display PDF labels in the browser, instead of downloading as a file'
-        ),
-        'default': True,
-        'validator': bool,
-    },
     'LABEL_DEFAULT_PRINTER': {
         'name': _('Default label printer'),
         'description': _('Configure which label printer should be selected by default'),
         'default': '',
         'choices': label_printer_options,
-    },
-    'REPORT_INLINE': {
-        'name': _('Inline report display'),
-        'description': _(
-            'Display PDF reports in the browser, instead of downloading as a file'
-        ),
-        'default': False,
-        'validator': bool,
     },
     'BARCODE_IN_FORM_FIELDS': {
         'name': _('Barcode Scanner in Form Fields'),
@@ -67,7 +51,7 @@ USER_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
     },
     'SEARCH_HIDE_INACTIVE_PARTS': {
         'name': _('Hide Inactive Parts'),
-        'description': _('Excluded inactive parts from search preview window'),
+        'description': _('Exclude inactive parts from search preview window'),
         'default': False,
         'validator': bool,
     },
@@ -234,8 +218,9 @@ USER_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
         'description': _('Preferred format for displaying dates'),
         'default': 'YYYY-MM-DD',
         'choices': [
+            ('locale', _('Use regional locale')),
             ('YYYY-MM-DD', '2022-02-22'),
-            ('YYYY/MM/DD', '2022/22/22'),
+            ('YYYY/MM/DD', '2022/02/22'),
             ('DD-MM-YYYY', '22-02-2022'),
             ('DD/MM/YYYY', '22/02/2022'),
             ('MM-DD-YYYY', '02-22-2022'),
@@ -305,7 +290,7 @@ USER_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
     },
     'NOTIFICATION_ERROR_REPORT': {
         'name': _('Receive error reports'),
-        'description': _('Receive notifications for system errors'),
+        'description': _('Receive notifications for system errors (staff users only)'),
         'default': True,
         'validator': bool,
     },

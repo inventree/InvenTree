@@ -1,6 +1,7 @@
 """Unit tests for the 'users' app."""
 
 import datetime
+import os
 from unittest import mock
 
 from django.apps import apps
@@ -626,6 +627,40 @@ class AdminTest(AdminTestCase):
 class UserProfileTest(InvenTreeAPITestCase):
     """Tests for the user profile API endpoints."""
 
+    def test_regional_locale(self):
+        """Profile locale overrides and clearing do not change UI language."""
+        from common.settings import set_global_setting
+
+        set_global_setting('REGIONAL_LOCALE', 'en-NL')
+        url = reverse('api-user-profile')
+        response = self.patch(url, {'language': 'en', 'regional_locale': 'de_DE'})
+        self.assertEqual(response.data['regional_locale'], 'de-DE')
+        self.assertEqual(response.data['regional_locale_info']['code'], 'de-DE')
+        self.assertEqual(response.data['language'], 'en')
+        self.user.profile.refresh_from_db()
+        self.assertEqual(self.user.profile.regional_locale, 'de-DE')
+
+        for value in ['xx-ZZ', 'en-US-u-ca-buddhist']:
+            response = self.patch(url, {'regional_locale': value}, expected_code=400)
+            self.assertIn('regional_locale', response.data)
+
+        for value in ['', None]:
+            response = self.patch(url, {'regional_locale': value})
+            self.assertFalse(response.data['regional_locale'])
+            self.assertEqual(response.data['regional_locale_info']['code'], 'en-NL')
+            self.assertEqual(response.data['language'], 'en')
+
+        metadata = self.options(url).data['actions']['GET']['regional_locale']
+        self.assertNotIn('choices', metadata)
+
+        type(self.user.profile).objects.filter(user=self.user).update(
+            regional_locale='invalid'
+        )
+        response = self.get(reverse('api-user-me'))
+        self.assertEqual(
+            response.data['profile']['regional_locale_info']['code'], 'en-NL'
+        )
+
     def test_profile_retrieve(self):
         """Test retrieving the user profile."""
         response = self.client.get(reverse('api-user-profile'))
@@ -764,3 +799,54 @@ class UserProfileMetadataPermissionTests(InvenTreeAPITestCase):
         url = self._metadata_url(self.other_user.profile.pk)
         self.get(url, expected_code=403)
         self.patch(url, {'metadata': {'x': 1}}, expected_code=403)
+
+
+class MfaEnforcedTest(TestCase):
+    """Tests for the mfa_enforced helper function."""
+
+    def test_setting(self):
+        """MFA enforcement follows the LOGIN_ENFORCE_MFA global setting."""
+        from users.authentication import mfa_enforced
+
+        with self.settings(MFA_ENABLED=True), mock.patch.dict('os.environ', {}):
+            # Ensure the environment variable is not set (restored after the block)
+            os.environ.pop('INVENTREE_LOGIN_ENFORCE_MFA', None)
+
+            set_global_setting('LOGIN_ENFORCE_MFA', False)
+            self.assertFalse(mfa_enforced())
+
+            set_global_setting('LOGIN_ENFORCE_MFA', True)
+            self.assertTrue(mfa_enforced())
+
+            set_global_setting('LOGIN_ENFORCE_MFA', False)
+
+        # Never enforced if MFA support is disabled on the server
+        with (
+            self.settings(MFA_ENABLED=False),
+            mock.patch.dict('os.environ', {'INVENTREE_LOGIN_ENFORCE_MFA': 'True'}),
+        ):
+            self.assertFalse(mfa_enforced())
+
+    def test_environment(self):
+        """The environment variable overrides the setting, and is parsed as a boolean."""
+        from users.authentication import mfa_enforced
+
+        set_global_setting('LOGIN_ENFORCE_MFA', False)
+
+        with self.settings(MFA_ENABLED=True):
+            for value in ['True', 'true', '1', 'yes']:
+                with mock.patch.dict(
+                    'os.environ', {'INVENTREE_LOGIN_ENFORCE_MFA': value}
+                ):
+                    self.assertTrue(mfa_enforced(), value)
+
+            # "False-y" values must not enforce MFA
+            set_global_setting('LOGIN_ENFORCE_MFA', True)
+
+            for value in ['False', 'false', '0', 'no']:
+                with mock.patch.dict(
+                    'os.environ', {'INVENTREE_LOGIN_ENFORCE_MFA': value}
+                ):
+                    self.assertFalse(mfa_enforced(), value)
+
+        set_global_setting('LOGIN_ENFORCE_MFA', False)

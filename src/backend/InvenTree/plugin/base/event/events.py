@@ -203,7 +203,15 @@ def register_event(event, *args, **kwargs):
         with transaction.atomic():
             for plugin in registry.with_mixin(PluginMixinEnum.EVENTS, active=True):
                 # Let the plugin decide if it wants to process this event
-                if not plugin.wants_process_event(event):
+                # Note: A failure here must not abort dispatch to other plugins
+                # (nor roll back the tasks already queued within this transaction)
+                try:
+                    if not plugin.wants_process_event(event):
+                        continue
+                except Exception:
+                    InvenTree.exceptions.log_error(
+                        'wants_process_event', plugin=plugin.slug
+                    )
                     continue
 
                 logger.debug("Registering callback for plugin '%s'", plugin.slug)

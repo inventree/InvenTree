@@ -61,3 +61,44 @@ def annotate_sub_locations():
         0,
         output_field=IntegerField(),
     )
+
+
+def annotate_location_owner(prefix: str = ''):
+    """Construct a queryset annotation which returns the "effective" owner of a StockLocation.
+
+    The effective owner is the owner of the closest location in the tree
+    (starting at the location itself, and moving up through its parents)
+    which has an owner set. Returns None if no such location exists.
+
+    Arguments:
+        prefix: Prefix for the location fields, relative to the annotated model
+            (e.g. 'location__' when annotating a StockItem queryset)
+
+    Note: This must match the logic in StockLocation.get_location_owner()
+    """
+    subquery = (
+        stock.models.StockLocation.objects
+        .filter(
+            tree_id=OuterRef(f'{prefix}tree_id'),
+            lft__lte=OuterRef(f'{prefix}lft'),
+            rght__gte=OuterRef(f'{prefix}rght'),
+            owner__isnull=False,
+        )
+        .order_by('-level')
+        .values('owner')[:1]
+    )
+
+    return Subquery(subquery, output_field=IntegerField())
+
+
+def annotate_item_owner():
+    """Construct a queryset annotation which returns the "effective" owner of a StockItem.
+
+    - If the item has an owner set, that owner is used
+    - Otherwise, the effective owner of the item's location is used
+
+    Note: This must match the logic in StockItem.get_item_owner()
+    """
+    return Coalesce(
+        F('owner'), annotate_location_owner('location__'), output_field=IntegerField()
+    )
