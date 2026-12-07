@@ -34,10 +34,19 @@ Configuration of basic server settings:
 {{ globalsetting("INVENTREE_RESTRICT_ABOUT") }}
 {{ globalsetting("DISPLAY_FULL_NAMES") }}
 {{ globalsetting("DISPLAY_PROFILE_INFO") }}
+{{ globalsetting("REGIONAL_LOCALE") }}
 {{ globalsetting("WEEK_STARTS_ON") }}
 {{ globalsetting("CALENDAR_HORIZON_MONTHS") }}
 {{ globalsetting("INVENTREE_UPLOAD_MAX_SIZE") }}
 {{ globalsetting("INVENTREE_STRICT_URLS") }}
+
+#### Regional formatting
+
+*Regional Locale* controls number, currency, date and calendar presentation independently of the UI language. Enter a supported locale tag such as `en-NL` (English, Netherlands). Underscore tags such as `en_NL` are also accepted and normalized. Unknown locales and Unicode locale extensions are rejected.
+
+A user's [profile override](./user.md#account-settings) takes priority over this setting. If both are blank, formatting falls back to the server's `LANGUAGE_CODE`, then `en-US`. A language-only tag uses its default region. Browser detection is not used. The system currency remains unchanged; the locale only changes its presentation.
+
+Existing date and week-start preferences are preserved: `DATE_DISPLAY_FORMAT` defaults to `YYYY-MM-DD` and `WEEK_STARTS_ON` defaults to Monday. Select *Use regional locale* for either setting to follow regional conventions instead. Reports and labels use their own [formatting helpers](../report/helpers.md#regional-formatting).
 
 Configuration of various scheduled tasks:
 
@@ -221,7 +230,6 @@ Configuration of stock item options
 {{ globalsetting("STOCK_STALE_DAYS") }}
 {{ globalsetting("STOCK_ALLOW_EXPIRED_SALE") }}
 {{ globalsetting("STOCK_ALLOW_EXPIRED_BUILD") }}
-{{ globalsetting("STOCK_OWNERSHIP_CONTROL") }}
 {{ globalsetting("STOCK_LOCATION_DEFAULT_ICON") }}
 {{ globalsetting("STOCK_ENFORCE_BOM_INSTALLATION") }}
 {{ globalsetting("STOCK_ALLOW_OUT_OF_STOCK_TRANSFER") }}

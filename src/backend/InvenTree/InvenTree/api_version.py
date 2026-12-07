@@ -1,14 +1,25 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 591
+INVENTREE_API_VERSION = 594
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
 
-v591 -> 2026-12-02 : https://github.com/inventree/InvenTree/pull/13435
+v594 -> 2026-12-07 : https://github.com/inventree/InvenTree/pull/13435
     - API endpoints which use role-based permissions now deny access (for non-superusers) when the required role cannot be determined from the endpoint
     - Plugin API views without a model-backed serializer must declare "role_required"
+
+v593 -> 2026-12-06 : https://github.com/inventree/InvenTree/issues/12853
+    - Adds independent regional formatting preferences and calendar metadata to user profiles and server information
+
+v592 -> 2026-12-04 : https://github.com/inventree/InvenTree/pull/13456
+    - Adds read-only "effective_owner" field to the StockItem and StockLocation API endpoints
+    - Adds "owner" and "owned_by_me" filters to the StockItem and StockLocation list endpoints
+
+v591 -> 2026-12-04 : https://github.com/inventree/InvenTree/pull/13446
+    - The report and label template list endpoints now expose the "model_type" filter as a string without a static enum in OpenAPI
+    - Available "model_type" choices are provided in OPTIONS responses
 
 v590 -> 2026-12-02 : https://github.com/inventree/InvenTree/pull/13437
     - Add notes to the search field for AuditLog list endpoint

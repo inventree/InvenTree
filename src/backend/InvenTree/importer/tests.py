@@ -225,6 +225,41 @@ class ImporterTest(ImporterMixin, InvenTreeTestCase):
         self.assertEqual(tags('Single tag company'), ['gamma'])
         self.assertEqual(tags('Untagged company'), [])
 
+    def test_column_mapped_once(self):
+        """Each data column is automatically mapped to (at most) one field.
+
+        Regression test: the set of already-matched columns was never updated, so a
+        column matching the name, label or help text of several fields was mapped to
+        all of them - and the duplicate mapping then failed validation when edited.
+        """
+        fields = {
+            'name': {'label': 'Name', 'help_text': 'Company name'},
+            # The help text of this field also matches the 'Company name' column,
+            # which appears in the file before the 'Contact' column
+            'contact': {'label': 'Contact', 'help_text': 'Company name'},
+            'description': {'label': 'Description', 'help_text': 'Description'},
+        }
+
+        with mock.patch.object(
+            DataImportSession, 'available_fields', return_value=fields
+        ):
+            session = DataImportSession.objects.create(
+                data_file=self.helper_file('companies.csv'), model_type='company'
+            )
+
+        mappings = {m.field: m.column for m in session.column_mappings.all()}
+
+        columns = list(session.columns)
+        self.assertLess(columns.index('Company name'), columns.index('Contact'))
+
+        # 'Company name' is mapped to the first matching field only -
+        # the next field falls through to its own (label) match
+        self.assertEqual(mappings['name'], 'Company name')
+        self.assertEqual(mappings['contact'], 'Contact')
+
+        columns = [column for column in mappings.values() if column]
+        self.assertEqual(len(columns), len(set(columns)))
+
     def test_import_header_whitespace(self):
         """Test that column headers with leading/trailing whitespace are handled correctly.
 
@@ -1025,6 +1060,66 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         )
         self.patch(quantity_url, {'lookup_field': 'IPN'}, expected_code=400)
 
+    def test_accept_rows_rejects_invalid_batch_without_partial_import(self):
+        """Reject a mixed-validity batch without importing any rows."""
+        from part.models import Part
+        from stock.models import StockItem
+
+        part = Part.objects.create(
+            name='Mixed batch test part',
+            description='Valid part in a rejected import batch',
+        )
+        initial_count = StockItem.objects.count()
+        self.assignRole('stock.change')
+
+        session_data = self.post(
+            reverse('api-importer-session-list'),
+            {
+                'model_type': 'stockitem',
+                'data_file': ContentFile(
+                    f'Part,Quantity\n{part.pk},5\nunknown-part,3\n',
+                    'mixed_validity.csv',
+                ),
+            },
+            format='multipart',
+            expected_code=201,
+        ).data
+        session_id = session_data['pk']
+
+        self.post(
+            reverse('api-import-session-accept-fields', kwargs={'pk': session_id}),
+            expected_code=200,
+        )
+
+        rows = list(
+            DataImportRow.objects.filter(session_id=session_id).order_by('row_index')
+        )
+        self.assertEqual(len(rows), 2)
+        valid_row, invalid_row = rows
+        self.assertTrue(valid_row.valid)
+        self.assertFalse(valid_row.errors)
+        self.assertFalse(invalid_row.valid)
+        self.assertIn('part', invalid_row.errors)
+        self.assertFalse(valid_row.complete)
+        self.assertFalse(invalid_row.complete)
+        self.assertEqual(StockItem.objects.count(), initial_count)
+
+        # Put the valid row first to detect partial imports before rejection.
+        response = self.post(
+            reverse('api-import-session-accept-rows', kwargs={'pk': session_id}),
+            {'rows': [valid_row.pk, invalid_row.pk]},
+            format='json',
+            expected_code=400,
+        )
+        self.assertIn('rows', response.data)
+        self.assertTrue(response.data['rows'])
+
+        self.assertEqual(StockItem.objects.count(), initial_count)
+        valid_row.refresh_from_db()
+        invalid_row.refresh_from_db()
+        self.assertFalse(valid_row.complete)
+        self.assertFalse(invalid_row.complete)
+
     def test_session_list(self):
         """Test API endpoint which details the list of import sessions."""
         url = reverse('api-importer-session-list')
@@ -1458,3 +1553,45 @@ class AdminTest(ImporterMixin, AdminTestCase):
             model_kwargs={'data_file': data_file, 'model_type': 'company'},
         )
         self.helper(model=DataImportRow, model_kwargs={'session_id': session.id})
+
+    def test_admin_does_not_modify_model_fields(self):
+        """Rendering a session in the admin must not change the (shared) model fields.
+
+        Regression test: the column mapping inline set the choices of the
+        DataImportColumnMap.column model field to the columns of the displayed session.
+        As model fields are shared by the whole process, model validation then
+        rejected the columns of every other import session - so updating a column
+        mapping via the API failed with "Value '...' is not a valid choice".
+        """
+        column_field = DataImportColumnMap._meta.get_field('column')
+        model_type_field = DataImportSession._meta.get_field('model_type')
+
+        column_choices = column_field.choices
+        model_type_choices = model_type_field.choices
+
+        # Display a session (and its column mappings) in the admin
+        session = self.helper(
+            model=DataImportSession,
+            model_kwargs={
+                'data_file': self.helper_file('companies.csv'),
+                'model_type': 'company',
+            },
+        )
+        self.assertTrue(session.column_mappings.exists())
+
+        self.assertEqual(column_field.choices, column_choices)
+        self.assertEqual(model_type_field.choices, model_type_choices)
+
+        # A column mapping of another session (with other columns) can still be updated
+        other = DataImportSession.objects.create(
+            data_file=self.helper_file('part_categories.csv'),
+            model_type='partcategory',
+            user=self.user,
+        )
+
+        self.assertNotEqual(set(other.columns), set(session.columns))
+
+        mapping = other.column_mappings.get(field='name')
+        mapping.column = 'Name'
+        mapping.full_clean()
+        mapping.save()

@@ -2616,9 +2616,21 @@ class StockItemTest(StockAPITestCase):
             - If so, use that!
             - Otherwise, no expiry
 
+        - The default expiry is only applied if STOCK_ENABLE_EXPIRY is enabled
+
         Notes:
             - Part <25> has a default_expiry of 10 days
         """
+        # With the expiry feature disabled, the default expiry is not applied
+        set_global_setting('STOCK_ENABLE_EXPIRY', False)
+
+        response = self.post(
+            self.list_url, {'part': 25, 'quantity': 10}, expected_code=201
+        )
+        self.assertIsNone(response.data[0]['expiry_date'])
+
+        set_global_setting('STOCK_ENABLE_EXPIRY', True)
+
         # First test - create a new StockItem without an expiry date
         data = {'part': 4, 'quantity': 10}
 
@@ -3269,6 +3281,22 @@ class StockItemDisassembleTest(StockAPITestCase):
         )
 
         self.assertIn('Duplicate BOM items provided', str(response.data))
+
+        # A part which is not (or is no longer) an assembly cannot be disassembled,
+        # even if it still has BOM items
+        self.assembly.assembly = False
+        self.assembly.save()
+
+        response = self.post(
+            self.url,
+            {'items': [{'bom_item': 1, 'quantity': 10}], 'quantity': 1},
+            expected_code=400,
+        )
+
+        self.assertIn(
+            'Only stock items for assembly parts can be disassembled',
+            str(response.data),
+        )
 
     def test_disassemble_allocated(self):
         """Disassembly must not take stock which is allocated."""

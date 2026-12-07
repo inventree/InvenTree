@@ -424,6 +424,7 @@ MIDDLEWARE = CONFIG.get(
         'whitenoise.middleware.WhiteNoiseMiddleware',
         'django.middleware.common.CommonMiddleware',
         'django.contrib.auth.middleware.AuthenticationMiddleware',
+        'InvenTree.middleware.InvenTreeCurrentRequestMiddleware',  # Track the current request (and user)
         'InvenTree.middleware.InvenTreeRemoteUserMiddleware',  # Remote / proxy auth
         'allauth.account.middleware.AccountMiddleware',
         'django.contrib.messages.middleware.MessageMiddleware',
@@ -446,6 +447,13 @@ MIDDLEWARE = ensure_middleware(
     MIDDLEWARE,
     'audit.middleware.InvenTreeAuditlogMiddleware',
     after='django_structlog.middlewares.RequestMiddleware',
+)
+
+# The current request middleware is required for plugins to determine the current user
+MIDDLEWARE = ensure_middleware(
+    MIDDLEWARE,
+    'InvenTree.middleware.InvenTreeCurrentRequestMiddleware',
+    after='django.contrib.auth.middleware.AuthenticationMiddleware',
 )
 
 # OAuth2 tokens must only be handled by the API authentication class (which enforces token scopes)
@@ -816,8 +824,7 @@ EMAIL_HOST_PASSWORD = get_setting('INVENTREE_EMAIL_PASSWORD', 'email.password')
 EMAIL_USE_TLS = get_boolean_setting('INVENTREE_EMAIL_TLS', 'email.tls', False)
 EMAIL_USE_SSL = get_boolean_setting('INVENTREE_EMAIL_SSL', 'email.ssl', False)
 # Anymail
-if INTERNAL_EMAIL_BACKEND.startswith('anymail.backends.'):
-    ANYMAIL = get_setting('INVENTREE_ANYMAIL', 'email.anymail', None, dict)
+ANYMAIL = get_setting('INVENTREE_ANYMAIL', 'email.anymail', None, dict)
 
 EMAIL_SUBJECT_PREFIX = get_setting(
     'INVENTREE_EMAIL_PREFIX', 'email.prefix', '[InvenTree] '

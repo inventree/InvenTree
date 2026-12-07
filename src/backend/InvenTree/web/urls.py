@@ -1,11 +1,19 @@
 """URLs for web app."""
 
+from collections.abc import Callable
+from typing import cast
+
 from django.conf import settings
+from django.http import HttpResponse
 from django.urls import include, path, re_path
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.generic import RedirectView, TemplateView
 
-spa_view = ensure_csrf_cookie(TemplateView.as_view(template_name='web/index.html'))
+csrf_decorator = cast(
+    Callable[[Callable[..., HttpResponse]], Callable[..., HttpResponse]],
+    ensure_csrf_cookie,
+)  # temp fix for https://github.com/astral-sh/ty/issues/3981
+spa_view = csrf_decorator(TemplateView.as_view(template_name='web/index.html'))
 
 
 def cui_compatibility_urls(base: str) -> list:
