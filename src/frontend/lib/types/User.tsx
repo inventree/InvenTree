@@ -1,8 +1,17 @@
 import type { ModelType } from '../enums/ModelType';
 import type { UserPermissions, UserRoles } from '../enums/Roles';
 
+export interface RegionalLocaleInfo {
+  code: string;
+  first_day: number;
+  weekend_days: number[];
+  minimal_days: number;
+}
+
 export interface UserProfile {
   language: string;
+  regional_locale?: string | null;
+  regional_locale_info?: RegionalLocaleInfo;
   theme: any;
   widgets: any;
   displayname: string | null;

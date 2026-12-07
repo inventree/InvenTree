@@ -627,6 +627,40 @@ class AdminTest(AdminTestCase):
 class UserProfileTest(InvenTreeAPITestCase):
     """Tests for the user profile API endpoints."""
 
+    def test_regional_locale(self):
+        """Profile locale overrides and clearing do not change UI language."""
+        from common.settings import set_global_setting
+
+        set_global_setting('REGIONAL_LOCALE', 'en-NL')
+        url = reverse('api-user-profile')
+        response = self.patch(url, {'language': 'en', 'regional_locale': 'de_DE'})
+        self.assertEqual(response.data['regional_locale'], 'de-DE')
+        self.assertEqual(response.data['regional_locale_info']['code'], 'de-DE')
+        self.assertEqual(response.data['language'], 'en')
+        self.user.profile.refresh_from_db()
+        self.assertEqual(self.user.profile.regional_locale, 'de-DE')
+
+        for value in ['xx-ZZ', 'en-US-u-ca-buddhist']:
+            response = self.patch(url, {'regional_locale': value}, expected_code=400)
+            self.assertIn('regional_locale', response.data)
+
+        for value in ['', None]:
+            response = self.patch(url, {'regional_locale': value})
+            self.assertFalse(response.data['regional_locale'])
+            self.assertEqual(response.data['regional_locale_info']['code'], 'en-NL')
+            self.assertEqual(response.data['language'], 'en')
+
+        metadata = self.options(url).data['actions']['GET']['regional_locale']
+        self.assertNotIn('choices', metadata)
+
+        type(self.user.profile).objects.filter(user=self.user).update(
+            regional_locale='invalid'
+        )
+        response = self.get(reverse('api-user-me'))
+        self.assertEqual(
+            response.data['profile']['regional_locale_info']['code'], 'en-NL'
+        )
+
     def test_profile_retrieve(self):
         """Test retrieving the user profile."""
         response = self.client.get(reverse('api-user-profile'))
