@@ -270,14 +270,19 @@ export function useStockFields({
         disabled: partInstance?.trackable == false,
         description: t`Enter serial numbers for new stock (or leave blank)`,
         required: false,
-        hidden: !create,
+        hidden: !create || !partInstance?.trackable,
         placeholderAutofill: true,
         placeholder: serialGenerator.result && `${serialGenerator.result}+`
       },
       serial: {
         placeholderAutofill: true,
         placeholder: serialGenerator.result,
-        disabled: !create && !globalSettings.isSet('STOCK_ALLOW_EDIT_SERIAL'),
+        // If serial editing is disabled, an existing serial number cannot be changed
+        // (but a serial number can still be assigned to an item which does not have one)
+        disabled:
+          !create &&
+          !globalSettings.isSet('STOCK_ALLOW_EDIT_SERIAL') &&
+          !!stockItem?.serial,
         hidden:
           create ||
           partInstance.trackable == false ||
@@ -1164,12 +1169,12 @@ function ReturnStockMoveButton({
   quantity,
   onRemove,
   returnStock
-}: {
+}: Readonly<{
   record: any;
   quantity: StockItemQuantity;
   onRemove: () => void;
   returnStock: boolean;
-}) {
+}>) {
   const form = useFormContext();
 
   return (
@@ -1213,7 +1218,7 @@ function StockOperationsRow({
   transferMerge = false,
   returnStock = false,
   record
-}: {
+}: Readonly<{
   props: TableFieldRowProps;
   transfer?: boolean;
   changeStatus?: boolean;
@@ -1223,7 +1228,7 @@ function StockOperationsRow({
   transferMerge?: boolean;
   returnStock?: boolean;
   record?: any;
-}) {
+}>) {
   const rowId = props.rowId;
 
   const statusOptions: ApiFormFieldChoice[] = useMemo(() => {
@@ -2184,8 +2189,6 @@ export function useDeleteStockItem(props: StockOperationProps) {
 }
 
 export function useStockLocationFields(): ApiFormFieldSet {
-  const globalSettings = useGlobalSettingsState();
-
   const fields: ApiFormFieldSet = {
     parent: {
       description: t`Parent stock location`,
@@ -2204,12 +2207,6 @@ export function useStockLocationFields(): ApiFormFieldSet {
     },
     location_type: {}
   };
-
-  // Ownership of a stock location is only relevant if
-  // stock ownership control is enabled
-  if (!globalSettings.isSet('STOCK_OWNERSHIP_CONTROL')) {
-    delete fields.owner;
-  }
 
   return fields;
 }

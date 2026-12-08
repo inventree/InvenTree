@@ -114,7 +114,7 @@ function classifierIcon(classifier: AdminMessageClassifier) {
 export function ServerAlert({
   alert,
   closeAlert
-}: { alert: AdminMessage; closeAlert?: (key: string) => void }) {
+}: Readonly<{ alert: AdminMessage; closeAlert?: (key: string) => void }>) {
   const actionable = ACTIONABLE_CLASSIFIERS.includes(alert.classifier);
 
   return (

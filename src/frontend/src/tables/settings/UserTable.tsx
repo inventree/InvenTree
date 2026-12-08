@@ -431,7 +431,7 @@ export function UserTable({
           size='xl'
           title={t`Edit User`}
           renderContent={(id) => {
-            if (!id || !id.startsWith('user-')) return false;
+            if (!id?.startsWith('user-')) return false;
             return (
               <UserDrawer
                 id={id.replace('user-', '')}

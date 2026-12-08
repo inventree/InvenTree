@@ -322,13 +322,27 @@ class MiddlewareTests(InvenTreeTestCase):
     def test_site_lax_protocol(self):
         """Test that the site URL check is correctly working with/without lax protocol check."""
         # Test that a completely different host fails
+        # (host must pass ALLOWED_HOSTS to reach the site URL check)
         with self.settings(
-            SITE_URL='https://testserver', CSRF_TRUSTED_ORIGINS=['https://testserver']
+            SITE_URL='https://testserver',
+            CSRF_TRUSTED_ORIGINS=['https://testserver'],
+            ALLOWED_HOSTS=['testserver', 'otherhost.example.com'],
         ):
             response = self.client.get(
                 reverse('web'), headers={'host': 'otherhost.example.com'}
             )
             self.assertContains(response, 'INVE-E7: The visited path', status_code=500)
+
+        # A host not in ALLOWED_HOSTS is rejected by Django before the site URL check
+        with self.settings(
+            SITE_URL='https://testserver',
+            CSRF_TRUSTED_ORIGINS=['https://testserver'],
+            ALLOWED_HOSTS=['testserver'],
+        ):
+            response = self.client.get(
+                reverse('web'), headers={'host': 'otherhost.example.com'}
+            )
+            self.assertEqual(response.status_code, 400)
 
         # Simple setup with proxy
         with self.settings(
@@ -377,6 +391,8 @@ class MiddlewareTests(InvenTreeTestCase):
                 'http://testserver',
                 'https://testserver.example.com',
             ],
+            # Hosts must pass ALLOWED_HOSTS to reach the site URL check
+            ALLOWED_HOSTS=['testserver', '.example.com'],
         ):
             # this will run with testserver as host by default
             response = self.client.get(reverse('web'))
@@ -502,3 +518,69 @@ class MiddlewareTests(InvenTreeTestCase):
         response = csrf_failure(make_request('/web/'), reason='origin check failed')
         self.assertEqual(response.status_code, 403)
         self.assertNotIn(b'application/json', response.get('Content-Type', '').encode())
+
+
+class CurrentRequestMiddlewareTests(InvenTreeTestCase):
+    """Tests for the InvenTreeCurrentRequestMiddleware class."""
+
+    def test_middleware_context(self):
+        """The current request is tracked for the duration of the request only."""
+        from django.test import RequestFactory
+
+        from InvenTree.context import get_current_request, get_current_user
+        from InvenTree.middleware import InvenTreeCurrentRequestMiddleware
+
+        request = RequestFactory().get('/')
+        request.user = self.user
+
+        seen = {}
+
+        def get_response(req):
+            seen['request'] = get_current_request()
+            seen['user'] = get_current_user()
+            return 'response'
+
+        middleware = InvenTreeCurrentRequestMiddleware(get_response)
+
+        self.assertIsNone(get_current_request())
+        self.assertEqual(middleware(request), 'response')
+        self.assertIs(seen['request'], request)
+        self.assertEqual(seen['user'], self.user)
+        self.assertIsNone(get_current_request())
+
+        # The context is cleared even if the view raises an exception
+        def raise_error(req):
+            raise ValueError('error')
+
+        middleware = InvenTreeCurrentRequestMiddleware(raise_error)
+
+        with self.assertRaises(ValueError):
+            middleware(request)
+
+        self.assertIsNone(get_current_request())
+
+    def test_drf_authentication(self):
+        """Users authenticated by DRF (e.g. API token) are resolved lazily."""
+        from rest_framework.permissions import IsAuthenticated
+        from rest_framework.response import Response
+        from rest_framework.test import APIRequestFactory
+        from rest_framework.views import APIView
+
+        from InvenTree.context import get_current_user
+        from InvenTree.middleware import InvenTreeCurrentRequestMiddleware
+
+        class UserView(APIView):
+            permission_classes = [IsAuthenticated]
+
+            def get(self, request):
+                user = get_current_user()
+                return Response({'user': user.pk if user else None})
+
+        token = ApiToken.objects.create(user=self.user, name='context-test').token
+        request = APIRequestFactory().get('/', HTTP_AUTHORIZATION=f'Token {token}')
+
+        middleware = InvenTreeCurrentRequestMiddleware(UserView.as_view())
+        response = middleware(request)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['user'], self.user.pk)

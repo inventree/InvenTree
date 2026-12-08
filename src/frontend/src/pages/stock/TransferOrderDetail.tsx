@@ -270,7 +270,9 @@ export default function TransferOrderDetail() {
 
     const canCancel: boolean =
       canEdit &&
-      (order.status == toStatus.PENDING || order.status == toStatus.ON_HOLD);
+      (order.status == toStatus.PENDING ||
+        order.status == toStatus.ON_HOLD ||
+        order.status == toStatus.ISSUED);
 
     const canComplete: boolean = canEdit && order.status == toStatus.ISSUED;
 

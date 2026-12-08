@@ -24,14 +24,14 @@ export default function InvenTreeTable({
   columns,
   props,
   context
-}: {
+}: Readonly<{
   url?: string;
   tableState: TableState;
   tableData?: any[];
   columns: TableColumn<any>[];
   props: InvenTreeTableProps;
   context: InvenTreePluginContext;
-}) {
+}>) {
   if (!context?.tables?.renderTable) {
     return (
       <Alert title='Plugin Version Error' color='red'>

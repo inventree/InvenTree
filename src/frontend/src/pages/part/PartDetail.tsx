@@ -106,10 +106,10 @@ import { BomActions } from './bom/BomActions';
 function RevisionSelector({
   part,
   options
-}: {
+}: Readonly<{
   part: any;
   options: any[];
-}) {
+}>) {
   const navigate = useNavigate();
 
   return (
