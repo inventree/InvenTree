@@ -6,7 +6,7 @@ INVENTREE_API_VERSION = 594
 
 INVENTREE_API_TEXT = """
 
-v594 -> 2026-12-08 : https://github.com/inventree/InvenTree/pull/XXXX
+v594 -> 2026-12-08 : https://github.com/inventree/InvenTree/pull/13485
     - The "model_type" and "model_id" fields of the Attachment, Note and Parameter API endpoints are read-only after creation
     - The "template" field of the Note API endpoint is read-only after creation
 
