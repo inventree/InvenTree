@@ -357,6 +357,7 @@ class StockItemSerializer(
             'build',
             'consumed_by',
             'consumed_by_detail',
+            'consumed_by_repair',
             'customer',
             'delete_on_deplete',
             'expiry_date',
@@ -524,6 +525,9 @@ class StockItemSerializer(
         'consumed_by': _(
             'Consuming build order cannot be changed directly - it is set when stock is consumed by a build order'
         ),
+        'consumed_by_repair': _(
+            'Consuming repair order cannot be changed directly - it is set when stock is consumed by a repair order'
+        ),
     }
 
     def validate(self, data):
@@ -596,6 +600,7 @@ class StockItemSerializer(
             'customer',
             'belongs_to',
             'consumed_by',
+            'consumed_by_repair',
         )
 
         # Annotate the queryset with the total allocated quantity
@@ -619,6 +624,7 @@ class StockItemSerializer(
                 Decimal(0),
             )
             + Coalesce(SubquerySum('allocations__quantity'), Decimal(0))
+            + Coalesce(SubquerySum('repair_order_allocations__quantity'), Decimal(0))
         )
 
         # Annotate the queryset with the number of tracking items
