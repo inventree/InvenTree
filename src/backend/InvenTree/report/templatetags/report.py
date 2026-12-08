@@ -552,6 +552,12 @@ def instance_image(
     return uploaded_image(image_filename, **kwargs)
 
 
+def _model_label(instance):
+    """Get app model label."""
+    meta = getattr(instance, '_meta', None)
+    return getattr(meta, 'label_lower', None)
+
+
 @register.simple_tag()
 def part_image(part: Model, preview: bool = False, thumbnail: bool = False, **kwargs):
     """Return a fully-qualified path for a part image.
@@ -561,7 +567,7 @@ def part_image(part: Model, preview: bool = False, thumbnail: bool = False, **kw
     Raises:
         ValidationError: If provided part is not a Part instance
     """
-    if part._meta.label_lower != 'part.part':
+    if _model_label(part) != 'part.part':
         raise ValidationError(_('part_image tag requires a Part instance'))
     return instance_image(part, preview=preview, thumbnail=thumbnail, **kwargs)
 
@@ -729,7 +735,7 @@ def company_image(
     Raises:
         TypeError: If provided company is not a Company instance
     """
-    if company._meta.label_lower != 'company.company':
+    if _model_label(company) != 'company.company':
         raise TypeError(_('company_image tag requires a Company instance'))
     return instance_image(company, preview=preview, thumbnail=thumbnail, **kwargs)
 
