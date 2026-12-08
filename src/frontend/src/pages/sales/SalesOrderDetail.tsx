@@ -25,6 +25,7 @@ import {
   HoldItemAction,
   OptionsActionDropdown
 } from '../../components/items/ActionDropdown';
+import { OrderTotal } from '../../components/items/OrderTotal';
 import InstanceDetail from '../../components/nav/InstanceDetail';
 import { PageDetail } from '../../components/nav/PageDetail';
 import { PanelGroup } from '../../components/panels/PanelGroup';
@@ -142,6 +143,9 @@ export default function SalesOrderDetail() {
         name: 'line-items',
         label: t`Line Items`,
         icon: <IconList />,
+        controls: (
+          <OrderTotal total={order.total_price} currency={orderCurrency} />
+        ),
         content: (
           <Accordion
             multiple={true}
@@ -217,7 +221,7 @@ export default function SalesOrderDetail() {
         )
       }
     ];
-  }, [order, id, user, soStatus]);
+  }, [order, orderCurrency, lineItemsEditable, refreshInstance, user]);
 
   const issueOrder = useCreateApiFormModal({
     url: apiUrl(ApiEndpoints.sales_order_issue, order.pk),

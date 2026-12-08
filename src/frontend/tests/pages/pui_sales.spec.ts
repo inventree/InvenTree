@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import { createApi } from '../api.ts';
 import { test } from '../baseFixtures.ts';
 import {
   clearTableFilters,
@@ -139,6 +140,67 @@ test('Sales Orders - Basic Tests', async ({ browser }) => {
 
   await page.getByText('On Hold').first().waitFor();
   await page.getByRole('button', { name: 'Issue Order' }).waitFor();
+});
+
+test('Sales Orders - Line Items Total', async ({ browser }) => {
+  const api = await createApi({});
+  let orderId: number | undefined;
+
+  try {
+    const order = await api.post('order/so/', {
+      data: {
+        customer: 30, // Customer A
+        order_currency: 'USD',
+        description: 'Line items total test'
+      }
+    });
+    expect(order.status(), await order.text()).toBe(201);
+    orderId = (await order.json()).pk;
+
+    const line = await api.post('order/so-line/', {
+      data: {
+        order: orderId,
+        part: 913, // Software License
+        reference: 'Licenses',
+        quantity: 2,
+        sale_price: 10,
+        sale_price_currency: 'USD'
+      }
+    });
+    expect(line.status(), await line.text()).toBe(201);
+
+    const extra = await api.post('order/so-extra-line/', {
+      data: {
+        order: orderId,
+        description: 'Setup fee',
+        quantity: 1,
+        price: 5,
+        price_currency: 'USD'
+      }
+    });
+    expect(extra.status(), await extra.text()).toBe(201);
+
+    const page = await doCachedLogin(browser, {
+      url: `sales/sales-order/${orderId}/line-items`
+    });
+    const total = page.getByRole('status', { name: 'Total Cost' });
+    await expect(total).toHaveText(/^\$25(?:\.0+)?$/);
+
+    await clickOnRowMenu(page.getByRole('cell', { name: 'Licenses' }));
+    await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
+    await page.getByLabel('number-field-quantity', { exact: true }).fill('3');
+    await page.getByRole('button', { name: 'Submit', exact: true }).click();
+    await expect(total).toHaveText(/^\$35(?:\.0+)?$/);
+  } finally {
+    try {
+      if (orderId !== undefined) {
+        const response = await api.delete(`order/so/${orderId}/`);
+        expect(response.status(), await response.text()).toBe(204);
+      }
+    } finally {
+      await api.dispose();
+    }
+  }
 });
 
 test('Sales Orders - Auto Allocate', async ({ browser }) => {
