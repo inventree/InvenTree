@@ -42,7 +42,7 @@ class AutoCreateBuildsPlugin(EventMixin, SettingsMixin, InvenTreePlugin):
     SLUG = 'autocreatebuilds'
     AUTHOR = _('InvenTree contributors')
     DESCRIPTION = _('Automatically create build orders for assemblies')
-    VERSION = '1.5.0'
+    VERSION = '1.3.0'
 
     SETTINGS = {
         'CASCADE_DEPTH': {
