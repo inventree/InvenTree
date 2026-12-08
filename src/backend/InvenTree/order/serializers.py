@@ -1684,6 +1684,7 @@ class SalesOrderAllocationSerializer(
             'part_detail': False,
             'location_detail': False,
             'supplier_part_detail': False,
+            'project_code_detail': False,
         },
         default_include=True,
     )
@@ -2464,7 +2465,7 @@ class ReturnOrderLineItemSerializer(
             'read_only': True,
             'allow_null': True,
         },
-        prefetch_fields=['item__supplier_part'],
+        prefetch_fields=['item__supplier_part', 'item__project_code'],
     )
 
     part_detail = OptionalField(
@@ -3002,6 +3003,7 @@ class TransferOrderAllocationSerializer(
             'part_detail': False,
             'location_detail': False,
             'supplier_part_detail': False,
+            'project_code_detail': False,
         },
     )
 

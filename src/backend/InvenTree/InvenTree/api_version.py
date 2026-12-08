@@ -1,10 +1,14 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 593
+INVENTREE_API_VERSION = 594
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v594 -> 2026-12-08 :
+    - Adds "project_code", "project_code_label", and "project_code_detail" fields to the StockItem API endpoints
+    - Adds "project_code" and "has_project_code" filters to the StockItem list endpoint
 
 v593 -> 2026-12-06 : https://github.com/inventree/InvenTree/issues/12853
     - Adds independent regional formatting preferences and calendar metadata to user profiles and server information

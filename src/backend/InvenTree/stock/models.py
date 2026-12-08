@@ -882,6 +882,7 @@ class StockItem(
             'customer': CompanyModels.Company,
             'consumed_by': build.models.Build,
             'sales_order': order.models.SalesOrder,
+            'project_code': common.models.ProjectCode,
         }
 
         for field, model in fk_relations.items():
@@ -1493,6 +1494,15 @@ class StockItem(
         verbose_name=_('Owner'),
         help_text=_('Select Owner'),
         related_name='stock_items',
+    )
+
+    project_code = models.ForeignKey(
+        common.models.ProjectCode,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        verbose_name=_('Project Code'),
+        help_text=_('Project code for this stock item'),
     )
 
     @transaction.atomic

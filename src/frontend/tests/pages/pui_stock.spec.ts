@@ -1010,3 +1010,101 @@ test('Stock - Location Owner', async ({ browser }) => {
     await api.dispose();
   }
 });
+
+test('Stock - Project Code', async ({ browser }) => {
+  const api = await createApi({ user: adminuser });
+  let projectCodeId: number | undefined;
+  let stockItemId: number | undefined;
+  const projectCodeValue = `PRJ-STK-${Date.now()}`;
+
+  try {
+    // Enable project codes globally
+    await setSettingState({
+      setting: 'PROJECT_CODES_ENABLED',
+      value: true,
+      type: 'global'
+    });
+
+    // Create a test project code
+    const pcResponse = await api.post('project-code/', {
+      data: {
+        code: projectCodeValue,
+        description: 'Stock item project code test'
+      }
+    });
+    await expect(pcResponse).toBeOK();
+    projectCodeId = (await pcResponse.json()).pk;
+
+    // Create a stock item without a project code
+    const stockResponse = await api.post('stock/', {
+      data: {
+        part: 1,
+        quantity: 5
+      }
+    });
+    await expect(stockResponse).toBeOK();
+    const createdItems = await stockResponse.json();
+    stockItemId = Array.isArray(createdItems)
+      ? createdItems[0].pk
+      : createdItems.pk;
+
+    const page = await doCachedLogin(browser, {
+      user: adminuser,
+      url: `stock/item/${stockItemId}/details`
+    });
+
+    // Wait for details panel to load
+    await page.getByRole('cell', { name: 'Base Part', exact: true }).waitFor();
+
+    // Project Code should NOT be shown when unassigned
+    await expect(
+      page.getByRole('cell', { name: 'Project Code', exact: true })
+    ).toBeHidden();
+
+    // Open edit form and verify project_code field is available
+    await page.keyboard.press('Control+E');
+    await page.getByLabel('related-field-project_code').waitFor();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+
+    // Assign the project code via API and reload the details page
+    const patchResponse = await api.patch(`stock/${stockItemId}/`, {
+      data: { project_code: projectCodeId }
+    });
+    await expect(patchResponse).toBeOK();
+
+    await navigate(page, `stock/item/${stockItemId}/details`);
+    await page
+      .getByRole('cell', { name: 'Project Code', exact: true })
+      .waitFor();
+    await page.getByText(projectCodeValue, { exact: true }).first().waitFor();
+
+    // Disable project codes globally and verify edit form hides project_code field
+    await setSettingState({
+      setting: 'PROJECT_CODES_ENABLED',
+      value: false,
+      type: 'global'
+    });
+
+    await navigate(page, `stock/item/${stockItemId}/details`);
+    await page.getByRole('cell', { name: 'Base Part', exact: true }).waitFor();
+    await page.keyboard.press('Control+E');
+    await page.getByLabel('text-field-batch', { exact: true }).waitFor();
+    await expect(page.getByLabel('related-field-project_code')).toBeHidden();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+  } finally {
+    await setSettingState({
+      setting: 'PROJECT_CODES_ENABLED',
+      value: true,
+      type: 'global'
+    });
+    if (stockItemId) {
+      const response = await api.delete(`stock/${stockItemId}/`);
+      await expect.soft(response).toBeOK();
+    }
+    if (projectCodeId) {
+      const response = await api.delete(`project-code/${projectCodeId}/`);
+      await expect.soft(response).toBeOK();
+    }
+    await api.dispose();
+  }
+});
