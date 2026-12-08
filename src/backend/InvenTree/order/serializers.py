@@ -14,6 +14,7 @@ from sql_util.utils import SubqueryCount, SubquerySum
 
 import build.serializers
 import common.filters
+import common.models
 import company.models as company_models
 import order.models
 import part.filters as part_filters
