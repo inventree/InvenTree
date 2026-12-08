@@ -1,10 +1,14 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 593
+INVENTREE_API_VERSION = 594
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v594 -> 2026-12-07 : https://github.com/inventree/InvenTree/pull/13435
+    - API endpoints which use role-based permissions now deny access (for non-superusers) when the required role cannot be determined from the endpoint
+    - Plugin API views without a model-backed serializer must declare "role_required"
 
 v593 -> 2026-12-06 : https://github.com/inventree/InvenTree/issues/12853
     - Adds independent regional formatting preferences and calendar metadata to user profiles and server information
