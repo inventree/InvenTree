@@ -4,7 +4,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from django.conf import settings
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 
 import requests
@@ -60,6 +60,11 @@ class TaskTest(TestCase):
         )
 
 
+# Needs to be set to allow SQLite to store entries.
+# Use override_settings (not direct assignment) so that the setting is restored
+# afterwards, and the database connection timezone is updated to match -
+# otherwise later tests see naive datetimes from the database (on PostgreSQL)
+@override_settings(USE_TZ=True)
 class NewsFeedTests(TestCase):
     """Tests for update_news_feed task.
 
@@ -68,9 +73,6 @@ class NewsFeedTests(TestCase):
 
     def setUp(self):
         """Setup for tests."""
-        # Needs to be set to allow SQLite to store entries
-        settings.USE_TZ = True
-
         # Store setting to restore on teardown
         self.news_url = settings.INVENTREE_NEWS_URL
 
