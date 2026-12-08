@@ -332,7 +332,7 @@ def cancel_build(
         extra_users=build.part.get_subscribers(),
     )
 
-    trigger_event(BuildEvents.CANCELLED, id=build.pk)
+    trigger_event(BuildEvents.CANCELLED, id=build.pk, user_id=user_id)
 
 
 @tracer.start_as_current_span('complete_build')
@@ -375,7 +375,7 @@ def complete_build(build_id: int, user_id: int, trim_allocated_stock: bool = Fal
         build.save()
 
     # Register an event
-    trigger_event(BuildEvents.COMPLETED, id=build.pk)
+    trigger_event(BuildEvents.COMPLETED, id=build.pk, user_id=user_id)
 
     # Notify users that this build has been completed
     targets = [build.issued_by, build.responsible]

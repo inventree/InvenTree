@@ -779,7 +779,10 @@ class StockTest(StockTestBase):
 
         for idx, (task, item) in enumerate(zip(counted_tasks, items, strict=True)):
             self.assertEqual(task.func(), 'plugin.base.event.events.register_event')
-            self.assertEqual(task.kwargs(), {'id': item.id, 'quantity': 100.0 + idx})
+            self.assertEqual(
+                task.kwargs(),
+                {'id': item.id, 'quantity': 100.0 + idx, 'user_id': self.user.pk},
+            )
 
     def test_stocktake_events_outside_batch(self):
         """Test that stocktake() still fires events immediately when called outside batch_events()."""
@@ -799,7 +802,10 @@ class StockTest(StockTestBase):
         # no transaction commit or captureOnCommitCallbacks is required to see it
         counted_tasks = self.get_counted_events()
         self.assertEqual(len(counted_tasks), 1)
-        self.assertEqual(counted_tasks[0].kwargs(), {'id': item.id, 'quantity': 42.0})
+        self.assertEqual(
+            counted_tasks[0].kwargs(),
+            {'id': item.id, 'quantity': 42.0, 'user_id': self.user.pk},
+        )
 
     def test_add_stock(self):
         """Test adding stock."""
