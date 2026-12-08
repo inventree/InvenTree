@@ -1189,6 +1189,12 @@ class PluginsRegistry:
         else:
             self._try_reload(apps.set_installed_apps, loadable_apps)
 
+        # Django only expires model _meta caches in clear_cache() when the registry
+        # is ready - which it is not during the (re)population above. Expire them now,
+        # so that existing models pick up reverse relations from newly loaded plugin
+        # models (e.g. a plugin model with a ForeignKey to a core model).
+        apps.clear_cache()
+
         clear_model_features_cache()
 
     def _clean_installed_apps(self):
