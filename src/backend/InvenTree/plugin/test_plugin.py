@@ -1300,6 +1300,27 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
         self.assertFalse(cfg.is_package())
         self.assertFalse(cfg.is_sample())
 
+    def test_reload_apps_expires_model_cache(self):
+        """Reloading apps expires cached model metadata.
+
+        Otherwise, existing models keep a relation tree computed before plugin apps
+        were loaded: reverse relations from plugin models to core models are missing,
+        so reverse lookups fail and deletes skip CASCADE / SET_NULL handling.
+        """
+        from order.models import SalesOrder
+
+        meta = SalesOrder._meta
+
+        # Simulate a relation cache computed before a plugin app was loaded
+        meta.__dict__.update(related_objects=(), fields_map={}, _relation_tree=[])
+
+        self.assertEqual(len(meta.related_objects), 0)
+
+        registry._reload_apps()
+
+        self.assertGreater(len(meta.related_objects), 0)
+        self.assertIn('lines', [rel.name for rel in meta.related_objects])
+
     def test_activate_reloads_on_commit(self):
         """Activating a plugin within a transaction defers the registry reload until commit.
 
