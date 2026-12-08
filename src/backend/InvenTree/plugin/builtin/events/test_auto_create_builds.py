@@ -2,10 +2,12 @@
 
 from decimal import Decimal
 
-from build.models import Build
+from build.models import Build, BuildItem
 from build.status_codes import BuildStatus
 from common.settings import set_global_setting
+from company.models import Company
 from InvenTree.unit_test import InvenTreeTestCase
+from order.models import SalesOrder, SalesOrderLineItem
 from part.models import BomItem, Part
 from plugin import registry
 from stock.models import StockItem
@@ -53,6 +55,10 @@ class AutoCreateBuildsTest(InvenTreeTestCase):
     def set_depth(self, depth: int):
         """Set the cascade depth for the plugin."""
         self.plugin.set_setting('CASCADE_DEPTH', depth)
+
+    def set_cap(self, cap: bool):
+        """Set whether the plugin caps the build quantity."""
+        self.plugin.set_setting('CAP_BUILD_QUANTITY', cap)
 
     def run_plugin(self):
         """Run the plugin against the top-level build, executing any cascaded tasks."""
@@ -143,3 +149,88 @@ class AutoCreateBuildsTest(InvenTreeTestCase):
         self.run_plugin()
 
         self.assertEqual(self.build.children.count(), 0)
+
+    def test_other_build_demand(self):
+        """Demand from other active build orders is included in the calculation."""
+        # Another (unallocated) build order which also requires sub_1
+        Build.objects.create(
+            part=self.top, quantity=4, status=BuildStatus.PENDING, title='Other build'
+        )
+
+        self.set_cap(False)
+        self.run_plugin()
+
+        # (3 x 0.5) + (4 x 0.5) = 3.5, rounded up
+        self.assertEqual(self.build.children.get().quantity, 4)
+
+    def test_sales_order_demand(self):
+        """Demand from open sales orders is included in the calculation."""
+        customer = Company.objects.create(name='Customer', is_customer=True)
+        order = SalesOrder.objects.create(customer=customer)
+        SalesOrderLineItem.objects.create(order=order, part=self.sub_1, quantity=5)
+
+        self.set_cap(False)
+        self.run_plugin()
+
+        # (3 x 0.5) + 5 = 6.5, rounded up
+        self.assertEqual(self.build.children.get().quantity, 7)
+
+    def test_allocated_stock(self):
+        """Allocated stock is not counted twice against the demand."""
+        item = StockItem.objects.create(part=self.sub_1, quantity=Decimal(10))
+
+        other = Build.objects.create(
+            part=self.top, quantity=20, status=BuildStatus.PENDING, title='Other build'
+        )
+
+        BuildItem.objects.create(
+            build_line=other.build_lines.get(), stock_item=item, quantity=10
+        )
+
+        self.set_cap(False)
+        self.run_plugin()
+
+        # (3 x 0.5) + (20 x 0.5) - 10 in stock = 1.5, rounded up
+        self.assertEqual(self.build.children.get().quantity, 2)
+
+    def test_existing_production(self):
+        """Quantity already in production offsets demand from other orders."""
+        Build.objects.create(
+            part=self.top, quantity=4, status=BuildStatus.PENDING, title='Other build'
+        )
+
+        Build.objects.create(
+            part=self.sub_1, quantity=3, status=BuildStatus.PENDING, title='Sub build'
+        )
+
+        self.set_cap(False)
+        self.run_plugin()
+
+        # (3 x 0.5) + (4 x 0.5) - 3 in production = 0.5, rounded up
+        self.assertEqual(self.build.children.get().quantity, 1)
+
+    def test_cap_default(self):
+        """By default, the build quantity is capped to the parent build requirement."""
+        self.assertTrue(self.plugin.get_cap_quantity())
+
+        customer = Company.objects.create(name='Customer', is_customer=True)
+        order = SalesOrder.objects.create(customer=customer)
+        SalesOrderLineItem.objects.create(order=order, part=self.sub_1, quantity=50)
+
+        self.run_plugin()
+
+        # Total shortfall is 51.5, but this build only requires 1.5
+        self.assertEqual(self.build.children.get().quantity, 2)
+
+    def test_cap_partial(self):
+        """A shortfall smaller than the parent build requirement is not increased."""
+        StockItem.objects.create(part=self.sub_1, quantity=Decimal(3))
+
+        Build.objects.create(
+            part=self.top, quantity=4, status=BuildStatus.PENDING, title='Other build'
+        )
+
+        self.run_plugin()
+
+        # (3 x 0.5) + (4 x 0.5) - 3 in stock = 0.5 (less than the 1.5 required here)
+        self.assertEqual(self.build.children.get().quantity, 1)

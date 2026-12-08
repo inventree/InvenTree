@@ -39,7 +39,7 @@ class AutoCreateBuildsPlugin(EventMixin, SettingsMixin, InvenTreePlugin):
     SLUG = 'autocreatebuilds'
     AUTHOR = _('InvenTree contributors')
     DESCRIPTION = _('Automatically create build orders for assemblies')
-    VERSION = '1.2.0'
+    VERSION = '1.4.0'
 
     SETTINGS = {
         'CASCADE_DEPTH': {
@@ -49,7 +49,16 @@ class AutoCreateBuildsPlugin(EventMixin, SettingsMixin, InvenTreePlugin):
             ),
             'validator': [int, MinValueValidator(1)],
             'default': 1,
-        }
+        },
+        'CAP_BUILD_QUANTITY': {
+            'name': _('Cap Build Quantity'),
+            'description': _(
+                'Limit the quantity of each generated build order to the quantity required by the parent build order. '
+                'If disabled, the quantity is increased to cover requirements from other open orders'
+            ),
+            'validator': bool,
+            'default': True,
+        },
     }
 
     def get_cascade_depth(self) -> int:
@@ -60,6 +69,10 @@ class AutoCreateBuildsPlugin(EventMixin, SettingsMixin, InvenTreePlugin):
             depth = 1
 
         return max(depth, 1)
+
+    def get_cap_quantity(self) -> bool:
+        """Return whether generated build quantities are capped to the parent build requirement."""
+        return bool(self.get_setting('CAP_BUILD_QUANTITY', backup_value=True))
 
     def wants_process_event(self, event) -> bool:
         """Return whether given event should be processed or not."""
@@ -128,6 +141,8 @@ class AutoCreateBuildsPlugin(EventMixin, SettingsMixin, InvenTreePlugin):
 
         Note: The caller is expected to hold a lock on the provided build order.
         """
+        cap_quantity = self.get_cap_quantity()
+
         # Iterate through all sub-assemblies for the build order
         for bom_item in build.part.get_bom_items().filter(
             part.models.BomItem.consumable_filter(consumable=False),
@@ -149,25 +164,34 @@ class AutoCreateBuildsPlugin(EventMixin, SettingsMixin, InvenTreePlugin):
             if children.exists():
                 continue
 
+            # Total outstanding demand for the sub-assembly, across all open orders:
+            # - Unconsumed quantity required by active build orders (including this one)
+            # - Unshipped quantity required by open sales orders
+            # Note: Allocated stock is still counted in the stock on hand,
+            # and also forms part of this demand - so it is not added separately
+            demand_quantity = Decimal(
+                subassembly.required_order_quantity(include_variants=with_variants)
+            )
+
             # Quantity required for this particular build order
-            build_quantity = bom_item.get_required_quantity(build.quantity)
+            build_quantity = Decimal(bom_item.get_required_quantity(build.quantity))
+
+            if not build.build_lines.filter(bom_item=bom_item).exists():
+                # This build has no line item for the BOM item
+                # (e.g. the BOM was modified after the build was created)
+                # so its requirement is not included in the total demand
+                demand_quantity += build_quantity
 
             # Total existing stock for the sub-assembly
             stock_quantity = subassembly.get_stock_count(include_variants=with_variants)
-
-            # How many of the sub-assembly are already allocated?
-            allocated_quantity = subassembly.allocation_count(
-                include_variants=with_variants
-            )
 
             # Quantity of item already scheduled for production?
             in_production_quantity = subassembly.quantity_being_built
 
             # Determine if there is sufficient stock for the sub-assembly
             required_quantity = (
-                Decimal(build_quantity)
+                demand_quantity
                 + Decimal(subassembly.minimum_stock)
-                + Decimal(allocated_quantity)
                 - Decimal(stock_quantity)
                 - Decimal(in_production_quantity)
             )
@@ -175,6 +199,11 @@ class AutoCreateBuildsPlugin(EventMixin, SettingsMixin, InvenTreePlugin):
             if required_quantity <= 0:
                 # No need to build this sub-assembly
                 continue
+
+            if cap_quantity:
+                # Do not build more than is required for this particular build order
+                # (any shortfall from other orders is not covered by this build)
+                required_quantity = min(required_quantity, build_quantity)
 
             # Generate a new build order for the sub-assembly
             # Build quantity is an integer field, so round up to avoid under-production
