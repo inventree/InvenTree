@@ -1,10 +1,14 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 593
+INVENTREE_API_VERSION = 594
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v594 -> 2026-12-08 : https://github.com/inventree/InvenTree/pull/13485
+    - The "model_type" and "model_id" fields of the Attachment, Note and Parameter API endpoints are read-only after creation
+    - The "template" field of the Note API endpoint is read-only after creation
 
 v593 -> 2026-12-06 : https://github.com/inventree/InvenTree/issues/12853
     - Adds independent regional formatting preferences and calendar metadata to user profiles and server information

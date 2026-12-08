@@ -3901,3 +3901,137 @@ class AdminMessageAPITests(InvenTreeAPITestCase):
         self.assertEqual(first['key'], 'sample.error')
         self.assertEqual(first['classifier'], 'error')
         self.assertEqual(first['plugin'], 'sample')
+
+
+class ImmutableOwnerAPITests(InvenTreeAPITestCase):
+    """The owner (model_type / model_id) of an attachment, note or parameter cannot be changed via the API.
+
+    Previously, a user with 'view' permission on the owner model (e.g. a SalesOrder),
+    and 'change' permission on another model (e.g. a Part), could edit and relocate
+    an object owned by the view-only model, as only the destination model was checked.
+    """
+
+    def setUp(self):
+        """Create a view-only SalesOrder owner, and a changeable Part destination."""
+        from company.models import Company
+        from order.models import SalesOrder
+        from part.models import Part
+
+        super().setUp()
+
+        customer = Company.objects.create(name='Customer', is_customer=True)
+        self.order = SalesOrder.objects.create(customer=customer, reference='SO-9999')
+        self.part = Part.objects.create(name='Dest Part', description='Destination')
+
+        self.template = common.models.ParameterTemplate.objects.create(
+            name='Owner Test Template', description='desc'
+        )
+
+        self.note = common.models.Note.objects.create(
+            model_type=self.order.get_content_type(),
+            model_id=self.order.pk,
+            title='Original note',
+        )
+
+        self.parameter = common.models.Parameter.objects.create(
+            template=self.template,
+            model_type=self.order.get_content_type(),
+            model_id=self.order.pk,
+            data='original',
+        )
+
+        self.attachment = common.models.Attachment.objects.create(
+            model_type='salesorder',
+            model_id=self.order.pk,
+            link='https://example.com',
+            comment='Original attachment',
+        )
+
+        # View-only on sales orders, change on parts
+        self.assignRole('sales_order.view')
+        self.assignRole('part.view')
+        self.assignRole('part.change')
+
+    def _move(self, url_name, pk, **extra):
+        """Attempt to relocate an object to the Part."""
+        return self.patch(
+            reverse(url_name, kwargs={'pk': pk}),
+            {'model_type': 'part.part', 'model_id': self.part.pk, **extra},
+            expected_code=None,
+        )
+
+    def test_note_cannot_be_moved(self):
+        """A view-only user cannot edit or move a note off its owner."""
+        url = reverse('api-note-detail', kwargs={'pk': self.note.pk})
+
+        self.patch(url, {'title': 'control'}, expected_code=403)
+
+        response = self._move('api-note-detail', self.note.pk, title='PWNED')
+        self.assertEqual(response.status_code, 403)
+
+        self.note.refresh_from_db()
+        self.assertEqual(self.note.model_type, self.order.get_content_type())
+        self.assertEqual(self.note.model_id, self.order.pk)
+        self.assertEqual(self.note.title, 'Original note')
+
+    def test_note_cannot_become_template(self):
+        """A staff user cannot detach a note from its owner by converting it to a template."""
+        self.user.is_staff = True
+        self.user.save()
+
+        url = reverse('api-note-detail', kwargs={'pk': self.note.pk})
+        self.patch(url, {'template': True, 'title': 'PWNED'}, expected_code=403)
+
+        self.note.refresh_from_db()
+        self.assertFalse(self.note.template)
+        self.assertEqual(self.note.title, 'Original note')
+
+    def test_parameter_cannot_be_moved(self):
+        """A view-only user cannot edit or move a parameter off its owner."""
+        url = reverse('api-parameter-detail', kwargs={'pk': self.parameter.pk})
+
+        self.patch(url, {'data': 'control'}, expected_code=403)
+
+        response = self._move('api-parameter-detail', self.parameter.pk, data='PWNED')
+        self.assertEqual(response.status_code, 403)
+
+        self.parameter.refresh_from_db()
+        self.assertEqual(self.parameter.model_type, self.order.get_content_type())
+        self.assertEqual(self.parameter.model_id, self.order.pk)
+        self.assertEqual(self.parameter.data, 'original')
+
+    def test_attachment_cannot_be_moved(self):
+        """A view-only user cannot edit or move an attachment off its owner."""
+        response = self._move(
+            'api-attachment-detail', self.attachment.pk, comment='PWNED'
+        )
+        self.assertEqual(response.status_code, 403)
+
+        self.attachment.refresh_from_db()
+        self.assertEqual(self.attachment.model_type, 'salesorder')
+        self.assertEqual(self.attachment.comment, 'Original attachment')
+
+    def test_owner_ignored_with_change_permission(self):
+        """With change permission on the owner, edits apply but the owner is unchanged."""
+        self.assignRole('sales_order.change')
+
+        self._move('api-note-detail', self.note.pk, title='Edited')
+        self._move('api-parameter-detail', self.parameter.pk, data='edited')
+        self._move('api-attachment-detail', self.attachment.pk, comment='Edited')
+
+        self.note.refresh_from_db()
+        self.parameter.refresh_from_db()
+        self.attachment.refresh_from_db()
+
+        self.assertEqual(self.note.title, 'Edited')
+        self.assertEqual(self.parameter.data, 'edited')
+        self.assertEqual(self.attachment.comment, 'Edited')
+
+        sales_order_type = self.order.get_content_type()
+
+        for obj in [self.note, self.parameter]:
+            self.assertEqual(obj.model_type, sales_order_type)
+            self.assertEqual(obj.model_id, self.order.pk)
+
+        self.assertEqual(self.attachment.model_type, 'salesorder')
+        self.assertEqual(self.attachment.model_id, self.order.pk)
