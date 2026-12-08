@@ -43,6 +43,15 @@ Project codes can be assigned to an order or stock item when it is created, or a
 
 {{ image("purchasing/assign_project_code.png", "Assign Project Code") }}
 
+On the stock item details page, the assigned project code is displayed only when a project code has been set on the item.
+
+### Propagating Project Codes to Stock Items
+
+When stock items are created from orders, project codes are automatically propagated:
+
+- **Purchase Orders**: Stock items received against a purchase order line item inherit the line item's project code if assigned, otherwise the purchase order's project code, or remains unassigned if neither are set. The project code can be adjusted or cleared in the *Receive Line Items* form at the order level or per line item.
+- **Build Orders**: Build outputs created for a build order inherit the build order's assigned project code.
+
 ## Filtering by Project Codes
 
 The order and stock item tables can be easily filtered or sorted by project code:
