@@ -457,7 +457,7 @@ function LineItemFormRow({
       // Generate a new batch code
       batchCodeGenerator.update({
         part: record?.supplier_part_detail?.part,
-        order: record?.order
+        purchase_order: record?.order
       });
     }
   });
@@ -935,7 +935,7 @@ export function useReceiveLineItems(props: LineItemsForm) {
 
   const batchCodeGenerator = useBatchCodeGenerator({
     modalId,
-    initialQuery: { order: props.orderPk }
+    initialQuery: { purchase_order: props.orderPk }
   });
 
   const filteredItems = useMemo(() => {
