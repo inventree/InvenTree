@@ -60,12 +60,21 @@ class AutoCreateBuildsTest(InvenTreeTestCase):
         """Set whether the plugin caps the build quantity."""
         self.plugin.set_setting('CAP_BUILD_QUANTITY', cap)
 
-    def run_plugin(self):
+    def set_merge(self, merge: bool):
+        """Set whether the plugin merges into existing pending builds."""
+        self.plugin.set_setting('MERGE_BUILDS', merge)
+
+    def run_plugin(self, build=None):
         """Run the plugin against the top-level build, executing any cascaded tasks."""
+        build = build or self.build
+
         with self.captureOnCommitCallbacks(execute=True):
-            self.plugin.create_child_builds(
-                self.build.pk, self.plugin.get_cascade_depth()
-            )
+            self.plugin.create_child_builds(build.pk, self.plugin.get_cascade_depth())
+
+    def quantity(self, build) -> int:
+        """Return the current quantity of the provided build."""
+        build.refresh_from_db()
+        return build.quantity
 
     def test_default_depth(self):
         """With the default depth, only direct children are created."""
@@ -234,3 +243,110 @@ class AutoCreateBuildsTest(InvenTreeTestCase):
 
         # (3 x 0.5) + (4 x 0.5) - 3 in stock = 0.5 (less than the 1.5 required here)
         self.assertEqual(self.build.children.get().quantity, 1)
+
+    def test_merge_default(self):
+        """By default, a new child build is created even if a pending build exists."""
+        self.assertFalse(self.plugin.get_merge_builds())
+
+        pending = Build.objects.create(
+            part=self.sub_1, quantity=1, status=BuildStatus.PENDING, title='Pending'
+        )
+
+        self.run_plugin()
+
+        # Shortfall of 1.5 - 1 (pending) = 0.5, rounded up
+        self.assertEqual(self.build.children.get().quantity, 1)
+        self.assertEqual(self.quantity(pending), 1)
+
+    def test_merge(self):
+        """The required quantity is merged into the most recent pending build."""
+        self.set_merge(True)
+
+        older = Build.objects.create(
+            part=self.sub_1, quantity=1, status=BuildStatus.PENDING, title='Older'
+        )
+        newer = Build.objects.create(
+            part=self.sub_1, quantity=1, status=BuildStatus.PENDING, title='Newer'
+        )
+
+        # Builds which are not pending are not merged into
+        Build.objects.create(
+            part=self.sub_1, quantity=1, status=BuildStatus.PRODUCTION, title='Active'
+        )
+
+        self.build.quantity = 10
+        self.build.save()
+
+        self.run_plugin()
+
+        # Shortfall of (10 x 0.5) - 3 (in production) = 2
+        self.assertEqual(self.build.children.count(), 0)
+        self.assertEqual(self.quantity(newer), 3)
+        self.assertEqual(self.quantity(older), 1)
+
+        # Re-running the plugin does not merge the quantity again
+        self.run_plugin()
+        self.assertEqual(self.quantity(newer), 3)
+        self.assertEqual(Build.objects.filter(part=self.sub_1).count(), 3)
+
+    def test_merge_no_pending(self):
+        """A new child build is created if there is no pending build to merge into."""
+        self.set_merge(True)
+
+        self.run_plugin()
+
+        self.assertEqual(self.build.children.get().quantity, 2)
+
+    def test_merge_cascade_unprocessed(self):
+        """The entire merged build is processed, if it has not been processed before."""
+        self.set_merge(True)
+        self.set_depth(2)
+
+        pending = Build.objects.create(
+            part=self.sub_1, quantity=1, status=BuildStatus.PENDING, title='Pending'
+        )
+
+        self.run_plugin()
+
+        # Shortfall of 1.5 - 1 (pending) = 0.5, rounded up
+        self.assertEqual(self.quantity(pending), 2)
+        self.assertEqual(self.build.children.count(), 0)
+
+        # A child build is created for the entire merged build (2 x 2)
+        child = pending.children.get()
+        self.assertEqual(child.part, self.sub_2)
+        self.assertEqual(child.quantity, 4)
+
+    def test_merge_cascade(self):
+        """Merged quantities are propagated down through previously processed builds."""
+        self.set_depth(3)
+        self.run_plugin()
+
+        sub_1_build = self.build.children.get()
+        sub_2_build = sub_1_build.children.get()
+        sub_3_build = sub_2_build.children.get()
+
+        self.assertEqual(sub_1_build.quantity, 2)
+        self.assertEqual(sub_2_build.quantity, 4)
+        self.assertEqual(sub_3_build.quantity, 4)
+
+        # A second top-level build, which merges into the existing tree
+        self.set_merge(True)
+
+        other = Build.objects.create(
+            part=self.top, quantity=4, status=BuildStatus.PRODUCTION, title='Other'
+        )
+
+        for _ in range(2):
+            # Running multiple times does not merge the quantities again
+            self.run_plugin(other)
+
+            self.assertEqual(other.children.count(), 0)
+            self.assertEqual(Build.objects.count(), 5)
+
+            # Shortfall of (3 x 0.5) + (4 x 0.5) - 2 (in production) = 1.5 -> 2
+            self.assertEqual(self.quantity(sub_1_build), 4)
+
+            # The additional 2 x sub_1 requires an additional 4 x sub_2
+            self.assertEqual(self.quantity(sub_2_build), 8)
+            self.assertEqual(self.quantity(sub_3_build), 8)
