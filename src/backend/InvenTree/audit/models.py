@@ -144,6 +144,66 @@ def is_concrete_field(model, field_name: str) -> bool:
     return getattr(field, 'concrete', False)
 
 
+def complete_custom_status_changes(instance, changes: dict) -> dict:
+    """Ensure custom status changes always include the paired logical status field.
+
+    When transitioning between a built-in status and a custom status that share the
+    same logical key (or between two custom statuses with the same logical key),
+    only '<field>_custom_key' changes. Recording '<field>: [logical, logical]'
+    alongside it ensures status transitions are always detectable via '<field>'
+    and remain self-contained even if a custom status is later deleted.
+    """
+    from generic.states.fields import (
+        ExtraInvenTreeCustomStatusModelField,
+        InvenTreeCustomStatusModelField,
+    )
+
+    model = type(instance)
+    additions = {}
+
+    for name in changes:
+        if not name.endswith('_custom_key'):
+            continue
+
+        try:
+            custom_field = model._meta.get_field(name)
+        except FieldDoesNotExist:
+            continue
+
+        if not isinstance(custom_field, ExtraInvenTreeCustomStatusModelField):
+            continue
+
+        base_name = name[: -len('_custom_key')]
+
+        if base_name in changes:
+            continue
+
+        try:
+            base_field = model._meta.get_field(base_name)
+        except FieldDoesNotExist:
+            continue
+
+        if isinstance(base_field, InvenTreeCustomStatusModelField):
+            logical_val = getattr(instance, base_name, None)
+            additions[base_name] = [logical_val, logical_val]
+
+    if additions:
+        return {**changes, **additions}
+
+    return changes
+
+
+def _parse_status_int(value) -> Optional[int]:
+    """Convert a recorded status value to an int (or None if empty/unparsable)."""
+    if value in (None, '', 'None', MASKED_VALUE):
+        return None
+
+    try:
+        return int(value)
+    except (ValueError, TypeError):
+        return None
+
+
 def mask_changes(changes):
     """Replace every recorded value in the provided changes dict."""
     if not changes:
@@ -194,15 +254,35 @@ class AuditLogEntryManager(LogEntryManager):
         if (actor := kwargs.get('actor')) and not kwargs.get('actor_username'):
             kwargs['actor_username'] = getattr(actor, 'username', None)
 
-        if source := audit.context.get_source():
-            get_additional_data = getattr(instance, 'get_additional_data', None)
-
+        def _base_additional_data() -> dict:
+            """Return existing additional_data, initializing from instance hook if needed."""
             additional_data = kwargs.get('additional_data')
 
-            if additional_data is None and callable(get_additional_data):
-                additional_data = get_additional_data()
+            if additional_data is None:
+                get_additional_data = getattr(instance, 'get_additional_data', None)
+                if callable(get_additional_data):
+                    additional_data = get_additional_data()
 
-            kwargs['additional_data'] = {**(additional_data or {}), 'source': source}
+            return dict(additional_data or {})
+
+        if source := audit.context.get_source():
+            kwargs['additional_data'] = {**_base_additional_data(), 'source': source}
+
+        # Attach point-in-time field snapshots (see InvenTreeAuditMixin.AUDIT_CONTEXT_FIELDS)
+        get_audit_context = getattr(instance, 'get_audit_context', None)
+
+        if callable(get_audit_context):
+            context = get_audit_context(
+                kwargs.get('action'), kwargs.get('changes') or {}
+            )
+
+            if context:
+                from audit.helpers import serialize_deltas
+
+                kwargs['additional_data'] = {
+                    **_base_additional_data(),
+                    'context': serialize_deltas(context),
+                }
 
         # Attach the pending named event
         if event:
@@ -219,7 +299,7 @@ class AuditLogEntryManager(LogEntryManager):
 
             if deltas:
                 kwargs['additional_data'] = {
-                    **(kwargs.get('additional_data') or {}),
+                    **_base_additional_data(),
                     'deltas': deltas,
                 }
 
@@ -233,6 +313,8 @@ class AuditLogEntryManager(LogEntryManager):
 
             if additional_data := kwargs.get('additional_data'):
                 additional_data.pop('deltas', None)
+                additional_data.pop('context', None)
+                kwargs['additional_data'] = additional_data or None
 
         return kwargs
 
@@ -285,6 +367,8 @@ class AuditLogEntryManager(LogEntryManager):
 
                 if not changes and not force_log:
                     return None
+
+                changes = complete_custom_status_changes(instance, changes)
 
             kwargs['changes'] = file_field_basenames(
                 type(instance), resolve_lazy_strings(changes)
@@ -403,3 +487,106 @@ class AuditLogEntry(AbstractLogEntry):
         if ct := self.parent_content_type:
             return f'{ct.app_label}.{ct.model}'
         return None
+
+    @property
+    def context(self) -> dict:
+        """Return the point-in-time field snapshot recorded with this entry."""
+        data = (self.additional_data or {}).get('context')
+        return data if isinstance(data, dict) else {}
+
+    @property
+    def deltas(self) -> dict:
+        """Return the event deltas recorded with this entry."""
+        data = (self.additional_data or {}).get('deltas')
+        return data if isinstance(data, dict) else {}
+
+    def get_status_transition(
+        self, field: str = 'status'
+    ) -> Optional[tuple[Optional[int], Optional[int]]]:
+        """Return the effective (old, new) status transition recorded in this entry, or None.
+
+        Combines the logical status field ('<field>') and its companion custom key
+        ('<field>_custom_key') so custom and built-in status codes are handled uniformly.
+
+        Returns:
+            A (old_status, new_status) tuple of integer status keys (or None on CREATE/DELETE),
+            or None if the specified status field did not change in this entry.
+        """
+        changes = self.changes_dict or {}
+        custom_field = f'{field}_custom_key'
+
+        has_base = field in changes
+        has_custom = custom_field in changes
+
+        if not has_base and not has_custom:
+            return None
+
+        def _extract_pair(val):
+            if isinstance(val, (list, tuple)) and len(val) == 2:
+                return val[0], val[1]
+            return None, val
+
+        old_base_raw, new_base_raw = (
+            _extract_pair(changes[field]) if has_base else (None, None)
+        )
+        old_custom_raw, new_custom_raw = (
+            _extract_pair(changes[custom_field]) if has_custom else (None, None)
+        )
+
+        # Masked entries must not report synthetic status transitions
+        if MASKED_VALUE in (old_base_raw, new_base_raw, old_custom_raw, new_custom_raw):
+            return None
+
+        old_base = _parse_status_int(old_base_raw)
+        new_base = _parse_status_int(new_base_raw)
+        old_custom = _parse_status_int(old_custom_raw)
+        new_custom = _parse_status_int(new_custom_raw)
+
+        # Fallback for legacy UPDATE entries that recorded only '<field>_custom_key'
+        # without the paired logical '<field>' value
+        if (
+            not has_base
+            and has_custom
+            and self.action == AuditLogEntry.Action.UPDATE
+            and (old_custom is None or new_custom is None)
+        ):
+            non_null_key = old_custom if old_custom is not None else new_custom
+            if non_null_key is not None:
+                from common.models import InvenTreeCustomUserStateModel
+
+                model = self.content_type.model_class()
+                logical_key = None
+
+                if model is not None:
+                    try:
+                        model_field = model._meta.get_field(field)
+                        status_class = getattr(model_field, 'status_class', None)
+                        if status_class is not None:
+                            logical_key = (
+                                status_class
+                                .custom_queryset()
+                                .filter(key=non_null_key)
+                                .values_list('logical_key', flat=True)
+                                .first()
+                            )
+                    except FieldDoesNotExist:
+                        pass
+
+                if logical_key is None:
+                    logical_key = (
+                        InvenTreeCustomUserStateModel.objects
+                        .filter(model=self.content_type, key=non_null_key)
+                        .values_list('logical_key', flat=True)
+                        .first()
+                    )
+
+                old_base = logical_key
+                new_base = logical_key
+
+        old_effective = old_custom if old_custom is not None else old_base
+        new_effective = new_custom if new_custom is not None else new_base
+
+        if old_effective == new_effective:
+            return None
+
+        return (old_effective, new_effective)
