@@ -18,27 +18,15 @@ test('Tables - Quick Filters', async ({ browser }) => {
 
   await clearTableFilters(page);
 
-  await page
-    .getByRole('button', { name: 'Part Not sorted' })
-    .getByRole('button')
-    .first()
-    .click();
+  await page.getByRole('button', { name: 'Filter Part', exact: true }).click();
   await page.getByRole('combobox', { name: 'choice-filter-active' }).click();
   await page.getByRole('option', { name: 'Yes' }).click();
 
-  await page
-    .getByRole('button', { name: 'Part Not sorted' })
-    .getByRole('button')
-    .first()
-    .click();
+  await page.getByRole('button', { name: 'Filter Part', exact: true }).click();
   await page.getByRole('combobox', { name: 'choice-filter-locked' }).click();
   await page.getByRole('option', { name: 'No' }).click();
 
-  await page
-    .getByRole('button', { name: 'IPN Not sorted' })
-    .getByRole('button')
-    .first()
-    .click();
+  await page.getByRole('button', { name: 'Filter IPN', exact: true }).click();
   await page.getByRole('combobox', { name: 'choice-filter-has_ipn' }).click();
   await page.getByRole('option', { name: 'Yes' }).click();
 

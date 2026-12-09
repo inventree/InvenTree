@@ -555,7 +555,7 @@ test('Parts - Used In', async ({ browser }) => {
   const page = await doCachedLogin(browser, { url: 'part/4/used_in' });
 
   // Check for expected elements
-  await page.getByRole('button', { name: 'Assembly Not sorted' }).waitFor();
+  await page.getByRole('button', { name: 'Assembly', exact: true }).waitFor();
   await page.getByText('R33, R34, R35, R36').waitFor();
 
   // Edit row
@@ -929,8 +929,8 @@ test('Parts - Pricing (Nothing, BOM)', async ({ browser }) => {
   await page.getByRole('button', { name: 'BOM Pricing' }).click();
   await page.getByText('Bar Chart').click();
   await page.getByText('Pie Chart').click();
-  await page.getByRole('button', { name: 'Quantity Not sorted' }).waitFor();
-  await page.getByRole('button', { name: 'Unit Price Not sorted' }).waitFor();
+  await page.getByRole('button', { name: 'Quantity', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Unit Price', exact: true }).waitFor();
 
   // View part details via detail drawer
   await page
@@ -978,7 +978,7 @@ test('Parts - Pricing (Supplier)', async ({ browser }) => {
 
   // Supplier Pricing
   await page.getByRole('button', { name: 'Supplier Pricing' }).click();
-  await page.getByRole('button', { name: 'SKU Not sorted' }).waitFor();
+  await page.getByRole('button', { name: 'SKU', exact: true }).waitFor();
 
   // Supplier Pricing - link-jumping
   const target = page.getByText('ARR-26041-LPC').first();
@@ -1023,7 +1023,9 @@ test('Parts - Pricing (Internal)', async ({ browser }) => {
 
   // Internal Pricing
   await page.getByRole('button', { name: 'Internal Pricing' }).click();
-  await page.getByRole('button', { name: 'Price Break Not sorted' }).waitFor();
+  await page
+    .getByRole('button', { name: 'Price Break', exact: true })
+    .waitFor();
 
   // Internal Pricing - editing
   await page.getByRole('row', { name: '1 NZ$' }).getByRole('button').click();
@@ -1047,7 +1049,7 @@ test('Parts - Pricing (Purchase)', async ({ browser }) => {
   // Purchase History
   await page.getByRole('button', { name: 'Purchase History' }).click();
   await page
-    .getByRole('button', { name: 'Purchase Order Not sorted' })
+    .getByRole('button', { name: 'Purchase Order', exact: true })
     .waitFor();
   await page.getByText('2022-04-29').waitFor();
 });
@@ -1090,7 +1092,7 @@ test('Parts - Parameters by Category', async ({ browser }) => {
     'Power [W]',
     'Resistance [ohms]'
   ]) {
-    await page.getByRole('button', { name: col }).waitFor();
+    await page.getByRole('button', { name: col, exact: true }).waitFor();
   }
 
   await expectTableColumnCount(page, 9);
@@ -1109,7 +1111,7 @@ test('Parts - Parameters by Category', async ({ browser }) => {
     'Power [W]',
     'Resistance [ohms]'
   ]) {
-    await page.getByRole('button', { name: col }).waitFor();
+    await page.getByRole('button', { name: col, exact: true }).waitFor();
   }
 
   // Finally, let's go to the "capacitors" category, which has a different set of parameter templates
@@ -1123,7 +1125,7 @@ test('Parts - Parameters by Category', async ({ browser }) => {
     'Polarized',
     'Capacitance [F]'
   ]) {
-    await page.getByRole('button', { name: col }).waitFor();
+    await page.getByRole('button', { name: col, exact: true }).waitFor();
   }
 
   // Reset to the table view
