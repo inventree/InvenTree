@@ -18,7 +18,9 @@ import type {
   RemoteInstanceProps,
   RenderInlineModelProps,
   RenderInstanceProps,
-  ThumbnailProps
+  ThumbnailProps,
+  UseInstanceResult,
+  useInstanceProps
 } from './Rendering';
 import type { SettingsStateProps } from './Settings';
 import type { InvenTreeTableRenderProps } from './Tables';
@@ -95,6 +97,7 @@ export type PreviewDrawerContext = {
  * @param userSettings - The current user settings (see ../states/SettingsState.tsx)
  * @param globalSettings - The global settings (see ../states/SettingsState.tsx)
  * @param modelInformation - A dictionary of available model information
+ * @param useInstance - A hook for loading a single model instance from the API (see ../hooks/UseInstance.tsx)
  * @param renderInstance - A component function for rendering a model instance
  * @param host - The current host URL
  * @param i18n - The i18n instance for translations (from @lingui/core)
@@ -111,7 +114,8 @@ export type PreviewDrawerContext = {
  * @param instance - The model instance data (if available)
  * @param reloadContent - A function which can be called to reload the plugin content
  * @param reloadInstance - A function which can be called to reload the model instance
- * @param context - Any additional context data which may be passed to the plugin
+ * @param context - Any additional context data which may be passed to the plugin.
+ *   For custom routes, this includes the route parameters (see PluginRouteContext)
  */
 export type InvenTreePluginContext = {
   version: PluginVersion;
@@ -121,6 +125,7 @@ export type InvenTreePluginContext = {
   userSettings: SettingsStateProps;
   globalSettings: SettingsStateProps;
   modelInformation: ModelDict;
+  useInstance: (props: useInstanceProps) => UseInstanceResult;
   renderInstance: (props: Readonly<RenderInstanceProps>) => React.ReactNode;
   renderRemoteInstance: (
     props: Readonly<RemoteInstanceProps>
@@ -148,6 +153,17 @@ export type InvenTreePluginContext = {
   reloadContent?: () => void;
   reloadInstance?: () => void;
   context?: any;
+};
+
+/**
+ * Additional context data provided to a plugin which renders a custom route.
+ * Available as `context.context` within the plugin context.
+ *
+ * @param pathParams - The route parameters, e.g. { pk: '1' } for a route path 'item/:pk'.
+ *   For a path ending in '/*', the remainder of the URL is provided as pathParams['*']
+ */
+export type PluginRouteContext = {
+  pathParams: Record<string, string | undefined>;
 };
 
 /*
