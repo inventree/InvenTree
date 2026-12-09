@@ -196,11 +196,11 @@ def check_existing_task(
 
     task_id = None
 
-    ignore_kwargs = set(ignore_kwargs or [])
+    ignored: set[str] = set(ignore_kwargs or [])
 
     def filter_kwargs(task_kwargs: dict) -> dict:
         """Remove any ignored keyword arguments, prior to comparison."""
-        return {k: v for k, v in task_kwargs.items() if k not in ignore_kwargs}
+        return {k: v for k, v in task_kwargs.items() if k not in ignored}
 
     kwargs = filter_kwargs(kwargs)
 
