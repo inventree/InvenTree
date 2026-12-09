@@ -1,5 +1,6 @@
 """Unit tests for event triggering functions."""
 
+import uuid
 from datetime import datetime, timedelta
 from unittest import mock
 
@@ -13,6 +14,7 @@ from django_q.models import OrmQ
 from common.models import InvenTreeSetting
 from InvenTree.context import current_request
 from plugin.base.event.events import (
+    EVENT_UNIQUE_KWARGS,
     batch_events,
     bulk_trigger_event,
     register_event,
@@ -20,9 +22,9 @@ from plugin.base.event.events import (
 )
 
 
-def strip_timestamp(kwargs: dict) -> dict:
-    """Return a copy of the provided event kwargs, without the 'timestamp' entry."""
-    return {k: v for k, v in kwargs.items() if k != 'timestamp'}
+def strip_event_context(kwargs: dict) -> dict:
+    """Return a copy of the provided event kwargs, without the per-event unique entries."""
+    return {k: v for k, v in kwargs.items() if k not in EVENT_UNIQUE_KWARGS}
 
 
 class BulkEventTriggerTests(TestCase):
@@ -58,7 +60,8 @@ class BulkEventTriggerTests(TestCase):
             self.assertEqual(task.group(), 'plugin')
             self.assertEqual(task.args(), ('test.event', *args))
             self.assertIn('timestamp', task.kwargs())
-            self.assertEqual(strip_timestamp(task.kwargs()), kwargs)
+            self.assertIn('event_id', task.kwargs())
+            self.assertEqual(strip_event_context(task.kwargs()), kwargs)
 
     def test_bulk_trigger_event_preserves_timestamp(self):
         """Test that bulk_trigger_event does not overwrite a timestamp provided by an entry."""
@@ -109,7 +112,7 @@ class BatchEventsTests(TestCase):
         for idx, task in enumerate(queued_tasks):
             self.assertEqual(task.args(), ('test.event',))
             self.assertEqual(
-                strip_timestamp(task.kwargs()), {'id': idx, 'value': f'v{idx}'}
+                strip_event_context(task.kwargs()), {'id': idx, 'value': f'v{idx}'}
             )
 
     def test_events_grouped_by_name(self):
@@ -229,9 +232,8 @@ class EventTimestampTests(TestCase):
         self.assertEqual(len(tasks), 2)
 
         # The first (earliest) event is the one which is kept
-        self.assertEqual(
-            tasks[0].kwargs(), {'id': 1, 'timestamp': '2020-01-01T00:00:00+00:00'}
-        )
+        self.assertEqual(tasks[0].kwargs()['timestamp'], '2020-01-01T00:00:00+00:00')
+        self.assertEqual(strip_event_context(tasks[0].kwargs()), {'id': 1})
         self.assertEqual(tasks[1].kwargs()['id'], 2)
 
     def test_batched_timestamp_is_trigger_time(self):
@@ -368,3 +370,85 @@ class EventUserTests(TestCase):
         kwargs = self.queued_kwargs()
         self.assertEqual(kwargs[0]['user_id'], self.user.pk)
         self.assertIsNone(kwargs[1]['user_id'])
+
+
+class EventIdTests(TestCase):
+    """Unit tests for the unique 'event_id' added to each triggered event."""
+
+    def setUp(self):
+        """Enable plugin events for all tests in this class."""
+        super().setUp()
+        InvenTreeSetting.set_setting('ENABLE_PLUGINS_EVENTS', True, change_user=None)
+        OrmQ.objects.all().delete()
+
+    def event_ids(self) -> list:
+        """Return the event_id of each queued event task, in order."""
+        return [task.kwargs()['event_id'] for task in OrmQ.objects.all().order_by('id')]
+
+    def test_event_id_unique(self):
+        """Each triggered event (immediate, batched or bulk) receives a unique UUID."""
+        with self.settings(
+            PLUGIN_TESTING_EVENTS=True, PLUGIN_TESTING_EVENTS_ASYNC=True
+        ):
+            trigger_event('test.event', id=1)
+
+            with self.captureOnCommitCallbacks(execute=True):
+                with transaction.atomic(), batch_events():
+                    trigger_event('test.event', id=2)
+                    trigger_event('test.event', id=3)
+
+            bulk_trigger_event('test.event', [((), {'id': 4}), ((), {'id': 5})])
+
+        ids = self.event_ids()
+        self.assertEqual(len(ids), 5)
+        self.assertEqual(len(set(ids)), 5)
+
+        for event_id in ids:
+            self.assertIsInstance(event_id, str)
+            self.assertEqual(str(uuid.UUID(event_id)), event_id)
+
+    def test_event_id_not_overridden(self):
+        """An event_id provided by the caller is passed through unchanged."""
+        with self.settings(
+            PLUGIN_TESTING_EVENTS=True, PLUGIN_TESTING_EVENTS_ASYNC=True
+        ):
+            trigger_event('test.event', id=1, event_id='abc')
+            bulk_trigger_event('test.event', [((), {'id': 2, 'event_id': 'def'})])
+
+        self.assertEqual(self.event_ids(), ['abc', 'def'])
+
+    def test_duplicate_events_ignore_event_id(self):
+        """Identical events are still deduplicated, keeping the event_id of the queued event."""
+        with self.settings(
+            PLUGIN_TESTING_EVENTS=True, PLUGIN_TESTING_EVENTS_ASYNC=True
+        ):
+            trigger_event('test.event', id=1)
+            trigger_event('test.event', id=1)
+
+        self.assertEqual(OrmQ.objects.count(), 1)
+
+    def test_event_id_shared_by_plugins(self):
+        """Every plugin which processes an event receives the same event_id."""
+        plugins = []
+
+        for slug in ['plugin_a', 'plugin_b']:
+            plugin = mock.MagicMock()
+            plugin.slug = slug
+            plugin.wants_process_event.return_value = True
+            plugins.append(plugin)
+
+        with (
+            self.settings(PLUGIN_TESTING=True, PLUGIN_TESTING_EVENTS=True),
+            mock.patch('plugin.base.event.events.registry') as registry,
+        ):
+            registry.with_mixin.return_value = plugins
+            registry.get_plugin.side_effect = lambda slug, **kwargs: next(
+                p for p in plugins if p.slug == slug
+            )
+
+            register_event('test.event', id=1, event_id='abc')
+
+        for plugin in plugins:
+            plugin.process_event.assert_called_once_with(
+                'test.event', id=1, event_id='abc'
+            )

@@ -35,6 +35,25 @@ def process_event(self, event, *args, **kwargs):
     timestamp = datetime.fromisoformat(kwargs['timestamp'])
 ```
 
+### Event ID
+
+Each triggered event is assigned a unique identifier, which is passed through to the `process_event()` function as the `event_id` keyword argument. The `event_id` is a [UUID](https://en.wikipedia.org/wiki/Universally_unique_identifier) string (e.g. `'3f2b8c1e-6d4a-4c4e-9b7a-2e1d5f8a9c03'`).
+
+The same `event_id` is provided to every plugin which processes the event, and it does not change if processing of the event is retried (e.g. because the `process_event()` function raised an exception). This allows a plugin to detect (and skip) an event which it has already processed:
+
+```python
+def process_event(self, event, *args, **kwargs):
+    event_id = kwargs['event_id']
+
+    if self.already_processed(event_id):
+        return
+
+    ...
+```
+
+!!! info "Duplicate Events"
+    If an identical event (with the same event name and arguments) is already waiting in the queue for the background worker, a newly triggered event is merged with the queued event, rather than being processed separately. In this case, the `event_id` and `timestamp` of the queued (earlier) event are passed to the plugin.
+
 ### Event User
 
 If an event is triggered as the result of an action by an authenticated user (e.g. via the API or web interface), the ID of that user is passed through to the `process_event()` function as the `user_id` keyword argument.

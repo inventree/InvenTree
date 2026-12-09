@@ -2945,7 +2945,11 @@ class BuildConsumeTest(BuildAPITest):
                 # original item as 'parent'
                 self.assertTrue(
                     any(
-                        {k: v for k, v in task.kwargs().items() if k != 'timestamp'}
+                        {
+                            k: v
+                            for k, v in task.kwargs().items()
+                            if k not in {'timestamp', 'event_id'}
+                        }
                         == {
                             'id': consumed_item.pk,
                             'parent': stock_item.pk,
@@ -3087,7 +3091,11 @@ class BuildConsumeTest(BuildAPITest):
 
             self.assertTrue(
                 any(
-                    {k: v for k, v in task.kwargs().items() if k != 'timestamp'}
+                    {
+                        k: v
+                        for k, v in task.kwargs().items()
+                        if k not in {'timestamp', 'event_id'}
+                    }
                     == {
                         'id': component_item.pk,
                         'assembly_id': output_item.pk,

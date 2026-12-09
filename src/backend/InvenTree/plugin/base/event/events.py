@@ -1,6 +1,7 @@
 """Functions for triggering and responding to server side events."""
 
 import contextvars
+import uuid
 from collections import defaultdict
 from contextlib import contextmanager
 from typing import Optional
@@ -33,11 +34,21 @@ def event_timestamp() -> str:
     return timezone.now().isoformat()
 
 
+# Event context kwargs which are unique to each triggered event.
+# These are ignored when checking for duplicate (queued) event tasks, otherwise no two
+# events would ever be considered duplicates. If a duplicate is found, the existing
+# (queued) event - along with its own values for these kwargs - is kept.
+EVENT_UNIQUE_KWARGS = ('timestamp', 'event_id')
+
+
 def add_event_context(kwargs: dict, timestamp: Optional[str] = None) -> dict:
     """Add common contextual information to the provided event kwargs (in place).
 
     Any value already provided by the caller is left unchanged.
 
+    - event_id: A unique identifier (UUID4 string) for this event. This is shared by all
+      plugins which process the event, and is unchanged if processing is retried - so it
+      can be used by a plugin to avoid processing the same event more than once.
     - timestamp: The time at which the event was triggered (see event_timestamp())
     - user_id: The ID of the user who initiated the current request, if available.
       This is only added if there is an authenticated user for the current request
@@ -50,6 +61,9 @@ def add_event_context(kwargs: dict, timestamp: Optional[str] = None) -> dict:
     Returns:
         dict: The updated kwargs
     """
+    if 'event_id' not in kwargs:
+        kwargs['event_id'] = str(uuid.uuid4())
+
     if 'timestamp' not in kwargs:
         kwargs['timestamp'] = timestamp or event_timestamp()
 
@@ -140,8 +154,8 @@ def trigger_event(event: str, *args, **kwargs) -> None:
 
     This event will be stored in the database, and the worker will respond to it later on.
 
-    Common contextual information (the 'timestamp' at which the event was triggered,
-    and the 'user_id' of the current user, if available) is added to the keyword
+    Common contextual information (a unique 'event_id', the 'timestamp' at which the event
+    was triggered, and the 'user_id' of the current user, if available) is added to the keyword
     arguments passed to the event handler - see add_event_context().
     """
     if not get_global_setting('ENABLE_PLUGINS_EVENTS', False):
@@ -182,7 +196,7 @@ def trigger_event(event: str, *args, **kwargs) -> None:
         event,
         *args,
         group='plugin',
-        ignore_duplicate_kwargs=['timestamp'],
+        ignore_duplicate_kwargs=EVENT_UNIQUE_KWARGS,
         **kwargs,
     )
 
@@ -201,7 +215,7 @@ def bulk_trigger_event(event: str, entries: list) -> None:
 
     These events will be stored in the database, and the worker will respond to them later on.
 
-    Common contextual information ('timestamp' and 'user_id') is added to any entry which
+    Common contextual information ('event_id', 'timestamp' and 'user_id') is added to any entry which
     does not already provide it (e.g. as recorded by trigger_event() within a
     batch_events() scope) - see add_event_context().
     """
@@ -289,7 +303,7 @@ def register_event(event, *args, **kwargs):
                     event,
                     *args,
                     group='plugin',
-                    ignore_duplicate_kwargs=['timestamp'],
+                    ignore_duplicate_kwargs=EVENT_UNIQUE_KWARGS,
                     **kwargs,
                 )
 

@@ -780,8 +780,8 @@ class StockTest(StockTestBase):
         for idx, (task, item) in enumerate(zip(counted_tasks, items, strict=True)):
             self.assertEqual(task.func(), 'plugin.base.event.events.register_event')
             kwargs = task.kwargs()
-            self.assertIn('timestamp', kwargs)
             kwargs.pop('timestamp')
+            kwargs.pop('event_id')
             self.assertEqual(
                 kwargs,
                 {'id': item.id, 'quantity': 100.0 + idx, 'user_id': self.user.pk},
@@ -806,8 +806,8 @@ class StockTest(StockTestBase):
         counted_tasks = self.get_counted_events()
         self.assertEqual(len(counted_tasks), 1)
         kwargs = counted_tasks[0].kwargs()
-        self.assertIn('timestamp', kwargs)
         kwargs.pop('timestamp')
+        kwargs.pop('event_id')
         self.assertEqual(
             kwargs, {'id': item.id, 'quantity': 42.0, 'user_id': self.user.pk}
         )
