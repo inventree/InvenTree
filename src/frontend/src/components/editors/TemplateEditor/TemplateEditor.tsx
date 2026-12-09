@@ -431,7 +431,7 @@ export function TemplateEditor(props: Readonly<TemplateEditorProps>) {
   const previewApiUrl = useMemo(
     () =>
       ModelInformationDict[template.model_type ?? ModelType.stockitem]
-        .api_endpoint,
+        ?.api_endpoint,
     [template]
   );
 
@@ -445,7 +445,8 @@ export function TemplateEditor(props: Readonly<TemplateEditorProps>) {
   }, [template]);
 
   useEffect(() => {
-    if (!hasPreview) return;
+    // No preview item can be fetched for models unknown to the frontend
+    if (!hasPreview || !previewApiUrl) return;
 
     api
       .get(apiUrl(previewApiUrl), { params: { limit: 1, ...templateFilters } })
@@ -572,7 +573,7 @@ export function TemplateEditor(props: Readonly<TemplateEditorProps>) {
                 <StandaloneField
                   fieldDefinition={{
                     field_type: 'related field',
-                    api_url: apiUrl(previewApiUrl),
+                    api_url: previewApiUrl ? apiUrl(previewApiUrl) : undefined,
                     description: '',
                     label: t`Select instance to preview`,
                     model: template.model_type,
