@@ -1,13 +1,13 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 594
+INVENTREE_API_VERSION = 595
 
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
 
-v594 -> 2026-12-07 : https://github.com/inventree/InvenTree/pull/13294
+v595 -> 2026-12-09 : https://github.com/inventree/InvenTree/pull/13294
     - Adds StockItemCostEntry and StockItemCost (summary) models to the "pricing" app
     - Access to these endpoints requires the "pricing" role, and the "stock" role (view to read, change to write)
     - Adds optional "pricing_detail" field to the StockItem API (requires the "pricing" view role)
@@ -21,6 +21,10 @@ v594 -> 2026-12-07 : https://github.com/inventree/InvenTree/pull/13294
     - The "source" and "source_data" fields of /api/pricing/stock-cost-entry/ are read-only - entries created via the API are always "manual" entries
     - Adds data export and import support for stock item cost entries ("stockitemcostentry" import model type, which requires the "pricing" change and "stock" change permissions)
     - Adds the read-only "source_text" field (human readable label for the "source" field) to /api/pricing/stock-cost-entry/
+
+v594 -> 2026-12-08 : https://github.com/inventree/InvenTree/pull/13485
+    - The "model_type" and "model_id" fields of the Attachment, Note and Parameter API endpoints are read-only after creation
+    - The "template" field of the Note API endpoint is read-only after creation
 
 v593 -> 2026-12-06 : https://github.com/inventree/InvenTree/issues/12853
     - Adds independent regional formatting preferences and calendar metadata to user profiles and server information
