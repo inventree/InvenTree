@@ -561,7 +561,7 @@ test('Parts - Used In', async ({ browser }) => {
   // Edit row
   const cell = await page.getByRole('cell', { name: 'Thumbnail Test Board 1' });
   await cell.click({ button: 'right' });
-  await page.getByRole('button', { name: 'Edit' }).first().click();
+  await page.getByRole('menuitem', { name: 'Edit' }).first().click();
   await page.getByRole('textbox', { name: 'text-field-reference' }).waitFor();
   await page.getByRole('button', { name: 'Cancel' }).click();
 

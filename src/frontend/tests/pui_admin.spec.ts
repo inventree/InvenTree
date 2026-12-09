@@ -247,12 +247,16 @@ test('Admin - Identity Federation', async ({ browser }) => {
   await page.getByRole('button', { name: 'Enable SCIM' }).click();
   await page.getByText('SCIM Bearer Secret').waitFor();
   await page.getByText('This secret is only shown once').waitFor();
-  await page.keyboard.press('Escape');
+  const modal1 = page.getByRole('dialog', { name: 'SCIM Bearer Secret' });
+  await modal1.press('Escape');
+  await expect(modal1).toBeHidden();
 
   // Rotate the secret
   await page.getByRole('button', { name: 'Rotate Secret' }).click();
   await page.getByText('SCIM Bearer Secret').waitFor();
-  await page.keyboard.press('Escape');
+  const modal2 = page.getByRole('dialog', { name: 'SCIM Bearer Secret' });
+  await modal2.press('Escape');
+  await expect(modal2).toBeHidden();
 
   // Disable SCIM again
   await page.getByRole('button', { name: 'Disable SCIM' }).click();
