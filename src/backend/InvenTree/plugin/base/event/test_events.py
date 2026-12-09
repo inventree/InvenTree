@@ -1,12 +1,18 @@
 """Unit tests for event triggering functions."""
 
 from django.db import transaction
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from django_q.models import OrmQ
 
 from common.models import InvenTreeSetting
-from plugin.base.event.events import batch_events, bulk_trigger_event, trigger_event
+from common.settings import set_global_setting
+from plugin.base.event.events import (
+    allow_table_event,
+    batch_events,
+    bulk_trigger_event,
+    trigger_event,
+)
 
 
 class BulkEventTriggerTests(TestCase):
@@ -132,3 +138,28 @@ class BatchEventsTests(TestCase):
                     self.assertEqual(OrmQ.objects.count(), 0)
 
         self.assertEqual(OrmQ.objects.count(), 2)
+
+
+@override_settings(TESTING_TABLE_EVENTS=True)
+class AllowTableEventTests(TestCase):
+    """Tests for the allow_table_event() function."""
+
+    def test_audit_log_events(self):
+        """Audit log tables only generate events when AUDIT_LOG_ENABLE_EVENTS is enabled."""
+        from audit.models import AuditLogEntry
+
+        table = AuditLogEntry._meta.db_table
+
+        # Regular tables are unaffected by the setting
+        self.assertTrue(allow_table_event('part_part'))
+
+        # Disabled by default
+        self.assertFalse(allow_table_event(table))
+        self.assertFalse(allow_table_event('auditlog_logentry'))
+
+        set_global_setting('AUDIT_LOG_ENABLE_EVENTS', True)
+        self.assertTrue(allow_table_event(table))
+        self.assertTrue(allow_table_event('part_part'))
+
+        set_global_setting('AUDIT_LOG_ENABLE_EVENTS', False)
+        self.assertFalse(allow_table_event(table))

@@ -1420,6 +1420,7 @@ class PurchaseOrder(AuditedOrderMixin, TotalPriceMixin, Order):
             PurchaseOrderEvents.ITEM_RECEIVED,
             order_id=self.pk,
             item_ids=[item.pk for item in stock_items],
+            user_id=user.pk if user else None,
         )
 
         # Check to auto-complete the PurchaseOrder
@@ -2040,7 +2041,9 @@ class SalesOrder(AuditedOrderMixin, TotalPriceMixin, Order):
             self.shipped_by = user
             self.shipment_date = InvenTree.helpers.current_date()
 
-        trigger_event(SalesOrderEvents.COMPLETED, id=self.pk)
+        trigger_event(
+            SalesOrderEvents.COMPLETED, id=self.pk, user_id=user.pk if user else None
+        )
 
         if bypass_shipped or self.status == SalesOrderStatus.SHIPPED:
             return SalesOrderStatus.COMPLETE
@@ -3152,13 +3155,22 @@ class SalesOrderShipment(
         for allocation in allocations_to_update:
             allocation.item = split_item_map[id(allocation.item)]
 
+        user_id = user.pk if user else None
+
         split_events = [
-            ((), {'id': new_item.pk, 'parent': source_item.pk})
+            ((), {'id': new_item.pk, 'parent': source_item.pk, 'user_id': user_id})
             for source_item, new_item, _quantity in split_items
         ]
 
         customer_events = [
-            ((), {'id': target_item.pk, 'customer': customer.pk if customer else None})
+            (
+                (),
+                {
+                    'id': target_item.pk,
+                    'customer': customer.pk if customer else None,
+                    'user_id': user_id,
+                },
+            )
             for target_item, _quantity in shipped_items
         ]
 
@@ -3768,7 +3780,12 @@ class ReturnOrder(AuditedOrderMixin, TotalPriceMixin, Order):
         line.received_date = InvenTree.helpers.current_date()
         line.save()
 
-        trigger_event(ReturnOrderEvents.RECEIVED, id=self.pk, line_item_id=line.pk)
+        trigger_event(
+            ReturnOrderEvents.RECEIVED,
+            id=self.pk,
+            line_item_id=line.pk,
+            user_id=user.pk if user else None,
+        )
 
         # Notify responsible users
         notify_responsible(
