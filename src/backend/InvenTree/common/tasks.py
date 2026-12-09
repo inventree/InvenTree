@@ -197,7 +197,13 @@ def rebuild_attachment(attachment_id: int):
     """
     from common.models import Attachment
 
-    attachment = Attachment.objects.get(pk=attachment_id)
+    try:
+        attachment = Attachment.objects.get(pk=attachment_id)
+    except Attachment.DoesNotExist:
+        logger.warning(
+            'rebuild_attachment: Attachment %s does not exist', attachment_id
+        )
+        return
 
     attachment.is_image = attachment.check_is_image()
     attachment.generate_thumbnail()
