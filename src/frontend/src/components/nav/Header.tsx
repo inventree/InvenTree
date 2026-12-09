@@ -165,6 +165,7 @@ export function Header() {
 
   // todo make this a usersetting
   const useDrawer = false;
+  const NavigationComponent = useDrawer ? NavTabs : NavigationPopOver;
 
   return (
     <div className={classes.layoutHeader} style={headerStyle}>
@@ -182,16 +183,13 @@ export function Header() {
       <Container className={classes.layoutHeaderSection} size='100%'>
         <Group justify='space-between'>
           <Group id='tip-ftu-nav1'>
-            <NavHoverMenu openDrawer={openNavDrawer} />
-            {useDrawer ? (
-              <NavTabs />
-            ) : (
-              <NavigationPopOver
-                opened={navDrawerOpened}
-                open={openNavDrawer}
-                close={closeNavDrawer}
-              />
-            )}
+            <NavigationComponent
+              opened={navDrawerOpened}
+              open={openNavDrawer}
+              close={closeNavDrawer}
+            >
+              <NavHoverMenu openDrawer={openNavDrawer} />
+            </NavigationComponent>
           </Group>
           {navbar_message && (
             <Text>
@@ -261,7 +259,7 @@ export function Header() {
   );
 }
 
-function NavTabs() {
+function NavTabs({ children }: { children: ReactNode }) {
   const user = useUserState();
   const match = useMatch(':tabName/*');
   const tabValue = match?.params.tabName;
@@ -341,18 +339,21 @@ function NavTabs() {
   }, [extraNavs, navTabs, user, withIcons]);
 
   return (
-    <Tabs
-      defaultValue='home'
-      classNames={{
-        root: classes.tabs,
-        list: classes.tabsList,
-        tab: classes.tab
-      }}
-      // Select either a static or dynamic tab to be highlighted.
-      value={dynamicTabValue ?? tabValue}
-      id='tip-ftu-nav3'
-    >
-      <Tabs.List>{tabs.map((tab) => tab)}</Tabs.List>
-    </Tabs>
+    <>
+      {children}
+      <Tabs
+        defaultValue='home'
+        classNames={{
+          root: classes.tabs,
+          list: classes.tabsList,
+          tab: classes.tab
+        }}
+        // Select either a static or dynamic tab to be highlighted.
+        value={dynamicTabValue ?? tabValue}
+        id='tip-ftu-nav3'
+      >
+        <Tabs.List>{tabs.map((tab) => tab)}</Tabs.List>
+      </Tabs>
+    </>
   );
 }

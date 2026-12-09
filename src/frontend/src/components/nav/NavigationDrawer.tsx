@@ -51,10 +51,12 @@ export function NavigationDrawer({
 }
 
 export function NavigationPopOver({
+  children,
   opened,
   open,
   close
 }: Readonly<{
+  children: React.ReactNode;
   opened: boolean;
   open: () => void;
   close: () => void;
@@ -68,9 +70,12 @@ export function NavigationPopOver({
       position='bottom-start'
     >
       <Menu.Target>
-        <Button>
-          <Trans>Navigation</Trans>
-        </Button>
+        <Group>
+          {children}
+          <Button>
+            <Trans>Navigation</Trans>
+          </Button>
+        </Group>
       </Menu.Target>
 
       <Menu.Dropdown p={0}>
