@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router';
 
 import { usePluginUIFeature } from '../../hooks/UsePluginUIFeature';
 import type { RouteUIFeature } from './PluginUIFeatureTypes';
