@@ -1078,6 +1078,12 @@ test('Stock - Project Code', async ({ browser }) => {
       .waitFor();
     await page.getByText(projectCodeValue, { exact: true }).first().waitFor();
 
+    // Verify StockItemTable renders with project code filters enabled
+    await navigate(page, 'part/1/stock');
+    await page
+      .getByRole('button', { name: 'action-button-add-stock-item' })
+      .waitFor();
+
     // Disable project codes globally and verify edit form hides project_code field
     await setSettingState({
       setting: 'PROJECT_CODES_ENABLED',

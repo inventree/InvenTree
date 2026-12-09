@@ -958,10 +958,40 @@ test('Purchase Orders - Receive Project Code', async ({ browser }) => {
     const issueResp = await api.post(`order/po/${poId}/issue/`);
     await expect(issueResp).toBeOK();
 
+    // First verify that with PROJECT_CODES_ENABLED=false, project code fields are hidden
+    await setSettingState({
+      setting: 'PROJECT_CODES_ENABLED',
+      value: false,
+      type: 'global'
+    });
+
     const page = await doCachedLogin(browser, {
       user: adminuser,
       url: `purchasing/purchase-order/${poId}/line-items`
     });
+
+    await page
+      .getByRole('region', { name: 'Line Items', exact: true })
+      .getByLabel('Select all records')
+      .click();
+    await page
+      .getByRole('button', { name: 'action-button-receive-items' })
+      .click();
+
+    await page.getByLabel('text-field-batch_code').waitFor();
+    await expect(page.getByLabel('related-field-project_code')).toBeHidden();
+    await expect(
+      page.getByRole('button', { name: 'action-button-assign-project-code' })
+    ).toHaveCount(0);
+    await page.getByRole('button', { name: 'Cancel' }).click();
+
+    // Re-enable project codes and reload to test propagation and line-level toggle
+    await setSettingState({
+      setting: 'PROJECT_CODES_ENABLED',
+      value: true,
+      type: 'global'
+    });
+    await navigate(page, `purchasing/purchase-order/${poId}/line-items`);
 
     await page
       .getByRole('region', { name: 'Line Items', exact: true })
@@ -977,6 +1007,22 @@ test('Purchase Orders - Receive Project Code', async ({ browser }) => {
 
     // Line 2's project_code extra row should auto-open with the line item project code
     await page.getByText(`LINE-PRJ-${suffix}`).first().waitFor();
+
+    // Toggle Line 1's Assign Project Code button open and then closed again
+    const assignPcButtons = page.getByRole('button', {
+      name: 'action-button-assign-project-code'
+    });
+    await expect(
+      page.getByLabel('related-field-line_project_code')
+    ).toHaveCount(1);
+    await assignPcButtons.first().click();
+    await expect(
+      page.getByLabel('related-field-line_project_code')
+    ).toHaveCount(2);
+    await assignPcButtons.first().click();
+    await expect(
+      page.getByLabel('related-field-line_project_code')
+    ).toHaveCount(1);
 
     // Submit the receive form
     await page.getByRole('button', { name: 'Submit' }).click();
@@ -998,6 +1044,11 @@ test('Purchase Orders - Receive Project Code', async ({ browser }) => {
       }
     }
   } finally {
+    await setSettingState({
+      setting: 'PROJECT_CODES_ENABLED',
+      value: true,
+      type: 'global'
+    });
     for (const pk of createdStockIds) {
       await expect.soft(await api.delete(`stock/${pk}/`)).toBeOK();
     }

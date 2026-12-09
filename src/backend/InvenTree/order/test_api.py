@@ -2199,6 +2199,20 @@ class PurchaseOrderReceiveTest(OrderTest):
         )
         self.assertIsNone(response.data[0]['project_code'])
 
+        # Case 5: Explicitly clearing line-level project_code to None without top-level project_code
+        # leaves received stock without a project code (does not fall back to line or order)
+        response = self.post(
+            self.url,
+            {
+                'items': [
+                    {'line_item': line_2.pk, 'quantity': 2, 'project_code': None}
+                ],
+                'location': 1,
+            },
+            expected_code=201,
+        )
+        self.assertIsNone(response.data[0]['project_code'])
+
         # Case 5: Serialized items inherit project_code properly
         base_part = line_1.part.part
         base_part.trackable = True
