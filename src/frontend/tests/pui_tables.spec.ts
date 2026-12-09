@@ -140,14 +140,15 @@ test('Tables - Navigation query parameters', async ({ browser }) => {
     _nf: 'pk'
   });
 
-  const waitForPartList = () =>
+  const waitForPartList = (search?: string) =>
     page.waitForResponse((response) => {
       const url = new URL(response.url());
 
       return (
         response.request().method() === 'GET' &&
         url.pathname === '/api/part/' &&
-        url.searchParams.has('limit')
+        url.searchParams.has('limit') &&
+        (search === undefined || url.searchParams.get('search') === search)
       );
     });
 
@@ -183,7 +184,7 @@ test('Tables - Navigation query parameters', async ({ browser }) => {
   const searchParams = new URLSearchParams(navigationParams);
   searchParams.set('search', '530470');
 
-  const searchRequest = waitForPartList();
+  const searchRequest = waitForPartList('530470');
   await navigate(page, `part/category/index/parts/?${searchParams.toString()}`);
 
   const searchRequestUrl = new URL((await searchRequest).url());

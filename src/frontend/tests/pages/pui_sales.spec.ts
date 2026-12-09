@@ -666,11 +666,14 @@ test('Sales Orders - Line Item Actions', async ({ browser }) => {
 
   // Open the other row actions, where available
   const region = page.getByRole('region', { name: 'Line Items', exact: true });
-  await region.getByLabel('Select all records').click();
-
-  await region
-    .getByRole('button', { name: 'action-button-allocate-stock' })
-    .click();
+  const allocate = region.getByRole('button', {
+    name: 'action-button-allocate-stock'
+  });
+  await expect(async () => {
+    await region.getByLabel('Select all records').check();
+    await expect(allocate).toBeEnabled({ timeout: 1000 });
+  }).toPass();
+  await allocate.click();
   await page.getByRole('button', { name: 'Cancel' }).click();
 
   await region
