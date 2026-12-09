@@ -1,11 +1,21 @@
 import { t } from '@lingui/core/macro';
-import { Container, Drawer, Flex, Group, Space } from '@mantine/core';
+import {
+  Button,
+  Container,
+  Drawer,
+  Flex,
+  Group,
+  Menu,
+  ScrollArea,
+  Space
+} from '@mantine/core';
 import { useViewportSize } from '@mantine/hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { StylishText } from '@lib/components/StylishText';
 import { ModelType } from '@lib/enums/ModelType';
 import { UserRoles } from '@lib/enums/Roles';
+import { Trans } from '@lingui/react/macro';
 import { AboutLinks } from '../../defaults/links';
 import useInstanceName from '../../hooks/UseInstanceName';
 import * as classes from '../../main.css';
@@ -17,6 +27,7 @@ import { type MenuLinkItem, MenuLinks } from '../items/MenuLinks';
 // TODO @matmair #1: implement plugin loading and menu item generation see #5269
 const plugins: MenuLinkItem[] = [];
 
+// abc
 export function NavigationDrawer({
   opened,
   close
@@ -39,7 +50,51 @@ export function NavigationDrawer({
   );
 }
 
-function DrawerContent({ closeFunc }: Readonly<{ closeFunc?: () => void }>) {
+export function NavigationPopOver({
+  opened,
+  open,
+  close
+}: Readonly<{
+  opened: boolean;
+  open: () => void;
+  close: () => void;
+}>) {
+  return (
+    <Menu
+      opened={opened}
+      onChange={(o) => (o ? open() : close())}
+      trigger='click-hover'
+      closeDelay={150}
+      position='bottom-start'
+    >
+      <Menu.Target>
+        <Button>
+          <Trans>Navigation</Trans>
+        </Button>
+      </Menu.Target>
+
+      <Menu.Dropdown p={0}>
+        <ScrollArea.Autosize mah='calc(100vh - 80px)' type='auto'>
+          <DrawerContent
+            closeFunc={close}
+            fullHeight={false}
+            showHeader={false}
+          />
+        </ScrollArea.Autosize>
+      </Menu.Dropdown>
+    </Menu>
+  );
+}
+
+export function DrawerContent({
+  closeFunc,
+  fullHeight = true,
+  showHeader = true
+}: Readonly<{
+  closeFunc?: () => void;
+  fullHeight?: boolean;
+  showHeader?: boolean;
+}>) {
   const user = useUserState();
 
   const globalSettings = useGlobalSettingsState();
@@ -164,12 +219,22 @@ function DrawerContent({ closeFunc }: Readonly<{ closeFunc?: () => void }>) {
   );
 
   return (
-    <Flex direction='column' mih='100vh' p={16}>
-      <Group wrap='nowrap'>
-        <InvenTreeLogo />
-        <StylishText size='xl'>{title}</StylishText>
-      </Group>
-      <Space h='xs' />
+    <Flex
+      direction='column'
+      mih={fullHeight ? '100vh' : undefined}
+      p={16}
+      miw={showHeader ? undefined : '400px'}
+    >
+      {showHeader && (
+        <>
+          <Group wrap='nowrap'>
+            <InvenTreeLogo />
+            <StylishText size='xl'>{title}</StylishText>
+          </Group>
+          <Space h='xs' />
+        </>
+      )}
+
       <Container className={classes.layoutContent} p={0}>
         <MenuLinks
           title={t`Navigation`}
