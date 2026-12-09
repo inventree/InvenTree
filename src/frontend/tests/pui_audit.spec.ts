@@ -46,7 +46,8 @@ test('Audit - Admin Center', async ({ browser }) => {
 
   // Audit log settings
   await page.getByRole('button', { name: 'Audit Log Settings' }).click();
-  await page.getByText('Enable Audit Log').waitFor();
+  await page.getByText('Enable Audit Log', { exact: true }).waitFor();
+  await page.getByText('Enable Audit Log Events').waitFor();
   await page.getByText('Delete Old Audit Log Entries').waitFor();
   await page.getByText('Audit Log Deletion Interval').waitFor();
   await page.getByText('Retain Audit Log Summary').waitFor();
