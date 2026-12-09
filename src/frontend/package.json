@@ -100,6 +100,7 @@
         "html5-qrcode": "^2.3.8",
         "mantine-contextmenu": "^9.2.1",
         "mantine-datatable": "^9.2.2",
+        "minimatch": "11.0.8",
         "qrcode": "^1.5.4",
         "react": "^19.2.7",
         "react-dom": "^19.2.7",
