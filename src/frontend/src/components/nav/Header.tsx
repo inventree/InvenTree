@@ -163,7 +163,7 @@ export function Header() {
     }
   }, [userSettings]);
 
-  const [useDrawer, setUseDrawer] = useState<boolean>(false);
+  const [useDrawer, setUseDrawer] = useState<boolean>(true);
   const NavigationComponent = useDrawer ? NavTabs : NavigationPopOver;
 
   return (
