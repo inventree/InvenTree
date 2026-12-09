@@ -621,10 +621,17 @@ export function authApi(
 
 export const getTotpSecret = async (
   setTotpQr: any,
-  onUnverifiedEmail?: () => void
+  onUnverifiedEmail?: () => void,
+  onAlreadyRegistered?: () => void,
+  onError?: () => void
 ) => {
-  await authApi(apiUrl(ApiEndpoints.auth_totp), undefined, 'get').catch(
-    (err) => {
+  await authApi(apiUrl(ApiEndpoints.auth_totp), undefined, 'get')
+    .then(() => {
+      // A successful response means a TOTP authenticator already exists - there is no secret to register
+      onAlreadyRegistered?.();
+    })
+    .catch((err) => {
+      // allauth answers 404 (with a fresh secret) when no TOTP authenticator exists yet
       if (err.status == 404 && err.response?.data?.meta?.secret) {
         setTotpQr(err.response.data.meta);
         return;
@@ -638,13 +645,14 @@ export const getTotpSecret = async (
         return;
       }
 
+      onError?.();
+
       showNotification({
         title: t`Failed to set up MFA`,
         message: error?.message ?? t`An unknown error occurred`,
         color: 'red'
       });
-    }
-  );
+    });
 };
 
 /**
