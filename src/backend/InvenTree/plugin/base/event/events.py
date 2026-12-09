@@ -370,6 +370,14 @@ def allow_table_event(table_name):
     if any(table_name.startswith(prefix) for prefix in ignore_prefixes):
         return False
 
+    # Audit log tables are excluded unless explicitly enabled
+    # (audit entries are written for almost every change, so would flood the event queue)
+    audit_prefixes = ['audit_', 'auditlog_']
+
+    if any(table_name.startswith(prefix) for prefix in audit_prefixes):
+        if not get_global_setting('AUDIT_LOG_ENABLE_EVENTS', False):
+            return False
+
     ignore_tables = [
         'common_notificationentry',
         'common_notificationmessage',

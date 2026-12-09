@@ -129,6 +129,12 @@ trigger_event('part_part.deleted', model='part', id=123)
 !!! warning "Object Deleted"
     Note that the event is triggered *after* the object has been deleted from the database, so the object itself is no longer available.
 
+### Excluded Tables
+
+Generic events are not generated for some internal tables (such as user accounts, sessions, notifications and plugin configuration).
+
+Generic events for audit log entries (the `audit_auditlogentry` table) are also excluded by default, as an audit log entry is written for almost every change in the database. To receive these events, enable the {{ globalsetting("AUDIT_LOG_ENABLE_EVENTS", short=True) }} setting.
+
 ## Specific Events
 
 In addition to the *generic* events listed above, there are a number of other events which are triggered by *specific* actions within the InvenTree codebase.

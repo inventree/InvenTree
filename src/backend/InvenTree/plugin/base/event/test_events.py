@@ -6,7 +6,7 @@ from unittest import mock
 
 from django.contrib.auth.models import AnonymousUser, User
 from django.db import transaction
-from django.test import RequestFactory, TestCase
+from django.test import RequestFactory, TestCase, override_settings
 from django.utils import timezone
 
 from django_q.models import OrmQ
@@ -25,6 +25,10 @@ from plugin.base.event.events import (
 def strip_event_context(kwargs: dict) -> dict:
     """Return a copy of the provided event kwargs, without the per-event unique entries."""
     return {k: v for k, v in kwargs.items() if k not in EVENT_UNIQUE_KWARGS}
+
+
+from common.settings import set_global_setting
+from plugin.base.event.events import allow_table_event
 
 
 class BulkEventTriggerTests(TestCase):
@@ -452,3 +456,28 @@ class EventIdTests(TestCase):
             plugin.process_event.assert_called_once_with(
                 'test.event', id=1, event_id='abc'
             )
+
+
+@override_settings(TESTING_TABLE_EVENTS=True)
+class AllowTableEventTests(TestCase):
+    """Tests for the allow_table_event() function."""
+
+    def test_audit_log_events(self):
+        """Audit log tables only generate events when AUDIT_LOG_ENABLE_EVENTS is enabled."""
+        from audit.models import AuditLogEntry
+
+        table = AuditLogEntry._meta.db_table
+
+        # Regular tables are unaffected by the setting
+        self.assertTrue(allow_table_event('part_part'))
+
+        # Disabled by default
+        self.assertFalse(allow_table_event(table))
+        self.assertFalse(allow_table_event('auditlog_logentry'))
+
+        set_global_setting('AUDIT_LOG_ENABLE_EVENTS', True)
+        self.assertTrue(allow_table_event(table))
+        self.assertTrue(allow_table_event('part_part'))
+
+        set_global_setting('AUDIT_LOG_ENABLE_EVENTS', False)
+        self.assertFalse(allow_table_event(table))
