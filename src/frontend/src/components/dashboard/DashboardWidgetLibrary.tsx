@@ -1,6 +1,7 @@
 import { t } from '@lingui/core/macro';
 
 import { ModelType } from '@lib/enums/ModelType';
+import { UserRoles } from '@lib/enums/Roles';
 import { useGlobalSettingsState } from '../../states/SettingsStates';
 import { useUserState } from '../../states/UserState';
 import type { DashboardWidgetProps } from './DashboardWidget';
@@ -87,7 +88,8 @@ function BuiltinQueryCountWidgets(): DashboardWidgetProps[] {
       label: 'bld-req',
       description: t`Show parts which are required for active build orders`,
       modelType: ModelType.part,
-      params: { stock_to_build: true }
+      params: { stock_to_build: true },
+      enabled: user.hasViewVisible(UserRoles.build)
     }),
     QueryCountDashboardWidget({
       title: t`Expired Stock Items`,

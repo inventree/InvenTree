@@ -124,9 +124,9 @@ export default function StockDetail() {
   const showTransferAllocations: boolean = useMemo(() => {
     return (
       !stockitem?.part_detail?.virtual &&
-      globalSettings.isSet('TRANSFERORDER_ENABLED') // todo check if role is available
+      user.hasViewVisible(UserRoles.transfer_order)
     );
-  }, [stockitem]);
+  }, [stockitem, user]);
 
   // API query to determine if this stock item has trackable BOM items
   const trackedBomItemQuery = useQuery({

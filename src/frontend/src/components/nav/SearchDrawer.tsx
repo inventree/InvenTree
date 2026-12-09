@@ -262,7 +262,7 @@ export default function SearchDrawer({
         },
         enabled:
           user.hasViewRole(UserRoles.part) &&
-          user.hasViewRole(UserRoles.purchase_order) &&
+          user.hasViewVisible(UserRoles.purchase_order) &&
           userSettings.isSet('SEARCH_PREVIEW_SHOW_SUPPLIER_PARTS')
       },
       {
@@ -274,7 +274,7 @@ export default function SearchDrawer({
         },
         enabled:
           user.hasViewRole(UserRoles.part) &&
-          user.hasViewRole(UserRoles.purchase_order) &&
+          user.hasViewVisible(UserRoles.purchase_order) &&
           userSettings.isSet('SEARCH_PREVIEW_SHOW_MANUFACTURER_PARTS')
       },
       {
