@@ -416,6 +416,56 @@ class InvenTreeTaskTests(PluginRegistryMixin, TestCase):
         self.assertEqual(fourth_id, third_id)
         self.assertEqual(OrmQ.objects.count(), 3)
 
+    def test_duplicate_check_ignore_kwargs(self):
+        """Keyword arguments named in ignore_duplicate_kwargs are excluded from the duplicate check."""
+        OrmQ.objects.all().delete()
+
+        first_id = InvenTree.tasks.offload_task(
+            'dummy_module.dummy_function', force_async=True, id=1, timestamp='a'
+        )
+
+        # Without ignore_duplicate_kwargs, a different value is not a duplicate
+        second_id = InvenTree.tasks.offload_task(
+            'dummy_module.dummy_function', force_async=True, id=1, timestamp='b'
+        )
+        self.assertNotEqual(first_id, second_id)
+        self.assertEqual(OrmQ.objects.count(), 2)
+
+        OrmQ.objects.all().delete()
+
+        first_id = InvenTree.tasks.offload_task(
+            'dummy_module.dummy_function',
+            force_async=True,
+            ignore_duplicate_kwargs=['timestamp'],
+            id=1,
+            timestamp='a',
+        )
+
+        # Differing only in an ignored kwarg - treated as a duplicate
+        second_id = InvenTree.tasks.offload_task(
+            'dummy_module.dummy_function',
+            force_async=True,
+            ignore_duplicate_kwargs=['timestamp'],
+            id=1,
+            timestamp='b',
+        )
+        self.assertEqual(first_id, second_id)
+        self.assertEqual(OrmQ.objects.count(), 1)
+
+        # The existing task (and its value for the ignored kwarg) is kept
+        self.assertEqual(OrmQ.objects.get().kwargs(), {'id': 1, 'timestamp': 'a'})
+
+        # A difference in a non-ignored kwarg is still not a duplicate
+        third_id = InvenTree.tasks.offload_task(
+            'dummy_module.dummy_function',
+            force_async=True,
+            ignore_duplicate_kwargs=['timestamp'],
+            id=2,
+            timestamp='b',
+        )
+        self.assertNotEqual(third_id, first_id)
+        self.assertEqual(OrmQ.objects.count(), 2)
+
     def run_one_broker_cycle(self, broker):
         """Drive a single dequeue/execute/save-or-acknowledge pass through django-q2.
 

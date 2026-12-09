@@ -6,7 +6,7 @@ import os
 import re
 import warnings
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -169,6 +169,7 @@ def check_existing_task(
     *args,
     retry: bool = True,
     timeout: Optional[int] = None,
+    ignore_kwargs: Optional[Iterable[str]] = None,
     **kwargs,
 ) -> Optional[str]:
     """Test if an identical task is already registered with the worker.
@@ -184,6 +185,8 @@ def check_existing_task(
         *args: Positional arguments to match
         retry: The 'retry' policy the new call is requesting - see offload_task()
         timeout: The per-task 'timeout' override the new call is requesting - see offload_task()
+        ignore_kwargs: Names of keyword arguments to exclude from the comparison (e.g. a
+            per-call timestamp which would otherwise make every task unique)
         **kwargs: Keyword arguments to match
 
     Returns:
@@ -192,6 +195,14 @@ def check_existing_task(
     from django_q.models import OrmQ
 
     task_id = None
+
+    ignored: set[str] = set(ignore_kwargs or [])
+
+    def filter_kwargs(task_kwargs: dict) -> dict:
+        """Remove any ignored keyword arguments, prior to comparison."""
+        return {k: v for k, v in task_kwargs.items() if k not in ignored}
+
+    kwargs = filter_kwargs(kwargs)
 
     # Iterate through all available tasks, with the most recent first
     for task in OrmQ.objects.all().order_by('-id'):
@@ -207,7 +218,7 @@ def check_existing_task(
             # Task args do not match
             continue
 
-        if task.kwargs() != kwargs:
+        if filter_kwargs(task.kwargs()) != kwargs:
             # Task kwargs do not match
             continue
 
@@ -376,6 +387,7 @@ def offload_task(
     force_async: bool = False,
     force_sync: bool = False,
     check_duplicates: bool = True,
+    ignore_duplicate_kwargs: Optional[Iterable[str]] = None,
     retry: bool = True,
     timeout: Optional[int] = None,
     **kwargs,
@@ -390,6 +402,9 @@ def offload_task(
         force_async: If True, force the task to be offloaded (even if workers are not running)
         force_sync: If True, force the task to be run synchronously (even if workers are running)
         check_duplicates: If True, check for existing identical tasks before offloading
+        ignore_duplicate_kwargs: Names of keyword arguments to ignore when checking for
+            duplicate tasks (only used if check_duplicates is True). If a duplicate is
+            found, the existing task (with its own values for these kwargs) is kept.
         retry: If False, the task is attempted exactly once and is never retried if it
             fails (see note below)
         timeout: Optional per-task override (in seconds) of the worker's task timeout.
@@ -452,7 +467,13 @@ def offload_task(
         # Before offloading, check if a duplicate task exists
         if not force_sync and check_duplicates:
             if task_id := check_existing_task(
-                taskname, group, *args, retry=retry, timeout=timeout, **kwargs
+                taskname,
+                group,
+                *args,
+                retry=retry,
+                timeout=timeout,
+                ignore_kwargs=ignore_duplicate_kwargs,
+                **kwargs,
             ):
                 logger.debug(
                     "Skipping duplicate task '%s' with ID '%s'", taskname, task_id
