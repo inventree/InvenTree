@@ -1085,8 +1085,8 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         self.assertFalse(valid_row.complete)
         self.assertFalse(invalid_row.complete)
 
-    def test_accept_rows_rejects_duplicate_row_ids(self):
-        """Reject repeated row IDs without creating duplicate stock items."""
+    def test_accept_rows_imports_duplicate_row_ids_once(self):
+        """Import each selected row once even when its ID appears repeatedly."""
         from part.models import Part
         from stock.models import StockItem
 
@@ -1130,22 +1130,11 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
             url,
             {'rows': [first_row.pk, second_row.pk, first_row.pk]},
             format='json',
-            expected_code=400,
-        )
-        self.assertIn('rows', response.data)
-        self.assertTrue(response.data['rows'])
-        self.assertEqual(StockItem.objects.count(), initial_count)
-        for row in rows:
-            row.refresh_from_db()
-            self.assertFalse(row.complete)
-
-        # Distinct rows referencing the same part must still import normally.
-        self.post(
-            url,
-            {'rows': [first_row.pk, second_row.pk]},
-            format='json',
             expected_code=201,
         )
+        self.assertEqual(response.data['rows'], [first_row.pk, second_row.pk])
+
+        # Both distinct rows must import, but the repeated ID must not add stock.
         self.assertEqual(StockItem.objects.count(), initial_count + 2)
         self.assertEqual(
             list(
