@@ -20,7 +20,7 @@ import {
   waitForDataOutput
 } from '../helpers.ts';
 import { doCachedLogin } from '../login.ts';
-import { setSettingState } from '../settings.ts';
+import { overrideGlobalSetting, setSettingState } from '../settings.ts';
 
 test('Purchasing - Index', async ({ browser }) => {
   const page = await doCachedLogin(browser, { url: 'purchasing/index/' });
@@ -852,9 +852,13 @@ test('Purchase Orders - Duplicate', async ({ browser }) => {
   ).not.toBeEmpty();
 
   // Submit the duplicate request and ensure it completes
-  await page.getByRole('button', { name: 'Submit' }).isEnabled();
+  await expect(page.getByRole('button', { name: 'Submit' })).toBeEnabled();
   await page.getByRole('button', { name: 'Submit' }).click();
-  await page.getByRole('tab', { name: 'Order Details' }).waitFor();
+
+  // Wait for the modal to close and navigation to the *new* order
+  // (the "Order Details" tab is already present for the original order)
+  await expect(page.getByRole('button', { name: 'Submit' })).toBeHidden();
+  await expect(page).toHaveURL(/purchase-order\/(?!13\/)\d+\//);
   await page.getByRole('tab', { name: 'Order Details' }).click();
 
   await page.getByText('Pending').first().waitFor();
@@ -959,16 +963,15 @@ test('Purchase Orders - Receive Project Code', async ({ browser }) => {
     await expect(issueResp).toBeOK();
 
     // First verify that with PROJECT_CODES_ENABLED=false, project code fields are hidden
-    await setSettingState({
-      setting: 'PROJECT_CODES_ENABLED',
-      value: false,
-      type: 'global'
-    });
-
-    const page = await doCachedLogin(browser, {
-      user: adminuser,
-      url: `purchasing/purchase-order/${poId}/line-items`
-    });
+    // Note: override client-side, as changing the global setting in the database
+    // would interfere with tests running concurrently in other workers
+    const page = await doCachedLogin(browser, { user: adminuser });
+    const restoreSetting = await overrideGlobalSetting(
+      page,
+      'PROJECT_CODES_ENABLED',
+      false
+    );
+    await navigate(page, `purchasing/purchase-order/${poId}/line-items`);
 
     await page
       .getByRole('region', { name: 'Line Items', exact: true })
@@ -985,12 +988,8 @@ test('Purchase Orders - Receive Project Code', async ({ browser }) => {
     ).toHaveCount(0);
     await page.getByRole('button', { name: 'Cancel' }).click();
 
-    // Re-enable project codes and reload to test propagation and line-level toggle
-    await setSettingState({
-      setting: 'PROJECT_CODES_ENABLED',
-      value: true,
-      type: 'global'
-    });
+    // Remove the override and reload to test propagation and line-level toggle
+    await restoreSetting();
     await navigate(page, `purchasing/purchase-order/${poId}/line-items`);
 
     await page
@@ -1044,11 +1043,6 @@ test('Purchase Orders - Receive Project Code', async ({ browser }) => {
       }
     }
   } finally {
-    await setSettingState({
-      setting: 'PROJECT_CODES_ENABLED',
-      value: true,
-      type: 'global'
-    });
     for (const pk of createdStockIds) {
       await expect.soft(await api.delete(`stock/${pk}/`)).toBeOK();
     }
