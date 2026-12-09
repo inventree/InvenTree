@@ -163,15 +163,19 @@ export function Header() {
     }
   }, [userSettings]);
 
-  // todo make this a usersetting
-  const useDrawer = false;
+  const [useDrawer, setUseDrawer] = useState<boolean>(false);
   const NavigationComponent = useDrawer ? NavTabs : NavigationPopOver;
 
   return (
     <div className={classes.layoutHeader} style={headerStyle}>
       <SearchDrawer opened={searchDrawerOpened} onClose={closeSearchDrawer} />
       {useDrawer ? (
-        <NavigationDrawer opened={navDrawerOpened} close={closeNavDrawer} />
+        <NavigationDrawer
+          opened={navDrawerOpened}
+          close={closeNavDrawer}
+          useDrawer={useDrawer}
+          setUseDrawer={setUseDrawer}
+        />
       ) : null}
       <NotificationDrawer
         opened={notificationDrawerOpened}
@@ -187,6 +191,8 @@ export function Header() {
               opened={navDrawerOpened}
               open={openNavDrawer}
               close={closeNavDrawer}
+              useDrawer={useDrawer}
+              setUseDrawer={setUseDrawer}
             >
               <NavHoverMenu openDrawer={openNavDrawer} />
             </NavigationComponent>

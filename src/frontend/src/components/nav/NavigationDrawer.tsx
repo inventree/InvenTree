@@ -7,7 +7,8 @@ import {
   Group,
   Menu,
   ScrollArea,
-  Space
+  Space,
+  Switch
 } from '@mantine/core';
 import { useViewportSize } from '@mantine/hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -30,10 +31,14 @@ const plugins: MenuLinkItem[] = [];
 // abc
 export function NavigationDrawer({
   opened,
-  close
+  close,
+  useDrawer,
+  setUseDrawer
 }: Readonly<{
   opened: boolean;
   close: () => void;
+  useDrawer: boolean;
+  setUseDrawer: (value: boolean) => void;
 }>) {
   return (
     <Drawer
@@ -45,7 +50,11 @@ export function NavigationDrawer({
         body: classes.navigationDrawer
       }}
     >
-      <DrawerContent closeFunc={close} />
+      <DrawerContent
+        closeFunc={close}
+        useDrawer={useDrawer}
+        setUseDrawer={setUseDrawer}
+      />
     </Drawer>
   );
 }
@@ -54,12 +63,16 @@ export function NavigationPopOver({
   children,
   opened,
   open,
-  close
+  close,
+  useDrawer,
+  setUseDrawer
 }: Readonly<{
   children: React.ReactNode;
   opened: boolean;
   open: () => void;
   close: () => void;
+  useDrawer: boolean;
+  setUseDrawer: (value: boolean) => void;
 }>) {
   return (
     <Menu
@@ -84,6 +97,8 @@ export function NavigationPopOver({
             closeFunc={close}
             fullHeight={false}
             showHeader={false}
+            useDrawer={useDrawer}
+            setUseDrawer={setUseDrawer}
           />
         </ScrollArea.Autosize>
       </Menu.Dropdown>
@@ -94,11 +109,15 @@ export function NavigationPopOver({
 export function DrawerContent({
   closeFunc,
   fullHeight = true,
-  showHeader = true
+  showHeader = true,
+  useDrawer,
+  setUseDrawer
 }: Readonly<{
   closeFunc?: () => void;
   fullHeight?: boolean;
   showHeader?: boolean;
+  useDrawer: boolean;
+  setUseDrawer: (value: boolean) => void;
 }>) {
   const user = useUserState();
 
@@ -255,6 +274,11 @@ export function DrawerContent({
           title={t`Actions`}
           links={menuItemsAction}
           beforeClick={closeFunc}
+        />
+        <Switch
+          label={t`Use Drawer for Navigation`}
+          checked={useDrawer}
+          onChange={(event) => setUseDrawer(event.currentTarget.checked)}
         />
         <Space h='md' />
         {plugins.length > 0 ? (
