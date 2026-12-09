@@ -752,7 +752,7 @@ class SalesOrderTest(InvenTreeAPITestCase):
         )
         self.assertTrue(
             any(
-                task.kwargs()
+                {k: v for k, v in task.kwargs().items() if k != 'timestamp'}
                 == {
                     'id': sample_new_item.pk,
                     'parent': sample_original.pk,

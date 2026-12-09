@@ -22,6 +22,19 @@ Events are passed through using a string identifier, e.g. `build.completed`
 
 The arguments (and keyword arguments) passed to the receiving function depend entirely on the type of event.
 
+### Event Timestamp
+
+Events are processed asynchronously by the background worker, so there may be a delay between when an event is triggered and when it is processed by a plugin. To account for this, the time at which the event was triggered is recorded, and passed through to the `process_event()` function as the `timestamp` keyword argument.
+
+The `timestamp` is provided as an [ISO-8601](https://en.wikipedia.org/wiki/ISO_8601) formatted string, in UTC (e.g. `2026-01-01T12:34:56.789012+00:00`). It can be converted back into a `datetime` object as follows:
+
+```python
+from datetime import datetime
+
+def process_event(self, event, *args, **kwargs):
+    timestamp = datetime.fromisoformat(kwargs['timestamp'])
+```
+
 !!! info "Read the Code"
     Implementing a response to a particular event requires a working knowledge of the InvenTree code base, especially related to that event being received. While the *available* events are documented here, to implement a response to a particular event you will need to read the code to understand what data is passed to the event handler.
 

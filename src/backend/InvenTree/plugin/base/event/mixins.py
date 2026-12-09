@@ -21,6 +21,13 @@ class EventMixin:
         """Function to handle events.
 
         Must be overridden by plugin
+
+        Arguments:
+            event: The name of the triggered event
+            *args: Positional arguments provided when the event was triggered
+            **kwargs: Keyword arguments provided when the event was triggered.
+                This always includes 'timestamp' - the time at which the event was
+                triggered, as an ISO-8601 formatted string (UTC).
         """
         # Default implementation does not do anything
         raise MixinNotImplementedError

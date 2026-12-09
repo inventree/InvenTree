@@ -1,12 +1,26 @@
 """Unit tests for event triggering functions."""
 
+from datetime import datetime, timedelta
+from unittest import mock
+
 from django.db import transaction
 from django.test import TestCase
+from django.utils import timezone
 
 from django_q.models import OrmQ
 
 from common.models import InvenTreeSetting
-from plugin.base.event.events import batch_events, bulk_trigger_event, trigger_event
+from plugin.base.event.events import (
+    batch_events,
+    bulk_trigger_event,
+    register_event,
+    trigger_event,
+)
+
+
+def strip_timestamp(kwargs: dict) -> dict:
+    """Return a copy of the provided event kwargs, without the 'timestamp' entry."""
+    return {k: v for k, v in kwargs.items() if k != 'timestamp'}
 
 
 class BulkEventTriggerTests(TestCase):
@@ -41,7 +55,27 @@ class BulkEventTriggerTests(TestCase):
             self.assertEqual(task.func(), 'plugin.base.event.events.register_event')
             self.assertEqual(task.group(), 'plugin')
             self.assertEqual(task.args(), ('test.event', *args))
-            self.assertEqual(task.kwargs(), kwargs)
+            self.assertIn('timestamp', task.kwargs())
+            self.assertEqual(strip_timestamp(task.kwargs()), kwargs)
+
+    def test_bulk_trigger_event_preserves_timestamp(self):
+        """Test that bulk_trigger_event does not overwrite a timestamp provided by an entry."""
+        InvenTreeSetting.set_setting('ENABLE_PLUGINS_EVENTS', True, change_user=None)
+
+        provided = '2020-01-01T00:00:00+00:00'
+
+        entries = [((), {'id': 1, 'timestamp': provided}), ((), {'id': 2})]
+
+        with self.settings(
+            PLUGIN_TESTING_EVENTS=True, PLUGIN_TESTING_EVENTS_ASYNC=True
+        ):
+            OrmQ.objects.all().delete()
+            bulk_trigger_event('test.event', entries)
+
+        tasks = list(OrmQ.objects.all().order_by('id'))
+        self.assertEqual(len(tasks), 2)
+        self.assertEqual(tasks[0].kwargs()['timestamp'], provided)
+        self.assertNotEqual(tasks[1].kwargs()['timestamp'], provided)
 
 
 class BatchEventsTests(TestCase):
@@ -72,7 +106,9 @@ class BatchEventsTests(TestCase):
 
         for idx, task in enumerate(queued_tasks):
             self.assertEqual(task.args(), ('test.event',))
-            self.assertEqual(task.kwargs(), {'id': idx, 'value': f'v{idx}'})
+            self.assertEqual(
+                strip_timestamp(task.kwargs()), {'id': idx, 'value': f'v{idx}'}
+            )
 
     def test_events_grouped_by_name(self):
         """Events with different names in the same batch are flushed as separate bulk writes."""
@@ -132,3 +168,105 @@ class BatchEventsTests(TestCase):
                     self.assertEqual(OrmQ.objects.count(), 0)
 
         self.assertEqual(OrmQ.objects.count(), 2)
+
+
+class EventTimestampTests(TestCase):
+    """Unit tests for the 'timestamp' recorded when an event is triggered."""
+
+    def setUp(self):
+        """Enable plugin events for all tests in this class."""
+        super().setUp()
+        InvenTreeSetting.set_setting('ENABLE_PLUGINS_EVENTS', True, change_user=None)
+        OrmQ.objects.all().delete()
+
+    def test_timestamp_recorded(self):
+        """A triggered event records the (ISO-8601) time at which it was triggered.
+
+        With timezone support enabled (as in production), the timestamp is timezone aware, in UTC.
+        """
+        for use_tz in [True, False]:
+            with (
+                self.subTest(use_tz=use_tz),
+                self.settings(
+                    USE_TZ=use_tz,
+                    PLUGIN_TESTING_EVENTS=True,
+                    PLUGIN_TESTING_EVENTS_ASYNC=True,
+                ),
+            ):
+                OrmQ.objects.all().delete()
+
+                before = timezone.now()
+                trigger_event('test.event', id=1)
+                after = timezone.now()
+
+                task = OrmQ.objects.get()
+                timestamp = task.kwargs()['timestamp']
+
+                self.assertIsInstance(timestamp, str)
+                recorded = datetime.fromisoformat(timestamp)
+
+                if use_tz:
+                    self.assertEqual(recorded.utcoffset(), timedelta(0))
+                else:
+                    self.assertIsNone(recorded.tzinfo)
+
+                self.assertTrue(before <= recorded <= after)
+
+    def test_duplicate_events_ignore_timestamp(self):
+        """Identical events which differ only by timestamp are still deduplicated in the queue."""
+        with self.settings(
+            PLUGIN_TESTING_EVENTS=True, PLUGIN_TESTING_EVENTS_ASYNC=True
+        ):
+            trigger_event('test.event', id=1, timestamp='2020-01-01T00:00:00+00:00')
+            trigger_event('test.event', id=1, timestamp='2020-01-01T00:00:01+00:00')
+
+            # A different event is not a duplicate
+            trigger_event('test.event', id=2, timestamp='2020-01-01T00:00:02+00:00')
+
+        tasks = list(OrmQ.objects.all().order_by('id'))
+        self.assertEqual(len(tasks), 2)
+
+        # The first (earliest) event is the one which is kept
+        self.assertEqual(
+            tasks[0].kwargs(), {'id': 1, 'timestamp': '2020-01-01T00:00:00+00:00'}
+        )
+        self.assertEqual(tasks[1].kwargs()['id'], 2)
+
+    def test_batched_timestamp_is_trigger_time(self):
+        """A batched event records the time it was triggered, not the time the batch was flushed."""
+        trigger_time = timezone.now() - timedelta(hours=1)
+
+        with self.settings(
+            PLUGIN_TESTING_EVENTS=True, PLUGIN_TESTING_EVENTS_ASYNC=True
+        ):
+            with self.captureOnCommitCallbacks(execute=True):
+                with transaction.atomic(), batch_events():
+                    with mock.patch(
+                        'plugin.base.event.events.timezone.now',
+                        return_value=trigger_time,
+                    ):
+                        trigger_event('test.event', id=1)
+
+        task = OrmQ.objects.get()
+        self.assertEqual(task.kwargs()['timestamp'], trigger_time.isoformat())
+
+    def test_timestamp_passed_to_plugin(self):
+        """The recorded timestamp is passed through to the plugin's process_event() method."""
+        timestamp = '2020-01-01T00:00:00+00:00'
+
+        plugin = mock.MagicMock()
+        plugin.slug = 'mockplugin'
+        plugin.wants_process_event.return_value = True
+
+        with (
+            self.settings(PLUGIN_TESTING=True, PLUGIN_TESTING_EVENTS=True),
+            mock.patch('plugin.base.event.events.registry') as registry,
+        ):
+            registry.with_mixin.return_value = [plugin]
+            registry.get_plugin.return_value = plugin
+
+            register_event('test.event', id=1, timestamp=timestamp)
+
+        plugin.process_event.assert_called_once_with(
+            'test.event', id=1, timestamp=timestamp
+        )

@@ -8,6 +8,7 @@ from django.conf import settings
 from django.db import transaction
 from django.db.models.signals import post_delete, post_save
 from django.dispatch.dispatcher import receiver
+from django.utils import timezone
 
 import structlog
 from opentelemetry import trace
@@ -20,6 +21,16 @@ from plugin import PluginMixinEnum, registry
 
 tracer = trace.get_tracer(__name__)
 logger = structlog.get_logger('inventree')
+
+
+def event_timestamp() -> str:
+    """Return the current time, as passed to event handlers via the 'timestamp' keyword.
+
+    The timestamp is an ISO-8601 formatted string in UTC (timezone aware if USE_TZ is enabled).
+    A string (rather than a datetime object) is used so that the value is safely serializable.
+    """
+    return timezone.now().isoformat()
+
 
 # Active event batch for the current context (see batch_events()), if any
 _event_batch: contextvars.ContextVar = contextvars.ContextVar(
@@ -98,6 +109,9 @@ def trigger_event(event: str, *args, **kwargs) -> None:
         **kwargs: Additional keyword arguments to pass to the event handler
 
     This event will be stored in the database, and the worker will respond to it later on.
+
+    The time at which the event was triggered is recorded, and passed through to the
+    event handler as the 'timestamp' keyword argument (see event_timestamp()).
     """
     if not get_global_setting('ENABLE_PLUGINS_EVENTS', False):
         # Do nothing if plugin events are not enabled
@@ -114,6 +128,9 @@ def trigger_event(event: str, *args, **kwargs) -> None:
         logger.debug("Ignoring triggered event '%s' - database not ready", event)
         return
 
+    # Record the time the event was triggered (before any batching delays dispatch)
+    kwargs.setdefault('timestamp', event_timestamp())
+
     if (batch := _event_batch.get()) is not None:
         # A batch_events() context is active - queue this event rather than firing it now
         batch.add(event, *args, **kwargs)
@@ -129,7 +146,14 @@ def trigger_event(event: str, *args, **kwargs) -> None:
 
     kwargs['force_async'] = force_async
 
-    offload_task(register_event, event, *args, group='plugin', **kwargs)
+    offload_task(
+        register_event,
+        event,
+        *args,
+        group='plugin',
+        ignore_duplicate_kwargs=['timestamp'],
+        **kwargs,
+    )
 
 
 @tracer.start_as_current_span('bulk_trigger_event')
@@ -145,6 +169,9 @@ def bulk_trigger_event(event: str, entries: list) -> None:
         entries: List of (args, kwargs) tuples, one per event instance to register
 
     These events will be stored in the database, and the worker will respond to them later on.
+
+    Any entry which does not already provide a 'timestamp' keyword argument (e.g. as recorded
+    by trigger_event() within a batch_events() scope) is stamped with the current time.
     """
     if not entries:
         return
@@ -174,8 +201,11 @@ def bulk_trigger_event(event: str, entries: list) -> None:
 
     task_entries = []
 
+    timestamp = event_timestamp()
+
     for args, kwargs in entries:
         kwargs = dict(kwargs)
+        kwargs.setdefault('timestamp', timestamp)
         # 'force_async' is a bulk_offload_task() control flag, not event data - it is
         # resolved once for the whole batch above, so strip any per-entry override
         kwargs.pop('force_async', None)
@@ -223,7 +253,13 @@ def register_event(event, *args, **kwargs):
 
                 # Offload a separate task for each plugin
                 offload_task(
-                    process_event, plugin.slug, event, *args, group='plugin', **kwargs
+                    process_event,
+                    plugin.slug,
+                    event,
+                    *args,
+                    group='plugin',
+                    ignore_duplicate_kwargs=['timestamp'],
+                    **kwargs,
                 )
 
 
