@@ -28,6 +28,8 @@ class EventMixin:
             **kwargs: Keyword arguments provided when the event was triggered.
                 This always includes 'timestamp' - the time at which the event was
                 triggered, as an ISO-8601 formatted string (UTC).
+                If the event was triggered by an authenticated user, 'user_id' (the ID
+                of that user) is also included.
         """
         # Default implementation does not do anything
         raise MixinNotImplementedError

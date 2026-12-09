@@ -3,13 +3,15 @@
 from datetime import datetime, timedelta
 from unittest import mock
 
+from django.contrib.auth.models import AnonymousUser, User
 from django.db import transaction
-from django.test import TestCase
+from django.test import RequestFactory, TestCase
 from django.utils import timezone
 
 from django_q.models import OrmQ
 
 from common.models import InvenTreeSetting
+from InvenTree.context import current_request
 from plugin.base.event.events import (
     batch_events,
     bulk_trigger_event,
@@ -270,3 +272,99 @@ class EventTimestampTests(TestCase):
         plugin.process_event.assert_called_once_with(
             'test.event', id=1, timestamp=timestamp
         )
+
+
+class EventUserTests(TestCase):
+    """Unit tests for the 'user_id' added to events triggered by an authenticated user."""
+
+    @classmethod
+    def setUpTestData(cls):
+        """Create a test user."""
+        super().setUpTestData()
+        cls.user = User.objects.create_user(username='event_user', password='password')
+
+    def setUp(self):
+        """Enable plugin events for all tests in this class."""
+        super().setUp()
+        InvenTreeSetting.set_setting('ENABLE_PLUGINS_EVENTS', True, change_user=None)
+        OrmQ.objects.all().delete()
+
+    def user_request(self, user=None):
+        """Return a context in which the provided user is the current request user."""
+        request = RequestFactory().get('/')
+        request.user = user or self.user
+        return current_request(request)
+
+    def queued_kwargs(self) -> list[dict]:
+        """Return the kwargs of all queued event tasks, in order."""
+        return [task.kwargs() for task in OrmQ.objects.all().order_by('id')]
+
+    def test_user_id_added(self):
+        """An event triggered within an authenticated request includes the user ID."""
+        with (
+            self.settings(PLUGIN_TESTING_EVENTS=True, PLUGIN_TESTING_EVENTS_ASYNC=True),
+            self.user_request(),
+        ):
+            trigger_event('test.event', id=1)
+
+        self.assertEqual(self.queued_kwargs()[0]['user_id'], self.user.pk)
+
+    def test_no_user(self):
+        """No user_id is added if there is no current request, or the user is not authenticated."""
+        with self.settings(
+            PLUGIN_TESTING_EVENTS=True, PLUGIN_TESTING_EVENTS_ASYNC=True
+        ):
+            trigger_event('test.event', id=1)
+
+            with self.user_request(AnonymousUser()):
+                trigger_event('test.event', id=2)
+
+        kwargs = self.queued_kwargs()
+        self.assertEqual(len(kwargs), 2)
+
+        for entry in kwargs:
+            self.assertNotIn('user_id', entry)
+
+    def test_user_id_not_overridden(self):
+        """A user_id explicitly provided by the caller (including None) is not overridden."""
+        other = User.objects.create_user(username='other_user', password='password')
+
+        with (
+            self.settings(PLUGIN_TESTING_EVENTS=True, PLUGIN_TESTING_EVENTS_ASYNC=True),
+            self.user_request(),
+        ):
+            trigger_event('test.event', id=1, user_id=other.pk)
+            trigger_event('test.event', id=2, user_id=None)
+
+        kwargs = self.queued_kwargs()
+        self.assertEqual(kwargs[0]['user_id'], other.pk)
+        self.assertIsNone(kwargs[1]['user_id'])
+
+    def test_batched_user_id(self):
+        """A batched event records the user at trigger time, even if flushed outside the request."""
+        with self.settings(
+            PLUGIN_TESTING_EVENTS=True, PLUGIN_TESTING_EVENTS_ASYNC=True
+        ):
+            with self.captureOnCommitCallbacks(execute=True):
+                with transaction.atomic(), batch_events():
+                    with self.user_request():
+                        trigger_event('test.event', id=1)
+                    trigger_event('test.event', id=2)
+
+        kwargs = self.queued_kwargs()
+        self.assertEqual(kwargs[0]['user_id'], self.user.pk)
+        self.assertNotIn('user_id', kwargs[1])
+
+    def test_bulk_trigger_user_id(self):
+        """bulk_trigger_event adds the current user ID to entries which do not provide one."""
+        entries = [((), {'id': 1}), ((), {'id': 2, 'user_id': None})]
+
+        with (
+            self.settings(PLUGIN_TESTING_EVENTS=True, PLUGIN_TESTING_EVENTS_ASYNC=True),
+            self.user_request(),
+        ):
+            bulk_trigger_event('test.event', entries)
+
+        kwargs = self.queued_kwargs()
+        self.assertEqual(kwargs[0]['user_id'], self.user.pk)
+        self.assertIsNone(kwargs[1]['user_id'])

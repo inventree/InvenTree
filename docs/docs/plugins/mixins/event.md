@@ -35,6 +35,20 @@ def process_event(self, event, *args, **kwargs):
     timestamp = datetime.fromisoformat(kwargs['timestamp'])
 ```
 
+### Event User
+
+If an event is triggered as the result of an action by an authenticated user (e.g. via the API or web interface), the ID of that user is passed through to the `process_event()` function as the `user_id` keyword argument.
+
+The `user_id` keyword argument is not provided if there is no authenticated user associated with the event - for example, events triggered by a background task or a management command. Some events explicitly provide the `user_id` (which may be `None`) - in this case the provided value is passed through unchanged.
+
+```python
+from django.contrib.auth.models import User
+
+def process_event(self, event, *args, **kwargs):
+    if user_id := kwargs.get('user_id'):
+        user = User.objects.filter(pk=user_id).first()
+```
+
 !!! info "Read the Code"
     Implementing a response to a particular event requires a working knowledge of the InvenTree code base, especially related to that event being received. While the *available* events are documented here, to implement a response to a particular event you will need to read the code to understand what data is passed to the event handler.
 

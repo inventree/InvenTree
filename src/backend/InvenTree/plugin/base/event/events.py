@@ -3,6 +3,7 @@
 import contextvars
 from collections import defaultdict
 from contextlib import contextmanager
+from typing import Optional
 
 from django.conf import settings
 from django.db import transaction
@@ -30,6 +31,35 @@ def event_timestamp() -> str:
     A string (rather than a datetime object) is used so that the value is safely serializable.
     """
     return timezone.now().isoformat()
+
+
+def add_event_context(kwargs: dict, timestamp: Optional[str] = None) -> dict:
+    """Add common contextual information to the provided event kwargs (in place).
+
+    Any value already provided by the caller is left unchanged.
+
+    - timestamp: The time at which the event was triggered (see event_timestamp())
+    - user_id: The ID of the user who initiated the current request, if available.
+      This is only added if there is an authenticated user for the current request
+      (e.g. it is not added for events triggered by a background task).
+
+    Arguments:
+        kwargs: The event keyword arguments to update
+        timestamp: Optional timestamp to use (defaults to the current time)
+
+    Returns:
+        dict: The updated kwargs
+    """
+    if 'timestamp' not in kwargs:
+        kwargs['timestamp'] = timestamp or event_timestamp()
+
+    # Note: Imported here, as the auth models are not available when this module is loaded
+    from InvenTree.context import get_current_user
+
+    if 'user_id' not in kwargs and (user := get_current_user()) is not None:
+        kwargs['user_id'] = user.pk
+
+    return kwargs
 
 
 # Active event batch for the current context (see batch_events()), if any
@@ -110,8 +140,9 @@ def trigger_event(event: str, *args, **kwargs) -> None:
 
     This event will be stored in the database, and the worker will respond to it later on.
 
-    The time at which the event was triggered is recorded, and passed through to the
-    event handler as the 'timestamp' keyword argument (see event_timestamp()).
+    Common contextual information (the 'timestamp' at which the event was triggered,
+    and the 'user_id' of the current user, if available) is added to the keyword
+    arguments passed to the event handler - see add_event_context().
     """
     if not get_global_setting('ENABLE_PLUGINS_EVENTS', False):
         # Do nothing if plugin events are not enabled
@@ -128,8 +159,8 @@ def trigger_event(event: str, *args, **kwargs) -> None:
         logger.debug("Ignoring triggered event '%s' - database not ready", event)
         return
 
-    # Record the time the event was triggered (before any batching delays dispatch)
-    kwargs.setdefault('timestamp', event_timestamp())
+    # Record the event context now (before any batching delays dispatch)
+    add_event_context(kwargs)
 
     if (batch := _event_batch.get()) is not None:
         # A batch_events() context is active - queue this event rather than firing it now
@@ -170,8 +201,9 @@ def bulk_trigger_event(event: str, entries: list) -> None:
 
     These events will be stored in the database, and the worker will respond to them later on.
 
-    Any entry which does not already provide a 'timestamp' keyword argument (e.g. as recorded
-    by trigger_event() within a batch_events() scope) is stamped with the current time.
+    Common contextual information ('timestamp' and 'user_id') is added to any entry which
+    does not already provide it (e.g. as recorded by trigger_event() within a
+    batch_events() scope) - see add_event_context().
     """
     if not entries:
         return
@@ -204,8 +236,7 @@ def bulk_trigger_event(event: str, entries: list) -> None:
     timestamp = event_timestamp()
 
     for args, kwargs in entries:
-        kwargs = dict(kwargs)
-        kwargs.setdefault('timestamp', timestamp)
+        kwargs = add_event_context(dict(kwargs), timestamp=timestamp)
         # 'force_async' is a bulk_offload_task() control flag, not event data - it is
         # resolved once for the whole batch above, so strip any per-entry override
         kwargs.pop('force_async', None)
