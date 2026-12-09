@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { createApi } from '../api.ts';
 import { generateUUID, test } from '../baseFixtures.ts';
-import { readeruser, stevenuser } from '../defaults.ts';
+import { adminuser, readeruser, stevenuser } from '../defaults.ts';
 import {
   activateCalendarView,
   activateTableView,
@@ -20,6 +20,7 @@ import {
   waitForDataOutput
 } from '../helpers.ts';
 import { doCachedLogin } from '../login.ts';
+import { setSettingState } from '../settings.ts';
 
 test('Purchasing - Index', async ({ browser }) => {
   const page = await doCachedLogin(browser, { url: 'purchasing/index/' });
@@ -857,4 +858,210 @@ test('Purchase Orders - Duplicate', async ({ browser }) => {
   await page.getByRole('tab', { name: 'Order Details' }).click();
 
   await page.getByText('Pending').first().waitFor();
+});
+
+test('Purchase Orders - Receive Project Code', async ({ browser }) => {
+  const api = await createApi({ user: adminuser });
+  const suffix = Date.now();
+  let pcPoId: number | undefined;
+  let pcLineId: number | undefined;
+  let poId: number | undefined;
+  const createdStockIds: number[] = [];
+
+  try {
+    await setSettingState({
+      setting: 'PROJECT_CODES_ENABLED',
+      value: true,
+      type: 'global'
+    });
+
+    // Create two project codes (one for PO, one for a specific line item)
+    const pcPoResp = await api.post('project-code/', {
+      data: {
+        code: `PO-PRJ-${suffix}`,
+        description: 'PO receive test project code'
+      }
+    });
+    await expect(pcPoResp).toBeOK();
+    pcPoId = (await pcPoResp.json()).pk;
+
+    const pcLineResp = await api.post('project-code/', {
+      data: {
+        code: `LINE-PRJ-${suffix}`,
+        description: 'Line receive test project code'
+      }
+    });
+    await expect(pcLineResp).toBeOK();
+    pcLineId = (await pcLineResp.json()).pk;
+
+    // Find a supplier with at least two supplier parts for non-virtual parts
+    const spResp = await api.get('company/part/?limit=50&part_detail=true');
+    await expect(spResp).toBeOK();
+    const spData = await spResp.json();
+    const spList = spData.results ?? spData;
+
+    const bySupplier = new Map<number, any[]>();
+    for (const sp of spList) {
+      if (sp.part_detail?.virtual || sp.part_detail?.trackable) continue;
+      const list = bySupplier.get(sp.supplier) ?? [];
+      list.push(sp);
+      bySupplier.set(sp.supplier, list);
+    }
+
+    let supplierId: number | undefined;
+    let sp1: any;
+    let sp2: any;
+    for (const [sid, list] of bySupplier.entries()) {
+      if (list.length >= 2) {
+        supplierId = sid;
+        sp1 = list[0];
+        sp2 = list[1];
+        break;
+      }
+    }
+    expect(supplierId).toBeDefined();
+
+    // Create a PO with pcPoId and destination location 1
+    const poResp = await api.post('order/po/', {
+      data: {
+        supplier: supplierId,
+        project_code: pcPoId,
+        destination: 1,
+        description: `Receive project code test ${suffix}`
+      }
+    });
+    await expect(poResp).toBeOK();
+    poId = (await poResp.json()).pk;
+
+    // Line 1: no line project code (should inherit PO's project code)
+    const line1Resp = await api.post('order/po-line/', {
+      data: {
+        order: poId,
+        part: sp1.pk,
+        quantity: 2
+      }
+    });
+    await expect(line1Resp).toBeOK();
+
+    // Line 2: explicit line project code (should take precedence over PO's project code)
+    const line2Resp = await api.post('order/po-line/', {
+      data: {
+        order: poId,
+        part: sp2.pk,
+        quantity: 3,
+        project_code: pcLineId
+      }
+    });
+    await expect(line2Resp).toBeOK();
+
+    // Issue the PO
+    const issueResp = await api.post(`order/po/${poId}/issue/`);
+    await expect(issueResp).toBeOK();
+
+    // First verify that with PROJECT_CODES_ENABLED=false, project code fields are hidden
+    await setSettingState({
+      setting: 'PROJECT_CODES_ENABLED',
+      value: false,
+      type: 'global'
+    });
+
+    const page = await doCachedLogin(browser, {
+      user: adminuser,
+      url: `purchasing/purchase-order/${poId}/line-items`
+    });
+
+    await page
+      .getByRole('region', { name: 'Line Items', exact: true })
+      .getByLabel('Select all records')
+      .click();
+    await page
+      .getByRole('button', { name: 'action-button-receive-items' })
+      .click();
+
+    await page.getByLabel('text-field-batch_code').waitFor();
+    await expect(page.getByLabel('related-field-project_code')).toBeHidden();
+    await expect(
+      page.getByRole('button', { name: 'action-button-assign-project-code' })
+    ).toHaveCount(0);
+    await page.getByRole('button', { name: 'Cancel' }).click();
+
+    // Re-enable project codes and reload to test propagation and line-level toggle
+    await setSettingState({
+      setting: 'PROJECT_CODES_ENABLED',
+      value: true,
+      type: 'global'
+    });
+    await navigate(page, `purchasing/purchase-order/${poId}/line-items`);
+
+    await page
+      .getByRole('region', { name: 'Line Items', exact: true })
+      .getByLabel('Select all records')
+      .click();
+    await page
+      .getByRole('button', { name: 'action-button-receive-items' })
+      .click();
+
+    // Top-level project_code field should be visible and pre-populated with PO project code
+    await page.getByLabel('related-field-project_code').waitFor();
+    await page.getByText(`PO-PRJ-${suffix}`).first().waitFor();
+
+    // Line 2's project_code extra row should auto-open with the line item project code
+    await page.getByText(`LINE-PRJ-${suffix}`).first().waitFor();
+
+    // Toggle Line 1's Assign Project Code button open and then closed again
+    const assignPcButtons = page.getByRole('button', {
+      name: 'action-button-assign-project-code'
+    });
+    await expect(
+      page.getByLabel('related-field-line_project_code')
+    ).toHaveCount(1);
+    await assignPcButtons.first().click();
+    await expect(
+      page.getByLabel('related-field-line_project_code')
+    ).toHaveCount(2);
+    await assignPcButtons.first().click();
+    await expect(
+      page.getByLabel('related-field-line_project_code')
+    ).toHaveCount(1);
+
+    // Submit the receive form
+    await page.getByRole('button', { name: 'Submit' }).click();
+    await page.getByText('Items received').first().waitFor();
+
+    // Verify received stock items got the expected project codes
+    const stockResp = await api.get(`stock/?purchase_order=${poId}`);
+    await expect(stockResp).toBeOK();
+    const stockData = await stockResp.json();
+    const receivedItems = stockData.results ?? stockData;
+    expect(receivedItems.length).toBe(2);
+
+    for (const item of receivedItems) {
+      createdStockIds.push(item.pk);
+      if (item.supplier_part === sp1.pk) {
+        expect(item.project_code).toBe(pcPoId);
+      } else if (item.supplier_part === sp2.pk) {
+        expect(item.project_code).toBe(pcLineId);
+      }
+    }
+  } finally {
+    await setSettingState({
+      setting: 'PROJECT_CODES_ENABLED',
+      value: true,
+      type: 'global'
+    });
+    for (const pk of createdStockIds) {
+      await expect.soft(await api.delete(`stock/${pk}/`)).toBeOK();
+    }
+    if (poId) {
+      await api.post(`order/po/${poId}/cancel/`);
+      await expect.soft(await api.delete(`order/po/${poId}/`)).toBeOK();
+    }
+    if (pcLineId) {
+      await expect.soft(await api.delete(`project-code/${pcLineId}/`)).toBeOK();
+    }
+    if (pcPoId) {
+      await expect.soft(await api.delete(`project-code/${pcPoId}/`)).toBeOK();
+    }
+    await api.dispose();
+  }
 });

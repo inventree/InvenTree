@@ -1194,6 +1194,7 @@ class Build(
         location = kwargs.get('location')
         serials = kwargs.get('serials')
         auto_allocate = kwargs.get('auto_allocate', False)
+        project_code = kwargs.get('project_code', self.project_code)
 
         if location is None:
             location = self.destination or self.part.get_default_location()
@@ -1229,6 +1230,7 @@ class Build(
                 build=self,
                 batch=batch,
                 location=location,
+                project_code=project_code,
                 is_building=True,
             )
 
@@ -1252,6 +1254,7 @@ class Build(
                 part=self.part,
                 build=self,
                 batch=batch,
+                project_code=project_code,
                 is_building=True,
             )
 
