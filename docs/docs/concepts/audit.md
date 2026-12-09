@@ -118,6 +118,7 @@ The following settings are available to control the behavior of the audit log, a
 | Name | Description | Default | Units |
 | ---- | ----------- | ------- | ----- |
 {{ globalsetting("AUDIT_LOG_ENABLED") }}
+{{ globalsetting("AUDIT_LOG_ENABLE_EVENTS") }}
 {{ globalsetting("AUDIT_LOG_DELETE_OLD_ENTRIES") }}
 {{ globalsetting("AUDIT_LOG_DELETE_DAYS") }}
 {{ globalsetting("AUDIT_LOG_DELETE_KEEP_SUMMARY") }}

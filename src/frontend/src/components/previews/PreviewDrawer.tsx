@@ -71,7 +71,7 @@ export default function PreviewDrawer({
     hasPrimaryKey: true,
     defaultValue: {},
     params: queryParams,
-    disabled: !!providedInstance || !modelType || !id
+    disabled: !!providedInstance || !modelType || !id || !apiEndpoint
   });
 
   const instance = useMemo(() => {
