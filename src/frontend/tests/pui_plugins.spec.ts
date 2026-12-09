@@ -306,6 +306,28 @@ test('Plugins - Table Actions', async ({ browser }) => {
   await setPluginState({ plugin: 'sampleui', state: false });
 });
 
+test('Plugins - Routes', async ({ browser }) => {
+  const page = await doCachedLogin(browser, { user: adminuser });
+
+  await setSettingState({ setting: 'ENABLE_PLUGINS_INTERFACE', value: true });
+  await setPluginState({ plugin: 'sampleui', state: true });
+
+  // Basic route, without parameters
+  await navigate(page, 'plugin/sampleui/test/');
+  await page.getByText('Sample Plugin Route').waitFor();
+
+  // Route with a parameter, which is passed to the plugin via the context
+  await navigate(page, 'plugin/sampleui/test/abc123/');
+  await page.getByText('Sample Plugin Route').waitFor();
+  await page.getByText('Arg 1: abc123.').waitFor();
+
+  // Unknown plugin route
+  await navigate(page, 'plugin/sampleui/does-not-exist/');
+  await expect(page.getByText('Sample Plugin Route')).toHaveCount(0);
+
+  await setPluginState({ plugin: 'sampleui', state: false });
+});
+
 test('Plugins - Table Actions Disabled', async ({ browser }) => {
   const page = await doCachedLogin(browser, { user: adminuser });
 
