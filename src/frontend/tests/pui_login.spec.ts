@@ -833,3 +833,35 @@ test('Login - MFA - Setup with unverified email', async ({ page }) => {
   );
   await expect(page.getByLabel('mfa-unverified-email')).toHaveCount(0);
 });
+
+/**
+ * Regression test: a user who already has TOTP registered, but whose session was not
+ * verified with it, must not be shown an empty QR code on the MFA setup page.
+ *
+ * Ref: https://github.com/inventree/InvenTree/issues/13480
+ */
+test('Login - MFA - Setup when already registered', async ({ page }) => {
+  await doLogin(page, { user: noaccessuser });
+
+  // Simulate allauth reporting an existing TOTP authenticator
+  await page.route(/auth\/v1\/account\/authenticators\/totp/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        status: 200,
+        data: { type: 'totp', created_at: 1700000000, last_used_at: null }
+      })
+    })
+  );
+
+  await navigate(page, 'mfa-setup');
+
+  await page.getByLabel('mfa-already-registered').waitFor();
+  await page
+    .getByText('Multi-factor authentication is already set up')
+    .waitFor();
+  await expect(page.getByLabel('otp-secret-container')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add TOTP' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Log off' })).toBeVisible();
+});
