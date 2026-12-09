@@ -65,10 +65,20 @@ const MIN_SEARCH_LENGTH = 2;
 type SearchOption = {
   key: string;
   label: string;
-  // Context menu texts
-  enableText: string;
-  disableText: string;
 };
+
+function lowerFirst(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
+function enableDefaultText(label: string): string {
+  return t`${label} by default`;
+}
+
+function disableDefaultText(label: string): string {
+  const lowerLabel = lowerFirst(label);
+  return t`Do not ${lowerLabel} by default`;
+}
 
 /*
  * Search options which modify how the search is performed.
@@ -78,123 +88,83 @@ function getSearchModeOptions(): SearchOption[] {
   return [
     {
       key: 'SEARCH_WHOLE',
-      label: t`Whole word search`,
-      enableText: t`Use whole word search by default`,
-      disableText: t`Do not use whole word search by default`
+      label: t`Use whole word search`
     },
     {
       key: 'SEARCH_REGEX',
-      label: t`Regex search`,
-      enableText: t`Use regex search by default`,
-      disableText: t`Do not use regex search by default`
+      label: t`Use regex search`
     },
     {
       key: 'SEARCH_NOTES',
-      label: t`Notes search`,
-      enableText: t`Search notes by default`,
-      disableText: t`Do not search notes by default`
+      label: t`Search notes`
     },
     {
       key: 'SEARCH_PREVIEW_SHOW_PARTS',
-      label: t`Search parts`,
-      enableText: t`Search parts by default`,
-      disableText: t`Do not search parts by default`
+      label: t`Search parts`
     },
     {
       key: 'SEARCH_HIDE_INACTIVE_PARTS',
-      label: t`Hide inactive parts`,
-      enableText: t`Hide inactive parts by default`,
-      disableText: t`Do not hide inactive parts by default`
+      label: t`Hide inactive parts`
     },
     {
       key: 'SEARCH_PREVIEW_SHOW_SUPPLIER_PARTS',
-      label: t`Search supplier parts`,
-      enableText: t`Search supplier parts by default`,
-      disableText: t`Do not search supplier parts by default`
+      label: t`Search supplier parts`
     },
     {
       key: 'SEARCH_PREVIEW_SHOW_MANUFACTURER_PARTS',
-      label: t`Search manufacturer parts`,
-      enableText: t`Search manufacturer parts by default`,
-      disableText: t`Do not search manufacturer parts by default`
+      label: t`Search manufacturer parts`
     },
     {
       key: 'SEARCH_PREVIEW_SHOW_CATEGORIES',
-      label: t`Search categories`,
-      enableText: t`Search categories by default`,
-      disableText: t`Do not search categories by default`
+      label: t`Search categories`
     },
     {
       key: 'SEARCH_PREVIEW_SHOW_STOCK',
-      label: t`Search stock`,
-      enableText: t`Search stock by default`,
-      disableText: t`Do not search stock by default`
+      label: t`Search stock`
     },
     {
       key: 'SEARCH_PREVIEW_HIDE_UNAVAILABLE_STOCK',
-      label: t`Hide unavailable stock items`,
-      enableText: t`Hide unavailable stock items by default`,
-      disableText: t`Do not hide unavailable stock items by default`
+      label: t`Hide unavailable stock items`
     },
     {
       key: 'SEARCH_PREVIEW_SHOW_LOCATIONS',
-      label: t`Search locations`,
-      enableText: t`Search locations by default`,
-      disableText: t`Do not search locations by default`
+      label: t`Search locations`
     },
     {
       key: 'SEARCH_PREVIEW_SHOW_COMPANIES',
-      label: t`Search companies`,
-      enableText: t`Search companies by default`,
-      disableText: t`Do not search companies by default`
+      label: t`Search companies`
     },
     {
       key: 'SEARCH_PREVIEW_SHOW_BUILD_ORDERS',
-      label: t`Search build orders`,
-      enableText: t`Search build orders by default`,
-      disableText: t`Do not search build orders by default`
+      label: t`Search build orders`
     },
     {
       key: 'SEARCH_PREVIEW_SHOW_PURCHASE_ORDERS',
-      label: t`Search purchase orders`,
-      enableText: t`Search purchase orders by default`,
-      disableText: t`Do not search purchase orders by default`
+      label: t`Search purchase orders`
     },
     {
       key: 'SEARCH_PREVIEW_EXCLUDE_INACTIVE_PURCHASE_ORDERS',
-      label: t`Exclude inactive purchase orders`,
-      enableText: t`Exclude inactive purchase orders by default`,
-      disableText: t`Do not exclude inactive purchase orders by default`
+      label: t`Exclude inactive purchase orders`
     },
     {
       key: 'SEARCH_PREVIEW_SHOW_SALES_ORDERS',
-      label: t`Search sales orders`,
-      enableText: t`Search sales orders by default`,
-      disableText: t`Do not search sales orders by default`
+      label: t`Search sales orders`
     },
     {
       key: 'SEARCH_PREVIEW_EXCLUDE_INACTIVE_SALES_ORDERS',
-      label: t`Exclude inactive sales orders`,
-      enableText: t`Exclude inactive sales orders by default`,
-      disableText: t`Do not exclude inactive sales orders by default`
+      label: t`Exclude inactive sales orders`
     },
     {
       key: 'SEARCH_PREVIEW_SHOW_SALES_ORDER_SHIPMENTS',
-      label: t`Search sales order shipments`,
-      enableText: t`Search sales order shipments by default`,
-      disableText: t`Do not search sales order shipments by default`
+      label: t`Search sales order shipments`
     },
     {
       key: 'SEARCH_PREVIEW_SHOW_RETURN_ORDERS',
-      label: t`Search return orders`,
-      enableText: t`Search return orders by default`,
-      disableText: t`Do not search return orders by default`
+      label: t`Search return orders`
     },
     {
       key: 'SEARCH_EXCLUDE_INACTIVE_RETURN_ORDERS',
-      label: t`Exclude inactive return orders`,
-      enableText: t`Exclude inactive return orders by default`,
-      disableText: t`Do not exclude inactive return orders by default`
+      label: t`Exclude inactive return orders`
     }
   ];
 }
@@ -712,13 +682,13 @@ export default function SearchDrawer({
           {
             key: `default-enable-${option.key}`,
             icon: indicator(defaultValue),
-            title: option.enableText,
+            title: enableDefaultText(option.label),
             onClick: () => saveOptionDefault(option.key, true)
           },
           {
             key: `default-disable-${option.key}`,
             icon: indicator(!defaultValue),
-            title: option.disableText,
+            title: disableDefaultText(option.label),
             onClick: () => saveOptionDefault(option.key, false)
           }
         ])}
