@@ -11,7 +11,7 @@ import {
   tableSearch
 } from '../helpers.js';
 import { doCachedLogin } from '../login.js';
-import { setSettingState } from '../settings.js';
+import { overrideGlobalSetting, setSettingState } from '../settings.js';
 
 test('Stock - Basic Tests', async ({ browser }) => {
   const page = await doCachedLogin(browser, { url: 'stock/location/index/' });
@@ -1084,12 +1084,10 @@ test('Stock - Project Code', async ({ browser }) => {
       .getByRole('button', { name: 'action-button-add-stock-item' })
       .waitFor();
 
-    // Disable project codes globally and verify edit form hides project_code field
-    await setSettingState({
-      setting: 'PROJECT_CODES_ENABLED',
-      value: false,
-      type: 'global'
-    });
+    // Disable project codes and verify edit form hides project_code field
+    // Note: override client-side, as changing the global setting in the database
+    // would interfere with tests running concurrently in other workers
+    await overrideGlobalSetting(page, 'PROJECT_CODES_ENABLED', false);
 
     await navigate(page, `stock/item/${stockItemId}/details`);
     await page.getByRole('cell', { name: 'Base Part', exact: true }).waitFor();
@@ -1098,11 +1096,6 @@ test('Stock - Project Code', async ({ browser }) => {
     await expect(page.getByLabel('related-field-project_code')).toBeHidden();
     await page.getByRole('button', { name: 'Cancel' }).click();
   } finally {
-    await setSettingState({
-      setting: 'PROJECT_CODES_ENABLED',
-      value: true,
-      type: 'global'
-    });
     if (stockItemId) {
       const response = await api.delete(`stock/${stockItemId}/`);
       await expect.soft(response).toBeOK();
