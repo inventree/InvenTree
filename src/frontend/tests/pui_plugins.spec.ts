@@ -206,6 +206,12 @@ test('Plugins - Panels', async ({ browser }) => {
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByText('Edit Part from Plugin')).toBeHidden();
 
+  // Plugin panel which renders part data in the standard details layout
+  await loadTab(page, 'Plugin Part Details');
+  await page.getByText('Plugin Part Details').last().waitFor();
+  await page.getByRole('cell', { name: 'In Stock' }).waitFor();
+  await page.getByRole('cell', { name: 'Category' }).waitFor();
+
   // Disable the plugin, and ensure it is no longer visible
   await setPluginState({
     plugin: 'sampleui',
