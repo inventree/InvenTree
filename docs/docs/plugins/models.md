@@ -98,3 +98,14 @@ An optional constant `REFERENCE_PATTERN_SETTING` on the model class can be point
 ### InvenTreeTagsMixin
 
 Adds the required mechanism for defining [tags](../concepts/tags.md) for model instances.
+
+## Generic Model Feature Mixins
+
+These control how certain models are exposed in user interface components or behavior. This reduces the amount of custom frontend programming needed and provides the user with a more consistent experience across different models, be they provided by core or plugins.
+
+These are provided by `generic.modelfeatures`
+
+
+### ModelFeatureToggleMixin
+
+Binds a setting or role to a model - so what a permission check is called on a model or role in the frontend the specific setting or role is taken into account automatically. This is used to disable whole functional parts like build orders by core.
