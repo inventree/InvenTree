@@ -47,6 +47,13 @@ export type {
 export type { UserTips } from './types/User';
 
 export type {
+  DetailsField,
+  DetailsFieldBadgeType,
+  DetailsFieldValueFormatterReturn,
+  DetailsTableProps
+} from './types/Details';
+
+export type {
   TableFilterChoice,
   TableFilterType,
   TableFilter,
