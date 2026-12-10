@@ -38,6 +38,7 @@ export default function AuditLogManagementPanel() {
             <GlobalSettingList
               keys={[
                 'AUDIT_LOG_ENABLED',
+                'AUDIT_LOG_ENABLE_EVENTS',
                 'AUDIT_LOG_DELETE_OLD_ENTRIES',
                 'AUDIT_LOG_DELETE_DAYS',
                 'AUDIT_LOG_DELETE_KEEP_SUMMARY'

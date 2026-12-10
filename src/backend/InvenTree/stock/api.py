@@ -21,6 +21,7 @@ from rest_framework.response import Response
 from rest_framework.serializers import ValidationError
 
 import common.filters
+import common.models
 import InvenTree.helpers
 import InvenTree.permissions
 import InvenTree.ready
@@ -752,6 +753,22 @@ class StockFilter(FilterSet):
         field_name='supplier_part__supplier',
     )
 
+    project_code = rest_filters.ModelChoiceFilter(
+        queryset=common.models.ProjectCode.objects.all(),
+        field_name='project_code',
+        label=_('Project Code'),
+    )
+
+    has_project_code = rest_filters.BooleanFilter(
+        label=_('Has Project Code'), method='filter_has_project_code'
+    )
+
+    def filter_has_project_code(self, queryset, name, value):
+        """Filter by whether or not the stock item has a project code."""
+        if str2bool(value):
+            return queryset.exclude(project_code=None)
+        return queryset.filter(project_code=None)
+
     include_variants = rest_filters.BooleanFilter(
         label=_('Include Variants'), method='filter_include_variants'
     )
@@ -1258,6 +1275,7 @@ class StockOutputOptions(OutputConfiguration):
         InvenTreeOutputOption('path_detail'),
         InvenTreeOutputOption('supplier_part_detail'),
         InvenTreeOutputOption('location_detail'),
+        InvenTreeOutputOption('project_code_detail', default=True),
         InvenTreeOutputOption('tests'),
         InvenTreeOutputOption('consumed_by_detail'),
     ]
@@ -1514,6 +1532,7 @@ class StockList(
         'MPN': 'supplier_part__manufacturer_part__MPN',
         'stock': ['quantity', 'serial_int', 'serial'],
         'unit_cost': 'cost__min_cost',
+        'project_code': ['project_code__code'],
     }
 
     @property
@@ -1541,6 +1560,7 @@ class StockList(
         'part',
         'part__name',
         'part__IPN',
+        'project_code',
         'updated',
         'creation_date',
         'stocktake_date',
@@ -1563,6 +1583,7 @@ class StockList(
         'part__name',
         'part__IPN',
         'part__description',
+        'project_code__code',
         'supplier_part__SKU',
         'supplier_part__supplier__name',
         'supplier_part__manufacturer_part__MPN',

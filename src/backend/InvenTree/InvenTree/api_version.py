@@ -1,13 +1,13 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 595
+INVENTREE_API_VERSION = 596
 
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
 
-v595 -> 2026-12-09 : https://github.com/inventree/InvenTree/pull/13294
+v596 -> 2026-12-09 : https://github.com/inventree/InvenTree/pull/13294
     - Adds StockItemCostEntry and StockItemCost (summary) models to the "pricing" app
     - Access to these endpoints requires the "pricing" role, and the "stock" role (view to read, change to write)
     - Adds optional "pricing_detail" field to the StockItem API (requires the "pricing" view role)
@@ -21,6 +21,11 @@ v595 -> 2026-12-09 : https://github.com/inventree/InvenTree/pull/13294
     - The "source" and "source_data" fields of /api/pricing/stock-cost-entry/ are read-only - entries created via the API are always "manual" entries
     - Adds data export and import support for stock item cost entries ("stockitemcostentry" import model type, which requires the "pricing" change and "stock" change permissions)
     - Adds the read-only "source_text" field (human readable label for the "source" field) to /api/pricing/stock-cost-entry/
+
+v595 -> 2026-12-08 : https://github.com/inventree/InvenTree/pull/13484
+    - Adds "project_code", "project_code_label", and "project_code_detail" fields to the StockItem API endpoints
+    - Adds "project_code" and "has_project_code" filters to the StockItem list endpoint
+    - Adds optional "project_code" field to the PurchaseOrder receive API endpoint (top-level and per line item)
 
 v594 -> 2026-12-08 : https://github.com/inventree/InvenTree/pull/13485
     - The "model_type" and "model_id" fields of the Attachment, Note and Parameter API endpoints are read-only after creation

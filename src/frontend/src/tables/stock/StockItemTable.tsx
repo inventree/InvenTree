@@ -23,6 +23,7 @@ import {
   IPNColumn,
   LocationColumn,
   PartColumn,
+  ProjectCodeColumn,
   StatusColumn,
   StockColumn
 } from '../../components/tables/ColumnRenderers';
@@ -31,11 +32,13 @@ import {
   CreatedAfterFilter,
   CreatedBeforeFilter,
   HasBatchCodeFilter,
+  HasProjectCodeFilter,
   InStockFilter,
   IncludeVariantsFilter,
   IsSerializedFilter,
   ManufacturerFilter,
   OwnedByMeFilter,
+  ProjectCodeFilter,
   SerialFilter,
   SerialGTEFilter,
   SerialLTEFilter,
@@ -129,6 +132,9 @@ function stockItemTableColumns({
     }),
     EffectiveOwnerColumn({
       inheritedLabel: t`Inherited from location`,
+      defaultVisible: false
+    }),
+    ProjectCodeColumn({
       defaultVisible: false
     }),
     {
@@ -404,6 +410,10 @@ function stockItemTableFilters({
     },
     StockOwnerFilter(),
     OwnedByMeFilter(),
+    HasProjectCodeFilter({
+      description: t`Show stock items with an assigned project code`
+    }),
+    ProjectCodeFilter(),
     TagsFilter({ modelType: ModelType.stockitem })
   ];
 }
@@ -481,7 +491,14 @@ export function StockItemTable({
         showConsumedBy,
         navigate
       }),
-    [showLocation, showPricing, canViewCosts, showConsumedBy, navigate]
+    [
+      showLocation,
+      showPricing,
+      canViewCosts,
+      showConsumedBy,
+      navigate,
+      settings
+    ]
   );
 
   const tableFilters: TableFilter[] = useMemo(
@@ -490,7 +507,7 @@ export function StockItemTable({
         enableExpiry: stockExpiryEnabled,
         enableCost: canViewCosts
       }),
-    [stockExpiryEnabled, canViewCosts]
+    [stockExpiryEnabled, canViewCosts, settings]
   );
 
   const stockOperationProps: StockOperationProps = useMemo(() => {

@@ -322,7 +322,9 @@ export function UpdatedBeforeFilter(): TableFilter {
   };
 }
 
-export function HasProjectCodeFilter(): TableFilter {
+export function HasProjectCodeFilter({
+  description
+}: { description?: string } = {}): TableFilter {
   const globalSettings = useGlobalSettingsState.getState();
   const enabled = globalSettings.isSet('PROJECT_CODES_ENABLED', true);
 
@@ -330,7 +332,7 @@ export function HasProjectCodeFilter(): TableFilter {
     name: 'has_project_code',
     type: 'boolean',
     label: t`Has Project Code`,
-    description: t`Show orders with an assigned project code`,
+    description: description ?? t`Show orders with an assigned project code`,
     active: enabled
   };
 }

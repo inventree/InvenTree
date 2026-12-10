@@ -752,8 +752,16 @@ class SalesOrderTest(InvenTreeAPITestCase):
         )
         self.assertTrue(
             any(
-                task.kwargs()
-                == {'id': sample_new_item.pk, 'parent': sample_original.pk}
+                {
+                    k: v
+                    for k, v in task.kwargs().items()
+                    if k not in {'timestamp', 'event_id'}
+                }
+                == {
+                    'id': sample_new_item.pk,
+                    'parent': sample_original.pk,
+                    'user_id': self.user.pk,
+                }
                 for task in split_event_tasks
             )
         )

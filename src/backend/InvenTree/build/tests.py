@@ -76,6 +76,42 @@ class BuildTestSimple(InvenTreeTestCase):
 
         self.assertEqual(build.status, BuildStatus.CANCELLED)
 
+    def test_build_output_project_code(self):
+        """Test that build outputs inherit the BuildOrder project_code."""
+        from common.models import ProjectCode
+
+        pc = ProjectCode.objects.create(
+            code='BO-OUT-PRJ', description='Build output project code'
+        )
+
+        assembly = Part.objects.create(
+            name='PC Build Assembly',
+            description='Assembly for project code output test',
+            assembly=True,
+            trackable=True,
+        )
+
+        # Build with project_code -> unserialized and serialized outputs inherit it
+        bo = Build.objects.create(
+            part=assembly, quantity=5, reference='BO-9980', project_code=pc
+        )
+
+        outputs = bo.create_build_output(2)
+        self.assertEqual(outputs.count(), 1)
+        self.assertEqual(outputs.first().project_code, pc)
+
+        serial_outputs = bo.create_build_output(2, serials=['BO-PC-1', 'BO-PC-2'])
+        self.assertEqual(serial_outputs.count(), 2)
+        for output in serial_outputs:
+            self.assertEqual(output.project_code, pc)
+
+        # Build without project_code -> output has project_code=None
+        bo_none = Build.objects.create(
+            part=assembly, quantity=2, reference='BO-9981', project_code=None
+        )
+        outputs_none = bo_none.create_build_output(1)
+        self.assertIsNone(outputs_none.first().project_code)
+
     def test_build_create(self):
         """Test creation of build orders via API."""
         n = Build.objects.count()

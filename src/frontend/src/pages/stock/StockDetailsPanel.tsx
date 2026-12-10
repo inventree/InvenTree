@@ -252,6 +252,14 @@ export function StockDetailsPanel({
       hidden: !instance?.effective_owner
     },
     {
+      type: 'text',
+      name: 'project_code_label',
+      label: t`Project Code`,
+      icon: 'reference',
+      copy: true,
+      hidden: !instance?.project_code
+    },
+    {
       type: 'link',
       name: 'belongs_to',
       label: t`Installed In`,

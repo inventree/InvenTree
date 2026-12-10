@@ -239,6 +239,27 @@ Routes are exposed below `/web/plugin/<plugin-name>/`. For example, the route ab
 
 The path is relative to the plugin's own URL namespace and uses React Router path syntax, so parameters can be specified using :parameter notation.
 
+#### Route Parameters
+
+The values of any route parameters are passed to the plugin function as `context.context.pathParams`:
+
+```js
+export function getFeature(context) {
+    // For the route 'page/:pk', visiting /web/plugin/my-plugin/page/42 provides { pk: '42' }
+    const pk = context.context?.pathParams?.pk;
+
+    return React.createElement('div', null, `Item: ${pk}`);
+}
+```
+
+Route parameters are provided as strings, and are taken directly from the URL. Validate them before use (e.g. check that a primary key is numeric), and rely on the server API to enforce permissions for any data which is loaded using them.
+
+#### Nested Routes
+
+A path ending in `/*` matches any URL below it, with the remainder of the URL provided as `pathParams['*']`. For example, the path `page/:pk/*` matches both `/web/plugin/my-plugin/page/42` and `/web/plugin/my-plugin/page/42/details`.
+
+Use a nested route if the page renders its own sub-routes, such as a set of navigable panels. Be careful when combining a nested route with other routes in the same plugin: a nested route `page/*` also matches `page/42`, although React Router prefers the more specific route `page/:pk` if both are defined.
+
 ### Table Actions
 
 The `get_ui_table_actions` method can add additional actions to selectable table headers. The UI requests actions using the current `location` (pathname), `model_type`, `table_url`, and optional `table_id`. Use these fields to restrict which tables show your action. For tables without a model type, or to distinguish two tables with the same model and URL, the table should set a stable `pluginTableId` in its `InvenTreeTable` props (it is required when there is no model type). Do not use the table's changing refresh key as an identifier.

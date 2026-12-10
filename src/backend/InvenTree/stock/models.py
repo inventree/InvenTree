@@ -898,6 +898,7 @@ class StockItem(
             'customer': CompanyModels.Company,
             'consumed_by': build.models.Build,
             'sales_order': order.models.SalesOrder,
+            'project_code': common.models.ProjectCode,
         }
 
         for field, model in fk_relations.items():
@@ -1512,6 +1513,15 @@ class StockItem(
         related_name='stock_items',
     )
 
+    project_code = models.ForeignKey(
+        common.models.ProjectCode,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        verbose_name=_('Project Code'),
+        help_text=_('Project code for this stock item'),
+    )
+
     @transaction.atomic
     def convert_to_variant(self, variant, user, notes=None):
         """Convert this StockItem instance to a "variant", i.e. change the "part" reference field."""
@@ -1666,6 +1676,7 @@ class StockItem(
             StockEvents.ITEM_ASSIGNED_TO_CUSTOMER,
             id=self.id,
             customer=customer.id if customer else None,
+            user_id=user.pk if user else None,
         )
 
         # Return the reference to the stock item
@@ -1774,7 +1785,11 @@ class StockItem(
 
         item.clearAllocations()
 
-        trigger_event(StockEvents.ITEM_RETURNED_TO_STOCK, id=item.id)
+        trigger_event(
+            StockEvents.ITEM_RETURNED_TO_STOCK,
+            id=item.id,
+            user_id=user.pk if user else None,
+        )
 
         # Attempt to merge returned item into parent item:
         # - 'merge' parameter is True
@@ -2081,6 +2096,7 @@ class StockItem(
             StockEvents.ITEM_INSTALLED_INTO_ASSEMBLY,
             id=stock_item.pk,
             assembly_id=self.pk,
+            user_id=user.pk if user else None,
         )
 
     @transaction.atomic
@@ -2572,7 +2588,9 @@ class StockItem(
         ):
             self.save(add_note=False)
 
-        trigger_event(StockEvents.ITEM_DISASSEMBLED, id=self.pk)
+        trigger_event(
+            StockEvents.ITEM_DISASSEMBLED, id=self.pk, user_id=user.pk if user else None
+        )
 
         return items
 
@@ -3309,7 +3327,12 @@ class StockItem(
         except Exception:
             pass
 
-        trigger_event(StockEvents.ITEM_SPLIT, id=new_stock.id, parent=self.id)
+        trigger_event(
+            StockEvents.ITEM_SPLIT,
+            id=new_stock.id,
+            parent=self.id,
+            user_id=user.pk if user else None,
+        )
 
         # Return a copy of the "new" stock item
         return new_stock
@@ -3481,6 +3504,7 @@ class StockItem(
             old_location=current_location.id if current_location else None,
             new_location=location.id if location else None,
             quantity=quantity,
+            user_id=user.pk if user else None,
         )
 
         return True
@@ -3648,6 +3672,7 @@ class StockItem(
                     StockEvents.ITEM_COUNTED,
                     id=self.id,
                     quantity=1 if self.serialized else float(self.quantity),
+                    user_id=user.pk if user else None,
                 )
 
     @transaction.atomic

@@ -908,18 +908,23 @@ class Build(
             (source_item, new_item) for source_item, new_item, _quantity in split_items
         )
 
+        user_id = user.pk if user else None
+
         split_events = []
         install_events = []
 
         # Split stock items for "split_items"
         for source_item, new_item, _quantity in split_items:
-            split_events.append(((), {'id': new_item.pk, 'parent': source_item.pk}))
+            split_events.append((
+                (),
+                {'id': new_item.pk, 'parent': source_item.pk, 'user_id': user_id},
+            ))
 
         # Install stock items for "install_items"
         for build_item, target_item, output, _quantity in install_items:
             install_events.append((
                 (),
-                {'id': target_item.pk, 'assembly_id': output.pk},
+                {'id': target_item.pk, 'assembly_id': output.pk, 'user_id': user_id},
             ))
 
             # Ensure the build item points to the (possibly newly split) stock item
@@ -1196,6 +1201,7 @@ class Build(
         location = kwargs.get('location')
         serials = kwargs.get('serials')
         auto_allocate = kwargs.get('auto_allocate', False)
+        project_code = kwargs.get('project_code', self.project_code)
 
         if location is None:
             location = self.destination or self.part.get_default_location()
@@ -1231,6 +1237,7 @@ class Build(
                 build=self,
                 batch=batch,
                 location=location,
+                project_code=project_code,
                 is_building=True,
             )
 
@@ -1254,6 +1261,7 @@ class Build(
                 part=self.part,
                 build=self,
                 batch=batch,
+                project_code=project_code,
                 is_building=True,
             )
 
@@ -1581,7 +1589,12 @@ class Build(
         ):
             output.save(add_note=False)
 
-        trigger_event(BuildEvents.OUTPUT_COMPLETED, id=output.pk, build_id=self.pk)
+        trigger_event(
+            BuildEvents.OUTPUT_COMPLETED,
+            id=output.pk,
+            build_id=self.pk,
+            user_id=user.pk if user else None,
+        )
 
         # Increase the completed quantity for this build
         # Increment at the database level to prevent lost updates

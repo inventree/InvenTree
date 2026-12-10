@@ -42,6 +42,8 @@ Each *Stock Item* is linked to the following information:
 
 **Owner** - The user or group responsible for this stock item. Refer to the [stock owner](./owner.md) documentation
 
+**Project Code** - The [project code](../concepts/project_codes.md) associated with this stock item (if project codes are enabled).
+
 **Link** - Link to an external URL
 
 **Delete on Deplete** - Whether the stock item is automatically deleted when its quantity reaches zero. Refer to [delete on deplete](./availability.md#delete-on-deplete)

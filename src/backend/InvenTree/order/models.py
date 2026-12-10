@@ -1201,7 +1201,9 @@ class PurchaseOrder(AuditedOrderMixin, TotalPriceMixin, Order):
             PurchaseOrderLineItem.objects
             .select_for_update()
             .filter(pk__in=line_items_ids)
-            .prefetch_related('part', 'part__part', 'order')
+            .prefetch_related(
+                'part', 'part__part', 'order', 'project_code', 'order__project_code'
+            )
         )
 
         # Map order line items to their corresponding stock items
@@ -1304,6 +1306,11 @@ class PurchaseOrder(AuditedOrderMixin, TotalPriceMixin, Order):
             else:
                 cost_data = None
 
+            # Resolve project code: explicit item value -> line item -> purchase order
+            project_code = item.get(
+                'project_code', line.project_code or self.project_code
+            )
+
             # Construct dataset for creating a new StockItem instances
             stock_data = {
                 'part': supplier_part.part,
@@ -1314,6 +1321,7 @@ class PurchaseOrder(AuditedOrderMixin, TotalPriceMixin, Order):
                 'batch': item.get('batch_code', ''),
                 'expiry_date': item.get('expiry_date', None),
                 'packaging': item.get('packaging') or supplier_part.packaging,
+                'project_code': project_code,
             }
 
             # Extract the "status" field
@@ -1447,6 +1455,7 @@ class PurchaseOrder(AuditedOrderMixin, TotalPriceMixin, Order):
             PurchaseOrderEvents.ITEM_RECEIVED,
             order_id=self.pk,
             item_ids=[item.pk for item in stock_items],
+            user_id=user.pk if user else None,
         )
 
         # Check to auto-complete the PurchaseOrder
@@ -2067,7 +2076,9 @@ class SalesOrder(AuditedOrderMixin, TotalPriceMixin, Order):
             self.shipped_by = user
             self.shipment_date = InvenTree.helpers.current_date()
 
-        trigger_event(SalesOrderEvents.COMPLETED, id=self.pk)
+        trigger_event(
+            SalesOrderEvents.COMPLETED, id=self.pk, user_id=user.pk if user else None
+        )
 
         if bypass_shipped or self.status == SalesOrderStatus.SHIPPED:
             return SalesOrderStatus.COMPLETE
@@ -3186,13 +3197,22 @@ class SalesOrderShipment(
         for allocation in allocations_to_update:
             allocation.item = split_item_map[id(allocation.item)]
 
+        user_id = user.pk if user else None
+
         split_events = [
-            ((), {'id': new_item.pk, 'parent': source_item.pk})
+            ((), {'id': new_item.pk, 'parent': source_item.pk, 'user_id': user_id})
             for source_item, new_item, _quantity in split_items
         ]
 
         customer_events = [
-            ((), {'id': target_item.pk, 'customer': customer.pk if customer else None})
+            (
+                (),
+                {
+                    'id': target_item.pk,
+                    'customer': customer.pk if customer else None,
+                    'user_id': user_id,
+                },
+            )
             for target_item, _quantity in shipped_items
         ]
 
@@ -3802,7 +3822,12 @@ class ReturnOrder(AuditedOrderMixin, TotalPriceMixin, Order):
         line.received_date = InvenTree.helpers.current_date()
         line.save()
 
-        trigger_event(ReturnOrderEvents.RECEIVED, id=self.pk, line_item_id=line.pk)
+        trigger_event(
+            ReturnOrderEvents.RECEIVED,
+            id=self.pk,
+            line_item_id=line.pk,
+            user_id=user.pk if user else None,
+        )
 
         # Notify responsible users
         notify_responsible(
