@@ -288,6 +288,9 @@ test('Admin - Identity Federation', async ({ browser }) => {
   await page.getByRole('menuitem', { name: 'Edit' }).click();
   await page.getByRole('button', { name: 'Cancel' }).click();
 
+  // Toasts overlap the row menu; wait for them to clear
+  await expect(page.getByRole('alert')).toHaveCount(0, { timeout: 15000 });
+
   await clickOnRowMenu(cell);
   await page.getByRole('menuitem', { name: 'Delete' }).click();
   await page.getByRole('button', { name: 'Delete' }).click();

@@ -679,7 +679,7 @@ test('Sales Orders - Line Item Actions', async ({ browser }) => {
   await region
     .getByRole('button', { name: 'action-button-order-parts' })
     .click();
-  await page.getByRole('banner').getByRole('button').click();
+  await page.locator('button.mantine-Drawer-close').click();
 });
 
 test('Sales Orders - Parametric View', async ({ browser }) => {
