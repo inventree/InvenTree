@@ -1,10 +1,15 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 594
+INVENTREE_API_VERSION = 595
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v595 -> 2026-12-08 :
+    - Adds "project_code", "project_code_label", and "project_code_detail" fields to the StockItem API endpoints
+    - Adds "project_code" and "has_project_code" filters to the StockItem list endpoint
+    - Adds optional "project_code" field to the PurchaseOrder receive API endpoint (top-level and per line item)
 
 v594 -> 2026-12-08 : https://github.com/inventree/InvenTree/pull/13485
     - The "model_type" and "model_id" fields of the Attachment, Note and Parameter API endpoints are read-only after creation

@@ -141,6 +141,7 @@ export function PurchaseOrderLineItemTable({
     items: receiveItems,
     orderPk: orderId,
     destinationPk: order.destination,
+    projectCodePk: order.project_code,
     formProps: {
       onClose: onReceiveItemsClose
     }
