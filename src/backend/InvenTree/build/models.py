@@ -1864,6 +1864,8 @@ class Build(
         - If a single stock item is found, we can allocate that and move on!
         - If multiple stock items are found, we *may* be able to allocate:
             - If the calling function has specified that items are interchangeable
+        - If a build quantity is specified, only allocate enough stock for that
+          number of additional build outputs (setup quantity is ignored)
         """
         location = kwargs.get('location')
         exclude_location = kwargs.get('exclude_location')
@@ -1872,6 +1874,15 @@ class Build(
         optional_items = kwargs.get('optional_items', False)
         stock_sort_by = kwargs.get('stock_sort_by', stock.models.STOCK_SORT_DEFAULT)
         line_ids = kwargs.get('line_ids')
+
+        # Optional number of (additional) build outputs to allocate stock for
+        build_quantity = kwargs.get('quantity')
+
+        if build_quantity is not None:
+            build_quantity = decimal.Decimal(str(build_quantity))
+
+            if build_quantity <= 0:
+                return
 
         # Exclude expired stock (unless it may be used for building)
         expiry_filter = stock.models.StockItem.allowed_expiry_filter(
@@ -1922,6 +1933,13 @@ class Build(
                 continue
 
             unallocated_quantity = max(line_item.required - line_item.allocated, 0)
+
+            if build_quantity is not None:
+                # Limit allocation to the requirement for the specified build quantity
+                unallocated_quantity = min(
+                    unallocated_quantity,
+                    bom_item.get_required_quantity(build_quantity, include_setup=False),
+                )
 
             if unallocated_quantity <= 0:
                 # This BomItem is fully allocated, we can continue

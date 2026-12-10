@@ -3540,11 +3540,14 @@ class BomItem(InvenTreeAuditMixin, InvenTreeMetadataModel):
 
         return int(Decimal(available_stock) / n)
 
-    def get_required_quantity(self, build_quantity: Decimal | float | int) -> Decimal:
+    def get_required_quantity(
+        self, build_quantity: Decimal | float | int, include_setup: bool = True
+    ) -> Decimal:
         """Calculate the required part quantity, based on the supplied build_quantity.
 
         Arguments:
             build_quantity: Number of assemblies to build (converted to Decimal)
+            include_setup: If False, the setup quantity is not added to the requirement
 
         Returns:
             Production quantity required for this component
@@ -3571,7 +3574,7 @@ class BomItem(InvenTreeAuditMixin, InvenTreeMetadataModel):
                 log_error('bom_item.get_required_quantity')
 
         # Account for setup quantity
-        if self.setup_quantity > 0:
+        if include_setup and self.setup_quantity > 0:
             try:
                 setup_quantity = Decimal(self.setup_quantity)
                 required += setup_quantity
