@@ -12,6 +12,7 @@ import {
   Group,
   Loader,
   Menu,
+  ScrollArea,
   Space,
   Stack,
   Text,
@@ -29,7 +30,15 @@ import {
   IconX
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { useContextMenu } from 'mantine-contextmenu';
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 import { Link } from 'react-router-dom';
 
 import { Boundary } from '@lib/components/Boundary';
@@ -51,6 +60,114 @@ import { getModelInfo } from '../render/ModelType';
 // Very short terms match broadly against every searched field across every model,
 // which is expensive to compute and rarely useful to the user.
 const MIN_SEARCH_LENGTH = 2;
+
+// Definition of a toggleable search option, backed by a boolean user setting
+type SearchOption = {
+  key: string;
+  label: string;
+};
+
+function lowerFirst(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
+function enableDefaultText(label: string): string {
+  return t`${label} by default`;
+}
+
+function disableDefaultText(label: string): string {
+  const lowerLabel = lowerFirst(label);
+  return t`Do not ${lowerLabel} by default`;
+}
+
+/*
+ * Search options which modify how the search is performed.
+ * Items are corresponding to the boolean settings under "User Settings / Search".
+ */
+function getSearchModeOptions(): SearchOption[] {
+  return [
+    {
+      key: 'SEARCH_WHOLE',
+      label: t`Use whole word search`
+    },
+    {
+      key: 'SEARCH_REGEX',
+      label: t`Use regex search`
+    },
+    {
+      key: 'SEARCH_NOTES',
+      label: t`Search notes`
+    },
+    {
+      key: 'SEARCH_PREVIEW_SHOW_PARTS',
+      label: t`Search parts`
+    },
+    {
+      key: 'SEARCH_HIDE_INACTIVE_PARTS',
+      label: t`Hide inactive parts`
+    },
+    {
+      key: 'SEARCH_PREVIEW_SHOW_SUPPLIER_PARTS',
+      label: t`Search supplier parts`
+    },
+    {
+      key: 'SEARCH_PREVIEW_SHOW_MANUFACTURER_PARTS',
+      label: t`Search manufacturer parts`
+    },
+    {
+      key: 'SEARCH_PREVIEW_SHOW_CATEGORIES',
+      label: t`Search categories`
+    },
+    {
+      key: 'SEARCH_PREVIEW_SHOW_STOCK',
+      label: t`Search stock`
+    },
+    {
+      key: 'SEARCH_PREVIEW_HIDE_UNAVAILABLE_STOCK',
+      label: t`Hide unavailable stock items`
+    },
+    {
+      key: 'SEARCH_PREVIEW_SHOW_LOCATIONS',
+      label: t`Search locations`
+    },
+    {
+      key: 'SEARCH_PREVIEW_SHOW_COMPANIES',
+      label: t`Search companies`
+    },
+    {
+      key: 'SEARCH_PREVIEW_SHOW_BUILD_ORDERS',
+      label: t`Search build orders`
+    },
+    {
+      key: 'SEARCH_PREVIEW_SHOW_PURCHASE_ORDERS',
+      label: t`Search purchase orders`
+    },
+    {
+      key: 'SEARCH_PREVIEW_EXCLUDE_INACTIVE_PURCHASE_ORDERS',
+      label: t`Exclude inactive purchase orders`
+    },
+    {
+      key: 'SEARCH_PREVIEW_SHOW_SALES_ORDERS',
+      label: t`Search sales orders`
+    },
+    {
+      key: 'SEARCH_PREVIEW_EXCLUDE_INACTIVE_SALES_ORDERS',
+      label: t`Exclude inactive sales orders`
+    },
+    {
+      key: 'SEARCH_PREVIEW_SHOW_SALES_ORDER_SHIPMENTS',
+      label: t`Search sales order shipments`
+    },
+    {
+      key: 'SEARCH_PREVIEW_SHOW_RETURN_ORDERS',
+      label: t`Search return orders`
+    },
+    {
+      key: 'SEARCH_EXCLUDE_INACTIVE_RETURN_ORDERS',
+      label: t`Exclude inactive return orders`
+    }
+  ];
+}
 
 // Define type for handling individual search queries
 type SearchQuery = {
@@ -227,19 +344,60 @@ export default function SearchDrawer({
   const user = useUserState();
   const userSettings = useUserSettingsState();
 
-  const [searchRegex, setSearchRegex] = useState<boolean>(false);
-  const [searchWhole, setSearchWhole] = useState<boolean>(false);
-  const [searchNotes, setSearchNotes] = useState<boolean>(false);
+  const { showContextMenu } = useContextMenu();
+
+  const searchModeOptions = useMemo(() => getSearchModeOptions(), []);
+
+  // Current (session) state of the toggleable search options.
+  // Initialized from the user settings, but can be changed locally.
+  const [searchOptions, setSearchOptions] = useState<Record<string, boolean>>(
+    {}
+  );
+
+  // Previously seen user setting values, used to only sync changed settings
+  const prevSettings = useRef<Record<string, boolean>>({});
 
   useEffect(() => {
-    setSearchRegex(userSettings.isSet('SEARCH_REGEX', false));
-    setSearchWhole(userSettings.isSet('SEARCH_WHOLE', false));
-    setSearchNotes(userSettings.isSet('SEARCH_NOTES', false));
-  }, [
-    userSettings.isSet('SEARCH_REGEX', false),
-    userSettings.isSet('SEARCH_WHOLE', false),
-    userSettings.isSet('SEARCH_NOTES', false)
-  ]);
+    const updates: Record<string, boolean> = {};
+
+    [...searchModeOptions].forEach((option) => {
+      const value = userSettings.isSet(option.key, false);
+      if (prevSettings.current[option.key] !== value) {
+        updates[option.key] = value;
+        prevSettings.current[option.key] = value;
+      }
+    });
+
+    if (Object.keys(updates).length > 0) {
+      setSearchOptions((current) => ({ ...current, ...updates }));
+    }
+  }, [userSettings.lookup, searchModeOptions]);
+
+  const isOptionSet = useCallback(
+    (key: string): boolean =>
+      searchOptions[key] ?? userSettings.isSet(key, false),
+    [searchOptions, userSettings]
+  );
+
+  const setOption = useCallback((key: string, value: boolean) => {
+    setSearchOptions((current) => ({ ...current, [key]: value }));
+  }, []);
+
+  // Store the current value of a search option as the user default
+  const saveOptionDefault = useCallback(
+    (key: string, value: boolean) => {
+      api
+        .patch(apiUrl(ApiEndpoints.settings_user_list, key), { value: value })
+        .finally(() => {
+          userSettings.fetchSettings();
+        });
+    },
+    [userSettings.fetchSettings]
+  );
+
+  const searchRegex = isOptionSet('SEARCH_REGEX');
+  const searchWhole = isOptionSet('SEARCH_WHOLE');
+  const searchNotes = isOptionSet('SEARCH_NOTES');
 
   // Build out search queries based on user permissions and preferences
   const searchQueryList: SearchQuery[] = useMemo(() => {
@@ -247,13 +405,11 @@ export default function SearchDrawer({
       {
         model: ModelType.part,
         parameters: {
-          active: userSettings.isSet('SEARCH_HIDE_INACTIVE_PARTS')
-            ? true
-            : undefined
+          active: isOptionSet('SEARCH_HIDE_INACTIVE_PARTS') ? true : undefined
         },
         enabled:
           user.hasViewRole(UserRoles.part) &&
-          userSettings.isSet('SEARCH_PREVIEW_SHOW_PARTS')
+          isOptionSet('SEARCH_PREVIEW_SHOW_PARTS')
       },
       {
         model: ModelType.supplierpart,
@@ -265,7 +421,7 @@ export default function SearchDrawer({
         enabled:
           user.hasViewRole(UserRoles.part) &&
           user.hasViewRole(UserRoles.purchase_order) &&
-          userSettings.isSet('SEARCH_PREVIEW_SHOW_SUPPLIER_PARTS')
+          isOptionSet('SEARCH_PREVIEW_SHOW_SUPPLIER_PARTS')
       },
       {
         model: ModelType.manufacturerpart,
@@ -277,34 +433,34 @@ export default function SearchDrawer({
         enabled:
           user.hasViewRole(UserRoles.part) &&
           user.hasViewRole(UserRoles.purchase_order) &&
-          userSettings.isSet('SEARCH_PREVIEW_SHOW_MANUFACTURER_PARTS')
+          isOptionSet('SEARCH_PREVIEW_SHOW_MANUFACTURER_PARTS')
       },
       {
         model: ModelType.partcategory,
         parameters: {},
         enabled:
           user.hasViewRole(UserRoles.part_category) &&
-          userSettings.isSet('SEARCH_PREVIEW_SHOW_CATEGORIES')
+          isOptionSet('SEARCH_PREVIEW_SHOW_CATEGORIES')
       },
       {
         model: ModelType.stockitem,
         parameters: {
           part_detail: true,
           location_detail: true,
-          in_stock: userSettings.isSet('SEARCH_PREVIEW_HIDE_UNAVAILABLE_STOCK')
+          in_stock: isOptionSet('SEARCH_PREVIEW_HIDE_UNAVAILABLE_STOCK')
             ? true
             : undefined
         },
         enabled:
           user.hasViewRole(UserRoles.stock) &&
-          userSettings.isSet('SEARCH_PREVIEW_SHOW_STOCK')
+          isOptionSet('SEARCH_PREVIEW_SHOW_STOCK')
       },
       {
         model: ModelType.stocklocation,
         parameters: {},
         enabled:
           user.hasViewRole(UserRoles.stock_location) &&
-          userSettings.isSet('SEARCH_PREVIEW_SHOW_LOCATIONS')
+          isOptionSet('SEARCH_PREVIEW_SHOW_LOCATIONS')
       },
       {
         model: ModelType.build,
@@ -313,7 +469,7 @@ export default function SearchDrawer({
         },
         enabled:
           user.hasViewVisible(UserRoles.build) &&
-          userSettings.isSet('SEARCH_PREVIEW_SHOW_BUILD_ORDERS')
+          isOptionSet('SEARCH_PREVIEW_SHOW_BUILD_ORDERS')
       },
       {
         model: ModelType.company,
@@ -323,7 +479,7 @@ export default function SearchDrawer({
         parameters: {},
         enabled:
           user.hasViewVisible(UserRoles.purchase_order) &&
-          userSettings.isSet('SEARCH_PREVIEW_SHOW_COMPANIES')
+          isOptionSet('SEARCH_PREVIEW_SHOW_COMPANIES')
       },
       {
         model: ModelType.company,
@@ -333,7 +489,7 @@ export default function SearchDrawer({
         parameters: {},
         enabled:
           user.hasViewVisible(UserRoles.purchase_order) &&
-          userSettings.isSet('SEARCH_PREVIEW_SHOW_COMPANIES')
+          isOptionSet('SEARCH_PREVIEW_SHOW_COMPANIES')
       },
       {
         model: ModelType.company,
@@ -343,13 +499,13 @@ export default function SearchDrawer({
         parameters: {},
         enabled:
           user.hasViewVisible(UserRoles.sales_order) &&
-          userSettings.isSet('SEARCH_PREVIEW_SHOW_COMPANIES')
+          isOptionSet('SEARCH_PREVIEW_SHOW_COMPANIES')
       },
       {
         model: ModelType.purchaseorder,
         parameters: {
           supplier_detail: true,
-          outstanding: userSettings.isSet(
+          outstanding: isOptionSet(
             'SEARCH_PREVIEW_EXCLUDE_INACTIVE_PURCHASE_ORDERS'
           )
             ? true
@@ -357,13 +513,13 @@ export default function SearchDrawer({
         },
         enabled:
           user.hasViewVisible(UserRoles.purchase_order) &&
-          userSettings.isSet('SEARCH_PREVIEW_SHOW_PURCHASE_ORDERS')
+          isOptionSet('SEARCH_PREVIEW_SHOW_PURCHASE_ORDERS')
       },
       {
         model: ModelType.salesorder,
         parameters: {
           customer_detail: true,
-          outstanding: userSettings.isSet(
+          outstanding: isOptionSet(
             'SEARCH_PREVIEW_EXCLUDE_INACTIVE_SALES_ORDERS'
           )
             ? true
@@ -371,20 +527,20 @@ export default function SearchDrawer({
         },
         enabled:
           user.hasViewVisible(UserRoles.sales_order) &&
-          userSettings.isSet('SEARCH_PREVIEW_SHOW_SALES_ORDERS')
+          isOptionSet('SEARCH_PREVIEW_SHOW_SALES_ORDERS')
       },
       {
         model: ModelType.salesordershipment,
         parameters: {},
         enabled:
           user.hasViewVisible(UserRoles.sales_order) &&
-          userSettings.isSet('SEARCH_PREVIEW_SHOW_SALES_ORDER_SHIPMENTS')
+          isOptionSet('SEARCH_PREVIEW_SHOW_SALES_ORDER_SHIPMENTS')
       },
       {
         model: ModelType.returnorder,
         parameters: {
           customer_detail: true,
-          outstanding: userSettings.isSet(
+          outstanding: isOptionSet(
             'SEARCH_PREVIEW_EXCLUDE_INACTIVE_RETURN_ORDERS'
           )
             ? true
@@ -392,10 +548,10 @@ export default function SearchDrawer({
         },
         enabled:
           user.hasViewVisible(UserRoles.return_order) &&
-          userSettings.isSet('SEARCH_PREVIEW_SHOW_RETURN_ORDERS')
+          isOptionSet('SEARCH_PREVIEW_SHOW_RETURN_ORDERS')
       }
     ];
-  }, [user, userSettings]);
+  }, [user, isOptionSet]);
 
   // Construct a list of search queries based on user permissions
   const searchQueries: SearchQuery[] = useMemo(() => {
@@ -435,7 +591,7 @@ export default function SearchDrawer({
 
   // Search query manager
   const searchQuery = useQuery({
-    queryKey: ['search', searchText, searchRegex, searchWhole, searchNotes],
+    queryKey: ['search', searchText, searchOptions],
     queryFn: performSearch
   });
 
@@ -504,6 +660,52 @@ export default function SearchDrawer({
     closeDrawer();
   }
 
+  // Render a single toggleable search option in the options menu
+  function renderOptionItem(option: SearchOption) {
+    const checked = isOptionSet(option.key);
+    const defaultValue = userSettings.isSet(option.key, false);
+
+    // Checkbox indicator for the context menu entries (reflects the user setting)
+    const indicator = (value: boolean) => (
+      <Checkbox
+        size='xs'
+        checked={value}
+        readOnly
+        tabIndex={-1}
+        style={{ pointerEvents: 'none' }}
+      />
+    );
+
+    return (
+      <Menu.Item
+        key={option.key}
+        aria-label={`search-option-${option.key}`}
+        onContextMenu={showContextMenu([
+          {
+            key: `default-enable-${option.key}`,
+            icon: indicator(defaultValue),
+            title: enableDefaultText(option.label),
+            onClick: () => saveOptionDefault(option.key, true)
+          },
+          {
+            key: `default-disable-${option.key}`,
+            icon: indicator(!defaultValue),
+            title: disableDefaultText(option.label),
+            onClick: () => saveOptionDefault(option.key, false)
+          }
+        ])}
+      >
+        <Checkbox
+          label={option.label}
+          checked={checked}
+          onChange={(event) =>
+            setOption(option.key, event.currentTarget.checked)
+          }
+        />
+      </Menu.Item>
+    );
+  }
+
   return (
     <Drawer
       opened={opened}
@@ -536,7 +738,7 @@ export default function SearchDrawer({
               <IconRefresh />
             </ActionIcon>
           </Tooltip>
-          <Menu position='bottom-end'>
+          <Menu position='bottom-end' closeOnItemClick={false}>
             <Menu.Target>
               <Tooltip label={t`Search Options`} position='bottom-end'>
                 <ActionIcon size='lg' variant='transparent'>
@@ -545,34 +747,10 @@ export default function SearchDrawer({
               </Tooltip>
             </Menu.Target>
             <Menu.Dropdown>
-              <Menu.Label>{t`Search Options`}</Menu.Label>
-              <Menu.Item>
-                <Checkbox
-                  label={t`Whole word search`}
-                  checked={searchWhole}
-                  onChange={(event) =>
-                    setSearchWhole(event.currentTarget.checked)
-                  }
-                />
-              </Menu.Item>
-              <Menu.Item>
-                <Checkbox
-                  label={t`Regex search`}
-                  checked={searchRegex}
-                  onChange={(event) =>
-                    setSearchRegex(event.currentTarget.checked)
-                  }
-                />
-              </Menu.Item>
-              <Menu.Item>
-                <Checkbox
-                  label={t`Notes search`}
-                  checked={searchNotes}
-                  onChange={(event) =>
-                    setSearchNotes(event.currentTarget.checked)
-                  }
-                />
-              </Menu.Item>
+              <ScrollArea.Autosize mah='70vh' type='auto'>
+                <Menu.Label>{t`Search Options`}</Menu.Label>
+                {searchModeOptions.map(renderOptionItem)}
+              </ScrollArea.Autosize>
             </Menu.Dropdown>
           </Menu>
         </Group>
