@@ -20,7 +20,7 @@ import {
   waitForDataOutput
 } from '../helpers.ts';
 import { doCachedLogin } from '../login.ts';
-import { setSettingState } from '../settings.ts';
+import { overrideGlobalSetting, setSettingState } from '../settings.ts';
 
 test('Purchasing - Index', async ({ browser }) => {
   const page = await doCachedLogin(browser, { url: 'purchasing/index/' });
@@ -852,9 +852,13 @@ test('Purchase Orders - Duplicate', async ({ browser }) => {
   ).not.toBeEmpty();
 
   // Submit the duplicate request and ensure it completes
-  await page.getByRole('button', { name: 'Submit' }).isEnabled();
+  await expect(page.getByRole('button', { name: 'Submit' })).toBeEnabled();
   await page.getByRole('button', { name: 'Submit' }).click();
-  await page.getByRole('tab', { name: 'Order Details' }).waitFor();
+
+  // Wait for the modal to close and navigation to the *new* order
+  // (the "Order Details" tab is already present for the original order)
+  await expect(page.getByRole('button', { name: 'Submit' })).toBeHidden();
+  await expect(page).toHaveURL(/purchase-order\/(?!13\/)\d+\//);
   await page.getByRole('tab', { name: 'Order Details' }).click();
 
   await page.getByText('Pending').first().waitFor();
@@ -959,24 +963,39 @@ test('Purchase Orders - Receive Project Code', async ({ browser }) => {
     await expect(issueResp).toBeOK();
 
     // First verify that with PROJECT_CODES_ENABLED=false, project code fields are hidden
-    await setSettingState({
-      setting: 'PROJECT_CODES_ENABLED',
-      value: false,
-      type: 'global'
-    });
+    // Note: override client-side, as changing the global setting in the database
+    // would interfere with tests running concurrently in other workers
+    const page = await doCachedLogin(browser, { user: adminuser });
+    const restoreSetting = await overrideGlobalSetting(
+      page,
+      'PROJECT_CODES_ENABLED',
+      false
+    );
 
-    const page = await doCachedLogin(browser, {
-      user: adminuser,
-      url: `purchasing/purchase-order/${poId}/line-items`
-    });
+    // Select both line items, and open the "receive items" form
+    const openReceiveForm = async () => {
+      const lineItems = page.getByRole('region', {
+        name: 'Line Items',
+        exact: true
+      });
 
-    await page
-      .getByRole('region', { name: 'Line Items', exact: true })
-      .getByLabel('Select all records')
-      .click();
-    await page
-      .getByRole('button', { name: 'action-button-receive-items' })
-      .click();
+      // Wait for both line items to load before selecting all records -
+      // otherwise "select all" may be clicked while the table is still loading
+      await lineItems
+        .getByRole('checkbox', { name: 'Select record 2' })
+        .waitFor();
+      await lineItems.getByLabel('Select all records').click();
+
+      const receiveButton = page.getByRole('button', {
+        name: 'action-button-receive-items'
+      });
+      await expect(receiveButton).toBeEnabled();
+      await receiveButton.click();
+    };
+
+    await navigate(page, `purchasing/purchase-order/${poId}/line-items`);
+
+    await openReceiveForm();
 
     await page.getByLabel('text-field-batch_code').waitFor();
     await expect(page.getByLabel('related-field-project_code')).toBeHidden();
@@ -985,21 +1004,11 @@ test('Purchase Orders - Receive Project Code', async ({ browser }) => {
     ).toHaveCount(0);
     await page.getByRole('button', { name: 'Cancel' }).click();
 
-    // Re-enable project codes and reload to test propagation and line-level toggle
-    await setSettingState({
-      setting: 'PROJECT_CODES_ENABLED',
-      value: true,
-      type: 'global'
-    });
+    // Remove the override and reload to test propagation and line-level toggle
+    await restoreSetting();
     await navigate(page, `purchasing/purchase-order/${poId}/line-items`);
 
-    await page
-      .getByRole('region', { name: 'Line Items', exact: true })
-      .getByLabel('Select all records')
-      .click();
-    await page
-      .getByRole('button', { name: 'action-button-receive-items' })
-      .click();
+    await openReceiveForm();
 
     // Top-level project_code field should be visible and pre-populated with PO project code
     await page.getByLabel('related-field-project_code').waitFor();
@@ -1044,11 +1053,6 @@ test('Purchase Orders - Receive Project Code', async ({ browser }) => {
       }
     }
   } finally {
-    await setSettingState({
-      setting: 'PROJECT_CODES_ENABLED',
-      value: true,
-      type: 'global'
-    });
     for (const pk of createdStockIds) {
       await expect.soft(await api.delete(`stock/${pk}/`)).toBeOK();
     }
