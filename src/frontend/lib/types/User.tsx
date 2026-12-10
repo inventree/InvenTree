@@ -1,6 +1,6 @@
-import type { SettingsStateProps } from '@lib/types/Settings';
 import type { ModelType } from '../enums/ModelType';
 import type { UserPermissions, UserRoles } from '../enums/Roles';
+import type { SettingsStateProps } from './Settings';
 
 export interface RegionalLocaleInfo {
   code: string;
