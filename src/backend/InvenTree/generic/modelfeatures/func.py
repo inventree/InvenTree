@@ -72,3 +72,38 @@ def get_model_features(model_class) -> list[str]:
         # Not a registered model - e.g. an abstract class
         return collect_model_features(model_class)
     return features
+
+
+class ModelFeatureToggleMixin:
+    """Mixin which lets a model declare the role and feature toggle which govern it.
+
+    A model which belongs to an optional module (e.g. a plugin model, or a built-in
+    order type) declares this information on the model class itself, so no central
+    registry is required:
+
+    Attributes:
+        FEATURE_ROLE: Name of the user role (ruleset) which governs this model, or None
+        FEATURE_SETTING: Key of the global (boolean) setting which switches the
+            module on / off, or None if the module cannot be disabled
+
+    Both attributes are inherited by subclasses.
+
+    Example:
+        class MyPluginModel(ModelFeatureToggleMixin, models.Model):
+            FEATURE_ROLE = 'part'
+            FEATURE_SETTING = 'MYPLUGIN_ENABLED'
+    """
+
+    FEATURE_ROLE: Optional[str] = None
+    FEATURE_SETTING: Optional[str] = None
+
+
+def get_model_feature_toggle(model_class) -> tuple[Optional[str], Optional[str]]:
+    """Return the (role, setting) declared by a model class, either may be None."""
+    if model_class is None:
+        return (None, None)
+
+    return (
+        getattr(model_class, 'FEATURE_ROLE', None),
+        getattr(model_class, 'FEATURE_SETTING', None),
+    )

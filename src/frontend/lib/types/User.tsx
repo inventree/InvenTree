@@ -1,3 +1,4 @@
+import type { SettingsStateProps } from '@lib/types/Settings';
 import type { ModelType } from '../enums/ModelType';
 import type { UserPermissions, UserRoles } from '../enums/Roles';
 
@@ -67,7 +68,11 @@ export interface UserStateProps {
   hasChangeRole: (role: UserRoles) => boolean;
   hasAddRole: (role: UserRoles) => boolean;
   hasViewRole: (role: UserRoles) => boolean;
-  hasViewVisible: (role: UserRoles) => boolean;
+  hasViewVisible: (
+    role: UserRoles,
+    role_name?: string,
+    globalSettings?: SettingsStateProps
+  ) => boolean;
   checkUserPermission: (
     model: ModelType,
     permission: UserPermissions

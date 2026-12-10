@@ -2,6 +2,10 @@ import { t } from '@lingui/core/macro';
 
 import { ModelType } from '@lib/enums/ModelType';
 import { UserRoles } from '@lib/enums/Roles';
+import {
+  isModelEnabled,
+  useModelFeatureState
+} from '../../states/ModelFeatureState';
 import { useGlobalSettingsState } from '../../states/SettingsStates';
 import { useUserState } from '../../states/UserState';
 import type { DashboardWidgetProps } from './DashboardWidget';
@@ -20,6 +24,7 @@ import StocktakeDashboardWidget from './widgets/StocktakeDashboardWidget';
 function BuiltinQueryCountWidgets(): DashboardWidgetProps[] {
   const user = useUserState.getState();
   const globalSettings = useGlobalSettingsState.getState();
+  const modelFeatureState = useModelFeatureState.getState();
 
   const widgets: DashboardWidgetProps[] = [
     QueryCountDashboardWidget({
@@ -212,7 +217,15 @@ function BuiltinQueryCountWidgets(): DashboardWidgetProps[] {
   // Filter widgets based on user permissions (if a modelType is defined)
   return widgets.filter((widget: DashboardWidgetProps) => {
     if (widget.modelType) {
-      return user.hasViewPermission(widget.modelType);
+      return (
+        user.hasViewPermission(widget.modelType) &&
+        isModelEnabled(
+          widget.modelType,
+          user,
+          globalSettings,
+          modelFeatureState
+        )
+      );
     } else {
       return true;
     }
