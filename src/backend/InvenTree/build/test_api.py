@@ -3622,6 +3622,25 @@ class BuildAutoAllocateAPITest(InvenTreeAPITestCase):
         self.post(self._url(build.pk), {'quantity': None}, expected_code=200)
         self.assertEqual(self._allocated(build), 23)
 
+    def test_auto_allocate_no_over_allocation(self):
+        """The auto-allocate endpoint does not support over-allocation.
+
+        The 'allow_over_allocation' option is only available when completing outputs.
+        """
+        build = self._make_build_with_bom(build_quantity=10, quantity=2)
+        StockItem.objects.create(part=self.component, quantity=1000)
+
+        url = self._url(build.pk)
+
+        response = self.options(url, expected_code=200)
+        self.assertNotIn('allow_over_allocation', response.data['actions']['POST'])
+
+        # The option is ignored if provided - allocation is capped at the requirement
+        self.post(
+            url, {'quantity': 100, 'allow_over_allocation': True}, expected_code=200
+        )
+        self.assertEqual(self._allocated(build), 20)
+
     def test_quantity_with_build_lines(self):
         """The 'quantity' option can be combined with the 'build_lines' option."""
         build = self._create_build_two_lines(quantity=10)
@@ -3776,6 +3795,57 @@ class BuildAutoAllocateAPITest(InvenTreeAPITestCase):
         output.refresh_from_db()
         self.assertTrue(output.is_building)
 
+    def test_complete_output_over_allocation(self):
+        """Completing outputs can over-allocate stock, if specified."""
+        build = self._make_build_with_bom(build_quantity=10, quantity=2)
+        StockItem.objects.create(part=self.component, quantity=1000)
+
+        # Fully allocate the build order
+        self.post(self._url(build.pk), {}, expected_code=200)
+        self.assertEqual(self._allocated(build), 20)
+
+        output = build.create_build_output(5).first()
+
+        for allow, expected in [(False, 20), (True, 26)]:
+            output.refresh_from_db()
+
+            self.post(
+                self._complete_url(build.pk),
+                {
+                    'outputs': [{'output': output.pk, 'quantity': 3 if allow else 1}],
+                    'location': self.loc_a.pk,
+                    'auto_allocate_stock': True,
+                    'allocation_options': {'allow_over_allocation': allow},
+                },
+                expected_code=200,
+            )
+
+            self.assertEqual(self._allocated(build), expected)
+
+    def test_complete_output_over_allocation_limited_by_stock(self):
+        """Over-allocation is still limited by the available stock."""
+        build = self._make_build_with_bom(build_quantity=10, quantity=2)
+        StockItem.objects.create(part=self.component, quantity=25)
+
+        # Fully allocate the build order (20 of 25 items)
+        self.post(self._url(build.pk), {}, expected_code=200)
+
+        output = build.create_build_output(10).first()
+
+        self.post(
+            self._complete_url(build.pk),
+            {
+                'outputs': [{'output': output.pk}],
+                'location': self.loc_a.pk,
+                'auto_allocate_stock': True,
+                'allocation_options': {'allow_over_allocation': True},
+            },
+            expected_code=200,
+        )
+
+        # Only the remaining 5 items are available for over-allocation
+        self.assertEqual(self._allocated(build), 25)
+
     def test_complete_output_options_metadata(self):
         """The allocation options are exposed as a nested object in the API metadata."""
         build = self._make_build_with_bom(build_quantity=10, quantity=2)
@@ -3792,6 +3862,7 @@ class BuildAutoAllocateAPITest(InvenTreeAPITestCase):
             'substitutes',
             'optional_items',
             'stock_sort_by',
+            'allow_over_allocation',
         ]:
             self.assertIn(name, field['children'])
 

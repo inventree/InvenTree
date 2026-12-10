@@ -92,6 +92,9 @@ When this option is selected, the following additional options are displayed, wh
 - Substitute Stock
 - Optional Items
 - Stock Priority
+- Allow Over Allocation
+
+By default, the quantity allocated for each BOM line item is limited to the outstanding requirement for that line. If the *Allow Over Allocation* option is selected, stock is allocated for the full completed quantity, even if this exceeds the quantity required for the build order (for example, to account for additional stock consumed by a particular build output). The allocated quantity is still limited by the available stock.
 
 This option is disabled by default.
 

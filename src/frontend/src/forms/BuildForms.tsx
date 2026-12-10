@@ -440,7 +440,12 @@ export function useCompleteBuildOutputsForm({
           options.substitutes.value = true;
           options.optional_items.value = false;
 
-          return options;
+          return {
+            ...options,
+            allow_over_allocation: {
+              value: false
+            }
+          };
         })()
       }
     };

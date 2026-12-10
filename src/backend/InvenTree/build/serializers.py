@@ -626,6 +626,29 @@ class BuildAllocationOptionsSerializer(serializers.Serializer):
         return {field: data.get(field) for field in cls.Meta.fields}
 
 
+class BuildOutputAllocationOptionsSerializer(BuildAllocationOptionsSerializer):
+    """Allocation options used when auto-allocating stock on build output completion.
+
+    Extends the common allocation options with the ability to over-allocate stock.
+    """
+
+    class Meta:
+        """Serializer metaclass."""
+
+        fields = [
+            *BuildAllocationOptionsSerializer.Meta.fields,
+            'allow_over_allocation',
+        ]
+
+    allow_over_allocation = serializers.BooleanField(
+        default=False,
+        label=_('Allow Over Allocation'),
+        help_text=_(
+            'Allocate stock for the completed quantity, even if this exceeds the required quantity for the build order'
+        ),
+    )
+
+
 class BuildOutputCompleteSerializer(serializers.Serializer):
     """DRF serializer for completing one or more build outputs."""
 
@@ -690,7 +713,7 @@ class BuildOutputCompleteSerializer(serializers.Serializer):
         ),
     )
 
-    allocation_options = BuildAllocationOptionsSerializer(
+    allocation_options = BuildOutputAllocationOptionsSerializer(
         required=False,
         allow_null=True,
         label=_('Allocation Options'),
@@ -711,7 +734,7 @@ class BuildOutputCompleteSerializer(serializers.Serializer):
         # Ensure that the default allocation options are available, if not provided
         if data.get('auto_allocate_stock') and not data.get('allocation_options'):
             data['allocation_options'] = (
-                BuildAllocationOptionsSerializer.default_options()
+                BuildOutputAllocationOptionsSerializer.default_options()
             )
 
         return data

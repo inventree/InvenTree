@@ -34,7 +34,10 @@ import part.models as part_models
 import stock.models as stock_models
 import stock.serializers
 from build.models import Build, BuildItem, BuildLine
-from build.serializers import BuildAllocationOptionsSerializer
+from build.serializers import (
+    BuildAllocationOptionsSerializer,
+    BuildOutputAllocationOptionsSerializer,
+)
 from build.status_codes import BuildStatus, BuildStatusGroups
 from data_exporter.mixins import DataExportViewMixin
 from generic.search import search_provider
@@ -916,7 +919,7 @@ class BuildOutputComplete(BuildOrderContextMixin, CreateAPI):
         if not data.get('auto_allocate_stock'):
             return None
 
-        return BuildAllocationOptionsSerializer.allocation_kwargs(
+        return BuildOutputAllocationOptionsSerializer.allocation_kwargs(
             data.get('allocation_options') or {}
         )
 
