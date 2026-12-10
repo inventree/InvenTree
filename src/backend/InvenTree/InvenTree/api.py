@@ -532,6 +532,12 @@ class BulkCreateMixin:
             if unique_create_fields := getattr(self, 'unique_create_fields', None):
                 existing = collections.defaultdict(list)
                 for idx, item in enumerate(data):
+                    # Items with missing fields are rejected by the serializer below
+                    if not isinstance(item, dict) or any(
+                        field not in item for field in unique_create_fields
+                    ):
+                        continue
+
                     key = tuple(item[v] for v in list(unique_create_fields))
                     existing[key].append(idx)
 
