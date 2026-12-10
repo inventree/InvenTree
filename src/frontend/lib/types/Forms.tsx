@@ -161,6 +161,7 @@ export type ApiFormFieldSet = Record<string, ApiFormFieldType>;
  * @param onFormSuccess : A callback function to call when the form is submitted successfully.
  * @param onFormError : A callback function to call when the form is submitted with errors.
  * @param processFormData : A callback function to process the form data before submission
+ * @param processFormErrors : A callback function to process the error response (400) before it is mapped to the form fields
  * @param checkClose: A callback function to check if the form can be closed after submission
  * @param modelType : Define a model type for this form
  * @param follow : Boolean, follow the result of the form (if possible)
@@ -189,6 +190,7 @@ export interface ApiFormProps {
   onFormSuccess?: (data: any, form: UseFormReturn) => void;
   onFormError?: (response: any, form: UseFormReturn) => void;
   processFormData?: (data: any, form: UseFormReturn) => any;
+  processFormErrors?: (errors: any) => any;
   checkClose?: (data: any, form: UseFormReturn) => boolean;
   table?: TableState;
   modelType?: ModelType;

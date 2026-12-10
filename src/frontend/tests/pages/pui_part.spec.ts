@@ -1392,18 +1392,22 @@ test('Parts - Add to BOM', async ({ browser }) => {
   await openDetailAction(page, 'part', 'add-to-bom');
 
   await page
-    .getByText(
-      '2 selected parts will be added to the BOM of the selected assembly'
-    )
-    .waitFor();
-
-  await page
     .getByRole('combobox', { name: 'related-field-part' })
     .fill('Green Round Table');
   await page
     .getByRole('option', { name: 'Thumbnail Green Round Table A round' })
     .click();
-  await page.getByRole('textbox', { name: 'text-field-raw_amount' }).fill('3');
+
+  // Each selected part is displayed as a row, with its own values
+  const rows = page.getByLabel('table-field-items');
+  await rows.getByText('R_100K_0402_1%').waitFor();
+  await rows.getByText('R_100K_0603_1%').waitFor();
+
+  await rows.getByLabel('number-field-quantity').nth(0).fill('3');
+  await rows.getByLabel('number-field-quantity').nth(1).fill('5');
+  await rows.getByLabel('text-field-reference').nth(1).fill('R5');
+  await rows.getByLabel('boolean-field-optional').nth(1).check();
+
   await page.getByRole('button', { name: 'Submit' }).click();
   await page.getByText('Parts added to BOM').waitFor();
 

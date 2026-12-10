@@ -11,7 +11,6 @@ import useTable from '@lib/hooks/UseTable';
 import type { ApiFormFieldSet } from '@lib/types/Forms';
 import type { InvenTreeTableProps, TableColumn } from '@lib/types/Tables';
 import { t } from '@lingui/core/macro';
-import { Alert } from '@mantine/core';
 import { IconListTree, IconShoppingCart } from '@tabler/icons-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActionDropdown } from '../../components/items/ActionDropdown';
@@ -30,6 +29,7 @@ import { InvenTreeTable } from '../../components/tables/InvenTreeTable';
 import { renderPartStockCell } from '../../components/tables/PartStockCell';
 import OrderPartsWizard from '../../components/wizards/OrderPartsWizard';
 import { formatPriceRange } from '../../defaults/formatters';
+import { useAddPartsToBomForm } from '../../forms/BomForms';
 import { DuplicateField } from '../../forms/CommonFields';
 import { usePartFields } from '../../forms/PartForms';
 import { InvenTreeIcon } from '../../functions/icons';
@@ -227,49 +227,8 @@ export function PartListTable({
     return table.selectedRecords.filter((record: any) => record.component);
   }, [table.selectedRecords]);
 
-  // Generate a BOM item for each selected component (bulk create)
-  const generateBomItems = useCallback(
-    (data: any) => {
-      return bomComponents.map((record: any) => ({
-        ...data,
-        sub_part: record.pk
-      }));
-    },
-    [bomComponents]
-  );
-
-  const addToBom = useCreateApiFormModal({
-    url: ApiEndpoints.bom_list,
-    title: t`Add Parts to BOM`,
-    preFormContent: (
-      <Alert color='blue'>
-        {t`${bomComponents.length} selected parts will be added to the BOM of the selected assembly`}
-      </Alert>
-    ),
-    fields: {
-      part: {
-        label: t`Assembly`,
-        description: t`Select the assembly to add the selected parts to`,
-        filters: {
-          active: true,
-          assembly: true,
-          locked: false
-        }
-      },
-      raw_amount: {
-        label: t`Quantity`,
-        description: t`Required quantity for each of the selected parts`
-      },
-      allow_variants: {},
-      inherited: {},
-      consumable: {},
-      optional: {}
-    },
-    initialData: {
-      raw_amount: '1'
-    },
-    processFormData: generateBomItems,
-    successMessage: t`Parts added to BOM`,
+  const addToBom = useAddPartsToBomForm({
+    parts: bomComponents,
     onFormSuccess: () => {
       table.clearSelectedRecords();
     }
