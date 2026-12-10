@@ -18,6 +18,7 @@ export { SettingFlag } from './types/Settings';
 
 export type {
   InvenTreePluginContext,
+  PluginRouteContext,
   InvenTreeFormsContext,
   InvenTreeTablesContext,
   ImporterDrawerContext,

@@ -43,7 +43,7 @@ export interface UseInstanceResult {
 }
 
 export interface useInstanceProps {
-  endpoint: ApiEndpoints;
+  endpoint: ApiEndpoints | string;
   pk?: string | number | undefined;
   hasPrimaryKey?: boolean;
   params?: any;

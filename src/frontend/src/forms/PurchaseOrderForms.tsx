@@ -22,6 +22,7 @@ import {
   IconHash,
   IconInfoCircle,
   IconLink,
+  IconList,
   IconNotes,
   IconSitemap,
   IconUser,
@@ -408,6 +409,10 @@ function LineItemFormRow({
     onClose: () => props.changeFn(props.rowId, 'location', undefined)
   });
 
+  const [projectCodeOpen, projectCodeHandlers] = useDisclosure(false, {
+    onClose: () => props.changeFn(props.rowId, 'project_code', undefined)
+  });
+
   // Is this a trackable part?
   const trackable: boolean = useMemo(
     () => record.part_detail?.trackable ?? false,
@@ -416,12 +421,21 @@ function LineItemFormRow({
 
   const settings = useGlobalSettingsState();
 
+  const projectCodesEnabled = settings.isSet('PROJECT_CODES_ENABLED', true);
+
   useEffect(() => {
     if (!!record.destination) {
       props.changeFn(props.rowId, 'location', record.destination);
       locationHandlers.open();
     }
   }, [record.destination]);
+
+  useEffect(() => {
+    if (!!record.project_code && projectCodesEnabled) {
+      props.changeFn(props.rowId, 'project_code', record.project_code);
+      projectCodeHandlers.open();
+    }
+  }, [record.project_code, projectCodesEnabled]);
 
   // Batch code generator
   // Note: the generated value is offered as a placeholder (accepted via the
@@ -706,6 +720,17 @@ function LineItemFormRow({
               onClick={() => noteHandlers.toggle()}
               disabled={virtual}
             />
+            {projectCodesEnabled && (
+              <ActionButton
+                size='sm'
+                icon={<IconList />}
+                tooltip={t`Assign Project Code`}
+                tooltipAlignment='top'
+                variant={projectCodeOpen ? 'outline' : 'transparent'}
+                onClick={() => projectCodeHandlers.toggle()}
+                disabled={virtual}
+              />
+            )}
             {barcode ? (
               <ActionButton
                 icon={<InvenTreeIcon icon='unlink' />}
@@ -902,6 +927,29 @@ function LineItemFormRow({
         }}
         error={props.rowErrors?.note?.message}
       />
+      {projectCodesEnabled && (
+        <TableFieldExtraRow
+          visible={projectCodeOpen}
+          fieldName='line_project_code'
+          onValueChange={(value) =>
+            props.changeFn(props.rowId, 'project_code', value)
+          }
+          fieldDefinition={{
+            field_type: 'related field',
+            model: ModelType.projectcode,
+            api_url: apiUrl(ApiEndpoints.project_code_list),
+            filters: {
+              active: true
+            },
+            label: t`Project Code`,
+            description: t`Select project code for received items`,
+            icon: <IconList />,
+            value: props.item.project_code
+          }}
+          defaultValue={record.project_code ?? null}
+          error={props.rowErrors?.project_code?.message}
+        />
+      )}
     </>
   );
 }
@@ -915,11 +963,17 @@ type LineItemsForm = {
   items: any[];
   orderPk: number;
   destinationPk?: number;
+  projectCodePk?: number;
   formProps?: LineFormHandlers;
 };
 
 export function useReceiveLineItems(props: LineItemsForm) {
   const modalId = useId();
+  const globalSettings = useGlobalSettingsState();
+  const projectCodesEnabled = globalSettings.isSet(
+    'PROJECT_CODES_ENABLED',
+    true
+  );
 
   const stockStatusCodes = useMemo(
     () => getStatusCodeOptions(ModelType.stockitem),
@@ -950,7 +1004,7 @@ export function useReceiveLineItems(props: LineItemsForm) {
   }, [props.items]);
 
   const fields: ApiFormFieldSet = useMemo(() => {
-    return {
+    const formFields: ApiFormFieldSet = {
       id: {
         value: props.orderPk,
         hidden: true
@@ -968,6 +1022,9 @@ export function useReceiveLineItems(props: LineItemsForm) {
             // here would make the backend treat this line as if the user
             // had explicitly chosen the PO's default, blocking any override.
             location: elem.destination ?? null,
+            ...(projectCodesEnabled && elem.project_code
+              ? { project_code: elem.project_code }
+              : {}),
             quantity: Math.max(0, elem.quantity - elem.received),
             expiry_date: null,
             batch_code: '',
@@ -1013,15 +1070,23 @@ export function useReceiveLineItems(props: LineItemsForm) {
         onValueChange: setBatchCode,
         placeholderAutofill: true,
         placeholder: batchCodeGenerator.result && `${batchCodeGenerator.result}`
-      }
+      },
+      project_code: ProjectCodeField()
     };
+
+    if (!projectCodesEnabled) {
+      delete formFields.project_code;
+    }
+
+    return formFields;
   }, [
     filteredItems,
     records,
     props.orderPk,
     stockStatusCodes,
     batchCode,
-    batchCodeGenerator.result
+    batchCodeGenerator.result,
+    projectCodesEnabled
   ]);
 
   return useCreateApiFormModal({
@@ -1031,7 +1096,8 @@ export function useReceiveLineItems(props: LineItemsForm) {
     title: t`Receive Line Items`,
     fields: fields,
     initialData: {
-      location: props.destinationPk
+      location: props.destinationPk,
+      ...(projectCodesEnabled ? { project_code: props.projectCodePk } : {})
     },
     size: '80%',
     successMessage: t`Items received`

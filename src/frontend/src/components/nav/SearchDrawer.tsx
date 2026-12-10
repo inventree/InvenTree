@@ -89,7 +89,7 @@ function QueryResultGroup({
       return query.overviewUrl;
     }
 
-    return modelInfo.url_overview;
+    return modelInfo?.url_overview;
   }, [query, modelInfo]);
 
   const resultsUrl = useMemo(() => {
@@ -154,7 +154,9 @@ function QueryResultGroup({
                 </ActionIcon>
               )}
             </Tooltip>
-            <Text size='lg'>{query.title ?? modelInfo.label_multiple}</Text>
+            <Text size='lg'>
+              {query.title ?? modelInfo?.label_multiple ?? query.model}
+            </Text>
             <Text size='sm' style={{ fontStyle: 'italic' }}>
               {' '}
               - {query.results.count} <Trans>results</Trans>
@@ -478,7 +480,7 @@ export default function SearchDrawer({
   function onResultClick(query: ModelType, pk: number, event: any) {
     const targetModel = ModelInformationDict[query];
     if (
-      targetModel.url_detail == undefined ||
+      targetModel?.url_detail == undefined ||
       event.button !== 0 ||
       event.ctrlKey ||
       event.metaKey ||
