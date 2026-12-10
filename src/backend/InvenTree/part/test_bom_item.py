@@ -114,6 +114,10 @@ class BomItemTest(TestCase):
         self.assertEqual(item.get_required_quantity(1), 8)  # 3 + 5 = 8
         self.assertEqual(item.get_required_quantity(10), 35)  # 30 + 5 = 35
 
+        # Setup quantity can be excluded from the calculation
+        self.assertEqual(item.get_required_quantity(1, include_setup=False), 3)
+        self.assertEqual(item.get_required_quantity(10, include_setup=False), 30)
+
     def test_required_quantity_input_types(self):
         """Test that get_required_quantity accepts int, float and Decimal inputs."""
         item = BomItem.objects.get(pk=4)
