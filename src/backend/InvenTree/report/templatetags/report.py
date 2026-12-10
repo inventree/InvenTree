@@ -40,8 +40,6 @@ import InvenTree.helpers_model
 import report.helpers
 from common.locales import get_locale
 from common.settings import get_global_setting
-from company.models import Company
-from part.models import Part
 from report.security import ReportAccessDenied, is_model_blocked
 
 register = template.Library()
@@ -529,28 +527,49 @@ def encode_svg_image(filename: str, raise_error: bool = False) -> str:
 
 
 @register.simple_tag()
-def part_image(part: Part, preview: bool = False, thumbnail: bool = False, **kwargs):
-    """Return a fully-qualified path for a part image.
+def instance_image(
+    instance: Model, preview: bool = False, thumbnail: bool = False, **kwargs
+) -> str:
+    """Return a fully-qualified path for image of model instance.
 
     Arguments:
-        part: A Part model instance
+        instance: A model instance with an 'image' field
         preview: Return the preview image (default = False)
         thumbnail: Return the thumbnail image (default = False)
-
-    Raises:
-        TypeError: If provided part is not a Part instance
     """
-    if not part or not isinstance(part, Part):
-        raise ValidationError(_('part_image tag requires a Part instance'))
+    if (
+        not instance
+        or not isinstance(instance, Model)
+        or not hasattr(instance, 'image')
+    ):
+        raise ValidationError(_('instance_image tag requires a model with an image'))
 
-    image_filename = InvenTree.helpers.image2name(part.image, preview, thumbnail)
+    image_filename = InvenTree.helpers.image2name(instance.image, preview, thumbnail)
 
     if kwargs.get('check_exists') and not media_file_exists(image_filename):
         raise FileNotFoundError(_('Image file not found') + f": '{image_filename}'")
 
-    return uploaded_image(
-        InvenTree.helpers.image2name(part.image, preview, thumbnail), **kwargs
-    )
+    return uploaded_image(image_filename, **kwargs)
+
+
+def _model_label(instance):
+    """Get app model label."""
+    meta = getattr(instance, '_meta', None)
+    return getattr(meta, 'label_lower', None)
+
+
+@register.simple_tag()
+def part_image(part: Model, preview: bool = False, thumbnail: bool = False, **kwargs):
+    """Return a fully-qualified path for a part image.
+
+    Deprecated - use 'instance_image' instead.
+
+    Raises:
+        ValidationError: If provided part is not a Part instance
+    """
+    if _model_label(part) != 'part.part':
+        raise ValidationError(_('part_image tag requires a Part instance'))
+    return instance_image(part, preview=preview, thumbnail=thumbnail, **kwargs)
 
 
 @register.simple_tag()
@@ -707,23 +726,18 @@ def part_parameter(instance, parameter_name):
 
 @register.simple_tag()
 def company_image(
-    company: Company, preview: bool = False, thumbnail: bool = False, **kwargs
+    company: Model, preview: bool = False, thumbnail: bool = False, **kwargs
 ) -> str:
     """Return a fully-qualified path for a company image.
 
-    Arguments:
-        company: A Company model instance
-        preview: Return the preview image (default = False)
-        thumbnail: Return the thumbnail image (default = False)
+    Deprecated - use 'instance_image' instead.
 
     Raises:
         TypeError: If provided company is not a Company instance
     """
-    if type(company) is not Company:
+    if _model_label(company) != 'company.company':
         raise TypeError(_('company_image tag requires a Company instance'))
-    return uploaded_image(
-        InvenTree.helpers.image2name(company.image, preview, thumbnail), **kwargs
-    )
+    return instance_image(company, preview=preview, thumbnail=thumbnail, **kwargs)
 
 
 @register.simple_tag()

@@ -78,6 +78,31 @@ The following options are available when completing a build output:
 | Location | The [stock location](../stock/index.md#stock-locations) where the outputs will be located |
 | Notes | Any additional notes associated with the completion of these outputs |
 | Accept Incomplete Allocation | If selected, this option allows [tracked build outputs](./allocate.md#tracked-build-outputs) to be completed in the case where required BOM items have not been fully allocated |
+| Auto Allocate Stock | If selected, untracked stock is automatically allocated to the build order for the completed quantity (see below) |
+
+### Auto Allocate Stock
+
+If the *Auto Allocate Stock* option is selected, untracked stock is automatically allocated to the build order for the quantity of build outputs being completed. This is equivalent to running the [automatic stock allocation](./allocate.md#automatic-stock-allocation) process with the *Build Quantity* option set to the completed quantity.
+
+When this option is selected, the following additional options are displayed, which mirror the [auto allocation options](./allocate.md#auto-allocation-options):
+
+- Source Location
+- Exclude Location
+- Interchangeable Stock
+- Substitute Stock
+- Optional Items
+- Stock Priority
+- Allow Over Allocation
+
+By default, the quantity allocated for each BOM line item is limited to the outstanding requirement for that line. If the *Allow Over Allocation* option is selected, stock is allocated for the full completed quantity, even if this exceeds the quantity required for the build order (for example, to account for additional stock consumed by a particular build output). The allocated quantity is still limited by the available stock.
+
+This option is disabled by default.
+
+!!! warning "Over Allocation"
+    Stock is allocated *in addition to* any stock which is already allocated to the build order. If stock has already been allocated for the outputs being completed, selecting this option may result in more stock being allocated than is required for the completed outputs. The total allocation for each BOM line item never exceeds the outstanding requirement for that line.
+
+!!! note "Allocation Only"
+    Completing a build output does not consume untracked stock. Allocated untracked stock is consumed when the build order is completed, or when it is [manually consumed](./allocate.md#consuming-stock).
 
 ### Partial Completion
 
