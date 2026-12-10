@@ -3203,6 +3203,16 @@ class BomItemTest(InvenTreeAPITestCase):
         self.post(url, data, expected_code=400)
         self.assertEqual(BomItem.objects.filter(part=assembly).count(), 3)
 
+        # Items with missing fields are rejected (not a server error)
+        data = [
+            {'sub_part': components[0].pk, 'raw_amount': '1'},
+            {'sub_part': components[1].pk, 'raw_amount': '1'},
+        ]
+
+        response = self.post(url, data, expected_code=400)
+        self.assertIn('part', response.data[0])
+        self.assertEqual(BomItem.objects.filter(part=assembly).count(), 3)
+
         # A single item can still be created as usual
         self.post(
             url,
