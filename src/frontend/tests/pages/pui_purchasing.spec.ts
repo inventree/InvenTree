@@ -971,15 +971,31 @@ test('Purchase Orders - Receive Project Code', async ({ browser }) => {
       'PROJECT_CODES_ENABLED',
       false
     );
+
+    // Select both line items, and open the "receive items" form
+    const openReceiveForm = async () => {
+      const lineItems = page.getByRole('region', {
+        name: 'Line Items',
+        exact: true
+      });
+
+      // Wait for both line items to load before selecting all records -
+      // otherwise "select all" may be clicked while the table is still loading
+      await lineItems
+        .getByRole('checkbox', { name: 'Select record 2' })
+        .waitFor();
+      await lineItems.getByLabel('Select all records').click();
+
+      const receiveButton = page.getByRole('button', {
+        name: 'action-button-receive-items'
+      });
+      await expect(receiveButton).toBeEnabled();
+      await receiveButton.click();
+    };
+
     await navigate(page, `purchasing/purchase-order/${poId}/line-items`);
 
-    await page
-      .getByRole('region', { name: 'Line Items', exact: true })
-      .getByLabel('Select all records')
-      .click();
-    await page
-      .getByRole('button', { name: 'action-button-receive-items' })
-      .click();
+    await openReceiveForm();
 
     await page.getByLabel('text-field-batch_code').waitFor();
     await expect(page.getByLabel('related-field-project_code')).toBeHidden();
@@ -992,13 +1008,7 @@ test('Purchase Orders - Receive Project Code', async ({ browser }) => {
     await restoreSetting();
     await navigate(page, `purchasing/purchase-order/${poId}/line-items`);
 
-    await page
-      .getByRole('region', { name: 'Line Items', exact: true })
-      .getByLabel('Select all records')
-      .click();
-    await page
-      .getByRole('button', { name: 'action-button-receive-items' })
-      .click();
+    await openReceiveForm();
 
     // Top-level project_code field should be visible and pre-populated with PO project code
     await page.getByLabel('related-field-project_code').waitFor();
