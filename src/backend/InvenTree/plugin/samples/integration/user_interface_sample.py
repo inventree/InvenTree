@@ -119,6 +119,16 @@ class SampleUserInterfacePlugin(SettingsMixin, UserInterfaceMixin, InvenTreePlug
                     'context': {'part_name': part.name if part else ''},
                 })
 
+                # A panel which displays part information in the standard "details" format
+                panels.append({
+                    'key': 'part-details-panel',
+                    'title': _('Plugin Part Details'),
+                    'source': self.plugin_static_file(
+                        'sample_panel.js:renderPartDetailsPanel'
+                    ),
+                    'icon': 'ti:list-details:outline',
+                })
+
         # Next, add a custom panel which will appear on the 'purchaseorder' page
         if target_model == 'purchaseorder' and self.get_setting(
             'ENABLE_PURCHASE_ORDER_PANELS'

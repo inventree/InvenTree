@@ -9,7 +9,7 @@ import {
   UnstyledButton
 } from '@mantine/core';
 import { type JSX, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 
 import { StylishText } from '@lib/components/StylishText';
 import type { InvenTreeIconType } from '@lib/types/Icons';
