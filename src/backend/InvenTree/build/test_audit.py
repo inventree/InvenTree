@@ -128,7 +128,7 @@ class BuildAuditAPITest(InvenTreeAPITestCase):
 
     fixtures = ['category', 'part', 'location', 'bom', 'build', 'build_line', 'stock']
 
-    roles = ['build.view', 'build.change']
+    roles = ['build.view', 'build.add', 'build.change']
 
     def test_edit_via_api(self):
         """Edits made via the API are recorded against the user, and shown in the history."""
@@ -152,6 +152,51 @@ class BuildAuditAPITest(InvenTreeAPITestCase):
 
         self.assertEqual(len(history), 1)
         self.assertEqual(history[0]['model_label'], 'Build Order')
+
+    def test_edit_allocation_to_zero(self):
+        """Editing a BuildItem to zero quantity deletes it and records a single STOCK_DEALLOCATED event."""
+        from build.models import BuildItem
+        from stock.models import StockItem
+        from stock.status_codes import StockHistoryCode
+
+        build = Build.objects.get(pk=1)
+        line = build.build_lines.filter(bom_item__sub_part__trackable=False).first()
+        stock_item = StockItem.objects.create(part=line.bom_item.sub_part, quantity=50)
+
+        # Creating a new allocation with quantity=0 is still rejected
+        self.post(
+            reverse('api-build-item-list'),
+            {'build_line': line.pk, 'stock_item': stock_item.pk, 'quantity': 0},
+            expected_code=400,
+        )
+
+        allocation = BuildItem.objects.create(
+            build_line=line, stock_item=stock_item, quantity=10
+        )
+        detail_url = reverse('api-build-item-detail', kwargs={'pk': allocation.pk})
+
+        # Negative quantities are still rejected
+        self.patch(detail_url, {'quantity': -1}, expected_code=400)
+        self.assertTrue(BuildItem.objects.filter(pk=allocation.pk).exists())
+
+        n = AuditLogEntry.objects.filter(
+            content_type=StockItem.get_content_type(), object_pk=str(stock_item.pk)
+        ).count()
+
+        # Editing quantity to 0 deletes the allocation
+        self.patch(detail_url, {'quantity': 0}, expected_code=200)
+        self.assertFalse(BuildItem.objects.filter(pk=allocation.pk).exists())
+
+        # Records a single STOCK_DEALLOCATED event with the pre-edit quantity
+        [entry] = list(
+            AuditLogEntry.objects.filter(
+                content_type=StockItem.get_content_type(), object_pk=str(stock_item.pk)
+            ).order_by('pk')[n:]
+        )
+        self.assertEqual(entry.event_type, StockHistoryCode.STOCK_DEALLOCATED)
+        self.assertEqual(entry.actor, self.user)
+        self.assertEqual(entry.additional_data['deltas']['buildorder']['pk'], build.pk)
+        self.assertEqual(entry.additional_data['deltas']['quantity'], 10.0)
 
 
 class BuildStockAuditTest(BuildTestBase):

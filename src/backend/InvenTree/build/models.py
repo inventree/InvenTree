@@ -2566,6 +2566,10 @@ class BuildItem(StockAllocationAuditMixin, InvenTreeMetadataModel):
         """
         error = None
 
+        # Editing an existing allocation to zero is permitted (it will be deleted)
+        if not self._state.adding and self.quantity == 0:
+            return
+
         # Allocated quantity must be positive
         if self.quantity <= 0:
             self.quantity = 0

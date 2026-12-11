@@ -54,7 +54,7 @@ from order.status_codes import (
 )
 from part.serializers import PartBriefSerializer
 from plugin.base.event.events import batch_events
-from stock.allocations import record_allocations_created
+from stock.allocations import StockAllocationUpdateMixin, record_allocations_created
 from stock.status_codes import StockStatus
 from users.serializers import OwnerSerializer, UserSerializer
 
@@ -1611,7 +1611,10 @@ class SalesOrderShipmentSerializer(
 
 
 class SalesOrderAllocationSerializer(
-    DataExportSerializerMixin, FilterableSerializerMixin, InvenTreeModelSerializer
+    StockAllocationUpdateMixin,
+    DataExportSerializerMixin,
+    FilterableSerializerMixin,
+    InvenTreeModelSerializer,
 ):
     """Serializer for the SalesOrderAllocation model.
 
@@ -2933,7 +2936,7 @@ class TransferOrderLineItemAllocationSerializer(serializers.Serializer):
 
 
 class TransferOrderAllocationSerializer(
-    FilterableSerializerMixin, InvenTreeModelSerializer
+    StockAllocationUpdateMixin, FilterableSerializerMixin, InvenTreeModelSerializer
 ):
     """Serializer for the TransferOrderAllocation model.
 

@@ -131,6 +131,20 @@ class StockAllocationAuditMixin:
         return deltas
 
 
+class StockAllocationUpdateMixin:
+    """Serializer mixin that deletes an allocation when its quantity is edited to zero."""
+
+    def update(self, instance, validated_data):
+        """Delete the allocation if edited to a zero quantity."""
+        if (quantity := validated_data.get('quantity')) is not None and quantity <= 0:
+            # Reload from the database before deleting so the audit log records
+            # the previous allocated quantity (run_validation mutates instance in memory)
+            type(instance).objects.get(pk=instance.pk).delete()
+            return instance
+
+        return super().update(instance, validated_data)
+
+
 def record_allocation_created(allocation, *, actor=None) -> None:
     """Record a STOCK_ALLOCATED audit event for a single allocation."""
     from stock.models import StockItem
