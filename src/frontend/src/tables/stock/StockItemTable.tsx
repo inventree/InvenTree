@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { Badge, Group, Text, Tooltip } from '@mantine/core';
 import { useMemo, useState } from 'react';
-import { type NavigateFunction, useNavigate } from 'react-router-dom';
+import { type NavigateFunction, useNavigate } from 'react-router';
 
 import { ActionButton } from '@lib/components/ActionButton';
 import { AddItemButton } from '@lib/components/AddItemButton';

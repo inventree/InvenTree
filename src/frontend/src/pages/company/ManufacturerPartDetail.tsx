@@ -6,7 +6,7 @@ import {
   IconPackages
 } from '@tabler/icons-react';
 import { useMemo } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router';
 
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelFeature } from '@lib/enums/ModelFeature';

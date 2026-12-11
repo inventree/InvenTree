@@ -57,7 +57,7 @@ import {
   useState
 } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { api } from '../App';
 import RemoveRowButton from '../components/buttons/RemoveRowButton';
 import {
