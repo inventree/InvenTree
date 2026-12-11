@@ -179,7 +179,7 @@ test('Plugins - Panels', async ({ browser }) => {
   await navigate(page, 'part/69/');
 
   // Ensure basic part tab is available
-  await loadTab(page, 'Part Details');
+  await loadTab(page, 'Part Details', true);
 
   // Allow time for the plugin panels to load (they are loaded asynchronously)
   await page.waitForLoadState('networkidle');
@@ -205,6 +205,12 @@ test('Plugins - Panels', async ({ browser }) => {
   ).not.toHaveValue('');
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByText('Edit Part from Plugin')).toBeHidden();
+
+  // Plugin panel which renders part data in the standard details layout
+  await loadTab(page, 'Plugin Part Details');
+  await page.getByText('Plugin Part Details').last().waitFor();
+  await page.getByRole('cell', { name: 'In Stock' }).waitFor();
+  await page.getByRole('cell', { name: 'Category' }).waitFor();
 
   // Disable the plugin, and ensure it is no longer visible
   await setPluginState({
