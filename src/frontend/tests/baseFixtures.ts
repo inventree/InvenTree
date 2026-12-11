@@ -170,6 +170,7 @@ export const test = baseTest.extend<TestFixtures, {}>({
         !url.includes('/api/auth/v1/account/authenticators/totp') &&
         !url.includes('/api/auth/v1/account/authenticators/webauthn') &&
         !url.includes('/api/auth/v1/account/password/change') &&
+        !url.includes('/api/auth/v1/auth/password/reset') &&
         !url.includes('/api/barcode/') &&
         !url.includes('/favicon.ico') &&
         !url.startsWith('https://api.github.com/repos/inventree') &&
