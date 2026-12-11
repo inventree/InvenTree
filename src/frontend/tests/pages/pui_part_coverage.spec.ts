@@ -497,13 +497,28 @@ test('Part Coverage - Stock History', async ({ browser }) => {
   await cancelDialog(page, 'Delete');
 });
 
-// Import parts from a supplier plugin:
-// - into a category (parameter editing, parameter errors, skip, edit part)
-// - into an existing part (from the supplier part table), including an import error
+// Ensure the sample supplier plugin is active and configured.
+// Note: the plugin is left enabled afterwards (consistent with 'Parts - Import supplier part'),
+// as disabling it could interfere with other tests running concurrently
+const enableSampleSupplier = async (api: any) => {
+  const plugin = await (await api.get('plugins/samplesupplier/')).json();
+
+  if (!plugin.active) {
+    await setPluginState({ plugin: 'samplesupplier', state: true });
+  }
+
+  await setSettingState({
+    setting: 'SUPPLIER',
+    value: 3,
+    type: 'plugin',
+    plugin: 'samplesupplier'
+  });
+};
+
+// Import parts from a supplier plugin into a category
+// (parameter editing, parameter errors, skip, edit part)
 test('Part Coverage - Import Supplier Part', async ({ browser }) => {
   const api = await createApi({});
-  const uid = generateUUID().slice(0, 8);
-  const parts: number[] = [];
 
   // Imported part names (from the sample supplier plugin)
   const importedName = 'BOLT-Brass-M2-25';
@@ -515,19 +530,7 @@ test('Part Coverage - Import Supplier Part', async ({ browser }) => {
   };
 
   try {
-    const plugin = await (await api.get('plugins/samplesupplier/')).json();
-
-    if (!plugin.active) {
-      await setPluginState({ plugin: 'samplesupplier', state: true });
-    }
-
-    await setSettingState({
-      setting: 'SUPPLIER',
-      value: 3,
-      type: 'plugin',
-      plugin: 'samplesupplier'
-    });
-
+    await enableSampleSupplier(api);
     await cleanupImported();
 
     const page = await doCachedLogin(browser, {
@@ -632,8 +635,24 @@ test('Part Coverage - Import Supplier Part', async ({ browser }) => {
     await wizard
       .getByRole('button', { name: 'action-button-import-close' })
       .dispatchEvent('click');
+  } finally {
+    await cleanupImported();
+    await api.dispose();
+  }
+});
 
-    // Import a supplier part into an existing part
+// Import a supplier part into an existing part (from the supplier part table),
+// including an import error
+test('Part Coverage - Import Supplier Part (Existing Part)', async ({
+  browser
+}) => {
+  const api = await createApi({});
+  const uid = generateUUID().slice(0, 8);
+  const parts: number[] = [];
+
+  try {
+    await enableSampleSupplier(api);
+
     const part = await apiPost(api, 'part/', {
       name: `cov-import-${uid}`,
       description: 'Coverage test part',
@@ -642,23 +661,33 @@ test('Part Coverage - Import Supplier Part', async ({ browser }) => {
     });
     parts.push(part.pk);
 
-    await navigate(page, `part/${part.pk}/suppliers`);
+    const page = await doCachedLogin(browser, {
+      url: `part/${part.pk}/suppliers`
+    });
     await loadTab(page, 'Suppliers');
     await page
       .getByRole('button', { name: 'action-button-import-supplier-part' })
       .click();
 
+    const wizard = page
+      .getByRole('dialog')
+      .filter({ hasText: 'Import Supplier Part' });
+    const importButton = wizard.getByRole('button', {
+      name: 'action-button-import-part-BOLT-Aluminium-M4-15'
+    });
+
     await wizard
       .getByRole('textbox', { name: 'textbox-search-for-part' })
       .fill('M4x15mm Aluminium');
-    await wizard
-      .getByRole('textbox', { name: 'textbox-search-for-part' })
-      .press('Enter');
-    await wizard
-      .getByRole('button', {
-        name: 'action-button-import-part-BOLT-Aluminium-M4-15'
-      })
-      .click();
+
+    // Note: the plugin registry may take a moment to reload
+    await expect(async () => {
+      await wizard
+        .getByRole('textbox', { name: 'textbox-search-for-part' })
+        .press('Enter');
+      await importButton.waitFor({ timeout: 2500 });
+    }).toPass({ timeout: 30000 });
+    await importButton.click();
 
     // Simulate an import error
     const importUrl = '**/api/supplier/import/**';
@@ -699,11 +728,6 @@ test('Part Coverage - Import Supplier Part', async ({ browser }) => {
       .waitFor();
   } finally {
     await deleteParts(parts);
-    await cleanupImported();
-
-    // Note: the plugin is left enabled (consistent with 'Parts - Import supplier part'),
-    // as disabling it could interfere with other tests running concurrently
-
     await api.dispose();
   }
 });

@@ -62,7 +62,7 @@ test('Panels - Unsaved Changes', async ({ browser }) => {
     await page.getByText('Unsaved Changes').waitFor();
 
     // Attempt to switch panels - the user is asked to confirm
-    await page.getByRole('tab', { name: 'Part Details' }).click();
+    await page.getByRole('tab', { name: 'Part Details', exact: true }).click();
     await page
       .getByText('You have unsaved changes. Are you sure you want to leave')
       .waitFor();
@@ -70,7 +70,7 @@ test('Panels - Unsaved Changes', async ({ browser }) => {
     await expect(page).toHaveURL(/\/notes/);
 
     // Confirm leaving the panel
-    await page.getByRole('tab', { name: 'Part Details' }).click();
+    await page.getByRole('tab', { name: 'Part Details', exact: true }).click();
     await page.getByRole('button', { name: 'Leave' }).click();
     await expect(page).toHaveURL(/\/details/);
 
@@ -81,7 +81,9 @@ test('Panels - Unsaved Changes', async ({ browser }) => {
     await sidebarToggle.click();
     await page.getByText('Expand panels').waitFor();
     await sidebarToggle.click();
-    await page.getByRole('tab', { name: 'Part Details' }).waitFor();
+    await page
+      .getByRole('tab', { name: 'Part Details', exact: true })
+      .waitFor();
   } finally {
     await api.delete(`note/${note.pk}/`);
     await api.dispose();

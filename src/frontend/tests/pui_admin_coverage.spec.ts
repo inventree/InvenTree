@@ -86,14 +86,20 @@ async function mockListEndpoint(
 }
 
 // Dismiss any visible notifications (which may cover row action menus)
+// Notifications may arrive late (e.g. a follow-up message), so keep closing
+// them until none remain
 const closeNotifications = async (page: Page) => {
-  const buttons = await page.locator('.mantine-Notification-closeButton').all();
-  for (const button of buttons) {
-    await button.click({ force: true, timeout: 1000 }).catch(() => {});
-  }
-  await expect(page.locator('.mantine-Notification-root')).toHaveCount(0, {
-    timeout: 15000
-  });
+  await expect(async () => {
+    const buttons = await page
+      .locator('.mantine-Notification-closeButton')
+      .all();
+    for (const button of buttons) {
+      await button.click({ force: true, timeout: 1000 }).catch(() => {});
+    }
+    await expect(page.locator('.mantine-Notification-root')).toHaveCount(0, {
+      timeout: 2000
+    });
+  }).toPass({ timeout: 20000 });
 };
 
 // Close the (currently open) detail drawer

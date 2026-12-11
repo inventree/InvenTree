@@ -72,8 +72,13 @@ test('Tables - Context Menu', async ({ browser }) => {
   await cell.waitFor();
 
   // Open the context menu for a row, and navigate to the item
-  await cell.click({ button: 'right' });
-  await page.getByRole('button', { name: 'View Stock Location' }).click();
+  // (retry, as the table may re-render and dismiss the menu while loading)
+  const viewItem = page.getByRole('menuitem', { name: 'View Stock Location' });
+  await expect(async () => {
+    await cell.click({ button: 'right' });
+    await expect(viewItem).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20000 });
+  await viewItem.click();
   await expect(page).toHaveURL(/\/stock\/location\/\d+\//);
   await page.getByText('Factory', { exact: true }).first().waitFor();
 });

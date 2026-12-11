@@ -462,10 +462,10 @@ test('Tables - Column filter popover', async ({ browser }) => {
   await clickButtonIfVisible(page, 'Clear Filters', 250);
   await page.getByLabel('filter-drawer-close').click();
 
-  const columnFilter = page
-    .getByRole('button', { name: 'Part Not sorted' })
-    .getByRole('button')
-    .first();
+  const columnFilter = page.getByRole('button', {
+    name: 'Filter Part',
+    exact: true
+  });
 
   await columnFilter.click();
   await page.getByRole('combobox', { name: 'choice-filter-active' }).click();
@@ -756,7 +756,7 @@ test('Tables - Column renderers', async ({ browser }) => {
     await page.getByRole('menuitem', { name: 'Link', exact: true }).click();
     await page.keyboard.press('Escape');
     await page
-      .getByRole('button', { name: 'Allocated Lines Not sorted' })
+      .getByRole('button', { name: 'Allocated Lines', exact: true })
       .waitFor();
 
     // Discount column in the sales order line item table
