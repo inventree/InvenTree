@@ -236,6 +236,12 @@ test('Admin - Misc Panels', async ({ browser }) => {
 test('Admin - Identity Federation', async ({ browser }) => {
   const appName = `pw-oidc-${generateUUID().slice(0, 6)}`;
 
+  // Ensure SCIM starts disabled (e.g. if a previous run failed part-way through)
+  const api = await createApi({});
+  const response = await api.post('admin/scim/disable/');
+  expect(response.ok(), await response.text()).toBeTruthy();
+  await api.dispose();
+
   const page = await doCachedLogin(browser, {
     user: adminuser,
     url: 'settings/admin/identity'
@@ -281,6 +287,12 @@ test('Admin - Identity Federation', async ({ browser }) => {
   await page.getByRole('button', { name: 'Submit' }).click();
   await page.getByText('OIDC Callback URL').waitFor();
   await page.keyboard.press('Escape');
+
+  // Wait for the "success" notification to close, as it can cover the row menu
+  // and intercept clicks (which closes the menu).
+  // Note: move the mouse away first - hovering pauses the auto-close timer
+  await page.mouse.move(0, 0);
+  await expect(page.locator('#form-success')).toBeHidden({ timeout: 15000 });
 
   // Edit, then delete the application
   const cell = page.getByRole('cell', { name: appName, exact: true });
