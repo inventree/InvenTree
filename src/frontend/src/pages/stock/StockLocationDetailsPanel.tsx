@@ -3,7 +3,7 @@ import { Anchor, Group, Skeleton } from '@mantine/core';
 
 import { ModelType } from '@lib/enums/ModelType';
 import { getDetailUrl } from '@lib/functions/Navigation';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 
 import type { DetailsField } from '../../components/details/Details';
 import { ItemDetailsGrid } from '../../components/details/ItemDetails';

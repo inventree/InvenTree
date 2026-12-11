@@ -37,7 +37,7 @@ import {
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { api, queryClient } from '../../../../App';
 import { GlobalSettingList } from '../../../../components/settings/SettingList';
 import { InvenTreeTable } from '../../../../components/tables/InvenTreeTable';
