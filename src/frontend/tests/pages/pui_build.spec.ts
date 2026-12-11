@@ -904,7 +904,7 @@ test('Build Order - BOM Quantity', async ({ browser }) => {
   await page.getByText('15(+50)').waitFor();
   await page.getByText('10(+100)').waitFor();
 
-  await loadTab(page, 'Part Details');
+  await loadTab(page, 'Part Details', true);
 
   // Expected "can build" value: 13
   const canBuild = await page
