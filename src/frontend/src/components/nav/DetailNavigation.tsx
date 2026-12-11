@@ -6,7 +6,7 @@ import {
 } from '@tabler/icons-react';
 
 import { t } from '@lingui/core/macro';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { removeDetailNavigationParams } from '../../functions/DetailNavigation';
 import type { DetailNavigationState } from '../../hooks/UseDetailNavigation';
 

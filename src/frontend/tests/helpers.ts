@@ -2,10 +2,10 @@ import { type Locator, type Page, expect } from '@playwright/test';
 import { createApi } from './api';
 
 export const clickOnParamFilter = async (page: Page, name: string) => {
-  const button = await page
-    .getByRole('button', { name: `${name} Not sorted` })
-    .getByRole('button')
-    .first();
+  const button = page.getByRole('button', {
+    name: `Filter ${name}`,
+    exact: true
+  });
   await button.scrollIntoViewIfNeeded();
   await button.click();
 };
@@ -212,13 +212,7 @@ export const deletePart = async (name: string) => {
 
 // Click on the column sorting toggle
 export const toggleColumnSorting = async (page: Page, columnName: string) => {
-  // Click on the column header to toggle sorting
-  const regex = new RegExp(
-    `^${columnName}\\s*(Not sorted|Sorted ascending|Sorted descending)$`,
-    'i'
-  );
-
-  await page.getByRole('button', { name: regex }).click();
+  await page.getByRole('button', { name: columnName, exact: true }).click();
   await page.waitForTimeout(50);
   await page.waitForLoadState('networkidle');
 };

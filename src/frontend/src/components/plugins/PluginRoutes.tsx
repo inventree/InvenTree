@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Route, Routes, useParams } from 'react-router-dom';
+import { Route, Routes, useParams } from 'react-router';
 
 import type { InvenTreePluginContext } from '@lib/types/Plugins';
 import { usePluginUIFeature } from '../../hooks/UsePluginUIFeature';
