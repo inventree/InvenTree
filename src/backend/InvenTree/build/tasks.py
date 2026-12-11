@@ -1,5 +1,6 @@
 """Background task definitions for the BuildOrder app."""
 
+from contextlib import nullcontext
 from datetime import timedelta
 from decimal import Decimal
 from typing import Optional
@@ -10,12 +11,14 @@ from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
 import structlog
+from auditlog.context import set_actor
 from opentelemetry import trace
 
 import common.notifications
 import InvenTree.helpers
 import InvenTree.helpers_model
 import InvenTree.tasks
+from audit.helpers import write_batched
 from build.events import BuildEvents
 from build.status_codes import BuildStatusGroups
 from InvenTree.ready import isImportingData
@@ -312,7 +315,8 @@ def cancel_build(
         if remove_allocated_stock:
             complete_build_allocations(build_id, user_id)
         else:
-            build.allocated_stock.all().delete()
+            with set_actor(user) if user else nullcontext(), write_batched():
+                build.allocated_stock.all().delete()
 
         if remove_incomplete_outputs:
             build.build_outputs.filter(is_building=True).delete()

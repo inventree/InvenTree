@@ -18,6 +18,7 @@ from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
 import structlog
+from auditlog.context import disable_auditlog
 from djmoney.contrib.exchange.exceptions import MissingRate
 from djmoney.contrib.exchange.models import convert_money
 from djmoney.money import Money
@@ -100,6 +101,7 @@ from order.status_codes import (
 from part import models as PartModels
 from plugin.base.integration.AllocateMixin import apply_allocate_mixin
 from plugin.events import bulk_trigger_event, trigger_event
+from stock.allocations import StockAllocationAuditMixin, record_allocations_created
 from stock.events import StockEvents
 from stock.status_codes import StockHistoryCode, StockStatus
 
@@ -1784,6 +1786,7 @@ class SalesOrder(AuditedOrderMixin, TotalPriceMixin, Order):
                     break
 
         SalesOrderAllocation.objects.bulk_create(new_allocations, batch_size=250)
+        record_allocations_created(new_allocations)
 
     @transaction.atomic
     def allocate_serial_numbers(
@@ -1891,6 +1894,7 @@ class SalesOrder(AuditedOrderMixin, TotalPriceMixin, Order):
         ]
 
         SalesOrderAllocation.objects.bulk_create(allocations, batch_size=250)
+        record_allocations_created(allocations)
 
         return allocations
 
@@ -3302,7 +3306,7 @@ class SalesOrderExtraLine(AuditedLineItemMixin, OrderExtraLine):
     )
 
 
-class SalesOrderAllocation(models.Model):
+class SalesOrderAllocation(StockAllocationAuditMixin, models.Model):
     """This model is used to 'allocate' stock items to a SalesOrder. Items that are "allocated" to a SalesOrder are not yet "attached" to the order, but they will be once the order is fulfilled.
 
     Attributes:
@@ -3311,6 +3315,18 @@ class SalesOrderAllocation(models.Model):
         item: StockItem reference
         quantity: Quantity to take from the StockItem
     """
+
+    ALLOCATION_STOCK_ITEM_FIELD = 'item'
+    ALLOCATION_ORDER_KEY = 'salesorder'
+    ALLOCATION_EXTRA_DELTA_FIELDS = (('shipment', 'shipment'),)
+
+    def get_allocation_order(self):
+        """Return the SalesOrder associated with this allocation."""
+        return self.line.order if self.line_id else None
+
+    def is_active_allocation(self) -> bool:
+        """Return False if this allocation has already been shipped."""
+        return not (self.shipment_id and self.shipment.shipment_date is not None)
 
     class Meta:
         """Model meta options."""
@@ -4365,7 +4381,7 @@ class TransferOrderLineItem(AuditedLineItemMixin, OrderLineItem):
         return self.transferred >= self.quantity
 
 
-class TransferOrderAllocation(models.Model):
+class TransferOrderAllocation(StockAllocationAuditMixin, models.Model):
     """This model is used to 'allocate' stock items to a TransferOrder. Items that are "allocated" to a TransferOrder are not yet "attached" to the order, but they will be once the order is fulfilled.
 
     Attributes:
@@ -4373,6 +4389,17 @@ class TransferOrderAllocation(models.Model):
         item: StockItem reference
         quantity: Quantity to take from the StockItem
     """
+
+    ALLOCATION_STOCK_ITEM_FIELD = 'item'
+    ALLOCATION_ORDER_KEY = 'transferorder'
+
+    def get_allocation_order(self):
+        """Return the TransferOrder associated with this allocation."""
+        return self.line.order if self.line_id else None
+
+    def is_active_allocation(self) -> bool:
+        """Return True if the parent TransferOrder is still open."""
+        return bool(self.line_id and self.line.order.is_open)
 
     class Meta:
         """Model meta options."""
@@ -4546,8 +4573,10 @@ class TransferOrderAllocation(models.Model):
                 )
 
             # update our own reference to the StockItem which was split
+            # Suppress allocation audit events: the split/transfer is already recorded above
             self.item = new_item
-            self.save()
+            with disable_auditlog():
+                self.save()
         else:
             # move item directly, we don't have to split
             if not self.item.move(

@@ -54,6 +54,7 @@ from order.status_codes import (
 )
 from part.serializers import PartBriefSerializer
 from plugin.base.event.events import batch_events
+from stock.allocations import record_allocations_created
 from stock.status_codes import StockStatus
 from users.serializers import OwnerSerializer, UserSerializer
 
@@ -3146,3 +3147,4 @@ class TransferOrderSerialAllocationSerializer(serializers.Serializer):
             raise ValidationError({'serial_numbers': error_msg})
 
         order.models.TransferOrderAllocation.objects.bulk_create(allocations)
+        record_allocations_created(allocations)

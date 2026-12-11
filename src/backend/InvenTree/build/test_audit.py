@@ -374,3 +374,277 @@ class BuildStockAuditTest(BuildTestBase):
             ),
             sorted(component.pk for component in components),
         )
+
+    def test_allocate_edit_deallocate_untracked(self):
+        """Creating, editing and deleting an untracked BuildItem records audit events on the StockItem."""
+        from build.models import BuildItem
+        from stock.status_codes import StockHistoryCode
+
+        n = len(self.stock_entries(self.stock_1_2))
+
+        allocation = BuildItem.objects.create(
+            build_line=self.line_1, stock_item=self.stock_1_2, quantity=10
+        )
+
+        # No-op save should not record an extra entry
+        allocation.save()
+
+        # Edit allocated quantity
+        allocation.quantity = 25
+        allocation.save()
+
+        # Deallocate
+        allocation.delete()
+
+        allocated, edited, deallocated = self.stock_entries(self.stock_1_2, n)
+
+        self.assertEqual(allocated.event_type, StockHistoryCode.STOCK_ALLOCATED)
+        self.assertEqual(allocated.event_label, 'Stock allocated')
+        self.assertEqual(
+            allocated.additional_data['deltas']['buildorder']['pk'], self.build.pk
+        )
+        self.assertEqual(allocated.additional_data['deltas']['quantity'], 10.0)
+        self.assertNotIn('build_output', allocated.additional_data['deltas'])
+
+        self.assertEqual(edited.event_type, StockHistoryCode.STOCK_ALLOCATION_EDITED)
+        self.assertEqual(edited.event_label, 'Stock allocation edited')
+        self.assertEqual(
+            edited.additional_data['deltas']['buildorder']['pk'], self.build.pk
+        )
+        self.assertEqual(edited.additional_data['deltas']['previous_quantity'], 10.0)
+        self.assertEqual(edited.additional_data['deltas']['new_quantity'], 25.0)
+
+        self.assertEqual(deallocated.event_type, StockHistoryCode.STOCK_DEALLOCATED)
+        self.assertEqual(deallocated.event_label, 'Stock deallocated')
+        self.assertEqual(
+            deallocated.additional_data['deltas']['buildorder']['pk'], self.build.pk
+        )
+        self.assertEqual(deallocated.additional_data['deltas']['quantity'], 25.0)
+
+    def test_allocate_edit_deallocate_tracked(self):
+        """Tracked BuildItem allocations include the build output in audit deltas."""
+        from build.models import BuildItem
+        from stock.models import StockItem
+        from stock.status_codes import StockHistoryCode
+
+        component = StockItem.objects.create(
+            part=self.sub_part_3, quantity=1, serial='TRK-1'
+        )
+        n = len(self.stock_entries(component))
+
+        allocation = BuildItem.objects.create(
+            build_line=self.line_3,
+            stock_item=component,
+            quantity=1,
+            install_into=self.output_1,
+        )
+
+        # Reassign to a different build output
+        allocation.install_into = self.output_2
+        allocation.save()
+
+        allocation.delete()
+
+        allocated, edited, deallocated = self.stock_entries(component, n)
+
+        self.assertEqual(allocated.event_type, StockHistoryCode.STOCK_ALLOCATED)
+        self.assertEqual(
+            allocated.additional_data['deltas']['buildorder']['pk'], self.build.pk
+        )
+        self.assertEqual(
+            allocated.additional_data['deltas']['build_output']['pk'], self.output_1.pk
+        )
+        self.assertEqual(allocated.additional_data['deltas']['quantity'], 1.0)
+
+        self.assertEqual(edited.event_type, StockHistoryCode.STOCK_ALLOCATION_EDITED)
+        self.assertEqual(
+            edited.additional_data['deltas']['previous_build_output']['pk'],
+            self.output_1.pk,
+        )
+        self.assertEqual(
+            edited.additional_data['deltas']['build_output']['pk'], self.output_2.pk
+        )
+        self.assertEqual(edited.additional_data['deltas']['quantity'], 1.0)
+
+        self.assertEqual(deallocated.event_type, StockHistoryCode.STOCK_DEALLOCATED)
+        self.assertEqual(
+            deallocated.additional_data['deltas']['build_output']['pk'],
+            self.output_2.pk,
+        )
+
+    def test_allocate_stock_bulk_and_deallocate(self):
+        """Bulk allocate_stock (create & increment) and deallocate_stock record audit events."""
+        from stock.status_codes import StockHistoryCode
+
+        n = len(self.stock_entries(self.stock_1_2))
+
+        # Initial bulk allocation (creates BuildItem)
+        self.build.allocate_stock([
+            {'build_line': self.line_1, 'stock_item': self.stock_1_2, 'quantity': 10}
+        ])
+
+        # Second bulk allocation against the same line & item (increments existing BuildItem)
+        self.build.allocate_stock([
+            {'build_line': self.line_1, 'stock_item': self.stock_1_2, 'quantity': 15}
+        ])
+
+        # Bulk deallocate
+        self.build.deallocate_stock(build_line=self.line_1)
+
+        allocated, edited, deallocated = self.stock_entries(self.stock_1_2, n)
+
+        self.assertEqual(allocated.event_type, StockHistoryCode.STOCK_ALLOCATED)
+        self.assertEqual(allocated.additional_data['deltas']['quantity'], 10.0)
+
+        self.assertEqual(edited.event_type, StockHistoryCode.STOCK_ALLOCATION_EDITED)
+        self.assertEqual(edited.additional_data['deltas']['previous_quantity'], 10.0)
+        self.assertEqual(edited.additional_data['deltas']['new_quantity'], 25.0)
+
+        self.assertEqual(deallocated.event_type, StockHistoryCode.STOCK_DEALLOCATED)
+        self.assertEqual(deallocated.additional_data['deltas']['quantity'], 25.0)
+
+    def test_trim_allocated_stock(self):
+        """Trimming over-allocated stock records edited and deallocated events."""
+        from build.models import BuildItem
+        from stock.status_codes import StockHistoryCode
+
+        # line_1 requires 50 (10 * 5); allocate 3 + 60 = 63 across two stock items
+        BuildItem.objects.create(
+            build_line=self.line_1, stock_item=self.stock_1_1, quantity=3
+        )
+        BuildItem.objects.create(
+            build_line=self.line_1, stock_item=self.stock_1_2, quantity=60
+        )
+
+        n_1 = len(self.stock_entries(self.stock_1_1))
+        n_2 = len(self.stock_entries(self.stock_1_2))
+
+        self.build.trim_allocated_stock()
+
+        # First item (qty 3) is fully deallocated; second item (qty 60) is trimmed by 10 -> 50
+        [entry_1] = self.stock_entries(self.stock_1_1, n_1)
+        self.assertEqual(entry_1.event_type, StockHistoryCode.STOCK_DEALLOCATED)
+        self.assertEqual(entry_1.additional_data['deltas']['quantity'], 3.0)
+
+        [entry_2] = self.stock_entries(self.stock_1_2, n_2)
+        self.assertEqual(entry_2.event_type, StockHistoryCode.STOCK_ALLOCATION_EDITED)
+        self.assertEqual(entry_2.additional_data['deltas']['previous_quantity'], 60.0)
+        self.assertEqual(entry_2.additional_data['deltas']['new_quantity'], 50.0)
+
+    def test_scrap_output_discard_allocations(self):
+        """Scrapping a build output with discard_allocations records STOCK_DEALLOCATED."""
+        from build.models import BuildItem
+        from stock.models import StockItem, StockLocation
+        from stock.status_codes import StockHistoryCode
+
+        self.build.issue_build()
+        component = StockItem.objects.create(
+            part=self.sub_part_3, quantity=1, serial='SCRAP-1'
+        )
+        BuildItem.objects.create(
+            build_line=self.line_3,
+            stock_item=component,
+            quantity=1,
+            install_into=self.output_1,
+        )
+
+        n = len(self.stock_entries(component))
+        location = StockLocation.objects.create(name='Scrap Bin')
+
+        self.build.scrap_build_output(
+            self.output_1,
+            self.output_1.quantity,
+            location,
+            user=self.user,
+            discard_allocations=True,
+        )
+
+        [entry] = self.stock_entries(component, n)
+        self.assertEqual(entry.event_type, StockHistoryCode.STOCK_DEALLOCATED)
+        self.assertEqual(entry.actor, self.user)
+        self.assertEqual(
+            entry.additional_data['deltas']['build_output']['pk'], self.output_1.pk
+        )
+
+    def test_cascade_deletes(self):
+        """Deleting a Build logs deallocation on surviving stock, but deleting a StockItem does not."""
+        from build.models import BuildItem
+        from stock.models import StockItem
+        from stock.status_codes import StockHistoryCode
+
+        # Deleting a StockItem with an allocation must not log STOCK_DEALLOCATED
+        temp_stock = StockItem.objects.create(part=self.sub_part_1, quantity=5)
+        BuildItem.objects.create(
+            build_line=self.line_1, stock_item=temp_stock, quantity=2
+        )
+        temp_pk = temp_stock.pk
+        temp_stock.delete()
+
+        dealloc_entries = AuditLogEntry.objects.filter(
+            content_type=StockItem.get_content_type(),
+            object_pk=str(temp_pk),
+            event_type=StockHistoryCode.STOCK_DEALLOCATED,
+        )
+        self.assertFalse(dealloc_entries.exists())
+
+        # Deleting a Build must log STOCK_DEALLOCATED on the surviving StockItem
+        other_build = Build.objects.create(
+            part=self.assembly, quantity=1, reference='BO-9999'
+        )
+        other_line = other_build.build_lines.get(bom_item=self.bom_item_1)
+        BuildItem.objects.create(
+            build_line=other_line, stock_item=self.stock_1_2, quantity=4
+        )
+        n = len(self.stock_entries(self.stock_1_2))
+
+        other_build_pk = other_build.pk
+        other_build.delete()
+
+        [entry] = self.stock_entries(self.stock_1_2, n)
+        self.assertEqual(entry.event_type, StockHistoryCode.STOCK_DEALLOCATED)
+        self.assertEqual(
+            entry.additional_data['deltas']['buildorder']['pk'], other_build_pk
+        )
+        self.assertEqual(
+            entry.additional_data['deltas']['buildorder']['str'], 'BO-9999'
+        )
+        self.assertEqual(entry.additional_data['deltas']['quantity'], 4.0)
+
+    def test_auto_allocate_and_cancel(self):
+        """Auto-allocating and cancelling a build order record allocation events."""
+        from stock.status_codes import StockHistoryCode
+
+        n = len(self.stock_entries(self.stock_1_2))
+
+        self.build.auto_allocate_untracked_stock(interchangeable=True)
+        self.build.cancel_build(user=self.user, remove_allocated_stock=False)
+
+        entries = self.stock_entries(self.stock_1_2, n)
+        self.assertEqual(
+            [e.event_type for e in entries],
+            [StockHistoryCode.STOCK_ALLOCATED, StockHistoryCode.STOCK_DEALLOCATED],
+        )
+        self.assertEqual(entries[1].actor, self.user)
+
+    def test_reassign_stock_item(self):
+        """Reassigning a BuildItem to a different StockItem logs deallocated on old and allocated on new."""
+        from build.models import BuildItem
+        from stock.status_codes import StockHistoryCode
+
+        allocation = BuildItem.objects.create(
+            build_line=self.line_1, stock_item=self.stock_1_1, quantity=2
+        )
+
+        n_old = len(self.stock_entries(self.stock_1_1))
+        n_new = len(self.stock_entries(self.stock_1_2))
+
+        allocation.stock_item = self.stock_1_2
+        allocation.save()
+
+        [dealloc] = self.stock_entries(self.stock_1_1, n_old)
+        self.assertEqual(dealloc.event_type, StockHistoryCode.STOCK_DEALLOCATED)
+        self.assertEqual(dealloc.additional_data['deltas']['quantity'], 2.0)
+
+        [alloc] = self.stock_entries(self.stock_1_2, n_new)
+        self.assertEqual(alloc.event_type, StockHistoryCode.STOCK_ALLOCATED)
+        self.assertEqual(alloc.additional_data['deltas']['quantity'], 2.0)
