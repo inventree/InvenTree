@@ -1,4 +1,5 @@
 import { t } from '@lingui/core/macro';
+import { Badge, Group, Text, Tooltip } from '@mantine/core';
 import { useMemo, useState } from 'react';
 import { type NavigateFunction, useNavigate } from 'react-router';
 
@@ -14,6 +15,7 @@ import type { TableFilter } from '@lib/types/Filters';
 import type { StockOperationProps } from '@lib/types/Forms';
 import type { TableColumn } from '@lib/types/Tables';
 import { RenderInlineModel } from '../../components/render/Instance';
+import { RenderCostRange } from '../../components/render/Pricing';
 import {
   DateColumn,
   DescriptionColumn,
@@ -49,7 +51,7 @@ import {
 } from '../../components/tables/Filter';
 import { InvenTreeTable } from '../../components/tables/InvenTreeTable';
 import OrderPartsWizard from '../../components/wizards/OrderPartsWizard';
-import { formatCurrency, formatPriceRange } from '../../defaults/formatters';
+import { formatPriceRange } from '../../defaults/formatters';
 import { useStockFields } from '../../forms/StockForms';
 import { InvenTreeIcon } from '../../functions/icons';
 import { useCreateApiFormModal } from '../../hooks/UseForm';
@@ -63,11 +65,13 @@ import { useUserState } from '../../states/UserState';
 function stockItemTableColumns({
   showLocation,
   showPricing,
+  showCost,
   showConsumedBy,
   navigate
 }: {
   showLocation: boolean;
   showPricing: boolean;
+  showCost: boolean;
   showConsumedBy: boolean;
   navigate: NavigateFunction;
 }): TableColumn[] {
@@ -156,16 +160,23 @@ function stockItemTableColumns({
       copyable: true
     },
     {
-      accessor: 'purchase_price',
-      title: t`Unit Price`,
+      // Cost summary - only provided by the API for users with the 'pricing' view role
+      accessor: 'pricing_detail.min_cost',
+      title: t`Unit Cost`,
       sortable: true,
+      ordering: 'unit_cost',
       switchable: true,
-      hidden: !showPricing,
+      hidden: !showPricing || !showCost,
       defaultVisible: false,
       render: (record: any) =>
-        formatCurrency(record.purchase_price, {
-          currency: record.purchase_price_currency
-        })
+        record.pricing_detail && (
+          <RenderCostRange
+            minCost={record.pricing_detail.min_cost}
+            maxCost={record.pricing_detail.max_cost}
+            currency={record.pricing_detail.currency}
+            incomplete={record.pricing_detail.incomplete}
+          />
+        )
     },
     {
       accessor: 'stock_value',
@@ -173,16 +184,42 @@ function stockItemTableColumns({
       sortable: false,
       hidden: !showPricing,
       render: (record: any) => {
-        const min_price =
-          record.purchase_price || record.part_detail?.pricing_min;
-        const max_price =
-          record.purchase_price || record.part_detail?.pricing_max;
-        const currency = record.purchase_price_currency || undefined;
+        const cost = record.pricing_detail;
 
-        return formatPriceRange(min_price, max_price, {
-          currency: currency,
-          multiplier: record.quantity
-        });
+        // Use the stock item cost, if it is known (complete)
+        if (cost && !cost.incomplete) {
+          return formatPriceRange(cost.min_cost, cost.max_cost, {
+            currency: cost.currency,
+            multiplier: record.quantity
+          });
+        }
+
+        // Otherwise, estimate the value from part pricing
+        const estimate = formatPriceRange(
+          record.part_detail?.pricing_min,
+          record.part_detail?.pricing_max,
+          { multiplier: record.quantity }
+        );
+
+        if (!cost?.incomplete) {
+          return estimate;
+        }
+
+        // The stock item cost is incomplete - the value is estimated from part pricing
+        return (
+          <Group gap='xs' wrap='nowrap'>
+            <Text size='sm'>{estimate}</Text>
+            <Tooltip
+              label={t`The cost of this stock item is incomplete (one or more costs could not be converted to the default currency). The value is estimated from part pricing.`}
+              multiline
+              w={260}
+            >
+              <Badge color='orange' size='xs' variant='light'>
+                {t`Incomplete`}
+              </Badge>
+            </Tooltip>
+          </Group>
+        );
       }
     },
     {
@@ -221,9 +258,11 @@ function stockItemTableColumns({
  * Construct a list of available filters for the stock item table
  */
 function stockItemTableFilters({
-  enableExpiry
+  enableExpiry,
+  enableCost
 }: {
   enableExpiry: boolean;
+  enableCost: boolean;
 }): TableFilter[] {
   return [
     {
@@ -297,11 +336,21 @@ function stockItemTableFilters({
       label: t`Tracked`,
       description: t`Show tracked items`
     },
-    {
-      name: 'has_purchase_price',
-      label: t`Has Purchase Price`,
-      description: t`Show items which have a purchase price`
-    },
+    // Cost data is only available to users with the 'pricing' view role
+    ...(enableCost
+      ? [
+          {
+            name: 'has_unit_cost',
+            label: t`Has Unit Cost`,
+            description: t`Show items which have a unit cost`
+          },
+          {
+            name: 'incomplete_cost',
+            label: t`Incomplete Cost`,
+            description: t`Show items with costs which could not be converted to the default currency`
+          }
+        ]
+      : []),
     {
       name: 'expired',
       label: t`Expired`,
@@ -427,23 +476,38 @@ export function StockItemTable({
     [settings]
   );
 
+  // Cost data is only available to users with the 'pricing' view role
+  const canViewCosts: boolean = useMemo(
+    () => user.hasViewRole(UserRoles.pricing),
+    [user]
+  );
+
   const tableColumns = useMemo(
     () =>
       stockItemTableColumns({
         showLocation: showLocation ?? true,
         showPricing: showPricing ?? true,
+        showCost: canViewCosts,
         showConsumedBy,
         navigate
       }),
-    [showLocation, showPricing, showConsumedBy, navigate, settings]
+    [
+      showLocation,
+      showPricing,
+      canViewCosts,
+      showConsumedBy,
+      navigate,
+      settings
+    ]
   );
 
   const tableFilters: TableFilter[] = useMemo(
     () =>
       stockItemTableFilters({
-        enableExpiry: stockExpiryEnabled
+        enableExpiry: stockExpiryEnabled,
+        enableCost: canViewCosts
       }),
-    [stockExpiryEnabled, settings]
+    [stockExpiryEnabled, canViewCosts, settings]
   );
 
   const stockOperationProps: StockOperationProps = useMemo(() => {
@@ -464,7 +528,6 @@ export function StockItemTable({
     partId: params.part,
     locationId: params.location,
     supplierPartId: params.supplier_part,
-    pricing: params.pricing,
     modalId: 'add-stock-item'
   });
 
@@ -548,7 +611,8 @@ export function StockItemTable({
             ...(showConsumedBy ? { consumed_by_detail: true } : {}),
             part_detail: true,
             location_detail: true,
-            supplier_part_detail: true
+            supplier_part_detail: true,
+            ...(showPricing ? { pricing_detail: true } : {})
           }
         }}
       />
