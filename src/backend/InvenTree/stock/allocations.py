@@ -140,6 +140,7 @@ class StockAllocationUpdateMixin:
             # Reload from the database before deleting so the audit log records
             # the previous allocated quantity (run_validation mutates instance in memory)
             type(instance).objects.get(pk=instance.pk).delete()
+            instance.pk = None
             return instance
 
         return super().update(instance, validated_data)
