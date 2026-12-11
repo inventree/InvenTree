@@ -179,7 +179,7 @@ test('Plugins - Panels', async ({ browser }) => {
   await navigate(page, 'part/69/');
 
   // Ensure basic part tab is available
-  await loadTab(page, 'Part Details');
+  await loadTab(page, 'Part Details', true);
 
   // Allow time for the plugin panels to load (they are loaded asynchronously)
   await page.waitForLoadState('networkidle');

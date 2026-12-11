@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import { createApi } from '../api';
 import { test } from '../baseFixtures';
 import { readeruser } from '../defaults';
 import {
@@ -54,7 +55,7 @@ test('Parts - Tabs', async ({ browser }) => {
 
   // Related Parts
   await page.getByText('1551ACLR').click();
-  await loadTab(page, 'Part Details');
+  await loadTab(page, 'Part Details', true);
   await loadTab(page, 'Parameters');
 
   await page
@@ -501,7 +502,21 @@ test('Parts - BOM Validation', async ({ browser }) => {
   await page.getByRole('button', { name: 'Submit' }).click();
   await page.getByText('BOM item updated').waitFor();
 
-  await loadTab(page, 'Part Details');
+  // The BOM validation status is updated by a background task -
+  // wait for the BOM to be marked as "not validated" before reloading the page
+  const api = await createApi({});
+
+  await expect
+    .poll(
+      async () =>
+        (await (await api.get('part/107/bom-validate/')).json()).bom_validated,
+      { timeout: 60000 }
+    )
+    .toBe(false);
+
+  await api.dispose();
+
+  await page.reload();
   await loadTab(page, 'Bill of Materials');
 
   // Run BOM validation step
