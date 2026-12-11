@@ -29,7 +29,7 @@ import useTable from '@lib/hooks/UseTable';
 import type { ApiFormModalProps } from '@lib/index';
 import type { TableColumn, TableState } from '@lib/types/Tables';
 import { IconUserMinus, IconUsersGroup } from '@tabler/icons-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { api } from '../../App';
 import { EditApiForm } from '../../components/forms/ApiForm';
 import { StandaloneField } from '../../components/forms/StandaloneField';

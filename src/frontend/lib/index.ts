@@ -21,6 +21,8 @@ export type {
   PluginRouteContext,
   InvenTreeFormsContext,
   InvenTreeTablesContext,
+  InvenTreeLayoutContext,
+  DetailsRenderProps,
   ImporterDrawerContext,
   PluginVersion,
   StockAdjustmentFormsContext
