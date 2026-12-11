@@ -1192,7 +1192,9 @@ class PurchaseOrder(AuditedOrderMixin, TotalPriceMixin, Order):
             PurchaseOrderLineItem.objects
             .select_for_update()
             .filter(pk__in=line_items_ids)
-            .prefetch_related('part', 'part__part', 'order')
+            .prefetch_related(
+                'part', 'part__part', 'order', 'project_code', 'order__project_code'
+            )
         )
 
         # Map order line items to their corresponding stock items
@@ -1281,6 +1283,11 @@ class PurchaseOrder(AuditedOrderMixin, TotalPriceMixin, Order):
             else:
                 purchase_price = None
 
+            # Resolve project code: explicit item value -> line item -> purchase order
+            project_code = item.get(
+                'project_code', line.project_code or self.project_code
+            )
+
             # Construct dataset for creating a new StockItem instances
             stock_data = {
                 'part': supplier_part.part,
@@ -1292,6 +1299,7 @@ class PurchaseOrder(AuditedOrderMixin, TotalPriceMixin, Order):
                 'batch': item.get('batch_code', ''),
                 'expiry_date': item.get('expiry_date', None),
                 'packaging': item.get('packaging') or supplier_part.packaging,
+                'project_code': project_code,
             }
 
             # Extract the "status" field

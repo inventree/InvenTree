@@ -14,6 +14,7 @@ from sql_util.utils import SubqueryCount, SubquerySum
 
 import build.serializers
 import common.filters
+import common.models
 import company.models as company_models
 import order.models
 import part.filters as part_filters
@@ -869,6 +870,7 @@ class PurchaseOrderLineItemReceiveSerializer(serializers.Serializer):
             'serial_numbers',
             'packaging',
             'note',
+            'project_code',
         ]
 
     line_item = serializers.PrimaryKeyRelatedField(
@@ -941,6 +943,15 @@ class PurchaseOrderLineItemReceiveSerializer(serializers.Serializer):
         required=False,
         default='',
         allow_blank=True,
+    )
+
+    project_code = serializers.PrimaryKeyRelatedField(
+        queryset=common.models.ProjectCode.objects.all(),
+        many=False,
+        required=False,
+        allow_null=True,
+        label=_('Project Code'),
+        help_text=_('Select project code for incoming stock items'),
     )
 
     barcode = serializers.CharField(
@@ -1018,7 +1029,7 @@ class PurchaseOrderReceiveSerializer(serializers.Serializer):
     class Meta:
         """Metaclass options."""
 
-        fields = ['items', 'location', 'batch_code']
+        fields = ['items', 'location', 'batch_code', 'project_code']
 
     items = PurchaseOrderLineItemReceiveSerializer(many=True)
 
@@ -1042,6 +1053,17 @@ class PurchaseOrderReceiveSerializer(serializers.Serializer):
         allow_blank=True,
     )
 
+    project_code = serializers.PrimaryKeyRelatedField(
+        queryset=common.models.ProjectCode.objects.all(),
+        many=False,
+        required=False,
+        allow_null=True,
+        label=_('Project Code'),
+        help_text=_(
+            'Select project code for incoming stock items - applied to any line item which does not specify its own project code'
+        ),
+    )
+
     def validate(self, data):
         """Custom validation for the serializer.
 
@@ -1055,6 +1077,8 @@ class PurchaseOrderReceiveSerializer(serializers.Serializer):
 
         location = data.get('location', order.destination)
         batch_code = data.get('batch_code', '')
+        has_top_level_project_code = 'project_code' in data
+        top_level_project_code = data.get('project_code', None)
 
         if len(items) == 0:
             raise ValidationError(_('Line items must be provided'))
@@ -1089,6 +1113,16 @@ class PurchaseOrderReceiveSerializer(serializers.Serializer):
             # If no batch code is specified for this line item, fall back to the top-level value
             if not item.get('batch_code'):
                 item['batch_code'] = batch_code
+
+            # Resolve project code for this line item:
+            # - If explicitly set to a ProjectCode on the line item, keep it
+            # - Else if top-level project_code was provided (even as None), apply it
+            # - Else if project_code was omitted on the line item, fall back to line -> order
+            if not item.get('project_code'):
+                if has_top_level_project_code:
+                    item['project_code'] = top_level_project_code
+                elif 'project_code' not in item:
+                    item['project_code'] = line.project_code or order.project_code
 
             barcode = item.get('barcode', '')
 
@@ -1688,6 +1722,7 @@ class SalesOrderAllocationSerializer(
             'part_detail': False,
             'location_detail': False,
             'supplier_part_detail': False,
+            'project_code_detail': False,
         },
         default_include=True,
     )
@@ -2468,7 +2503,7 @@ class ReturnOrderLineItemSerializer(
             'read_only': True,
             'allow_null': True,
         },
-        prefetch_fields=['item__supplier_part'],
+        prefetch_fields=['item__supplier_part', 'item__project_code'],
     )
 
     part_detail = OptionalField(
@@ -3006,6 +3041,7 @@ class TransferOrderAllocationSerializer(
             'part_detail': False,
             'location_detail': False,
             'supplier_part_detail': False,
+            'project_code_detail': False,
         },
     )
 

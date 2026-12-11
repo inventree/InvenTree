@@ -2945,7 +2945,11 @@ class BuildConsumeTest(BuildAPITest):
                 # original item as 'parent'
                 self.assertTrue(
                     any(
-                        task.kwargs()
+                        {
+                            k: v
+                            for k, v in task.kwargs().items()
+                            if k not in {'timestamp', 'event_id'}
+                        }
                         == {
                             'id': consumed_item.pk,
                             'parent': stock_item.pk,
@@ -3087,7 +3091,11 @@ class BuildConsumeTest(BuildAPITest):
 
             self.assertTrue(
                 any(
-                    task.kwargs()
+                    {
+                        k: v
+                        for k, v in task.kwargs().items()
+                        if k not in {'timestamp', 'event_id'}
+                    }
                     == {
                         'id': component_item.pk,
                         'assembly_id': output_item.pk,
@@ -3519,6 +3527,366 @@ class BuildAutoAllocateAPITest(InvenTreeAPITestCase):
             self.assertEqual(fa.count(), 4)
             allocated = sum(a.quantity for a in fa)
             self.assertEqual(allocated, 130)  # 130 allocated to each line
+
+    # ------------------------------------------------------------------
+    # Partial allocation (build quantity)
+    # ------------------------------------------------------------------
+
+    def _make_build_with_bom(self, build_quantity=10, **bom_kwargs):
+        """Create a Build with a single untracked BOM line, using custom BOM options."""
+        build = Build.objects.create(
+            part=self.assembly,
+            reference=f'BO-{9000 + Build.objects.count():04d}',
+            quantity=build_quantity,
+        )
+        BomItem.objects.create(
+            part=self.assembly, sub_part=self.component, **bom_kwargs
+        )
+        build.create_build_line_items()
+        return build
+
+    def _allocated(self, build):
+        """Return the total quantity allocated against the provided build."""
+        return sum(
+            a.quantity for a in BuildItem.objects.filter(build_line__build=build)
+        )
+
+    def test_quantity_validation(self):
+        """The 'quantity' field must be positive, and only for untracked items."""
+        build = self._make_build()
+
+        for qty in [0, -1]:
+            response = self.post(
+                self._url(build.pk), {'quantity': qty}, expected_code=400
+            )
+            self.assertIn('quantity', response.data)
+
+        for item_type in ['tracked', 'all']:
+            response = self.post(
+                self._url(build.pk),
+                {'quantity': 1, 'item_type': item_type},
+                expected_code=400,
+            )
+            self.assertIn(
+                'Build quantity can only be specified for untracked items',
+                str(response.data),
+            )
+
+        self.assertEqual(BuildItem.objects.filter(build_line__build=build).count(), 0)
+
+    def test_quantity_partial_allocation(self):
+        """Specifying a quantity allocates for that many *additional* outputs.
+
+        - Setup quantity is ignored when a quantity is specified
+        - Repeated calls allocate additional stock
+        - Allocation is capped at the outstanding requirement for the line
+        """
+        # Full requirement = (2 x 10) + 3 (setup) = 23
+        build = self._make_build_with_bom(
+            build_quantity=10, quantity=2, setup_quantity=3
+        )
+        StockItem.objects.create(part=self.component, quantity=1000)
+
+        url = self._url(build.pk)
+
+        # Allocate for 3 outputs: 2 x 3 = 6 (setup quantity ignored)
+        self.post(url, {'quantity': 3}, expected_code=200)
+        self.assertEqual(self._allocated(build), 6)
+
+        # Allocate for 3 *more* outputs: total = 12
+        self.post(url, {'quantity': 3}, expected_code=200)
+        self.assertEqual(self._allocated(build), 12)
+
+        # Allocate for many more outputs - capped at the line requirement (23)
+        self.post(url, {'quantity': 100}, expected_code=200)
+        self.assertEqual(self._allocated(build), 23)
+
+    def test_quantity_attrition_rounding(self):
+        """Attrition and rounding multiple are still applied for a partial quantity."""
+        # 1 x 3 outputs = 3, +10% attrition = 3.3, rounded up to multiple of 5 = 5
+        build = self._make_build_with_bom(
+            build_quantity=10, quantity=1, attrition=10, rounding_multiple=5
+        )
+        StockItem.objects.create(part=self.component, quantity=1000)
+
+        self.post(self._url(build.pk), {'quantity': 3}, expected_code=200)
+        self.assertEqual(self._allocated(build), 5)
+
+    def test_quantity_blank_allocates_fully(self):
+        """A blank (null) quantity allocates the full requirement, including setup."""
+        build = self._make_build_with_bom(
+            build_quantity=10, quantity=2, setup_quantity=3
+        )
+        StockItem.objects.create(part=self.component, quantity=1000)
+
+        self.post(self._url(build.pk), {'quantity': None}, expected_code=200)
+        self.assertEqual(self._allocated(build), 23)
+
+    def test_auto_allocate_no_over_allocation(self):
+        """The auto-allocate endpoint does not support over-allocation.
+
+        The 'allow_over_allocation' option is only available when completing outputs.
+        """
+        build = self._make_build_with_bom(build_quantity=10, quantity=2)
+        StockItem.objects.create(part=self.component, quantity=1000)
+
+        url = self._url(build.pk)
+
+        response = self.options(url, expected_code=200)
+        self.assertNotIn('allow_over_allocation', response.data['actions']['POST'])
+
+        # The option is ignored if provided - allocation is capped at the requirement
+        self.post(
+            url, {'quantity': 100, 'allow_over_allocation': True}, expected_code=200
+        )
+        self.assertEqual(self._allocated(build), 20)
+
+    def test_quantity_with_build_lines(self):
+        """The 'quantity' option can be combined with the 'build_lines' option."""
+        build = self._create_build_two_lines(quantity=10)
+        StockItem.objects.create(part=self.component, quantity=1000)
+        StockItem.objects.create(part=self.component_b, quantity=1000)
+
+        line = build.build_lines.get(bom_item__sub_part=self.component)
+
+        self.post(
+            self._url(build.pk),
+            {'quantity': 4, 'build_lines': [line.pk]},
+            expected_code=200,
+        )
+
+        allocs = BuildItem.objects.filter(build_line__build=build)
+        self.assertEqual(sum(a.quantity for a in allocs), 4)
+        self.assertFalse(allocs.filter(stock_item__part=self.component_b).exists())
+
+    # ------------------------------------------------------------------
+    # Auto-allocation when completing build outputs
+    # ------------------------------------------------------------------
+
+    def _complete_url(self, pk):
+        return reverse('api-build-output-complete', kwargs={'pk': pk})
+
+    def test_complete_output_auto_allocate(self):
+        """Completing outputs with 'auto_allocate_stock' allocates for the completed quantity."""
+        build = self._make_build_with_bom(
+            build_quantity=10, quantity=2, setup_quantity=3
+        )
+        StockItem.objects.create(
+            part=self.component, quantity=1000, location=self.loc_b
+        )
+
+        output = build.create_build_output(5).first()
+
+        # Partially complete the output (3 of 5)
+        self.post(
+            self._complete_url(build.pk),
+            {
+                'outputs': [{'output': output.pk, 'quantity': 3}],
+                'location': self.loc_a.pk,
+                'auto_allocate_stock': True,
+                'allocation_options': {'interchangeable': True},
+            },
+            expected_code=200,
+        )
+
+        build.refresh_from_db()
+        self.assertEqual(build.completed, 3)
+
+        # 2 x 3 = 6 (setup quantity ignored)
+        self.assertEqual(self._allocated(build), 6)
+
+    def test_complete_output_no_auto_allocate(self):
+        """By default, completing outputs does not allocate any stock."""
+        build = self._make_build_with_bom(build_quantity=10, quantity=2)
+        StockItem.objects.create(part=self.component, quantity=1000)
+
+        output = build.create_build_output(5).first()
+
+        self.post(
+            self._complete_url(build.pk),
+            {
+                'outputs': [{'output': output.pk}],
+                'location': self.loc_a.pk,
+                # These options are ignored unless 'auto_allocate_stock' is set
+                'allocation_options': {'interchangeable': True},
+            },
+            expected_code=200,
+        )
+
+        build.refresh_from_db()
+        self.assertEqual(build.completed, 5)
+        self.assertEqual(self._allocated(build), 0)
+
+    def test_complete_output_auto_allocate_location(self):
+        """The nested 'location' option restricts the source of allocated stock."""
+        build = self._make_build_with_bom(build_quantity=10, quantity=1)
+        in_location = StockItem.objects.create(
+            part=self.component, quantity=100, location=self.loc_a
+        )
+        StockItem.objects.create(part=self.component, quantity=100, location=self.loc_b)
+
+        output = build.create_build_output(4).first()
+
+        self.post(
+            self._complete_url(build.pk),
+            {
+                'outputs': [{'output': output.pk}],
+                'location': self.loc_a.pk,
+                'auto_allocate_stock': True,
+                'allocation_options': {
+                    'location': self.loc_a.pk,
+                    'interchangeable': True,
+                },
+            },
+            expected_code=200,
+        )
+
+        allocs = BuildItem.objects.filter(build_line__build=build)
+        self.assertEqual(allocs.count(), 1)
+        self.assertEqual(allocs.first().stock_item, in_location)
+        self.assertEqual(allocs.first().quantity, 4)
+
+    def test_complete_output_auto_allocate_default_options(self):
+        """If no allocation options are provided, the default options are used."""
+        build = self._make_build_with_bom(build_quantity=10, quantity=2)
+
+        # Default options: stock is *not* interchangeable, so two stock items
+        # for the same part would prevent allocation. Provide a single item.
+        stock_item = StockItem.objects.create(part=self.component, quantity=1000)
+
+        output = build.create_build_output(3).first()
+
+        for options in [{}, {'allocation_options': None}]:
+            output.refresh_from_db()
+
+            self.post(
+                self._complete_url(build.pk),
+                {
+                    'outputs': [{'output': output.pk, 'quantity': 1}],
+                    'location': self.loc_a.pk,
+                    'auto_allocate_stock': True,
+                    **options,
+                },
+                expected_code=200,
+            )
+
+        allocs = BuildItem.objects.filter(build_line__build=build)
+        self.assertEqual(allocs.first().stock_item, stock_item)
+        self.assertEqual(self._allocated(build), 4)
+
+    def test_complete_output_invalid_allocation_options(self):
+        """Invalid nested allocation options are rejected."""
+        build = self._make_build_with_bom(build_quantity=10, quantity=2)
+        output = build.create_build_output(3).first()
+
+        response = self.post(
+            self._complete_url(build.pk),
+            {
+                'outputs': [{'output': output.pk}],
+                'location': self.loc_a.pk,
+                'auto_allocate_stock': True,
+                'allocation_options': {'stock_sort_by': 'not_valid'},
+            },
+            expected_code=400,
+        )
+
+        self.assertIn('stock_sort_by', response.data['allocation_options'])
+
+        output.refresh_from_db()
+        self.assertTrue(output.is_building)
+
+    def test_complete_output_over_allocation(self):
+        """Completing outputs can over-allocate stock, if specified."""
+        build = self._make_build_with_bom(build_quantity=10, quantity=2)
+        StockItem.objects.create(part=self.component, quantity=1000)
+
+        # Fully allocate the build order
+        self.post(self._url(build.pk), {}, expected_code=200)
+        self.assertEqual(self._allocated(build), 20)
+
+        output = build.create_build_output(5).first()
+
+        for allow, expected in [(False, 20), (True, 26)]:
+            output.refresh_from_db()
+
+            self.post(
+                self._complete_url(build.pk),
+                {
+                    'outputs': [{'output': output.pk, 'quantity': 3 if allow else 1}],
+                    'location': self.loc_a.pk,
+                    'auto_allocate_stock': True,
+                    'allocation_options': {'allow_over_allocation': allow},
+                },
+                expected_code=200,
+            )
+
+            self.assertEqual(self._allocated(build), expected)
+
+    def test_complete_output_over_allocation_limited_by_stock(self):
+        """Over-allocation is still limited by the available stock."""
+        build = self._make_build_with_bom(build_quantity=10, quantity=2)
+        StockItem.objects.create(part=self.component, quantity=25)
+
+        # Fully allocate the build order (20 of 25 items)
+        self.post(self._url(build.pk), {}, expected_code=200)
+
+        output = build.create_build_output(10).first()
+
+        self.post(
+            self._complete_url(build.pk),
+            {
+                'outputs': [{'output': output.pk}],
+                'location': self.loc_a.pk,
+                'auto_allocate_stock': True,
+                'allocation_options': {'allow_over_allocation': True},
+            },
+            expected_code=200,
+        )
+
+        # Only the remaining 5 items are available for over-allocation
+        self.assertEqual(self._allocated(build), 25)
+
+    def test_complete_output_options_metadata(self):
+        """The allocation options are exposed as a nested object in the API metadata."""
+        build = self._make_build_with_bom(build_quantity=10, quantity=2)
+
+        response = self.options(self._complete_url(build.pk), expected_code=200)
+        field = response.data['actions']['POST']['allocation_options']
+
+        self.assertEqual(field['type'], 'nested object')
+
+        for name in [
+            'location',
+            'exclude_location',
+            'interchangeable',
+            'substitutes',
+            'optional_items',
+            'stock_sort_by',
+            'allow_over_allocation',
+        ]:
+            self.assertIn(name, field['children'])
+
+    def test_complete_output_auto_allocate_duplicate_task(self):
+        """A duplicated completion task does not allocate stock twice."""
+        from build.tasks import complete_build_outputs
+
+        build = self._make_build_with_bom(build_quantity=10, quantity=2)
+        StockItem.objects.create(part=self.component, quantity=1000)
+
+        output = build.create_build_output(3).first()
+
+        for _ in range(2):
+            complete_build_outputs(
+                build.pk,
+                outputs=[{'output_id': output.pk, 'quantity': None}],
+                location_id=self.loc_a.pk,
+                status=StockStatus.OK.value,
+                auto_allocate={'interchangeable': True},
+            )
+
+        build.refresh_from_db()
+        self.assertEqual(build.completed, 3)
+        self.assertEqual(self._allocated(build), 6)
 
 
 class BuildActionMissingPkTest(InvenTreeAPITestCase):

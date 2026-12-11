@@ -229,6 +229,12 @@ def complete_build_outputs(
         status: Stock status code to assign to completed outputs
         notes: Completion notes
         user_id: PK of the user initiating the action
+
+    Keyword Arguments:
+        auto_allocate: Optional dict of auto-allocation options
+            (see BuildAllocationOptionsSerializer.allocation_kwargs).
+            If provided, untracked stock is automatically allocated to the build
+            for the completed quantity.
     """
     from build.models import Build
     from stock.models import StockItem, StockLocation
@@ -240,6 +246,12 @@ def complete_build_outputs(
     user = User.objects.filter(pk=user_id).first() if user_id else None
 
     required_tests = build.part.getRequiredTests()
+
+    auto_allocate = kwargs.get('auto_allocate')
+
+    # Quantity of build outputs actually completed by this task
+    # (outputs which have already been completed, e.g. by a duplicated task, are skipped)
+    completed_quantity = Decimal(0)
 
     with transaction.atomic():
         # Lock the build order row first: every operation against this build order
@@ -267,14 +279,29 @@ def complete_build_outputs(
                 )
                 continue
 
+            quantity = item.get('quantity')
+
+            # Note: quantity is passed as a float (JSON-serializable task argument)
+            completed_quantity += (
+                Decimal(str(quantity)) if quantity is not None else output.quantity
+            )
+
             build.complete_build_output(
                 output,
                 user,
-                quantity=item.get('quantity'),
+                quantity=quantity,
                 location=location,
                 status=status,
                 notes=notes,
                 required_tests=required_tests,
+            )
+
+        # Optionally allocate untracked stock for the completed quantity.
+        # Performed within the same transaction (and build lock) as the completion,
+        # so that a failure here rolls back the entire operation.
+        if auto_allocate and completed_quantity > 0:
+            build.auto_allocate_untracked_stock(
+                quantity=completed_quantity, **auto_allocate
             )
 
 

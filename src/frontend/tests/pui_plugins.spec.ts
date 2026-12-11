@@ -179,7 +179,7 @@ test('Plugins - Panels', async ({ browser }) => {
   await navigate(page, 'part/69/');
 
   // Ensure basic part tab is available
-  await loadTab(page, 'Part Details');
+  await loadTab(page, 'Part Details', true);
 
   // Allow time for the plugin panels to load (they are loaded asynchronously)
   await page.waitForLoadState('networkidle');
@@ -205,6 +205,12 @@ test('Plugins - Panels', async ({ browser }) => {
   ).not.toHaveValue('');
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByText('Edit Part from Plugin')).toBeHidden();
+
+  // Plugin panel which renders part data in the standard details layout
+  await loadTab(page, 'Plugin Part Details');
+  await page.getByText('Plugin Part Details').last().waitFor();
+  await page.getByRole('cell', { name: 'In Stock' }).waitFor();
+  await page.getByRole('cell', { name: 'Category' }).waitFor();
 
   // Disable the plugin, and ensure it is no longer visible
   await setPluginState({
@@ -302,6 +308,28 @@ test('Plugins - Table Actions', async ({ browser }) => {
       await dialog.accept();
     })
   ]);
+
+  await setPluginState({ plugin: 'sampleui', state: false });
+});
+
+test('Plugins - Routes', async ({ browser }) => {
+  const page = await doCachedLogin(browser, { user: adminuser });
+
+  await setSettingState({ setting: 'ENABLE_PLUGINS_INTERFACE', value: true });
+  await setPluginState({ plugin: 'sampleui', state: true });
+
+  // Basic route, without parameters
+  await navigate(page, 'plugin/sampleui/test/');
+  await page.getByText('Sample Plugin Route').waitFor();
+
+  // Route with a parameter, which is passed to the plugin via the context
+  await navigate(page, 'plugin/sampleui/test/abc123/');
+  await page.getByText('Sample Plugin Route').waitFor();
+  await page.getByText('Arg 1: abc123.').waitFor();
+
+  // Unknown plugin route
+  await navigate(page, 'plugin/sampleui/does-not-exist/');
+  await expect(page.getByText('Sample Plugin Route')).toHaveCount(0);
 
   await setPluginState({ plugin: 'sampleui', state: false });
 });

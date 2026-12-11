@@ -994,7 +994,7 @@ test('Build Order - BOM Quantity', async ({ browser }) => {
   await page.getByText('15(+50)').waitFor();
   await page.getByText('10(+100)').waitFor();
 
-  await loadTab(page, 'Part Details');
+  await loadTab(page, 'Part Details', true);
 
   // Expected "can build" value: 13
   const canBuild = await page
@@ -1265,4 +1265,65 @@ test.describe('Build Order - Allocated part identity', () => {
       await drawer.getByLabel('close-allocation-drawer').click();
     }
   });
+});
+
+// Check the "partial auto-allocation" form options
+// Note: This test does not submit any forms (no database changes)
+test('Build Order - Auto Allocate Options', async ({ browser }) => {
+  const page = await doCachedLogin(browser, {
+    url: 'manufacturing/build-order/10/line-items'
+  });
+
+  // The auto-allocate form provides a "build quantity" option
+  await page
+    .getByRole('button', { name: 'action-button-auto-allocate-' })
+    .click();
+  await page.getByLabel('number-field-quantity').waitFor();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+
+  // The "complete outputs" form provides an "auto allocate stock" option
+  await loadTab(page, 'Incomplete Outputs');
+  const cell = await page.getByRole('cell', { name: '# 13' });
+  await clickOnRowMenu(cell);
+  await page.getByRole('menuitem', { name: 'Complete' }).click();
+
+  const autoAllocate = page.getByRole('switch', {
+    name: 'boolean-field-auto_allocate_stock'
+  });
+  const sourceLocation = page.getByLabel(
+    'tree-field-allocation_options.location'
+  );
+  const warning = page.getByText('this may result in over-allocation');
+
+  await autoAllocate.waitFor();
+
+  // Allocation options are hidden by default
+  await expect(sourceLocation).toBeHidden();
+  await expect(warning).toBeHidden();
+
+  // Enabling auto-allocation shows the options, and a warning
+  await autoAllocate.click();
+  await sourceLocation.waitFor();
+  // Check default values for the nested allocation options
+  await expect(
+    page.getByRole('switch', {
+      name: 'boolean-field-allocation_options.interchangeable'
+    })
+  ).toBeChecked();
+  await expect(
+    page.getByRole('switch', {
+      name: 'boolean-field-allocation_options.optional_items'
+    })
+  ).not.toBeChecked();
+  await page
+    .getByLabel('choice-field-allocation_options.stock_sort_by')
+    .waitFor();
+  await warning.waitFor();
+
+  // Disabling auto-allocation hides them again
+  await autoAllocate.click();
+  await expect(sourceLocation).toBeHidden();
+  await expect(warning).toBeHidden();
+
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 });

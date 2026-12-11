@@ -22,6 +22,52 @@ Events are passed through using a string identifier, e.g. `build.completed`
 
 The arguments (and keyword arguments) passed to the receiving function depend entirely on the type of event.
 
+### Event Timestamp
+
+Events are processed asynchronously by the background worker, so there may be a delay between when an event is triggered and when it is processed by a plugin. To account for this, the time at which the event was triggered is recorded, and passed through to the `process_event()` function as the `timestamp` keyword argument.
+
+The `timestamp` is provided as an [ISO-8601](https://en.wikipedia.org/wiki/ISO_8601) formatted string, in UTC (e.g. `2026-01-01T12:34:56.789012+00:00`). It can be converted back into a `datetime` object as follows:
+
+```python
+from datetime import datetime
+
+def process_event(self, event, *args, **kwargs):
+    timestamp = datetime.fromisoformat(kwargs['timestamp'])
+```
+
+### Event ID
+
+Each triggered event is assigned a unique identifier, which is passed through to the `process_event()` function as the `event_id` keyword argument. The `event_id` is a [UUID](https://en.wikipedia.org/wiki/Universally_unique_identifier) string (e.g. `'3f2b8c1e-6d4a-4c4e-9b7a-2e1d5f8a9c03'`).
+
+The same `event_id` is provided to every plugin which processes the event, and it does not change if processing of the event is retried (e.g. because the `process_event()` function raised an exception). This allows a plugin to detect (and skip) an event which it has already processed:
+
+```python
+def process_event(self, event, *args, **kwargs):
+    event_id = kwargs['event_id']
+
+    if self.already_processed(event_id):
+        return
+
+    ...
+```
+
+!!! info "Duplicate Events"
+    If an identical event (with the same event name and arguments) is already waiting in the queue for the background worker, a newly triggered event is merged with the queued event, rather than being processed separately. In this case, the `event_id` and `timestamp` of the queued (earlier) event are passed to the plugin.
+
+### Event User
+
+If an event is triggered as the result of an action by an authenticated user (e.g. via the API or web interface), the ID of that user is passed through to the `process_event()` function as the `user_id` keyword argument.
+
+The `user_id` keyword argument is not provided if there is no authenticated user associated with the event - for example, events triggered by a background task or a management command. Some events explicitly provide the `user_id` (which may be `None`) - in this case the provided value is passed through unchanged.
+
+```python
+from django.contrib.auth.models import User
+
+def process_event(self, event, *args, **kwargs):
+    if user_id := kwargs.get('user_id'):
+        user = User.objects.filter(pk=user_id).first()
+```
+
 !!! info "Read the Code"
     Implementing a response to a particular event requires a working knowledge of the InvenTree code base, especially related to that event being received. While the *available* events are documented here, to implement a response to a particular event you will need to read the code to understand what data is passed to the event handler.
 
