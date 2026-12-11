@@ -241,15 +241,21 @@ function deltaLabel(key: string): string {
   const labels: Record<string, string> = {
     added: t`Added`,
     build_order: t`Build Order`,
+    build_output: t`Build Output`,
     buildorder: t`Build Order`,
     customer: t`Customer`,
     location: t`Location`,
+    new_quantity: t`New Quantity`,
     part: t`Part`,
+    previous_build_output: t`Previous Build Output`,
+    previous_quantity: t`Previous Quantity`,
+    previous_shipment: t`Previous Shipment`,
     purchaseorder: t`Purchase Order`,
     quantity: t`Quantity`,
     removed: t`Removed`,
     returnorder: t`Return Order`,
     salesorder: t`Sales Order`,
+    shipment: t`Shipment`,
     stockitem: t`Stock Item`,
     transferorder: t`Transfer Order`
   };

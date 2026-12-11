@@ -36,6 +36,7 @@ from InvenTree.serializers import (
     PrefetchSpec,
     apply_duplicate_copy_options,
 )
+from stock.allocations import StockAllocationUpdateMixin
 from stock.generators import generate_batch_code
 from stock.models import StockItem, StockLocation
 from stock.serializers import (
@@ -1152,9 +1153,21 @@ class BuildAllocationSerializer(BulkPrefetchSerializerMixin, serializers.Seriali
             ),
             '_build_line',
         ),
-        PrefetchSpec('items', 'stock_item', StockItem.objects.all(), '_stock_item'),
         PrefetchSpec(
-            'items', 'output', StockItem.objects.filter(is_building=True), '_output'
+            'items',
+            'stock_item',
+            StockItem.objects.select_related(
+                'part', 'location', 'purchase_order__supplier'
+            ),
+            '_stock_item',
+        ),
+        PrefetchSpec(
+            'items',
+            'output',
+            StockItem.objects.filter(is_building=True).select_related(
+                'part', 'location', 'purchase_order__supplier'
+            ),
+            '_output',
         ),
     ]
 
@@ -1266,7 +1279,10 @@ class BuildAutoAllocationSerializer(BuildAllocationOptionsSerializer):
 
 
 class BuildItemSerializer(
-    FilterableSerializerMixin, DataImportExportSerializerMixin, InvenTreeModelSerializer
+    StockAllocationUpdateMixin,
+    FilterableSerializerMixin,
+    DataImportExportSerializerMixin,
+    InvenTreeModelSerializer,
 ):
     """Serializes a BuildItem object, which is an allocation of a stock item against a build order."""
 
