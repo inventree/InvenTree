@@ -1820,12 +1820,17 @@ class Build(
             )
 
             # Find stock items which match the output serial number
-            available_stock = stock.models.StockItem.objects.filter(
-                part__in=list(available_parts),
-                part__active=True,
-                part__virtual=False,
-                serial=output.serial,
-            ).exclude(Q(serial=None) | Q(serial=''))
+            available_stock = (
+                stock.models.StockItem.objects
+                .select_related('part', 'location', 'purchase_order__supplier')
+                .filter(
+                    part__in=list(available_parts),
+                    part__active=True,
+                    part__virtual=False,
+                    serial=output.serial,
+                )
+                .exclude(Q(serial=None) | Q(serial=''))
+            )
 
             available_stock = available_stock.filter(expiry_filter)
 
@@ -2011,10 +2016,9 @@ class Build(
             )
 
             # Look for available stock items
-            # select_related('part') avoids a per-item query in the stock_sort() key
-            # function below, which inspects item.part for every candidate.
+            # select_related(...) avoids per-item queries in stock_sort() and StockItem.__str__()
             available_stock = stock.models.StockItem.objects.select_related(
-                'part'
+                'part', 'location', 'purchase_order__supplier'
             ).filter(stock.models.StockItem.IN_STOCK_FILTER, expiry_filter)
 
             # Filter by list of available parts

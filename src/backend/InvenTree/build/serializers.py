@@ -1153,9 +1153,21 @@ class BuildAllocationSerializer(BulkPrefetchSerializerMixin, serializers.Seriali
             ),
             '_build_line',
         ),
-        PrefetchSpec('items', 'stock_item', StockItem.objects.all(), '_stock_item'),
         PrefetchSpec(
-            'items', 'output', StockItem.objects.filter(is_building=True), '_output'
+            'items',
+            'stock_item',
+            StockItem.objects.select_related(
+                'part', 'location', 'purchase_order__supplier'
+            ),
+            '_stock_item',
+        ),
+        PrefetchSpec(
+            'items',
+            'output',
+            StockItem.objects.filter(is_building=True).select_related(
+                'part', 'location', 'purchase_order__supplier'
+            ),
+            '_output',
         ),
     ]
 

@@ -1710,7 +1710,9 @@ class SalesOrder(AuditedOrderMixin, TotalPriceMixin, Order):
             if unallocated <= 0:
                 continue
 
-            available_stock = stock.models.StockItem.objects.filter(
+            available_stock = stock.models.StockItem.objects.select_related(
+                'part', 'location', 'purchase_order__supplier'
+            ).filter(
                 stock.models.StockItem.IN_STOCK_FILTER,
                 stock.models.StockItem.allowed_expiry_filter(
                     'STOCK_ALLOW_EXPIRED_SALE'
@@ -1836,9 +1838,9 @@ class SalesOrder(AuditedOrderMixin, TotalPriceMixin, Order):
         # rather than querying once per requested serial number
         candidate_items = {}
 
-        for item in stock.models.StockItem.objects.filter(
-            part=part, serial__in=serials, quantity=1
-        ):
+        for item in stock.models.StockItem.objects.select_related(
+            'part', 'location', 'purchase_order__supplier'
+        ).filter(part=part, serial__in=serials, quantity=1):
             candidate_items.setdefault(item.serial, item)
 
         for serial in serials:

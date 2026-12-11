@@ -3142,9 +3142,9 @@ class TransferOrderSerialAllocationSerializer(serializers.Serializer):
         for serial in serials:
             serial = str(serial).strip()
 
-            items = stock.models.StockItem.objects.filter(
-                part=part, serial=serial, quantity=1
-            )
+            items = stock.models.StockItem.objects.select_related(
+                'part', 'location', 'purchase_order__supplier'
+            ).filter(part=part, serial=serial, quantity=1)
 
             if not items.exists():
                 serials_not_exist.add(str(serial))
