@@ -645,8 +645,6 @@ function BuildAllocateLineRow({
   record: any;
   sourceLocation: number | undefined;
 }>) {
-  const [quantity, setQuantity] = useState<number>(props.item?.quantity ?? 0);
-
   const stockField: ApiFormFieldType = useMemo(() => {
     return {
       field_type: 'related field',
@@ -711,9 +709,8 @@ function BuildAllocateLineRow({
       <Table.Td>
         <TableFieldQuantityInput
           min={0}
-          value={quantity}
+          value={props.item.quantity ?? ''}
           onChange={(value) => {
-            setQuantity(value === '' ? 0 : value);
             props.changeFn(props.rowId, 'quantity', value);
           }}
           error={props.rowErrors?.quantity?.message}
