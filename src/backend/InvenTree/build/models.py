@@ -73,11 +73,7 @@ from generic.states import (
 from InvenTree.helpers_db import bulk_create_and_fetch
 from plugin.base.integration.AllocateMixin import apply_allocate_mixin
 from plugin.events import bulk_trigger_event, trigger_event
-from stock.allocations import (
-    StockAllocationAuditMixin,
-    record_allocations_created,
-    record_allocations_edited,
-)
+from stock.allocations import record_allocations_created, record_allocations_edited
 from stock.events import StockEvents
 from stock.status_codes import StockHistoryCode, StockStatus
 
@@ -2416,7 +2412,7 @@ class BuildLine(report.mixins.InvenTreeReportMixin, InvenTreeModel):
         return self.consumed >= self.quantity
 
 
-class BuildItem(StockAllocationAuditMixin, InvenTreeMetadataModel):
+class BuildItem(InvenTreeMetadataModel):
     """A BuildItem links multiple StockItem objects to a Build.
 
     These are used to allocate part stock to a build. Once the Build is completed, the parts are removed from stock and the BuildItemAllocation objects are removed.
@@ -2428,14 +2424,6 @@ class BuildItem(StockAllocationAuditMixin, InvenTreeMetadataModel):
         quantity: Number of units allocated
         install_into: Destination stock item (or None)
     """
-
-    ALLOCATION_STOCK_ITEM_FIELD = 'stock_item'
-    ALLOCATION_ORDER_KEY = 'buildorder'
-    ALLOCATION_EXTRA_DELTA_FIELDS = (('install_into', 'build_output'),)
-
-    def get_allocation_order(self):
-        """Return the Build order associated with this allocation."""
-        return self.build
 
     class Meta:
         """Model meta options."""

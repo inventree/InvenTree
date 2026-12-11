@@ -699,10 +699,7 @@ class BuildStockAuditTest(BuildTestBase):
         from auditlog.context import disable_auditlog
 
         from build.models import BuildItem
-        from stock.allocations import (
-            StockAllocationAuditMixin,
-            record_allocations_edited,
-        )
+        from stock.allocations import record_allocations_edited
         from stock.status_codes import StockHistoryCode
 
         n = len(self.stock_entries(self.stock_1_2))
@@ -737,7 +734,3 @@ class BuildStockAuditTest(BuildTestBase):
             ],
             [],
         )
-
-        # Base mixin requires subclasses to implement get_allocation_order
-        with self.assertRaises(NotImplementedError):
-            StockAllocationAuditMixin().get_allocation_order()

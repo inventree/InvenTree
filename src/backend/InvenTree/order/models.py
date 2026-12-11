@@ -101,7 +101,7 @@ from order.status_codes import (
 from part import models as PartModels
 from plugin.base.integration.AllocateMixin import apply_allocate_mixin
 from plugin.events import bulk_trigger_event, trigger_event
-from stock.allocations import StockAllocationAuditMixin, record_allocations_created
+from stock.allocations import record_allocations_created
 from stock.events import StockEvents
 from stock.status_codes import StockHistoryCode, StockStatus
 
@@ -3306,7 +3306,7 @@ class SalesOrderExtraLine(AuditedLineItemMixin, OrderExtraLine):
     )
 
 
-class SalesOrderAllocation(StockAllocationAuditMixin, models.Model):
+class SalesOrderAllocation(models.Model):
     """This model is used to 'allocate' stock items to a SalesOrder. Items that are "allocated" to a SalesOrder are not yet "attached" to the order, but they will be once the order is fulfilled.
 
     Attributes:
@@ -3315,18 +3315,6 @@ class SalesOrderAllocation(StockAllocationAuditMixin, models.Model):
         item: StockItem reference
         quantity: Quantity to take from the StockItem
     """
-
-    ALLOCATION_STOCK_ITEM_FIELD = 'item'
-    ALLOCATION_ORDER_KEY = 'salesorder'
-    ALLOCATION_EXTRA_DELTA_FIELDS = (('shipment', 'shipment'),)
-
-    def get_allocation_order(self):
-        """Return the SalesOrder associated with this allocation."""
-        return self.line.order if self.line_id else None
-
-    def is_active_allocation(self) -> bool:
-        """Return False if this allocation has already been shipped."""
-        return not (self.shipment_id and self.shipment.shipment_date is not None)
 
     class Meta:
         """Model meta options."""
@@ -3368,11 +3356,11 @@ class SalesOrderAllocation(StockAllocationAuditMixin, models.Model):
         except PartModels.Part.DoesNotExist:
             errors['line'] = _('Cannot allocate stock to a line without a part')
 
-        # Editing an active allocation to zero is permitted (it will be deleted)
+        # Editing an active (unshipped) allocation to zero is permitted (it will be deleted)
         deleting = (
             not self._state.adding
             and self.quantity == 0
-            and self.is_active_allocation()
+            and not (self.shipment_id and self.shipment.shipment_date is not None)
         )
 
         # Expired stock may only be newly allocated if permitted
@@ -4391,7 +4379,7 @@ class TransferOrderLineItem(AuditedLineItemMixin, OrderLineItem):
         return self.transferred >= self.quantity
 
 
-class TransferOrderAllocation(StockAllocationAuditMixin, models.Model):
+class TransferOrderAllocation(models.Model):
     """This model is used to 'allocate' stock items to a TransferOrder. Items that are "allocated" to a TransferOrder are not yet "attached" to the order, but they will be once the order is fulfilled.
 
     Attributes:
@@ -4399,17 +4387,6 @@ class TransferOrderAllocation(StockAllocationAuditMixin, models.Model):
         item: StockItem reference
         quantity: Quantity to take from the StockItem
     """
-
-    ALLOCATION_STOCK_ITEM_FIELD = 'item'
-    ALLOCATION_ORDER_KEY = 'transferorder'
-
-    def get_allocation_order(self):
-        """Return the TransferOrder associated with this allocation."""
-        return self.line.order if self.line_id else None
-
-    def is_active_allocation(self) -> bool:
-        """Return True if the parent TransferOrder is still open."""
-        return bool(self.line_id and self.line.order.is_open)
 
     class Meta:
         """Model meta options."""
@@ -4451,11 +4428,11 @@ class TransferOrderAllocation(StockAllocationAuditMixin, models.Model):
         except PartModels.Part.DoesNotExist:
             errors['line'] = _('Cannot allocate stock to a line without a part')
 
-        # Editing an active allocation to zero is permitted (it will be deleted)
+        # Editing an active (open) allocation to zero is permitted (it will be deleted)
         deleting = (
             not self._state.adding
             and self.quantity == 0
-            and self.is_active_allocation()
+            and bool(self.line_id and self.line.order.is_open)
         )
 
         if not deleting:

@@ -6,8 +6,11 @@ in the audit log of the allocated StockItem whenever a stock allocation
 edited or deleted.
 """
 
+import functools
+from collections.abc import Callable
+from dataclasses import dataclass
 from decimal import Decimal
-from typing import Optional
+from typing import Any, Optional
 
 from django.core.exceptions import ObjectDoesNotExist
 from django.db.models import QuerySet
@@ -21,26 +24,51 @@ _PREVIOUS_STATE_ATTR = '_audit_allocation_previous'
 _PENDING_DELETE_ATTR = '_audit_allocation_delete'
 
 
-def _normalize_quantity(value) -> Decimal:
+@dataclass(frozen=True)
+class _AllocationSpec:
+    """Configuration describing how an allocation model maps to StockItem audit events."""
+
+    stock_field: str
+    order_key: str
+    get_order: Callable[[Any], Any]
+    extra_fields: tuple[tuple[str, str], ...] = ()
+    is_active: Callable[[Any], bool] = lambda _obj: True
+
+
+@functools.cache
+def _allocation_specs() -> dict[type, _AllocationSpec]:
+    """Return the audit mapping for each supported stock allocation model."""
+    from build.models import BuildItem
+    from order.models import SalesOrderAllocation, TransferOrderAllocation
+
+    return {
+        BuildItem: _AllocationSpec(
+            stock_field='stock_item',
+            order_key='buildorder',
+            get_order=lambda a: a.build,
+            extra_fields=(('install_into', 'build_output'),),
+        ),
+        SalesOrderAllocation: _AllocationSpec(
+            stock_field='item',
+            order_key='salesorder',
+            get_order=lambda a: a.line.order if a.line_id else None,
+            extra_fields=(('shipment', 'shipment'),),
+            is_active=lambda a: (
+                not (a.shipment_id and a.shipment.shipment_date is not None)
+            ),
+        ),
+        TransferOrderAllocation: _AllocationSpec(
+            stock_field='item',
+            order_key='transferorder',
+            get_order=lambda a: a.line.order if a.line_id else None,
+            is_active=lambda a: bool(a.line_id and a.line.order.is_open),
+        ),
+    }
+
+
+def _to_decimal(value) -> Decimal:
     """Normalize a numeric quantity to Decimal for reliable equality comparison."""
-    if isinstance(value, Decimal):
-        return value
-    return Decimal(str(value))
-
-
-def _is_stock_cascade_delete(origin) -> bool:
-    """Return True if a deletion originated from a StockItem or Part.
-
-    Deleting a StockItem (or its parent Part) cascades deletion to its allocations;
-    do not record a STOCK_DEALLOCATED event against a StockItem being deleted.
-    """
-    from part.models import Part
-    from stock.models import StockItem
-
-    if isinstance(origin, (StockItem, Part)):
-        return True
-
-    return isinstance(origin, QuerySet) and origin.model in (StockItem, Part)
+    return value if isinstance(value, Decimal) else Decimal(str(value))
 
 
 def _get_related(obj, field_name: str):
@@ -54,82 +82,70 @@ def _get_related(obj, field_name: str):
         return None
 
 
-class StockAllocationAuditMixin:
-    """Mixin for stock allocation models that record events on the allocated StockItem.
+def _is_stock_cascade_delete(origin) -> bool:
+    """Return True if a deletion originated from a StockItem or Part."""
+    from part.models import Part
+    from stock.models import StockItem
 
-    Subclasses must define:
-        ALLOCATION_STOCK_ITEM_FIELD: ForeignKey field name referencing StockItem
-        ALLOCATION_ORDER_KEY: Delta key for the order reference (e.g. 'buildorder')
-        get_allocation_order(): Return the order instance for this allocation
-
-    Subclasses may optionally define:
-        ALLOCATION_EXTRA_DELTA_FIELDS: Tuple of (field_name, delta_key) pairs for
-            additional related object references (e.g. (('install_into', 'build_output'),))
-        is_active_allocation(): Return False for completed/shipped allocations whose
-            deletion should not be recorded as a deallocation
-    """
-
-    ALLOCATION_STOCK_ITEM_FIELD: str
-    ALLOCATION_ORDER_KEY: str
-    ALLOCATION_EXTRA_DELTA_FIELDS: tuple[tuple[str, str], ...] = ()
-
-    def get_allocation_stock_item(self):
-        """Return the StockItem referenced by this allocation (or None)."""
-        return _get_related(self, self.ALLOCATION_STOCK_ITEM_FIELD)
-
-    def get_allocation_stock_item_id(self):
-        """Return the PK of the StockItem referenced by this allocation."""
-        return getattr(self, f'{self.ALLOCATION_STOCK_ITEM_FIELD}_id', None)
-
-    def get_allocation_order(self):
-        """Return the order associated with this allocation."""
-        raise NotImplementedError
-
-    def is_active_allocation(self) -> bool:
-        """Return True if this allocation is still active (not shipped/completed)."""
+    if isinstance(origin, (StockItem, Part)):
         return True
 
-    def get_allocation_extra_deltas(self) -> dict:
-        """Return additional related-object delta entries for this allocation."""
-        deltas = {}
+    return isinstance(origin, QuerySet) and origin.model in (StockItem, Part)
 
-        for field_name, delta_key in self.ALLOCATION_EXTRA_DELTA_FIELDS:
-            if related := _get_related(self, field_name):
+
+def _build_deltas(
+    instance,
+    spec: _AllocationSpec,
+    *,
+    quantity=None,
+    previous_quantity=None,
+    extra_deltas: Optional[dict] = None,
+) -> dict:
+    """Build the audit event deltas dictionary for an allocation."""
+    deltas = {}
+
+    try:
+        if (order := spec.get_order(instance)) is not None:
+            deltas[spec.order_key] = order
+    except ObjectDoesNotExist:
+        pass
+
+    if extra_deltas is not None:
+        deltas.update(extra_deltas)
+    else:
+        for field_name, delta_key in spec.extra_fields:
+            if related := _get_related(instance, field_name):
                 deltas[delta_key] = related
 
-        return deltas
+    current_qty = instance.quantity if quantity is None else quantity
 
-    def build_allocation_deltas(
-        self,
-        *,
-        quantity=None,
-        previous_quantity=None,
-        extra_deltas: Optional[dict] = None,
-    ) -> dict:
-        """Build the audit event deltas dictionary for this allocation."""
-        deltas = {}
+    if previous_quantity is not None:
+        deltas['previous_quantity'] = float(previous_quantity)
+        deltas['new_quantity'] = float(current_qty)
+    else:
+        deltas['quantity'] = float(current_qty)
 
-        try:
-            order = self.get_allocation_order()
-        except ObjectDoesNotExist:
-            order = None
+    return deltas
 
-        if order is not None:
-            deltas[self.ALLOCATION_ORDER_KEY] = order
 
-        deltas.update(
-            self.get_allocation_extra_deltas() if extra_deltas is None else extra_deltas
-        )
+def _log_allocation(instance, event_type: int, *, actor=None, **delta_kwargs) -> None:
+    """Record an allocation event against the allocation's StockItem."""
+    from stock.models import StockItem
 
-        current_qty = self.quantity if quantity is None else quantity
+    if not is_audited(StockItem):
+        return
 
-        if previous_quantity is not None:
-            deltas['previous_quantity'] = float(previous_quantity)
-            deltas['new_quantity'] = float(current_qty)
-        else:
-            deltas['quantity'] = float(current_qty)
+    spec = _allocation_specs()[type(instance)]
 
-        return deltas
+    if (stock_item := _get_related(instance, spec.stock_field)) is None:
+        return
+
+    log_event(
+        stock_item,
+        event_type,
+        deltas=_build_deltas(instance, spec, **delta_kwargs),
+        actor=actor,
+    )
 
 
 class StockAllocationUpdateMixin:
@@ -147,28 +163,6 @@ class StockAllocationUpdateMixin:
         return super().update(instance, validated_data)
 
 
-def _record_allocation_event(allocation, event_type: int, *, actor=None) -> None:
-    """Record a single allocation or deallocation event against the allocated StockItem."""
-    from stock.models import StockItem
-
-    if not is_audited(StockItem):
-        return
-
-    stock_item = allocation.get_allocation_stock_item()
-
-    if stock_item is None:
-        return
-
-    log_event(
-        stock_item, event_type, deltas=allocation.build_allocation_deltas(), actor=actor
-    )
-
-
-def record_allocation_created(allocation, *, actor=None) -> None:
-    """Record a STOCK_ALLOCATED audit event for a single allocation."""
-    _record_allocation_event(allocation, StockHistoryCode.STOCK_ALLOCATED, actor=actor)
-
-
 def record_allocations_created(allocations, *, actor=None) -> None:
     """Record STOCK_ALLOCATED audit events for a collection of bulk-created allocations."""
     from stock.models import StockItem
@@ -178,7 +172,7 @@ def record_allocations_created(allocations, *, actor=None) -> None:
 
     with write_batched():
         for allocation in allocations:
-            record_allocation_created(allocation, actor=actor)
+            _log_allocation(allocation, StockHistoryCode.STOCK_ALLOCATED, actor=actor)
 
 
 def record_allocations_edited(
@@ -197,32 +191,17 @@ def record_allocations_edited(
 
     with write_batched():
         for allocation, previous_quantity in allocations_with_previous:
-            old_qty = _normalize_quantity(previous_quantity)
-            new_qty = _normalize_quantity(allocation.quantity)
+            old_qty = _to_decimal(previous_quantity)
+            new_qty = _to_decimal(allocation.quantity)
 
-            if old_qty == new_qty:
-                continue
-
-            stock_item = allocation.get_allocation_stock_item()
-
-            if stock_item is None:
-                continue
-
-            log_event(
-                stock_item,
-                StockHistoryCode.STOCK_ALLOCATION_EDITED,
-                deltas=allocation.build_allocation_deltas(
-                    quantity=new_qty, previous_quantity=old_qty
-                ),
-                actor=actor,
-            )
-
-
-def record_allocation_deleted(allocation, *, actor=None) -> None:
-    """Record a STOCK_DEALLOCATED audit event for a single allocation."""
-    _record_allocation_event(
-        allocation, StockHistoryCode.STOCK_DEALLOCATED, actor=actor
-    )
+            if old_qty != new_qty:
+                _log_allocation(
+                    allocation,
+                    StockHistoryCode.STOCK_ALLOCATION_EDITED,
+                    actor=actor,
+                    quantity=new_qty,
+                    previous_quantity=old_qty,
+                )
 
 
 def _allocation_pre_save(sender, instance, raw=False, **kwargs) -> None:
@@ -232,15 +211,16 @@ def _allocation_pre_save(sender, instance, raw=False, **kwargs) -> None:
     # Discard any stale snapshot left over from a previous failed save
     instance.__dict__.pop(_PREVIOUS_STATE_ATTR, None)
 
-    if raw or instance._state.adding or instance.pk is None:
+    if (
+        raw
+        or instance._state.adding
+        or instance.pk is None
+        or not is_audited(StockItem)
+    ):
         return
 
-    if not is_audited(StockItem):
-        return
-
-    select_fields = [instance.ALLOCATION_STOCK_ITEM_FIELD] + [
-        field_name for field_name, _ in instance.ALLOCATION_EXTRA_DELTA_FIELDS
-    ]
+    spec = _allocation_specs()[sender]
+    select_fields = [spec.stock_field, *(f for f, _ in spec.extra_fields)]
 
     previous = (
         sender._base_manager
@@ -263,35 +243,34 @@ def _allocation_post_save(sender, instance, created, raw=False, **kwargs) -> Non
         return
 
     if created:
-        record_allocation_created(instance)
+        _log_allocation(instance, StockHistoryCode.STOCK_ALLOCATED)
         return
 
     if previous is None:
         return
 
+    spec = _allocation_specs()[sender]
+
     # If the allocation was reassigned to a different stock item, record a
     # deallocation against the previous item and an allocation against the new one
-    if (
-        previous.get_allocation_stock_item_id()
-        != instance.get_allocation_stock_item_id()
+    if getattr(previous, f'{spec.stock_field}_id', None) != getattr(
+        instance, f'{spec.stock_field}_id', None
     ):
-        if previous.is_active_allocation():
-            record_allocation_deleted(previous)
-        record_allocation_created(instance)
+        if spec.is_active(previous):
+            _log_allocation(previous, StockHistoryCode.STOCK_DEALLOCATED)
+        _log_allocation(instance, StockHistoryCode.STOCK_ALLOCATED)
         return
 
-    old_qty = _normalize_quantity(previous.quantity)
-    new_qty = _normalize_quantity(instance.quantity)
+    old_qty, new_qty = _to_decimal(previous.quantity), _to_decimal(instance.quantity)
     qty_changed = old_qty != new_qty
 
     extra_deltas = {}
     extra_changed = False
 
-    for field_name, delta_key in instance.ALLOCATION_EXTRA_DELTA_FIELDS:
-        old_id = getattr(previous, f'{field_name}_id', None)
-        new_id = getattr(instance, f'{field_name}_id', None)
-
-        if old_id != new_id:
+    for field_name, delta_key in spec.extra_fields:
+        if getattr(previous, f'{field_name}_id', None) != getattr(
+            instance, f'{field_name}_id', None
+        ):
             extra_changed = True
             if old_val := _get_related(previous, field_name):
                 extra_deltas[f'previous_{delta_key}'] = old_val
@@ -299,21 +278,14 @@ def _allocation_post_save(sender, instance, created, raw=False, **kwargs) -> Non
         if new_val := _get_related(instance, field_name):
             extra_deltas[delta_key] = new_val
 
-    if not qty_changed and not extra_changed:
-        return
-
-    stock_item = instance.get_allocation_stock_item()
-
-    if stock_item is None:
-        return
-
-    deltas = instance.build_allocation_deltas(
-        quantity=new_qty,
-        previous_quantity=old_qty if qty_changed else None,
-        extra_deltas=extra_deltas,
-    )
-
-    log_event(stock_item, StockHistoryCode.STOCK_ALLOCATION_EDITED, deltas=deltas)
+    if qty_changed or extra_changed:
+        _log_allocation(
+            instance,
+            StockHistoryCode.STOCK_ALLOCATION_EDITED,
+            quantity=new_qty,
+            previous_quantity=old_qty if qty_changed else None,
+            extra_deltas=extra_deltas,
+        )
 
 
 def _allocation_pre_delete(sender, instance, origin=None, **kwargs) -> None:
@@ -325,22 +297,22 @@ def _allocation_pre_delete(sender, instance, origin=None, **kwargs) -> None:
     if not is_audited(StockItem) or _is_stock_cascade_delete(origin):
         return
 
+    spec = _allocation_specs()[sender]
+
     try:
-        if not instance.is_active_allocation():
+        if not spec.is_active(instance):
             return
     except ObjectDoesNotExist:
         return
 
-    stock_item = instance.get_allocation_stock_item()
-
-    if stock_item is None:
+    if (stock_item := _get_related(instance, spec.stock_field)) is None:
         return
 
     # Serialize deltas now so referenced objects (e.g. an order being cascade-deleted)
     # are snapshotted before their database rows are removed
     instance.__dict__[_PENDING_DELETE_ATTR] = (
         stock_item,
-        serialize_deltas(instance.build_allocation_deltas()),
+        serialize_deltas(_build_deltas(instance, spec)),
     )
 
 
@@ -353,10 +325,7 @@ def _allocation_post_delete(sender, instance, **kwargs) -> None:
 
 def register_allocation_audit_signals() -> None:
     """Connect audit signal receivers for all stock allocation models."""
-    from build.models import BuildItem
-    from order.models import SalesOrderAllocation, TransferOrderAllocation
-
-    for model in (BuildItem, SalesOrderAllocation, TransferOrderAllocation):
+    for model in _allocation_specs():
         uid = f'inventree_stock_allocation_audit_{model._meta.label_lower}'
         pre_save.connect(
             _allocation_pre_save, sender=model, dispatch_uid=f'{uid}_pre_save'
