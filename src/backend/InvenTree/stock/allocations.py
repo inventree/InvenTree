@@ -43,6 +43,17 @@ def _is_stock_cascade_delete(origin) -> bool:
     return isinstance(origin, QuerySet) and origin.model in (StockItem, Part)
 
 
+def _get_related(obj, field_name: str):
+    """Return the related model instance for field_name, or None if unset or missing."""
+    if getattr(obj, f'{field_name}_id', None) is None:
+        return None
+
+    try:
+        return getattr(obj, field_name, None)
+    except ObjectDoesNotExist:
+        return None
+
+
 class StockAllocationAuditMixin:
     """Mixin for stock allocation models that record events on the allocated StockItem.
 
@@ -64,13 +75,7 @@ class StockAllocationAuditMixin:
 
     def get_allocation_stock_item(self):
         """Return the StockItem referenced by this allocation (or None)."""
-        if self.get_allocation_stock_item_id() is None:
-            return None
-
-        try:
-            return getattr(self, self.ALLOCATION_STOCK_ITEM_FIELD, None)
-        except ObjectDoesNotExist:
-            return None
+        return _get_related(self, self.ALLOCATION_STOCK_ITEM_FIELD)
 
     def get_allocation_stock_item_id(self):
         """Return the PK of the StockItem referenced by this allocation."""
@@ -89,12 +94,8 @@ class StockAllocationAuditMixin:
         deltas = {}
 
         for field_name, delta_key in self.ALLOCATION_EXTRA_DELTA_FIELDS:
-            if getattr(self, f'{field_name}_id', None) is not None:
-                try:
-                    if related := getattr(self, field_name, None):
-                        deltas[delta_key] = related
-                except ObjectDoesNotExist:
-                    continue
+            if related := _get_related(self, field_name):
+                deltas[delta_key] = related
 
         return deltas
 
@@ -146,8 +147,8 @@ class StockAllocationUpdateMixin:
         return super().update(instance, validated_data)
 
 
-def record_allocation_created(allocation, *, actor=None) -> None:
-    """Record a STOCK_ALLOCATED audit event for a single allocation."""
+def _record_allocation_event(allocation, event_type: int, *, actor=None) -> None:
+    """Record a single allocation or deallocation event against the allocated StockItem."""
     from stock.models import StockItem
 
     if not is_audited(StockItem):
@@ -159,11 +160,13 @@ def record_allocation_created(allocation, *, actor=None) -> None:
         return
 
     log_event(
-        stock_item,
-        StockHistoryCode.STOCK_ALLOCATED,
-        deltas=allocation.build_allocation_deltas(),
-        actor=actor,
+        stock_item, event_type, deltas=allocation.build_allocation_deltas(), actor=actor
     )
+
+
+def record_allocation_created(allocation, *, actor=None) -> None:
+    """Record a STOCK_ALLOCATED audit event for a single allocation."""
+    _record_allocation_event(allocation, StockHistoryCode.STOCK_ALLOCATED, actor=actor)
 
 
 def record_allocations_created(allocations, *, actor=None) -> None:
@@ -217,21 +220,8 @@ def record_allocations_edited(
 
 def record_allocation_deleted(allocation, *, actor=None) -> None:
     """Record a STOCK_DEALLOCATED audit event for a single allocation."""
-    from stock.models import StockItem
-
-    if not is_audited(StockItem):
-        return
-
-    stock_item = allocation.get_allocation_stock_item()
-
-    if stock_item is None:
-        return
-
-    log_event(
-        stock_item,
-        StockHistoryCode.STOCK_DEALLOCATED,
-        deltas=allocation.build_allocation_deltas(),
-        actor=actor,
+    _record_allocation_event(
+        allocation, StockHistoryCode.STOCK_DEALLOCATED, actor=actor
     )
 
 
@@ -303,19 +293,11 @@ def _allocation_post_save(sender, instance, created, raw=False, **kwargs) -> Non
 
         if old_id != new_id:
             extra_changed = True
-            if old_id is not None:
-                try:
-                    if old_val := getattr(previous, field_name, None):
-                        extra_deltas[f'previous_{delta_key}'] = old_val
-                except ObjectDoesNotExist:
-                    pass
+            if old_val := _get_related(previous, field_name):
+                extra_deltas[f'previous_{delta_key}'] = old_val
 
-        if new_id is not None:
-            try:
-                if new_val := getattr(instance, field_name, None):
-                    extra_deltas[delta_key] = new_val
-            except ObjectDoesNotExist:
-                pass
+        if new_val := _get_related(instance, field_name):
+            extra_deltas[delta_key] = new_val
 
     if not qty_changed and not extra_changed:
         return

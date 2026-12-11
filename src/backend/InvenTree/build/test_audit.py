@@ -693,3 +693,51 @@ class BuildStockAuditTest(BuildTestBase):
         [alloc] = self.stock_entries(self.stock_1_2, n_new)
         self.assertEqual(alloc.event_type, StockHistoryCode.STOCK_ALLOCATED)
         self.assertEqual(alloc.additional_data['deltas']['quantity'], 2.0)
+
+    def test_allocation_audit_disabled_and_edge_cases(self):
+        """Allocation audit helpers handle disabled auditlog and edge cases cleanly."""
+        from auditlog.context import disable_auditlog
+
+        from build.models import BuildItem
+        from stock.allocations import (
+            StockAllocationAuditMixin,
+            record_allocations_edited,
+        )
+        from stock.status_codes import StockHistoryCode
+
+        n = len(self.stock_entries(self.stock_1_2))
+
+        with disable_auditlog():
+            allocation = BuildItem.objects.create(
+                build_line=self.line_1, stock_item=self.stock_1_2, quantity=5
+            )
+            allocation.quantity = 8
+            allocation.save()
+            allocation.delete()
+
+        self.assertEqual(self.stock_entries(self.stock_1_2, n), [])
+
+        # Editing helper skips unchanged quantities
+        allocation = BuildItem.objects.create(
+            build_line=self.line_1, stock_item=self.stock_1_2, quantity=5
+        )
+        n = len(self.stock_entries(self.stock_1_2))
+        record_allocations_edited([(allocation, 5)])
+        self.assertEqual(self.stock_entries(self.stock_1_2, n), [])
+
+        # Missing previous DB row on update is a no-op
+        allocation.quantity = 6
+        BuildItem.objects.filter(pk=allocation.pk).delete()
+        allocation.save()
+        self.assertEqual(
+            [
+                e
+                for e in self.stock_entries(self.stock_1_2, n)
+                if e.event_type == StockHistoryCode.STOCK_ALLOCATION_EDITED
+            ],
+            [],
+        )
+
+        # Base mixin requires subclasses to implement get_allocation_order
+        with self.assertRaises(NotImplementedError):
+            StockAllocationAuditMixin().get_allocation_order()
