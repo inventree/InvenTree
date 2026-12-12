@@ -21,7 +21,7 @@ import common.filters
 import common.models as common_models
 import common.validators
 import generic.states.custom
-from generic.modelfeatures import get_model_features
+from generic.modelfeatures import get_model_feature_toggle, get_model_features
 from generic.models.modelmixins import (
     InvenTreeAttachmentMixin,
     InvenTreeLockableMixin,
@@ -576,6 +576,20 @@ class ContentTypeSerializer(FilterableSerializerMixin, serializers.ModelSerializ
         filter_name='features',
     )
 
+    role = OptionalField(
+        serializer_class=serializers.SerializerMethodField,
+        serializer_kwargs={'read_only': True},
+        default_include=False,
+        filter_name='features',
+    )
+
+    feature_setting = OptionalField(
+        serializer_class=serializers.SerializerMethodField,
+        serializer_kwargs={'read_only': True},
+        default_include=False,
+        filter_name='features',
+    )
+
     class Meta:
         """Meta options for ContentTypeSerializer."""
 
@@ -587,6 +601,8 @@ class ContentTypeSerializer(FilterableSerializerMixin, serializers.ModelSerializ
             'app_labeled_name',
             'is_plugin',
             'features',
+            'role',
+            'feature_setting',
         ]
 
     def get_is_plugin(self, obj) -> bool:
@@ -596,6 +612,14 @@ class ContentTypeSerializer(FilterableSerializerMixin, serializers.ModelSerializ
     def get_features(self, obj) -> list[str]:
         """Return the list of generic features supported by this model type."""
         return get_model_features(obj.model_class())
+
+    def get_role(self, obj) -> str | None:
+        """Return the feature-toggled role which owns this model, if any."""
+        return get_model_feature_toggle(obj.model_class())[0]
+
+    def get_feature_setting(self, obj) -> str | None:
+        """Return the global setting which switches this model's module on/off."""
+        return get_model_feature_toggle(obj.model_class())[1]
 
 
 @register_importer()

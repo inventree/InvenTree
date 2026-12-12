@@ -1,5 +1,6 @@
 import type { ModelType } from '../enums/ModelType';
 import type { UserPermissions, UserRoles } from '../enums/Roles';
+import type { SettingsStateProps } from './Settings';
 
 export interface RegionalLocaleInfo {
   code: string;
@@ -67,7 +68,11 @@ export interface UserStateProps {
   hasChangeRole: (role: UserRoles) => boolean;
   hasAddRole: (role: UserRoles) => boolean;
   hasViewRole: (role: UserRoles) => boolean;
-  hasViewVisible: (role: UserRoles) => boolean;
+  hasViewVisible: (
+    role: UserRoles,
+    role_name?: string,
+    globalSettings?: SettingsStateProps
+  ) => boolean;
   checkUserPermission: (
     model: ModelType,
     permission: UserPermissions
