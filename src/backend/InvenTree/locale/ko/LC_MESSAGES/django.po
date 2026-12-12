@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: inventree\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 20:37+0000\n"
-"PO-Revision-Date: 2026-12-05 20:41\n"
+"POT-Creation-Date: 2026-12-12 19:58+0000\n"
+"PO-Revision-Date: 2026-12-12 20:02\n"
 "Last-Translator: \n"
 "Language-Team: Korean\n"
 "Language: ko_KR\n"
@@ -17,43 +17,43 @@ msgstr ""
 "X-Crowdin-File: /src/backend/InvenTree/locale/en/LC_MESSAGES/django.po\n"
 "X-Crowdin-File-ID: 250\n"
 
-#: InvenTree/api.py:396
+#: InvenTree/api.py:407
 msgid "API endpoint not found"
 msgstr "API 엔드포인트를 찾을 수 없습니다"
 
-#: InvenTree/api.py:469
+#: InvenTree/api.py:480
 msgid "List of items must be provided for bulk operation"
 msgstr "일괄 작업을 위해 항목 목록을 제공해야 합니다"
 
-#: InvenTree/api.py:476
+#: InvenTree/api.py:487
 msgid "Items must be provided as a list"
 msgstr "항목은 목록 형태로 제공되어야 합니다"
 
-#: InvenTree/api.py:484
+#: InvenTree/api.py:495
 msgid "Invalid items list provided"
 msgstr "잘못된 항목 목록이 제공되었습니다"
 
-#: InvenTree/api.py:489
+#: InvenTree/api.py:500
 msgid "All filter must only be used with true"
 msgstr "all 필터는 true와 함께만 사용할 수 있습니다"
 
-#: InvenTree/api.py:494
+#: InvenTree/api.py:505
 msgid "No items match the provided criteria"
 msgstr "제공된 조건과 일치하는 항목이 없습니다"
 
-#: InvenTree/api.py:518
+#: InvenTree/api.py:529
 msgid "No data provided"
 msgstr "데이터가 제공되지 않았습니다"
 
-#: InvenTree/api.py:534
+#: InvenTree/api.py:545
 msgid "This field must be unique."
 msgstr "이 필드는 고유해야 합니다."
 
-#: InvenTree/api.py:643
+#: InvenTree/api.py:654
 msgid "Item no longer matches the provided criteria"
 msgstr ""
 
-#: InvenTree/api.py:872 generic/models/modelmixins.py:1312
+#: InvenTree/api.py:883 generic/models/modelmixins.py:1312
 msgid "User does not have permission to view this model"
 msgstr "이 모델을 볼 수 있는 권한이 없습니다."
 
@@ -86,8 +86,8 @@ msgid "No value provided"
 msgstr "값이 제공되지 않았습니다"
 
 #: InvenTree/conversion.py:358 InvenTree/conversion.py:372
-#: InvenTree/helpers.py:730 order/models.py:934 order/models.py:1226
-#: part/models.py:3124 stock/models.py:2228
+#: InvenTree/helpers.py:733 order/models.py:934 order/models.py:1228
+#: part/models.py:3125 stock/models.py:2244
 msgid "Invalid quantity provided"
 msgstr "잘못된 수량이 제공되었습니다"
 
@@ -111,14 +111,14 @@ msgstr "날짜 입력"
 msgid "Invalid decimal value"
 msgstr "잘못된 소수 값"
 
-#: InvenTree/fields.py:286 audit/models.py:380 build/serializers.py:529
-#: build/serializers.py:592 build/serializers.py:1763 common/models.py:3271
-#: company/models.py:928 order/models.py:2309
+#: InvenTree/fields.py:286 audit/models.py:381 build/serializers.py:529
+#: build/serializers.py:699 build/serializers.py:1891 common/models.py:3271
+#: company/models.py:928 order/models.py:2320
 #: report/templates/report/inventree_build_order_report.html:171
-#: stock/models.py:3898 stock/serializers.py:859 stock/serializers.py:1053
-#: stock/serializers.py:1246 stock/serializers.py:1418
-#: stock/serializers.py:1733 stock/serializers.py:1823
-#: stock/serializers.py:2107
+#: stock/models.py:3923 stock/serializers.py:866 stock/serializers.py:1060
+#: stock/serializers.py:1253 stock/serializers.py:1431
+#: stock/serializers.py:1746 stock/serializers.py:1836
+#: stock/serializers.py:2120
 msgid "Notes"
 msgstr "메모"
 
@@ -126,27 +126,27 @@ msgstr "메모"
 msgid "Provided value does not match required pattern: "
 msgstr "제공된 값이 요구되는 패턴과 일치하지 않습니다: "
 
-#: InvenTree/helpers.py:734
+#: InvenTree/helpers.py:737
 msgid "Cannot serialize more than 1000 items at once"
 msgstr "한 번에 1000개를 초과하여 직렬화할 수 없습니다"
 
-#: InvenTree/helpers.py:740
+#: InvenTree/helpers.py:743
 msgid "Empty serial number string"
 msgstr "시리얼 번호 문자열이 비어 있습니다"
 
-#: InvenTree/helpers.py:774
+#: InvenTree/helpers.py:777
 msgid "Serial number exceeds maximum length"
 msgstr ""
 
-#: InvenTree/helpers.py:778
+#: InvenTree/helpers.py:781
 msgid "Duplicate serial"
 msgstr "중복된 시리얼"
 
-#: InvenTree/helpers.py:907
+#: InvenTree/helpers.py:910
 msgid "No serial numbers found"
 msgstr "시리얼 번호를 찾을 수 없습니다"
 
-#: InvenTree/helpers.py:1044
+#: InvenTree/helpers.py:1047
 msgid "Remove HTML tags from this value"
 msgstr "이 값에서 HTML 태그를 제거하세요"
 
@@ -203,15 +203,15 @@ msgid "Log in to the app"
 msgstr "앱에 로그인"
 
 #: InvenTree/magic_login.py:42 company/models.py:221 company/models.py:543
-#: users/serializers.py:227 users/serializers.py:561
+#: users/serializers.py:244 users/serializers.py:578
 msgid "Email"
 msgstr "이메일"
 
-#: InvenTree/middleware.py:155
+#: InvenTree/middleware.py:156
 msgid "CSRF verification failed. Ensure INVENTREE_SITE_URL and INVENTREE_TRUSTED_ORIGINS are configured correctly."
 msgstr "CSRF 검증에 실패했습니다. INVENTREE_SITE_URL 및 INVENTREE_TRUSTED_ORIGINS가 올바르게 설정되었는지 확인하세요."
 
-#: InvenTree/middleware.py:238
+#: InvenTree/middleware.py:239
 msgid "You must enable two-factor authentication before doing anything else."
 msgstr "다른 작업을 하기 전에 먼저 2단계 인증을 활성화해야 합니다."
 
@@ -459,11 +459,11 @@ msgstr "중국어 (간체)"
 msgid "Chinese (Traditional)"
 msgstr "중국어 (번체)"
 
-#: InvenTree/tasks.py:1034
+#: InvenTree/tasks.py:1055
 msgid "Update Available"
 msgstr "업데이트 사용 가능"
 
-#: InvenTree/tasks.py:1035
+#: InvenTree/tasks.py:1056
 msgid "An update for InvenTree is available"
 msgstr "InvenTree 업데이트가 있습니다"
 
@@ -475,10 +475,10 @@ msgstr "잘못된 물리 단위"
 msgid "Not a valid currency code"
 msgstr "유효한 통화 코드가 아닙니다"
 
-#: audit/api.py:92 audit/serializers.py:107 common/serializers.py:891
-#: common/serializers.py:1057 common/serializers.py:1103
-#: common/serializers.py:1171 importer/models.py:106 report/api.py:42
-#: report/models.py:387 report/serializers.py:69
+#: audit/api.py:92 audit/serializers.py:107 common/serializers.py:924
+#: common/serializers.py:1095 common/serializers.py:1141
+#: common/serializers.py:1212 importer/models.py:106 report/api.py:42
+#: report/models.py:400 report/serializers.py:69
 msgid "Model Type"
 msgstr "모델 유형"
 
@@ -502,11 +502,11 @@ msgstr ""
 msgid "Include entries for child objects (default = true)"
 msgstr ""
 
-#: audit/api.py:109 build/api.py:262 order/api.py:255
+#: audit/api.py:109 build/api.py:268 order/api.py:255
 msgid "Min Date"
 msgstr "최소 날짜"
 
-#: audit/api.py:113 build/api.py:285 order/api.py:274
+#: audit/api.py:113 build/api.py:291 order/api.py:274
 msgid "Max Date"
 msgstr "최대 날짜"
 
@@ -518,35 +518,35 @@ msgstr ""
 msgid "Invalid model type"
 msgstr ""
 
-#: audit/models.py:335
+#: audit/models.py:336
 msgid "Audit Log Entry"
 msgstr ""
 
-#: audit/models.py:336
+#: audit/models.py:337
 msgid "Audit Log Entries"
 msgstr ""
 
-#: audit/models.py:359
+#: audit/models.py:360
 msgid "Parent Content Type"
 msgstr ""
 
-#: audit/models.py:363
+#: audit/models.py:364
 msgid "Parent Object PK"
 msgstr ""
 
-#: audit/models.py:368
+#: audit/models.py:369
 msgid "Actor Username"
 msgstr ""
 
-#: audit/models.py:373
+#: audit/models.py:374
 msgid "Event Type"
 msgstr ""
 
-#: audit/models.py:381
+#: audit/models.py:382
 msgid "Notes associated with this entry"
 msgstr ""
 
-#: audit/serializers.py:26 importer/models.py:620
+#: audit/serializers.py:26 importer/models.py:624
 msgid "Field"
 msgstr "필드"
 
@@ -603,30 +603,30 @@ msgstr ""
 msgid "Deleted"
 msgstr ""
 
-#: build/api.py:67 order/api.py:132 order/api.py:301 order/api.py:1547
-#: order/serializers.py:98
+#: build/api.py:73 order/api.py:132 order/api.py:301 order/api.py:1547
+#: order/serializers.py:99
 msgid "Order Status"
 msgstr "주문 상태"
 
-#: build/api.py:93 build/models.py:318
+#: build/api.py:99 build/models.py:318
 msgid "Parent Build"
 msgstr "직상위 빌드"
 
-#: build/api.py:97 build/api.py:1116 order/api.py:556 order/api.py:847
+#: build/api.py:103 build/api.py:1133 order/api.py:556 order/api.py:847
 #: order/api.py:1337 order/api.py:1657 order/api.py:1987 order/api.py:2209
-#: stock/api.py:746
+#: stock/api.py:763
 msgid "Include Variants"
 msgstr "변형(Variant) 포함"
 
-#: build/api.py:113 build/api.py:502 build/api.py:1130 build/models.py:324
-#: build/serializers.py:1218 build/serializers.py:1394
-#: build/serializers.py:1488 company/models.py:1141 company/serializers.py:484
+#: build/api.py:119 build/api.py:508 build/api.py:1147 build/models.py:324
+#: build/serializers.py:1344 build/serializers.py:1522
+#: build/serializers.py:1616 company/models.py:1141 company/serializers.py:484
 #: order/api.py:329 order/api.py:333 order/api.py:1005 order/api.py:1350
 #: order/api.py:1353 order/api.py:2222 order/api.py:2225 order/api.py:2380
-#: order/models.py:2494 order/models.py:2669 order/models.py:2670
-#: order/models.py:4302 order/models.py:4303 part/api.py:1133 part/api.py:1136
-#: part/api.py:1354 part/models.py:551 part/models.py:2682 part/models.py:2739
-#: part/models.py:2880 part/models.py:3218 part/models.py:3757
+#: order/models.py:2505 order/models.py:2680 order/models.py:2681
+#: order/models.py:4327 order/models.py:4328 part/api.py:1133 part/api.py:1136
+#: part/api.py:1354 part/models.py:551 part/models.py:2683 part/models.py:2740
+#: part/models.py:2881 part/models.py:3219 part/models.py:3761
 #: part/serializers.py:1307 part/serializers.py:1790 pricing/models.py:724
 #: pricing/models.py:878 pricing/models.py:905
 #: report/templates/report/inventree_bill_of_materials_report.html:110
@@ -638,8 +638,8 @@ msgstr "변형(Variant) 포함"
 #: report/templates/report/inventree_sales_order_shipment_report.html:27
 #: report/templates/report/inventree_stock_location_report.html:102
 #: report/templates/report/inventree_transfer_order_report.html:24
-#: stock/api.py:759 stock/serializers.py:120 stock/serializers.py:172
-#: stock/serializers.py:430 stock/serializers.py:701 stock/serializers.py:1335
+#: stock/api.py:776 stock/serializers.py:120 stock/serializers.py:172
+#: stock/serializers.py:433 stock/serializers.py:704 stock/serializers.py:1348
 #: templates/email/build_order_completed.html:17
 #: templates/email/build_order_required_stock.html:17
 #: templates/email/low_stock_notification.html:15
@@ -650,152 +650,152 @@ msgstr "변형(Variant) 포함"
 msgid "Part"
 msgstr "부품"
 
-#: build/api.py:133 build/api.py:136 build/serializers.py:1502 part/api.py:965
-#: part/api.py:1365 part/models.py:426 part/models.py:1221 part/models.py:2767
-#: part/serializers.py:1317 part/serializers.py:1556 stock/api.py:1047
+#: build/api.py:139 build/api.py:142 build/serializers.py:1630 part/api.py:965
+#: part/api.py:1365 part/models.py:426 part/models.py:1222 part/models.py:2768
+#: part/serializers.py:1317 part/serializers.py:1556 stock/api.py:1064
 msgid "Category"
 msgstr "분류"
 
-#: build/api.py:144 build/api.py:148
+#: build/api.py:150 build/api.py:154
 msgid "Ancestor Build"
 msgstr "상위 계층 빌드"
 
-#: build/api.py:165 order/api.py:150
+#: build/api.py:171 order/api.py:150
 msgid "Assigned to me"
 msgstr "나에게 할당 됨"
 
-#: build/api.py:180
+#: build/api.py:186
 msgid "Assigned To"
 msgstr "할당 대상"
 
-#: build/api.py:215 stock/api.py:1090
+#: build/api.py:221 stock/api.py:1107
 msgid "Created before"
 msgstr "생성일 이전"
 
-#: build/api.py:219 stock/api.py:1094
+#: build/api.py:225 stock/api.py:1111
 msgid "Created after"
 msgstr "생성일 이후"
 
-#: build/api.py:223
+#: build/api.py:229
 msgid "Has start date"
 msgstr "시작일 있음"
 
-#: build/api.py:231
+#: build/api.py:237
 msgid "Start date before"
 msgstr "시작일 이전"
 
-#: build/api.py:235
+#: build/api.py:241
 msgid "Start date after"
 msgstr "시작일 이후"
 
-#: build/api.py:239
+#: build/api.py:245
 msgid "Has target date"
 msgstr "목표일 있음"
 
-#: build/api.py:247
+#: build/api.py:253
 msgid "Target date before"
 msgstr "목표일 이전"
 
-#: build/api.py:251
+#: build/api.py:257
 msgid "Target date after"
 msgstr "목표일 이후"
 
-#: build/api.py:255
+#: build/api.py:261
 msgid "Completed before"
 msgstr "완료일 이전"
 
-#: build/api.py:259
+#: build/api.py:265
 msgid "Completed after"
 msgstr "완료일 이후"
 
-#: build/api.py:310 build/api.py:313 part/api.py:199
+#: build/api.py:316 build/api.py:319 part/api.py:199
 msgid "Exclude Tree"
 msgstr "트리 제외"
 
-#: build/api.py:427
+#: build/api.py:433
 msgid "Build must be cancelled before it can be deleted"
 msgstr "빌드를 삭제하려면 먼저 취소해야 합니다"
 
-#: build/api.py:472 build/serializers.py:1428 part/models.py:1388
-#: part/models.py:3260
+#: build/api.py:478 build/serializers.py:1556 part/models.py:1389
+#: part/models.py:3261
 msgid "Consumable"
 msgstr "소모품"
 
-#: build/api.py:488 build/serializers.py:1431 part/models.py:3254
+#: build/api.py:494 build/serializers.py:1559 part/models.py:3255
 msgid "Optional"
 msgstr "선택사항"
 
-#: build/api.py:491 build/serializers.py:1474 part/models.py:1336
+#: build/api.py:497 build/serializers.py:1602 part/models.py:1337
 #: part/serializers.py:1502 part/serializers.py:1527 part/system_settings.py:96
-#: stock/api.py:812
+#: stock/api.py:829
 msgid "Assembly"
 msgstr "조립품"
 
-#: build/api.py:494
+#: build/api.py:500
 msgid "Tracked"
 msgstr "추적됨"
 
-#: build/api.py:497 build/serializers.py:1434 part/models.py:1354
+#: build/api.py:503 build/serializers.py:1562 part/models.py:1355
 msgid "Testable"
 msgstr "테스트 가능"
 
-#: build/api.py:507 order/api.py:1069 order/api.py:1537 order/api.py:2444
+#: build/api.py:513 order/api.py:1069 order/api.py:1537 order/api.py:2444
 msgid "Order Outstanding"
 msgstr "미결 주문"
 
-#: build/api.py:517 build/serializers.py:1531 order/api.py:1028
+#: build/api.py:523 build/serializers.py:1659 order/api.py:1028
 #: order/api.py:2403
 msgid "Allocated"
 msgstr "할당됨"
 
-#: build/api.py:542 build/models.py:2311 build/serializers.py:1448
+#: build/api.py:548 build/models.py:2354 build/serializers.py:1576
 msgid "Consumed"
 msgstr "소모됨"
 
-#: build/api.py:551 company/models.py:983 company/serializers.py:461
+#: build/api.py:557 company/models.py:983 company/serializers.py:461
 #: templates/email/build_order_required_stock.html:19
 #: templates/email/low_stock_notification.html:17
 #: templates/email/part_event_notification.html:18
 msgid "Available"
 msgstr "사용 가능"
 
-#: build/api.py:592 build/serializers.py:1533 company/api.py:340
-#: company/serializers.py:458 order/serializers.py:1447
-#: order/serializers.py:2799 part/serializers.py:799 part/serializers.py:1168
+#: build/api.py:598 build/serializers.py:1661 company/api.py:340
+#: company/serializers.py:458 order/serializers.py:1481
+#: order/serializers.py:2834 part/serializers.py:799 part/serializers.py:1168
 #: part/serializers.py:1565 templates/email/low_stock_notification.html:18
 msgid "On Order"
 msgstr "주문 중"
 
-#: build/api.py:761
+#: build/api.py:767
 msgid "Build not found"
 msgstr "빌드를 찾을 수 없습니다"
 
-#: build/api.py:1153 build/models.py:150 order/models.py:2527
+#: build/api.py:1170 build/models.py:150 order/models.py:2538
 #: report/templates/report/inventree_build_order_report.html:104
 #: stock/serializers.py:93 templates/email/build_order_completed.html:16
 #: templates/email/overdue_build_order.html:15
 msgid "Build Order"
 msgstr "작업 지시서"
 
-#: build/api.py:1167 build/api.py:1171 build/serializers.py:411
-#: build/serializers.py:517 build/serializers.py:569 build/serializers.py:1268
-#: build/serializers.py:1274 order/api.py:1397 order/api.py:1402
-#: order/api.py:2261 order/api.py:2266 order/serializers.py:885
-#: order/serializers.py:1029 order/serializers.py:2358 part/serializers.py:1327
-#: stock/api.py:1155 stock/serializers.py:111 stock/serializers.py:713
-#: stock/serializers.py:851 stock/serializers.py:1047 stock/serializers.py:1170
-#: stock/serializers.py:1238 stock/serializers.py:1815
-#: stock/serializers.py:2171 stock/serializers.py:2316
-#: stock/serializers.py:2432 templates/email/purchase_order_received.html:17
-#: templates/email/stale_stock_notification.html:18 users/models.py:804
+#: build/api.py:1184 build/api.py:1188 build/serializers.py:411
+#: build/serializers.py:517 build/serializers.py:676 build/serializers.py:1396
+#: build/serializers.py:1402 order/api.py:1397 order/api.py:1402
+#: order/api.py:2261 order/api.py:2266 order/serializers.py:887
+#: order/serializers.py:1040 order/serializers.py:2393 part/serializers.py:1327
+#: stock/api.py:1172 stock/serializers.py:111 stock/serializers.py:716
+#: stock/serializers.py:858 stock/serializers.py:1054 stock/serializers.py:1177
+#: stock/serializers.py:1245 stock/serializers.py:1828
+#: stock/serializers.py:2184 stock/serializers.py:2329
+#: stock/serializers.py:2445 templates/email/purchase_order_received.html:17
+#: templates/email/stale_stock_notification.html:18 users/models.py:815
 msgid "Location"
 msgstr "위치"
 
-#: build/api.py:1179 part/serializers.py:1352
+#: build/api.py:1196 part/serializers.py:1352
 msgid "Output"
 msgstr "산출물"
 
-#: build/api.py:1181
+#: build/api.py:1198
 msgid "Filter by output stock item ID. Use 'null' to find uninstalled build items."
 msgstr "산출물 재고 항목 ID로 필터링합니다. 설치되지 않은 빌드 항목을 찾으려면 'null'을 사용하세요."
 
@@ -839,9 +839,9 @@ msgstr "목표일은 시작일 이후여야 합니다"
 msgid "Build Order Reference"
 msgstr "작업 지시서 참조번호"
 
-#: build/models.py:300 build/serializers.py:1425 order/models.py:801
-#: order/models.py:1580 order/models.py:2302 order/models.py:3529
-#: order/models.py:4009 part/models.py:3310
+#: build/models.py:300 build/serializers.py:1553 order/models.py:801
+#: order/models.py:1589 order/models.py:2313 order/models.py:3549
+#: order/models.py:4034 part/models.py:3311
 #: report/templates/report/inventree_bill_of_materials_report.html:139
 #: report/templates/report/inventree_purchase_order_report.html:34
 #: report/templates/report/inventree_return_order_report.html:25
@@ -853,9 +853,9 @@ msgstr "참조"
 #: build/models.py:306 common/models.py:197 common/models.py:2585
 #: common/models.py:2726 common/models.py:2912 common/models.py:3539
 #: company/models.py:648 company/models.py:919
-#: generic/models/modelmixins.py:999 order/models.py:559 order/models.py:2362
-#: part/models.py:1203 report/models.py:237 report/models.py:977
-#: report/models.py:1004
+#: generic/models/modelmixins.py:999 order/models.py:559 order/models.py:2373
+#: part/models.py:1204 report/models.py:240 report/models.py:990
+#: report/models.py:1017
 #: report/templates/report/inventree_build_order_report.html:116
 #: stock/models.py:109
 msgid "Description"
@@ -881,8 +881,8 @@ msgstr "판매 주문 참조"
 msgid "Sales Order to which this build is allocated"
 msgstr "이 빌드가 할당된 판매 주문"
 
-#: build/models.py:343 build/serializers.py:1079 order/models.py:4029
-#: order/serializers.py:2092
+#: build/models.py:343 build/serializers.py:572 order/models.py:4054
+#: order/serializers.py:2127
 msgid "Source Location"
 msgstr "원본 위치"
 
@@ -898,7 +898,7 @@ msgstr "외주 생산"
 msgid "This build order is fulfilled externally"
 msgstr "이 작업 지시서는 외주로 생산됩니다"
 
-#: build/models.py:361 order/models.py:4039
+#: build/models.py:361 order/models.py:4064
 msgid "Destination Location"
 msgstr "대상 위치"
 
@@ -906,7 +906,7 @@ msgstr "대상 위치"
 msgid "Select location where the completed items will be stored"
 msgstr "완료된 항목이 보관될 위치를 선택하세요"
 
-#: build/models.py:370
+#: build/models.py:370 build/serializers.py:1236
 msgid "Build Quantity"
 msgstr "빌드 수량"
 
@@ -930,9 +930,9 @@ msgstr "빌드 상태"
 msgid "Build status code"
 msgstr "빌드 상태 코드"
 
-#: build/models.py:397 build/serializers.py:398 order/serializers.py:902
-#: order/serializers.py:1035 stock/models.py:1376 stock/serializers.py:85
-#: stock/serializers.py:2067
+#: build/models.py:397 build/serializers.py:398 order/serializers.py:904
+#: order/serializers.py:1046 stock/models.py:1377 stock/serializers.py:85
+#: stock/serializers.py:2080
 msgid "Batch Code"
 msgstr "배치 코드"
 
@@ -940,8 +940,8 @@ msgstr "배치 코드"
 msgid "Batch code for this build output"
 msgstr "이 빌드 산출물의 배치 코드"
 
-#: build/models.py:405 order/models.py:596 order/serializers.py:165
-#: part/models.py:1423 stock/models.py:1457
+#: build/models.py:405 order/models.py:596 order/serializers.py:166
+#: part/models.py:1424 stock/models.py:1458
 msgid "Creation Date"
 msgstr "생성일"
 
@@ -961,8 +961,8 @@ msgstr "목표 완료일"
 msgid "Target date for build completion. Build will be overdue after this date."
 msgstr "빌드 완료 목표일. 이 날짜 이후에는 빌드가 지연으로 처리됩니다."
 
-#: build/models.py:425 order/models.py:859 order/models.py:3568
-#: order/models.py:4058
+#: build/models.py:425 order/models.py:859 order/models.py:3588
+#: order/models.py:4083
 msgid "Completion Date"
 msgstr "완료일"
 
@@ -979,7 +979,7 @@ msgid "User who issued this build order"
 msgstr "이 작업 지시서를 발행한 사용자"
 
 #: build/models.py:460 common/models.py:212 order/api.py:200
-#: order/models.py:628 part/models.py:1440
+#: order/models.py:628 part/models.py:1441
 #: report/templates/report/inventree_build_order_report.html:157
 msgid "Responsible"
 msgstr "담당"
@@ -988,12 +988,12 @@ msgstr "담당"
 msgid "User or group responsible for this build order"
 msgstr "이 작업 지시서를 담당하는 사용자 또는 그룹"
 
-#: build/models.py:466 stock/models.py:1369
+#: build/models.py:466 stock/models.py:1370
 msgid "External Link"
 msgstr "외부 링크"
 
-#: build/models.py:468 common/models.py:2261 part/models.py:1255
-#: stock/models.py:1371
+#: build/models.py:468 common/models.py:2261 part/models.py:1256
+#: stock/models.py:1372
 msgid "Link to external URL"
 msgstr "외부 URL로 연결"
 
@@ -1006,7 +1006,9 @@ msgid "Priority of this build order"
 msgstr "이 빌드 주문의 우선순위"
 
 #: build/models.py:484 common/models.py:172 common/models.py:190
-#: order/api.py:186 order/models.py:568 order/models.py:2334
+#: order/api.py:186 order/models.py:568 order/models.py:2345
+#: order/serializers.py:952 order/serializers.py:1060 stock/api.py:749
+#: stock/models.py:1504
 msgid "Project Code"
 msgstr "프로젝트 코드"
 
@@ -1014,84 +1016,85 @@ msgstr "프로젝트 코드"
 msgid "Project code for this build order"
 msgstr "이 빌드 주문의 프로젝트 코드"
 
-#: build/models.py:1052
+#: build/models.py:1057
 msgid "Cannot complete build order with open child builds"
 msgstr "진행 중인 하위 빌드가 있는 상태에서는 작업 지시서를 완료할 수 없습니다"
 
-#: build/models.py:1057
+#: build/models.py:1062
 msgid "Cannot complete build order with incomplete outputs"
 msgstr "미완료 산출물이 있는 상태에서는 작업 지시서를 완료할 수 없습니다"
 
-#: build/models.py:1198
+#: build/models.py:1204
 msgid "Serial numbers must be provided for trackable parts"
 msgstr "추적 가능한 부품에는 시리얼 번호를 제공해야 합니다"
 
-#: build/models.py:1283 build/models.py:1369
+#: build/models.py:1291 build/models.py:1377
 msgid "No build output specified"
 msgstr "생산 완제품이 지정되지 않았습니다"
 
-#: build/models.py:1286
+#: build/models.py:1294
 msgid "Build output is already completed"
 msgstr "생산 완제품이 이미 완료되었습니다"
 
-#: build/models.py:1289 build/models.py:1378 build/models.py:1471
+#: build/models.py:1297 build/models.py:1386 build/models.py:1479
 msgid "Build output does not match Build Order"
 msgstr "생산 완제품이 작업 지시서와 일치하지 않습니다"
 
-#: build/models.py:1375 build/models.py:1468
+#: build/models.py:1383 build/models.py:1476
 msgid "Build output has already been completed"
 msgstr ""
 
-#: build/models.py:1387 build/models.py:1503 build/serializers.py:319
-#: build/serializers.py:373 build/serializers.py:930 build/serializers.py:1714
-#: order/models.py:931 order/serializers.py:661 order/serializers.py:896
-#: part/models.py:3108 plugin/base/barcodes/serializers.py:259
-#: stock/models.py:1216 stock/models.py:1621 stock/models.py:1704
-#: stock/models.py:2021 stock/models.py:2231 stock/models.py:2602
-#: stock/serializers.py:829 stock/serializers.py:1161 stock/serializers.py:1223
-#: stock/serializers.py:2056
+#: build/models.py:1395 build/models.py:1511 build/serializers.py:319
+#: build/serializers.py:373 build/serializers.py:1063 build/serializers.py:1245
+#: build/serializers.py:1842 order/models.py:931 order/serializers.py:662
+#: order/serializers.py:898 part/models.py:3109
+#: plugin/base/barcodes/serializers.py:259 stock/models.py:1217
+#: stock/models.py:1631 stock/models.py:1715 stock/models.py:2036
+#: stock/models.py:2247 stock/models.py:2620 stock/serializers.py:836
+#: stock/serializers.py:1168 stock/serializers.py:1230
+#: stock/serializers.py:2069
 msgid "Quantity must be greater than zero"
 msgstr "수량은 0보다 커야 합니다"
 
-#: build/models.py:1391 build/models.py:1508 build/serializers.py:324
+#: build/models.py:1399 build/models.py:1516 build/serializers.py:324
 msgid "Quantity cannot be greater than the output quantity"
 msgstr "수량은 산출물 수량보다 클 수 없습니다"
 
-#: build/models.py:1442
+#: build/models.py:1450
 msgid "Build output has stock allocated from a different build order"
 msgstr ""
 
-#: build/models.py:1482
+#: build/models.py:1490
 msgid "Build output has not passed all required tests"
 msgstr "생산 완제품이 모든 필수 테스트를 통과하지 못했습니다"
 
-#: build/models.py:1490
+#: build/models.py:1498
 msgid "Allocated stock items are still in production"
 msgstr "할당된 재고 항목이 아직 생산 중입니다"
 
-#: build/models.py:1497
+#: build/models.py:1505
 msgid "Cannot partially complete a build output with allocated items"
 msgstr "할당된 항목이 있는 빌드 산출물은 부분 완료할 수 없습니다"
 
-#: build/models.py:1679 order/models.py:4489 order/serializers.py:2056
-#: order/serializers.py:2920 stock/models.py:1611 stock/models.py:2013
-#: stock/models.py:2235 stock/models.py:2606 stock/models.py:2883
+#: build/models.py:1692 order/models.py:4514 order/serializers.py:2091
+#: order/serializers.py:2955 stock/models.py:1621 stock/models.py:2028
+#: stock/models.py:2251 stock/models.py:2624 stock/models.py:2901
 msgid "Stock item no longer exists"
 msgstr ""
 
-#: build/models.py:2265
+#: build/models.py:2308
 msgid "Build Order Line Item"
 msgstr "소요 자재 품목"
 
-#: build/models.py:2290
+#: build/models.py:2333
 msgid "Build object"
 msgstr "빌드 객체"
 
-#: build/models.py:2302 build/models.py:2605 build/serializers.py:305
-#: build/serializers.py:358 build/serializers.py:1446 common/models.py:1465
-#: order/models.py:2265 order/models.py:3420 order/models.py:4456
-#: order/serializers.py:1943 order/serializers.py:2456
-#: order/serializers.py:3046 part/models.py:2696 part/models.py:3248
+#: build/models.py:2345 build/models.py:2648 build/serializers.py:305
+#: build/serializers.py:358 build/serializers.py:1574 common/models.py:1465
+#: order/models.py:2276 order/models.py:3440 order/models.py:4481
+#: order/serializers.py:1978 order/serializers.py:2491
+#: order/serializers.py:3082 part/models.py:2697 part/models.py:3249
 #: report/templates/report/inventree_bill_of_materials_report.html:138
 #: report/templates/report/inventree_build_order_report.html:112
 #: report/templates/report/inventree_purchase_order_report.html:35
@@ -1104,68 +1107,68 @@ msgstr "빌드 객체"
 #: report/templates/report/inventree_test_report.html:90
 #: report/templates/report/inventree_test_report.html:169
 #: report/templates/report/inventree_transfer_order_report.html:26
-#: stock/serializers.py:136 stock/serializers.py:180 stock/serializers.py:817
-#: stock/serializers.py:1154 stock/serializers.py:1211
+#: stock/serializers.py:136 stock/serializers.py:180 stock/serializers.py:824
+#: stock/serializers.py:1161 stock/serializers.py:1218
 #: templates/email/build_order_completed.html:18
 #: templates/email/purchase_order_received.html:16
 #: templates/email/stale_stock_notification.html:19
 msgid "Quantity"
 msgstr "수량"
 
-#: build/models.py:2303
+#: build/models.py:2346
 msgid "Required quantity for build order"
 msgstr "작업 지시서에 필요한 수량"
 
-#: build/models.py:2312
+#: build/models.py:2355
 msgid "Quantity of consumed stock"
 msgstr "소모된 재고 수량"
 
-#: build/models.py:2413
+#: build/models.py:2456
 msgid "Build item must specify a build output, as master part is marked as trackable"
 msgstr "마스터 부품이 추적 가능으로 표시되어 있으므로, 빌드 항목은 생산 완제품을 지정해야 합니다"
 
-#: build/models.py:2424 build/serializers.py:257 build/serializers.py:957
+#: build/models.py:2467 build/serializers.py:257 build/serializers.py:1090
 msgid "Build output does not match the parent build"
 msgstr "빌드 산출물이 상위 빌드와 일치하지 않습니다"
 
-#: build/models.py:2491 build/serializers.py:967
+#: build/models.py:2534 build/serializers.py:1100
 msgid "Selected stock item does not match BOM line"
 msgstr "선택한 재고 항목이 BOM 라인과 일치하지 않습니다"
 
-#: build/models.py:2510
+#: build/models.py:2553
 msgid "Allocated quantity must be greater than zero"
 msgstr "할당 수량은 0보다 커야 합니다"
 
-#: build/models.py:2516
+#: build/models.py:2559
 msgid "Quantity must be 1 for serialized stock"
 msgstr "시리얼이 있는 재고의 수량은 1이어야 합니다"
 
-#: build/models.py:2551 order/models.py:3369 order/models.py:4420
+#: build/models.py:2594 order/models.py:3389 order/models.py:4445
 msgid "Stock item is over-allocated"
 msgstr "재고 항목이 과다 할당되었습니다"
 
-#: build/models.py:2595 build/serializers.py:910 build/serializers.py:1235
-#: order/serializers.py:1770 order/serializers.py:1791
-#: order/serializers.py:2822 order/serializers.py:2843
+#: build/models.py:2638 build/serializers.py:1043 build/serializers.py:1361
+#: order/serializers.py:1805 order/serializers.py:1826
+#: order/serializers.py:2857 order/serializers.py:2878
 #: report/templates/report/inventree_sales_order_shipment_report.html:28
-#: stock/api.py:1613 stock/models.py:495 stock/serializers.py:102
-#: stock/serializers.py:953 stock/serializers.py:1666 stock/serializers.py:1783
+#: stock/api.py:1635 stock/models.py:495 stock/serializers.py:102
+#: stock/serializers.py:960 stock/serializers.py:1679 stock/serializers.py:1796
 msgid "Stock Item"
 msgstr "재고 항목"
 
-#: build/models.py:2596
+#: build/models.py:2639
 msgid "Source stock item"
 msgstr "원본 재고 항목"
 
-#: build/models.py:2606
+#: build/models.py:2649
 msgid "Stock quantity to allocate to build"
 msgstr "빌드에 할당할 재고 수량"
 
-#: build/models.py:2615
+#: build/models.py:2658
 msgid "Install into"
 msgstr "설치 대상"
 
-#: build/models.py:2616
+#: build/models.py:2659
 msgid "Destination stock item"
 msgstr "대상 재고 항목"
 
@@ -1177,7 +1180,7 @@ msgstr "빌드 레벨"
 msgid "Part Name"
 msgstr "부품명"
 
-#: build/serializers.py:245 build/serializers.py:940
+#: build/serializers.py:245 build/serializers.py:1073
 msgid "Build Output"
 msgstr "빌드 산출물"
 
@@ -1205,8 +1208,8 @@ msgstr "추적 가능한 부품에는 정수 수량이 필요합니다"
 msgid "Integer quantity required, as the bill of materials contains trackable parts"
 msgstr "BOM에 추적 가능한 부품이 포함되어 있으므로 정수 수량이 필요합니다"
 
-#: build/serializers.py:405 order/serializers.py:918 order/serializers.py:1947
-#: order/serializers.py:3050 stock/serializers.py:840
+#: build/serializers.py:405 order/serializers.py:920 order/serializers.py:1982
+#: order/serializers.py:3086 stock/serializers.py:847
 msgid "Serial Numbers"
 msgstr "시리얼 번호 (일련번호)"
 
@@ -1226,12 +1229,12 @@ msgstr "시리얼 번호 자동 할당"
 msgid "Automatically allocate required items with matching serial numbers"
 msgstr "일치하는 시리얼 번호로 필요한 항목을 자동으로 할당합니다"
 
-#: build/serializers.py:455 order/serializers.py:1007 stock/api.py:1359
-#: stock/models.py:828 stock/models.py:2629
+#: build/serializers.py:455 order/serializers.py:1018 stock/api.py:1378
+#: stock/models.py:828 stock/models.py:2647
 msgid "The following serial numbers already exist or are invalid"
 msgstr "다음 시리얼 번호는 이미 존재하거나 유효하지 않습니다"
 
-#: build/serializers.py:497 build/serializers.py:542 build/serializers.py:605
+#: build/serializers.py:497 build/serializers.py:542 build/serializers.py:732
 msgid "A list of build outputs must be provided"
 msgstr "빌드 산출물 목록을 제공해야 합니다"
 
@@ -1251,317 +1254,349 @@ msgstr "폐기된 산출물에 대한 모든 재고 할당을 폐기합니다"
 msgid "Reason for scrapping build output(s)"
 msgstr "빌드 산출물 폐기 사유"
 
-#: build/serializers.py:570
-msgid "Location for completed build outputs"
-msgstr "완료된 빌드 산출물의 위치"
-
-#: build/serializers.py:577 stock/serializers.py:1063 stock/serializers.py:2179
-#: stock/serializers.py:2324 stock/serializers.py:2440
-msgid "Structural locations cannot be assigned stock items"
-msgstr "구조적 위치에는 재고 항목을 할당할 수 없습니다"
-
-#: build/serializers.py:587 order/serializers.py:2633
-msgid "Accept Incomplete Allocation"
-msgstr "불완전한 할당 허용"
-
-#: build/serializers.py:588
-msgid "Complete outputs if stock has not been fully allocated"
-msgstr "재고가 완전히 할당되지 않았더라도 산출물을 완료합니다"
-
-#: build/serializers.py:658
-msgid "Consume Allocated Stock"
-msgstr "할당된 재고 소모"
-
-#: build/serializers.py:659
-msgid "Consume any stock which has already been allocated to this build"
-msgstr "이 빌드에 이미 할당된 모든 재고를 소모합니다"
-
-#: build/serializers.py:665
-msgid "Remove Incomplete Outputs"
-msgstr "미완료 산출물 제거"
-
-#: build/serializers.py:666
-msgid "Delete any build outputs which have not been completed"
-msgstr "완료되지 않은 모든 빌드 산출물을 삭제합니다"
-
-#: build/serializers.py:693
-msgid "Not permitted"
-msgstr "허용되지 않음"
-
-#: build/serializers.py:694
-msgid "Accept as consumed by this build order"
-msgstr "이 빌드 주문에 의해 소모된 것으로 수락"
-
-#: build/serializers.py:695
-msgid "Deallocate before completing this build order"
-msgstr "이 빌드 주문을 완료하기 전에 할당을 해제하세요"
-
-#: build/serializers.py:722
-msgid "Overallocated Stock"
-msgstr "과다 할당된 재고"
-
-#: build/serializers.py:725
-msgid "How do you want to handle extra stock items assigned to the build order"
-msgstr "빌드 주문에 추가로 할당된 재고 항목을 어떻게 처리하시겠습니까"
-
-#: build/serializers.py:736
-msgid "Some stock items have been overallocated"
-msgstr "일부 재고 항목이 과다 할당되었습니다"
-
-#: build/serializers.py:741
-msgid "Accept Unallocated"
-msgstr "미할당 수락"
-
-#: build/serializers.py:743
-msgid "Accept that stock items have not been fully allocated to this build order"
-msgstr "재고 항목이 이 빌드 주문에 완전히 할당되지 않았음을 수락합니다"
-
-#: build/serializers.py:754
-msgid "Required stock has not been fully allocated"
-msgstr "필요한 재고가 완전히 할당되지 않았습니다"
-
-#: build/serializers.py:759 order/serializers.py:555 order/serializers.py:1848
-msgid "Accept Incomplete"
-msgstr "불완전 수락"
-
-#: build/serializers.py:761
-msgid "Accept that the required number of build outputs have not been completed"
-msgstr "필요한 개수의 빌드 산출물이 완료되지 않았음을 수락합니다"
-
-#: build/serializers.py:772
-msgid "Required build quantity has not been completed"
-msgstr "필요한 빌드 수량이 완료되지 않았습니다"
-
-#: build/serializers.py:784
-msgid "Build order has open child build orders"
-msgstr "작업 지시서에 진행 중인 하위 작업 지시서가 있습니다"
-
-#: build/serializers.py:787
-msgid "Build order must be in production state"
-msgstr "작업 지시서는 생산 상태여야 합니다"
-
-#: build/serializers.py:790
-msgid "Build order has incomplete outputs"
-msgstr "작업 지시서에 미완료 산출물이 있습니다"
-
-#: build/serializers.py:829
-msgid "Build Line"
-msgstr "빌드 라인"
-
-#: build/serializers.py:837
-msgid "Build output"
-msgstr "생산 완제품"
-
-#: build/serializers.py:845
-msgid "Build output must point to the same build"
-msgstr "생산 완제품은 동일한 빌드를 가리켜야 합니다"
-
-#: build/serializers.py:877
-msgid "Build Line Item"
-msgstr "빌드 라인 항목"
-
-#: build/serializers.py:886
-msgid "Build line does not match the parent build"
-msgstr ""
-
-#: build/serializers.py:899
-msgid "bom_item.part must point to the same part as the build order"
-msgstr "bom_item.part는 빌드 주문과 동일한 부품을 가리켜야 합니다"
-
-#: build/serializers.py:916 stock/serializers.py:1679
-msgid "Item must be in stock"
-msgstr "항목은 재고에 있어야 합니다"
-
-#: build/serializers.py:990
-msgid "Build output must be specified for allocation of tracked parts"
-msgstr "추적 부품을 할당하려면 생산 완제품을 지정해야 합니다"
-
-#: build/serializers.py:998
-msgid "Build output cannot be specified for allocation of untracked parts"
-msgstr "비추적 부품 할당에는 생산 완제품을 지정할 수 없습니다"
-
-#: build/serializers.py:1047 order/serializers.py:2036
-#: order/serializers.py:2901
-msgid "Allocation items must be provided"
-msgstr "할당 항목을 제공해야 합니다"
-
-#: build/serializers.py:1081
+#: build/serializers.py:574
 msgid "Stock location where parts are to be sourced (leave blank to take from any location)"
 msgstr "부품을 공급할 재고 위치 (비워두면 어떤 위치에서든 가져옵니다)"
 
-#: build/serializers.py:1090 order/serializers.py:2103
+#: build/serializers.py:583 order/serializers.py:2138
 msgid "Exclude Location"
 msgstr "위치 제외"
 
-#: build/serializers.py:1091
+#: build/serializers.py:584
 msgid "Exclude stock items from this selected location"
 msgstr "선택한 위치의 재고 항목을 제외합니다"
 
-#: build/serializers.py:1096 order/serializers.py:2118
+#: build/serializers.py:589 order/serializers.py:2153
 msgid "Interchangeable Stock"
 msgstr "상호 대체 가능한 재고"
 
-#: build/serializers.py:1097
+#: build/serializers.py:590
 msgid "Stock items in multiple locations can be used interchangeably"
 msgstr "여러 위치에 있는 재고 품목을 서로 대체하여 사용할 수 있습니다"
 
-#: build/serializers.py:1102
+#: build/serializers.py:595
 msgid "Substitute Stock"
 msgstr "대체 재고"
 
-#: build/serializers.py:1103
+#: build/serializers.py:596
 msgid "Allow allocation of substitute parts"
 msgstr "대체 부품 할당을 허용합니다"
 
-#: build/serializers.py:1108
+#: build/serializers.py:601
 msgid "Optional Items"
 msgstr "선택 항목"
 
-#: build/serializers.py:1109
+#: build/serializers.py:602
 msgid "Allocate optional BOM items to build order"
 msgstr "빌드 주문에 선택 BOM 항목을 할당합니다"
 
-#: build/serializers.py:1115
-msgid "All Items"
-msgstr "모든 항목"
-
-#: build/serializers.py:1116
-msgid "Untracked Items"
-msgstr "비추적 항목"
-
-#: build/serializers.py:1117
-msgid "Tracked Items"
-msgstr "추적 항목"
-
-#: build/serializers.py:1119
-msgid "Item Type"
-msgstr "항목 유형"
-
-#: build/serializers.py:1120
-msgid "Select item type to auto-allocate"
-msgstr "자동 할당할 항목 유형을 선택하세요"
-
-#: build/serializers.py:1126 order/serializers.py:2127
+#: build/serializers.py:608 order/serializers.py:2162
 msgid "Stock Priority"
 msgstr "재고 우선순위"
 
-#: build/serializers.py:1127 order/serializers.py:2128
+#: build/serializers.py:609 order/serializers.py:2163
 msgid "Preferred order in which matching stock items are consumed"
 msgstr "일치하는 재고 항목을 소비하는 우선 순서"
 
-#: build/serializers.py:1135
+#: build/serializers.py:645
+msgid "Allow Over Allocation"
+msgstr ""
+
+#: build/serializers.py:647
+msgid "Allocate stock for the completed quantity, even if this exceeds the required quantity for the build order"
+msgstr ""
+
+#: build/serializers.py:677
+msgid "Location for completed build outputs"
+msgstr "완료된 빌드 산출물의 위치"
+
+#: build/serializers.py:684 stock/serializers.py:1070 stock/serializers.py:2192
+#: stock/serializers.py:2337 stock/serializers.py:2453
+msgid "Structural locations cannot be assigned stock items"
+msgstr "구조적 위치에는 재고 항목을 할당할 수 없습니다"
+
+#: build/serializers.py:694 order/serializers.py:2668
+msgid "Accept Incomplete Allocation"
+msgstr "불완전한 할당 허용"
+
+#: build/serializers.py:695
+msgid "Complete outputs if stock has not been fully allocated"
+msgstr "재고가 완전히 할당되지 않았더라도 산출물을 완료합니다"
+
+#: build/serializers.py:708
+msgid "Auto Allocate Stock"
+msgstr ""
+
+#: build/serializers.py:710
+msgid "Automatically allocate untracked stock to this build for the completed quantity. Warning: this allocates additional stock, and may result in over-allocation if stock has already been allocated for these outputs"
+msgstr ""
+
+#: build/serializers.py:719
+msgid "Allocation Options"
+msgstr ""
+
+#: build/serializers.py:721
+msgid "Options for auto-allocating stock (only used if 'auto_allocate_stock' is set)"
+msgstr ""
+
+#: build/serializers.py:791
+msgid "Consume Allocated Stock"
+msgstr "할당된 재고 소모"
+
+#: build/serializers.py:792
+msgid "Consume any stock which has already been allocated to this build"
+msgstr "이 빌드에 이미 할당된 모든 재고를 소모합니다"
+
+#: build/serializers.py:798
+msgid "Remove Incomplete Outputs"
+msgstr "미완료 산출물 제거"
+
+#: build/serializers.py:799
+msgid "Delete any build outputs which have not been completed"
+msgstr "완료되지 않은 모든 빌드 산출물을 삭제합니다"
+
+#: build/serializers.py:826
+msgid "Not permitted"
+msgstr "허용되지 않음"
+
+#: build/serializers.py:827
+msgid "Accept as consumed by this build order"
+msgstr "이 빌드 주문에 의해 소모된 것으로 수락"
+
+#: build/serializers.py:828
+msgid "Deallocate before completing this build order"
+msgstr "이 빌드 주문을 완료하기 전에 할당을 해제하세요"
+
+#: build/serializers.py:855
+msgid "Overallocated Stock"
+msgstr "과다 할당된 재고"
+
+#: build/serializers.py:858
+msgid "How do you want to handle extra stock items assigned to the build order"
+msgstr "빌드 주문에 추가로 할당된 재고 항목을 어떻게 처리하시겠습니까"
+
+#: build/serializers.py:869
+msgid "Some stock items have been overallocated"
+msgstr "일부 재고 항목이 과다 할당되었습니다"
+
+#: build/serializers.py:874
+msgid "Accept Unallocated"
+msgstr "미할당 수락"
+
+#: build/serializers.py:876
+msgid "Accept that stock items have not been fully allocated to this build order"
+msgstr "재고 항목이 이 빌드 주문에 완전히 할당되지 않았음을 수락합니다"
+
+#: build/serializers.py:887
+msgid "Required stock has not been fully allocated"
+msgstr "필요한 재고가 완전히 할당되지 않았습니다"
+
+#: build/serializers.py:892 order/serializers.py:556 order/serializers.py:1883
+msgid "Accept Incomplete"
+msgstr "불완전 수락"
+
+#: build/serializers.py:894
+msgid "Accept that the required number of build outputs have not been completed"
+msgstr "필요한 개수의 빌드 산출물이 완료되지 않았음을 수락합니다"
+
+#: build/serializers.py:905
+msgid "Required build quantity has not been completed"
+msgstr "필요한 빌드 수량이 완료되지 않았습니다"
+
+#: build/serializers.py:917
+msgid "Build order has open child build orders"
+msgstr "작업 지시서에 진행 중인 하위 작업 지시서가 있습니다"
+
+#: build/serializers.py:920
+msgid "Build order must be in production state"
+msgstr "작업 지시서는 생산 상태여야 합니다"
+
+#: build/serializers.py:923
+msgid "Build order has incomplete outputs"
+msgstr "작업 지시서에 미완료 산출물이 있습니다"
+
+#: build/serializers.py:962
+msgid "Build Line"
+msgstr "빌드 라인"
+
+#: build/serializers.py:970
+msgid "Build output"
+msgstr "생산 완제품"
+
+#: build/serializers.py:978
+msgid "Build output must point to the same build"
+msgstr "생산 완제품은 동일한 빌드를 가리켜야 합니다"
+
+#: build/serializers.py:1010
+msgid "Build Line Item"
+msgstr "빌드 라인 항목"
+
+#: build/serializers.py:1019
+msgid "Build line does not match the parent build"
+msgstr ""
+
+#: build/serializers.py:1032
+msgid "bom_item.part must point to the same part as the build order"
+msgstr "bom_item.part는 빌드 주문과 동일한 부품을 가리켜야 합니다"
+
+#: build/serializers.py:1049 stock/serializers.py:1692
+msgid "Item must be in stock"
+msgstr "항목은 재고에 있어야 합니다"
+
+#: build/serializers.py:1123
+msgid "Build output must be specified for allocation of tracked parts"
+msgstr "추적 부품을 할당하려면 생산 완제품을 지정해야 합니다"
+
+#: build/serializers.py:1131
+msgid "Build output cannot be specified for allocation of untracked parts"
+msgstr "비추적 부품 할당에는 생산 완제품을 지정할 수 없습니다"
+
+#: build/serializers.py:1180 order/serializers.py:2071
+#: order/serializers.py:2936
+msgid "Allocation items must be provided"
+msgstr "할당 항목을 제공해야 합니다"
+
+#: build/serializers.py:1212
+msgid "All Items"
+msgstr "모든 항목"
+
+#: build/serializers.py:1213
+msgid "Untracked Items"
+msgstr "비추적 항목"
+
+#: build/serializers.py:1214
+msgid "Tracked Items"
+msgstr "추적 항목"
+
+#: build/serializers.py:1216
+msgid "Item Type"
+msgstr "항목 유형"
+
+#: build/serializers.py:1217
+msgid "Select item type to auto-allocate"
+msgstr "자동 할당할 항목 유형을 선택하세요"
+
+#: build/serializers.py:1225
 msgid "Build Lines"
 msgstr "빌드 라인"
 
-#: build/serializers.py:1137
+#: build/serializers.py:1227
 msgid "Limit allocation to these build lines (leave blank to allocate all lines)"
 msgstr "할당을 이 빌드 라인으로 제한(모든 라인에 할당하려면 비워둠)"
 
-#: build/serializers.py:1192
+#: build/serializers.py:1238
+msgid "Allocate stock for this number of additional build outputs (leave blank to fully allocate)"
+msgstr ""
+
+#: build/serializers.py:1261
+msgid "Build quantity can only be specified for untracked items"
+msgstr ""
+
+#: build/serializers.py:1318
 msgid "BOM Reference"
 msgstr "BOM 참조"
 
-#: build/serializers.py:1198
+#: build/serializers.py:1324
 msgid "BOM Part ID"
 msgstr "BOM 부품 ID"
 
-#: build/serializers.py:1205
+#: build/serializers.py:1331
 msgid "BOM Part Name"
 msgstr "BOM 부품명"
 
-#: build/serializers.py:1257
+#: build/serializers.py:1384
 msgid "Install Into"
 msgstr "설치 대상"
 
-#: build/serializers.py:1286 build/serializers.py:1516
+#: build/serializers.py:1414 build/serializers.py:1644
 msgid "Build"
 msgstr "빌드"
 
-#: build/serializers.py:1306 company/models.py:737 order/api.py:342
-#: order/api.py:347 order/api.py:552 order/serializers.py:653
-#: stock/models.py:1312 stock/serializers.py:680
+#: build/serializers.py:1434 company/models.py:737 order/api.py:342
+#: order/api.py:347 order/api.py:552 order/serializers.py:654
+#: stock/models.py:1313 stock/serializers.py:683
 msgid "Supplier Part"
 msgstr "공급업체 부품"
 
-#: build/serializers.py:1322 stock/serializers.py:743
+#: build/serializers.py:1450 stock/serializers.py:746
 msgid "Allocated Quantity"
 msgstr "할당 수량"
 
-#: build/serializers.py:1389
+#: build/serializers.py:1517
 msgid "Build Reference"
 msgstr "빌드 참조"
 
-#: build/serializers.py:1399
+#: build/serializers.py:1527
 msgid "Part Category Name"
 msgstr "부품 카테고리 이름"
 
-#: build/serializers.py:1437 part/models.py:1348 part/system_settings.py:120
+#: build/serializers.py:1565 part/models.py:1349 part/system_settings.py:120
 msgid "Trackable"
 msgstr "추적 가능"
 
-#: build/serializers.py:1440
+#: build/serializers.py:1568
 msgid "Inherited"
 msgstr "상속됨"
 
-#: build/serializers.py:1443 part/models.py:3343
+#: build/serializers.py:1571 part/models.py:3344
 msgid "Allow Variants"
 msgstr "변형(Variant) 허용"
 
-#: build/serializers.py:1450 build/serializers.py:1456 part/models.py:2982
-#: part/models.py:3749 stock/api.py:1060 stock/serializers.py:1145
+#: build/serializers.py:1578 build/serializers.py:1584 part/models.py:2983
+#: part/models.py:3753 stock/api.py:1077 stock/serializers.py:1152
 msgid "BOM Item"
 msgstr "BOM 항목"
 
-#: build/serializers.py:1534 order/serializers.py:1448
-#: order/serializers.py:2800 part/serializers.py:1172 part/serializers.py:1569
+#: build/serializers.py:1662 order/serializers.py:1482
+#: order/serializers.py:2835 part/serializers.py:1172 part/serializers.py:1569
 msgid "In Production"
 msgstr "생산 중"
 
-#: build/serializers.py:1536 part/serializers.py:790 part/serializers.py:1176
+#: build/serializers.py:1664 part/serializers.py:790 part/serializers.py:1176
 msgid "Scheduled to Build"
 msgstr "빌드 예정"
 
-#: build/serializers.py:1539 part/serializers.py:823
+#: build/serializers.py:1667 part/serializers.py:823
 msgid "External Stock"
 msgstr "외부 재고"
 
-#: build/serializers.py:1540 part/serializers.py:1162 part/serializers.py:1637
+#: build/serializers.py:1668 part/serializers.py:1162 part/serializers.py:1637
 msgid "Available Stock"
 msgstr "사용 가능 재고"
 
-#: build/serializers.py:1542
+#: build/serializers.py:1670
 msgid "Available Substitute Stock"
 msgstr "사용 가능 대체 재고"
 
-#: build/serializers.py:1545
+#: build/serializers.py:1673
 msgid "Available Variant Stock"
 msgstr "사용 가능 변형(Variant) 재고"
 
-#: build/serializers.py:1727
+#: build/serializers.py:1855
 msgid "Consumed quantity exceeds allocated quantity"
 msgstr "소모 수량이 할당 수량을 초과합니다"
 
-#: build/serializers.py:1765
+#: build/serializers.py:1893
 msgid "Optional notes for the stock consumption"
 msgstr "재고 소모에 대한 선택 메모"
 
-#: build/serializers.py:1782
+#: build/serializers.py:1910
 msgid "Build item must point to the correct build order"
 msgstr "빌드 항목은 올바른 빌드 주문을 가리켜야 합니다"
 
-#: build/serializers.py:1787
+#: build/serializers.py:1915
 msgid "Duplicate build item allocation"
 msgstr "빌드 항목 할당이 중복되었습니다"
 
-#: build/serializers.py:1805
+#: build/serializers.py:1933
 msgid "Build line must point to the correct build order"
 msgstr "빌드 라인은 올바른 빌드 주문을 가리켜야 합니다"
 
-#: build/serializers.py:1810
+#: build/serializers.py:1938
 msgid "Duplicate build line allocation"
 msgstr "빌드 라인 할당이 중복되었습니다"
 
-#: build/serializers.py:1822
+#: build/serializers.py:1950
 msgid "At least one item or line must be provided"
 msgstr "최소 하나의 항목 또는 라인을 제공해야 합니다"
 
@@ -1586,7 +1621,7 @@ msgstr "보류"
 msgid "Cancelled"
 msgstr "취소됨"
 
-#: build/status_codes.py:23 generic/states/tests.py:23 importer/models.py:726
+#: build/status_codes.py:23 generic/states/tests.py:23 importer/models.py:730
 #: importer/status_codes.py:23 order/status_codes.py:24
 #: order/status_codes.py:68 order/status_codes.py:103 order/status_codes.py:153
 msgid "Complete"
@@ -1676,20 +1711,20 @@ msgstr ""
 msgid "Enable build order functionality in the user interface"
 msgstr ""
 
-#: build/tasks.py:402
+#: build/tasks.py:429
 msgid "A build order has been completed"
 msgstr "작업 지시서가 완료되었습니다"
 
-#: build/tasks.py:541
+#: build/tasks.py:568
 msgid "Stock required for build order"
 msgstr "빌드 주문에 재고가 필요합니다"
 
-#: build/tasks.py:551
+#: build/tasks.py:578
 #, python-brace-format
 msgid "Build order {build} requires additional stock"
 msgstr "빌드 주문 {build}에 추가 재고가 필요합니다"
 
-#: build/tasks.py:575
+#: build/tasks.py:602
 msgid "Overdue Build Order"
 msgstr "기한 초과 빌드 주문"
 
@@ -1786,7 +1821,7 @@ msgstr "링크 여부"
 msgid "Is File"
 msgstr "파일 여부"
 
-#: common/api.py:889 common/serializers.py:884
+#: common/api.py:889 common/serializers.py:917
 msgid "Filename"
 msgstr "파일명"
 
@@ -1822,7 +1857,7 @@ msgstr ""
 msgid "Invalid model ID"
 msgstr ""
 
-#: common/api.py:1651 common/serializers.py:1228 common/serializers.py:1276
+#: common/api.py:1651 common/serializers.py:1269 common/serializers.py:1317
 msgid "Selection list is locked"
 msgstr "선택 목록이 잠겨 있습니다"
 
@@ -1833,8 +1868,8 @@ msgstr ""
 #: common/api.py:1873 common/models.py:1545 common/models.py:1985
 #: common/models.py:2445 common/models.py:2578 common/models.py:2897
 #: common/serializers.py:754 generic/models/modelmixins.py:993
-#: generic/states/serializers.py:20 machine/models.py:28 part/models.py:1180
-#: plugin/models.py:53 report/models.py:231 stock/models.py:103
+#: generic/states/serializers.py:20 machine/models.py:28 part/models.py:1181
+#: plugin/models.py:53 report/models.py:234 stock/models.py:103
 msgid "Name"
 msgstr "이름"
 
@@ -1870,8 +1905,8 @@ msgstr ""
 msgid "The built-in default OIDC client secret cannot be regenerated."
 msgstr ""
 
-#: common/currency.py:126 report/templatetags/report.py:1073
-#: report/templatetags/report.py:1104
+#: common/currency.py:126 report/templatetags/report.py:1069
+#: report/templatetags/report.py:1100
 msgid "Invalid currency code"
 msgstr "유효하지 않은 통화 코드"
 
@@ -1895,8 +1930,17 @@ msgstr "태그"
 msgid "Project Code Label"
 msgstr "프로젝트 코드 라벨"
 
+#: common/locales.py:33
+msgid "Regional locale must be a string"
+msgstr ""
+
+#: common/locales.py:45
+#, python-format
+msgid "Invalid regional locale: %(locale)s"
+msgstr ""
+
 #: common/models.py:118 common/models.py:143 common/models.py:3971
-#: users/models.py:893
+#: users/models.py:904
 msgid "Updated"
 msgstr "업데이트됨"
 
@@ -1922,9 +1966,9 @@ msgstr "프로젝트 설명"
 
 #: common/models.py:203 common/models.py:1550 common/models.py:2598
 #: common/models.py:2733 company/models.py:240 company/models.py:887
-#: machine/models.py:43 part/models.py:1371 plugin/models.py:68
-#: stock/api.py:815 users/models.py:383 users/models.py:809
-#: users/serializers.py:408 users/serializers.py:579
+#: machine/models.py:43 part/models.py:1372 plugin/models.py:68
+#: stock/api.py:832 users/models.py:384 users/models.py:820
+#: users/serializers.py:425 users/serializers.py:596
 msgid "Active"
 msgstr "활성"
 
@@ -1975,10 +2019,10 @@ msgstr "키 문자열은 고유해야 합니다"
 #: common/models.py:1443 common/models.py:1444 common/models.py:1558
 #: common/models.py:1559 common/models.py:1806 common/models.py:1807
 #: common/models.py:2277 common/models.py:2278 common/models.py:3619
-#: importer/models.py:117 part/models.py:2746 part/models.py:2774
+#: importer/models.py:117 part/models.py:2747 part/models.py:2775
 #: plugin/models.py:432 plugin/models.py:433
-#: report/templates/report/inventree_test_report.html:105 users/models.py:253
-#: users/models.py:747 users/models.py:881
+#: report/templates/report/inventree_test_report.html:105 users/models.py:254
+#: users/models.py:748 users/models.py:892
 msgid "User"
 msgstr "사용자"
 
@@ -1986,8 +2030,8 @@ msgstr "사용자"
 msgid "Price break quantity"
 msgstr "가격 구간 수량"
 
-#: common/models.py:1473 company/serializers.py:361 order/models.py:2379
-#: order/models.py:3896
+#: common/models.py:1473 company/serializers.py:361 order/models.py:2390
+#: order/models.py:3921
 msgid "Price"
 msgstr "가격"
 
@@ -2011,7 +2055,7 @@ msgstr "이 웹훅의 이름"
 msgid "Is this webhook active"
 msgstr "이 웹훅이 활성 상태인가요"
 
-#: common/models.py:1566 users/models.py:354
+#: common/models.py:1566 users/models.py:355
 msgid "Token"
 msgstr "토큰"
 
@@ -2085,8 +2129,8 @@ msgstr "제목"
 
 #: common/models.py:1866 common/models.py:2260 company/models.py:234
 #: company/models.py:564 company/models.py:639 company/models.py:910
-#: order/models.py:574 order/models.py:2315 order/models.py:2936
-#: part/models.py:1254
+#: order/models.py:574 order/models.py:2326 order/models.py:2947
+#: part/models.py:1255
 #: report/templates/report/inventree_build_order_report.html:163
 msgid "Link"
 msgstr "링크"
@@ -2156,7 +2200,7 @@ msgstr "정의"
 msgid "Unit definition"
 msgstr "단위 정의"
 
-#: common/models.py:2071 common/models.py:2243 stock/models.py:3892
+#: common/models.py:2071 common/models.py:2243 stock/models.py:3917
 #: stock/serializers.py:259
 msgid "Attachment"
 msgstr "첨부파일"
@@ -2245,7 +2289,7 @@ msgstr "파일 크기"
 msgid "File size in bytes"
 msgstr "바이트 단위의 파일 크기"
 
-#: common/models.py:2330 common/serializers.py:916
+#: common/models.py:2330 common/serializers.py:949
 msgid "Invalid model type specified for attachment"
 msgstr "첨부파일에 대해 유효하지 않은 모델 유형이 지정되었습니다"
 
@@ -2274,7 +2318,7 @@ msgid "State logical key that is equal to this custom state in business logic"
 msgstr "업무 로직에서 이 사용자 정의 상태와 동일한 상태 논리 키"
 
 #: common/models.py:2439 common/models.py:2714 machine/serializers.py:27
-#: report/templates/report/inventree_test_report.html:104 stock/models.py:3884
+#: report/templates/report/inventree_test_report.html:104 stock/models.py:3909
 msgid "Value"
 msgstr "값"
 
@@ -2354,7 +2398,7 @@ msgstr "선택 목록 이름"
 msgid "Description of the selection list"
 msgstr "선택 목록 설명"
 
-#: common/models.py:2592 common/serializers.py:1376 part/models.py:1376
+#: common/models.py:2592 common/serializers.py:1417 part/models.py:1377
 msgid "Locked"
 msgstr "잠김"
 
@@ -2462,7 +2506,7 @@ msgstr "체크박스 매개변수에는 단위를 지정할 수 없습니다"
 msgid "Checkbox parameters cannot have choices"
 msgstr "체크박스 매개변수에는 선택지를 지정할 수 없습니다"
 
-#: common/models.py:2853 part/models.py:2844
+#: common/models.py:2853 part/models.py:2845
 msgid "Choices must be unique"
 msgstr "선택지는 고유해야 합니다"
 
@@ -2478,7 +2522,7 @@ msgstr "이 매개변수 템플릿의 대상 모델 유형"
 msgid "Parameter Name"
 msgstr "매개변수 이름"
 
-#: common/models.py:2904 part/models.py:1329
+#: common/models.py:2904 part/models.py:1330
 msgid "Units"
 msgstr "단위"
 
@@ -2498,7 +2542,7 @@ msgstr "체크박스"
 msgid "Is this parameter a checkbox?"
 msgstr "이 매개변수는 체크박스인가요?"
 
-#: common/models.py:2925 part/models.py:2931
+#: common/models.py:2925 part/models.py:2932
 msgid "Choices"
 msgstr "선택지"
 
@@ -2510,7 +2554,7 @@ msgstr "이 매개변수에 대한 유효한 선택지(쉼표로 구분)"
 msgid "Selection list for this parameter"
 msgstr "이 매개변수의 선택 목록"
 
-#: common/models.py:2942 part/models.py:2906 report/models.py:381
+#: common/models.py:2942 part/models.py:2907 report/models.py:394
 #: scim/models.py:31
 msgid "Enabled"
 msgstr "사용"
@@ -2543,7 +2587,7 @@ msgstr "매개변수 값에 대한 선택지가 올바르지 않습니다"
 msgid "Parameter value must be unique"
 msgstr ""
 
-#: common/models.py:3178 common/serializers.py:1157
+#: common/models.py:3178 common/serializers.py:1198
 msgid "Invalid model type specified for parameter"
 msgstr "매개변수에 지정된 모델 유형이 올바르지 않습니다"
 
@@ -2552,7 +2596,7 @@ msgid "ID of the target model for this parameter"
 msgstr "이 매개변수의 대상 모델 ID"
 
 #: common/models.py:3216 common/models.py:3505 part/system_settings.py:90
-#: report/models.py:479 report/models.py:816 report/serializers.py:115
+#: report/models.py:492 report/models.py:829 report/serializers.py:115
 #: report/serializers.py:166 stock/serializers.py:246
 msgid "Template"
 msgstr "템플릿"
@@ -2561,7 +2605,7 @@ msgstr "템플릿"
 msgid "Parameter template"
 msgstr "매개변수 템플릿"
 
-#: common/models.py:3222 common/models.py:3608 importer/models.py:717
+#: common/models.py:3222 common/models.py:3608 importer/models.py:721
 msgid "Data"
 msgstr "데이터"
 
@@ -2570,24 +2614,24 @@ msgid "Parameter Value"
 msgstr "매개변수 값"
 
 #: common/models.py:3232 common/models.py:3270 company/models.py:927
-#: order/serializers.py:938 order/serializers.py:2364 part/models.py:3318
-#: part/models.py:3789
+#: order/serializers.py:940 order/serializers.py:2399 part/models.py:3319
+#: part/models.py:3793
 #: report/templates/report/inventree_bill_of_materials_report.html:140
 #: report/templates/report/inventree_purchase_order_report.html:38
 #: report/templates/report/inventree_return_order_report.html:26
 #: report/templates/report/inventree_sales_order_report.html:31
 #: report/templates/report/inventree_stock_location_report.html:105
 #: report/templates/report/inventree_transfer_order_report.html:28
-#: stock/serializers.py:967
+#: stock/serializers.py:974
 msgid "Note"
 msgstr "메모"
 
-#: common/models.py:3233 stock/serializers.py:860 stock/serializers.py:1247
+#: common/models.py:3233 stock/serializers.py:867 stock/serializers.py:1254
 msgid "Optional note field"
 msgstr "선택적 메모 필드"
 
-#: common/models.py:3374 common/models.py:3376 common/serializers.py:1025
-#: common/serializers.py:1029
+#: common/models.py:3374 common/models.py:3376 common/serializers.py:1063
+#: common/serializers.py:1067
 msgid "This field is required."
 msgstr ""
 
@@ -2666,7 +2710,7 @@ msgstr "경로"
 msgid "URL endpoint which processed the barcode"
 msgstr "바코드를 처리한 URL 엔드포인트"
 
-#: common/models.py:3639 order/models.py:2369 plugin/serializers.py:93
+#: common/models.py:3639 order/models.py:2380 plugin/serializers.py:93
 msgid "Context"
 msgstr "컨텍스트"
 
@@ -2683,7 +2727,7 @@ msgid "Response data from the barcode scan"
 msgstr "바코드 스캔의 응답 데이터"
 
 #: common/models.py:3654 report/templates/report/inventree_test_report.html:103
-#: stock/models.py:3878
+#: stock/models.py:3903
 msgid "Result"
 msgstr "결과"
 
@@ -2788,7 +2832,7 @@ msgid "Email Threads"
 msgstr "이메일 스레드"
 
 #: common/models.py:3947 generic/states/serializers.py:16
-#: machine/serializers.py:24 plugin/models.py:45 users/models.py:238
+#: machine/serializers.py:24 plugin/models.py:45 users/models.py:239
 msgid "Key"
 msgstr "키"
 
@@ -2930,51 +2974,51 @@ msgstr "키워드 인수"
 msgid "Task keyword arguments"
 msgstr "작업 키워드 인수"
 
-#: common/serializers.py:918
+#: common/serializers.py:951
 msgid "User does not have permission to create or edit attachments for this model"
 msgstr "이 모델의 첨부파일을 생성하거나 편집할 권한이 없습니다"
 
-#: common/serializers.py:963
+#: common/serializers.py:996
 msgid "Only staff users can create or edit note templates"
 msgstr ""
 
-#: common/serializers.py:973
+#: common/serializers.py:1006
 msgid "Invalid model type specified for note"
 msgstr ""
 
-#: common/serializers.py:974
+#: common/serializers.py:1007
 msgid "User does not have permission to create or edit notes for this model"
 msgstr ""
 
-#: common/serializers.py:981
+#: common/serializers.py:1014
 msgid "Notes cannot be changed, as the linked item is locked"
 msgstr ""
 
-#: common/serializers.py:1159
+#: common/serializers.py:1200
 msgid "User does not have permission to create or edit parameters for this model"
 msgstr "이 모델의 매개변수를 생성하거나 편집할 권한이 없습니다"
 
-#: common/serializers.py:1358
+#: common/serializers.py:1399
 msgid "Attachment Count"
 msgstr ""
 
-#: common/serializers.py:1359
+#: common/serializers.py:1400
 msgid "Number of attachments associated with this instance"
 msgstr ""
 
-#: common/serializers.py:1364
+#: common/serializers.py:1405
 msgid "Note Count"
 msgstr ""
 
-#: common/serializers.py:1365
+#: common/serializers.py:1406
 msgid "Number of notes associated with this instance"
 msgstr ""
 
-#: common/serializers.py:1370
+#: common/serializers.py:1411
 msgid "Parameter Count"
 msgstr ""
 
-#: common/serializers.py:1371
+#: common/serializers.py:1412
 msgid "Number of parameters associated with this instance"
 msgstr ""
 
@@ -2986,613 +3030,633 @@ msgstr ""
 msgid "Selected company must be marked as an internal company"
 msgstr ""
 
-#: common/setting/system.py:73
+#: common/setting/system.py:80
 msgid "No group"
 msgstr "그룹 없음"
 
-#: common/setting/system.py:146
+#: common/setting/system.py:153
 msgid "Site URL is locked by configuration"
 msgstr "사이트 URL이 구성에 의해 잠겨 있습니다"
 
-#: common/setting/system.py:163
+#: common/setting/system.py:170
 msgid "Restart required"
 msgstr "재시작 필요"
 
-#: common/setting/system.py:164
+#: common/setting/system.py:171
 msgid "A setting has been changed which requires a server restart"
 msgstr "서버 재시작이 필요한 설정이 변경되었습니다"
 
-#: common/setting/system.py:171
+#: common/setting/system.py:178
 msgid "Pending migrations"
 msgstr "대기 중인 마이그레이션"
 
-#: common/setting/system.py:172
+#: common/setting/system.py:179
 msgid "Number of pending database migrations"
 msgstr "대기 중인 데이터베이스 마이그레이션 수"
 
-#: common/setting/system.py:178
+#: common/setting/system.py:185
 msgid "Active warning codes"
 msgstr "활성 경고 코드"
 
-#: common/setting/system.py:179
+#: common/setting/system.py:186
 msgid "A dict of active warning codes"
 msgstr "활성 경고 코드의 딕셔너리"
 
-#: common/setting/system.py:186
+#: common/setting/system.py:193
 msgid "Instance ID"
 msgstr "인스턴스 ID"
 
-#: common/setting/system.py:187
+#: common/setting/system.py:194
 msgid "Unique identifier for this InvenTree instance"
 msgstr "이 InvenTree 인스턴스의 고유 식별자"
 
-#: common/setting/system.py:192
+#: common/setting/system.py:199
 msgid "Announce ID"
 msgstr "ID 알림"
 
-#: common/setting/system.py:194
+#: common/setting/system.py:201
 msgid "Announce the instance ID of the server in the server status info (unauthenticated)"
 msgstr "서버 상태 정보(인증 없음)에 서버 인스턴스 ID를 알립니다"
 
-#: common/setting/system.py:200
+#: common/setting/system.py:207
 msgid "Allow Link Proof"
 msgstr ""
 
-#: common/setting/system.py:202
+#: common/setting/system.py:209
 msgid "Allow other instances to verify the server identity without revealing the instance ID"
 msgstr ""
 
-#: common/setting/system.py:208
+#: common/setting/system.py:215
 msgid "Server Instance Name"
 msgstr "서버 인스턴스 이름"
 
-#: common/setting/system.py:210
+#: common/setting/system.py:217
 msgid "String descriptor for the server instance"
 msgstr "서버 인스턴스를 설명하는 문자열"
 
-#: common/setting/system.py:214
+#: common/setting/system.py:221
 msgid "Use instance name"
 msgstr "인스턴스 이름 사용"
 
-#: common/setting/system.py:215
+#: common/setting/system.py:222
 msgid "Use the instance name in the title-bar"
 msgstr "제목 표시줄에 인스턴스 이름을 사용합니다"
 
-#: common/setting/system.py:220
+#: common/setting/system.py:227
 msgid "Restrict showing `about`"
 msgstr ""
 
-#: common/setting/system.py:221
+#: common/setting/system.py:228
 msgid "Show the `about` modal only to superusers"
 msgstr ""
 
-#: common/setting/system.py:226
+#: common/setting/system.py:233
 msgid "Show superuser banner"
 msgstr "슈퍼유저 배너 표시"
 
-#: common/setting/system.py:227
+#: common/setting/system.py:234
 msgid "Show a warning banner in the UI when logged in as superuser"
 msgstr "슈퍼유저로 로그인했을 때 UI에 경고 배너를 표시합니다"
 
-#: common/setting/system.py:233
+#: common/setting/system.py:240
 msgid "Show admin banner"
 msgstr "관리자 배너 표시"
 
-#: common/setting/system.py:234
+#: common/setting/system.py:241
 msgid "Show a warning banner in the UI when logged in as admin"
 msgstr "관리자로 로그인했을 때 UI에 경고 배너를 표시합니다"
 
-#: common/setting/system.py:239 company/models.py:193 company/models.py:194
+#: common/setting/system.py:246 company/models.py:193 company/models.py:194
 msgid "Company name"
 msgstr "회사명"
 
-#: common/setting/system.py:240
+#: common/setting/system.py:247
 msgid "Internal company name"
 msgstr "내부 회사명"
 
-#: common/setting/system.py:244
+#: common/setting/system.py:251
 msgid "Default internal company"
 msgstr ""
 
-#: common/setting/system.py:245
+#: common/setting/system.py:252
 msgid "Internal company which represents this organization"
 msgstr ""
 
-#: common/setting/system.py:252
+#: common/setting/system.py:259
 msgid "Base URL"
 msgstr "기본 URL"
 
-#: common/setting/system.py:253
+#: common/setting/system.py:260
 msgid "Base URL for server instance"
 msgstr "서버 인스턴스의 기본 URL"
 
-#: common/setting/system.py:259
+#: common/setting/system.py:266 users/models.py:771
+msgid "Regional Locale"
+msgstr ""
+
+#: common/setting/system.py:268
+msgid "Locale for dates, numbers and currency, e.g. en-NL. Leave blank to use the server language."
+msgstr ""
+
+#: common/setting/system.py:275
 msgid "Default Currency"
 msgstr "기본 통화"
 
-#: common/setting/system.py:260
+#: common/setting/system.py:276
 msgid "Select base currency for pricing calculations"
 msgstr "가격 계산에 사용할 기준 통화를 선택합니다"
 
-#: common/setting/system.py:266
+#: common/setting/system.py:282
 msgid "Supported Currencies"
 msgstr "지원 통화"
 
-#: common/setting/system.py:267
+#: common/setting/system.py:283
 msgid "List of supported currency codes"
 msgstr "지원하는 통화 코드 목록"
 
-#: common/setting/system.py:273
+#: common/setting/system.py:289
 msgid "Currency Update Interval"
 msgstr "환율 업데이트 간격"
 
-#: common/setting/system.py:274
+#: common/setting/system.py:290
 msgid "How often to update exchange rates (set to zero to disable)"
 msgstr "환율을 업데이트하는 주기(0으로 설정하면 비활성화)"
 
-#: common/setting/system.py:276 common/setting/system.py:305
-#: common/setting/system.py:318 common/setting/system.py:326
-#: common/setting/system.py:333 common/setting/system.py:342
-#: common/setting/system.py:351 common/setting/system.py:630
+#: common/setting/system.py:292 common/setting/system.py:321
+#: common/setting/system.py:334 common/setting/system.py:342
+#: common/setting/system.py:349 common/setting/system.py:358
+#: common/setting/system.py:367 common/setting/system.py:655
 #: part/system_settings.py:205 part/system_settings.py:221
 #: pricing/system_settings.py:66 pricing/system_settings.py:94
 #: stock/system_settings.py:56
 msgid "days"
 msgstr "일"
 
-#: common/setting/system.py:280
+#: common/setting/system.py:296
 msgid "Currency Update Plugin"
 msgstr "환율 업데이트 플러그인"
 
-#: common/setting/system.py:281
+#: common/setting/system.py:297
 msgid "Currency update plugin to use"
 msgstr "사용할 환율 업데이트 플러그인"
 
-#: common/setting/system.py:286
+#: common/setting/system.py:302
 msgid "Upload Size Limit"
 msgstr "업로드 크기 제한"
 
-#: common/setting/system.py:287
+#: common/setting/system.py:303
 msgid "Maximum allowable upload size for images and files"
 msgstr "이미지 및 파일의 최대 업로드 크기"
 
-#: common/setting/system.py:294
+#: common/setting/system.py:310
 msgid "Strict URL Validation"
 msgstr "엄격한 URL 검증"
 
-#: common/setting/system.py:295
+#: common/setting/system.py:311
 msgid "Require schema specification when validating URLs"
 msgstr "URL 검증 시 스키마 지정을 요구합니다"
 
-#: common/setting/system.py:301
+#: common/setting/system.py:317
 msgid "Update Check Interval"
 msgstr "업데이트 확인 간격"
 
-#: common/setting/system.py:302
+#: common/setting/system.py:318
 msgid "How often to check for updates (set to zero to disable)"
 msgstr "업데이트를 확인하는 주기(0으로 설정하면 비활성화)"
 
-#: common/setting/system.py:308
+#: common/setting/system.py:324
 msgid "Automatic Backup"
 msgstr "자동 백업"
 
-#: common/setting/system.py:309
+#: common/setting/system.py:325
 msgid "Enable automatic backup of database and media files"
 msgstr "데이터베이스 및 미디어 파일의 자동 백업을 활성화합니다"
 
-#: common/setting/system.py:314
+#: common/setting/system.py:330
 msgid "Auto Backup Interval"
 msgstr "자동 백업 간격"
 
-#: common/setting/system.py:315
+#: common/setting/system.py:331
 msgid "Specify number of days between automated backup events"
 msgstr "자동 백업 이벤트 사이의 일 수를 지정합니다"
 
-#: common/setting/system.py:321
+#: common/setting/system.py:337
 msgid "Task Deletion Interval"
 msgstr "작업 삭제 간격"
 
-#: common/setting/system.py:323
+#: common/setting/system.py:339
 msgid "Background task results will be deleted after specified number of days"
 msgstr "백그라운드 작업 결과는 지정한 일 수 이후 삭제됩니다"
 
-#: common/setting/system.py:330
+#: common/setting/system.py:346
 msgid "Error Log Deletion Interval"
 msgstr "오류 로그 삭제 간격"
 
-#: common/setting/system.py:331
+#: common/setting/system.py:347
 msgid "Error logs will be deleted after specified number of days"
 msgstr "오류 로그는 지정한 일 수 이후 삭제됩니다"
 
-#: common/setting/system.py:337
+#: common/setting/system.py:353
 msgid "Notification Deletion Interval"
 msgstr "알림 삭제 간격"
 
-#: common/setting/system.py:339
+#: common/setting/system.py:355
 msgid "User notifications will be deleted after specified number of days"
 msgstr "사용자 알림은 지정한 일 수 이후 삭제됩니다"
 
-#: common/setting/system.py:346
+#: common/setting/system.py:362
 msgid "Email Deletion Interval"
 msgstr "이메일 삭제 간격"
 
-#: common/setting/system.py:348
+#: common/setting/system.py:364
 msgid "Email messages will be deleted after specified number of days"
 msgstr "이메일 메시지는 지정한 일 수 이후 삭제됩니다"
 
-#: common/setting/system.py:355
+#: common/setting/system.py:371
 msgid "Protect Email Log"
 msgstr "이메일 로그 보호"
 
-#: common/setting/system.py:356
+#: common/setting/system.py:372
 msgid "Prevent deletion of email log entries"
 msgstr "이메일 로그 항목 삭제를 방지합니다"
 
-#: common/setting/system.py:361
+#: common/setting/system.py:377
 msgid "Barcode Support"
 msgstr "바코드 지원"
 
-#: common/setting/system.py:362
+#: common/setting/system.py:378
 msgid "Enable barcode scanner support in the web interface"
 msgstr "웹 인터페이스에서 바코드 스캐너 지원을 활성화합니다"
 
-#: common/setting/system.py:368
+#: common/setting/system.py:384
 msgid "Store Barcode Results"
 msgstr "바코드 결과 저장"
 
-#: common/setting/system.py:369
+#: common/setting/system.py:385
 msgid "Store barcode scan results in the database"
 msgstr "바코드 스캔 결과를 데이터베이스에 저장합니다"
 
-#: common/setting/system.py:375
+#: common/setting/system.py:391
 msgid "Barcode Scans Maximum Count"
 msgstr "바코드 스캔 최대 개수"
 
-#: common/setting/system.py:376
+#: common/setting/system.py:392
 msgid "Maximum number of barcode scan results to store"
 msgstr "저장할 바코드 스캔 결과의 최대 개수"
 
-#: common/setting/system.py:381
+#: common/setting/system.py:397
 msgid "Barcode Webcam Support"
 msgstr "바코드 웹캠 지원"
 
-#: common/setting/system.py:382
+#: common/setting/system.py:398
 msgid "Allow barcode scanning via webcam in browser"
 msgstr "브라우저에서 웹캠을 통한 바코드 스캔을 허용합니다"
 
-#: common/setting/system.py:388
+#: common/setting/system.py:404
 msgid "Barcode Show Data"
 msgstr "바코드 데이터 표시"
 
-#: common/setting/system.py:389
+#: common/setting/system.py:405
 msgid "Display barcode data in browser as text"
 msgstr "브라우저에 바코드 데이터를 텍스트로 표시합니다"
 
-#: common/setting/system.py:395
+#: common/setting/system.py:411
 msgid "Barcode Generation Plugin"
 msgstr "바코드 생성 플러그인"
 
-#: common/setting/system.py:396
+#: common/setting/system.py:412
 msgid "Plugin to use for internal barcode data generation"
 msgstr "내부 바코드 데이터 생성에 사용할 플러그인"
 
-#: common/setting/system.py:401
+#: common/setting/system.py:417
 msgid "Enforce Parameter Units"
 msgstr "매개변수 단위 강제"
 
-#: common/setting/system.py:403
+#: common/setting/system.py:419
 msgid "If units are provided, parameter values must match the specified units"
 msgstr "단위가 제공된 경우, 매개변수 값은 지정된 단위와 일치해야 합니다"
 
-#: common/setting/system.py:409
+#: common/setting/system.py:425
 msgid "Globally Unique Serials"
 msgstr "전역 고유 시리얼"
 
-#: common/setting/system.py:410
+#: common/setting/system.py:426
 msgid "Serial numbers for stock items must be globally unique"
 msgstr "재고 항목의 시리얼 번호는 전역적으로 고유해야 합니다"
 
-#: common/setting/system.py:416
+#: common/setting/system.py:432
 msgid "Enable password forgot"
 msgstr "비밀번호 찾기 사용"
 
-#: common/setting/system.py:417
+#: common/setting/system.py:433
 msgid "Enable password forgot function on the login pages"
 msgstr "로그인 페이지에서 비밀번호 찾기 기능을 사용합니다"
 
-#: common/setting/system.py:423
+#: common/setting/system.py:439
 msgid "Enable registration"
 msgstr "회원가입 사용"
 
-#: common/setting/system.py:424
+#: common/setting/system.py:440
 msgid "Enable self-registration for users on the login pages"
 msgstr "로그인 페이지에서 사용자 자기 등록(회원가입)을 사용합니다"
 
-#: common/setting/system.py:430
+#: common/setting/system.py:446
 msgid "Enable SSO"
 msgstr "SSO 사용"
 
-#: common/setting/system.py:431
+#: common/setting/system.py:447
 msgid "Enable SSO on the login pages"
 msgstr "로그인 페이지에서 SSO를 사용합니다"
 
-#: common/setting/system.py:437
+#: common/setting/system.py:453
 msgid "Enable SSO registration"
 msgstr "SSO 등록 사용"
 
-#: common/setting/system.py:439
+#: common/setting/system.py:455
 msgid "Enable self-registration via SSO for users on the login pages"
 msgstr "로그인 페이지에서 SSO를 통한 자기 등록(회원가입)을 사용합니다"
 
-#: common/setting/system.py:446
+#: common/setting/system.py:462
 msgid "Enable SSO group sync"
 msgstr "SSO 그룹 동기화 사용"
 
-#: common/setting/system.py:448
+#: common/setting/system.py:464
 msgid "Enable synchronizing InvenTree groups with groups provided by the IdP"
 msgstr "IdP에서 제공하는 그룹과 InvenTree 그룹의 동기화를 사용합니다"
 
-#: common/setting/system.py:455
+#: common/setting/system.py:471
 msgid "SSO group key"
 msgstr "SSO 그룹 키"
 
-#: common/setting/system.py:456
+#: common/setting/system.py:472
 msgid "The name of the groups claim attribute provided by the IdP"
 msgstr "IdP에서 제공하는 groups 클레임 속성의 이름"
 
-#: common/setting/system.py:462
+#: common/setting/system.py:478
 msgid "SSO group map"
 msgstr "SSO 그룹 매핑"
 
-#: common/setting/system.py:464
+#: common/setting/system.py:480
 msgid "A mapping from SSO groups to local InvenTree groups. If the local group does not exist, it will be created."
 msgstr "SSO 그룹을 로컬 InvenTree 그룹으로 매핑합니다. 로컬 그룹이 없으면 생성됩니다."
 
-#: common/setting/system.py:471
+#: common/setting/system.py:487
 msgid "Remove groups outside of SSO"
 msgstr "SSO 외부 그룹 제거"
 
-#: common/setting/system.py:473
+#: common/setting/system.py:489
 msgid "Whether groups assigned to the user should be removed if they are not backend by the IdP. Disabling this setting might cause security issues"
 msgstr "IdP에서 제공되지 않는 그룹이 사용자에게 할당되어 있으면 제거할지 여부입니다. 이 설정을 비활성화하면 보안 문제가 발생할 수 있습니다"
 
-#: common/setting/system.py:479
+#: common/setting/system.py:495
 msgid "Disabling this setting will stop cleaning up groups that external users no longer belong to. This might cause security issues."
 msgstr ""
 
-#: common/setting/system.py:484
+#: common/setting/system.py:500
 msgid "Email required"
 msgstr "이메일 필수"
 
-#: common/setting/system.py:485
+#: common/setting/system.py:501
 msgid "Require user to supply mail on signup"
 msgstr "회원가입 시 이메일 입력을 요구합니다"
 
-#: common/setting/system.py:490
+#: common/setting/system.py:506
 msgid "Auto-fill SSO users"
 msgstr "SSO 사용자 자동 입력"
 
-#: common/setting/system.py:491
+#: common/setting/system.py:507
 msgid "Automatically fill out user-details from SSO account-data"
 msgstr "SSO 계정 데이터에서 사용자 상세 정보를 자동으로 채웁니다"
 
-#: common/setting/system.py:496
+#: common/setting/system.py:512
 msgid "Mail twice"
 msgstr "이메일 2회 입력"
 
-#: common/setting/system.py:497
+#: common/setting/system.py:513
 msgid "On signup ask users twice for their mail"
 msgstr "회원가입 시 이메일을 두 번 입력하도록 요청합니다"
 
-#: common/setting/system.py:502
+#: common/setting/system.py:518
 msgid "Password twice"
 msgstr "비밀번호 2회 입력"
 
-#: common/setting/system.py:503
+#: common/setting/system.py:519
 msgid "On signup ask users twice for their password"
 msgstr "회원가입 시 비밀번호를 두 번 입력하도록 요청합니다"
 
-#: common/setting/system.py:508
+#: common/setting/system.py:524
 msgid "Allowed domains"
 msgstr "허용된 도메인"
 
-#: common/setting/system.py:510
+#: common/setting/system.py:526
 msgid "Restrict signup to certain domains (comma-separated, starting with @)"
 msgstr "특정 도메인으로 회원가입을 제한합니다(쉼표로 구분, @로 시작)"
 
-#: common/setting/system.py:517
+#: common/setting/system.py:533
 msgid "Group on signup"
 msgstr "회원가입 시 그룹"
 
-#: common/setting/system.py:519
+#: common/setting/system.py:535
 msgid "Group to which new users are assigned on registration. If SSO group sync is enabled, this group is only set if no group can be assigned from the IdP."
 msgstr "등록 시 새 사용자가 할당될 그룹입니다. SSO 그룹 동기화가 활성화된 경우, IdP에서 그룹을 할당할 수 없을 때만 이 그룹이 설정됩니다."
 
-#: common/setting/system.py:526
+#: common/setting/system.py:542
 msgid "Enforce MFA"
 msgstr "MFA 강제"
 
-#: common/setting/system.py:527
+#: common/setting/system.py:543
 msgid "Users must use multifactor security."
 msgstr "사용자는 다중 요소 보안을 사용해야 합니다."
 
-#: common/setting/system.py:532
+#: common/setting/system.py:548
 msgid "Enabling this setting will require all users to set up multifactor authentication. All sessions will be disconnected immediately, and API tokens of users without multifactor authentication will stop working."
 msgstr ""
 
-#: common/setting/system.py:538
+#: common/setting/system.py:554
 msgid "Check plugins on startup"
 msgstr "시작 시 플러그인 확인"
 
-#: common/setting/system.py:540
+#: common/setting/system.py:556
 msgid "Check that all plugins are installed on startup - enable in container environments"
 msgstr "시작 시 모든 플러그인이 설치되어 있는지 확인합니다(컨테이너 환경에서 사용)"
 
-#: common/setting/system.py:548
+#: common/setting/system.py:564
 msgid "Enable URL integration"
 msgstr "URL 통합 사용"
 
-#: common/setting/system.py:549
+#: common/setting/system.py:565
 msgid "Enable plugins to add URL routes"
 msgstr "플러그인이 URL 라우트를 추가할 수 있도록 허용합니다"
 
-#: common/setting/system.py:556
+#: common/setting/system.py:572
 msgid "Enable app integration"
 msgstr "앱 통합 사용"
 
-#: common/setting/system.py:557
+#: common/setting/system.py:573
 msgid "Enable plugins to add apps"
 msgstr "플러그인이 앱을 추가할 수 있도록 허용합니다"
 
-#: common/setting/system.py:564
+#: common/setting/system.py:580
 msgid "Enable schedule integration"
 msgstr "스케줄 통합 사용"
 
-#: common/setting/system.py:565
+#: common/setting/system.py:581
 msgid "Enable plugins to run scheduled tasks"
 msgstr "플러그인이 예약 작업을 실행할 수 있도록 허용합니다"
 
-#: common/setting/system.py:572
+#: common/setting/system.py:588
 msgid "Enable event integration"
 msgstr "이벤트 통합 사용"
 
-#: common/setting/system.py:573
+#: common/setting/system.py:589
 msgid "Enable plugins to respond to internal events"
 msgstr "플러그인이 내부 이벤트에 응답할 수 있도록 허용합니다"
 
-#: common/setting/system.py:580
+#: common/setting/system.py:596
 msgid "Enable interface integration"
 msgstr "인터페이스 통합 사용"
 
-#: common/setting/system.py:581
+#: common/setting/system.py:597
 msgid "Enable plugins to integrate into the user interface"
 msgstr "플러그인이 사용자 인터페이스에 통합될 수 있도록 허용합니다"
 
-#: common/setting/system.py:588
+#: common/setting/system.py:604
 msgid "Enable mail integration"
 msgstr "메일 통합 사용"
 
-#: common/setting/system.py:589
+#: common/setting/system.py:605
 msgid "Enable plugins to process outgoing/incoming mails"
 msgstr "플러그인이 발신/수신 메일을 처리할 수 있도록 허용합니다"
 
-#: common/setting/system.py:596
+#: common/setting/system.py:612
 msgid "Enable project codes"
 msgstr "프로젝트 코드 사용"
 
-#: common/setting/system.py:597
+#: common/setting/system.py:613
 msgid "Enable project codes for tracking projects"
 msgstr "프로젝트를 추적하기 위한 프로젝트 코드를 사용합니다"
 
-#: common/setting/system.py:603
+#: common/setting/system.py:619
 msgid "Enable Audit Log"
 msgstr ""
 
-#: common/setting/system.py:604
+#: common/setting/system.py:620
 msgid "Record a history of changes made to supported models"
 msgstr ""
 
-#: common/setting/system.py:609
-msgid "Delete Old Audit Log Entries"
-msgstr ""
-
-#: common/setting/system.py:611
-msgid "Delete audit log entries older than the specified number of days"
-msgstr ""
-
-#: common/setting/system.py:617
-msgid "Retain Audit Log Summary"
-msgstr ""
-
-#: common/setting/system.py:619
-msgid "When deleting old audit log entries, always keep the creation entry and the most recent entry for each item"
-msgstr ""
-
 #: common/setting/system.py:625
-msgid "Audit Log Deletion Interval"
+msgid "Enable Audit Log Events"
 msgstr ""
 
 #: common/setting/system.py:627
-msgid "Audit log entries will be deleted after specified number of days"
+msgid "Trigger plugin events when audit log entries are created, updated or deleted"
 msgstr ""
 
 #: common/setting/system.py:634
+msgid "Delete Old Audit Log Entries"
+msgstr ""
+
+#: common/setting/system.py:636
+msgid "Delete audit log entries older than the specified number of days"
+msgstr ""
+
+#: common/setting/system.py:642
+msgid "Retain Audit Log Summary"
+msgstr ""
+
+#: common/setting/system.py:644
+msgid "When deleting old audit log entries, always keep the creation entry and the most recent entry for each item"
+msgstr ""
+
+#: common/setting/system.py:650
+msgid "Audit Log Deletion Interval"
+msgstr ""
+
+#: common/setting/system.py:652
+msgid "Audit log entries will be deleted after specified number of days"
+msgstr ""
+
+#: common/setting/system.py:659
 msgid "Display Users full names"
 msgstr "사용자 전체 이름 표시"
 
-#: common/setting/system.py:635
+#: common/setting/system.py:660
 msgid "Display Users full names instead of usernames"
 msgstr "사용자 이름 대신 사용자 전체 이름을 표시합니다"
 
-#: common/setting/system.py:640
+#: common/setting/system.py:665
 msgid "Display User Profiles"
 msgstr "사용자 프로필 표시"
 
-#: common/setting/system.py:641
+#: common/setting/system.py:666
 msgid "Display Users Profiles on their profile page"
 msgstr "프로필 페이지에 사용자 프로필을 표시합니다"
 
-#: common/setting/system.py:646
+#: common/setting/system.py:671
 msgid "Week Starts On"
 msgstr "주 시작 요일"
 
-#: common/setting/system.py:647
+#: common/setting/system.py:672
 msgid "Starting day of the week, for display in calendar views"
 msgstr "달력 보기에 표시할 한 주의 시작 요일"
 
-#: common/setting/system.py:650
+#: common/setting/system.py:675 common/setting/user.py:215
+msgid "Use regional locale"
+msgstr ""
+
+#: common/setting/system.py:676
 msgid "Sunday"
 msgstr "일요일"
 
-#: common/setting/system.py:651
+#: common/setting/system.py:677
 msgid "Monday"
 msgstr "월요일"
 
-#: common/setting/system.py:652
+#: common/setting/system.py:678
 msgid "Tuesday"
 msgstr "화요일"
 
-#: common/setting/system.py:653
+#: common/setting/system.py:679
 msgid "Wednesday"
 msgstr "수요일"
 
-#: common/setting/system.py:654
+#: common/setting/system.py:680
 msgid "Thursday"
 msgstr "목요일"
 
-#: common/setting/system.py:655
+#: common/setting/system.py:681
 msgid "Friday"
 msgstr "금요일"
 
-#: common/setting/system.py:656
+#: common/setting/system.py:682
 msgid "Saturday"
 msgstr "토요일"
 
-#: common/setting/system.py:660
+#: common/setting/system.py:686
 msgid "Calendar Horizon"
 msgstr "달력 표시 기간"
 
-#: common/setting/system.py:662
+#: common/setting/system.py:688
 msgid "Number of months into the future to display in calendar views"
 msgstr "달력 보기에 표시할 향후 개월 수"
 
-#: common/setting/system.py:666
+#: common/setting/system.py:692
 msgid "months"
 msgstr "개월"
 
-#: common/setting/system.py:669
+#: common/setting/system.py:695
 msgid "Enable Test Station Data"
 msgstr "테스트 스테이션 데이터 사용"
 
-#: common/setting/system.py:670
+#: common/setting/system.py:696
 msgid "Enable test station data collection for test results"
 msgstr "테스트 결과를 위한 테스트 스테이션 데이터 수집을 사용합니다"
 
-#: common/setting/system.py:676
+#: common/setting/system.py:702
 msgid "Enable Machine Ping"
 msgstr "장비 핑 사용"
 
-#: common/setting/system.py:678
+#: common/setting/system.py:704
 msgid "Enable periodic ping task of registered machines to check their status"
 msgstr "등록된 장비의 상태를 확인하기 위해 주기적으로 핑 작업을 수행합니다"
 
@@ -3844,107 +3908,107 @@ msgstr "날짜 형식"
 msgid "Preferred format for displaying dates"
 msgstr "날짜 표시 기본 형식"
 
-#: common/setting/user.py:225
+#: common/setting/user.py:226
 msgid "Table Preview Panel"
 msgstr ""
 
-#: common/setting/user.py:226
+#: common/setting/user.py:227
 msgid "Display a preview panel when selecting items in tables"
 msgstr ""
 
-#: common/setting/user.py:231
+#: common/setting/user.py:232
 msgid "Show Stock History"
 msgstr "재고 기록 표시"
 
-#: common/setting/user.py:232
+#: common/setting/user.py:233
 msgid "Display stock history information in the part detail page"
 msgstr "부품 상세 페이지에 재고 기록 정보를 표시합니다"
 
-#: common/setting/user.py:237
+#: common/setting/user.py:238
 msgid "Show Change History"
 msgstr ""
 
-#: common/setting/user.py:239
+#: common/setting/user.py:240
 msgid "Display the change history (audit log) panel on detail pages"
 msgstr ""
 
-#: common/setting/user.py:245
+#: common/setting/user.py:246
 msgid "Show Last Breadcrumb"
 msgstr "마지막 탐색 경로 표시"
 
-#: common/setting/user.py:246
+#: common/setting/user.py:247
 msgid "Show the current page in breadcrumbs"
 msgstr "탐색 경로(브레드크럼)에서 현재 페이지를 표시"
 
-#: common/setting/user.py:251
+#: common/setting/user.py:252
 msgid "Pin Navigation Tree"
 msgstr ""
 
-#: common/setting/user.py:252
+#: common/setting/user.py:253
 msgid "Display navigation tree permanently"
 msgstr ""
 
-#: common/setting/user.py:257
+#: common/setting/user.py:258
 msgid "Show Extra Model Information"
 msgstr "추가 모델 정보 표시"
 
-#: common/setting/user.py:258
+#: common/setting/user.py:259
 msgid "Display extra information in model selection dropdowns"
 msgstr "모델 선택 드롭다운에 추가 정보 표시"
 
-#: common/setting/user.py:263
+#: common/setting/user.py:264
 msgid "Show full stock location in tables"
 msgstr "테이블에서 전체 재고 위치 표시"
 
-#: common/setting/user.py:265
+#: common/setting/user.py:266
 msgid "Disabled: The full location path is displayed as a hover tooltip. Enabled: The full location path is displayed as plain text."
 msgstr "비활성화: 전체 위치 경로를 마우스오버 툴팁으로 표시합니다. 활성화: 전체 위치 경로를 일반 텍스트로 표시합니다."
 
-#: common/setting/user.py:271
+#: common/setting/user.py:272
 msgid "Show full part categories in tables"
 msgstr "테이블에서 전체 부품 카테고리 표시"
 
-#: common/setting/user.py:273
+#: common/setting/user.py:274
 msgid "Disabled: The full category path is displayed as a hover tooltip. Enabled: The full category path is displayed as plain text."
 msgstr "비활성화: 전체 카테고리 경로를 마우스오버 툴팁으로 표시합니다. 활성화: 전체 카테고리 경로를 일반 텍스트로 표시합니다."
 
-#: common/setting/user.py:279
+#: common/setting/user.py:280
 msgid "Show Subassemblies in BOM table"
 msgstr "BOM 테이블에 하위 조립품 표시"
 
-#: common/setting/user.py:280
+#: common/setting/user.py:281
 msgid "Enable display of subassemblies in the BOM table"
 msgstr "BOM 테이블에서 하위 조립품 표시 사용"
 
-#: common/setting/user.py:285
+#: common/setting/user.py:286
 msgid "Receive error reports"
 msgstr "오류 보고서 수신"
 
-#: common/setting/user.py:286
+#: common/setting/user.py:287
 msgid "Receive notifications for system errors (staff users only)"
 msgstr ""
 
-#: common/setting/user.py:291
+#: common/setting/user.py:292
 msgid "Last used printing machines"
 msgstr "마지막으로 사용한 인쇄 장비"
 
-#: common/setting/user.py:292
+#: common/setting/user.py:293
 msgid "Save the last used printing machines for a user"
 msgstr "사용자의 마지막 사용 인쇄 장비를 저장"
 
-#: common/setting/user.py:296
+#: common/setting/user.py:297
 msgid "Display Items at Final Level"
 msgstr "최종 단계에서 항목 표시"
 
-#: common/setting/user.py:298
+#: common/setting/user.py:299
 msgid "Automatically default to showing items/parts instead of sub-levels for locations or categories with no children"
 msgstr "하위 항목이 없는 위치 또는 카테고리에서 하위 레벨 대신 항목/부품을 기본으로 표시"
 
-#: common/setting/user.py:304
+#: common/setting/user.py:305
 msgid "Enable Filtered Detail Navigation"
 msgstr ""
 
-#: common/setting/user.py:306
+#: common/setting/user.py:307
 msgid "Enable persisting of filtered detail navigation parameters to the view url"
 msgstr ""
 
@@ -3952,44 +4016,44 @@ msgstr ""
 msgid "Generated"
 msgstr ""
 
-#: common/validators.py:60
+#: common/validators.py:59
 msgid "Invalid content type"
 msgstr ""
 
-#: common/validators.py:63
+#: common/validators.py:62
 msgid "Model type does not support notes"
 msgstr ""
 
-#: common/validators.py:82
+#: common/validators.py:81
 msgid "All models"
 msgstr "모든 모델"
 
-#: common/validators.py:102
+#: common/validators.py:101
 msgid "No attachment model type provided"
 msgstr "첨부 모델 유형이 제공되지 않았습니다"
 
-#: common/validators.py:108
+#: common/validators.py:107
 msgid "Invalid attachment model type"
 msgstr "잘못된 첨부 모델 유형입니다"
 
-#: common/validators.py:147
+#: common/validators.py:146
 #, python-brace-format
 msgid "File size exceeds maximum upload limit of {max_size} MB"
 msgstr ""
 
-#: common/validators.py:155
+#: common/validators.py:154
 msgid "Invalid file name"
 msgstr "잘못된 파일 이름"
 
-#: common/validators.py:175
+#: common/validators.py:174
 msgid "An empty domain is not allowed."
 msgstr "빈 도메인은 허용되지 않습니다."
 
-#: common/validators.py:193
+#: common/validators.py:192
 msgid "Value must be uppercase"
 msgstr "값은 대문자여야 합니다"
 
-#: common/validators.py:199
+#: common/validators.py:198
 msgid "Value must be a valid variable identifier"
 msgstr "값은 유효한 변수 식별자여야 합니다"
 
@@ -4023,7 +4087,7 @@ msgid "Manufacturer"
 msgstr "제조사"
 
 #: company/api.py:320 company/models.py:147 company/models.py:476
-#: stock/api.py:1078
+#: stock/api.py:1095
 msgid "Company"
 msgstr "회사"
 
@@ -4064,7 +4128,7 @@ msgid "Contact email address"
 msgstr "연락처 이메일 주소"
 
 #: company/models.py:227 company/models.py:370 order/models.py:637
-#: order/models.py:2881 users/models.py:816
+#: order/models.py:2892 users/models.py:827
 msgid "Contact"
 msgstr "담당자"
 
@@ -4124,7 +4188,7 @@ msgstr "세금 ID"
 msgid "Company Tax ID"
 msgstr "회사 세금 ID"
 
-#: company/models.py:418 order/models.py:647 order/models.py:2871
+#: company/models.py:418 order/models.py:647 order/models.py:2882
 msgid "Address"
 msgstr "주소"
 
@@ -4225,12 +4289,12 @@ msgid "Link to address information (external)"
 msgstr "주소 정보 링크(외부)"
 
 #: company/models.py:597 company/models.py:903 company/serializers.py:538
-#: stock/api.py:734
+#: stock/api.py:735
 msgid "Manufacturer Part"
 msgstr "제조사 부품"
 
-#: company/models.py:614 company/models.py:865 stock/models.py:1301
-#: stock/serializers.py:429
+#: company/models.py:614 company/models.py:865 stock/models.py:1302
+#: stock/serializers.py:432
 msgid "Base Part"
 msgstr "기본 부품"
 
@@ -4242,12 +4306,12 @@ msgstr "부품 선택"
 msgid "Select manufacturer"
 msgstr "제조사 선택"
 
-#: company/models.py:632 company/serializers.py:549 order/serializers.py:782
+#: company/models.py:632 company/serializers.py:549 order/serializers.py:783
 #: part/serializers.py:434
 msgid "MPN"
 msgstr "MPN"
 
-#: company/models.py:633 stock/serializers.py:672
+#: company/models.py:633 stock/serializers.py:675
 msgid "Manufacturer Part Number"
 msgstr "제조사 부품 번호"
 
@@ -4275,7 +4339,7 @@ msgstr "연결된 제조사 부품은 동일한 기본 부품을 참조해야 �
 #: order/models.py:821 part/serializers.py:408
 #: plugin/builtin/suppliers/digikey.py:26 plugin/builtin/suppliers/lcsc.py:27
 #: plugin/builtin/suppliers/mouser.py:25 plugin/builtin/suppliers/tme.py:27
-#: stock/api.py:740 templates/email/overdue_purchase_order.html:16
+#: stock/api.py:741 templates/email/overdue_purchase_order.html:16
 msgid "Supplier"
 msgstr "공급업체"
 
@@ -4307,16 +4371,16 @@ msgstr "외부 공급업체 부품 링크 URL"
 msgid "Supplier part description"
 msgstr "공급업체 부품 설명"
 
-#: company/models.py:936 part/models.py:2312
+#: company/models.py:936 part/models.py:2313
 msgid "base cost"
 msgstr "기본 비용"
 
-#: company/models.py:937 part/models.py:2313
+#: company/models.py:937 part/models.py:2314
 msgid "Minimum charge (e.g. stocking fee)"
 msgstr "최소 요금(예: 보관 수수료)"
 
-#: company/models.py:944 order/serializers.py:929 stock/models.py:1332
-#: stock/serializers.py:2079
+#: company/models.py:944 order/serializers.py:931 stock/models.py:1333
+#: stock/serializers.py:2092
 msgid "Packaging"
 msgstr "포장"
 
@@ -4332,7 +4396,7 @@ msgstr "포장 수량"
 msgid "Total quantity supplied in a single pack. Leave empty for single items."
 msgstr "한 포장에 공급되는 총 수량입니다. 단품인 경우 비워 두세요."
 
-#: company/models.py:971 part/models.py:2319
+#: company/models.py:971 part/models.py:2320
 msgid "multiple"
 msgstr "배수"
 
@@ -4364,7 +4428,7 @@ msgstr "이 공급업체에서 사용하는 기본 통화"
 msgid "Company Name"
 msgstr "회사명"
 
-#: company/serializers.py:454 part/serializers.py:795 stock/serializers.py:455
+#: company/serializers.py:454 part/serializers.py:795 stock/serializers.py:458
 msgid "In Stock"
 msgstr "재고 있음"
 
@@ -4561,109 +4625,109 @@ msgstr "기존 레코드 업데이트"
 msgid "If enabled, existing records will be updated with new data"
 msgstr "활성화하면 기존 레코드가 새 데이터로 업데이트됩니다"
 
-#: importer/models.py:358
+#: importer/models.py:362
 msgid "Some required fields have not been mapped"
 msgstr "일부 필수 필드가 매핑되지 않았습니다"
 
-#: importer/models.py:460
+#: importer/models.py:464
 msgid "Completed Row Count History"
 msgstr "완료된 행 수 기록"
 
-#: importer/models.py:463
+#: importer/models.py:467
 msgid "Row Count History"
 msgstr "행 수 기록"
 
-#: importer/models.py:486
+#: importer/models.py:490
 msgid "ID"
 msgstr "ID"
 
-#: importer/models.py:487
+#: importer/models.py:491
 msgid "Existing database identifier for the record"
 msgstr "레코드의 기존 데이터베이스 식별자"
 
-#: importer/models.py:565
+#: importer/models.py:569
 msgid "Column is already mapped to a database field"
 msgstr "열이 이미 데이터베이스 필드에 매핑되어 있습니다"
 
-#: importer/models.py:570
+#: importer/models.py:574
 msgid "Field is already mapped to a data column"
 msgstr "필드가 이미 데이터 열에 매핑되어 있습니다"
 
-#: importer/models.py:579
+#: importer/models.py:583
 msgid "Column mapping must be linked to a valid import session"
 msgstr "열 매핑은 유효한 가져오기 세션에 연결되어야 합니다"
 
-#: importer/models.py:584
+#: importer/models.py:588
 msgid "Column does not exist in the data file"
 msgstr "데이터 파일에 해당 열이 없습니다"
 
-#: importer/models.py:591
+#: importer/models.py:595
 msgid "Field does not exist in the target model"
 msgstr "대상 모델에 해당 필드가 없습니다"
 
-#: importer/models.py:595
+#: importer/models.py:599
 msgid "Selected field is read-only"
 msgstr "선택한 필드는 읽기 전용입니다"
 
-#: importer/models.py:601
+#: importer/models.py:605
 msgid "Lookup field can only be set for related (foreign-key) fields"
 msgstr "조회 필드는 관련(외래 키) 필드에만 설정할 수 있음"
 
-#: importer/models.py:609
+#: importer/models.py:613
 #, python-brace-format
 msgid "Invalid lookup field. Valid options are: {options}"
 msgstr "잘못된 조회 필드입니다. 사용 가능한 옵션: {options}"
 
-#: importer/models.py:616 importer/models.py:703
+#: importer/models.py:620 importer/models.py:707
 msgid "Import Session"
 msgstr "가져오기 세션"
 
-#: importer/models.py:622
+#: importer/models.py:626
 msgid "Column"
 msgstr "열"
 
-#: importer/models.py:628
+#: importer/models.py:632
 msgid "Lookup Field"
 msgstr "조회 필드"
 
-#: importer/models.py:630
+#: importer/models.py:634
 msgid "Database field to use for foreign-key lookup. Leave blank for automatic lookup."
 msgstr "외래 키 조회에 사용할 데이터베이스 필드. 자동 조회를 사용하려면 비워두세요."
 
-#: importer/models.py:707
+#: importer/models.py:711
 msgid "Row Index"
 msgstr "행 인덱스"
 
-#: importer/models.py:712
+#: importer/models.py:716
 msgid "Original row data"
 msgstr "원본 행 데이터"
 
-#: importer/models.py:721 machine/models.py:114
+#: importer/models.py:725 machine/models.py:114
 msgid "Errors"
 msgstr "오류"
 
-#: importer/models.py:724 part/serializers.py:1130
+#: importer/models.py:728 part/serializers.py:1130
 msgid "Valid"
 msgstr "유효"
 
-#: importer/models.py:974 importer/models.py:1001
+#: importer/models.py:978 importer/models.py:1005
 #, python-brace-format
 msgid "Invalid filters for field: {field}"
 msgstr ""
 
-#: importer/models.py:1015
+#: importer/models.py:1019
 msgid "Multiple matches found for value - please ensure the value is unique, or select a specific lookup field"
 msgstr "값에 대해 여러 항목이 일치합니다. 값이 고유한지 확인하거나 특정 조회 필드를 선택하세요"
 
-#: importer/models.py:1068
+#: importer/models.py:1072
 msgid "No record found with the provided ID"
 msgstr "제공된 ID로 레코드를 찾을 수 없습니다"
 
-#: importer/models.py:1073
+#: importer/models.py:1077
 msgid "Invalid ID format provided"
 msgstr "잘못된 ID 형식이 제공되었습니다"
 
-#: importer/models.py:1143
+#: importer/models.py:1147
 msgid "ID is required for updating existing records."
 msgstr "기존 레코드를 업데이트하려면 ID가 필요합니다."
 
@@ -4711,19 +4775,19 @@ msgstr "행"
 msgid "List of row IDs to accept"
 msgstr "승인할 행 ID 목록"
 
-#: importer/serializers.py:259
+#: importer/serializers.py:263
 msgid "No rows provided"
 msgstr "제공된 행이 없습니다"
 
-#: importer/serializers.py:263
+#: importer/serializers.py:267
 msgid "Row does not belong to this session"
 msgstr "행이 이 세션에 속하지 않습니다"
 
-#: importer/serializers.py:266
+#: importer/serializers.py:270
 msgid "Row contains invalid data"
 msgstr "행에 잘못된 데이터가 포함되어 있습니다"
 
-#: importer/serializers.py:269
+#: importer/serializers.py:273
 msgid "Row has already been completed"
 msgstr "행이 이미 완료되었습니다"
 
@@ -4895,7 +4959,7 @@ msgstr "속성 키"
 msgid "Value of the property"
 msgstr "속성 값"
 
-#: machine/serializers.py:30 users/models.py:475
+#: machine/serializers.py:30 users/models.py:476
 msgid "Group"
 msgstr "그룹"
 
@@ -4927,7 +4991,7 @@ msgstr "주문 참조"
 msgid "Outstanding"
 msgstr "미결"
 
-#: order/api.py:190
+#: order/api.py:190 stock/api.py:753
 msgid "Has Project Code"
 msgstr "프로젝트 코드 있음"
 
@@ -4996,9 +5060,9 @@ msgid "Purchase order not found"
 msgstr ""
 
 #: order/api.py:535 order/api.py:990 order/api.py:1333 order/api.py:2205
-#: order/api.py:2365 order/models.py:2475 order/models.py:2601
-#: order/models.py:2660 order/models.py:2862 order/models.py:3288
-#: order/models.py:3852 order/models.py:3918 order/models.py:4293
+#: order/api.py:2365 order/models.py:2486 order/models.py:2612
+#: order/models.py:2671 order/models.py:2873 order/models.py:3308
+#: order/models.py:3877 order/models.py:3943 order/models.py:4318
 msgid "Order"
 msgstr "주문"
 
@@ -5006,7 +5070,7 @@ msgstr "주문"
 msgid "Order Complete"
 msgstr "주문 완료"
 
-#: order/api.py:571 order/api.py:575 order/serializers.py:793
+#: order/api.py:571 order/api.py:575 order/serializers.py:794
 msgid "Internal Part"
 msgstr "내부 부품"
 
@@ -5042,15 +5106,15 @@ msgstr ""
 msgid "Transfer order not found"
 msgstr ""
 
-#: order/api.py:2623 order/models.py:709 order/models.py:2476
-#: order/models.py:2602
+#: order/api.py:2623 order/models.py:709 order/models.py:2487
+#: order/models.py:2613
 #: report/templates/report/inventree_purchase_order_report.html:13
 #: stock/serializers.py:129 templates/email/overdue_purchase_order.html:15
 msgid "Purchase Order"
 msgstr "구매 주문"
 
-#: order/api.py:2625 order/models.py:1517 order/models.py:2661
-#: order/models.py:2863 order/models.py:3289
+#: order/api.py:2625 order/models.py:1526 order/models.py:2672
+#: order/models.py:2874 order/models.py:3309
 #: report/templates/report/inventree_build_order_report.html:134
 #: report/templates/report/inventree_sales_order_report.html:13
 #: report/templates/report/inventree_sales_order_shipment_report.html:14
@@ -5058,14 +5122,14 @@ msgstr "구매 주문"
 msgid "Sales Order"
 msgstr "판매 주문"
 
-#: order/api.py:2627 order/models.py:3463 order/models.py:3853
-#: order/models.py:3919
+#: order/api.py:2627 order/models.py:3483 order/models.py:3878
+#: order/models.py:3944
 #: report/templates/report/inventree_return_order_report.html:12
 #: templates/email/overdue_return_order.html:15
 msgid "Return Order"
 msgstr "반품 주문"
 
-#: order/api.py:2629 order/models.py:3941 order/models.py:4294
+#: order/api.py:2629 order/models.py:3966 order/models.py:4319
 #: report/templates/report/inventree_transfer_order_report.html:11
 msgid "Transfer Order"
 msgstr "전송 주문"
@@ -5080,11 +5144,11 @@ msgstr "총액"
 msgid "Total price for this order"
 msgstr "이 주문의 총액"
 
-#: order/models.py:166 order/serializers.py:70
+#: order/models.py:166 order/serializers.py:71
 msgid "Order Currency"
 msgstr "주문 통화"
 
-#: order/models.py:169 order/serializers.py:71
+#: order/models.py:169 order/serializers.py:72
 msgid "Currency for this order (leave blank to use company default)"
 msgstr "이 주문의 통화(비워 두면 회사 기본값 사용)"
 
@@ -5108,11 +5172,11 @@ msgstr "주소가 선택한 회사와 일치하지 않습니다"
 msgid "Order description (optional)"
 msgstr "주문 설명(선택 사항)"
 
-#: order/models.py:569 order/models.py:2335
+#: order/models.py:569 order/models.py:2346
 msgid "Select project code for this order"
 msgstr "이 주문의 프로젝트 코드를 선택하세요"
 
-#: order/models.py:575 order/models.py:2316 order/models.py:2937
+#: order/models.py:575 order/models.py:2327 order/models.py:2948
 msgid "Link to external page"
 msgstr "외부 페이지 링크"
 
@@ -5124,7 +5188,7 @@ msgstr "시작일"
 msgid "Scheduled start date for this order"
 msgstr "이 주문의 예정 시작일"
 
-#: order/models.py:589 order/models.py:2323 order/serializers.py:317
+#: order/models.py:589 order/models.py:2334 order/serializers.py:318
 #: report/templates/report/inventree_build_order_report.html:124
 msgid "Target Date"
 msgstr "목표일"
@@ -5169,16 +5233,16 @@ msgstr ""
 msgid "Delivery address does not match selected receiving company"
 msgstr ""
 
-#: order/models.py:795 order/models.py:1574 order/models.py:4002
+#: order/models.py:795 order/models.py:1583 order/models.py:4027
 msgid "deleted"
 msgstr ""
 
-#: order/models.py:802 order/models.py:1581
+#: order/models.py:802 order/models.py:1590
 msgid "Order reference"
 msgstr "주문 참조"
 
-#: order/models.py:811 order/models.py:1605 order/models.py:3554
-#: order/models.py:4018 stock/serializers.py:1107 users/models.py:797
+#: order/models.py:811 order/models.py:1614 order/models.py:3574
+#: order/models.py:4043 stock/serializers.py:1114 users/models.py:808
 msgid "Status"
 msgstr "상태"
 
@@ -5210,15 +5274,15 @@ msgstr "공급업체 주문 참조 코드"
 msgid "received by"
 msgstr "수령자"
 
-#: order/models.py:860 order/models.py:3569 order/models.py:4059
+#: order/models.py:860 order/models.py:3589 order/models.py:4084
 msgid "Date order was completed"
 msgstr "주문이 완료된 날짜"
 
-#: order/models.py:869 order/models.py:2534
+#: order/models.py:869 order/models.py:2545
 msgid "Destination"
 msgstr "목적지"
 
-#: order/models.py:870 order/models.py:2538
+#: order/models.py:870 order/models.py:2549
 msgid "Destination for received items"
 msgstr "수령된 품목의 목적지"
 
@@ -5242,509 +5306,509 @@ msgstr ""
 msgid "Part supplier must match PO supplier"
 msgstr "부품 공급업체는 구매 주문 공급업체와 일치해야 합니다"
 
-#: order/models.py:1204
+#: order/models.py:1206
 msgid "Line item does not match purchase order"
 msgstr "라인 항목이 구매 주문과 일치하지 않습니다"
 
-#: order/models.py:1207
+#: order/models.py:1209
 msgid "Line item is missing a linked part"
 msgstr "라인 항목에 연결된 부품이 없습니다"
 
-#: order/models.py:1222
+#: order/models.py:1224
 msgid "Quantity must be a positive number"
 msgstr "수량은 양수여야 합니다"
 
-#: order/models.py:1263
+#: order/models.py:1265
 msgid "Serial numbers cannot be assigned to virtual parts"
 msgstr "가상 부품에는 일련번호를 할당할 수 없습니다"
 
-#: order/models.py:1498
+#: order/models.py:1507
 msgid "Allow any stock (serialized or unserialized)"
 msgstr "모든 재고 허용(일련번호 유무 무관)"
 
-#: order/models.py:1499
+#: order/models.py:1508
 msgid "Serialized stock only"
 msgstr "일련번호가 있는 재고만"
 
-#: order/models.py:1500
+#: order/models.py:1509
 msgid "Unserialized stock only"
 msgstr "일련번호가 없는 재고만"
 
-#: order/models.py:1592 order/models.py:3541 stock/models.py:1354
-#: stock/models.py:1355 stock/serializers.py:1718
+#: order/models.py:1601 order/models.py:3561 stock/models.py:1355
+#: stock/models.py:1356 stock/serializers.py:1731
 #: templates/email/overdue_return_order.html:16
 #: templates/email/overdue_sales_order.html:16
 msgid "Customer"
 msgstr "고객"
 
-#: order/models.py:1593
+#: order/models.py:1602
 msgid "Company to which the items are being sold"
 msgstr "품목을 판매하는 대상 회사"
 
-#: order/models.py:1606
+#: order/models.py:1615
 msgid "Sales order status"
 msgstr "판매 주문 상태"
 
-#: order/models.py:1612 order/models.py:3561
+#: order/models.py:1621 order/models.py:3581
 msgid "Customer Reference "
 msgstr "고객 참조"
 
-#: order/models.py:1613 order/models.py:3562
+#: order/models.py:1622 order/models.py:3582
 msgid "Customer order reference code"
 msgstr "고객 주문 참조 코드"
 
-#: order/models.py:1617 order/models.py:2889
+#: order/models.py:1626 order/models.py:2900
 msgid "Shipment Date"
 msgstr "발송일"
 
-#: order/models.py:1626
+#: order/models.py:1635
 msgid "shipped by"
 msgstr "발송자"
 
-#: order/models.py:1809 order/serializers.py:1782 order/serializers.py:1938
-#: order/serializers.py:2834 order/serializers.py:3041
+#: order/models.py:1818 order/serializers.py:1817 order/serializers.py:1973
+#: order/serializers.py:2869 order/serializers.py:3077
 msgid "Line item is not associated with this order"
 msgstr "라인 항목이 이 주문과 연결되어 있지 않습니다"
 
-#: order/models.py:1872 order/serializers.py:3135
+#: order/models.py:1881 order/serializers.py:3171
 msgid "No match found for the following serial numbers"
 msgstr "다음 일련번호에 대한 일치 항목을 찾을 수 없습니다"
 
-#: order/models.py:1879 order/serializers.py:3142
+#: order/models.py:1888 order/serializers.py:3178
 msgid "The following serial numbers are unavailable"
 msgstr "다음 일련번호는 사용할 수 없습니다"
 
-#: order/models.py:1919 order/models.py:4103
+#: order/models.py:1928 order/models.py:4128
 msgid "Order is already complete"
 msgstr "주문이 이미 완료되었습니다"
 
-#: order/models.py:1922 order/models.py:4106
+#: order/models.py:1931 order/models.py:4131
 msgid "Order is already cancelled"
 msgstr "주문이 이미 취소되었습니다"
 
-#: order/models.py:1926
+#: order/models.py:1935
 msgid "Only an open order can be marked as complete"
 msgstr "열린 주문만 완료로 표시할 수 있습니다"
 
-#: order/models.py:1930
+#: order/models.py:1939
 msgid "Order cannot be completed as there are incomplete shipments"
 msgstr "미완료 발송이 있어 주문을 완료할 수 없습니다"
 
-#: order/models.py:1935
+#: order/models.py:1944
 msgid "Order cannot be completed as there are incomplete allocations"
 msgstr "미완료 할당이 있어 주문을 완료할 수 없습니다"
 
-#: order/models.py:1944
+#: order/models.py:1953
 msgid "Order cannot be completed as there are incomplete line items"
 msgstr "미완료 라인 항목이 있어 주문을 완료할 수 없습니다"
 
-#: order/models.py:2233 order/models.py:2258
+#: order/models.py:2244 order/models.py:2269
 msgid "The order is locked and cannot be modified"
 msgstr "이 주문은 잠겨 있어 수정할 수 없습니다"
 
-#: order/models.py:2266
+#: order/models.py:2277
 msgid "Item quantity"
 msgstr "품목 수량"
 
-#: order/models.py:2274
+#: order/models.py:2285
 msgid "Discount"
 msgstr ""
 
-#: order/models.py:2275
+#: order/models.py:2286
 msgid "Discount percentage applied to this line item (0-100)"
 msgstr ""
 
-#: order/models.py:2293
+#: order/models.py:2304
 msgid "Line Number"
 msgstr "라인 번호"
 
-#: order/models.py:2294
+#: order/models.py:2305
 msgid "Line number for this item (optional)"
 msgstr "이 항목의 라인 번호(선택)"
 
-#: order/models.py:2303
+#: order/models.py:2314
 msgid "Line item reference"
 msgstr "라인 항목 참조"
 
-#: order/models.py:2310
+#: order/models.py:2321
 msgid "Line item notes"
 msgstr "라인 항목 메모"
 
-#: order/models.py:2325
+#: order/models.py:2336
 msgid "Target date for this line item (leave blank to use the target date from the order)"
 msgstr "이 라인 항목의 목표일(비워 두면 주문의 목표일을 사용)"
 
-#: order/models.py:2355
+#: order/models.py:2366
 msgid "Extra line"
 msgstr ""
 
-#: order/models.py:2363
+#: order/models.py:2374
 msgid "Line item description (optional)"
 msgstr "라인 항목 설명(선택)"
 
-#: order/models.py:2370
+#: order/models.py:2381
 msgid "Additional context for this line"
 msgstr "이 라인의 추가 정보"
 
-#: order/models.py:2380
+#: order/models.py:2391
 msgid "Unit price"
 msgstr "단가"
 
-#: order/models.py:2399
+#: order/models.py:2410
 msgid "Purchase Order Line Item"
 msgstr "구매 주문 라인 항목"
 
-#: order/models.py:2428
+#: order/models.py:2439
 msgid "Supplier part must match supplier"
 msgstr "공급업체 부품은 공급업체와 일치해야 합니다"
 
-#: order/models.py:2436
+#: order/models.py:2447
 msgid "Build order must be marked as external"
 msgstr "빌드 주문은 외부로 표시되어야 합니다"
 
-#: order/models.py:2443
+#: order/models.py:2454
 msgid "Build orders can only be linked to assembly parts"
 msgstr "빌드 주문은 조립 부품에만 연결할 수 있습니다"
 
-#: order/models.py:2449
+#: order/models.py:2460
 msgid "Build order part must match line item part"
 msgstr "빌드 주문 부품은 라인 항목 부품과 일치해야 합니다"
 
-#: order/models.py:2459
+#: order/models.py:2470
 msgid "An external build order is required for assembly parts"
 msgstr "조립 부품에는 외부 제작 주문이 필요함"
 
-#: order/models.py:2495
+#: order/models.py:2506
 msgid "Supplier part"
 msgstr "공급업체 부품"
 
-#: order/models.py:2502
+#: order/models.py:2513
 msgid "Received"
 msgstr "수령됨"
 
-#: order/models.py:2503
+#: order/models.py:2514
 msgid "Number of items received"
 msgstr "수령된 품목 수"
 
-#: order/models.py:2511 stock/models.py:1484 stock/serializers.py:766
-#: stock/serializers.py:1179
+#: order/models.py:2522 stock/models.py:1485 stock/serializers.py:769
+#: stock/serializers.py:1186
 msgid "Purchase Price"
 msgstr "구매 가격"
 
-#: order/models.py:2512
+#: order/models.py:2523
 msgid "Unit purchase price"
 msgstr "단위 구매 가격"
 
-#: order/models.py:2528
+#: order/models.py:2539
 msgid "External Build Order to be fulfilled by this line item"
 msgstr "이 라인 항목으로 이행할 외주 생산 작업 지시서"
 
-#: order/models.py:2590
+#: order/models.py:2601
 msgid "Purchase Order Extra Line"
 msgstr "구매 주문 추가 라인"
 
-#: order/models.py:2619
+#: order/models.py:2630
 msgid "Sales Order Line Item"
 msgstr "판매 주문 라인 항목"
 
-#: order/models.py:2645
+#: order/models.py:2656
 msgid "Only salable parts can be assigned to a sales order"
 msgstr "판매 가능한 부품만 판매 주문에 할당할 수 있습니다"
 
-#: order/models.py:2652 order/models.py:4285
+#: order/models.py:2663 order/models.py:4310
 msgid "Unknown part"
 msgstr ""
 
-#: order/models.py:2679
+#: order/models.py:2690
 msgid "Sale Price"
 msgstr "판매 가격"
 
-#: order/models.py:2680
+#: order/models.py:2691
 msgid "Unit sale price"
 msgstr "단위 판매 가격"
 
-#: order/models.py:2689 order/status_codes.py:66
+#: order/models.py:2700 order/status_codes.py:66
 msgid "Shipped"
 msgstr "발송됨"
 
-#: order/models.py:2690
+#: order/models.py:2701
 msgid "Shipped quantity"
 msgstr "발송 수량"
 
-#: order/models.py:2811
+#: order/models.py:2822
 msgid "Sales Order Shipment"
 msgstr "판매 주문 발송"
 
-#: order/models.py:2824
+#: order/models.py:2835
 msgid "Shipment address must match the customer"
 msgstr "발송 주소는 고객과 일치해야 합니다"
 
-#: order/models.py:2830
+#: order/models.py:2841
 msgid "Contact does not match the customer"
 msgstr ""
 
-#: order/models.py:2853 order/models.py:2913 order/models.py:3397
-#: order/serializers.py:1958 order/serializers.py:2011
-#: order/serializers.py:2112
+#: order/models.py:2864 order/models.py:2924 order/models.py:3417
+#: order/serializers.py:1993 order/serializers.py:2046
+#: order/serializers.py:2147
 #: report/templates/report/inventree_sales_order_shipment_report.html:13
 msgid "Shipment"
 msgstr "발송"
 
-#: order/models.py:2872
+#: order/models.py:2883
 msgid "Shipping address for this shipment"
 msgstr "이 발송의 배송지 주소"
 
-#: order/models.py:2882
+#: order/models.py:2893
 msgid "Point of contact for this shipment"
 msgstr ""
 
-#: order/models.py:2890
+#: order/models.py:2901
 msgid "Date of shipment"
 msgstr "발송 날짜"
 
-#: order/models.py:2896
+#: order/models.py:2907
 msgid "Delivery Date"
 msgstr "배송일"
 
-#: order/models.py:2897
+#: order/models.py:2908
 msgid "Date of delivery of shipment"
 msgstr "발송물 배송 날짜"
 
-#: order/models.py:2905
+#: order/models.py:2916
 msgid "Checked By"
 msgstr "확인자"
 
-#: order/models.py:2906
+#: order/models.py:2917
 msgid "User who checked this shipment"
 msgstr "이 발송을 확인한 사용자"
 
-#: order/models.py:2914
+#: order/models.py:2925
 msgid "Shipment number"
 msgstr "발송 번호"
 
-#: order/models.py:2922
+#: order/models.py:2933
 msgid "Tracking Number"
 msgstr "운송장 번호"
 
-#: order/models.py:2923
+#: order/models.py:2934
 msgid "Shipment tracking information"
 msgstr "발송 추적 정보"
 
-#: order/models.py:2930
+#: order/models.py:2941
 msgid "Invoice Number"
 msgstr "송장 번호"
 
-#: order/models.py:2931
+#: order/models.py:2942
 msgid "Reference number for associated invoice"
 msgstr "연결된 송장의 참조 번호"
 
-#: order/models.py:2977
+#: order/models.py:2988
 msgid "Shipment has already been sent"
 msgstr "발송이 이미 전송되었습니다"
 
-#: order/models.py:2980
+#: order/models.py:2991
 msgid "Shipment has no allocated stock items"
 msgstr "발송에 할당된 재고 품목이 없습니다"
 
-#: order/models.py:2987
+#: order/models.py:2998
 msgid "Shipment must be checked before it can be completed"
 msgstr "발송은 완료하기 전에 확인되어야 합니다"
 
-#: order/models.py:3277
+#: order/models.py:3297
 msgid "Sales Order Extra Line"
 msgstr "판매 주문 추가 라인"
 
-#: order/models.py:3306
+#: order/models.py:3326
 msgid "Sales Order Allocation"
 msgstr "판매 주문 할당"
 
-#: order/models.py:3329 order/models.py:3331 order/models.py:4386
-#: order/models.py:4388
+#: order/models.py:3349 order/models.py:3351 order/models.py:4411
+#: order/models.py:4413
 msgid "Stock item has not been assigned"
 msgstr "재고 품목이 할당되지 않았습니다"
 
-#: order/models.py:3338 order/models.py:4395
+#: order/models.py:3358 order/models.py:4420
 msgid "Cannot allocate stock item to a line with a different part"
 msgstr "부품이 다른 라인에 재고 품목을 할당할 수 없습니다"
 
-#: order/models.py:3341 order/models.py:4398
+#: order/models.py:3361 order/models.py:4423
 msgid "Cannot allocate stock to a line without a part"
 msgstr "부품이 없는 라인에는 재고를 할당할 수 없습니다"
 
-#: order/models.py:3344 order/models.py:4401
+#: order/models.py:3364 order/models.py:4426
 msgid "Allocation quantity cannot exceed stock quantity"
 msgstr "할당 수량은 재고 수량을 초과할 수 없습니다"
 
-#: order/models.py:3372 order/models.py:4423
+#: order/models.py:3392 order/models.py:4448
 msgid "Allocation quantity must be greater than zero"
 msgstr "할당 수량은 0보다 커야 합니다"
 
-#: order/models.py:3375 order/models.py:4426 order/serializers.py:1825
-#: order/serializers.py:2870
+#: order/models.py:3395 order/models.py:4451 order/serializers.py:1860
+#: order/serializers.py:2905
 msgid "Quantity must be 1 for serialized stock item"
 msgstr "일련번호가 있는 재고 품목의 수량은 1이어야 합니다"
 
-#: order/models.py:3378
+#: order/models.py:3398
 msgid "Sales order does not match shipment"
 msgstr "판매 주문이 발송과 일치하지 않습니다"
 
-#: order/models.py:3379 plugin/base/barcodes/api.py:756
+#: order/models.py:3399 plugin/base/barcodes/api.py:765
 msgid "Shipment does not match sales order"
 msgstr "발송이 판매 주문과 일치하지 않습니다"
 
-#: order/models.py:3387 order/models.py:4434
+#: order/models.py:3407 order/models.py:4459
 msgid "Line"
 msgstr "라인"
 
-#: order/models.py:3398
+#: order/models.py:3418
 msgid "Sales order shipment reference"
 msgstr "판매 주문 발송 참조"
 
-#: order/models.py:3411 order/models.py:3860 order/models.py:4447
+#: order/models.py:3431 order/models.py:3885 order/models.py:4472
 msgid "Item"
 msgstr "품목"
 
-#: order/models.py:3412 order/models.py:4448
+#: order/models.py:3432 order/models.py:4473
 msgid "Select stock item to allocate"
 msgstr "할당할 재고 품목을 선택하세요"
 
-#: order/models.py:3421 order/models.py:4457
+#: order/models.py:3441 order/models.py:4482
 msgid "Enter stock allocation quantity"
 msgstr "재고 할당 수량을 입력하세요"
 
-#: order/models.py:3523
+#: order/models.py:3543
 msgid "no customer"
 msgstr ""
 
-#: order/models.py:3530
+#: order/models.py:3550
 msgid "Return Order reference"
 msgstr "반품 주문 참조"
 
-#: order/models.py:3542
+#: order/models.py:3562
 msgid "Company from which items are being returned"
 msgstr "품목이 반품되는 회사"
 
-#: order/models.py:3555
+#: order/models.py:3575
 msgid "Return order status"
 msgstr "반품 주문 상태"
 
-#: order/models.py:3713 order/serializers.py:2330
+#: order/models.py:3733 order/serializers.py:2365
 msgid "Line item does not match return order"
 msgstr "라인 항목이 반품 주문과 일치하지 않습니다"
 
-#: order/models.py:3784
+#: order/models.py:3809
 msgid "Return Order Line Item"
 msgstr "반품 주문 라인 항목"
 
-#: order/models.py:3797
+#: order/models.py:3822
 msgid "Stock item must be specified"
 msgstr "재고 품목을 지정해야 합니다"
 
-#: order/models.py:3801
+#: order/models.py:3826
 msgid "Return quantity exceeds stock quantity"
 msgstr "반품 수량이 재고 수량을 초과합니다"
 
-#: order/models.py:3806
+#: order/models.py:3831
 msgid "Return quantity must be greater than zero"
 msgstr "반품 수량은 0보다 커야 합니다"
 
-#: order/models.py:3811
+#: order/models.py:3836
 msgid "Invalid quantity for serialized stock item"
 msgstr "일련번호가 있는 재고 품목에 대한 수량이 올바르지 않습니다"
 
-#: order/models.py:3839 order/serializers.py:2337
+#: order/models.py:3864 order/serializers.py:2372
 msgid "Stock item is not assigned to the return order customer"
 msgstr ""
 
-#: order/models.py:3845
+#: order/models.py:3870
 msgid "Unknown item"
 msgstr ""
 
-#: order/models.py:3861
+#: order/models.py:3886
 msgid "Select item to return from customer"
 msgstr "고객에게서 반품받을 품목을 선택하세요"
 
-#: order/models.py:3876
+#: order/models.py:3901
 msgid "Received Date"
 msgstr "수령일"
 
-#: order/models.py:3877
+#: order/models.py:3902
 msgid "The date this return item was received"
 msgstr "이 반품 품목을 수령한 날짜"
 
-#: order/models.py:3889
+#: order/models.py:3914
 msgid "Outcome"
 msgstr "결과"
 
-#: order/models.py:3890
+#: order/models.py:3915
 msgid "Outcome for this line item"
 msgstr "이 라인 항목의 결과"
 
-#: order/models.py:3897
+#: order/models.py:3922
 msgid "Cost associated with return or repair for this line item"
 msgstr "이 라인 항목의 반품 또는 수리에 관련된 비용"
 
-#: order/models.py:3907
+#: order/models.py:3932
 msgid "Return Order Extra Line"
 msgstr "반품 주문 추가 라인"
 
-#: order/models.py:4008
+#: order/models.py:4033
 msgid "Transfer Order Reference"
 msgstr "전송 주문 참조"
 
-#: order/models.py:4019
+#: order/models.py:4044
 msgid "Transfer order status"
 msgstr "전송 주문 상태"
 
-#: order/models.py:4034
+#: order/models.py:4059
 msgid "Source for transferred items"
 msgstr "전송된 항목의 출발지"
 
-#: order/models.py:4044
+#: order/models.py:4069
 msgid "Destination for transferred items"
 msgstr "전송된 항목의 목적지"
 
-#: order/models.py:4049
+#: order/models.py:4074
 msgid "Consume Stock"
 msgstr "재고 소비"
 
-#: order/models.py:4051
+#: order/models.py:4076
 msgid "Rather than transfer the stock to the destination, \"consume\" it, by removing transferred quantity from the allocated stock item"
 msgstr "목적지로 재고를 전송하는 대신, 할당된 재고 항목에서 전송 수량을 제거하여 \"소비\" 처리"
 
-#: order/models.py:4110
+#: order/models.py:4135
 msgid "Order cannot be completed until a destination location is set"
 msgstr "대상 위치를 설정해야 주문을 완료할 수 있습니다"
 
-#: order/models.py:4115
+#: order/models.py:4140
 msgid "Order cannot be completed until it is fully allocated"
 msgstr "완전히 할당되어야 주문을 완료할 수 있습니다"
 
-#: order/models.py:4267
+#: order/models.py:4292
 msgid "Transfer Order Line Item"
 msgstr "이동 주문 항목"
 
-#: order/models.py:4308
+#: order/models.py:4333
 msgid "transferred"
 msgstr "이동됨"
 
-#: order/models.py:4309
+#: order/models.py:4334
 msgid "transferred quantity"
 msgstr "이동된 수량"
 
-#: order/models.py:4363
+#: order/models.py:4388
 msgid "Transfer Order Allocation"
 msgstr "이동 주문 할당"
 
-#: order/models.py:4516
+#: order/models.py:4541
 msgid "Failed to consume stock item against transfer order"
 msgstr ""
 
-#: order/models.py:4528 order/models.py:4540
+#: order/models.py:4553 order/models.py:4565
 msgid "Failed to transfer stock item against transfer order"
 msgstr ""
 
-#: order/serializers.py:89 order/serializers.py:2145
+#: order/serializers.py:90 order/serializers.py:2180
 #: report/templates/report/inventree_purchase_order_report.html:28
 #: report/templates/report/inventree_return_order_report.html:18
 #: report/templates/report/inventree_sales_order_report.html:21
@@ -5752,268 +5816,276 @@ msgstr ""
 msgid "Line Items"
 msgstr "라인 항목"
 
-#: order/serializers.py:94
+#: order/serializers.py:95
 msgid "Completed Lines"
 msgstr "완료된 라인"
 
-#: order/serializers.py:102
+#: order/serializers.py:103
 msgid "Custom Status Key"
 msgstr "사용자 정의 상태 키"
 
-#: order/serializers.py:103
+#: order/serializers.py:104
 msgid "Update order status to a custom value for this logical value"
 msgstr "이 논리값에 대한 주문 상태를 사용자 정의 값으로 업데이트"
 
-#: order/serializers.py:189
+#: order/serializers.py:190
 msgid "Custom status key must be an integer"
 msgstr "사용자 정의 상태 키는 정수여야 함"
 
-#: order/serializers.py:196
+#: order/serializers.py:197
 msgid "Invalid custom status key"
 msgstr "잘못된 사용자 정의 상태 키"
 
-#: order/serializers.py:199
+#: order/serializers.py:200
 msgid "Invalid custom status key for this order status"
 msgstr "이 주문 상태에 대한 사용자 정의 상태 키가 잘못됨"
 
-#: order/serializers.py:488
+#: order/serializers.py:489
 msgid "Supplier Name"
 msgstr "공급업체 이름"
 
-#: order/serializers.py:556 order/serializers.py:1849
+#: order/serializers.py:557 order/serializers.py:1884
 msgid "Allow order to be closed with incomplete line items"
 msgstr "미완료 라인 항목이 있어도 주문을 종료할 수 있도록 허용"
 
-#: order/serializers.py:566 order/serializers.py:1859
+#: order/serializers.py:567 order/serializers.py:1894
 msgid "Order has incomplete line items"
 msgstr "주문에 미완료 라인 항목이 있습니다"
 
-#: order/serializers.py:668
+#: order/serializers.py:669
 msgid "Order is not open"
 msgstr "주문이 열려 있지 않습니다"
 
-#: order/serializers.py:708
+#: order/serializers.py:709
 msgid "Auto Pricing"
 msgstr "자동 가격 책정"
 
-#: order/serializers.py:710
+#: order/serializers.py:711
 msgid "Automatically calculate purchase price based on supplier part data"
 msgstr "공급업체 부품 데이터를 기반으로 구매 가격을 자동으로 계산"
 
-#: order/serializers.py:727 stock/serializers.py:1189
+#: order/serializers.py:728 stock/serializers.py:1196
 msgid "Purchase price currency"
 msgstr "구매 가격 통화"
 
-#: order/serializers.py:758
+#: order/serializers.py:759
 msgid "Merge Items"
 msgstr "항목 병합"
 
-#: order/serializers.py:760
+#: order/serializers.py:761
 msgid "Merge items with the same part, destination and target date into one line item"
 msgstr "부품, 목적지, 목표일이 같은 항목을 하나의 라인 항목으로 병합"
 
-#: order/serializers.py:775 part/serializers.py:418
+#: order/serializers.py:776 part/serializers.py:418
 msgid "SKU"
 msgstr "SKU"
 
-#: order/serializers.py:789 part/models.py:1230 part/serializers.py:336
+#: order/serializers.py:790 part/models.py:1231 part/serializers.py:336
 msgid "Internal Part Number"
 msgstr "내부 부품 번호"
 
-#: order/serializers.py:797
+#: order/serializers.py:798
 msgid "Internal Part Name"
 msgstr "내부 부품 이름"
 
-#: order/serializers.py:813
+#: order/serializers.py:814
 msgid "Supplier part must be specified"
 msgstr "공급업체 부품을 지정해야 합니다"
 
-#: order/serializers.py:816
+#: order/serializers.py:817
 msgid "Purchase order must be specified"
 msgstr "구매 주문을 지정해야 합니다"
 
-#: order/serializers.py:824
+#: order/serializers.py:825
 msgid "Supplier must match purchase order"
 msgstr "공급업체는 구매 주문과 일치해야 합니다"
 
-#: order/serializers.py:825
+#: order/serializers.py:826
 msgid "Purchase order must match supplier"
 msgstr "구매 주문은 공급업체와 일치해야 합니다"
 
-#: order/serializers.py:877 order/serializers.py:1929 order/serializers.py:3032
+#: order/serializers.py:879 order/serializers.py:1964 order/serializers.py:3068
 msgid "Line Item"
 msgstr "라인 항목"
 
-#: order/serializers.py:886 order/serializers.py:1030 order/serializers.py:2359
+#: order/serializers.py:888 order/serializers.py:1041 order/serializers.py:2394
 msgid "Select destination location for received items"
 msgstr "수령 품목의 목적지 위치를 선택하세요"
 
-#: order/serializers.py:903
+#: order/serializers.py:905
 msgid "Enter batch code for incoming stock items"
 msgstr "입고 재고 품목의 배치 코드를 입력하세요"
 
-#: order/serializers.py:910 stock/models.py:1436
+#: order/serializers.py:912 stock/models.py:1437
 #: templates/email/api_token_issued.html:18
-#: templates/email/stale_stock_notification.html:22 users/models.py:266
+#: templates/email/stale_stock_notification.html:22 users/models.py:267
 msgid "Expiry Date"
 msgstr "만료일"
 
-#: order/serializers.py:911
+#: order/serializers.py:913
 msgid "Enter expiry date for incoming stock items"
 msgstr "입고 재고 품목의 만료일을 입력하세요"
 
-#: order/serializers.py:919
+#: order/serializers.py:921
 msgid "Enter serial numbers for incoming stock items"
 msgstr "입고 재고 품목의 일련번호를 입력하세요"
 
-#: order/serializers.py:930
+#: order/serializers.py:932
 msgid "Override packaging information for incoming stock items"
 msgstr "입고 재고 품목의 포장 정보를 재정의"
 
-#: order/serializers.py:939 order/serializers.py:2365
+#: order/serializers.py:941 order/serializers.py:2400
 msgid "Additional note for incoming stock items"
 msgstr "입고 재고 품목에 대한 추가 메모"
 
-#: order/serializers.py:947
+#: order/serializers.py:953
+msgid "Select project code for incoming stock items"
+msgstr ""
+
+#: order/serializers.py:958
 msgid "Barcode"
 msgstr "바코드"
 
-#: order/serializers.py:948
+#: order/serializers.py:959
 msgid "Scanned barcode"
 msgstr "스캔된 바코드"
 
-#: order/serializers.py:964
+#: order/serializers.py:975
 msgid "Barcode is already in use"
 msgstr "바코드가 이미 사용 중입니다"
 
-#: order/serializers.py:1037
+#: order/serializers.py:1048
 msgid "Enter batch code for incoming stock items - applied to any line item which does not specify its own batch code"
 msgstr ""
 
-#: order/serializers.py:1059 order/serializers.py:2384
-#: stock/serializers.py:1275
+#: order/serializers.py:1062
+msgid "Select project code for incoming stock items - applied to any line item which does not specify its own project code"
+msgstr ""
+
+#: order/serializers.py:1083 order/serializers.py:2419
+#: stock/serializers.py:1288
 msgid "Line items must be provided"
 msgstr "라인 항목을 제공해야 합니다"
 
-#: order/serializers.py:1085
+#: order/serializers.py:1109
 msgid "Destination location must be specified"
 msgstr "목적지 위치를 지정해야 합니다"
 
-#: order/serializers.py:1096
+#: order/serializers.py:1130
 msgid "Supplied barcode values must be unique"
 msgstr "제공된 바코드 값은 고유해야 합니다"
 
-#: order/serializers.py:1113
+#: order/serializers.py:1147
 msgid "Supplied serial numbers must be unique"
 msgstr ""
 
-#: order/serializers.py:1255
+#: order/serializers.py:1289
 msgid "Shipments"
 msgstr "발송"
 
-#: order/serializers.py:1259
+#: order/serializers.py:1293
 msgid "Completed Shipments"
 msgstr "완료된 발송"
 
-#: order/serializers.py:1263
+#: order/serializers.py:1297
 msgid "Allocated Lines"
 msgstr "할당된 라인"
 
-#: order/serializers.py:1459
+#: order/serializers.py:1493
 msgid "Sale price currency"
 msgstr "판매 가격 통화"
 
-#: order/serializers.py:1514
+#: order/serializers.py:1548
 msgid "Allocated Items"
 msgstr "할당된 품목"
 
-#: order/serializers.py:1750
+#: order/serializers.py:1785
 msgid "No shipment details provided"
 msgstr "발송 세부 정보가 제공되지 않았습니다"
 
-#: order/serializers.py:1801 order/serializers.py:2853
+#: order/serializers.py:1836 order/serializers.py:2888
 msgid "Quantity must be positive"
 msgstr "수량은 양수여야 합니다"
 
-#: order/serializers.py:1820
+#: order/serializers.py:1855
 msgid "Stock item has not passed all required tests"
 msgstr "재고 항목이 필요한 모든 테스트를 통과하지 못함"
 
-#: order/serializers.py:1948 order/serializers.py:3051
+#: order/serializers.py:1983 order/serializers.py:3087
 msgid "Enter serial numbers to allocate"
 msgstr "할당할 일련번호를 입력하세요"
 
-#: order/serializers.py:1970 order/serializers.py:2019
-#: order/serializers.py:2159
+#: order/serializers.py:2005 order/serializers.py:2054
+#: order/serializers.py:2194
 msgid "Shipment has already been shipped"
 msgstr "발송이 이미 발송되었습니다"
 
-#: order/serializers.py:1973 order/serializers.py:2022
-#: order/serializers.py:2162
+#: order/serializers.py:2008 order/serializers.py:2057
+#: order/serializers.py:2197
 msgid "Shipment is not associated with this order"
 msgstr "발송이 이 주문과 연결되어 있지 않습니다"
 
-#: order/serializers.py:2094
+#: order/serializers.py:2129
 msgid "Stock location where items are sourced (leave blank to use any location)"
 msgstr "항목이 소싱되는 재고 위치(모든 위치를 사용하려면 비워둠)"
 
-#: order/serializers.py:2104
+#: order/serializers.py:2139
 msgid "Exclude stock items from this location"
 msgstr "이 위치에서 재고 항목 제외"
 
-#: order/serializers.py:2113
+#: order/serializers.py:2148
 msgid "Assign allocations to this shipment"
 msgstr "이 배송에 할당량 지정"
 
-#: order/serializers.py:2120
+#: order/serializers.py:2155
 msgid "Allow stock to be taken from multiple locations to fulfil a single line item"
 msgstr "단일 라인 항목을 충족하기 위해 여러 위치에서 재고를 가져올 수 있도록 허용"
 
-#: order/serializers.py:2134
+#: order/serializers.py:2169
 msgid "Serialized Stock"
 msgstr "일련번호 지정 재고"
 
-#: order/serializers.py:2136
+#: order/serializers.py:2171
 msgid "Control whether serialized stock items are included in auto-allocation"
 msgstr "일련번호가 지정된 재고 항목이 자동 할당에 포함되는지 여부 제어"
 
-#: order/serializers.py:2147
+#: order/serializers.py:2182
 msgid "Limit allocation to these line items (leave blank to allocate all lines)"
 msgstr "이 라인 항목으로 할당 제한(모든 라인에 할당하려면 비워둠)"
 
-#: order/serializers.py:2173
+#: order/serializers.py:2208
 msgid "Line item does not belong to this order"
 msgstr "라인 항목이 이 주문에 속하지 않음"
 
-#: order/serializers.py:2320
+#: order/serializers.py:2355
 msgid "Return order line item"
 msgstr "반품 주문 라인 항목"
 
-#: order/serializers.py:2333
+#: order/serializers.py:2368
 msgid "Line item has already been received"
 msgstr "라인 항목이 이미 수령되었습니다"
 
-#: order/serializers.py:2376
+#: order/serializers.py:2411
 msgid "Items can only be received against orders which are in progress"
 msgstr "진행 중인 주문에 대해서만 품목을 수령할 수 있습니다"
 
-#: order/serializers.py:2456
+#: order/serializers.py:2491
 msgid "Quantity to return"
 msgstr "반품 수량"
 
-#: order/serializers.py:2481
+#: order/serializers.py:2516
 msgid "Line price currency"
 msgstr "라인 가격 통화"
 
-#: order/serializers.py:2619
+#: order/serializers.py:2654
 msgid "Order cannot be cancelled"
 msgstr "주문을 취소할 수 없습니다"
 
-#: order/serializers.py:2634
+#: order/serializers.py:2669
 msgid "Allow order to complete with incomplete allocations"
 msgstr "할당이 불완전해도 주문 완료 허용"
 
-#: order/serializers.py:2644
+#: order/serializers.py:2679
 msgid "Order has incomplete allocations"
 msgstr "주문에 불완전한 할당이 있습니다"
 
@@ -6234,7 +6306,7 @@ msgstr "즐겨찾기"
 msgid "Filter by starred categories"
 msgstr "즐겨찾기 카테고리로 필터"
 
-#: part/api.py:109 stock/api.py:405
+#: part/api.py:109 stock/api.py:406
 msgid "Depth"
 msgstr "깊이"
 
@@ -6242,7 +6314,7 @@ msgstr "깊이"
 msgid "Filter by category depth"
 msgstr "카테고리 깊이로 필터"
 
-#: part/api.py:127 stock/api.py:423
+#: part/api.py:127 stock/api.py:424
 msgid "Top Level"
 msgstr "최상위"
 
@@ -6250,7 +6322,7 @@ msgstr "최상위"
 msgid "Filter by top-level categories"
 msgstr "최상위 카테고리로 필터"
 
-#: part/api.py:142 stock/api.py:438
+#: part/api.py:142 stock/api.py:439
 msgid "Cascade"
 msgstr "계층 포함"
 
@@ -6270,11 +6342,11 @@ msgstr "상위 카테고리로 필터"
 msgid "Exclude sub-categories under the specified category"
 msgstr "지정된 카테고리 아래의 하위 카테고리를 제외"
 
-#: part/api.py:299 stock/api.py:586
+#: part/api.py:299 stock/api.py:587
 msgid "Max Level"
 msgstr "최대 레벨"
 
-#: part/api.py:301 stock/api.py:588
+#: part/api.py:301 stock/api.py:589
 msgid "Limit the depth of the category tree"
 msgstr "카테고리 트리의 깊이 제한"
 
@@ -6363,7 +6435,7 @@ msgstr "부품 카테고리"
 msgid "Part Categories"
 msgstr "부품 카테고리"
 
-#: part/models.py:125 part/models.py:1266
+#: part/models.py:125 part/models.py:1267
 msgid "Default Location"
 msgstr "기본 위치"
 
@@ -6457,487 +6529,487 @@ msgstr "템플릿 부품의 개정을 만들 수 없습니다"
 msgid "Parent part must point to the same template"
 msgstr "상위 부품은 동일한 템플릿을 가리켜야 합니다"
 
-#: part/models.py:970
+#: part/models.py:971
 msgid "Stock item with this serial number already exists"
 msgstr "이 일련번호의 재고 항목이 이미 존재합니다"
 
-#: part/models.py:1101
+#: part/models.py:1102
 msgid "Duplicate IPN not allowed in part settings"
 msgstr "부품 설정에서 중복 IPN은 허용되지 않습니다"
 
-#: part/models.py:1114
+#: part/models.py:1115
 msgid "Duplicate part revision already exists."
 msgstr "중복된 부품 개정이 이미 존재합니다."
 
-#: part/models.py:1133
+#: part/models.py:1134
 msgid "Part with this Name, IPN and Revision already exists."
 msgstr "이 이름, IPN 및 개정의 부품이 이미 존재합니다."
 
-#: part/models.py:1148
+#: part/models.py:1149
 msgid "Parts cannot be assigned to structural part categories!"
 msgstr "부품은 구조 부품 카테고리에 할당할 수 없습니다!"
 
-#: part/models.py:1180
+#: part/models.py:1181
 msgid "Part name"
 msgstr "부품 이름"
 
-#: part/models.py:1185
+#: part/models.py:1186
 msgid "Is Template"
 msgstr "템플릿 여부"
 
-#: part/models.py:1186
+#: part/models.py:1187
 msgid "Is this part a template part?"
 msgstr "이 부품은 템플릿 부품인가요?"
 
-#: part/models.py:1196
+#: part/models.py:1197
 msgid "Is this part a variant of another part?"
 msgstr "이 부품은 다른 부품의 변형(Variant)인가요?"
 
-#: part/models.py:1197
+#: part/models.py:1198
 msgid "Variant Of"
 msgstr "변형 대상"
 
-#: part/models.py:1204
+#: part/models.py:1205
 msgid "Part description (optional)"
 msgstr "부품 설명(선택)"
 
-#: part/models.py:1211
+#: part/models.py:1212
 msgid "Keywords"
 msgstr "키워드"
 
-#: part/models.py:1212
+#: part/models.py:1213
 msgid "Part keywords to improve visibility in search results"
 msgstr "검색 결과에서 가시성을 높이기 위한 부품 키워드"
 
-#: part/models.py:1222
+#: part/models.py:1223
 msgid "Part category"
 msgstr "부품 카테고리"
 
-#: part/models.py:1229 part/serializers.py:769
+#: part/models.py:1230 part/serializers.py:769
 #: report/templates/report/inventree_stock_location_report.html:103
 msgid "IPN"
 msgstr "IPN"
 
-#: part/models.py:1237
+#: part/models.py:1238
 msgid "Part revision or version number"
 msgstr "부품 개정 또는 버전 번호"
 
-#: part/models.py:1238 report/models.py:243
+#: part/models.py:1239 report/models.py:246
 msgid "Revision"
 msgstr "개정"
 
-#: part/models.py:1247
+#: part/models.py:1248
 msgid "Is this part a revision of another part?"
 msgstr "이 부품은 다른 부품의 개정인가요?"
 
-#: part/models.py:1248
+#: part/models.py:1249
 msgid "Revision Of"
 msgstr "개정 대상"
 
-#: part/models.py:1264
+#: part/models.py:1265
 msgid "Where is this item normally stored?"
 msgstr "이 항목은 보통 어디에 보관되나요?"
 
-#: part/models.py:1302
+#: part/models.py:1303
 msgid "Default Expiry"
 msgstr "기본 만료"
 
-#: part/models.py:1303
+#: part/models.py:1304
 msgid "Expiry time (in days) for stock items of this part"
 msgstr "이 부품의 재고 항목 만료 기간(일)"
 
-#: part/models.py:1311 part/serializers.py:839
+#: part/models.py:1312 part/serializers.py:839
 msgid "Minimum Stock"
 msgstr "최소 재고"
 
-#: part/models.py:1312
+#: part/models.py:1313
 msgid "Minimum allowed stock level"
 msgstr "허용되는 최소 재고 수준"
 
-#: part/models.py:1320 part/serializers.py:843
+#: part/models.py:1321 part/serializers.py:843
 msgid "Maximum Stock"
 msgstr "최대 재고"
 
-#: part/models.py:1321
+#: part/models.py:1322
 msgid "Maximum allowed stock level"
 msgstr "허용되는 최대 재고 수준"
 
-#: part/models.py:1330
+#: part/models.py:1331
 msgid "Units of measure for this part"
 msgstr "이 부품의 측정 단위"
 
-#: part/models.py:1337
+#: part/models.py:1338
 msgid "Can this part be built from other parts?"
 msgstr "이 부품을 다른 부품으로 조립/제작할 수 있나요?"
 
-#: part/models.py:1342 part/serializers.py:1536 part/serializers.py:1544
+#: part/models.py:1343 part/serializers.py:1536 part/serializers.py:1544
 #: part/system_settings.py:102
 msgid "Component"
 msgstr "구성요소"
 
-#: part/models.py:1343
+#: part/models.py:1344
 msgid "Can this part be used to build other parts?"
 msgstr "이 부품을 사용해 다른 부품을 제작할 수 있나요?"
 
-#: part/models.py:1349
+#: part/models.py:1350
 msgid "Does this part have tracking for unique items?"
 msgstr "이 부품에 고유 항목 추적 기능이 있나요?"
 
-#: part/models.py:1355
+#: part/models.py:1356
 msgid "Can this part have test results recorded against it?"
 msgstr "이 부품에 대한 테스트 결과를 기록할 수 있나요?"
 
-#: part/models.py:1360 part/system_settings.py:108
+#: part/models.py:1361 part/system_settings.py:108
 msgid "Purchaseable"
 msgstr "구매 가능"
 
-#: part/models.py:1361
+#: part/models.py:1362
 msgid "Can this part be purchased from external suppliers?"
 msgstr "이 부품을 외부 공급업체에서 구매할 수 있나요?"
 
-#: part/models.py:1366 part/system_settings.py:114 stock/api.py:816
+#: part/models.py:1367 part/system_settings.py:114 stock/api.py:833
 msgid "Salable"
 msgstr "판매 가능"
 
-#: part/models.py:1367
+#: part/models.py:1368
 msgid "Can this part be sold to customers?"
 msgstr "이 부품을 고객에게 판매할 수 있나요?"
 
-#: part/models.py:1371
+#: part/models.py:1372
 msgid "Is this part active?"
 msgstr "이 부품이 활성 상태인가요?"
 
-#: part/models.py:1377
+#: part/models.py:1378
 msgid "Locked parts cannot be edited"
 msgstr "잠긴 부품은 편집할 수 없습니다"
 
-#: part/models.py:1382 part/system_settings.py:126
+#: part/models.py:1383 part/system_settings.py:126
 msgid "Virtual"
 msgstr "가상"
 
-#: part/models.py:1383
+#: part/models.py:1384
 msgid "Is this a virtual part, such as a software product or license?"
 msgstr "소프트웨어 제품이나 라이선스 같은 가상 부품인가요?"
 
-#: part/models.py:1389
+#: part/models.py:1390
 msgid "Is this part consumable, such as glue or a fastener?"
 msgstr "이 부품이 접착제나 고정구 같은 소모품입니까?"
 
-#: part/models.py:1394
+#: part/models.py:1395
 msgid "BOM Validated"
 msgstr "BOM 검증됨"
 
-#: part/models.py:1395
+#: part/models.py:1396
 msgid "Is the BOM for this part valid?"
 msgstr "이 부품의 BOM이 유효한가요?"
 
-#: part/models.py:1401
+#: part/models.py:1402
 msgid "BOM checksum"
 msgstr "BOM 체크섬"
 
-#: part/models.py:1402
+#: part/models.py:1403
 msgid "Stored BOM checksum"
 msgstr "저장된 BOM 체크섬"
 
-#: part/models.py:1410
+#: part/models.py:1411
 msgid "BOM checked by"
 msgstr "BOM 검증자"
 
-#: part/models.py:1415
+#: part/models.py:1416
 msgid "BOM checked date"
 msgstr "BOM 검증 날짜"
 
-#: part/models.py:1431
+#: part/models.py:1432
 msgid "Creation User"
 msgstr "생성 사용자"
 
-#: part/models.py:1441
+#: part/models.py:1442
 msgid "Owner responsible for this part"
 msgstr "이 부품의 책임 소유자"
 
-#: part/models.py:2320
+#: part/models.py:2321
 msgid "Sell multiple"
 msgstr "판매 배수"
 
-#: part/models.py:2683
+#: part/models.py:2684
 msgid "Part for stocktake"
 msgstr "재고 조사 대상 부품"
 
-#: part/models.py:2688
+#: part/models.py:2689
 msgid "Item Count"
 msgstr "항목 수"
 
-#: part/models.py:2689
+#: part/models.py:2690
 msgid "Number of individual stock entries at time of stocktake"
 msgstr "재고 조사 시점의 개별 재고 항목 수"
 
-#: part/models.py:2697
+#: part/models.py:2698
 msgid "Total available stock at time of stocktake"
 msgstr "재고 조사 시점의 사용 가능한 총 재고"
 
-#: part/models.py:2701 report/templates/report/inventree_test_report.html:106
-#: stock/models.py:3925
+#: part/models.py:2702 report/templates/report/inventree_test_report.html:106
+#: stock/models.py:3950
 msgid "Date"
 msgstr "날짜"
 
-#: part/models.py:2702
+#: part/models.py:2703
 msgid "Date stocktake was performed"
 msgstr "재고 조사가 수행된 날짜"
 
-#: part/models.py:2709
+#: part/models.py:2710
 msgid "Minimum Stock Cost"
 msgstr "최소 재고 비용"
 
-#: part/models.py:2710
+#: part/models.py:2711
 msgid "Estimated minimum cost of stock on hand"
 msgstr "보유 재고의 추정 최소 비용"
 
-#: part/models.py:2716
+#: part/models.py:2717
 msgid "Maximum Stock Cost"
 msgstr "최대 재고 비용"
 
-#: part/models.py:2717
+#: part/models.py:2718
 msgid "Estimated maximum cost of stock on hand"
 msgstr "보유 재고의 추정 최대 비용"
 
-#: part/models.py:2797
+#: part/models.py:2798
 msgid "Part Test Template"
 msgstr "부품 테스트 템플릿"
 
-#: part/models.py:2823
+#: part/models.py:2824
 msgid "Invalid template name - must include at least one alphanumeric character"
 msgstr "템플릿 이름이 올바르지 않습니다 - 영숫자 문자를 최소 1개 포함해야 합니다"
 
-#: part/models.py:2855
+#: part/models.py:2856
 msgid "Test templates can only be created for testable parts"
 msgstr "테스트 템플릿은 테스트 가능한 부품에만 만들 수 있습니다"
 
-#: part/models.py:2869
+#: part/models.py:2870
 msgid "Test template with the same key already exists for part"
 msgstr "같은 키의 테스트 템플릿이 이 부품에 이미 존재합니다"
 
-#: part/models.py:2886
+#: part/models.py:2887
 msgid "Test Name"
 msgstr "테스트 이름"
 
-#: part/models.py:2887
+#: part/models.py:2888
 msgid "Enter a name for the test"
 msgstr "테스트 이름을 입력하세요"
 
-#: part/models.py:2893
+#: part/models.py:2894
 msgid "Test Key"
 msgstr "테스트 키"
 
-#: part/models.py:2894
+#: part/models.py:2895
 msgid "Simplified key for the test"
 msgstr "테스트를 위한 단순화된 키"
 
-#: part/models.py:2901
+#: part/models.py:2902
 msgid "Test Description"
 msgstr "테스트 설명"
 
-#: part/models.py:2902
+#: part/models.py:2903
 msgid "Enter description for this test"
 msgstr "이 테스트에 대한 설명을 입력하세요"
 
-#: part/models.py:2906
+#: part/models.py:2907
 msgid "Is this test enabled?"
 msgstr "이 테스트가 활성화되어 있나요?"
 
-#: part/models.py:2911
+#: part/models.py:2912
 msgid "Required"
 msgstr "필수"
 
-#: part/models.py:2912
+#: part/models.py:2913
 msgid "Is this test required to pass?"
 msgstr "이 테스트는 통과가 필수인가요?"
 
-#: part/models.py:2917
+#: part/models.py:2918
 msgid "Requires Value"
 msgstr "값 필요"
 
-#: part/models.py:2918
+#: part/models.py:2919
 msgid "Does this test require a value when adding a test result?"
 msgstr "테스트 결과를 추가할 때 값이 필요한가요?"
 
-#: part/models.py:2923
+#: part/models.py:2924
 msgid "Requires Attachment"
 msgstr "첨부 필요"
 
-#: part/models.py:2925
+#: part/models.py:2926
 msgid "Does this test require a file attachment when adding a test result?"
 msgstr "테스트 결과를 추가할 때 파일 첨부가 필요한가요?"
 
-#: part/models.py:2932
+#: part/models.py:2933
 msgid "Valid choices for this test (comma-separated)"
 msgstr "이 테스트의 유효한 선택지(쉼표로 구분)"
 
-#: part/models.py:3092
+#: part/models.py:3093
 msgid "Invalid quantity - no units specified for part"
 msgstr "잘못된 수량 - 부품에 지정된 단위 없음"
 
-#: part/models.py:3101
+#: part/models.py:3102
 msgid "Quantity must be greater than or equal to zero"
 msgstr "수량은 0 이상이어야 합니다"
 
-#: part/models.py:3202
+#: part/models.py:3203
 msgid "BOM item cannot be modified - assembly is locked"
 msgstr "조립품이 잠겨 있어 BOM 항목을 수정할 수 없습니다"
 
-#: part/models.py:3209
+#: part/models.py:3210
 msgid "BOM item cannot be modified - variant assembly is locked"
 msgstr "변형 조립품이 잠겨 있어 BOM 항목을 수정할 수 없습니다"
 
-#: part/models.py:3219
+#: part/models.py:3220
 msgid "Select parent part"
 msgstr "상위 부품을 선택하세요"
 
-#: part/models.py:3229
+#: part/models.py:3230
 msgid "Sub part"
 msgstr "하위 부품"
 
-#: part/models.py:3230
+#: part/models.py:3231
 msgid "Select part to be used in BOM"
 msgstr "BOM에 사용할 부품을 선택하세요"
 
-#: part/models.py:3236 part/serializers.py:1475
+#: part/models.py:3237 part/serializers.py:1475
 msgid "Amount"
 msgstr "수량"
 
-#: part/models.py:3237
+#: part/models.py:3238
 msgid "Amount of sub-part consumed to produce one part"
 msgstr "부품 하나를 생산하는 데 소비되는 하위 부품의 양"
 
-#: part/models.py:3249
+#: part/models.py:3250
 msgid "BOM quantity for this BOM item"
 msgstr "이 BOM 항목의 BOM 수량"
 
-#: part/models.py:3255
+#: part/models.py:3256
 msgid "This BOM item is optional"
 msgstr "이 BOM 항목은 선택 사항입니다"
 
-#: part/models.py:3261
+#: part/models.py:3262
 msgid "This BOM item is consumable (it is not tracked in build orders)"
 msgstr "이 BOM 항목은 소모품입니다(제작 주문에서 추적되지 않음)"
 
-#: part/models.py:3269
+#: part/models.py:3270
 msgid "Setup Quantity"
 msgstr "설정 수량"
 
-#: part/models.py:3270
+#: part/models.py:3271
 msgid "Extra required quantity for a build, to account for setup losses"
 msgstr "설정 손실을 고려해 제작에 추가로 필요한 수량"
 
-#: part/models.py:3278
+#: part/models.py:3279
 msgid "Attrition"
 msgstr "손실률"
 
-#: part/models.py:3280
+#: part/models.py:3281
 msgid "Estimated attrition for a build, expressed as a percentage (0-100)"
 msgstr "제작 손실률 추정치(백분율, 0-100)"
 
-#: part/models.py:3291
+#: part/models.py:3292
 msgid "Rounding Multiple"
 msgstr "반올림 배수"
 
-#: part/models.py:3293
+#: part/models.py:3294
 msgid "Round up required production quantity to nearest multiple of this value"
 msgstr "필요 생산 수량을 이 값의 가장 가까운 배수로 올림합니다"
 
-#: part/models.py:3300 part/serializers.py:1493
+#: part/models.py:3301 part/serializers.py:1493
 msgid "Piece Count"
 msgstr ""
 
-#: part/models.py:3302 part/serializers.py:1495
+#: part/models.py:3303 part/serializers.py:1495
 msgid "Number of pieces required (for cut-to-length items). Total material = quantity x piece_count."
 msgstr ""
 
-#: part/models.py:3311
+#: part/models.py:3312
 msgid "BOM item reference"
 msgstr "BOM 항목 참조"
 
-#: part/models.py:3319
+#: part/models.py:3320
 msgid "BOM item notes"
 msgstr "BOM 항목 메모"
 
-#: part/models.py:3325
+#: part/models.py:3326
 msgid "Checksum"
 msgstr "체크섬"
 
-#: part/models.py:3326
+#: part/models.py:3327
 msgid "BOM line checksum"
 msgstr "BOM 라인 체크섬"
 
-#: part/models.py:3331
+#: part/models.py:3332
 msgid "Validated"
 msgstr "검증됨"
 
-#: part/models.py:3332
+#: part/models.py:3333
 msgid "This BOM item has been validated"
 msgstr "이 BOM 항목이 검증되었습니다"
 
-#: part/models.py:3337
+#: part/models.py:3338
 msgid "Gets inherited"
 msgstr "상속됨"
 
-#: part/models.py:3338
+#: part/models.py:3339
 msgid "This BOM item is inherited by BOMs for variant parts"
 msgstr "이 BOM 항목은 변형 부품의 BOM에 상속됩니다"
 
-#: part/models.py:3344
+#: part/models.py:3345
 msgid "Stock items for variant parts can be used for this BOM item"
 msgstr "변형 부품의 재고 항목을 이 BOM 항목에 사용할 수 있습니다"
 
-#: part/models.py:3498 stock/models.py:1201
+#: part/models.py:3499 stock/models.py:1202
 msgid "Quantity must be integer value for trackable parts"
 msgstr "추적 가능한 부품의 수량은 정수여야 합니다"
 
-#: part/models.py:3508 part/models.py:3510
+#: part/models.py:3509 part/models.py:3511
 msgid "Sub part must be specified"
 msgstr "하위 부품을 지정해야 합니다"
 
-#: part/models.py:3644
+#: part/models.py:3648
 msgid "BOM Item Substitute"
 msgstr "BOM 항목 대체품"
 
-#: part/models.py:3651
+#: part/models.py:3655
 #, python-brace-format
 msgid "{substitute} (substitute for {part})"
 msgstr ""
 
-#: part/models.py:3737
+#: part/models.py:3741
 msgid "Substitute part cannot be the same as the master part"
 msgstr "대체 부품은 기준 부품과 같을 수 없습니다"
 
-#: part/models.py:3750
+#: part/models.py:3754
 msgid "Parent BOM item"
 msgstr "상위 BOM 항목"
 
-#: part/models.py:3758
+#: part/models.py:3762
 msgid "Substitute part"
 msgstr "대체 부품"
 
-#: part/models.py:3774
+#: part/models.py:3778
 msgid "Part 1"
 msgstr "부품 1"
 
-#: part/models.py:3782
+#: part/models.py:3786
 msgid "Part 2"
 msgstr "부품 2"
 
-#: part/models.py:3783
+#: part/models.py:3787
 msgid "Select Related Part"
 msgstr "관련 부품 선택"
 
-#: part/models.py:3790
+#: part/models.py:3794
 msgid "Note for this relationship"
 msgstr "이 관계에 대한 메모"
 
-#: part/models.py:3809
+#: part/models.py:3813
 msgid "Part relationship cannot be created between a part and itself"
 msgstr "부품과 자기 자신 사이에는 부품 관계를 만들 수 없습니다"
 
-#: part/models.py:3814
+#: part/models.py:3818
 msgid "Duplicate relationship already exists"
 msgstr "중복된 관계가 이미 존재합니다"
 
@@ -7041,7 +7113,7 @@ msgstr "현재 생산 중인 이 부품의 수량"
 msgid "Outstanding quantity of this part scheduled to be built"
 msgstr "제작 예정인 이 부품의 미완료 수량"
 
-#: part/serializers.py:811 stock/serializers.py:1401 stock/serializers.py:1606
+#: part/serializers.py:811 stock/serializers.py:1414 stock/serializers.py:1619
 #: users/ruleset.py:50
 msgid "Stock Items"
 msgstr "재고 항목"
@@ -7638,7 +7710,7 @@ msgstr "일치하는 공급업체 부품이 여러 개 있습니다"
 msgid "You do not have the required permissions for purchase orders"
 msgstr ""
 
-#: plugin/base/barcodes/api.py:489 plugin/base/barcodes/api.py:796
+#: plugin/base/barcodes/api.py:489 plugin/base/barcodes/api.py:805
 msgid "No matching plugin found for barcode data"
 msgstr "바코드 데이터에 일치하는 플러그인을 찾을 수 없습니다"
 
@@ -7650,55 +7722,55 @@ msgstr "공급업체 부품과 일치함"
 msgid "Item has already been received"
 msgstr "항목이 이미 입고되었습니다"
 
-#: plugin/base/barcodes/api.py:642
+#: plugin/base/barcodes/api.py:651
 msgid "Purchase order Found\\rNo supplier Part Match"
 msgstr "구매 주문 발견\\r일치하는 공급업체 부품 없음"
 
-#: plugin/base/barcodes/api.py:648
+#: plugin/base/barcodes/api.py:657
 msgid "Supplier Part Found\\rNo Purchase Order Match"
 msgstr "공급업체 부품 발견\\r일치하는 구매 주문 없음"
 
-#: plugin/base/barcodes/api.py:684
+#: plugin/base/barcodes/api.py:693
 msgid "No plugin match for supplier barcode"
 msgstr "공급업체 바코드에 일치하는 플러그인이 없습니다"
 
-#: plugin/base/barcodes/api.py:726
+#: plugin/base/barcodes/api.py:735
 msgid "Line item does not match sales order"
 msgstr ""
 
-#: plugin/base/barcodes/api.py:739
+#: plugin/base/barcodes/api.py:748
 msgid "Multiple matching line items found"
 msgstr "일치하는 라인 항목이 여러 개 있습니다"
 
-#: plugin/base/barcodes/api.py:742 plugin/base/barcodes/mixins.py:401
+#: plugin/base/barcodes/api.py:751 plugin/base/barcodes/mixins.py:401
 msgid "No matching line item found"
 msgstr "일치하는 라인 항목을 찾을 수 없습니다"
 
-#: plugin/base/barcodes/api.py:784
+#: plugin/base/barcodes/api.py:793
 msgid "You do not have the required permissions for sales orders"
 msgstr ""
 
-#: plugin/base/barcodes/api.py:793
+#: plugin/base/barcodes/api.py:802
 msgid "No sales order provided"
 msgstr "판매 주문이 제공되지 않았습니다"
 
-#: plugin/base/barcodes/api.py:802
+#: plugin/base/barcodes/api.py:811
 msgid "Barcode does not match an existing stock item"
 msgstr "바코드가 기존 재고 항목과 일치하지 않습니다"
 
-#: plugin/base/barcodes/api.py:818
+#: plugin/base/barcodes/api.py:827
 msgid "Stock item does not match line item"
 msgstr "재고 항목이 라인 항목과 일치하지 않습니다"
 
-#: plugin/base/barcodes/api.py:848
+#: plugin/base/barcodes/api.py:857
 msgid "Insufficient stock available"
 msgstr "사용 가능한 재고가 부족합니다"
 
-#: plugin/base/barcodes/api.py:868
+#: plugin/base/barcodes/api.py:877
 msgid "Stock item allocated to sales order"
 msgstr "재고 항목이 판매 주문에 할당되었습니다"
 
-#: plugin/base/barcodes/api.py:871
+#: plugin/base/barcodes/api.py:880
 msgid "Not enough information"
 msgstr "정보가 충분하지 않습니다"
 
@@ -7861,7 +7933,7 @@ msgstr "바코드에 대한 기본 지원을 제공합니다"
 
 #: plugin/builtin/barcodes/inventree_barcode.py:34
 #: plugin/builtin/barcodes/manufacturer_barcode.py:66
-#: plugin/builtin/events/auto_create_builds.py:40
+#: plugin/builtin/events/auto_create_builds.py:43
 #: plugin/builtin/events/auto_issue_orders.py:19
 #: plugin/builtin/exporter/bom_exporter.py:75
 #: plugin/builtin/exporter/inventree_exporter.py:17
@@ -7926,20 +7998,36 @@ msgstr ""
 msgid "Found matching manufacturer part"
 msgstr ""
 
-#: plugin/builtin/events/auto_create_builds.py:38
+#: plugin/builtin/events/auto_create_builds.py:41
 msgid "Auto Create Builds"
 msgstr "빌드 자동 생성"
 
-#: plugin/builtin/events/auto_create_builds.py:41
+#: plugin/builtin/events/auto_create_builds.py:44
 msgid "Automatically create build orders for assemblies"
 msgstr "조립품에 대한 빌드 주문을 자동으로 생성합니다"
 
-#: plugin/builtin/events/auto_create_builds.py:46
+#: plugin/builtin/events/auto_create_builds.py:49
 msgid "Cascade Depth"
 msgstr ""
 
-#: plugin/builtin/events/auto_create_builds.py:48
+#: plugin/builtin/events/auto_create_builds.py:51
 msgid "How many levels of the sub-assembly tree to generate child build orders for"
+msgstr ""
+
+#: plugin/builtin/events/auto_create_builds.py:57
+msgid "Cap Build Quantity"
+msgstr ""
+
+#: plugin/builtin/events/auto_create_builds.py:59
+msgid "Limit the quantity of each generated build order to the quantity required by the parent build order. If disabled, the quantity is increased to cover requirements from other open orders"
+msgstr ""
+
+#: plugin/builtin/events/auto_create_builds.py:66
+msgid "Merge Build Orders"
+msgstr ""
+
+#: plugin/builtin/events/auto_create_builds.py:68
+msgid "Instead of creating a new child build order, increase the quantity of the most recent pending build order for the sub-assembly (if one exists)"
 msgstr ""
 
 #: plugin/builtin/events/auto_issue_orders.py:17
@@ -8263,7 +8351,7 @@ msgstr "마지막 사용"
 msgid "Options"
 msgstr "옵션"
 
-#: plugin/builtin/labels/label_sheet.py:30 report/models.py:490
+#: plugin/builtin/labels/label_sheet.py:30 report/models.py:503
 #: report/system_settings.py:54
 msgid "Page Size"
 msgstr "페이지 크기"
@@ -8288,7 +8376,7 @@ msgstr "테두리"
 msgid "Print a border around each label"
 msgstr "각 라벨 주위에 테두리를 인쇄합니다"
 
-#: plugin/builtin/labels/label_sheet.py:50 report/models.py:496
+#: plugin/builtin/labels/label_sheet.py:50 report/models.py:509
 msgid "Landscape"
 msgstr "가로"
 
@@ -8516,35 +8604,39 @@ msgstr "테스트를 위해 동적 패널을 활성화합니다"
 msgid "Part Panel"
 msgstr "부품 패널"
 
-#: plugin/samples/integration/user_interface_sample.py:149
+#: plugin/samples/integration/user_interface_sample.py:125
+msgid "Plugin Part Details"
+msgstr ""
+
+#: plugin/samples/integration/user_interface_sample.py:159
 msgid "Broken Dashboard Item"
 msgstr "손상된 대시보드 항목"
 
-#: plugin/samples/integration/user_interface_sample.py:151
+#: plugin/samples/integration/user_interface_sample.py:161
 msgid "This is a broken dashboard item - it will not render!"
 msgstr "이것은 손상된 대시보드 항목입니다. 렌더링되지 않습니다!"
 
-#: plugin/samples/integration/user_interface_sample.py:157
+#: plugin/samples/integration/user_interface_sample.py:167
 msgid "Sample Dashboard Item"
 msgstr "샘플 대시보드 항목"
 
-#: plugin/samples/integration/user_interface_sample.py:159
+#: plugin/samples/integration/user_interface_sample.py:169
 msgid "This is a sample dashboard item. It renders a simple string of HTML content."
 msgstr "이것은 샘플 대시보드 항목입니다. 단순한 HTML 문자열 콘텐츠를 렌더링합니다."
 
-#: plugin/samples/integration/user_interface_sample.py:165
+#: plugin/samples/integration/user_interface_sample.py:175
 msgid "Context Dashboard Item"
 msgstr "컨텍스트 대시보드 항목"
 
-#: plugin/samples/integration/user_interface_sample.py:179
+#: plugin/samples/integration/user_interface_sample.py:189
 msgid "Admin Dashboard Item"
 msgstr "관리자 대시보드 항목"
 
-#: plugin/samples/integration/user_interface_sample.py:180
+#: plugin/samples/integration/user_interface_sample.py:190
 msgid "This is an admin-only dashboard item."
 msgstr "이것은 관리자 전용 대시보드 항목입니다."
 
-#: plugin/samples/integration/user_interface_sample.py:237
+#: plugin/samples/integration/user_interface_sample.py:247
 msgid "Sample Stock Table Action"
 msgstr ""
 
@@ -8978,131 +9070,131 @@ msgstr "Legal"
 msgid "Letter"
 msgstr "Letter"
 
-#: report/models.py:138
+#: report/models.py:141
 msgid "Template file with this name already exists"
 msgstr "이 이름의 템플릿 파일이 이미 존재합니다"
 
-#: report/models.py:232
+#: report/models.py:235
 msgid "Template name"
 msgstr "템플릿 이름"
 
-#: report/models.py:238
+#: report/models.py:241
 msgid "Template description"
 msgstr "템플릿 설명"
 
-#: report/models.py:244
+#: report/models.py:247
 msgid "Revision number (auto-increments)"
 msgstr "리비전 번호(자동 증가)"
 
-#: report/models.py:250
+#: report/models.py:253
 msgid "Attach to Model on Print"
 msgstr "인쇄 시 모델에 첨부"
 
-#: report/models.py:252
+#: report/models.py:255
 msgid "Save report output as an attachment against linked model instance when printing"
 msgstr "인쇄 시 보고서 출력물을 연결된 모델 인스턴스에 첨부파일로 저장합니다"
 
-#: report/models.py:375
+#: report/models.py:388
 msgid "Filename Pattern"
 msgstr "파일명 패턴"
 
-#: report/models.py:376
+#: report/models.py:389
 msgid "Pattern for generating filenames"
 msgstr "파일명을 생성하기 위한 패턴"
 
-#: report/models.py:381
+#: report/models.py:394
 msgid "Template is enabled"
 msgstr "템플릿이 활성화됨"
 
-#: report/models.py:388
+#: report/models.py:401
 msgid "Target model type for template"
 msgstr "템플릿 대상 모델 유형"
 
-#: report/models.py:408
+#: report/models.py:421
 msgid "Filters"
 msgstr "필터"
 
-#: report/models.py:409
+#: report/models.py:422
 msgid "Template query filters (comma-separated list of key=value pairs)"
 msgstr "템플릿 쿼리 필터(쉼표로 구분된 key=value 쌍 목록)"
 
-#: report/models.py:480 report/models.py:817
+#: report/models.py:493 report/models.py:830
 msgid "Template file"
 msgstr "템플릿 파일"
 
-#: report/models.py:491
+#: report/models.py:504
 msgid "Page size for PDF reports"
 msgstr "PDF 보고서 페이지 크기"
 
-#: report/models.py:497
+#: report/models.py:510
 msgid "Render report in landscape orientation"
 msgstr "보고서를 가로 방향으로 렌더링"
 
-#: report/models.py:502
+#: report/models.py:515
 msgid "Merge"
 msgstr "병합"
 
-#: report/models.py:503
+#: report/models.py:516
 msgid "Render a single report against selected items"
 msgstr "선택한 항목에 대해 단일 보고서를 렌더링합니다"
 
-#: report/models.py:680 report/models.py:719
+#: report/models.py:693 report/models.py:732
 msgid "Template syntax error"
 msgstr "템플릿 구문 오류"
 
-#: report/models.py:687 report/models.py:726
+#: report/models.py:700 report/models.py:739
 msgid "Error rendering report"
 msgstr "보고서 렌더링 오류"
 
-#: report/models.py:754
+#: report/models.py:767
 msgid "Error generating report"
 msgstr "보고서 생성 오류"
 
-#: report/models.py:785
+#: report/models.py:798
 msgid "Error merging report outputs"
 msgstr "보고서 출력 병합 오류"
 
-#: report/models.py:826
+#: report/models.py:839
 msgid "Width [mm]"
 msgstr "너비 [mm]"
 
-#: report/models.py:827
+#: report/models.py:840
 msgid "Label width, specified in mm"
 msgstr "라벨 너비(mm)"
 
-#: report/models.py:833
+#: report/models.py:846
 msgid "Height [mm]"
 msgstr "높이 [mm]"
 
-#: report/models.py:834
+#: report/models.py:847
 msgid "Label height, specified in mm"
 msgstr "라벨 높이(mm)"
 
-#: report/models.py:946 report/models.py:948
+#: report/models.py:959 report/models.py:961
 msgid "Error printing labels"
 msgstr "라벨 인쇄 오류"
 
-#: report/models.py:967
+#: report/models.py:980
 msgid "Snippet"
 msgstr "스니펫"
 
-#: report/models.py:968
+#: report/models.py:981
 msgid "Report snippet file"
 msgstr "보고서 스니펫 파일"
 
-#: report/models.py:978
+#: report/models.py:991
 msgid "Snippet file description"
 msgstr "스니펫 파일 설명"
 
-#: report/models.py:996
+#: report/models.py:1009
 msgid "Asset"
 msgstr "자산"
 
-#: report/models.py:997
+#: report/models.py:1010
 msgid "Report asset file"
 msgstr "보고서 자산 파일"
 
-#: report/models.py:1005
+#: report/models.py:1018
 msgid "Asset file description"
 msgstr "자산 파일 설명"
 
@@ -9214,7 +9306,7 @@ msgid "Required For"
 msgstr "필요 대상"
 
 #: report/templates/report/inventree_build_order_report.html:151
-#: templates/email/api_token_issued.html:17 users/models.py:305
+#: templates/email/api_token_issued.html:17 users/models.py:306
 msgid "Issued By"
 msgstr "지급자"
 
@@ -9245,7 +9337,7 @@ msgstr "합계"
 #: report/templates/report/inventree_return_order_report.html:24
 #: report/templates/report/inventree_sales_order_shipment_report.html:44
 #: report/templates/report/inventree_stock_report_merge.html:88
-#: report/templates/report/inventree_test_report.html:88 stock/models.py:1359
+#: report/templates/report/inventree_test_report.html:88 stock/models.py:1360
 #: stock/serializers.py:164 templates/email/stale_stock_notification.html:21
 msgid "Serial Number"
 msgstr "시리얼 번호"
@@ -9270,7 +9362,7 @@ msgstr "재고 품목 테스트 보고서"
 
 #: report/templates/report/inventree_stock_report_merge.html:97
 #: report/templates/report/inventree_test_report.html:153
-#: stock/serializers.py:749
+#: stock/serializers.py:752
 msgid "Installed Items"
 msgstr "설치된 항목"
 
@@ -9307,71 +9399,75 @@ msgstr "결과 없음"
 msgid "Transferred"
 msgstr "이동됨"
 
-#: report/templatetags/report.py:260
+#: report/templatetags/report.py:240
 msgid "Invalid media file path"
 msgstr "잘못된 미디어 파일 경로"
 
-#: report/templatetags/report.py:279
+#: report/templatetags/report.py:259
 msgid "Invalid static file path"
 msgstr "잘못된 정적 파일 경로"
 
-#: report/templatetags/report.py:381
+#: report/templatetags/report.py:361
 msgid "Asset file not found"
 msgstr "자산 파일을 찾을 수 없습니다"
 
-#: report/templatetags/report.py:442 report/templatetags/report.py:567
+#: report/templatetags/report.py:422 report/templatetags/report.py:550
 msgid "Image file not found"
 msgstr "이미지 파일을 찾을 수 없습니다"
 
-#: report/templatetags/report.py:532
+#: report/templatetags/report.py:512
 msgid "No image file specified"
 msgstr "이미지 파일이 지정되지 않았습니다"
 
-#: report/templatetags/report.py:562
+#: report/templatetags/report.py:545
+msgid "instance_image tag requires a model with an image"
+msgstr ""
+
+#: report/templatetags/report.py:571
 msgid "part_image tag requires a Part instance"
 msgstr "part_image 태그에는 Part 인스턴스가 필요합니다"
 
-#: report/templatetags/report.py:741
+#: report/templatetags/report.py:739
 msgid "company_image tag requires a Company instance"
 msgstr "company_image 태그에는 Company 인스턴스가 필요합니다"
 
-#: report/templatetags/report.py:829
+#: report/templatetags/report.py:825
 msgid "Null value provided to function"
 msgstr ""
 
-#: report/templatetags/report.py:850
+#: report/templatetags/report.py:846
 msgid "Cannot add values of incompatible types"
 msgstr ""
 
-#: report/templatetags/report.py:873
+#: report/templatetags/report.py:869
 msgid "Cannot subtract values of incompatible types"
 msgstr ""
 
-#: report/templatetags/report.py:897
+#: report/templatetags/report.py:893
 msgid "Cannot multiply values of incompatible types"
 msgstr ""
 
-#: report/templatetags/report.py:921
+#: report/templatetags/report.py:917
 msgid "Cannot divide values of incompatible types"
 msgstr ""
 
-#: report/templatetags/report.py:925
+#: report/templatetags/report.py:921
 msgid "Cannot divide by zero"
 msgstr ""
 
-#: report/templatetags/report.py:949
+#: report/templatetags/report.py:945
 msgid "Cannot perform modulo operation with values of incompatible types"
 msgstr ""
 
-#: report/templatetags/report.py:953
+#: report/templatetags/report.py:949
 msgid "Cannot perform modulo operation with divisor of zero"
 msgstr ""
 
-#: report/templatetags/report.py:1079
+#: report/templatetags/report.py:1075
 msgid "Invalid amount"
 msgstr ""
 
-#: report/templatetags/report.py:1112
+#: report/templatetags/report.py:1108
 msgid "Missing exchange rate"
 msgstr ""
 
@@ -9407,183 +9503,183 @@ msgstr ""
 msgid "Last Used"
 msgstr ""
 
-#: stock/api.py:373 stock/api.py:695 stock/models.py:213 stock/models.py:1493
+#: stock/api.py:374 stock/api.py:696 stock/models.py:213 stock/models.py:1494
 msgid "Owner"
 msgstr "소유자"
 
-#: stock/api.py:376
+#: stock/api.py:377
 msgid "Filter by owner (including owners inherited from parent locations)"
 msgstr ""
 
-#: stock/api.py:385 stock/api.py:710
+#: stock/api.py:386 stock/api.py:711
 msgid "Owned by me"
 msgstr ""
 
-#: stock/api.py:387
+#: stock/api.py:388
 msgid "Filter by locations owned by the current user (or their groups)"
 msgstr ""
 
-#: stock/api.py:405
+#: stock/api.py:406
 msgid "Filter by location depth"
 msgstr "위치 깊이로 필터"
 
-#: stock/api.py:425
+#: stock/api.py:426
 msgid "Filter by top-level locations"
 msgstr "최상위 위치로 필터"
 
-#: stock/api.py:440
+#: stock/api.py:441
 msgid "Include sub-locations in filtered results"
 msgstr "필터 결과에 하위 위치를 포함합니다"
 
-#: stock/api.py:461 stock/serializers.py:1602
+#: stock/api.py:462 stock/serializers.py:1615
 msgid "Parent Location"
 msgstr "상위 위치"
 
-#: stock/api.py:462
+#: stock/api.py:463
 msgid "Filter by parent location"
 msgstr "상위 위치로 필터"
 
-#: stock/api.py:697
+#: stock/api.py:698
 msgid "Filter by owner (including owners inherited from the location)"
 msgstr ""
 
-#: stock/api.py:712
+#: stock/api.py:713
 msgid "Filter by stock owned by the current user (or their groups)"
 msgstr ""
 
-#: stock/api.py:778
+#: stock/api.py:795
 msgid "Part name (case insensitive)"
 msgstr "부품명(대소문자 구분 없음)"
 
-#: stock/api.py:784
+#: stock/api.py:801
 msgid "Part name contains (case insensitive)"
 msgstr "부품명 포함(대소문자 구분 없음)"
 
-#: stock/api.py:790
+#: stock/api.py:807
 msgid "Part name (regex)"
 msgstr "부품명(정규식)"
 
-#: stock/api.py:795
+#: stock/api.py:812
 msgid "Part IPN (case insensitive)"
 msgstr "부품 IPN(대소문자 구분 없음)"
 
-#: stock/api.py:801
+#: stock/api.py:818
 msgid "Part IPN contains (case insensitive)"
 msgstr "부품 IPN 포함(대소문자 구분 없음)"
 
-#: stock/api.py:807
+#: stock/api.py:824
 msgid "Part IPN (regex)"
 msgstr "부품 IPN(정규식)"
 
-#: stock/api.py:819
+#: stock/api.py:836
 msgid "Minimum stock"
 msgstr "최소 재고"
 
-#: stock/api.py:823
+#: stock/api.py:840
 msgid "Maximum stock"
 msgstr "최대 재고"
 
-#: stock/api.py:826
+#: stock/api.py:843
 msgid "Status Code"
 msgstr "상태 코드"
 
-#: stock/api.py:870
+#: stock/api.py:887
 msgid "External Location"
 msgstr "외부 위치"
 
-#: stock/api.py:880 stock/models.py:235
+#: stock/api.py:897 stock/models.py:235
 msgid "Exclude from Stock"
 msgstr ""
 
-#: stock/api.py:979
+#: stock/api.py:996
 msgid "Consumed by Build Order"
 msgstr "작업 지시서에서 소비됨"
 
-#: stock/api.py:989
+#: stock/api.py:1006
 msgid "Installed in other stock item"
 msgstr "다른 재고 품목에 설치됨"
 
-#: stock/api.py:1069
+#: stock/api.py:1086
 msgid "Part Tree"
 msgstr "부품 트리"
 
-#: stock/api.py:1098
+#: stock/api.py:1115
 msgid "Updated before"
 msgstr "업데이트 날짜 이전"
 
-#: stock/api.py:1102
+#: stock/api.py:1119
 msgid "Updated after"
 msgstr "업데이트 날짜 이후"
 
-#: stock/api.py:1106
+#: stock/api.py:1123
 msgid "Stocktake Before"
 msgstr "재고조사 날짜 이전"
 
-#: stock/api.py:1110
+#: stock/api.py:1127
 msgid "Stocktake After"
 msgstr "재고조사 날짜 이후"
 
-#: stock/api.py:1114
+#: stock/api.py:1131
 msgid "Has Stocktake Date"
 msgstr "재고 실사일 있음"
 
-#: stock/api.py:1125
+#: stock/api.py:1142
 msgid "Expiry date before"
 msgstr "유효기간 날짜 이전"
 
-#: stock/api.py:1129
+#: stock/api.py:1146
 msgid "Expiry date after"
 msgstr "유효기간 날짜 이후"
 
-#: stock/api.py:1132 stock/serializers.py:754
+#: stock/api.py:1149 stock/serializers.py:757
 msgid "Stale"
 msgstr "장기 재고"
 
-#: stock/api.py:1149
+#: stock/api.py:1166
 msgid "Cascade Locations"
 msgstr "위치 계단식 적용"
 
-#: stock/api.py:1150
+#: stock/api.py:1167
 msgid "If true, include items in child locations of the given location"
 msgstr "true이면 지정한 위치의 하위 위치에 있는 항목을 포함합니다"
 
-#: stock/api.py:1156
+#: stock/api.py:1173
 msgid "Filter by numeric Location ID or the literal 'null'"
 msgstr "숫자 Location ID 또는 'null' 리터럴로 필터"
 
-#: stock/api.py:1260
+#: stock/api.py:1278
 msgid "Quantity is required"
 msgstr "수량이 필요합니다"
 
-#: stock/api.py:1265
+#: stock/api.py:1283
 msgid "Valid part must be supplied"
 msgstr "유효한 부품을 제공해야 합니다"
 
-#: stock/api.py:1296
+#: stock/api.py:1315
 msgid "The given supplier part does not exist"
 msgstr "지정한 공급업체 부품이 존재하지 않습니다"
 
-#: stock/api.py:1306
+#: stock/api.py:1325
 msgid "The supplier part has a pack size defined, but flag use_pack_size not set"
 msgstr "공급업체 부품에 포장 단위가 정의되어 있지만 use_pack_size 플래그가 설정되지 않았습니다"
 
-#: stock/api.py:1338
+#: stock/api.py:1357
 msgid "Serial numbers cannot be supplied for a non-trackable part"
 msgstr "추적 불가능한 부품에는 시리얼 번호를 제공할 수 없습니다"
 
-#: stock/api.py:1605
+#: stock/api.py:1627
 msgid "Include Installed"
 msgstr "설치된 항목 포함"
 
-#: stock/api.py:1607
+#: stock/api.py:1629
 msgid "If true, include test results for items installed underneath the given stock item"
 msgstr "true이면 지정한 재고 품목 아래에 설치된 항목의 테스트 결과를 포함합니다"
 
-#: stock/api.py:1614
+#: stock/api.py:1636
 msgid "Filter by numeric Stock Item ID"
 msgstr "숫자 재고 품목 ID로 필터"
 
-#: stock/api.py:1635
+#: stock/api.py:1657
 #, python-brace-format
 msgid "Stock item with ID {id} does not exist"
 msgstr "ID가 {id}인 재고 품목이 존재하지 않습니다"
@@ -9600,7 +9696,7 @@ msgstr "재고 위치 유형"
 msgid "Default icon for all locations that have no icon set (optional)"
 msgstr "아이콘이 설정되지 않은 모든 위치에 대한 기본 아이콘(선택)"
 
-#: stock/models.py:165 stock/models.py:1321
+#: stock/models.py:165 stock/models.py:1322
 msgid "Stock Location"
 msgstr "재고 위치"
 
@@ -9608,7 +9704,7 @@ msgstr "재고 위치"
 msgid "Stock Locations"
 msgstr "재고 위치"
 
-#: stock/models.py:214 stock/models.py:1494
+#: stock/models.py:214 stock/models.py:1495
 msgid "Select Owner"
 msgstr "소유자 선택"
 
@@ -9616,7 +9712,7 @@ msgstr "소유자 선택"
 msgid "Stock items may not be directly located into a structural stock locations, but may be located to child locations."
 msgstr "재고 품목은 구조적 재고 위치에 직접 배치할 수 없으며, 하위 위치에 배치할 수 있습니다."
 
-#: stock/models.py:229 users/models.py:743
+#: stock/models.py:229 users/models.py:744
 msgid "External"
 msgstr "외부"
 
@@ -9668,279 +9764,283 @@ msgstr "일련번호가 있는 재고 항목은 삭제할 수 없음"
 msgid "Expired stock cannot be used"
 msgstr ""
 
-#: stock/models.py:906
+#: stock/models.py:907
 msgid "Part must be specified"
 msgstr "부품을 지정해야 합니다"
 
-#: stock/models.py:1161
+#: stock/models.py:1162
 msgid "Stock items cannot be located into structural stock locations!"
 msgstr "재고 품목은 구조적 재고 위치에 배치할 수 없습니다!"
 
-#: stock/models.py:1190
+#: stock/models.py:1191
 msgid "Editing of serial numbers is not allowed - this item has already been assigned a serial number"
 msgstr "일련번호 편집이 허용되지 않음 - 이 항목에는 이미 일련번호가 할당되어 있습니다"
 
-#: stock/models.py:1207 stock/serializers.py:496
+#: stock/models.py:1208 stock/serializers.py:499
 msgid "Stock item cannot be created for virtual parts"
 msgstr "가상 부품에 대해 재고 품목을 생성할 수 없습니다"
 
-#: stock/models.py:1234 stock/models.py:1247
+#: stock/models.py:1235 stock/models.py:1248
 msgid "Quantity must be 1 for item with a serial number"
 msgstr "시리얼 번호가 있는 품목의 수량은 1이어야 합니다"
 
-#: stock/models.py:1237
+#: stock/models.py:1238
 msgid "Serial number cannot be set if quantity greater than 1"
 msgstr "수량이 1보다 크면 시리얼 번호를 설정할 수 없습니다"
 
-#: stock/models.py:1259
+#: stock/models.py:1260
 msgid "Item cannot belong to itself"
 msgstr "항목은 자기 자신에 속할 수 없습니다"
 
-#: stock/models.py:1264
+#: stock/models.py:1265
 msgid "Item must have a build reference if is_building=True"
 msgstr "is_building=True인 경우 항목에는 제조 참조가 있어야 합니다"
 
-#: stock/models.py:1277
+#: stock/models.py:1278
 msgid "Build reference does not point to the same part object"
 msgstr "제조 참조가 동일한 부품 객체를 가리키지 않습니다"
 
-#: stock/models.py:1291
+#: stock/models.py:1292
 msgid "Parent Stock Item"
 msgstr "상위 재고 품목"
 
-#: stock/models.py:1303
+#: stock/models.py:1304
 msgid "Base part"
 msgstr "기본 부품"
 
-#: stock/models.py:1313
+#: stock/models.py:1314
 msgid "Select a matching supplier part for this stock item"
 msgstr "이 재고 품목에 맞는 공급업체 부품을 선택하세요"
 
-#: stock/models.py:1325
+#: stock/models.py:1326
 msgid "Where is this stock item located?"
 msgstr "이 재고 품목은 어디에 있습니까?"
 
-#: stock/models.py:1333 stock/serializers.py:2080
+#: stock/models.py:1334 stock/serializers.py:2093
 msgid "Packaging this stock item is stored in"
 msgstr "이 재고 품목이 보관된 포장재"
 
-#: stock/models.py:1339
+#: stock/models.py:1340
 msgid "Installed In"
 msgstr "설치 위치"
 
-#: stock/models.py:1344
+#: stock/models.py:1345
 msgid "Is this item installed in another item?"
 msgstr "이 항목이 다른 항목에 설치되어 있습니까?"
 
-#: stock/models.py:1363
+#: stock/models.py:1364
 msgid "Serial number for this item"
 msgstr "이 항목의 시리얼 번호"
 
-#: stock/models.py:1380 stock/serializers.py:2068
+#: stock/models.py:1381 stock/serializers.py:2081
 msgid "Batch code for this stock item"
 msgstr "이 재고 품목의 배치 코드"
 
-#: stock/models.py:1385
+#: stock/models.py:1386
 msgid "Stock Quantity"
 msgstr "재고 수량"
 
-#: stock/models.py:1395
+#: stock/models.py:1396
 msgid "Source Build"
 msgstr "원본 제조"
 
-#: stock/models.py:1398
+#: stock/models.py:1399
 msgid "Build for this stock item"
 msgstr "이 재고 품목의 제조"
 
-#: stock/models.py:1405 stock/serializers.py:778
+#: stock/models.py:1406 stock/serializers.py:781
 msgid "Consumed By"
 msgstr "소비한 대상"
 
-#: stock/models.py:1408
+#: stock/models.py:1409
 msgid "Build order which consumed this stock item"
 msgstr "이 재고 품목을 소비한 제조 주문"
 
-#: stock/models.py:1417
+#: stock/models.py:1418
 msgid "Source Purchase Order"
 msgstr "원본 구매 주문"
 
-#: stock/models.py:1421
+#: stock/models.py:1422
 msgid "Purchase order for this stock item"
 msgstr "이 재고 품목의 구매 주문"
 
-#: stock/models.py:1427
+#: stock/models.py:1428
 msgid "Destination Sales Order"
 msgstr "대상 판매 주문"
 
-#: stock/models.py:1438
+#: stock/models.py:1439
 msgid "Expiry date for stock item. Stock will be considered expired after this date"
 msgstr "재고 품목의 유효기간입니다. 이 날짜 이후 재고는 만료로 간주됩니다"
 
-#: stock/models.py:1458
+#: stock/models.py:1459
 msgid "Date that this stock item was created"
 msgstr "이 재고 항목이 생성된 날짜"
 
-#: stock/models.py:1463
+#: stock/models.py:1464
 msgid "Delete on deplete"
 msgstr "소진 시 삭제"
 
-#: stock/models.py:1464
+#: stock/models.py:1465
 msgid "Delete this Stock Item when stock is depleted"
 msgstr "재고가 소진되면 이 재고 품목을 삭제합니다"
 
-#: stock/models.py:1485
+#: stock/models.py:1486
 msgid "Single unit purchase price at time of purchase"
 msgstr "구매 시점의 단위 구매 가격"
 
-#: stock/models.py:1515
+#: stock/models.py:1505
+msgid "Project code for this stock item"
+msgstr ""
+
+#: stock/models.py:1525
 msgid "Converted to part"
 msgstr "부품으로 변환됨"
 
-#: stock/models.py:1709
+#: stock/models.py:1720
 msgid "Quantity exceeds available stock"
 msgstr "수량이 사용 가능한 재고를 초과합니다"
 
-#: stock/models.py:2018
+#: stock/models.py:2033
 msgid "Invalid quantity value"
 msgstr ""
 
-#: stock/models.py:2084 stock/models.py:2640
+#: stock/models.py:2100 stock/models.py:2658
 msgid "Cannot assign stock to structural location"
 msgstr "구조적 위치에 재고를 할당할 수 없습니다"
 
-#: stock/models.py:2239 stock/serializers.py:1227
+#: stock/models.py:2255 stock/serializers.py:1234
 msgid "Quantity must not exceed available stock quantity"
 msgstr ""
 
-#: stock/models.py:2245
+#: stock/models.py:2261
 msgid "Serialized stock item must be disassembled in its entirety"
 msgstr ""
 
-#: stock/models.py:2250
+#: stock/models.py:2266
 msgid "No BOM lines provided"
 msgstr ""
 
-#: stock/models.py:2259
+#: stock/models.py:2275
 msgid "Stock item with installed items must be disassembled in its entirety"
 msgstr ""
 
-#: stock/models.py:2593
+#: stock/models.py:2611
 msgid "Part is not set as trackable"
 msgstr "부품이 추적으로 설정되어 있지 않습니다"
 
-#: stock/models.py:2599
+#: stock/models.py:2617
 msgid "Quantity must be integer"
 msgstr "수량은 정수여야 합니다"
 
-#: stock/models.py:2617
+#: stock/models.py:2635
 msgid "Serial numbers must be provided as a list"
 msgstr "시리얼 번호는 목록으로 제공되어야 합니다"
 
-#: stock/models.py:2622
+#: stock/models.py:2640
 msgid "Quantity does not match serial numbers"
 msgstr "수량이 시리얼 번호와 일치하지 않습니다"
 
-#: stock/models.py:2736 stock/models.py:3842
+#: stock/models.py:2754 stock/models.py:3867
 msgid "Test template does not exist"
 msgstr "테스트 템플릿이 존재하지 않습니다"
 
-#: stock/models.py:2754
+#: stock/models.py:2772
 msgid "Stock item has been assigned to a sales order"
 msgstr "재고 품목이 판매 주문에 할당되었습니다"
 
-#: stock/models.py:2758
+#: stock/models.py:2776
 msgid "Stock item is installed in another item"
 msgstr "재고 품목이 다른 품목에 설치되어 있습니다"
 
-#: stock/models.py:2761
+#: stock/models.py:2779
 msgid "Stock item contains other items"
 msgstr "재고 품목에 다른 품목이 포함되어 있습니다"
 
-#: stock/models.py:2764
+#: stock/models.py:2782
 msgid "Stock item has been assigned to a customer"
 msgstr "재고 품목이 고객에게 할당되었습니다"
 
-#: stock/models.py:2767 stock/models.py:3036
+#: stock/models.py:2785 stock/models.py:3054
 msgid "Stock item is currently in production"
 msgstr "재고 품목이 현재 생산 중입니다"
 
-#: stock/models.py:2770
+#: stock/models.py:2788
 msgid "Serialized stock cannot be merged"
 msgstr "시리얼 추적 재고는 병합할 수 없습니다"
 
-#: stock/models.py:2777 stock/serializers.py:1860
+#: stock/models.py:2795 stock/serializers.py:1873
 msgid "Duplicate stock items"
 msgstr "중복 재고 품목"
 
-#: stock/models.py:2781
+#: stock/models.py:2799
 msgid "Stock items must refer to the same part"
 msgstr "재고 품목은 동일한 부품을 참조해야 합니다"
 
-#: stock/models.py:2789
+#: stock/models.py:2807
 msgid "Stock items must refer to the same supplier part"
 msgstr "재고 항목은 동일한 공급업체 부품을 참조해야 합니다"
 
-#: stock/models.py:2794
+#: stock/models.py:2812
 msgid "Stock status codes must match"
 msgstr "재고 상태 코드는 일치해야 합니다"
 
-#: stock/models.py:3238
+#: stock/models.py:3261
 msgid "StockItem cannot be moved as it is not in stock"
 msgstr "재고에 없으므로 재고 항목을 이동할 수 없습니다"
 
-#: stock/models.py:3812
+#: stock/models.py:3837
 msgid "Stock Item Test Result"
 msgstr "재고 항목 테스트 결과"
 
-#: stock/models.py:3845
+#: stock/models.py:3870
 msgid "Value must be provided for this test"
 msgstr "이 테스트에는 값을 제공해야 합니다"
 
-#: stock/models.py:3849
+#: stock/models.py:3874
 msgid "Attachment must be uploaded for this test"
 msgstr "이 테스트에는 첨부 파일을 업로드해야 합니다"
 
-#: stock/models.py:3854
+#: stock/models.py:3879
 msgid "Invalid value for this test"
 msgstr "이 테스트의 값이 올바르지 않습니다"
 
-#: stock/models.py:3878
+#: stock/models.py:3903
 msgid "Test result"
 msgstr "테스트 결과"
 
-#: stock/models.py:3885
+#: stock/models.py:3910
 msgid "Test output value"
 msgstr "테스트 출력 값"
 
-#: stock/models.py:3893 stock/serializers.py:260
+#: stock/models.py:3918 stock/serializers.py:260
 msgid "Test result attachment"
 msgstr "테스트 결과 첨부 파일"
 
-#: stock/models.py:3898
+#: stock/models.py:3923
 msgid "Test notes"
 msgstr "테스트 메모"
 
-#: stock/models.py:3906
+#: stock/models.py:3931
 msgid "Test station"
 msgstr "테스트 스테이션"
 
-#: stock/models.py:3907
+#: stock/models.py:3932
 msgid "The identifier of the test station where the test was performed"
 msgstr "테스트가 수행된 테스트 스테이션의 식별자"
 
-#: stock/models.py:3913
+#: stock/models.py:3938
 msgid "Started"
 msgstr "시작됨"
 
-#: stock/models.py:3914
+#: stock/models.py:3939
 msgid "The timestamp of the test start"
 msgstr "테스트 시작 시각"
 
-#: stock/models.py:3920 users/models.py:888
+#: stock/models.py:3945 users/models.py:899
 msgid "Finished"
 msgstr "완료됨"
 
-#: stock/models.py:3921
+#: stock/models.py:3946
 msgid "The timestamp of the test finish"
 msgstr "테스트 종료 시각"
 
@@ -10000,360 +10100,364 @@ msgstr "템플릿 ID 또는 테스트 이름을 제공해야 합니다"
 msgid "The test finished time cannot be earlier than the test started time"
 msgstr "테스트 종료 시각은 테스트 시작 시각보다 빠를 수 없습니다"
 
-#: stock/serializers.py:438
+#: stock/serializers.py:441
 msgid "Parent Item"
 msgstr "상위 항목"
 
-#: stock/serializers.py:439
+#: stock/serializers.py:442
 msgid "Parent stock item"
 msgstr "상위 재고 항목"
 
-#: stock/serializers.py:465
+#: stock/serializers.py:468
 msgid "Use pack size when adding: the quantity defined is the number of packs"
 msgstr "추가 시 포장 단위 사용: 입력한 수량은 포장 개수입니다"
 
-#: stock/serializers.py:467
+#: stock/serializers.py:470
 msgid "Use pack size"
 msgstr "포장 단위 사용"
 
-#: stock/serializers.py:474 stock/serializers.py:841
+#: stock/serializers.py:477 stock/serializers.py:848
 msgid "Enter serial numbers for new items"
 msgstr "새 항목의 일련 번호를 입력하세요"
 
-#: stock/serializers.py:480
+#: stock/serializers.py:483
 msgid "Duplicate Stock Item"
 msgstr ""
 
-#: stock/serializers.py:481
+#: stock/serializers.py:484
 msgid "Copy initial data from another stock item"
 msgstr ""
 
-#: stock/serializers.py:486
+#: stock/serializers.py:489
 msgid "Copy Test Results"
 msgstr ""
 
-#: stock/serializers.py:487
+#: stock/serializers.py:490
 msgid "Copy test results from the original stock item"
 msgstr ""
 
-#: stock/serializers.py:505
+#: stock/serializers.py:508
 msgid "Part cannot be changed - use the \"convert\" stock action"
 msgstr ""
 
-#: stock/serializers.py:507
+#: stock/serializers.py:510
 msgid "Quantity cannot be changed directly - use the \"count\", \"add\" or \"remove\" stock actions"
 msgstr ""
 
-#: stock/serializers.py:510
+#: stock/serializers.py:513
 msgid "Location cannot be changed directly - use the \"transfer\" stock action"
 msgstr ""
 
-#: stock/serializers.py:513
+#: stock/serializers.py:516
 msgid "Installed item cannot be changed directly - use the \"install\" or \"uninstall\" stock actions"
 msgstr ""
 
-#: stock/serializers.py:516
+#: stock/serializers.py:519
 msgid "Customer cannot be changed directly - use the \"assign\" stock action or a sales order"
 msgstr ""
 
-#: stock/serializers.py:519
+#: stock/serializers.py:522
 msgid "Sales order cannot be changed directly - stock is assigned via sales order shipments"
 msgstr ""
 
-#: stock/serializers.py:522
+#: stock/serializers.py:525
 msgid "Purchase order cannot be changed directly - it is set when stock is received"
 msgstr ""
 
-#: stock/serializers.py:525
+#: stock/serializers.py:528
 msgid "Consuming build order cannot be changed directly - it is set when stock is consumed by a build order"
 msgstr ""
 
-#: stock/serializers.py:665
+#: stock/serializers.py:668
 msgid "Supplier Part Number"
 msgstr "공급업체 부품 번호"
 
-#: stock/serializers.py:746 users/models.py:375
+#: stock/serializers.py:749 users/models.py:376
 msgid "Expired"
 msgstr "만료됨"
 
-#: stock/serializers.py:752
+#: stock/serializers.py:755
 msgid "Child Items"
 msgstr "하위 항목"
 
-#: stock/serializers.py:759 stock/serializers.py:1613
+#: stock/serializers.py:762 stock/serializers.py:1626
 msgid "Effective Owner"
 msgstr ""
 
-#: stock/serializers.py:761
+#: stock/serializers.py:764
 msgid "Owner of this stock item, or the owner inherited from its location"
 msgstr ""
 
-#: stock/serializers.py:768
+#: stock/serializers.py:771
 msgid "Purchase price of this stock item, per unit or pack"
 msgstr "이 재고 항목의 구매 가격(단위 또는 포장 기준)"
 
-#: stock/serializers.py:772
+#: stock/serializers.py:775
 msgid "Purchase currency of this stock item"
 msgstr "이 재고 항목의 구매 통화"
 
-#: stock/serializers.py:818
+#: stock/serializers.py:825
 msgid "Enter number of stock items to serialize"
 msgstr "일련 번호를 부여할 재고 항목 수를 입력하세요"
 
-#: stock/serializers.py:826 stock/serializers.py:870 stock/serializers.py:913
-#: stock/serializers.py:1073 stock/serializers.py:1220
-#: stock/serializers.py:1262
+#: stock/serializers.py:833 stock/serializers.py:877 stock/serializers.py:920
+#: stock/serializers.py:1080 stock/serializers.py:1227
+#: stock/serializers.py:1270
 msgid "No stock item provided"
 msgstr "재고 항목이 제공되지 않았습니다"
 
-#: stock/serializers.py:852 stock/serializers.py:1816 stock/serializers.py:2317
-#: stock/serializers.py:2433
+#: stock/serializers.py:859 stock/serializers.py:1829 stock/serializers.py:2330
+#: stock/serializers.py:2446
 msgid "Destination stock location"
 msgstr "대상 재고 위치"
 
-#: stock/serializers.py:873
+#: stock/serializers.py:880
 msgid "Serial numbers cannot be assigned to this part"
 msgstr "이 부품에는 일련 번호를 할당할 수 없습니다"
 
-#: stock/serializers.py:898
+#: stock/serializers.py:905
 msgid "Serial numbers already exist"
 msgstr "일련 번호가 이미 존재합니다"
 
-#: stock/serializers.py:954
+#: stock/serializers.py:961
 msgid "Select stock item to install"
 msgstr "설치할 재고 항목을 선택하세요"
 
-#: stock/serializers.py:961
+#: stock/serializers.py:968
 msgid "Quantity to Install"
 msgstr "설치 수량"
 
-#: stock/serializers.py:962
+#: stock/serializers.py:969
 msgid "Enter the quantity of items to install"
 msgstr "설치할 항목 수량을 입력하세요"
 
-#: stock/serializers.py:968 stock/serializers.py:1054 stock/serializers.py:1419
+#: stock/serializers.py:975 stock/serializers.py:1061 stock/serializers.py:1432
 msgid "Add transaction note (optional)"
 msgstr "거래 메모 추가(선택 사항)"
 
-#: stock/serializers.py:976
+#: stock/serializers.py:983
 msgid "Quantity to install must be at least 1"
 msgstr "설치 수량은 최소 1이어야 합니다"
 
-#: stock/serializers.py:984 stock/serializers.py:1265
+#: stock/serializers.py:991 stock/serializers.py:1273
 msgid "Stock item is unavailable"
 msgstr "재고 항목을 사용할 수 없습니다"
 
-#: stock/serializers.py:995
+#: stock/serializers.py:1002
 msgid "Selected part is not in the Bill of Materials"
 msgstr "선택한 부품이 BOM(자재 명세서)에 없습니다"
 
-#: stock/serializers.py:1008
+#: stock/serializers.py:1015
 msgid "Quantity to install must not exceed available quantity"
 msgstr "설치 수량은 사용 가능한 수량을 초과할 수 없습니다"
 
-#: stock/serializers.py:1048
+#: stock/serializers.py:1055
 msgid "Destination location for uninstalled item"
 msgstr "미설치 항목의 대상 위치"
 
-#: stock/serializers.py:1102
+#: stock/serializers.py:1109
 msgid "No Change"
 msgstr "변경 없음"
 
-#: stock/serializers.py:1110
+#: stock/serializers.py:1117
 msgid "Stock item status code"
 msgstr "재고 항목 상태 코드"
 
-#: stock/serializers.py:1146
+#: stock/serializers.py:1153
 msgid "BOM line which defines the component part to break out"
 msgstr ""
 
-#: stock/serializers.py:1155
+#: stock/serializers.py:1162
 msgid "Quantity of the component part to create"
 msgstr ""
 
-#: stock/serializers.py:1171
+#: stock/serializers.py:1178
 msgid "Destination location for the component items"
 msgstr ""
 
-#: stock/serializers.py:1175
+#: stock/serializers.py:1182
 msgid "Status code for the component items"
 msgstr ""
 
-#: stock/serializers.py:1184
+#: stock/serializers.py:1191
 msgid "Unit purchase price for the component items (leave blank for automatic cost allocation)"
 msgstr ""
 
-#: stock/serializers.py:1212
+#: stock/serializers.py:1219
 msgid "Number of assemblies to disassemble"
 msgstr ""
 
-#: stock/serializers.py:1239
+#: stock/serializers.py:1246
 msgid "Default destination location for the component items"
 msgstr ""
 
-#: stock/serializers.py:1291
+#: stock/serializers.py:1277
+msgid "Only stock items for assembly parts can be disassembled"
+msgstr ""
+
+#: stock/serializers.py:1304
 msgid "BOM item is not valid for the selected stock item"
 msgstr ""
 
-#: stock/serializers.py:1295
+#: stock/serializers.py:1308
 msgid "Duplicate BOM items provided"
 msgstr ""
 
-#: stock/serializers.py:1336
+#: stock/serializers.py:1349
 msgid "Select part to convert stock item into"
 msgstr "재고 항목을 변환할 부품을 선택하세요"
 
-#: stock/serializers.py:1349
+#: stock/serializers.py:1362
 msgid "Selected part is not a valid option for conversion"
 msgstr "선택한 부품은 변환에 사용할 수 없는 옵션입니다"
 
-#: stock/serializers.py:1366
+#: stock/serializers.py:1379
 msgid "Cannot convert stock item with assigned SupplierPart"
 msgstr "공급업체 부품이 할당된 재고 항목은 변환할 수 없습니다"
 
-#: stock/serializers.py:1402
+#: stock/serializers.py:1415
 msgid "Select stock items to change status"
 msgstr "상태를 변경할 재고 항목을 선택하세요"
 
-#: stock/serializers.py:1408
+#: stock/serializers.py:1421
 msgid "No stock items selected"
 msgstr "선택된 재고 항목이 없습니다"
 
-#: stock/serializers.py:1512 stock/serializers.py:1608
+#: stock/serializers.py:1525 stock/serializers.py:1621
 msgid "Sublocations"
 msgstr "하위 위치"
 
-#: stock/serializers.py:1530
+#: stock/serializers.py:1543
 msgid "Delete Stock Items"
 msgstr "재고 항목 삭제"
 
-#: stock/serializers.py:1531
+#: stock/serializers.py:1544
 msgid "Delete all stock items contained within this location"
 msgstr "이 위치에 포함된 모든 재고 항목 삭제"
 
-#: stock/serializers.py:1536
+#: stock/serializers.py:1549
 msgid "Delete Sublocations"
 msgstr "하위 위치 삭제"
 
-#: stock/serializers.py:1537
+#: stock/serializers.py:1550
 msgid "Delete all sub-locations contained within this location"
 msgstr "이 위치에 포함된 모든 하위 위치 삭제"
 
-#: stock/serializers.py:1603
+#: stock/serializers.py:1616
 msgid "Parent stock location"
 msgstr "상위 재고 위치"
 
-#: stock/serializers.py:1615
+#: stock/serializers.py:1628
 msgid "Owner of this location, or the owner inherited from a parent location"
 msgstr ""
 
-#: stock/serializers.py:1683
+#: stock/serializers.py:1696
 msgid "Part must be salable"
 msgstr "부품은 판매 가능해야 합니다"
 
-#: stock/serializers.py:1687
+#: stock/serializers.py:1700
 msgid "Item is allocated to a sales order"
 msgstr "항목이 판매 주문에 할당되어 있습니다"
 
-#: stock/serializers.py:1691
+#: stock/serializers.py:1704
 msgid "Item is allocated to a transfer order"
 msgstr "항목이 이동 주문에 할당됨"
 
-#: stock/serializers.py:1695
+#: stock/serializers.py:1708
 msgid "Item is allocated to a build order"
 msgstr "항목이 제조 주문에 할당되어 있습니다"
 
-#: stock/serializers.py:1719
+#: stock/serializers.py:1732
 msgid "Customer to assign stock items"
 msgstr "재고 항목을 할당할 고객"
 
-#: stock/serializers.py:1725
+#: stock/serializers.py:1738
 msgid "Selected company is not a customer"
 msgstr "선택한 회사는 고객이 아닙니다"
 
-#: stock/serializers.py:1734
+#: stock/serializers.py:1747
 msgid "Stock assignment notes"
 msgstr "재고 할당 메모"
 
-#: stock/serializers.py:1744 stock/serializers.py:2149
+#: stock/serializers.py:1757 stock/serializers.py:2162
 msgid "A list of stock items must be provided"
 msgstr "재고 항목 목록을 제공해야 합니다"
 
-#: stock/serializers.py:1824
+#: stock/serializers.py:1837
 msgid "Stock merging notes"
 msgstr "재고 병합 메모"
 
-#: stock/serializers.py:1829
+#: stock/serializers.py:1842
 msgid "Allow mismatched suppliers"
 msgstr "공급업체 불일치 허용"
 
-#: stock/serializers.py:1830
+#: stock/serializers.py:1843
 msgid "Allow stock items with different supplier parts to be merged"
 msgstr "공급업체 부품이 다른 재고 항목의 병합을 허용합니다"
 
-#: stock/serializers.py:1835
+#: stock/serializers.py:1848
 msgid "Allow mismatched status"
 msgstr "상태 불일치 허용"
 
-#: stock/serializers.py:1836
+#: stock/serializers.py:1849
 msgid "Allow stock items with different status codes to be merged"
 msgstr "상태 코드가 다른 재고 항목의 병합을 허용합니다"
 
-#: stock/serializers.py:1846
+#: stock/serializers.py:1859
 msgid "At least two stock items must be provided"
 msgstr "최소 두 개의 재고 항목을 제공해야 합니다"
 
-#: stock/serializers.py:1944
+#: stock/serializers.py:1957
 #, python-brace-format
 msgid "Stock item is allocated: move the entire quantity, or no more than the unallocated quantity ({unallocated})"
 msgstr ""
 
-#: stock/serializers.py:1949
+#: stock/serializers.py:1962
 #, python-brace-format
 msgid "Stock item is allocated: quantity must not exceed the unallocated quantity ({unallocated})"
 msgstr ""
 
-#: stock/serializers.py:2030
+#: stock/serializers.py:2043
 msgid "StockItem primary key value"
 msgstr "재고 항목 기본 키 값"
 
-#: stock/serializers.py:2043
+#: stock/serializers.py:2056
 msgid "Stock item is not in stock"
 msgstr "재고 항목이 재고에 없습니다"
 
-#: stock/serializers.py:2045
+#: stock/serializers.py:2058
 msgid "Stock item is already in stock"
 msgstr "재고 항목이 이미 재고에 있습니다"
 
-#: stock/serializers.py:2059
+#: stock/serializers.py:2072
 msgid "Quantity must not be negative"
 msgstr "수량은 음수일 수 없습니다"
 
-#: stock/serializers.py:2086 stock/serializers.py:2448
+#: stock/serializers.py:2099 stock/serializers.py:2461
 msgid "Merge into existing stock"
 msgstr "기존 재고로 병합"
 
-#: stock/serializers.py:2088
+#: stock/serializers.py:2101
 msgid "Merge this item into existing stock at the destination if possible"
 msgstr "가능한 경우 이 항목을 대상 위치의 기존 재고에 병합"
 
-#: stock/serializers.py:2108
+#: stock/serializers.py:2121
 msgid "Stock transaction notes"
 msgstr "재고 거래 메모"
 
-#: stock/serializers.py:2172
+#: stock/serializers.py:2185
 msgid "Set stock location for counted items (optional)"
 msgstr "카운트된 항목의 재고 위치 설정(선택 사항)"
 
-#: stock/serializers.py:2449
+#: stock/serializers.py:2462
 msgid "Merge returned items into existing stock items if possible"
 msgstr "가능하면 반품된 항목을 기존 재고 항목에 병합합니다"
 
-#: stock/serializers.py:2492
+#: stock/serializers.py:2505
 msgid "Next Serial Number"
 msgstr "다음 일련 번호"
 
-#: stock/serializers.py:2498
+#: stock/serializers.py:2511
 msgid "Previous Serial Number"
 msgstr "이전 일련 번호"
 
@@ -10684,7 +10788,7 @@ msgstr ""
 msgid "Click on the following link to review your API tokens"
 msgstr ""
 
-#: templates/email/api_token_issued.html:16 users/models.py:260
+#: templates/email/api_token_issued.html:16 users/models.py:261
 msgid "Token Name"
 msgstr "토큰 이름"
 
@@ -10788,7 +10892,7 @@ msgstr ""
 msgid "User inactive or deleted."
 msgstr ""
 
-#: users/authentication.py:92 users/models.py:280
+#: users/authentication.py:92 users/models.py:281
 msgid "Token has been revoked"
 msgstr "토큰이 취소되었습니다"
 
@@ -10804,227 +10908,231 @@ msgstr ""
 msgid "OAuth2 tokens are not accepted for this endpoint"
 msgstr ""
 
-#: users/models.py:108
+#: users/models.py:109
 msgid "API Token"
 msgstr "API 토큰"
 
-#: users/models.py:109
+#: users/models.py:110
 msgid "API Tokens"
 msgstr "API 토큰"
 
-#: users/models.py:261
+#: users/models.py:262
 msgid "Custom token name"
 msgstr "사용자 지정 토큰 이름"
 
-#: users/models.py:267
+#: users/models.py:268
 msgid "Token expiry date"
 msgstr "토큰 만료일"
 
-#: users/models.py:275
+#: users/models.py:276
 msgid "Last Seen"
 msgstr "마지막 사용"
 
-#: users/models.py:276
+#: users/models.py:277
 msgid "Last time the token was used"
 msgstr "토큰이 마지막으로 사용된 시간"
 
-#: users/models.py:280
+#: users/models.py:281
 msgid "Revoked"
 msgstr "취소됨"
 
-#: users/models.py:286
+#: users/models.py:287
 msgid "Revocation Reason"
 msgstr ""
 
-#: users/models.py:287
+#: users/models.py:288
 msgid "As entered by the user or action during revocation"
 msgstr ""
 
-#: users/models.py:295
+#: users/models.py:296
 msgid "Revoked By"
 msgstr ""
 
-#: users/models.py:296
+#: users/models.py:297
 msgid "User who revoked the token"
 msgstr ""
 
-#: users/models.py:306
+#: users/models.py:307
 msgid "User who issued the token"
 msgstr ""
 
-#: users/models.py:312
+#: users/models.py:313
 msgid "Token Version"
 msgstr ""
 
-#: users/models.py:313
+#: users/models.py:314
 msgid "Version of the API token"
 msgstr ""
 
-#: users/models.py:320
+#: users/models.py:321
 msgid "Pepper ID"
 msgstr ""
 
-#: users/models.py:321
+#: users/models.py:322
 msgid "Identifier for the pepper used in token hashing"
 msgstr ""
 
-#: users/models.py:395
+#: users/models.py:396
 msgid "Email is not configured on this server - this is a security risk."
 msgstr ""
 
-#: users/models.py:466
+#: users/models.py:467
 msgid "Permission set"
 msgstr "권한 세트"
 
-#: users/models.py:479
+#: users/models.py:480
 msgid "View"
 msgstr "보기"
 
-#: users/models.py:479
+#: users/models.py:480
 msgid "Permission to view items"
 msgstr "항목을 볼 권한"
 
-#: users/models.py:483
+#: users/models.py:484
 msgid "Add"
 msgstr "추가"
 
-#: users/models.py:483
+#: users/models.py:484
 msgid "Permission to add items"
 msgstr "항목을 추가할 권한"
 
-#: users/models.py:487
+#: users/models.py:488
 msgid "Change"
 msgstr "변경"
 
-#: users/models.py:489
+#: users/models.py:490
 msgid "Permissions to edit items"
 msgstr "항목을 수정할 권한"
 
-#: users/models.py:493
+#: users/models.py:494
 msgid "Delete"
 msgstr "삭제"
 
-#: users/models.py:495
+#: users/models.py:496
 msgid "Permission to delete items"
 msgstr "항목을 삭제할 권한"
 
-#: users/models.py:741
+#: users/models.py:742
 msgid "Bot"
 msgstr "봇"
 
-#: users/models.py:742
+#: users/models.py:743
 msgid "Internal"
 msgstr "내부"
 
-#: users/models.py:744
+#: users/models.py:745
 msgid "Guest"
 msgstr "게스트"
 
-#: users/models.py:762
+#: users/models.py:763
 msgid "Language"
 msgstr "언어"
 
-#: users/models.py:763
+#: users/models.py:764
 msgid "Preferred language for the user"
 msgstr "사용자의 선호 언어"
 
-#: users/models.py:768
+#: users/models.py:773
+msgid "Locale for dates, numbers and currency, e.g. en-NL. Leave blank to use the system default."
+msgstr ""
+
+#: users/models.py:779
 msgid "Theme"
 msgstr "테마"
 
-#: users/models.py:769
+#: users/models.py:780
 msgid "Settings for the web UI as JSON - do not edit manually!"
 msgstr "웹 UI 설정(JSON) - 수동으로 편집하지 마세요!"
 
-#: users/models.py:774
+#: users/models.py:785
 msgid "Widgets"
 msgstr "위젯"
 
-#: users/models.py:776
+#: users/models.py:787
 msgid "Settings for the dashboard widgets as JSON - do not edit manually!"
 msgstr "대시보드 위젯 설정(JSON) - 수동으로 편집하지 마세요!"
 
-#: users/models.py:783
+#: users/models.py:794
 msgid "Display Name"
 msgstr "표시 이름"
 
-#: users/models.py:784
+#: users/models.py:795
 msgid "Chosen display name for the user"
 msgstr "사용자가 선택한 표시 이름"
 
-#: users/models.py:790
+#: users/models.py:801
 msgid "Position"
 msgstr "직책"
 
-#: users/models.py:791
+#: users/models.py:802
 msgid "Main job title or position"
 msgstr "주요 직함 또는 직책"
 
-#: users/models.py:798
+#: users/models.py:809
 msgid "User status message"
 msgstr "사용자 상태 메시지"
 
-#: users/models.py:805
+#: users/models.py:816
 msgid "User location information"
 msgstr "사용자 위치 정보"
 
-#: users/models.py:810
+#: users/models.py:821
 msgid "User is actively using the system"
 msgstr "사용자가 시스템을 사용 중입니다"
 
-#: users/models.py:817
+#: users/models.py:828
 msgid "Preferred contact information for the user"
 msgstr "사용자가 선호하는 연락처 정보"
 
-#: users/models.py:823
+#: users/models.py:834
 msgid "User Type"
 msgstr "사용자 유형"
 
-#: users/models.py:824
+#: users/models.py:835
 msgid "Which type of user is this?"
 msgstr "어떤 유형의 사용자입니까?"
 
-#: users/models.py:830
+#: users/models.py:841
 msgid "Organisation"
 msgstr "조직"
 
-#: users/models.py:831
+#: users/models.py:842
 msgid "Users primary organisation/affiliation"
 msgstr "사용자의 기본 조직/소속"
 
-#: users/models.py:839
+#: users/models.py:850
 msgid "Primary Group"
 msgstr "기본 그룹"
 
-#: users/models.py:840
+#: users/models.py:851
 msgid "Primary group for the user"
 msgstr "사용자의 기본 그룹"
 
-#: users/models.py:873
+#: users/models.py:884
 msgid "Tip Result"
 msgstr ""
 
-#: users/models.py:874
+#: users/models.py:885
 msgid "Tip Results"
 msgstr ""
 
-#: users/models.py:883
+#: users/models.py:894
 msgid "Tip ID/Name"
 msgstr ""
 
-#: users/models.py:885
+#: users/models.py:896
 msgid "Shown"
 msgstr ""
 
-#: users/models.py:885
+#: users/models.py:896
 msgid "Was this tip shown?"
 msgstr ""
 
-#: users/models.py:888
+#: users/models.py:899
 msgid "Was this tip finished?"
 msgstr ""
 
-#: users/models.py:894
+#: users/models.py:905
 msgid "The last time this tip result was updated"
 msgstr ""
 
@@ -11056,111 +11164,111 @@ msgstr "반품 주문"
 msgid "Transfer Orders"
 msgstr "이동 주문"
 
-#: users/serializers.py:216 users/serializers.py:555
+#: users/serializers.py:233 users/serializers.py:572
 msgid "Username"
 msgstr "사용자 이름"
 
-#: users/serializers.py:219
+#: users/serializers.py:236
 msgid "First Name"
 msgstr "이름"
 
-#: users/serializers.py:219
+#: users/serializers.py:236
 msgid "First name of the user"
 msgstr "사용자의 이름"
 
-#: users/serializers.py:223
+#: users/serializers.py:240
 msgid "Last Name"
 msgstr "성"
 
-#: users/serializers.py:223
+#: users/serializers.py:240
 msgid "Last name of the user"
 msgstr "사용자의 성"
 
-#: users/serializers.py:227 users/serializers.py:561
+#: users/serializers.py:244 users/serializers.py:578
 msgid "Email address of the user"
 msgstr "사용자의 이메일 주소"
 
-#: users/serializers.py:284
+#: users/serializers.py:301
 msgid "Expiry date cannot be in the past"
 msgstr ""
 
-#: users/serializers.py:288
+#: users/serializers.py:305
 msgid "Expiry date cannot be more than 365 days in the future"
 msgstr ""
 
-#: users/serializers.py:298
+#: users/serializers.py:315
 msgid "User must be authenticated"
 msgstr "사용자가 인증되어야 합니다"
 
-#: users/serializers.py:307
+#: users/serializers.py:324
 msgid "Only a superuser can create a token for another user"
 msgstr "슈퍼유저만 다른 사용자의 토큰을 만들 수 있습니다"
 
-#: users/serializers.py:398
+#: users/serializers.py:415
 msgid "Administrator"
 msgstr "관리자"
 
-#: users/serializers.py:399
+#: users/serializers.py:416
 msgid "Does this user have administrative permissions"
 msgstr "이 사용자에게 관리자 권한이 있습니까"
 
-#: users/serializers.py:404 users/serializers.py:572
+#: users/serializers.py:421 users/serializers.py:589
 msgid "Superuser"
 msgstr "슈퍼유저"
 
-#: users/serializers.py:404 users/serializers.py:573
+#: users/serializers.py:421 users/serializers.py:590
 msgid "Is this user a superuser"
 msgstr "이 사용자는 슈퍼유저입니까"
 
-#: users/serializers.py:408 users/serializers.py:580
+#: users/serializers.py:425 users/serializers.py:597
 msgid "Is this user account active"
 msgstr "이 사용자 계정이 활성 상태입니까"
 
-#: users/serializers.py:429
+#: users/serializers.py:446
 msgid "Only a superuser can adjust this field"
 msgstr "슈퍼유저만 이 필드를 조정할 수 있습니다"
 
-#: users/serializers.py:455
+#: users/serializers.py:472
 msgid "A user with this email address already exists"
 msgstr ""
 
-#: users/serializers.py:483
+#: users/serializers.py:500
 msgid "Password"
 msgstr "비밀번호"
 
-#: users/serializers.py:484
+#: users/serializers.py:501
 msgid "Password for the user"
 msgstr "사용자의 비밀번호"
 
-#: users/serializers.py:490
+#: users/serializers.py:507
 msgid "Override warning"
 msgstr "경고 무시"
 
-#: users/serializers.py:491
+#: users/serializers.py:508
 msgid "Override the warning about password rules"
 msgstr "비밀번호 규칙에 대한 경고를 무시합니다"
 
-#: users/serializers.py:565
+#: users/serializers.py:582
 msgid "Staff"
 msgstr "스태프"
 
-#: users/serializers.py:566
+#: users/serializers.py:583
 msgid "Does this user have staff permissions"
 msgstr "이 사용자에게 스태프 권한이 있습니까"
 
-#: users/serializers.py:616
+#: users/serializers.py:633
 msgid "You do not have permission to create users"
 msgstr "사용자를 생성할 권한이 없습니다"
 
-#: users/serializers.py:654
+#: users/serializers.py:671
 msgid "Your account has been created."
 msgstr "계정이 생성되었습니다."
 
-#: users/serializers.py:656
+#: users/serializers.py:673
 msgid "Please use the password reset function to login"
 msgstr "로그인하려면 비밀번호 재설정 기능을 사용하세요"
 
-#: users/serializers.py:662
+#: users/serializers.py:679
 msgid "Welcome to InvenTree"
 msgstr "InvenTree에 오신 것을 환영합니다"
 

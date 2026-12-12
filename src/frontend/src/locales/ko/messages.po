@@ -8,7 +8,7 @@ msgstr ""
 "Language: ko\n"
 "Project-Id-Version: inventree\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-05 20:41\n"
+"PO-Revision-Date: 2026-12-10 09:13\n"
 "Last-Translator: \n"
 "Language-Team: Korean\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
@@ -58,7 +58,7 @@ msgstr "복사"
 
 #: lib/components/RowActions.tsx:49
 #: src/components/items/ActionDropdown.tsx:297
-#: src/pages/Index/Scan.tsx:73
+#: src/pages/Index/Scan.tsx:79
 msgid "Duplicate"
 msgstr "복제"
 
@@ -79,14 +79,14 @@ msgid "Delete"
 msgstr "삭제"
 
 #: lib/components/RowActions.tsx:79
-#: src/components/details/DetailsImage.tsx:82
+#: src/components/details/DetailsImage.tsx:83
 #: src/components/editors/TemplateEditor/TemplateEditor.tsx:323
 #: src/components/items/ActionDropdown.tsx:284
 #: src/components/items/ActionDropdown.tsx:285
 #: src/components/modals/ReauthenticateModal.tsx:140
 #: src/components/tables/FilterSelectDrawer.tsx:679
 #: src/components/tables/FilterSelectDrawer.tsx:731
-#: src/contexts/ThemeContext.tsx:57
+#: src/contexts/ThemeContext.tsx:96
 #: src/hooks/UseForm.tsx:39
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:141
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:232
@@ -97,14 +97,14 @@ msgstr "취소"
 
 #: lib/components/RowActions.tsx:149
 #: src/components/nav/NavigationDrawer.tsx:185
-#: src/forms/PurchaseOrderForms.tsx:1001
-#: src/forms/StockForms.tsx:952
-#: src/forms/StockForms.tsx:1520
-#: src/forms/StockForms.tsx:1568
-#: src/forms/StockForms.tsx:1637
-#: src/forms/StockForms.tsx:1686
-#: src/forms/StockForms.tsx:1725
-#: src/forms/StockForms.tsx:1843
+#: src/forms/PurchaseOrderForms.tsx:1058
+#: src/forms/StockForms.tsx:962
+#: src/forms/StockForms.tsx:1530
+#: src/forms/StockForms.tsx:1578
+#: src/forms/StockForms.tsx:1647
+#: src/forms/StockForms.tsx:1696
+#: src/forms/StockForms.tsx:1735
+#: src/forms/StockForms.tsx:1853
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:774
 msgid "Actions"
 msgstr "작업"
@@ -162,25 +162,25 @@ msgstr "아니요"
 #: src/components/details/LineItemOverviewTable.tsx:80
 #: src/components/tables/ColumnRenderers.tsx:84
 #: src/components/wizards/OrderPartsWizard.tsx:286
-#: src/forms/BuildForms.tsx:380
-#: src/forms/BuildForms.tsx:463
-#: src/forms/BuildForms.tsx:539
-#: src/forms/BuildForms.tsx:701
-#: src/forms/BuildForms.tsx:865
-#: src/forms/BuildForms.tsx:969
-#: src/forms/PurchaseOrderForms.tsx:997
+#: src/forms/BuildForms.tsx:402
+#: src/forms/BuildForms.tsx:529
+#: src/forms/BuildForms.tsx:605
+#: src/forms/BuildForms.tsx:767
+#: src/forms/BuildForms.tsx:931
+#: src/forms/BuildForms.tsx:1035
+#: src/forms/PurchaseOrderForms.tsx:1054
 #: src/forms/ReturnOrderForms.tsx:240
 #: src/forms/SalesOrderForms.tsx:435
-#: src/forms/StockForms.tsx:434
-#: src/forms/StockForms.tsx:1515
-#: src/forms/StockForms.tsx:1563
-#: src/forms/StockForms.tsx:1632
-#: src/forms/StockForms.tsx:1681
-#: src/forms/StockForms.tsx:1720
-#: src/forms/StockForms.tsx:1769
-#: src/forms/StockForms.tsx:1839
-#: src/forms/StockForms.tsx:1886
-#: src/forms/StockForms.tsx:1930
+#: src/forms/StockForms.tsx:444
+#: src/forms/StockForms.tsx:1525
+#: src/forms/StockForms.tsx:1573
+#: src/forms/StockForms.tsx:1642
+#: src/forms/StockForms.tsx:1691
+#: src/forms/StockForms.tsx:1730
+#: src/forms/StockForms.tsx:1779
+#: src/forms/StockForms.tsx:1849
+#: src/forms/StockForms.tsx:1896
+#: src/forms/StockForms.tsx:1940
 #: src/forms/TransferOrderForms.tsx:239
 #: src/pages/build/BuildOrderDetailsPanel.tsx:45
 #: src/pages/part/PartDetail.tsx:775
@@ -196,7 +196,7 @@ msgstr "부품"
 #: lib/enums/Roles.tsx:38
 #: src/components/nav/NavigationDrawer.tsx:70
 #: src/defaults/links.tsx:39
-#: src/pages/Index/Settings/SystemSettings.tsx:218
+#: src/pages/Index/Settings/SystemSettings.tsx:223
 #: src/pages/part/CategoryDetail.tsx:211
 #: src/pages/part/CategoryDetail.tsx:266
 #: src/pages/part/CategoryDetail.tsx:313
@@ -214,7 +214,7 @@ msgstr "매개변수"
 #: src/components/panels/ParametersPanel.tsx:26
 #: src/components/wizards/ImportPartWizard.tsx:807
 #: src/pages/Index/Settings/AdminCenter/Index.tsx:234
-#: src/pages/Index/Settings/SystemSettings.tsx:212
+#: src/pages/Index/Settings/SystemSettings.tsx:217
 msgid "Parameters"
 msgstr "매개변수"
 
@@ -245,7 +245,7 @@ msgstr "부품 테스트 템플릿 목록"
 #: src/tables/part/PartPurchaseOrdersTable.tsx:59
 #: src/tables/purchasing/SupplierPartParametricTable.tsx:32
 #: src/tables/purchasing/SupplierPartTable.tsx:110
-#: src/tables/stock/StockItemTable.tsx:140
+#: src/tables/stock/StockItemTable.tsx:146
 msgid "Supplier Part"
 msgstr "공급업체 부품"
 
@@ -259,7 +259,7 @@ msgstr "공급업체 부품 목록"
 #: src/pages/company/ManufacturerPartDetail.tsx:202
 #: src/pages/company/SupplierPartDetailsPanel.tsx:115
 #: src/tables/part/PartPurchaseOrdersTable.tsx:65
-#: src/tables/stock/StockItemTable.tsx:147
+#: src/tables/stock/StockItemTable.tsx:153
 msgid "Manufacturer Part"
 msgstr "제조업체 부품"
 
@@ -270,7 +270,7 @@ msgstr "제조업체 부품"
 
 #: lib/enums/ModelInformation.tsx:112
 #: src/components/previews/models/PartCategoryPreview.tsx:12
-#: src/components/tables/Filter.tsx:518
+#: src/components/tables/Filter.tsx:520
 #: src/pages/part/CategoryDetail.tsx:313
 msgid "Part Category"
 msgstr "부품 카테고리"
@@ -285,9 +285,9 @@ msgstr "부품 카테고리 목록"
 
 #: lib/enums/ModelInformation.tsx:121
 #: src/components/tables/ColumnRenderers.tsx:142
-#: src/forms/BuildForms.tsx:540
-#: src/forms/BuildForms.tsx:704
-#: src/forms/BuildForms.tsx:866
+#: src/forms/BuildForms.tsx:606
+#: src/forms/BuildForms.tsx:770
+#: src/forms/BuildForms.tsx:932
 #: src/forms/SalesOrderForms.tsx:437
 #: src/forms/TransferOrderForms.tsx:241
 #: src/pages/stock/StockDetail.tsx:766
@@ -352,22 +352,22 @@ msgstr "재고 이력"
 #: lib/enums/ModelInformation.tsx:154
 #: src/components/previews/models/BuildOrderPreview.tsx:15
 #: src/pages/build/BuildDetail.tsx:566
-#: src/pages/stock/StockDetailsPanel.tsx:293
+#: src/pages/stock/StockDetailsPanel.tsx:301
 #: src/tables/build/BuildAllocatedStockTable.tsx:88
 #: src/tables/general/AuditLogTable.tsx:243
 #: src/tables/general/AuditLogTable.tsx:244
 #: src/tables/part/PartBuildAllocationsTable.tsx:46
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:165
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:169
 msgid "Build Order"
 msgstr "생산 주문"
 
 #: lib/enums/ModelInformation.tsx:155
 #: lib/enums/Roles.tsx:36
 #: src/defaults/actions.tsx:182
-#: src/pages/Index/Settings/SystemSettings.tsx:315
+#: src/pages/Index/Settings/SystemSettings.tsx:320
 #: src/pages/build/BuildIndex.tsx:87
 #: src/pages/part/PartDetail.tsx:415
-#: src/pages/sales/SalesOrderDetail.tsx:210
+#: src/pages/sales/SalesOrderDetail.tsx:214
 msgid "Build Orders"
 msgstr "생산 오더"
 
@@ -404,13 +404,15 @@ msgstr "회사 목록"
 #: lib/enums/ModelInformation.tsx:185
 #: src/components/calendar/OrderCalendarToolTip.tsx:33
 #: src/components/tables/ColumnRenderers.tsx:578
-#: src/components/tables/Filter.tsx:364
+#: src/components/tables/Filter.tsx:366
 #: src/components/tables/TableHoverCard.tsx:103
 #: src/forms/CommonFields.tsx:49
+#: src/forms/PurchaseOrderForms.tsx:944
 #: src/pages/build/BuildOrderDetailsPanel.tsx:170
 #: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:184
 #: src/pages/sales/ReturnOrderDetailsPanel.tsx:170
 #: src/pages/sales/SalesOrderDetailsPanel.tsx:172
+#: src/pages/stock/StockDetailsPanel.tsx:257
 #: src/pages/stock/TransferOrderDetailsPanel.tsx:101
 msgid "Project Code"
 msgstr "프로젝트 코드"
@@ -424,18 +426,18 @@ msgstr "프로젝트 코드 목록"
 #: src/components/previews/models/PurchaseOrderPreview.tsx:15
 #: src/components/wizards/OrderPartsWizard.tsx:351
 #: src/pages/part/pricing/PurchaseHistoryPanel.tsx:34
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:342
-#: src/pages/stock/StockDetailsPanel.tsx:301
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:346
+#: src/pages/stock/StockDetailsPanel.tsx:309
 #: src/tables/general/AuditLogTable.tsx:248
 #: src/tables/part/PartPurchaseOrdersTable.tsx:40
-#: src/tables/stock/StockItemTable.tsx:132
+#: src/tables/stock/StockItemTable.tsx:138
 msgid "Purchase Order"
 msgstr "발주서"
 
 #: lib/enums/ModelInformation.tsx:192
 #: lib/enums/Roles.tsx:44
 #: src/defaults/actions.tsx:133
-#: src/pages/Index/Settings/SystemSettings.tsx:343
+#: src/pages/Index/Settings/SystemSettings.tsx:348
 #: src/pages/company/CompanyDetail.tsx:120
 #: src/pages/company/SupplierPartDetail.tsx:97
 #: src/pages/part/PartDetail.tsx:385
@@ -455,10 +457,10 @@ msgstr "발주서 항목"
 #: src/components/previews/models/SalesOrderPreview.tsx:15
 #: src/pages/build/BuildOrderDetailsPanel.tsx:143
 #: src/pages/part/pricing/SaleHistoryPanel.tsx:25
-#: src/pages/sales/SalesOrderDetail.tsx:392
+#: src/pages/sales/SalesOrderDetail.tsx:396
 #: src/pages/sales/SalesOrderShipmentDetail.tsx:252
 #: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:58
-#: src/pages/stock/StockDetailsPanel.tsx:310
+#: src/pages/stock/StockDetailsPanel.tsx:318
 #: src/tables/general/AuditLogTable.tsx:252
 #: src/tables/part/PartSalesAllocationsTable.tsx:43
 #: src/tables/part/PartSalesOrdersTable.tsx:39
@@ -470,7 +472,7 @@ msgstr "판매 주문서"
 #: lib/enums/ModelInformation.tsx:208
 #: lib/enums/Roles.tsx:50
 #: src/defaults/actions.tsx:143
-#: src/pages/Index/Settings/SystemSettings.tsx:364
+#: src/pages/Index/Settings/SystemSettings.tsx:369
 #: src/pages/company/CompanyDetail.tsx:142
 #: src/pages/part/PartDetail.tsx:397
 #: src/pages/sales/SalesIndex.tsx:109
@@ -496,7 +498,7 @@ msgstr "반품 주문"
 #: lib/enums/ModelInformation.tsx:228
 #: lib/enums/Roles.tsx:46
 #: src/defaults/actions.tsx:163
-#: src/pages/Index/Settings/SystemSettings.tsx:377
+#: src/pages/Index/Settings/SystemSettings.tsx:382
 #: src/pages/company/CompanyDetail.tsx:150
 #: src/pages/part/PartDetail.tsx:408
 #: src/pages/sales/SalesIndex.tsx:150
@@ -513,7 +515,7 @@ msgstr "반품 주문 라인 항목 목록"
 
 #: lib/enums/ModelInformation.tsx:243
 #: src/components/previews/models/TransferOrderPreview.tsx:15
-#: src/pages/stock/TransferOrderDetail.tsx:346
+#: src/pages/stock/TransferOrderDetail.tsx:348
 #: src/tables/general/AuditLogTable.tsx:254
 #: src/tables/stock/TransferOrderAllocationTable.tsx:98
 msgid "Transfer Order"
@@ -522,7 +524,7 @@ msgstr "이송 주문"
 #: lib/enums/ModelInformation.tsx:244
 #: lib/enums/Roles.tsx:48
 #: src/defaults/actions.tsx:153
-#: src/pages/Index/Settings/SystemSettings.tsx:297
+#: src/pages/Index/Settings/SystemSettings.tsx:302
 #: src/pages/part/PartDetail.tsx:422
 #: src/pages/stock/LocationDetail.tsx:166
 msgid "Transfer Orders"
@@ -547,7 +549,7 @@ msgid "Addresses"
 msgstr "주소 목록"
 
 #: lib/enums/ModelInformation.tsx:264
-#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:89
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:94
 #: src/pages/core/UserDetailsPanel.tsx:113
 #: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:160
 #: src/pages/sales/ReturnOrderDetailsPanel.tsx:146
@@ -566,7 +568,7 @@ msgstr "연락처 목록"
 #: lib/enums/ModelInformation.tsx:270
 #: src/components/tables/ColumnRenderers.tsx:663
 #: src/components/tables/ColumnRenderers.tsx:731
-#: src/components/tables/Filter.tsx:411
+#: src/components/tables/Filter.tsx:413
 #: src/pages/stock/StockDetailsPanel.tsx:249
 #: src/pages/stock/StockLocationDetailsPanel.tsx:68
 msgid "Owner"
@@ -579,7 +581,7 @@ msgstr "소유자 목록"
 #: lib/enums/ModelInformation.tsx:276
 #: src/components/previews/models/UserPreview.tsx:13
 #: src/components/tables/ColumnRenderers.tsx:613
-#: src/components/tables/Filter.tsx:463
+#: src/components/tables/Filter.tsx:465
 #: src/pages/Auth/ChangePassword.tsx:36
 #: src/pages/core/UserDetail.tsx:77
 #: src/tables/general/AuditLogTable.tsx:503
@@ -696,21 +698,21 @@ msgstr "선택 항목"
 #: src/components/modals/LicenseModal.tsx:85
 #: src/components/nav/NavigationTree.tsx:441
 #: src/components/nav/NotificationDrawer.tsx:259
-#: src/components/nav/SearchDrawer.tsx:612
+#: src/components/nav/SearchDrawer.tsx:614
 #: src/components/settings/SettingList.tsx:158
 #: src/components/tables/InvenTreeTableHeader.tsx:203
 #: src/components/wizards/ImportPartWizard.tsx:574
 #: src/components/wizards/ImportPartWizard.tsx:719
 #: src/forms/BomForms.tsx:92
-#: src/functions/auth.tsx:674
-#: src/functions/auth.tsx:791
+#: src/functions/auth.tsx:682
+#: src/functions/auth.tsx:799
 #: src/hooks/UseAdminMessages.tsx:58
 #: src/pages/ErrorPage.tsx:11
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:135
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:226
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:456
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:635
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:178
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:179
 #: src/pages/Index/Settings/AdminCenter/HomePanel.tsx:116
 #: src/pages/part/PartPricingPanel.tsx:71
 #: src/states/IconState.tsx:46
@@ -732,7 +734,7 @@ msgid "Tag"
 msgstr "태그"
 
 #: lib/enums/ModelInformation.tsx:351
-#: src/components/tables/Filter.tsx:434
+#: src/components/tables/Filter.tsx:436
 #: src/forms/CommonFields.tsx:36
 msgid "Tags"
 msgstr "태그"
@@ -752,7 +754,7 @@ msgid "Admin"
 msgstr "관리"
 
 #: lib/enums/Roles.tsx:42
-#: src/pages/Index/Settings/SystemSettings.tsx:158
+#: src/pages/Index/Settings/SystemSettings.tsx:163
 msgid "Pricing"
 msgstr "가격"
 
@@ -843,7 +845,7 @@ msgid "Start scanning"
 msgstr "스캔 시작"
 
 #: src/components/barcodes/BarcodeInput.tsx:35
-#: src/tables/general/BarcodeScanTable.tsx:57
+#: src/tables/general/BarcodeScanTable.tsx:58
 #: src/tables/settings/BarcodeScanHistoryTable.tsx:64
 msgid "Barcode"
 msgstr "바코드"
@@ -881,8 +883,8 @@ msgstr "바코드 데이터 입력"
 #: src/components/barcodes/BarcodeScanDialog.tsx:59
 #: src/components/buttons/ScanButton.tsx:58
 #: src/components/nav/NavigationDrawer.tsx:122
-#: src/forms/PurchaseOrderForms.tsx:582
-#: src/forms/PurchaseOrderForms.tsx:722
+#: src/forms/PurchaseOrderForms.tsx:596
+#: src/forms/PurchaseOrderForms.tsx:747
 msgid "Scan Barcode"
 msgstr "바코드 스캔하기"
 
@@ -911,7 +913,7 @@ msgid "Failed to handle barcode"
 msgstr "바코드 처리에 실패했습니다"
 
 #: src/components/barcodes/BarcodeScanDialog.tsx:198
-#: src/pages/Index/Scan.tsx:135
+#: src/pages/Index/Scan.tsx:141
 msgid "Failed to scan barcode"
 msgstr "바코드 스캔 실패"
 
@@ -972,7 +974,7 @@ msgstr "연결된 바코드 링크가 제거됩니다"
 
 #: src/components/barcodes/QRCode.tsx:205
 #: src/components/items/ActionDropdown.tsx:197
-#: src/forms/PurchaseOrderForms.tsx:712
+#: src/forms/PurchaseOrderForms.tsx:737
 msgid "Unlink Barcode"
 msgstr "바코드 연결 해제"
 
@@ -1115,28 +1117,28 @@ msgstr "알림 구독"
 #~ msgid "Download data"
 #~ msgstr "Download data"
 
-#: src/components/calendar/Calendar.tsx:246
-#: src/components/calendar/Calendar.tsx:321
+#: src/components/calendar/Calendar.tsx:227
+#: src/components/calendar/Calendar.tsx:302
 msgid "Calendar Filters"
 msgstr "달력 필터 편집"
 
-#: src/components/calendar/Calendar.tsx:261
+#: src/components/calendar/Calendar.tsx:242
 msgid "Previous month"
 msgstr "지난달"
 
-#: src/components/calendar/Calendar.tsx:270
+#: src/components/calendar/Calendar.tsx:251
 msgid "Select month"
 msgstr "월 선택"
 
-#: src/components/calendar/Calendar.tsx:291
+#: src/components/calendar/Calendar.tsx:272
 msgid "Next month"
 msgstr "다음 달"
 
-#: src/components/calendar/Calendar.tsx:306
+#: src/components/calendar/Calendar.tsx:287
 msgid "Refresh calendar"
 msgstr "캘린더 새로고침"
 
-#: src/components/calendar/Calendar.tsx:334
+#: src/components/calendar/Calendar.tsx:315
 #: src/components/tables/InvenTreeTableHeader.tsx:430
 msgid "Export data"
 msgstr "1"
@@ -1175,14 +1177,14 @@ msgstr "시작일"
 #: src/tables/part/PartPurchaseOrdersTable.tsx:110
 #: src/tables/part/PartSalesOrdersTable.tsx:72
 #: src/tables/sales/ReturnOrderLineItemTable.tsx:206
-#: src/tables/sales/SalesOrderLineItemTable.tsx:172
+#: src/tables/sales/SalesOrderLineItemTable.tsx:175
 #: src/tables/stock/TransferOrderLineItemTable.tsx:117
 msgid "Target Date"
 msgstr "목표 날짜"
 
 #: src/components/calendar/OrderCalendarToolTip.tsx:75
 #: src/components/tables/ColumnRenderers.tsx:755
-#: src/components/tables/Filter.tsx:400
+#: src/components/tables/Filter.tsx:402
 #: src/pages/build/BuildOrderDetailsPanel.tsx:163
 #: src/pages/part/PartDetailsPanel.tsx:303
 #: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:192
@@ -1524,6 +1526,35 @@ msgstr "재고 실사"
 msgid "Generate a new stocktake report"
 msgstr "새 재고 실사 보고서 생성"
 
+#: src/components/details/Details.tsx:75
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:77
+#: src/pages/core/UserDetail.tsx:58
+#: src/pages/core/UserDetailsPanel.tsx:68
+#: src/tables/settings/UserTable.tsx:412
+msgid "Superuser"
+msgstr "수퍼유저"
+
+#: src/components/details/Details.tsx:77
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:73
+#: src/pages/core/UserDetail.tsx:55
+#: src/pages/core/UserDetailsPanel.tsx:62
+#: src/tables/settings/UserTable.tsx:286
+#: src/tables/settings/UserTable.tsx:407
+msgid "Administrator"
+msgstr "관리자"
+
+#: src/components/details/Details.tsx:80
+#: src/components/render/Part.tsx:28
+#: src/components/render/Plugin.tsx:17
+#: src/components/render/User.tsx:37
+#: src/components/tables/ColumnRenderers.tsx:628
+#: src/pages/company/CompanyDetail.tsx:255
+#: src/pages/company/SupplierPartDetail.tsx:203
+#: src/pages/core/UserDetail.tsx:66
+#: src/pages/part/PartDetail.tsx:587
+msgid "Inactive"
+msgstr "비활성"
+
 #: src/components/details/Details.tsx:117
 #~ msgid "Email:"
 #~ msgstr "Email:"
@@ -1539,54 +1570,25 @@ msgstr "새 재고 실사 보고서 생성"
 #~ msgid "Email: "
 #~ msgstr "Email: "
 
-#: src/components/details/Details.tsx:136
-#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:76
-#: src/pages/core/UserDetail.tsx:58
-#: src/pages/core/UserDetailsPanel.tsx:68
-#: src/tables/settings/UserTable.tsx:412
-msgid "Superuser"
-msgstr "수퍼유저"
-
-#: src/components/details/Details.tsx:138
-#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:72
-#: src/pages/core/UserDetail.tsx:55
-#: src/pages/core/UserDetailsPanel.tsx:62
-#: src/tables/settings/UserTable.tsx:286
-#: src/tables/settings/UserTable.tsx:407
-msgid "Administrator"
-msgstr "관리자"
-
-#: src/components/details/Details.tsx:141
-#: src/components/render/Part.tsx:28
-#: src/components/render/Plugin.tsx:17
-#: src/components/render/User.tsx:37
-#: src/components/tables/ColumnRenderers.tsx:628
-#: src/pages/company/CompanyDetail.tsx:255
-#: src/pages/company/SupplierPartDetail.tsx:203
-#: src/pages/core/UserDetail.tsx:66
-#: src/pages/part/PartDetail.tsx:587
-msgid "Inactive"
-msgstr "비활성"
-
-#: src/components/details/Details.tsx:443
+#: src/components/details/Details.tsx:382
 msgid "No name defined"
 msgstr "이름이 정의되지 않음"
 
-#: src/components/details/DetailsImage.tsx:76
+#: src/components/details/DetailsImage.tsx:77
 msgid "Remove Image"
 msgstr "이미지 제거하기"
 
-#: src/components/details/DetailsImage.tsx:79
+#: src/components/details/DetailsImage.tsx:80
 msgid "Remove the associated image from this item?"
 msgstr "이 항목에 연결된 이미지를 제거하시겠습니까?"
 
-#: src/components/details/DetailsImage.tsx:82
-#: src/forms/StockForms.tsx:1636
+#: src/components/details/DetailsImage.tsx:83
+#: src/forms/StockForms.tsx:1646
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:144
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:235
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:703
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:722
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:257
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:258
 #: src/tables/build/BuildAllocatedStockTable.tsx:183
 #: src/tables/build/BuildAllocatedStockTable.tsx:278
 #: src/tables/build/BuildLineTable.tsx:181
@@ -1598,11 +1600,11 @@ msgstr "이 항목에 연결된 이미지를 제거하시겠습니까?"
 msgid "Remove"
 msgstr "제거하다"
 
-#: src/components/details/DetailsImage.tsx:87
+#: src/components/details/DetailsImage.tsx:88
 msgid "Image removed"
 msgstr "이미지가 삭제되었습니다."
 
-#: src/components/details/DetailsImage.tsx:88
+#: src/components/details/DetailsImage.tsx:89
 msgid "The image has been removed successfully"
 msgstr "이미지가 성공적으로 제거되었습니다."
 
@@ -1610,54 +1612,54 @@ msgstr "이미지가 성공적으로 제거되었습니다."
 #~ msgid "Drag and drop to upload"
 #~ msgstr "Drag and drop to upload"
 
-#: src/components/details/DetailsImage.tsx:156
+#: src/components/details/DetailsImage.tsx:157
 msgid "Drag and drop to upload, or paste an image from the clipboard"
 msgstr "드래그 앤 드롭하여 업로드하거나 클립보드의 이미지를 붙여넣으세요"
 
-#: src/components/details/DetailsImage.tsx:161
+#: src/components/details/DetailsImage.tsx:162
 msgid "Click to select file(s)"
 msgstr "파일을 선택하려면 클릭하세요"
 
-#: src/components/details/DetailsImage.tsx:221
+#: src/components/details/DetailsImage.tsx:222
 msgid "Image uploaded"
 msgstr "이미지 업로드됨"
 
-#: src/components/details/DetailsImage.tsx:222
+#: src/components/details/DetailsImage.tsx:223
 msgid "Image has been uploaded successfully"
 msgstr "이미지가 성공적으로 업로드되었습니다."
 
-#: src/components/details/DetailsImage.tsx:229
+#: src/components/details/DetailsImage.tsx:230
 #: src/tables/general/AttachmentTable.tsx:206
 msgid "Upload Error"
 msgstr "업로드 오류"
 
-#: src/components/details/DetailsImage.tsx:299
+#: src/components/details/DetailsImage.tsx:300
 #: src/components/forms/fields/AutoFillRightSection.tsx:34
 #: src/components/forms/fields/TreeField.tsx:314
 msgid "Clear"
 msgstr "분명한"
 
-#: src/components/details/DetailsImage.tsx:305
+#: src/components/details/DetailsImage.tsx:306
 #: src/components/forms/ApiForm.tsx:969
 #: src/components/modals/ReauthenticateModal.tsx:143
-#: src/contexts/ThemeContext.tsx:56
+#: src/contexts/ThemeContext.tsx:95
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:387
 msgid "Submit"
 msgstr "제출하다"
 
-#: src/components/details/DetailsImage.tsx:345
+#: src/components/details/DetailsImage.tsx:346
 msgid "Select from existing images"
 msgstr "기존 이미지에서 선택"
 
-#: src/components/details/DetailsImage.tsx:353
+#: src/components/details/DetailsImage.tsx:354
 msgid "Select Image"
 msgstr "이미지 선택"
 
-#: src/components/details/DetailsImage.tsx:365
+#: src/components/details/DetailsImage.tsx:366
 msgid "Upload new image"
 msgstr "새 이미지 업로드"
 
-#: src/components/details/DetailsImage.tsx:372
+#: src/components/details/DetailsImage.tsx:373
 #: src/components/editors/NotesEditor.tsx:585
 msgid "Upload Image"
 msgstr "이미지 업로드하기"
@@ -1666,7 +1668,7 @@ msgstr "이미지 업로드하기"
 #~ msgid "Download remote image"
 #~ msgstr "Download remote image"
 
-#: src/components/details/DetailsImage.tsx:385
+#: src/components/details/DetailsImage.tsx:386
 msgid "Delete image"
 msgstr "이미지 삭제"
 
@@ -1780,7 +1782,7 @@ msgstr ""
 
 #: src/components/editors/NotesEditor.tsx:320
 #: src/components/editors/NotesEditor.tsx:724
-#: src/forms/PurchaseOrderForms.tsx:703
+#: src/forms/PurchaseOrderForms.tsx:717
 msgid "Add Note"
 msgstr "메모 추가"
 
@@ -1890,7 +1892,7 @@ msgstr ""
 
 #: src/components/editors/NotesEditor.tsx:705
 #: src/components/panels/NotesPanel.tsx:24
-#: src/forms/StockForms.tsx:1588
+#: src/forms/StockForms.tsx:1598
 #: src/tables/part/PartTestResultTable.tsx:218
 msgid "Notes"
 msgstr "메모"
@@ -1956,7 +1958,7 @@ msgid "Could not load the template from the server."
 msgstr "서버에서 템플릿을 불러올 수 없습니다"
 
 #: src/components/editors/TemplateEditor/TemplateEditor.tsx:311
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:506
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:507
 msgid "Save & Reload Preview"
 msgstr "저장 후 미리보기 다시 불러오기"
 
@@ -2000,19 +2002,19 @@ msgstr "템플릿 파일이 업데이트됨"
 msgid "Could not save the template to the server."
 msgstr "서버에 템플릿을 저장할 수 없습니다."
 
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:498
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:499
 msgid "Reload preview"
 msgstr "미리보기 새로고침"
 
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:499
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:500
 msgid "Use the currently stored template from the server"
 msgstr "서버에 현재 저장된 템플릿 사용"
 
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:507
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:508
 msgid "Save the current template and reload the preview"
 msgstr "현재 템플릿을 저장하고 미리보기를 다시 로드하세요."
 
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:520
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:521
 #: src/components/forms/HostOptionsForm.tsx:90
 #: src/components/items/RoleTable.tsx:223
 #: src/components/items/TransferList.tsx:219
@@ -2021,11 +2023,11 @@ msgstr "현재 템플릿을 저장하고 미리보기를 다시 로드하세요.
 msgid "Save"
 msgstr "구하다"
 
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:577
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:578
 msgid "Select instance to preview"
 msgstr "미리볼 인스턴스 선택"
 
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:621
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:622
 msgid "Error rendering template"
 msgstr "템플릿 렌더링 오류"
 
@@ -2176,7 +2178,7 @@ msgstr "또는 다른 방법으로 계속 진행"
 #: src/components/forms/AuthenticationForm.tsx:136
 #: src/components/forms/AuthenticationForm.tsx:296
 #: src/pages/Auth/ProviderSignup.tsx:129
-#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:64
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:65
 #: src/pages/core/UserDetailsPanel.tsx:23
 #: src/tables/settings/GroupTable.tsx:178
 msgid "Username"
@@ -2289,7 +2291,7 @@ msgstr "가입이 비활성화되어 있습니다"
 msgid "This might be related to missing mail settings or could be a deliberate decision."
 msgstr "메일 설정이 없어서일 수도 있고 의도적인 설정일 수도 있습니다"
 
-#: src/components/forms/DateTimeField.tsx:64
+#: src/components/forms/DateTimeField.tsx:71
 msgid "Select date and time"
 msgstr "날짜와 시간 선택"
 
@@ -2393,7 +2395,7 @@ msgstr "API 버전"
 #: src/defaults/actions.tsx:230
 #: src/pages/Index/Settings/AdminCenter/Index.tsx:293
 #: src/pages/Index/Settings/AdminCenter/PluginManagementPanel.tsx:56
-#: src/pages/Index/Settings/SystemSettings.tsx:390
+#: src/pages/Index/Settings/SystemSettings.tsx:395
 msgid "Plugins"
 msgstr "플러그인"
 
@@ -2444,7 +2446,7 @@ msgstr "업로드할 파일 선택"
 msgid "Accept suggested value"
 msgstr "제안된 값 수락"
 
-#: src/components/forms/fields/DateField.tsx:73
+#: src/components/forms/fields/DateField.tsx:83
 msgid "Select date"
 msgstr "날짜 선택"
 
@@ -2473,7 +2475,7 @@ msgstr "{0} 아이콘"
 
 #: src/components/forms/fields/RelatedModelField.tsx:554
 #: src/components/modals/AboutInvenTreeModal.tsx:92
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:386
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:387
 msgid "Loading"
 msgstr "불러오는 중"
 
@@ -2485,7 +2487,7 @@ msgstr "결과를 찾을 수 없습니다"
 
 #: src/components/forms/fields/RelatedModelField.tsx:608
 #: src/tables/general/AuditLogTable.tsx:553
-#: src/tables/general/BarcodeScanTable.tsx:37
+#: src/tables/general/BarcodeScanTable.tsx:38
 msgid "Item"
 msgstr "목"
 
@@ -2518,7 +2520,7 @@ msgstr "선택..."
 
 #: src/components/forms/fields/TreeField.tsx:419
 #: src/components/wizards/ImportPartWizard.tsx:221
-#: src/forms/StockForms.tsx:1309
+#: src/forms/StockForms.tsx:1319
 msgid "Loading..."
 msgstr "불러오는 중..."
 
@@ -2831,6 +2833,13 @@ msgstr ""
 msgid "This information is only available for administrative users"
 msgstr "이 정보는 관리자 사용자만 볼 수 있습니다"
 
+#: src/components/items/OrderTotal.tsx:13
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:139
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:113
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:116
+msgid "Total Cost"
+msgstr "총비용"
+
 #: src/components/items/PartCreationMenu.tsx:43
 msgid "Import Parts"
 msgstr "부품 수입"
@@ -2905,7 +2914,7 @@ msgid "Change"
 msgstr "변화"
 
 #: src/components/items/RoleTable.tsx:149
-#: src/forms/StockForms.tsx:1685
+#: src/forms/StockForms.tsx:1695
 #: src/tables/stock/StockItemTestResultTable.tsx:372
 msgid "Add"
 msgstr "추가하다"
@@ -2935,7 +2944,7 @@ msgstr "항목 없음"
 #: src/pages/stock/StockDetailsPanel.tsx:204
 #: src/tables/build/BuildAllocatedStockTable.tsx:128
 #: src/tables/build/BuildLineTable.tsx:263
-#: src/tables/stock/StockItemTable.tsx:246
+#: src/tables/stock/StockItemTable.tsx:252
 msgid "Available"
 msgstr "사용 가능"
 
@@ -3303,7 +3312,7 @@ msgstr ""
 #: src/components/nav/Header.tsx:212
 #: src/components/nav/NavigationDrawer.tsx:134
 #: src/components/nav/NotificationDrawer.tsx:205
-#: src/pages/Index/Settings/SystemSettings.tsx:146
+#: src/pages/Index/Settings/SystemSettings.tsx:151
 #: src/pages/Index/Settings/UserSettings.tsx:113
 #: src/pages/Notifications.tsx:45
 #: src/pages/Notifications.tsx:130
@@ -3434,8 +3443,8 @@ msgstr "찾을 수 없음..."
 #: src/components/nav/NavigationDrawer.tsx:146
 #: src/components/nav/SettingsHeader.tsx:41
 #: src/defaults/actions.tsx:191
-#: src/pages/Index/Settings/SystemSettings.tsx:409
 #: src/pages/Index/Settings/SystemSettings.tsx:414
+#: src/pages/Index/Settings/SystemSettings.tsx:419
 msgid "System Settings"
 msgstr "시스템 설정"
 
@@ -3464,21 +3473,21 @@ msgstr "로그아웃"
 #: src/components/render/Part.tsx:36
 #: src/components/wizards/ImportPartWizard.tsx:808
 #: src/defaults/links.tsx:47
-#: src/forms/StockForms.tsx:1518
-#: src/pages/Index/Settings/SystemSettings.tsx:259
+#: src/forms/StockForms.tsx:1528
+#: src/pages/Index/Settings/SystemSettings.tsx:264
 #: src/pages/part/PartDetail.tsx:299
 #: src/pages/stock/LocationDetail.tsx:389
 #: src/pages/stock/LocationDetail.tsx:434
 #: src/pages/stock/LocationTypeDetail.tsx:114
 #: src/pages/stock/StockDetail.tsx:308
-#: src/pages/stock/TransferOrderDetail.tsx:352
-#: src/tables/stock/StockItemTable.tsx:89
+#: src/pages/stock/TransferOrderDetail.tsx:354
+#: src/tables/stock/StockItemTable.tsx:92
 msgid "Stock"
 msgstr "재고"
 
 #: src/components/nav/NavigationDrawer.tsx:84
 #: src/defaults/links.tsx:56
-#: src/pages/Index/Settings/SystemSettings.tsx:310
+#: src/pages/Index/Settings/SystemSettings.tsx:315
 #: src/pages/build/BuildDetail.tsx:572
 #: src/pages/build/BuildIndex.tsx:123
 msgid "Manufacturing"
@@ -3486,23 +3495,23 @@ msgstr "조작"
 
 #: src/components/nav/NavigationDrawer.tsx:91
 #: src/defaults/links.tsx:62
-#: src/pages/Index/Settings/SystemSettings.tsx:339
+#: src/pages/Index/Settings/SystemSettings.tsx:344
 #: src/pages/company/ManufacturerDetail.tsx:9
 #: src/pages/company/ManufacturerPartDetail.tsx:179
 #: src/pages/company/SupplierDetail.tsx:9
 #: src/pages/company/SupplierPartDetail.tsx:190
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:345
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:349
 #: src/pages/purchasing/PurchasingIndex.tsx:237
 msgid "Purchasing"
 msgstr "구매"
 
 #: src/components/nav/NavigationDrawer.tsx:98
 #: src/defaults/links.tsx:68
-#: src/pages/Index/Settings/SystemSettings.tsx:359
+#: src/pages/Index/Settings/SystemSettings.tsx:364
 #: src/pages/company/CustomerDetail.tsx:9
 #: src/pages/sales/ReturnOrderDetail.tsx:333
 #: src/pages/sales/SalesIndex.tsx:214
-#: src/pages/sales/SalesOrderDetail.tsx:397
+#: src/pages/sales/SalesOrderDetail.tsx:401
 #: src/pages/sales/SalesOrderShipmentDetail.tsx:254
 msgid "Sales"
 msgstr "매상"
@@ -3572,15 +3581,15 @@ msgstr "기본 작업"
 msgid "View all results"
 msgstr "모든 결과 보기"
 
-#: src/components/nav/SearchDrawer.tsx:160
+#: src/components/nav/SearchDrawer.tsx:162
 msgid "results"
 msgstr "결과"
 
-#: src/components/nav/SearchDrawer.tsx:164
+#: src/components/nav/SearchDrawer.tsx:166
 msgid "Remove search group"
 msgstr "검색 그룹 제거"
 
-#: src/components/nav/SearchDrawer.tsx:320
+#: src/components/nav/SearchDrawer.tsx:322
 #: src/pages/company/ManufacturerPartDetail.tsx:90
 #: src/pages/part/PartDetail.tsx:372
 #: src/pages/part/PartSupplierDetail.tsx:15
@@ -3588,13 +3597,13 @@ msgstr "검색 그룹 제거"
 msgid "Suppliers"
 msgstr "공급자"
 
-#: src/components/nav/SearchDrawer.tsx:330
+#: src/components/nav/SearchDrawer.tsx:332
 #: src/pages/part/PartSupplierDetail.tsx:23
 #: src/pages/purchasing/PurchasingIndex.tsx:173
 msgid "Manufacturers"
 msgstr "제조사"
 
-#: src/components/nav/SearchDrawer.tsx:340
+#: src/components/nav/SearchDrawer.tsx:342
 #: src/pages/sales/SalesIndex.tsx:178
 msgid "Customers"
 msgstr "고객"
@@ -3603,41 +3612,41 @@ msgstr "고객"
 #~ msgid "No results"
 #~ msgstr "No results"
 
-#: src/components/nav/SearchDrawer.tsx:517
+#: src/components/nav/SearchDrawer.tsx:519
 msgid "Enter search text"
 msgstr "검색어를 입력하세요"
 
-#: src/components/nav/SearchDrawer.tsx:528
+#: src/components/nav/SearchDrawer.tsx:530
 msgid "Refresh search results"
 msgstr "검색 결과 새로 고침"
 
-#: src/components/nav/SearchDrawer.tsx:539
-#: src/components/nav/SearchDrawer.tsx:546
+#: src/components/nav/SearchDrawer.tsx:541
+#: src/components/nav/SearchDrawer.tsx:548
 msgid "Search Options"
 msgstr "검색 옵션"
 
-#: src/components/nav/SearchDrawer.tsx:549
+#: src/components/nav/SearchDrawer.tsx:551
 msgid "Whole word search"
 msgstr "단어 전체 검색"
 
-#: src/components/nav/SearchDrawer.tsx:558
+#: src/components/nav/SearchDrawer.tsx:560
 msgid "Regex search"
 msgstr "정규식 검색"
 
-#: src/components/nav/SearchDrawer.tsx:567
+#: src/components/nav/SearchDrawer.tsx:569
 msgid "Notes search"
 msgstr "메모 검색"
 
-#: src/components/nav/SearchDrawer.tsx:615
+#: src/components/nav/SearchDrawer.tsx:617
 msgid "An error occurred during search query"
 msgstr "검색 요청 중 오류가 발생했습니다"
 
-#: src/components/nav/SearchDrawer.tsx:626
+#: src/components/nav/SearchDrawer.tsx:628
 #: src/tables/part/PartTestTemplateTable.tsx:86
 msgid "No Results"
 msgstr "결과 없음"
 
-#: src/components/nav/SearchDrawer.tsx:629
+#: src/components/nav/SearchDrawer.tsx:631
 msgid "No results available for search query"
 msgstr "검색어에 대한 결과가 없습니다"
 
@@ -3740,7 +3749,7 @@ msgid "Date"
 msgstr "날짜"
 
 #: src/components/plugins/PluginDrawer.tsx:108
-#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:68
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:69
 #: src/pages/core/UserDetail.tsx:64
 #: src/pages/core/UserDetailsPanel.tsx:56
 #: src/pages/part/PartDetailsPanel.tsx:256
@@ -3759,7 +3768,7 @@ msgstr "날짜"
 #: src/tables/settings/ApiTokenTable.tsx:89
 #: src/tables/settings/ProjectCodeTable.tsx:104
 #: src/tables/settings/UserTable.tsx:402
-#: src/tables/stock/StockItemTable.tsx:225
+#: src/tables/stock/StockItemTable.tsx:231
 msgid "Active"
 msgstr "활동적인"
 
@@ -3876,7 +3885,7 @@ msgid "Shipment"
 msgstr "선적"
 
 #: src/components/render/Company.tsx:95
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:217
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:218
 #: src/tables/purchasing/SupplierPartTable.tsx:267
 msgid "Primary"
 msgstr "주요한"
@@ -3945,7 +3954,7 @@ msgstr "주문시"
 #: src/pages/part/PartDetailsPanel.tsx:225
 #: src/pages/stock/StockDetail.tsx:654
 #: src/tables/part/PartTestResultTable.tsx:316
-#: src/tables/stock/StockItemTable.tsx:262
+#: src/tables/stock/StockItemTable.tsx:268
 msgid "In Production"
 msgstr "생산 중"
 
@@ -3969,21 +3978,21 @@ msgstr "카테고리"
 #: src/components/render/Stock.tsx:137
 #: src/components/tables/ColumnRenderers.tsx:378
 #: src/components/tables/ColumnRenderers.tsx:387
-#: src/components/tables/Filter.tsx:529
-#: src/forms/BuildForms.tsx:867
-#: src/forms/PurchaseOrderForms.tsx:755
-#: src/forms/StockForms.tsx:676
-#: src/forms/StockForms.tsx:714
-#: src/forms/StockForms.tsx:1516
-#: src/forms/StockForms.tsx:1564
-#: src/forms/StockForms.tsx:1633
-#: src/forms/StockForms.tsx:1682
-#: src/forms/StockForms.tsx:1721
-#: src/forms/StockForms.tsx:1770
-#: src/forms/StockForms.tsx:1840
-#: src/forms/StockForms.tsx:1887
-#: src/forms/StockForms.tsx:1931
-#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:88
+#: src/components/tables/Filter.tsx:531
+#: src/forms/BuildForms.tsx:933
+#: src/forms/PurchaseOrderForms.tsx:780
+#: src/forms/StockForms.tsx:686
+#: src/forms/StockForms.tsx:724
+#: src/forms/StockForms.tsx:1526
+#: src/forms/StockForms.tsx:1574
+#: src/forms/StockForms.tsx:1643
+#: src/forms/StockForms.tsx:1692
+#: src/forms/StockForms.tsx:1731
+#: src/forms/StockForms.tsx:1780
+#: src/forms/StockForms.tsx:1850
+#: src/forms/StockForms.tsx:1897
+#: src/forms/StockForms.tsx:1941
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:93
 #: src/pages/core/UserDetailsPanel.tsx:136
 #: src/pages/stock/StockDetailsPanel.tsx:237
 #: src/tables/general/AuditLogTable.tsx:246
@@ -3991,7 +4000,7 @@ msgid "Location"
 msgstr "위치"
 
 #: src/components/render/Stock.tsx:95
-#: src/forms/StockForms.tsx:721
+#: src/forms/StockForms.tsx:731
 #: src/pages/stock/StockDetail.tsx:660
 #: src/pages/stock/StockDetailsPanel.tsx:135
 #: src/tables/build/BuildOutputTable.tsx:110
@@ -4003,15 +4012,15 @@ msgstr "시리얼 번호"
 #: src/components/render/Stock.tsx:100
 #: src/components/wizards/OrderPartsWizard.tsx:390
 #: src/forms/BomForms.tsx:47
-#: src/forms/BuildForms.tsx:284
-#: src/forms/BuildForms.tsx:705
-#: src/forms/BuildForms.tsx:869
-#: src/forms/PurchaseOrderForms.tsx:1000
+#: src/forms/BuildForms.tsx:303
+#: src/forms/BuildForms.tsx:771
+#: src/forms/BuildForms.tsx:935
+#: src/forms/PurchaseOrderForms.tsx:1057
 #: src/forms/ReturnOrderForms.tsx:241
 #: src/forms/SalesOrderForms.tsx:438
-#: src/forms/StockForms.tsx:726
-#: src/forms/StockForms.tsx:950
-#: src/forms/StockForms.tsx:1566
+#: src/forms/StockForms.tsx:736
+#: src/forms/StockForms.tsx:960
+#: src/forms/StockForms.tsx:1576
 #: src/forms/TransferOrderForms.tsx:242
 #: src/pages/build/BuildIndex.tsx:47
 #: src/pages/part/PartStockHistoryDetail.tsx:63
@@ -4028,25 +4037,25 @@ msgstr "시리얼 번호"
 #: src/tables/general/AuditLogTable.tsx:249
 #: src/tables/part/PartPurchaseOrdersTable.tsx:103
 #: src/tables/part/PartTestResultTable.tsx:282
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:183
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:214
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:187
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:218
 #: src/tables/purchasing/SupplierPriceBreakTable.tsx:78
 msgid "Quantity"
 msgstr "수량"
 
 #: src/components/render/Stock.tsx:115
-#: src/forms/BuildForms.tsx:383
-#: src/forms/BuildForms.tsx:466
-#: src/forms/BuildForms.tsx:541
-#: src/forms/StockForms.tsx:1517
-#: src/forms/StockForms.tsx:1565
-#: src/forms/StockForms.tsx:1634
-#: src/forms/StockForms.tsx:1683
-#: src/forms/StockForms.tsx:1722
-#: src/forms/StockForms.tsx:1771
-#: src/forms/StockForms.tsx:1841
-#: src/forms/StockForms.tsx:1888
-#: src/forms/StockForms.tsx:1932
+#: src/forms/BuildForms.tsx:405
+#: src/forms/BuildForms.tsx:532
+#: src/forms/BuildForms.tsx:607
+#: src/forms/StockForms.tsx:1527
+#: src/forms/StockForms.tsx:1575
+#: src/forms/StockForms.tsx:1644
+#: src/forms/StockForms.tsx:1693
+#: src/forms/StockForms.tsx:1732
+#: src/forms/StockForms.tsx:1781
+#: src/forms/StockForms.tsx:1851
+#: src/forms/StockForms.tsx:1898
+#: src/forms/StockForms.tsx:1942
 #: src/tables/build/BuildLineTable.tsx:161
 msgid "Batch"
 msgstr "일괄"
@@ -4206,7 +4215,7 @@ msgid "You are subscribed to notifications for this part"
 msgstr "이 부품의 알림을 구독 중입니다"
 
 #: src/components/tables/ColumnRenderers.tsx:116
-#: src/forms/BuildForms.tsx:702
+#: src/forms/BuildForms.tsx:768
 #: src/pages/build/BuildOrderDetailsPanel.tsx:52
 #: src/pages/company/ManufacturerPartDetailsPanel.tsx:38
 #: src/pages/company/SupplierPartDetailsPanel.tsx:50
@@ -4225,7 +4234,7 @@ msgstr "품목 번호(IPN)"
 #: src/tables/bom/BomTable.tsx:192
 #: src/tables/bom/UsedInTable.tsx:56
 #: src/tables/build/BuildOrderTable.tsx:66
-#: src/tables/stock/StockItemTable.tsx:80
+#: src/tables/stock/StockItemTable.tsx:83
 msgid "Revision"
 msgstr "개정"
 
@@ -4275,7 +4284,7 @@ msgstr "이 재고 품목은 일부 할당되었습니다"
 
 #: src/components/tables/ColumnRenderers.tsx:265
 #: src/tables/build/BuildLineTable.tsx:374
-#: src/tables/sales/SalesOrderLineItemTable.tsx:198
+#: src/tables/sales/SalesOrderLineItemTable.tsx:201
 #: src/tables/stock/TransferOrderLineItemTable.tsx:143
 msgid "No stock available"
 msgstr "재고가 없습니다"
@@ -4287,7 +4296,7 @@ msgstr "본 상품은 재고가 소진되었습니다"
 #: src/components/tables/ColumnRenderers.tsx:292
 #: src/components/tables/PartStockCell.tsx:134
 #: src/tables/bom/BomTable.tsx:479
-#: src/tables/sales/SalesOrderLineItemTable.tsx:227
+#: src/tables/sales/SalesOrderLineItemTable.tsx:230
 #: src/tables/stock/TransferOrderLineItemTable.tsx:172
 msgid "Stock Information"
 msgstr "재고 정보"
@@ -4319,7 +4328,7 @@ msgid "Reference"
 msgstr "참조"
 
 #: src/components/tables/ColumnRenderers.tsx:525
-#: src/forms/PurchaseOrderForms.tsx:901
+#: src/forms/PurchaseOrderForms.tsx:926
 #: src/pages/company/SupplierPartDetailsPanel.tsx:74
 msgid "Note"
 msgstr "메모"
@@ -4335,7 +4344,7 @@ msgid "User Information"
 msgstr "사용자 정보"
 
 #: src/components/tables/ColumnRenderers.tsx:653
-#: src/components/tables/Filter.tsx:502
+#: src/components/tables/Filter.tsx:504
 #: src/pages/part/PartDetailsPanel.tsx:295
 #: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:199
 #: src/pages/sales/ReturnOrderDetailsPanel.tsx:185
@@ -4379,10 +4388,10 @@ msgstr "통화"
 #: src/pages/part/pricing/BomPricingPanel.tsx:144
 #: src/tables/bom/BomTable.tsx:365
 #: src/tables/general/ExtraLineItemTable.tsx:86
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:275
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:279
 #: src/tables/purchasing/PurchaseOrderTable.tsx:101
 #: src/tables/sales/ReturnOrderTable.tsx:99
-#: src/tables/sales/SalesOrderLineItemTable.tsx:162
+#: src/tables/sales/SalesOrderLineItemTable.tsx:165
 #: src/tables/sales/SalesOrderTable.tsx:136
 msgid "Total Price"
 msgstr "총가격"
@@ -4400,8 +4409,8 @@ msgid "Show items which have a batch code"
 msgstr "배치 코드가 있는 항목 표시"
 
 #: src/components/tables/Filter.tsx:125
-#: src/forms/PurchaseOrderForms.tsx:825
-#: src/forms/StockForms.tsx:733
+#: src/forms/PurchaseOrderForms.tsx:850
+#: src/forms/StockForms.tsx:743
 #: src/pages/build/BuildOrderDetailsPanel.tsx:203
 #: src/pages/stock/StockDetail.tsx:706
 #: src/pages/stock/StockDetailsPanel.tsx:220
@@ -4420,13 +4429,13 @@ msgstr "배치 코드로 항목 필터링"
 
 #: src/components/tables/Filter.tsx:134
 #: src/components/wizards/OrderPartsWizard.tsx:130
-#: src/forms/StockForms.tsx:1635
-#: src/forms/StockForms.tsx:1684
-#: src/forms/StockForms.tsx:1723
-#: src/forms/StockForms.tsx:1772
-#: src/forms/StockForms.tsx:1842
-#: src/forms/StockForms.tsx:1889
-#: src/forms/StockForms.tsx:1933
+#: src/forms/StockForms.tsx:1645
+#: src/forms/StockForms.tsx:1694
+#: src/forms/StockForms.tsx:1733
+#: src/forms/StockForms.tsx:1782
+#: src/forms/StockForms.tsx:1852
+#: src/forms/StockForms.tsx:1899
+#: src/forms/StockForms.tsx:1943
 #: src/pages/company/SupplierPartDetail.tsx:209
 #: src/pages/company/SupplierPartDetailsPanel.tsx:144
 #: src/pages/part/PartDetail.tsx:528
@@ -4609,32 +4618,32 @@ msgstr "업데이트일 이전"
 msgid "Show items updated before this date"
 msgstr "이 날짜 이전에 업데이트된 항목 표시"
 
-#: src/components/tables/Filter.tsx:332
+#: src/components/tables/Filter.tsx:334
 msgid "Has Project Code"
 msgstr "프로젝트 코드가 있음"
 
-#: src/components/tables/Filter.tsx:333
+#: src/components/tables/Filter.tsx:335
 msgid "Show orders with an assigned project code"
 msgstr "할당된 프로젝트 코드로 주문 표시"
 
-#: src/components/tables/Filter.tsx:342
+#: src/components/tables/Filter.tsx:344
 msgid "Include Variants"
 msgstr "변형 포함"
 
-#: src/components/tables/Filter.tsx:343
+#: src/components/tables/Filter.tsx:345
 msgid "Include results for part variants"
 msgstr "부품 변형 결과 포함"
 
-#: src/components/tables/Filter.tsx:352
-#: src/forms/BuildForms.tsx:384
-#: src/forms/BuildForms.tsx:467
-#: src/forms/BuildForms.tsx:542
-#: src/forms/PurchaseOrderForms.tsx:891
+#: src/components/tables/Filter.tsx:354
+#: src/forms/BuildForms.tsx:406
+#: src/forms/BuildForms.tsx:533
+#: src/forms/BuildForms.tsx:608
+#: src/forms/PurchaseOrderForms.tsx:916
 #: src/forms/ReturnOrderForms.tsx:195
 #: src/forms/ReturnOrderForms.tsx:242
-#: src/forms/StockForms.tsx:691
-#: src/forms/StockForms.tsx:1430
-#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:87
+#: src/forms/StockForms.tsx:701
+#: src/forms/StockForms.tsx:1440
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:92
 #: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:104
 #: src/pages/build/BuildOrderDetailsPanel.tsx:75
 #: src/pages/core/UserDetailsPanel.tsx:129
@@ -4653,51 +4662,51 @@ msgstr "부품 변형 결과 포함"
 #: src/tables/settings/CustomStateTable.tsx:79
 #: src/tables/settings/EmailTable.tsx:95
 #: src/tables/settings/ImportSessionTable.tsx:135
-#: src/tables/stock/StockItemTable.tsx:230
+#: src/tables/stock/StockItemTable.tsx:236
 msgid "Status"
 msgstr "상태"
 
-#: src/components/tables/Filter.tsx:353
+#: src/components/tables/Filter.tsx:355
 #: src/tables/part/PartPurchaseOrdersTable.tsx:142
 #: src/tables/part/PartSalesOrdersTable.tsx:104
 msgid "Filter by order status"
 msgstr "주문 상태로 필터링"
 
-#: src/components/tables/Filter.tsx:365
+#: src/components/tables/Filter.tsx:367
 msgid "Filter by project code"
 msgstr "프로젝트 코드로 필터링"
 
-#: src/components/tables/Filter.tsx:401
+#: src/components/tables/Filter.tsx:403
 msgid "Filter by responsible owner"
 msgstr "책임 소유자별로 필터링"
 
-#: src/components/tables/Filter.tsx:412
+#: src/components/tables/Filter.tsx:414
 msgid "Filter by owner (including owners inherited from the location)"
 msgstr ""
 
-#: src/components/tables/Filter.tsx:422
+#: src/components/tables/Filter.tsx:424
 msgid "Owned By Me"
 msgstr ""
 
-#: src/components/tables/Filter.tsx:423
+#: src/components/tables/Filter.tsx:425
 msgid "Show items owned by me or my groups"
 msgstr ""
 
-#: src/components/tables/Filter.tsx:435
+#: src/components/tables/Filter.tsx:437
 msgid "Filter by tags"
 msgstr "태그로 필터링"
 
-#: src/components/tables/Filter.tsx:436
+#: src/components/tables/Filter.tsx:438
 #: src/forms/CommonFields.tsx:38
 msgid "Select tags"
 msgstr "태그 선택"
 
-#: src/components/tables/Filter.tsx:464
+#: src/components/tables/Filter.tsx:466
 #: src/tables/settings/ApiTokenTable.tsx:174
 msgid "Filter by user"
 msgstr "사용자별로 필터링"
 
-#: src/components/tables/Filter.tsx:476
+#: src/components/tables/Filter.tsx:478
 #: src/pages/company/CompanyDetailsPanel.tsx:78
 #: src/pages/company/ManufacturerDetail.tsx:8
 #: src/pages/company/ManufacturerPartDetail.tsx:183
@@ -4709,11 +4718,11 @@ msgstr "사용자별로 필터링"
 msgid "Manufacturer"
 msgstr "제조업체"
 
-#: src/components/tables/Filter.tsx:477
+#: src/components/tables/Filter.tsx:479
 msgid "Filter by manufacturer"
 msgstr "제조업체별로 필터링"
 
-#: src/components/tables/Filter.tsx:489
+#: src/components/tables/Filter.tsx:491
 #: src/components/wizards/ImportPartWizard.tsx:205
 #: src/pages/company/CompanyDetailsPanel.tsx:72
 #: src/pages/company/SupplierDetail.tsx:8
@@ -4730,15 +4739,15 @@ msgstr "제조업체별로 필터링"
 msgid "Supplier"
 msgstr "공급자"
 
-#: src/components/tables/Filter.tsx:490
+#: src/components/tables/Filter.tsx:492
 msgid "Filter by supplier"
 msgstr "공급업체로 필터링"
 
-#: src/components/tables/Filter.tsx:503
+#: src/components/tables/Filter.tsx:505
 msgid "Filter by user who created the order"
 msgstr "주문 생성 사용자로 필터링"
 
-#: src/components/tables/Filter.tsx:510
+#: src/components/tables/Filter.tsx:512
 #: src/pages/build/BuildOrderDetailsPanel.tsx:155
 #: src/tables/build/BuildOrderTable.tsx:130
 #: src/tables/settings/ApiTokenTable.tsx:129
@@ -4746,15 +4755,15 @@ msgstr "주문 생성 사용자로 필터링"
 msgid "Issued By"
 msgstr "발행자"
 
-#: src/components/tables/Filter.tsx:511
+#: src/components/tables/Filter.tsx:513
 msgid "Filter by user who issued the order"
 msgstr "주문 발행 사용자로 필터링"
 
-#: src/components/tables/Filter.tsx:519
+#: src/components/tables/Filter.tsx:521
 msgid "Filter by part category"
 msgstr "부품 카테고리별로 필터링"
 
-#: src/components/tables/Filter.tsx:530
+#: src/components/tables/Filter.tsx:532
 msgid "Filter by stock location"
 msgstr "재고 위치별로 필터링"
 
@@ -4912,7 +4921,7 @@ msgid "Custom table filters are active"
 msgstr "맞춤 표 필터가 활성화되었습니다."
 
 #: src/components/tables/InvenTreeTableHeader.tsx:295
-#: src/tables/general/BarcodeScanTable.tsx:95
+#: src/tables/general/BarcodeScanTable.tsx:96
 msgid "Delete selected records"
 msgstr "선택한 기록 삭제"
 
@@ -4930,9 +4939,9 @@ msgstr "활성 필터"
 
 #: src/components/tables/PartStockCell.tsx:11
 #: src/tables/bom/BomTable.tsx:423
-#: src/tables/sales/SalesOrderLineItemTable.tsx:179
-#: src/tables/sales/SalesOrderLineItemTable.tsx:237
-#: src/tables/sales/SalesOrderLineItemTable.tsx:254
+#: src/tables/sales/SalesOrderLineItemTable.tsx:182
+#: src/tables/sales/SalesOrderLineItemTable.tsx:240
+#: src/tables/sales/SalesOrderLineItemTable.tsx:257
 #: src/tables/stock/TransferOrderLineItemTable.tsx:124
 #: src/tables/stock/TransferOrderLineItemTable.tsx:183
 #: src/tables/stock/TransferOrderLineItemTable.tsx:201
@@ -4973,7 +4982,7 @@ msgstr "외부 재고"
 #: src/components/tables/PartStockCell.tsx:101
 #: src/tables/bom/BomTable.tsx:453
 #: src/tables/build/BuildLineTable.tsx:320
-#: src/tables/sales/SalesOrderLineItemTable.tsx:204
+#: src/tables/sales/SalesOrderLineItemTable.tsx:207
 #: src/tables/stock/TransferOrderLineItemTable.tsx:149
 msgid "Includes variant stock"
 msgstr "변형 재고 포함"
@@ -5570,7 +5579,7 @@ msgstr "선택한 부분의 오류를 수정해주세요"
 #: src/components/wizards/OrderPartsWizard.tsx:630
 #: src/tables/build/BuildLineTable.tsx:971
 #: src/tables/part/PartTable.tsx:268
-#: src/tables/sales/SalesOrderLineItemTable.tsx:459
+#: src/tables/sales/SalesOrderLineItemTable.tsx:462
 #: src/tables/stock/TransferOrderLineItemTable.tsx:333
 msgid "Order Parts"
 msgstr "자재 발주"
@@ -6152,77 +6161,96 @@ msgstr "대체 부품이 추가되었습니다"
 #~ msgid "Remove output"
 #~ msgstr "Remove output"
 
-#: src/forms/BuildForms.tsx:381
-#: src/forms/BuildForms.tsx:464
-#: src/forms/BuildForms.tsx:756
+#: src/forms/BuildForms.tsx:403
+#: src/forms/BuildForms.tsx:530
+#: src/forms/BuildForms.tsx:822
 #: src/tables/build/BuildAllocatedStockTable.tsx:150
 #: src/tables/build/BuildOutputTable.tsx:689
 #: src/tables/part/PartTestResultTable.tsx:285
 msgid "Build Output"
 msgstr "생산 결과물"
 
-#: src/forms/BuildForms.tsx:382
+#: src/forms/BuildForms.tsx:404
 msgid "Quantity to Complete"
 msgstr "완료할 수량"
-
-#: src/forms/BuildForms.tsx:408
-msgid "Complete Build Outputs"
-msgstr "생산 결과물 완료"
 
 #: src/forms/BuildForms.tsx:408
 #~ msgid "Selected build outputs will be deleted"
 #~ msgstr "Selected build outputs will be deleted"
 
-#: src/forms/BuildForms.tsx:465
-msgid "Quantity to Scrap"
-msgstr "폐기할 수량"
+#: src/forms/BuildForms.tsx:460
+#: src/tables/build/BuildLineTable.tsx:682
+#: src/tables/build/BuildLineTable.tsx:690
+#: src/tables/build/BuildLineTable.tsx:952
+#: src/tables/build/BuildOutputTable.tsx:254
+#: src/tables/build/BuildOutputTable.tsx:537
+#: src/tables/sales/SalesOrderLineItemTable.tsx:411
+#: src/tables/sales/SalesOrderLineItemTable.tsx:485
+msgid "Auto Allocate Stock"
+msgstr "재고 자동 할당"
+
+#: src/forms/BuildForms.tsx:461
+msgid "Untracked stock will be automatically allocated to this build order for the completed quantity."
+msgstr ""
+
+#: src/forms/BuildForms.tsx:462
+msgid "If stock has already been allocated for these build outputs, this may result in over-allocation."
+msgstr ""
+
+#: src/forms/BuildForms.tsx:470
+msgid "Complete Build Outputs"
+msgstr "생산 결과물 완료"
 
 #: src/forms/BuildForms.tsx:470
 #~ msgid "Remove line"
 #~ msgstr "Remove line"
 
-#: src/forms/BuildForms.tsx:485
-#: src/forms/BuildForms.tsx:487
+#: src/forms/BuildForms.tsx:531
+msgid "Quantity to Scrap"
+msgstr "폐기할 수량"
+
+#: src/forms/BuildForms.tsx:551
+#: src/forms/BuildForms.tsx:553
 msgid "Scrap Build Outputs"
 msgstr "생산 결과물 폐기"
 
-#: src/forms/BuildForms.tsx:490
+#: src/forms/BuildForms.tsx:556
 msgid "Selected build outputs will be completed, but marked as scrapped"
 msgstr "선택한 생산 결과물은 완료 처리되지만 폐기된 것으로 표시됩니다"
 
-#: src/forms/BuildForms.tsx:492
+#: src/forms/BuildForms.tsx:558
 msgid "Allocated stock items will be consumed"
 msgstr "할당된 재고 품목이 소모됩니다"
 
-#: src/forms/BuildForms.tsx:552
-#: src/forms/BuildForms.tsx:554
+#: src/forms/BuildForms.tsx:618
+#: src/forms/BuildForms.tsx:620
 msgid "Cancel Build Outputs"
 msgstr "생산 결과물 취소"
 
-#: src/forms/BuildForms.tsx:556
+#: src/forms/BuildForms.tsx:622
 msgid "Selected build outputs will be removed"
 msgstr "선택한 생산 결과물이 제거됩니다"
 
-#: src/forms/BuildForms.tsx:558
+#: src/forms/BuildForms.tsx:624
 msgid "Allocated stock items will be returned to stock"
 msgstr "할당된 재고 품목은 재고로 반환됩니다."
 
-#: src/forms/BuildForms.tsx:703
-#: src/forms/BuildForms.tsx:868
-#: src/forms/BuildForms.tsx:970
+#: src/forms/BuildForms.tsx:769
+#: src/forms/BuildForms.tsx:934
+#: src/forms/BuildForms.tsx:1036
 #: src/forms/SalesOrderForms.tsx:436
 #: src/forms/TransferOrderForms.tsx:240
 #: src/pages/part/PartDetail.tsx:552
 #: src/pages/stock/StockDetail.tsx:685
 #: src/tables/build/BuildAllocatedStockTable.tsx:132
 #: src/tables/build/BuildLineTable.tsx:253
-#: src/tables/sales/SalesOrderLineItemTable.tsx:428
-#: src/tables/stock/StockItemTable.tsx:241
+#: src/tables/sales/SalesOrderLineItemTable.tsx:431
+#: src/tables/stock/StockItemTable.tsx:247
 #: src/tables/stock/TransferOrderLineItemTable.tsx:493
 msgid "Allocated"
 msgstr "할당됨"
 
-#: src/forms/BuildForms.tsx:738
+#: src/forms/BuildForms.tsx:804
 #: src/forms/SalesOrderForms.tsx:425
 #: src/forms/TransferOrderForms.tsx:229
 #: src/pages/build/BuildDetail.tsx:118
@@ -6232,13 +6260,18 @@ msgstr "할당됨"
 msgid "Source Location"
 msgstr "원본 위치"
 
-#: src/forms/BuildForms.tsx:739
+#: src/forms/BuildForms.tsx:805
 #: src/forms/SalesOrderForms.tsx:426
 #: src/forms/TransferOrderForms.tsx:230
 msgid "Select the source location for the stock allocation"
 msgstr "재고 할당의 원본 위치를 선택하세요"
 
-#: src/forms/BuildForms.tsx:771
+#: src/forms/BuildForms.tsx:817
+#: src/forms/BuildForms.tsx:918
+#~ msgid "Stock items consumed"
+#~ msgstr "Stock items consumed"
+
+#: src/forms/BuildForms.tsx:837
 #: src/forms/SalesOrderForms.tsx:467
 #: src/forms/TransferOrderForms.tsx:263
 #: src/tables/build/BuildLineTable.tsx:699
@@ -6246,31 +6279,26 @@ msgstr "재고 할당의 원본 위치를 선택하세요"
 #: src/tables/build/BuildLineTable.tsx:880
 #: src/tables/build/BuildLineTable.tsx:986
 #: src/tables/build/BuildOutputTable.tsx:240
-#: src/tables/sales/SalesOrderLineItemTable.tsx:469
-#: src/tables/sales/SalesOrderLineItemTable.tsx:515
+#: src/tables/sales/SalesOrderLineItemTable.tsx:472
+#: src/tables/sales/SalesOrderLineItemTable.tsx:518
 #: src/tables/stock/TransferOrderLineItemTable.tsx:343
 #: src/tables/stock/TransferOrderLineItemTable.tsx:369
 msgid "Allocate Stock"
 msgstr "재고 할당"
 
-#: src/forms/BuildForms.tsx:774
+#: src/forms/BuildForms.tsx:840
 #: src/forms/SalesOrderForms.tsx:472
 #: src/forms/TransferOrderForms.tsx:268
 msgid "Stock items allocated"
 msgstr "재고 품목이 할당되었습니다"
-
-#: src/forms/BuildForms.tsx:817
-#: src/forms/BuildForms.tsx:918
-#~ msgid "Stock items consumed"
-#~ msgstr "Stock items consumed"
 
 #: src/forms/BuildForms.tsx:856
 #: src/forms/BuildForms.tsx:957
 #~ msgid "Stock items scheduled to be consumed"
 #~ msgstr "Stock items scheduled to be consumed"
 
-#: src/forms/BuildForms.tsx:888
-#: src/forms/BuildForms.tsx:990
+#: src/forms/BuildForms.tsx:954
+#: src/forms/BuildForms.tsx:1056
 #: src/pages/stock/TransferOrderDetailsPanel.tsx:71
 #: src/tables/build/BuildAllocatedStockTable.tsx:263
 #: src/tables/build/BuildAllocatedStockTable.tsx:299
@@ -6280,15 +6308,15 @@ msgstr "재고 품목이 할당되었습니다"
 msgid "Consume Stock"
 msgstr "재고 소비"
 
-#: src/forms/BuildForms.tsx:926
+#: src/forms/BuildForms.tsx:992
 #: src/tables/build/BuildLineTable.tsx:603
 #: src/tables/part/PartBuildAllocationsTable.tsx:102
 msgid "Fully consumed"
 msgstr "완전히 소비됨"
 
-#: src/forms/BuildForms.tsx:971
+#: src/forms/BuildForms.tsx:1037
 #: src/tables/build/BuildLineTable.tsx:258
-#: src/tables/stock/StockItemTable.tsx:270
+#: src/tables/stock/StockItemTable.tsx:276
 msgid "Consumed"
 msgstr "소비됨"
 
@@ -6340,8 +6368,8 @@ msgstr ""
 #~ msgid "Part updated"
 #~ msgstr "Part updated"
 
-#: src/forms/PartForms.tsx:145
-#: src/forms/PartForms.tsx:288
+#: src/forms/PartForms.tsx:150
+#: src/forms/PartForms.tsx:293
 #: src/pages/part/PartCategoryDetailsPanel.tsx:62
 #: src/pages/part/PartDetailsPanel.tsx:282
 #: src/tables/part/PartCategoryTable.tsx:95
@@ -6349,15 +6377,15 @@ msgstr ""
 msgid "Subscribed"
 msgstr "구독 중"
 
-#: src/forms/PartForms.tsx:146
+#: src/forms/PartForms.tsx:151
 msgid "Subscribe to notifications for this part"
 msgstr "이 부품의 알림을 구독"
 
-#: src/forms/PartForms.tsx:274
+#: src/forms/PartForms.tsx:279
 msgid "Parent part category"
 msgstr "상위 부품 카테고리"
 
-#: src/forms/PartForms.tsx:289
+#: src/forms/PartForms.tsx:294
 msgid "Subscribe to notifications for this category"
 msgstr "이 카테고리의 알림을 구독"
 
@@ -6374,147 +6402,155 @@ msgstr "이 카테고리의 알림을 구독"
 #~ msgid "Remove item from list"
 #~ msgstr "Remove item from list"
 
-#: src/forms/PurchaseOrderForms.tsx:529
+#: src/forms/PurchaseOrderForms.tsx:543
 msgid "Choose Location"
 msgstr "위치 선택"
 
-#: src/forms/PurchaseOrderForms.tsx:537
+#: src/forms/PurchaseOrderForms.tsx:551
 msgid "Item Destination selected"
 msgstr "항목 대상 위치가 선택되었습니다"
 
-#: src/forms/PurchaseOrderForms.tsx:547
+#: src/forms/PurchaseOrderForms.tsx:561
 msgid "Part category default location selected"
 msgstr "부품 카테고리 기본 위치가 선택되었습니다"
-
-#: src/forms/PurchaseOrderForms.tsx:557
-msgid "Received stock location selected"
-msgstr "입고 재고 위치가 선택되었습니다"
-
-#: src/forms/PurchaseOrderForms.tsx:565
-msgid "Default location selected"
-msgstr "기본 위치가 선택되었습니다"
 
 #: src/forms/PurchaseOrderForms.tsx:566
 #~ msgid "Serial numbers"
 #~ msgstr "Serial numbers"
 
+#: src/forms/PurchaseOrderForms.tsx:571
+msgid "Received stock location selected"
+msgstr "입고 재고 위치가 선택되었습니다"
+
+#: src/forms/PurchaseOrderForms.tsx:579
+msgid "Default location selected"
+msgstr "기본 위치가 선택되었습니다"
+
 #: src/forms/PurchaseOrderForms.tsx:582
 #~ msgid "Store at line item destination"
 #~ msgstr "Store at line item destination"
 
-#: src/forms/PurchaseOrderForms.tsx:612
+#: src/forms/PurchaseOrderForms.tsx:626
 #: src/pages/part/PartDetailsPanel.tsx:280
 #: src/tables/bom/BomTable.tsx:331
 #: src/tables/bom/BomTable.tsx:582
 msgid "Virtual Part"
 msgstr "가상 부품"
 
-#: src/forms/PurchaseOrderForms.tsx:613
+#: src/forms/PurchaseOrderForms.tsx:627
 msgid "This part is virtual, no physical stock will be received."
 msgstr "이 부품은 가상이므로 실제 재고가 입고되지 않습니다"
-
-#: src/forms/PurchaseOrderForms.tsx:647
-#: src/forms/StockForms.tsx:618
-msgid "Set Location"
-msgstr "위치 설정"
-
-#: src/forms/PurchaseOrderForms.tsx:656
-msgid "Assign Batch Code"
-msgstr "배치 코드 지정"
 
 #: src/forms/PurchaseOrderForms.tsx:658
 #~ msgid "Receive line items"
 #~ msgstr "Receive line items"
 
-#: src/forms/PurchaseOrderForms.tsx:666
+#: src/forms/PurchaseOrderForms.tsx:661
+#: src/forms/StockForms.tsx:628
+msgid "Set Location"
+msgstr "위치 설정"
+
+#: src/forms/PurchaseOrderForms.tsx:670
+msgid "Assign Batch Code"
+msgstr "배치 코드 지정"
+
+#: src/forms/PurchaseOrderForms.tsx:680
 msgid "Assign Serial Numbers"
 msgstr "시리얼 번호 지정"
 
-#: src/forms/PurchaseOrderForms.tsx:678
+#: src/forms/PurchaseOrderForms.tsx:692
 msgid "Set Expiry Date"
 msgstr "만료일 설정"
 
-#: src/forms/PurchaseOrderForms.tsx:687
-#: src/forms/StockForms.tsx:1400
+#: src/forms/PurchaseOrderForms.tsx:701
+#: src/forms/StockForms.tsx:1410
 msgid "Adjust Packaging"
 msgstr "포장 조정"
 
-#: src/forms/PurchaseOrderForms.tsx:696
-#: src/forms/StockForms.tsx:626
-#: src/forms/StockForms.tsx:1391
+#: src/forms/PurchaseOrderForms.tsx:710
+#: src/forms/StockForms.tsx:636
+#: src/forms/StockForms.tsx:1401
 #: src/hooks/UseStockAdjustActions.tsx:152
 msgid "Change Status"
 msgstr "상태 변경"
 
-#: src/forms/PurchaseOrderForms.tsx:770
+#: src/forms/PurchaseOrderForms.tsx:727
+msgid "Assign Project Code"
+msgstr ""
+
+#: src/forms/PurchaseOrderForms.tsx:795
 msgid "Store at default location"
 msgstr "기본 위치에 저장"
 
-#: src/forms/PurchaseOrderForms.tsx:785
+#: src/forms/PurchaseOrderForms.tsx:810
 msgid "Store at line item destination "
 msgstr "항목 대상 위치에 보관"
 
-#: src/forms/PurchaseOrderForms.tsx:801
+#: src/forms/PurchaseOrderForms.tsx:826
 msgid "Store with already received stock"
 msgstr "이미 입고된 재고로 보관"
 
-#: src/forms/PurchaseOrderForms.tsx:827
+#: src/forms/PurchaseOrderForms.tsx:852
 msgid "Overrides the top-level batch code (\"{topLevelBatchCode}\") for this line item"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:828
+#: src/forms/PurchaseOrderForms.tsx:853
 msgid "Enter batch code for received items"
 msgstr "입고된 항목의 배치 코드를 입력하세요"
 
-#: src/forms/PurchaseOrderForms.tsx:844
+#: src/forms/PurchaseOrderForms.tsx:869
 #: src/forms/StockForms.tsx:269
 msgid "Serial Numbers"
 msgstr "일련번호"
 
-#: src/forms/PurchaseOrderForms.tsx:845
+#: src/forms/PurchaseOrderForms.tsx:870
 msgid "Enter serial numbers for received items"
 msgstr "입고된 항목의 시리얼 번호를 입력하세요"
 
-#: src/forms/PurchaseOrderForms.tsx:862
-#: src/pages/stock/StockDetailsPanel.tsx:329
-#: src/tables/stock/StockItemTable.tsx:199
+#: src/forms/PurchaseOrderForms.tsx:887
+#: src/pages/stock/StockDetailsPanel.tsx:337
+#: src/tables/stock/StockItemTable.tsx:205
 msgid "Expiry Date"
 msgstr "만료 날짜"
 
-#: src/forms/PurchaseOrderForms.tsx:863
+#: src/forms/PurchaseOrderForms.tsx:888
 msgid "Enter an expiry date for received items"
 msgstr "입고된 항목의 만료일을 입력하세요"
 
-#: src/forms/PurchaseOrderForms.tsx:877
-#: src/forms/StockForms.tsx:1446
+#: src/forms/PurchaseOrderForms.tsx:902
+#: src/forms/StockForms.tsx:1456
 #: src/pages/company/SupplierPartDetailsPanel.tsx:126
 #: src/pages/company/SupplierPartDetailsPanel.tsx:184
-#: src/pages/stock/StockDetailsPanel.tsx:363
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:234
+#: src/pages/stock/StockDetailsPanel.tsx:371
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:238
 msgid "Packaging"
 msgstr "포장"
 
-#: src/forms/PurchaseOrderForms.tsx:998
+#: src/forms/PurchaseOrderForms.tsx:945
+msgid "Select project code for received items"
+msgstr ""
+
+#: src/forms/PurchaseOrderForms.tsx:1055
 #: src/pages/company/SupplierPartDetailsPanel.tsx:92
 #: src/tables/purchasing/SupplierPriceBreakTable.tsx:58
 msgid "SKU"
 msgstr "SKU"
 
-#: src/forms/PurchaseOrderForms.tsx:999
+#: src/forms/PurchaseOrderForms.tsx:1056
 #: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:295
 #: src/pages/sales/ReturnOrderDetailsPanel.tsx:281
 #: src/tables/part/PartPurchaseOrdersTable.tsx:136
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:221
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:296
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:225
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:300
 #: src/tables/sales/ReturnOrderLineItemTable.tsx:223
 msgid "Received"
 msgstr "받았다"
 
-#: src/forms/PurchaseOrderForms.tsx:1031
+#: src/forms/PurchaseOrderForms.tsx:1096
 msgid "Receive Line Items"
 msgstr "항목 입고"
 
-#: src/forms/PurchaseOrderForms.tsx:1037
+#: src/forms/PurchaseOrderForms.tsx:1103
 msgid "Items received"
 msgstr "받은 상품"
 
@@ -6596,59 +6632,59 @@ msgstr "이 재고 품목의 초기 수량을 입력하세요"
 msgid "Enter serial numbers for new stock (or leave blank)"
 msgstr "새 재고의 시리얼 번호를 입력하세요. 비워 둘 수도 있습니다"
 
-#: src/forms/StockForms.tsx:292
+#: src/forms/StockForms.tsx:297
 msgid "Stock Status"
 msgstr "재고현황"
 
-#: src/forms/StockForms.tsx:390
+#: src/forms/StockForms.tsx:400
 #: src/pages/stock/StockDetail.tsx:374
-#: src/tables/stock/StockItemTable.tsx:463
-#: src/tables/stock/StockItemTable.tsx:507
+#: src/tables/stock/StockItemTable.tsx:473
+#: src/tables/stock/StockItemTable.tsx:517
 msgid "Add Stock Item"
 msgstr "재고 품목 추가"
 
-#: src/forms/StockForms.tsx:435
+#: src/forms/StockForms.tsx:445
 msgid "Select the part to install"
 msgstr "설치할 부품 선택"
 
-#: src/forms/StockForms.tsx:567
+#: src/forms/StockForms.tsx:577
 #: src/pages/stock/StockDetail.tsx:275
 msgid "Installed Items"
 msgstr "설치된 항목"
 
-#: src/forms/StockForms.tsx:598
+#: src/forms/StockForms.tsx:608
 msgid "Automatic"
 msgstr ""
 
-#: src/forms/StockForms.tsx:638
+#: src/forms/StockForms.tsx:648
 msgid "This row cannot be removed as it has installed items"
 msgstr ""
 
-#: src/forms/StockForms.tsx:651
+#: src/forms/StockForms.tsx:661
 msgid "The following installed items will be uninstalled during disassembly"
 msgstr ""
 
-#: src/forms/StockForms.tsx:677
+#: src/forms/StockForms.tsx:687
 msgid "Custom location for the component items"
 msgstr ""
 
-#: src/forms/StockForms.tsx:692
+#: src/forms/StockForms.tsx:702
 msgid "Status for the component items"
 msgstr ""
 
-#: src/forms/StockForms.tsx:715
+#: src/forms/StockForms.tsx:725
 msgid "No location set"
 msgstr ""
 
-#: src/forms/StockForms.tsx:799
+#: src/forms/StockForms.tsx:809
 msgid "Additional Installed Items"
 msgstr ""
 
-#: src/forms/StockForms.tsx:803
+#: src/forms/StockForms.tsx:813
 msgid "The following items are installed within this stock item, but do not match a listed component. They will be uninstalled during disassembly."
 msgstr ""
 
-#: src/forms/StockForms.tsx:948
+#: src/forms/StockForms.tsx:958
 #: src/pages/part/pricing/BomPricingPanel.tsx:83
 #: src/pages/part/pricing/BomPricingPanel.tsx:107
 #: src/tables/bom/UsedInTable.tsx:66
@@ -6656,220 +6692,220 @@ msgstr ""
 msgid "Component"
 msgstr "요소"
 
-#: src/forms/StockForms.tsx:949
+#: src/forms/StockForms.tsx:959
 #: src/tables/build/BuildLineTable.tsx:470
 msgid "Unit Quantity"
 msgstr "단위 수량"
 
-#: src/forms/StockForms.tsx:951
+#: src/forms/StockForms.tsx:961
 #: src/pages/part/pricing/BomPricingPanel.tsx:135
 #: src/pages/part/pricing/PriceBreakPanel.tsx:174
 #: src/pages/part/pricing/PurchaseHistoryPanel.tsx:72
 #: src/pages/part/pricing/PurchaseHistoryPanel.tsx:129
 #: src/pages/part/pricing/SupplierPricingPanel.tsx:67
-#: src/pages/stock/StockDetailsPanel.tsx:336
+#: src/pages/stock/StockDetailsPanel.tsx:344
 #: src/tables/bom/BomTable.tsx:355
 #: src/tables/general/ExtraLineItemTable.tsx:73
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:266
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:270
 #: src/tables/purchasing/SupplierPriceBreakTable.tsx:93
-#: src/tables/stock/StockItemTable.tsx:154
+#: src/tables/stock/StockItemTable.tsx:160
 msgid "Unit Price"
 msgstr "단가"
 
-#: src/forms/StockForms.tsx:970
+#: src/forms/StockForms.tsx:980
 msgid "Disassemble Stock Item"
 msgstr ""
 
-#: src/forms/StockForms.tsx:979
+#: src/forms/StockForms.tsx:989
 msgid "Stock item disassembled"
 msgstr ""
 
-#: src/forms/StockForms.tsx:1062
+#: src/forms/StockForms.tsx:1072
 msgid "Confirm Stock Transfer"
 msgstr "재고 이전 확인"
 
-#: src/forms/StockForms.tsx:1184
+#: src/forms/StockForms.tsx:1194
 msgid "Confirm Stock Return"
 msgstr "재고 반품 확인"
 
-#: src/forms/StockForms.tsx:1196
-#: src/forms/StockForms.tsx:1379
+#: src/forms/StockForms.tsx:1206
+#: src/forms/StockForms.tsx:1389
 msgid "Move to default location"
 msgstr "기본 위치로 이동"
 
-#: src/forms/StockForms.tsx:1409
-#: src/forms/StockForms.tsx:1582
+#: src/forms/StockForms.tsx:1419
+#: src/forms/StockForms.tsx:1592
 msgid "Merge into existing stock"
 msgstr "기존 재고에 병합"
 
-#: src/forms/StockForms.tsx:1519
+#: src/forms/StockForms.tsx:1529
 msgid "Move"
 msgstr "이동하다"
 
-#: src/forms/StockForms.tsx:1567
+#: src/forms/StockForms.tsx:1577
 msgid "Return"
 msgstr "반품"
 
-#: src/forms/StockForms.tsx:1583
+#: src/forms/StockForms.tsx:1593
 msgid "Merge returned items into existing stock items if possible"
 msgstr "가능한 경우 반품된 항목을 기존 재고 항목에 병합"
 
-#: src/forms/StockForms.tsx:1589
+#: src/forms/StockForms.tsx:1599
 msgid "Stock transaction notes"
 msgstr "재고 트랜잭션 메모"
 
-#: src/forms/StockForms.tsx:1724
+#: src/forms/StockForms.tsx:1734
 msgid "Count"
 msgstr "실사"
 
-#: src/forms/StockForms.tsx:2002
+#: src/forms/StockForms.tsx:2012
 #: src/hooks/UseStockAdjustActions.tsx:112
 msgid "Add Stock"
 msgstr "재고 추가"
 
-#: src/forms/StockForms.tsx:2003
+#: src/forms/StockForms.tsx:2013
 msgid "Stock added"
 msgstr "재고 추가됨"
 
-#: src/forms/StockForms.tsx:2006
+#: src/forms/StockForms.tsx:2016
 msgid "Increase the quantity of the selected stock items by a given amount."
 msgstr "선택한 재고 품목의 수량을 지정한 만큼 늘립니다"
 
-#: src/forms/StockForms.tsx:2017
+#: src/forms/StockForms.tsx:2027
 #: src/hooks/UseStockAdjustActions.tsx:122
 msgid "Remove Stock"
 msgstr "재고 차감"
 
-#: src/forms/StockForms.tsx:2018
+#: src/forms/StockForms.tsx:2028
 msgid "Stock removed"
 msgstr "재고가 차감되었습니다"
 
-#: src/forms/StockForms.tsx:2021
+#: src/forms/StockForms.tsx:2031
 msgid "Decrease the quantity of the selected stock items by a given amount."
 msgstr "선택한 재고 품목의 수량을 지정한 만큼 줄입니다"
 
-#: src/forms/StockForms.tsx:2043
+#: src/forms/StockForms.tsx:2053
 #: src/hooks/UseStockAdjustActions.tsx:132
 msgid "Transfer Stock"
 msgstr "재고 이전"
 
-#: src/forms/StockForms.tsx:2044
+#: src/forms/StockForms.tsx:2054
 msgid "Stock transferred"
 msgstr "재고양도"
 
-#: src/forms/StockForms.tsx:2047
+#: src/forms/StockForms.tsx:2057
 msgid "Transfer selected items to the specified location."
 msgstr "선택한 항목을 지정한 위치로 이동합니다"
 
-#: src/forms/StockForms.tsx:2058
+#: src/forms/StockForms.tsx:2068
 #: src/hooks/UseStockAdjustActions.tsx:182
 msgid "Return Stock"
 msgstr "재고 반환"
 
-#: src/forms/StockForms.tsx:2059
+#: src/forms/StockForms.tsx:2069
 msgid "Stock returned"
 msgstr "재고가 반환되었습니다"
 
-#: src/forms/StockForms.tsx:2062
+#: src/forms/StockForms.tsx:2072
 msgid "Return selected items into stock, to the specified location."
 msgstr "선택한 항목을 지정한 위치의 재고로 반환합니다"
 
-#: src/forms/StockForms.tsx:2078
+#: src/forms/StockForms.tsx:2088
 #: src/hooks/UseStockAdjustActions.tsx:102
 msgid "Count Stock"
 msgstr "재고 수량"
 
-#: src/forms/StockForms.tsx:2079
+#: src/forms/StockForms.tsx:2089
 msgid "Stock counted"
 msgstr "재고 계산"
 
-#: src/forms/StockForms.tsx:2082
+#: src/forms/StockForms.tsx:2092
 msgid "Count the selected stock items, and adjust the quantity accordingly."
 msgstr "선택한 재고 품목을 실사하고 수량을 그에 맞게 조정합니다"
 
-#: src/forms/StockForms.tsx:2093
+#: src/forms/StockForms.tsx:2103
 msgid "Change Stock Status"
 msgstr "재고현황 변경"
 
-#: src/forms/StockForms.tsx:2094
+#: src/forms/StockForms.tsx:2104
 msgid "Stock status changed"
 msgstr "재고 상태가 변경되었습니다."
 
-#: src/forms/StockForms.tsx:2097
+#: src/forms/StockForms.tsx:2107
 msgid "Change the status of the selected stock items."
 msgstr "선택한 재고 품목의 상태를 변경합니다"
 
-#: src/forms/StockForms.tsx:2120
+#: src/forms/StockForms.tsx:2130
 #: src/hooks/UseStockAdjustActions.tsx:162
 msgid "Change Batch Code"
 msgstr "배치 코드 변경"
 
-#: src/forms/StockForms.tsx:2123
+#: src/forms/StockForms.tsx:2133
 msgid "Change batch code for the selected stock items"
 msgstr "선택한 재고 품목의 배치 코드를 변경합니다"
 
-#: src/forms/StockForms.tsx:2140
+#: src/forms/StockForms.tsx:2150
 #: src/hooks/UseStockAdjustActions.tsx:142
 msgid "Merge Stock"
 msgstr "재고 병합"
 
-#: src/forms/StockForms.tsx:2141
+#: src/forms/StockForms.tsx:2151
 msgid "Stock merged"
 msgstr "재고 병합"
 
-#: src/forms/StockForms.tsx:2143
+#: src/forms/StockForms.tsx:2153
 msgid "Merge Stock Items"
 msgstr "재고 품목 병합"
 
-#: src/forms/StockForms.tsx:2145
+#: src/forms/StockForms.tsx:2155
 msgid "Merge operation cannot be reversed"
 msgstr "병합 작업은 되돌릴 수 없습니다."
 
-#: src/forms/StockForms.tsx:2146
+#: src/forms/StockForms.tsx:2156
 msgid "Tracking information may be lost when merging items"
 msgstr "항목을 병합하면 추적 정보가 손실될 수 있습니다."
 
-#: src/forms/StockForms.tsx:2147
+#: src/forms/StockForms.tsx:2157
 msgid "Supplier information may be lost when merging items"
 msgstr "품목을 병합하면 공급업체 정보가 손실될 수 있습니다."
 
-#: src/forms/StockForms.tsx:2165
+#: src/forms/StockForms.tsx:2175
 msgid "Assign Stock to Customer"
 msgstr "고객에게 재고 할당"
 
-#: src/forms/StockForms.tsx:2166
+#: src/forms/StockForms.tsx:2176
 msgid "Stock assigned to customer"
 msgstr "고객에게 할당된 재고"
 
-#: src/forms/StockForms.tsx:2176
+#: src/forms/StockForms.tsx:2186
 msgid "Delete Stock Items"
 msgstr "재고 품목 삭제"
 
-#: src/forms/StockForms.tsx:2177
+#: src/forms/StockForms.tsx:2187
 msgid "Stock deleted"
 msgstr "재고가 삭제되었습니다."
 
-#: src/forms/StockForms.tsx:2180
+#: src/forms/StockForms.tsx:2190
 msgid "This operation will permanently delete the selected stock items."
 msgstr "이 작업은 선택한 재고 품목을 영구적으로 삭제합니다"
 
-#: src/forms/StockForms.tsx:2189
+#: src/forms/StockForms.tsx:2199
 msgid "Parent stock location"
 msgstr "모재 위치"
 
-#: src/forms/StockForms.tsx:2330
+#: src/forms/StockForms.tsx:2340
 msgid "Find Serial Number"
 msgstr "일련번호 찾기"
 
-#: src/forms/StockForms.tsx:2341
+#: src/forms/StockForms.tsx:2351
 msgid "No matching items"
 msgstr "일치하는 항목이 없습니다."
 
-#: src/forms/StockForms.tsx:2347
+#: src/forms/StockForms.tsx:2357
 msgid "Multiple matching items"
 msgstr "일치하는 항목이 여러 개 있습니다"
 
-#: src/forms/StockForms.tsx:2356
+#: src/forms/StockForms.tsx:2366
 msgid "Invalid response from server"
 msgstr "서버의 응답이 올바르지 않습니다"
 
@@ -6979,7 +7015,7 @@ msgid "Your active theme has been changed to the one set in your profile"
 msgstr "현재 사용 테마가 프로필에 설정된 테마로 변경되었습니다"
 
 #: src/functions/auth.tsx:358
-#: src/functions/auth.tsx:717
+#: src/functions/auth.tsx:725
 msgid "Reset failed"
 msgstr "재설정 실패"
 
@@ -7003,52 +7039,53 @@ msgstr "로그인됨"
 msgid "Successfully logged in"
 msgstr "성공적으로 로그인되었습니다"
 
-#: src/functions/auth.tsx:642
+#: src/functions/auth.tsx:651
+#: src/pages/Auth/MFASetup.tsx:132
 msgid "Failed to set up MFA"
 msgstr "MFA 설정에 실패했습니다"
 
-#: src/functions/auth.tsx:643
+#: src/functions/auth.tsx:652
 msgid "An unknown error occurred"
 msgstr ""
 
-#: src/functions/auth.tsx:668
+#: src/functions/auth.tsx:676
 msgid "Verification email sent"
 msgstr ""
 
-#: src/functions/auth.tsx:669
+#: src/functions/auth.tsx:677
 msgid "Check your inbox for a link to verify your email address"
 msgstr ""
 
-#: src/functions/auth.tsx:675
+#: src/functions/auth.tsx:683
 msgid "Verification email could not be sent"
 msgstr ""
 
-#: src/functions/auth.tsx:691
+#: src/functions/auth.tsx:699
 msgid "MFA Setup successful"
 msgstr "MFA 설정 성공"
 
-#: src/functions/auth.tsx:692
+#: src/functions/auth.tsx:700
 msgid "MFA via TOTP has been set up successfully; you will need to login again."
 msgstr "TOTP 기반 MFA가 성공적으로 설정되었습니다. 다시 로그인해야 합니다"
 
-#: src/functions/auth.tsx:707
+#: src/functions/auth.tsx:715
 msgid "Password set"
 msgstr "비밀번호가 설정되었습니다"
 
-#: src/functions/auth.tsx:708
-#: src/functions/auth.tsx:817
+#: src/functions/auth.tsx:716
+#: src/functions/auth.tsx:825
 msgid "The password was set successfully. You can now login with your new password"
 msgstr "비밀번호가 성공적으로 설정되었습니다. 이제 새로운 비밀번호로 로그인하실 수 있습니다"
 
-#: src/functions/auth.tsx:782
+#: src/functions/auth.tsx:790
 msgid "Password could not be changed"
 msgstr "비밀번호를 변경할 수 없습니다."
 
-#: src/functions/auth.tsx:800
+#: src/functions/auth.tsx:808
 msgid "The two password fields didn’t match"
 msgstr "두 개의 비밀번호 필드가 일치하지 않습니다"
 
-#: src/functions/auth.tsx:816
+#: src/functions/auth.tsx:824
 msgid "Password Changed"
 msgstr "비밀번호가 변경되었습니다."
 
@@ -7184,7 +7221,7 @@ msgid "Delete selected stock items"
 msgstr "선택한 재고 품목 삭제"
 
 #: src/hooks/UseStockAdjustActions.tsx:219
-#: src/pages/Index/Scan.tsx:267
+#: src/pages/Index/Scan.tsx:273
 #: src/pages/part/PartDetail.tsx:702
 msgid "Stock Actions"
 msgstr "재고 작업"
@@ -7296,7 +7333,7 @@ msgstr "계정이 없나요?"
 #~ msgstr "Enter your TOTP or recovery code"
 
 #: src/pages/Auth/MFA.tsx:39
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:78
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:79
 msgid "Multi-Factor Authentication"
 msgstr "다단계 인증"
 
@@ -7316,32 +7353,52 @@ msgstr "이 옵션을 켜면 이 기기에서는 30일 동안 MFA를 다시 묻�
 msgid "Log in"
 msgstr "로그인"
 
-#: src/pages/Auth/MFASetup.tsx:42
-#: src/pages/Auth/MFASetup.tsx:80
+#: src/pages/Auth/MFASetup.tsx:57
+#: src/pages/Auth/MFASetup.tsx:64
+#: src/pages/Auth/MFASetup.tsx:90
+#: src/pages/Auth/MFASetup.tsx:130
+#: src/pages/Auth/MFASetup.tsx:152
 msgid "MFA Setup Required"
 msgstr "MFA 설정 필요"
 
-#: src/pages/Auth/MFASetup.tsx:44
-msgid "Email verification required"
-msgstr ""
-
-#: src/pages/Auth/MFASetup.tsx:46
-msgid "Your email address must be verified before multi-factor authentication can be set up."
-msgstr ""
-
-#: src/pages/Auth/MFASetup.tsx:52
-msgid "Send a verification email, follow the link it contains, then return here and try again."
-msgstr ""
-
-#: src/pages/Auth/MFASetup.tsx:64
-msgid "Send Verification Email"
+#: src/pages/Auth/MFASetup.tsx:68
+msgid "Multi-factor authentication is already set up"
 msgstr ""
 
 #: src/pages/Auth/MFASetup.tsx:71
+msgid "Your account already has an authenticator app registered, but this session has not been verified with it."
+msgstr ""
+
+#: src/pages/Auth/MFASetup.tsx:77
+msgid "Log off and sign in again, then enter a code from your authenticator app."
+msgstr ""
+
+#: src/pages/Auth/MFASetup.tsx:92
+msgid "Email verification required"
+msgstr ""
+
+#: src/pages/Auth/MFASetup.tsx:94
+msgid "Your email address must be verified before multi-factor authentication can be set up."
+msgstr ""
+
+#: src/pages/Auth/MFASetup.tsx:100
+msgid "Send a verification email, follow the link it contains, then return here and try again."
+msgstr ""
+
+#: src/pages/Auth/MFASetup.tsx:112
+msgid "Send Verification Email"
+msgstr ""
+
+#: src/pages/Auth/MFASetup.tsx:119
+#: src/pages/Auth/MFASetup.tsx:144
 msgid "Try Again"
 msgstr ""
 
-#: src/pages/Auth/MFASetup.tsx:91
+#: src/pages/Auth/MFASetup.tsx:134
+msgid "The authenticator registration could not be started."
+msgstr ""
+
+#: src/pages/Auth/MFASetup.tsx:163
 msgid "Add TOTP"
 msgstr "TOTP 추가"
 
@@ -7599,19 +7656,19 @@ msgstr "예상치 못한 오류가 발생했습니다."
 #~ msgid "Design <0/>"
 #~ msgstr "Design <0/>"
 
-#: src/pages/Index/Scan.tsx:74
+#: src/pages/Index/Scan.tsx:80
 msgid "Item already scanned"
 msgstr "항목이 이미 스캔되었습니다"
 
-#: src/pages/Index/Scan.tsx:88
+#: src/pages/Index/Scan.tsx:94
 msgid "API Error"
 msgstr "API 오류"
 
-#: src/pages/Index/Scan.tsx:89
+#: src/pages/Index/Scan.tsx:95
 msgid "Failed to fetch instance data"
 msgstr "인스턴스 데이터를 불러오지 못했습니다"
 
-#: src/pages/Index/Scan.tsx:136
+#: src/pages/Index/Scan.tsx:142
 msgid "Scan Error"
 msgstr "스캔 오류"
 
@@ -7623,11 +7680,11 @@ msgstr "스캔 오류"
 #~ msgid "Actions ..."
 #~ msgstr "Actions ..."
 
-#: src/pages/Index/Scan.tsx:196
+#: src/pages/Index/Scan.tsx:202
 msgid "Failed to refresh selected items"
 msgstr ""
 
-#: src/pages/Index/Scan.tsx:197
+#: src/pages/Index/Scan.tsx:203
 msgid "Refresh Error"
 msgstr ""
 
@@ -7639,15 +7696,15 @@ msgstr ""
 #~ msgid "Image Barcode"
 #~ msgstr "Image Barcode"
 
-#: src/pages/Index/Scan.tsx:241
+#: src/pages/Index/Scan.tsx:247
 msgid "Multiple object types selected"
 msgstr "여러 개체 유형이 선택됨"
 
-#: src/pages/Index/Scan.tsx:248
+#: src/pages/Index/Scan.tsx:254
 msgid "Selected elements are not known"
 msgstr "선택한 요소를 알 수 없습니다."
 
-#: src/pages/Index/Scan.tsx:259
+#: src/pages/Index/Scan.tsx:265
 msgid "No actions available for the selected items"
 msgstr ""
 
@@ -7655,49 +7712,45 @@ msgstr ""
 #~ msgid "Actions for {0}"
 #~ msgstr "Actions for {0}"
 
-#: src/pages/Index/Scan.tsx:277
-#: src/pages/Index/Scan.tsx:281
+#: src/pages/Index/Scan.tsx:283
+#: src/pages/Index/Scan.tsx:287
 msgid "Barcode Scanning"
 msgstr "바코드 스캐닝"
 
-#: src/pages/Index/Scan.tsx:290
+#: src/pages/Index/Scan.tsx:296
 msgid "Barcode Input"
 msgstr "바코드 입력"
-
-#: src/pages/Index/Scan.tsx:297
-#: src/tables/general/AuditLogTable.tsx:492
-#: src/tables/general/AuditLogTable.tsx:542
-msgid "Action"
-msgstr "행동"
 
 #: src/pages/Index/Scan.tsx:298
 #~ msgid "Scan Page"
 #~ msgstr "Scan Page"
 
-#: src/pages/Index/Scan.tsx:300
-msgid "No Items Selected"
-msgstr "선택한 항목이 없습니다."
-
-#: src/pages/Index/Scan.tsx:301
-msgid "Scan and select items to perform actions"
-msgstr "작업을 수행할 항목을 스캔하고 선택하세요."
-
 #: src/pages/Index/Scan.tsx:301
 #~ msgid "This page can be used for continuously scanning items and taking actions on them."
 #~ msgstr "This page can be used for continuously scanning items and taking actions on them."
 
-#. placeholder {0}: selection.length
+#: src/pages/Index/Scan.tsx:303
+#: src/tables/general/AuditLogTable.tsx:492
+#: src/tables/general/AuditLogTable.tsx:542
+msgid "Action"
+msgstr "행동"
+
 #: src/pages/Index/Scan.tsx:306
-msgid "{0} items selected"
-msgstr "{0}개 항목 선택됨"
+msgid "No Items Selected"
+msgstr "선택한 항목이 없습니다."
+
+#: src/pages/Index/Scan.tsx:307
+msgid "Scan and select items to perform actions"
+msgstr "작업을 수행할 항목을 스캔하고 선택하세요."
 
 #: src/pages/Index/Scan.tsx:308
 #~ msgid "Toggle Fullscreen"
 #~ msgstr "Toggle Fullscreen"
 
-#: src/pages/Index/Scan.tsx:318
-msgid "Scanned Items"
-msgstr "스캔한 항목"
+#. placeholder {0}: selection.length
+#: src/pages/Index/Scan.tsx:312
+msgid "{0} items selected"
+msgstr "{0}개 항목 선택됨"
 
 #: src/pages/Index/Scan.tsx:321
 #~ msgid "Select the input method you want to use to scan items."
@@ -7706,6 +7759,10 @@ msgstr "스캔한 항목"
 #: src/pages/Index/Scan.tsx:323
 #~ msgid "Input"
 #~ msgstr "Input"
+
+#: src/pages/Index/Scan.tsx:324
+msgid "Scanned Items"
+msgstr "스캔한 항목"
 
 #: src/pages/Index/Scan.tsx:330
 #~ msgid "Select input method"
@@ -7781,7 +7838,7 @@ msgstr "스캔한 항목"
 #~ msgstr "Edit User Information"
 
 #: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:33
-#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:113
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:118
 msgid "Edit Account Information"
 msgstr "계정 정보 편집"
 
@@ -7802,13 +7859,13 @@ msgstr "계정 세부정보가 업데이트되었습니다."
 #~ msgstr "First name"
 
 #: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:55
-#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:136
-msgid "Edit Profile Information"
-msgstr "프로필 정보 편집"
-
-#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:55
 #~ msgid "Last name"
 #~ msgstr "Last name"
+
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:56
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:141
+msgid "Edit Profile Information"
+msgstr "프로필 정보 편집"
 
 #: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:56
 #~ msgid "Set User Password"
@@ -7818,7 +7875,7 @@ msgstr "프로필 정보 편집"
 #~ msgid "First name: {0}"
 #~ msgstr "First name: {0}"
 
-#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:59
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:60
 msgid "Profile details updated"
 msgstr "프로필 세부정보가 업데이트되었습니다."
 
@@ -7826,12 +7883,12 @@ msgstr "프로필 세부정보가 업데이트되었습니다."
 #~ msgid "Last name: {0}"
 #~ msgstr "Last name: {0}"
 
-#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:65
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:66
 #: src/pages/core/UserDetailsPanel.tsx:30
 msgid "First Name"
 msgstr "이름"
 
-#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:66
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:67
 #: src/pages/core/UserDetailsPanel.tsx:38
 msgid "Last Name"
 msgstr "성"
@@ -7848,62 +7905,70 @@ msgstr "성"
 #~ msgid "Staff Access"
 #~ msgstr "Staff Access"
 
-#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:85
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:87
+msgid "Regional Locale"
+msgstr ""
+
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:88
+msgid "System default"
+msgstr ""
+
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:90
 #: src/pages/core/UserDetailsPanel.tsx:97
 #: src/tables/settings/CustomStateTable.tsx:101
 msgid "Display Name"
 msgstr "표시 이름"
 
-#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:86
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:91
 #: src/pages/core/UserDetailsPanel.tsx:105
 msgid "Position"
 msgstr "직책"
 
-#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:90
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:95
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:765
 msgid "Type"
 msgstr "유형"
 
-#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:91
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:96
 #: src/pages/core/UserDetailsPanel.tsx:121
 msgid "Organisation"
 msgstr "조직"
 
-#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:92
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:97
 msgid "Primary Group"
 msgstr "기본 그룹"
 
-#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:104
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:109
 msgid "Account Details"
 msgstr "계정 정보"
 
-#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:107
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:112
 msgid "Account Actions"
 msgstr "계정 작업"
 
-#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:111
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:116
 msgid "Edit Account"
 msgstr "계정 편집"
 
-#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:117
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:122
 #: src/tables/settings/UserTable.tsx:324
 msgid "Change Password"
 msgstr "비밀번호 변경"
 
-#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:119
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:124
 msgid "Change User Password"
 msgstr "사용자 비밀번호 변경"
 
-#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:131
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:136
 msgid "Profile Details"
 msgstr "프로필 정보"
 
-#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:134
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:139
 msgid "Edit Profile"
 msgstr "프로필 편집"
 
 #. placeholder {0}: item.label
-#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:153
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:158
 msgid "{0}"
 msgstr "{0}"
 
@@ -8071,8 +8136,8 @@ msgid "Created at"
 msgstr "생성 시각"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:782
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:193
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:351
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:194
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:352
 msgid "Not Configured"
 msgstr "구성되지 않음"
 
@@ -8104,7 +8169,7 @@ msgstr "일회용 비밀번호"
 msgid "Enter the TOTP code to ensure it registered correctly"
 msgstr "정상적으로 등록되었는지 확인하려면 TOTP 코드를 입력하세요"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:52
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:53
 msgid "Email Addresses"
 msgstr "이메일 주소"
 
@@ -8112,11 +8177,11 @@ msgstr "이메일 주소"
 #~ msgid "Single Sign On Accounts"
 #~ msgstr "Single Sign On Accounts"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:60
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:61
 msgid "Single Sign On"
 msgstr "단일 로그인"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:68
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:69
 msgid "Not enabled"
 msgstr "활성화되지 않음"
 
@@ -8125,74 +8190,74 @@ msgstr "활성화되지 않음"
 #~ msgstr "Multifactor"
 
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:71
-msgid "Single Sign On is not enabled for this server "
-msgstr "이 서버에서는 단일 로그인이 활성화되어 있지 않습니다"
-
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:71
 #~ msgid "Single Sign On is not enabled for this server"
 #~ msgstr "Single Sign On is not enabled for this server"
+
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:72
+msgid "Single Sign On is not enabled for this server "
+msgstr "이 서버에서는 단일 로그인이 활성화되어 있지 않습니다"
 
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:83
 #~ msgid "Multifactor authentication is not configured for your account"
 #~ msgstr "Multifactor authentication is not configured for your account"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:86
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:87
 msgid "Access Tokens"
 msgstr "액세스 토큰"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:97
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:98
 msgid "Session Information"
 msgstr "세션 정보"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:135
-#: src/tables/general/BarcodeScanTable.tsx:62
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:136
+#: src/tables/general/BarcodeScanTable.tsx:63
 #: src/tables/settings/BarcodeScanHistoryTable.tsx:75
 #: src/tables/settings/EmailTable.tsx:131
 #: src/tables/settings/ErrorTable.tsx:59
 msgid "Timestamp"
 msgstr "타임스탬프"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:136
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:137
 msgid "Method"
 msgstr "방법"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:179
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:180
 msgid "Error while updating email"
 msgstr "이메일 업데이트 중 오류 발생"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:196
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:197
 msgid "Currently no email addresses are registered."
 msgstr "현재 등록된 이메일 주소가 없습니다"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:204
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:205
 msgid "The following email addresses are associated with your account:"
 msgstr "다음 이메일 주소가 계정에 연결되어 있습니다:"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:222
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:223
 msgid "Verified"
 msgstr "확인됨"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:226
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:227
 msgid "Unverified"
 msgstr "미확인"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:244
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:245
 msgid "Make Primary"
 msgstr "기본으로 만들기"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:250
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:251
 msgid "Re-send Verification"
 msgstr "확인 메일 다시 보내기"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:264
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:265
 msgid "Add Email Address"
 msgstr "이메일 주소 추가"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:266
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:267
 msgid "E-Mail"
 msgstr "이메일"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:267
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:268
 msgid "E-Mail address"
 msgstr "이메일 주소"
 
@@ -8200,7 +8265,7 @@ msgstr "이메일 주소"
 #~ msgid "Provider has not been configured"
 #~ msgstr "Provider has not been configured"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:279
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:280
 msgid "Error while adding email"
 msgstr "이메일 추가 중 오류 발생"
 
@@ -8212,7 +8277,7 @@ msgstr "이메일 추가 중 오류 발생"
 #~ msgid "There are no social network accounts connected to this account."
 #~ msgstr "There are no social network accounts connected to this account."
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:290
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:291
 msgid "Add Email"
 msgstr "이메일 추가"
 
@@ -8220,15 +8285,15 @@ msgstr "이메일 추가"
 #~ msgid "You can sign in to your account using any of the following third party accounts"
 #~ msgstr "You can sign in to your account using any of the following third party accounts"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:354
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:355
 msgid "There are no providers connected to this account."
 msgstr "이 계정에 연결된 제공업체가 없습니다"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:363
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:364
 msgid "You can sign in to your account using any of the following providers"
 msgstr "다음 제공업체를 사용해 계정에 로그인할 수 있습니다"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:376
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:377
 msgid "Remove Provider Link"
 msgstr "제공업체 연결 제거"
 
@@ -8939,7 +9004,7 @@ msgid "Data Management"
 msgstr "데이터 관리"
 
 #: src/pages/Index/Settings/AdminCenter/Index.tsx:345
-#: src/pages/Index/Settings/SystemSettings.tsx:194
+#: src/pages/Index/Settings/SystemSettings.tsx:199
 #: src/pages/Index/Settings/UserSettings.tsx:131
 msgid "Reporting"
 msgstr "보고"
@@ -9176,7 +9241,7 @@ msgstr "표시"
 #~ msgid "Exchange Rates"
 #~ msgstr "Exchange Rates"
 
-#: src/pages/Index/Settings/SystemSettings.tsx:152
+#: src/pages/Index/Settings/SystemSettings.tsx:157
 #: src/pages/Index/Settings/UserSettings.tsx:124
 msgid "The settings below are specific to each available notification method"
 msgstr "아래 설정은 각 사용 가능한 알림 방식에 따라 다릅니다"
@@ -9185,15 +9250,15 @@ msgstr "아래 설정은 각 사용 가능한 알림 방식에 따라 다릅니�
 #~ msgid "Labels"
 #~ msgstr "Labels"
 
-#: src/pages/Index/Settings/SystemSettings.tsx:237
+#: src/pages/Index/Settings/SystemSettings.tsx:242
 msgid "Part Creation"
 msgstr "부품 생성"
 
-#: src/pages/Index/Settings/SystemSettings.tsx:278
+#: src/pages/Index/Settings/SystemSettings.tsx:283
 msgid "Stock Expiry"
 msgstr "재고 만료"
 
-#: src/pages/Index/Settings/SystemSettings.tsx:287
+#: src/pages/Index/Settings/SystemSettings.tsx:292
 msgid "Part Stocktake"
 msgstr "부품 재고 실사"
 
@@ -9207,7 +9272,7 @@ msgstr "부품 재고 실사"
 #~ msgid "Switch to User Setting"
 #~ msgstr "Switch to User Setting"
 
-#: src/pages/Index/Settings/SystemSettings.tsx:328
+#: src/pages/Index/Settings/SystemSettings.tsx:333
 msgid "External Build Orders"
 msgstr "외부 제작 주문"
 
@@ -9320,7 +9385,7 @@ msgid "Required Parts"
 msgstr "필요한 부품"
 
 #: src/pages/build/BuildDetail.tsx:258
-#: src/pages/sales/SalesOrderDetail.tsx:196
+#: src/pages/sales/SalesOrderDetail.tsx:200
 #: src/pages/sales/SalesOrderShipmentDetail.tsx:82
 #: src/pages/stock/TransferOrderDetail.tsx:153
 #: src/tables/part/PartSalesAllocationsTable.tsx:74
@@ -9384,17 +9449,17 @@ msgid "Cancel Build Order"
 msgstr "생산 주문 취소"
 
 #: src/pages/build/BuildDetail.tsx:410
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:211
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:215
 #: src/pages/sales/ReturnOrderDetail.tsx:209
-#: src/pages/sales/SalesOrderDetail.tsx:235
+#: src/pages/sales/SalesOrderDetail.tsx:239
 #: src/pages/stock/TransferOrderDetail.tsx:233
 msgid "Order cancelled"
 msgstr "주문이 취소되었습니다."
 
 #: src/pages/build/BuildDetail.tsx:411
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:210
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:214
 #: src/pages/sales/ReturnOrderDetail.tsx:208
-#: src/pages/sales/SalesOrderDetail.tsx:234
+#: src/pages/sales/SalesOrderDetail.tsx:238
 #: src/pages/stock/TransferOrderDetail.tsx:232
 msgid "Cancel this order"
 msgstr "이 주문 취소"
@@ -9404,17 +9469,17 @@ msgid "Hold Build Order"
 msgstr "생산 주문 보류"
 
 #: src/pages/build/BuildDetail.tsx:422
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:218
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:222
 #: src/pages/sales/ReturnOrderDetail.tsx:216
-#: src/pages/sales/SalesOrderDetail.tsx:242
+#: src/pages/sales/SalesOrderDetail.tsx:246
 #: src/pages/stock/TransferOrderDetail.tsx:240
 msgid "Place this order on hold"
 msgstr "이 주문을 보류 상태로 전환"
 
 #: src/pages/build/BuildDetail.tsx:423
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:219
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:223
 #: src/pages/sales/ReturnOrderDetail.tsx:217
-#: src/pages/sales/SalesOrderDetail.tsx:243
+#: src/pages/sales/SalesOrderDetail.tsx:247
 #: src/pages/stock/TransferOrderDetail.tsx:241
 msgid "Order placed on hold"
 msgstr "주문이 보류되었습니다."
@@ -9424,17 +9489,17 @@ msgid "Issue Build Order"
 msgstr "생산 주문 발행"
 
 #: src/pages/build/BuildDetail.tsx:430
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:202
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:206
 #: src/pages/sales/ReturnOrderDetail.tsx:200
-#: src/pages/sales/SalesOrderDetail.tsx:226
+#: src/pages/sales/SalesOrderDetail.tsx:230
 #: src/pages/stock/TransferOrderDetail.tsx:224
 msgid "Issue this order"
 msgstr "이 주문을 발행하세요"
 
 #: src/pages/build/BuildDetail.tsx:431
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:203
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:207
 #: src/pages/sales/ReturnOrderDetail.tsx:201
-#: src/pages/sales/SalesOrderDetail.tsx:227
+#: src/pages/sales/SalesOrderDetail.tsx:231
 #: src/pages/stock/TransferOrderDetail.tsx:225
 msgid "Order issued"
 msgstr "주문이 발행되었습니다."
@@ -9444,34 +9509,34 @@ msgid "Complete Build Order"
 msgstr "생산 주문 완료"
 
 #: src/pages/build/BuildDetail.tsx:456
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:231
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:235
 #: src/pages/sales/ReturnOrderDetail.tsx:224
-#: src/pages/sales/SalesOrderDetail.tsx:261
+#: src/pages/sales/SalesOrderDetail.tsx:265
 #: src/pages/stock/TransferOrderDetail.tsx:248
 msgid "Mark this order as complete"
 msgstr "이 주문을 완료로 표시"
 
 #: src/pages/build/BuildDetail.tsx:459
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:225
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:229
 #: src/pages/sales/ReturnOrderDetail.tsx:225
-#: src/pages/sales/SalesOrderDetail.tsx:262
+#: src/pages/sales/SalesOrderDetail.tsx:266
 #: src/pages/stock/TransferOrderDetail.tsx:249
 msgid "Order completed"
 msgstr "주문이 완료되었습니다."
 
 #: src/pages/build/BuildDetail.tsx:491
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:259
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:263
 #: src/pages/sales/ReturnOrderDetail.tsx:257
-#: src/pages/sales/SalesOrderDetail.tsx:302
-#: src/pages/stock/TransferOrderDetail.tsx:279
+#: src/pages/sales/SalesOrderDetail.tsx:306
+#: src/pages/stock/TransferOrderDetail.tsx:281
 msgid "Issue Order"
 msgstr "주문 발행"
 
 #: src/pages/build/BuildDetail.tsx:498
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:266
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:270
 #: src/pages/sales/ReturnOrderDetail.tsx:264
-#: src/pages/sales/SalesOrderDetail.tsx:316
-#: src/pages/stock/TransferOrderDetail.tsx:286
+#: src/pages/sales/SalesOrderDetail.tsx:320
+#: src/pages/stock/TransferOrderDetail.tsx:288
 msgid "Complete Order"
 msgstr "주문 완료"
 
@@ -9480,34 +9545,34 @@ msgid "Build Order Actions"
 msgstr "생산 주문 작업"
 
 #: src/pages/build/BuildDetail.tsx:512
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:279
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:283
 #: src/pages/sales/ReturnOrderDetail.tsx:277
-#: src/pages/sales/SalesOrderDetail.tsx:330
-#: src/pages/stock/TransferOrderDetail.tsx:299
+#: src/pages/sales/SalesOrderDetail.tsx:334
+#: src/pages/stock/TransferOrderDetail.tsx:301
 msgid "Edit order"
 msgstr "주문 수정"
 
 #: src/pages/build/BuildDetail.tsx:516
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:287
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:291
 #: src/pages/sales/ReturnOrderDetail.tsx:283
-#: src/pages/sales/SalesOrderDetail.tsx:335
-#: src/pages/stock/TransferOrderDetail.tsx:305
+#: src/pages/sales/SalesOrderDetail.tsx:339
+#: src/pages/stock/TransferOrderDetail.tsx:307
 msgid "Duplicate order"
 msgstr "중복 주문"
 
 #: src/pages/build/BuildDetail.tsx:520
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:290
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:294
 #: src/pages/sales/ReturnOrderDetail.tsx:288
-#: src/pages/sales/SalesOrderDetail.tsx:338
-#: src/pages/stock/TransferOrderDetail.tsx:310
+#: src/pages/sales/SalesOrderDetail.tsx:342
+#: src/pages/stock/TransferOrderDetail.tsx:312
 msgid "Hold order"
 msgstr "주문 보류"
 
 #: src/pages/build/BuildDetail.tsx:525
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:295
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:299
 #: src/pages/sales/ReturnOrderDetail.tsx:293
-#: src/pages/sales/SalesOrderDetail.tsx:343
-#: src/pages/stock/TransferOrderDetail.tsx:315
+#: src/pages/sales/SalesOrderDetail.tsx:347
+#: src/pages/stock/TransferOrderDetail.tsx:317
 msgid "Cancel order"
 msgstr "주문 취소"
 
@@ -9612,19 +9677,19 @@ msgid "Destination Location"
 msgstr "목적지 위치"
 
 #: src/pages/build/BuildOrderDetailsPanel.tsx:213
-#: src/pages/stock/StockDetailsPanel.tsx:370
+#: src/pages/stock/StockDetailsPanel.tsx:378
 #: src/tables/general/AuditLogTable.tsx:74
 #: src/tables/general/AuditLogTable.tsx:496
 #: src/tables/settings/ApiTokenTable.tsx:124
 #: src/tables/settings/PendingTasksTable.tsx:41
-#: src/tables/stock/StockItemTable.tsx:188
+#: src/tables/stock/StockItemTable.tsx:194
 msgid "Created"
 msgstr "생성됨"
 
 #: src/pages/build/BuildOrderDetailsPanel.tsx:237
 #: src/tables/build/BuildOrderTable.tsx:82
 #: src/tables/part/PartSalesOrdersTable.tsx:98
-#: src/tables/sales/SalesOrderLineItemTable.tsx:433
+#: src/tables/sales/SalesOrderLineItemTable.tsx:436
 #: src/tables/stock/TransferOrderLineItemTable.tsx:498
 msgid "Completed"
 msgstr "완전한"
@@ -9696,7 +9761,7 @@ msgstr "기본 통화"
 #: src/pages/sales/ReturnOrderDetailsPanel.tsx:61
 #: src/pages/sales/SalesOrderDetailsPanel.tsx:61
 #: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:66
-#: src/pages/stock/StockDetailsPanel.tsx:319
+#: src/pages/stock/StockDetailsPanel.tsx:327
 #: src/tables/company/CompanyTable.tsx:110
 #: src/tables/company/CompanyTable.tsx:171
 #: src/tables/general/AuditLogTable.tsx:245
@@ -9721,7 +9786,7 @@ msgstr "제조사 부품 상세 정보"
 
 #: src/pages/company/ManufacturerPartDetail.tsx:76
 #: src/pages/company/SupplierPartDetail.tsx:83
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:184
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:188
 msgid "Received Stock"
 msgstr "입고된 재고"
 
@@ -9829,8 +9894,8 @@ msgstr ""
 
 #: src/pages/company/SupplierPartDetailsPanel.tsx:133
 #: src/tables/part/PartPurchaseOrdersTable.tsx:82
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:199
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:240
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:203
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:244
 #: src/tables/purchasing/SupplierPartTable.tsx:181
 msgid "Pack Quantity"
 msgstr "팩 수량"
@@ -10158,7 +10223,7 @@ msgstr "키워드"
 #: src/tables/bom/BomTable.tsx:587
 #: src/tables/build/BuildLineTable.tsx:377
 #: src/tables/part/PartTableFilters.tsx:143
-#: src/tables/sales/SalesOrderLineItemTable.tsx:176
+#: src/tables/sales/SalesOrderLineItemTable.tsx:179
 #: src/tables/stock/TransferOrderLineItemTable.tsx:121
 msgid "Available Stock"
 msgstr "사용 가능한 재고"
@@ -10337,8 +10402,8 @@ msgstr "재고 수량"
 
 #: src/pages/part/PartStockHistoryDetail.tsx:131
 #: src/pages/part/PartStockHistoryDetail.tsx:244
-#: src/pages/stock/StockDetailsPanel.tsx:347
-#: src/tables/stock/StockItemTable.tsx:166
+#: src/pages/stock/StockDetailsPanel.tsx:355
+#: src/tables/stock/StockItemTable.tsx:172
 msgid "Stock Value"
 msgstr "재고 가치"
 
@@ -10606,11 +10671,11 @@ msgstr "구매 가격"
 #: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:249
 #: src/pages/sales/ReturnOrderDetailsPanel.tsx:235
 #: src/pages/sales/SalesOrderDetailsPanel.tsx:235
-#: src/pages/stock/StockDetailsPanel.tsx:377
+#: src/pages/stock/StockDetailsPanel.tsx:385
 #: src/tables/general/ParameterTable.tsx:102
 #: src/tables/general/ParametricDataTable.tsx:100
 #: src/tables/settings/TemplateTable.tsx:269
-#: src/tables/stock/StockItemTable.tsx:194
+#: src/tables/stock/StockItemTable.tsx:200
 msgid "Last Updated"
 msgstr "마지막 업데이트"
 
@@ -10685,32 +10750,32 @@ msgstr "공급업체 가격"
 msgid "Variant Part"
 msgstr "변형 부품"
 
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:82
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:83
 msgid "Edit Purchase Order"
 msgstr "발주서 편집"
 
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:118
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:119
 #: src/tables/purchasing/PurchaseOrderTable.tsx:118
 #: src/tables/purchasing/PurchaseOrderTable.tsx:132
 msgid "Add Purchase Order"
 msgstr "발주서 추가"
 
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:129
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:130
 #: src/pages/sales/ReturnOrderDetail.tsx:94
-#: src/pages/sales/SalesOrderDetail.tsx:131
+#: src/pages/sales/SalesOrderDetail.tsx:132
 #: src/pages/stock/TransferOrderDetail.tsx:96
 msgid "Order Details"
 msgstr "주문 상세 정보"
 
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:141
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:150
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:142
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:154
 #: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:292
 #: src/pages/sales/ReturnOrderDetail.tsx:106
 #: src/pages/sales/ReturnOrderDetail.tsx:115
 #: src/pages/sales/ReturnOrderDetailsPanel.tsx:92
 #: src/pages/sales/ReturnOrderDetailsPanel.tsx:278
-#: src/pages/sales/SalesOrderDetail.tsx:143
-#: src/pages/sales/SalesOrderDetail.tsx:152
+#: src/pages/sales/SalesOrderDetail.tsx:144
+#: src/pages/sales/SalesOrderDetail.tsx:156
 #: src/pages/sales/SalesOrderDetailsPanel.tsx:278
 #: src/pages/stock/TransferOrderDetail.tsx:102
 #: src/pages/stock/TransferOrderDetailsPanel.tsx:76
@@ -10724,13 +10789,13 @@ msgstr "광고 항목"
 #~ msgid "Order Currency,"
 #~ msgstr "Order Currency,"
 
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:165
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:169
 #: src/pages/sales/ReturnOrderDetail.tsx:130
-#: src/pages/sales/SalesOrderDetail.tsx:166
+#: src/pages/sales/SalesOrderDetail.tsx:170
 msgid "Extra Line Items"
 msgstr "추가 품목"
 
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:200
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:204
 msgid "Issue Purchase Order"
 msgstr "발주서 발행"
 
@@ -10740,22 +10805,22 @@ msgstr "발주서 발행"
 #~ msgid "Created On"
 #~ msgstr "Created On"
 
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:208
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:212
 msgid "Cancel Purchase Order"
 msgstr "발주서 취소"
 
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:216
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:220
 msgid "Hold Purchase Order"
 msgstr "발주서 보류"
 
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:224
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:228
 msgid "Complete Purchase Order"
 msgstr "발주서 완료"
 
-#: src/pages/purchasing/PurchaseOrderDetail.tsx:275
+#: src/pages/purchasing/PurchaseOrderDetail.tsx:279
 #: src/pages/sales/ReturnOrderDetail.tsx:273
-#: src/pages/sales/SalesOrderDetail.tsx:325
-#: src/pages/stock/TransferOrderDetail.tsx:295
+#: src/pages/sales/SalesOrderDetail.tsx:329
+#: src/pages/stock/TransferOrderDetail.tsx:297
 msgid "Order Actions"
 msgstr "주문 조치"
 
@@ -10771,7 +10836,7 @@ msgid "Completed Line Items"
 msgstr "완료된 광고 항목"
 
 #: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:102
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:285
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:289
 msgid "Destination"
 msgstr "목적지"
 
@@ -10795,12 +10860,6 @@ msgstr "지정되지 않음"
 #: src/pages/sales/SalesOrderDetailsPanel.tsx:110
 msgid "Order Currency"
 msgstr "주문 통화"
-
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:139
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:113
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:116
-msgid "Total Cost"
-msgstr "총비용"
 
 #: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:168
 #: src/pages/sales/ReturnOrderDetailsPanel.tsx:154
@@ -10862,50 +10921,50 @@ msgstr "고객 레퍼런스"
 msgid "Return Address"
 msgstr "반송 주소"
 
-#: src/pages/sales/SalesOrderDetail.tsx:98
+#: src/pages/sales/SalesOrderDetail.tsx:99
 msgid "Edit Sales Order"
 msgstr "판매 주문 편집"
 
-#: src/pages/sales/SalesOrderDetail.tsx:120
+#: src/pages/sales/SalesOrderDetail.tsx:121
 #: src/tables/sales/SalesOrderTable.tsx:61
 #: src/tables/sales/SalesOrderTable.tsx:75
 msgid "Add Sales Order"
 msgstr "판매 주문 추가"
 
-#: src/pages/sales/SalesOrderDetail.tsx:185
+#: src/pages/sales/SalesOrderDetail.tsx:189
 #: src/tables/sales/SalesOrderTable.tsx:105
 msgid "Shipments"
 msgstr "출하"
 
-#: src/pages/sales/SalesOrderDetail.tsx:224
+#: src/pages/sales/SalesOrderDetail.tsx:228
 msgid "Issue Sales Order"
 msgstr "판매 주문 발행"
 
-#: src/pages/sales/SalesOrderDetail.tsx:232
+#: src/pages/sales/SalesOrderDetail.tsx:236
 msgid "Cancel Sales Order"
 msgstr "판매 주문 취소"
 
-#: src/pages/sales/SalesOrderDetail.tsx:240
+#: src/pages/sales/SalesOrderDetail.tsx:244
 msgid "Hold Sales Order"
 msgstr "판매 주문 보류"
 
-#: src/pages/sales/SalesOrderDetail.tsx:248
+#: src/pages/sales/SalesOrderDetail.tsx:252
 msgid "Ship Sales Order"
 msgstr "판매 주문 출하"
 
-#: src/pages/sales/SalesOrderDetail.tsx:250
+#: src/pages/sales/SalesOrderDetail.tsx:254
 msgid "Ship this order?"
 msgstr "이 주문을 출하하시겠습니까?"
 
-#: src/pages/sales/SalesOrderDetail.tsx:251
+#: src/pages/sales/SalesOrderDetail.tsx:255
 msgid "Order shipped"
 msgstr "주문이 출하되었습니다"
 
-#: src/pages/sales/SalesOrderDetail.tsx:259
+#: src/pages/sales/SalesOrderDetail.tsx:263
 msgid "Complete Sales Order"
 msgstr "판매 주문 완료"
 
-#: src/pages/sales/SalesOrderDetail.tsx:309
+#: src/pages/sales/SalesOrderDetail.tsx:313
 msgid "Ship Order"
 msgstr "주문 출하"
 
@@ -11318,7 +11377,7 @@ msgid "Batch code of this stock item"
 msgstr ""
 
 #: src/pages/stock/StockDetail.tsx:722
-#: src/tables/stock/StockItemTable.tsx:307
+#: src/tables/stock/StockItemTable.tsx:313
 msgid "Stale"
 msgstr "탁한"
 
@@ -11327,7 +11386,7 @@ msgid "This stock item is approaching its expiry date"
 msgstr ""
 
 #: src/pages/stock/StockDetail.tsx:729
-#: src/tables/stock/StockItemTable.tsx:301
+#: src/tables/stock/StockItemTable.tsx:307
 msgid "Expired"
 msgstr "만료됨"
 
@@ -11399,24 +11458,24 @@ msgstr "주문에 할당됨"
 msgid "Owner (from location)"
 msgstr ""
 
-#: src/pages/stock/StockDetailsPanel.tsx:257
+#: src/pages/stock/StockDetailsPanel.tsx:265
 msgid "Installed In"
 msgstr "설치 위치"
 
-#: src/pages/stock/StockDetailsPanel.tsx:276
+#: src/pages/stock/StockDetailsPanel.tsx:284
 msgid "Parent Item"
 msgstr "상위 항목"
 
-#: src/pages/stock/StockDetailsPanel.tsx:279
+#: src/pages/stock/StockDetailsPanel.tsx:287
 msgid "Parent stock item"
 msgstr "모재품목"
 
-#: src/pages/stock/StockDetailsPanel.tsx:284
-#: src/tables/stock/StockItemTable.tsx:104
+#: src/pages/stock/StockDetailsPanel.tsx:292
+#: src/tables/stock/StockItemTable.tsx:107
 msgid "Consumed By"
 msgstr "사용한 대상"
 
-#: src/pages/stock/StockDetailsPanel.tsx:383
+#: src/pages/stock/StockDetailsPanel.tsx:391
 msgid "Last Stocktake"
 msgstr "최근 재고 실사"
 
@@ -11429,7 +11488,7 @@ msgid "Owner (from parent location)"
 msgstr ""
 
 #: src/pages/stock/StockLocationDetailsPanel.tsx:104
-#: src/tables/stock/StockItemTable.tsx:353
+#: src/tables/stock/StockItemTable.tsx:359
 #: src/tables/stock/StockLocationTable.tsx:61
 msgid "Exclude from Stock"
 msgstr ""
@@ -11628,7 +11687,7 @@ msgstr "대체재고 포함"
 
 #: src/tables/bom/BomTable.tsx:462
 #: src/tables/build/BuildLineTable.tsx:338
-#: src/tables/sales/SalesOrderLineItemTable.tsx:218
+#: src/tables/sales/SalesOrderLineItemTable.tsx:221
 #: src/tables/stock/TransferOrderLineItemTable.tsx:163
 msgid "On order"
 msgstr "주문시"
@@ -11795,7 +11854,7 @@ msgstr "부품이 잠겨 있으므로 BOM을 편집할 수 없습니다."
 #: src/tables/build/BuildLineTable.tsx:278
 #: src/tables/part/PartBuildAllocationsTable.tsx:61
 #: src/tables/part/PartTableFilters.tsx:25
-#: src/tables/stock/StockItemTable.tsx:236
+#: src/tables/stock/StockItemTable.tsx:242
 msgid "Assembly"
 msgstr "조립품"
 
@@ -11966,7 +12025,7 @@ msgid "Testable"
 msgstr "테스트 가능"
 
 #: src/tables/build/BuildLineTable.tsx:288
-#: src/tables/stock/StockItemTable.tsx:291
+#: src/tables/stock/StockItemTable.tsx:297
 msgid "Tracked"
 msgstr "추적됨"
 
@@ -11979,7 +12038,7 @@ msgid "Show items with stock on order"
 msgstr "주문된 재고가 있는 항목 표시"
 
 #: src/tables/build/BuildLineTable.tsx:329
-#: src/tables/sales/SalesOrderLineItemTable.tsx:210
+#: src/tables/sales/SalesOrderLineItemTable.tsx:213
 #: src/tables/stock/TransferOrderLineItemTable.tsx:155
 msgid "In production"
 msgstr "생산 중"
@@ -12010,7 +12069,7 @@ msgid "Fully allocated"
 msgstr "완전히 할당됨"
 
 #: src/tables/build/BuildLineTable.tsx:656
-#: src/tables/sales/SalesOrderLineItemTable.tsx:351
+#: src/tables/sales/SalesOrderLineItemTable.tsx:354
 #: src/tables/stock/TransferOrderLineItemTable.tsx:251
 msgid "Create Build Order"
 msgstr "생산 주문 생성"
@@ -12022,19 +12081,9 @@ msgstr "생산 주문에 재고 할당 중"
 
 #: src/tables/build/BuildLineTable.tsx:672
 #: src/tables/build/BuildOutputTable.tsx:231
-#: src/tables/sales/SalesOrderLineItemTable.tsx:377
+#: src/tables/sales/SalesOrderLineItemTable.tsx:380
 msgid "Stock allocation complete"
 msgstr "재고 할당이 완료되었습니다"
-
-#: src/tables/build/BuildLineTable.tsx:682
-#: src/tables/build/BuildLineTable.tsx:690
-#: src/tables/build/BuildLineTable.tsx:952
-#: src/tables/build/BuildOutputTable.tsx:254
-#: src/tables/build/BuildOutputTable.tsx:537
-#: src/tables/sales/SalesOrderLineItemTable.tsx:408
-#: src/tables/sales/SalesOrderLineItemTable.tsx:482
-msgid "Auto Allocate Stock"
-msgstr "재고 자동 할당"
 
 #: src/tables/build/BuildLineTable.tsx:684
 msgid "Auto-allocating stock for"
@@ -12078,7 +12127,7 @@ msgid "Build Stock"
 msgstr "생산 재고"
 
 #: src/tables/build/BuildLineTable.tsx:932
-#: src/tables/sales/SalesOrderLineItemTable.tsx:596
+#: src/tables/sales/SalesOrderLineItemTable.tsx:599
 #: src/tables/stock/TransferOrderLineItemTable.tsx:450
 msgid "View Part"
 msgstr "부품 보기"
@@ -12194,7 +12243,7 @@ msgstr "생산 결과물 일련번호 지정"
 
 #: src/tables/build/BuildOutputTable.tsx:499
 #: src/tables/part/PartTestResultTable.tsx:329
-#: src/tables/stock/StockItemTable.tsx:231
+#: src/tables/stock/StockItemTable.tsx:237
 msgid "Filter by stock status"
 msgstr "재고 상태로 필터링"
 
@@ -12492,65 +12541,65 @@ msgstr ""
 msgid "No history found"
 msgstr ""
 
-#: src/tables/general/BarcodeScanTable.tsx:52
+#: src/tables/general/BarcodeScanTable.tsx:53
 msgid "Model"
 msgstr "모델"
 
-#: src/tables/general/BarcodeScanTable.tsx:77
+#: src/tables/general/BarcodeScanTable.tsx:78
 msgid "View Item"
 msgstr "항목 보기"
 
 #: src/tables/general/ExtraLineItemTable.tsx:81
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:270
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:274
 #: src/tables/sales/ReturnOrderLineItemTable.tsx:201
-#: src/tables/sales/SalesOrderLineItemTable.tsx:157
+#: src/tables/sales/SalesOrderLineItemTable.tsx:160
 msgid "Discount"
 msgstr ""
 
 #: src/tables/general/ExtraLineItemTable.tsx:108
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:313
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:412
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:413
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:317
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:416
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:417
 #: src/tables/sales/ReturnOrderLineItemTable.tsx:91
 #: src/tables/sales/ReturnOrderLineItemTable.tsx:239
 #: src/tables/sales/ReturnOrderLineItemTable.tsx:240
-#: src/tables/sales/SalesOrderLineItemTable.tsx:290
-#: src/tables/sales/SalesOrderLineItemTable.tsx:443
-#: src/tables/sales/SalesOrderLineItemTable.tsx:444
+#: src/tables/sales/SalesOrderLineItemTable.tsx:293
+#: src/tables/sales/SalesOrderLineItemTable.tsx:446
+#: src/tables/sales/SalesOrderLineItemTable.tsx:447
 #: src/tables/stock/TransferOrderLineItemTable.tsx:266
 #: src/tables/stock/TransferOrderLineItemTable.tsx:320
 msgid "Add Line Item"
 msgstr "항목 추가"
 
 #: src/tables/general/ExtraLineItemTable.tsx:121
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:336
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:340
 #: src/tables/sales/ReturnOrderLineItemTable.tsx:104
-#: src/tables/sales/SalesOrderLineItemTable.tsx:309
+#: src/tables/sales/SalesOrderLineItemTable.tsx:312
 #: src/tables/stock/TransferOrderLineItemTable.tsx:283
 msgid "Edit Line Item"
 msgstr "항목 편집"
 
 #: src/tables/general/ExtraLineItemTable.tsx:130
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:345
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:349
 #: src/tables/sales/ReturnOrderLineItemTable.tsx:113
-#: src/tables/sales/SalesOrderLineItemTable.tsx:318
+#: src/tables/sales/SalesOrderLineItemTable.tsx:321
 #: src/tables/stock/TransferOrderLineItemTable.tsx:292
 msgid "Delete Line Item"
 msgstr "항목 삭제"
 
 #: src/tables/general/ExtraLineItemTable.tsx:151
-#: src/tables/general/ExtraLineItemTable.tsx:195
+#: src/tables/general/ExtraLineItemTable.tsx:198
 #: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:111
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:414
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:418
 #: src/tables/sales/ReturnOrderLineItemTable.tsx:136
 #: src/tables/sales/ReturnOrderLineItemTable.tsx:241
 #: src/tables/sales/SalesOrderLineItemTable.tsx:106
-#: src/tables/sales/SalesOrderLineItemTable.tsx:445
+#: src/tables/sales/SalesOrderLineItemTable.tsx:448
 msgid "Import Line Items"
 msgstr "항목 가져오기"
 
-#: src/tables/general/ExtraLineItemTable.tsx:193
-#: src/tables/general/ExtraLineItemTable.tsx:194
+#: src/tables/general/ExtraLineItemTable.tsx:196
+#: src/tables/general/ExtraLineItemTable.tsx:197
 msgid "Add Extra Line Item"
 msgstr "추가 항목 추가"
 
@@ -12942,7 +12991,7 @@ msgid "Required Stock"
 msgstr "필수재고"
 
 #: src/tables/part/PartBuildAllocationsTable.tsx:125
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:397
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:401
 msgid "View Build Order"
 msgstr "생산 주문 보기"
 
@@ -13031,7 +13080,7 @@ msgstr "이 카테고리에서 생성되는 부품은 여기에 지정된 기본
 #~ msgstr "Add parameter template"
 
 #: src/tables/part/PartPurchaseOrdersTable.tsx:88
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:205
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:209
 msgid "Total Quantity"
 msgstr "총수량"
 
@@ -13602,7 +13651,7 @@ msgid "Sample"
 msgstr "견본"
 
 #: src/tables/plugin/PluginListTable.tsx:451
-#: src/tables/stock/StockItemTable.tsx:275
+#: src/tables/stock/StockItemTable.tsx:281
 msgid "Installed"
 msgstr "설치됨"
 
@@ -13659,19 +13708,19 @@ msgstr "활성 제조사의 제조사 부품 표시"
 #~ msgid "Are you sure you want to remove this manufacturer part?"
 #~ msgstr "Are you sure you want to remove this manufacturer part?"
 
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:244
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:248
 msgid "Supplier Code"
 msgstr "공급업체 코드"
 
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:252
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:256
 msgid "Supplier Link"
 msgstr "공급업체 링크"
 
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:259
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:263
 msgid "Manufacturer Code"
 msgstr "제조업체 코드"
 
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:297
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:301
 msgid "Show line items which have been received"
 msgstr "입고된 항목 표시"
 
@@ -13681,11 +13730,11 @@ msgstr "입고된 항목 표시"
 #~ msgid "Add line item"
 #~ msgstr "Add line item"
 
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:366
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:370
 msgid "Receive line item"
 msgstr "항목 입고"
 
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:426
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:430
 msgid "Receive items"
 msgstr "항목 입고"
 
@@ -13845,48 +13894,48 @@ msgstr "출하에 할당"
 #~ msgid "Allocate Serials"
 #~ msgstr "Allocate Serials"
 
-#: src/tables/sales/SalesOrderLineItemTable.tsx:331
+#: src/tables/sales/SalesOrderLineItemTable.tsx:334
 #: src/tables/stock/TransferOrderLineItemTable.tsx:305
 msgid "Allocate Serial Numbers"
 msgstr "일련번호 할당"
 
-#: src/tables/sales/SalesOrderLineItemTable.tsx:339
+#: src/tables/sales/SalesOrderLineItemTable.tsx:342
 msgid "Stock allocated successfully"
 msgstr "재고 할당이 성공적으로 완료되었습니다."
 
-#: src/tables/sales/SalesOrderLineItemTable.tsx:376
+#: src/tables/sales/SalesOrderLineItemTable.tsx:379
 msgid "Allocating stock to sales order"
 msgstr "판매 주문에 재고 할당 중"
 
-#: src/tables/sales/SalesOrderLineItemTable.tsx:393
+#: src/tables/sales/SalesOrderLineItemTable.tsx:396
 msgid "{count} line item(s) selected — only these lines will be allocated"
 msgstr "{count}개 라인 항목 선택됨 — 해당 라인만 할당됩니다"
 
-#: src/tables/sales/SalesOrderLineItemTable.tsx:400
+#: src/tables/sales/SalesOrderLineItemTable.tsx:403
 msgid "All unallocated line items will be allocated"
 msgstr "할당되지 않은 모든 라인 항목이 할당됩니다"
 
-#: src/tables/sales/SalesOrderLineItemTable.tsx:429
+#: src/tables/sales/SalesOrderLineItemTable.tsx:432
 #: src/tables/stock/TransferOrderLineItemTable.tsx:494
 msgid "Show lines which are fully allocated"
 msgstr "완전히 할당된 항목 표시"
 
-#: src/tables/sales/SalesOrderLineItemTable.tsx:434
+#: src/tables/sales/SalesOrderLineItemTable.tsx:437
 #: src/tables/stock/TransferOrderLineItemTable.tsx:499
 msgid "Show lines which are completed"
 msgstr "완료된 항목 표시"
 
-#: src/tables/sales/SalesOrderLineItemTable.tsx:530
+#: src/tables/sales/SalesOrderLineItemTable.tsx:533
 #: src/tables/stock/TransferOrderLineItemTable.tsx:384
 msgid "Allocate serials"
 msgstr "시리얼 번호 할당"
 
-#: src/tables/sales/SalesOrderLineItemTable.tsx:548
+#: src/tables/sales/SalesOrderLineItemTable.tsx:551
 #: src/tables/stock/TransferOrderLineItemTable.tsx:402
 msgid "Build stock"
 msgstr "생산 재고"
 
-#: src/tables/sales/SalesOrderLineItemTable.tsx:566
+#: src/tables/sales/SalesOrderLineItemTable.tsx:569
 #: src/tables/stock/TransferOrderLineItemTable.tsx:420
 msgid "Order stock"
 msgstr "주문 재고"
@@ -14718,146 +14767,150 @@ msgstr "위치 유형 추가"
 msgid "Icon"
 msgstr "상"
 
-#: src/tables/stock/StockItemTable.tsx:127
+#: src/tables/stock/StockItemTable.tsx:130
 msgid "Inherited from location"
 msgstr ""
 
-#: src/tables/stock/StockItemTable.tsx:207
+#: src/tables/stock/StockItemTable.tsx:213
 msgid "Stocktake Date"
 msgstr "재고 실사일"
 
-#: src/tables/stock/StockItemTable.tsx:226
+#: src/tables/stock/StockItemTable.tsx:232
 msgid "Show stock for active parts"
 msgstr "활성 부품의 재고 표시"
 
-#: src/tables/stock/StockItemTable.tsx:237
+#: src/tables/stock/StockItemTable.tsx:243
 msgid "Show stock for assembled parts"
 msgstr "조립 부품의 재고 표시"
 
-#: src/tables/stock/StockItemTable.tsx:242
+#: src/tables/stock/StockItemTable.tsx:248
 msgid "Show items which have been allocated"
 msgstr "할당된 항목 표시"
 
-#: src/tables/stock/StockItemTable.tsx:247
+#: src/tables/stock/StockItemTable.tsx:253
 msgid "Show items which are available"
 msgstr "사용 가능한 항목 표시"
 
-#: src/tables/stock/StockItemTable.tsx:251
+#: src/tables/stock/StockItemTable.tsx:257
 #: src/tables/stock/StockLocationTable.tsx:46
 msgid "Include Sublocations"
 msgstr "하위 위치 포함"
 
-#: src/tables/stock/StockItemTable.tsx:252
+#: src/tables/stock/StockItemTable.tsx:258
 msgid "Include stock in sublocations"
 msgstr "하위 위치에 재고 포함"
 
-#: src/tables/stock/StockItemTable.tsx:256
+#: src/tables/stock/StockItemTable.tsx:262
 msgid "Depleted"
 msgstr "고갈됨"
 
-#: src/tables/stock/StockItemTable.tsx:257
+#: src/tables/stock/StockItemTable.tsx:263
 msgid "Show depleted stock items"
 msgstr "소진된 재고 품목 표시"
 
-#: src/tables/stock/StockItemTable.tsx:263
+#: src/tables/stock/StockItemTable.tsx:269
 msgid "Show items which are in production"
 msgstr "생산중인 아이템을 보여주세요"
 
-#: src/tables/stock/StockItemTable.tsx:271
+#: src/tables/stock/StockItemTable.tsx:277
 msgid "Show items which have been consumed by a build order"
 msgstr "생산 주문에서 사용된 항목 표시"
 
-#: src/tables/stock/StockItemTable.tsx:276
+#: src/tables/stock/StockItemTable.tsx:282
 msgid "Show stock items which are installed in other items"
 msgstr "다른 항목에 설치된 재고 품목 표시"
 
-#: src/tables/stock/StockItemTable.tsx:280
+#: src/tables/stock/StockItemTable.tsx:286
 msgid "Sent to Customer"
 msgstr "고객에게 발송됨"
 
-#: src/tables/stock/StockItemTable.tsx:281
+#: src/tables/stock/StockItemTable.tsx:287
 msgid "Show items which have been sent to a customer"
 msgstr "고객에게 발송된 항목 표시"
 
-#: src/tables/stock/StockItemTable.tsx:292
+#: src/tables/stock/StockItemTable.tsx:298
 msgid "Show tracked items"
 msgstr "추적된 항목 표시"
-
-#: src/tables/stock/StockItemTable.tsx:296
-msgid "Has Purchase Price"
-msgstr "구매 가격 있음"
-
-#: src/tables/stock/StockItemTable.tsx:297
-msgid "Show items which have a purchase price"
-msgstr "구매 가격이 있는 항목 표시"
 
 #: src/tables/stock/StockItemTable.tsx:301
 #~ msgid "Show stock for assmebled parts"
 #~ msgstr "Show stock for assmebled parts"
 
 #: src/tables/stock/StockItemTable.tsx:302
+msgid "Has Purchase Price"
+msgstr "구매 가격 있음"
+
+#: src/tables/stock/StockItemTable.tsx:303
+msgid "Show items which have a purchase price"
+msgstr "구매 가격이 있는 항목 표시"
+
+#: src/tables/stock/StockItemTable.tsx:308
 msgid "Show items which have expired"
 msgstr "만료된 항목 표시"
 
-#: src/tables/stock/StockItemTable.tsx:308
+#: src/tables/stock/StockItemTable.tsx:314
 msgid "Show items which are stale"
 msgstr "오래된 항목 표시"
 
-#: src/tables/stock/StockItemTable.tsx:313
+#: src/tables/stock/StockItemTable.tsx:319
 msgid "Expired Before"
 msgstr "만료일 이전"
 
-#: src/tables/stock/StockItemTable.tsx:314
+#: src/tables/stock/StockItemTable.tsx:320
 msgid "Show items which expired before this date"
 msgstr "이 날짜 이전에 만료된 항목 표시"
 
-#: src/tables/stock/StockItemTable.tsx:320
+#: src/tables/stock/StockItemTable.tsx:326
 msgid "Expired After"
 msgstr "만료일 이후"
 
-#: src/tables/stock/StockItemTable.tsx:321
+#: src/tables/stock/StockItemTable.tsx:327
 msgid "Show items which expired after this date"
 msgstr "이 날짜 이후에 만료된 항목 표시"
 
-#: src/tables/stock/StockItemTable.tsx:331
+#: src/tables/stock/StockItemTable.tsx:337
 msgid "Stocktake Before"
 msgstr "재고 실사일 이전"
 
-#: src/tables/stock/StockItemTable.tsx:332
+#: src/tables/stock/StockItemTable.tsx:338
 msgid "Show items counted before this date"
 msgstr "이 날짜 이전에 실사된 항목 표시"
 
-#: src/tables/stock/StockItemTable.tsx:337
+#: src/tables/stock/StockItemTable.tsx:343
 msgid "Stocktake After"
 msgstr "재고 실사일 이후"
 
-#: src/tables/stock/StockItemTable.tsx:338
+#: src/tables/stock/StockItemTable.tsx:344
 msgid "Show items counted after this date"
 msgstr "이 날짜 이후에 실사된 항목 표시"
 
-#: src/tables/stock/StockItemTable.tsx:343
+#: src/tables/stock/StockItemTable.tsx:349
 msgid "Has Stocktake Date"
 msgstr "재고조사 날짜 있음"
 
-#: src/tables/stock/StockItemTable.tsx:344
+#: src/tables/stock/StockItemTable.tsx:350
 msgid "Show items which have a stocktake date"
 msgstr "재고조사 날짜가 있는 항목 표시"
 
-#: src/tables/stock/StockItemTable.tsx:348
+#: src/tables/stock/StockItemTable.tsx:354
 msgid "External Location"
 msgstr "외부 위치"
 
-#: src/tables/stock/StockItemTable.tsx:349
+#: src/tables/stock/StockItemTable.tsx:355
 msgid "Show items in an external location"
 msgstr "외부 위치에 항목 표시"
 
-#: src/tables/stock/StockItemTable.tsx:354
+#: src/tables/stock/StockItemTable.tsx:360
 msgid "Show items in a location excluded from stock calculations"
 msgstr ""
 
 #: src/tables/stock/StockItemTable.tsx:362
 #~ msgid "Include stock items for variant parts"
 #~ msgstr "Include stock items for variant parts"
+
+#: src/tables/stock/StockItemTable.tsx:365
+msgid "Show stock items with an assigned project code"
+msgstr ""
 
 #: src/tables/stock/StockItemTable.tsx:397
 #~ msgid "Serial Number LTE"
@@ -14867,11 +14920,11 @@ msgstr ""
 #~ msgid "Serial Number GTE"
 #~ msgstr "Serial Number GTE"
 
-#: src/tables/stock/StockItemTable.tsx:472
+#: src/tables/stock/StockItemTable.tsx:482
 msgid "Stock item created"
 msgstr "재고 품목이 생성되었습니다"
 
-#: src/tables/stock/StockItemTable.tsx:494
+#: src/tables/stock/StockItemTable.tsx:504
 msgid "Order items"
 msgstr "주문 항목"
 
