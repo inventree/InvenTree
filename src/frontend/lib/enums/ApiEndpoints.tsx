@@ -229,9 +229,9 @@ export enum ApiEndpoints {
   plugin_registry_status = 'plugins/status/',
   plugin_install = 'plugins/install/',
   plugin_reload = 'plugins/reload/',
-  plugin_activate = 'plugins/:key/activate/',
-  plugin_uninstall = 'plugins/:key/uninstall/',
-  plugin_admin = 'plugins/:key/admin/',
+  plugin_activate = 'plugins/:plugin/activate/',
+  plugin_uninstall = 'plugins/:plugin/uninstall/',
+  plugin_admin = 'plugins/:plugin/admin/',
 
   // User interface plugin endpoints
   plugin_ui_features_list = 'plugins/ui/features/:feature/',
@@ -247,8 +247,8 @@ export enum ApiEndpoints {
   machine_driver_list = 'machine/drivers/',
   machine_registry_status = 'machine/status/',
   machine_list = 'machine/',
-  machine_restart = 'machine/:machine/restart/',
-  machine_setting_list = 'machine/:machine/settings/',
+  machine_restart = 'machine/:id/restart/',
+  machine_setting_list = 'machine/:id/settings/',
   machine_setting_detail = 'machine/:machine/settings/:config_type/',
 
   // Miscellaneous API endpoints
