@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: inventree\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 20:37+0000\n"
-"PO-Revision-Date: 2026-12-05 20:41\n"
+"POT-Creation-Date: 2026-12-12 19:58+0000\n"
+"PO-Revision-Date: 2026-12-12 20:02\n"
 "Last-Translator: \n"
 "Language-Team: Chinese Simplified\n"
 "Language: zh_CN\n"
@@ -17,43 +17,43 @@ msgstr ""
 "X-Crowdin-File: /src/backend/InvenTree/locale/en/LC_MESSAGES/django.po\n"
 "X-Crowdin-File-ID: 250\n"
 
-#: InvenTree/api.py:396
+#: InvenTree/api.py:407
 msgid "API endpoint not found"
 msgstr "未找到 API 端点"
 
-#: InvenTree/api.py:469
+#: InvenTree/api.py:480
 msgid "List of items must be provided for bulk operation"
 msgstr "批量操作必须提供物料清单"
 
-#: InvenTree/api.py:476
+#: InvenTree/api.py:487
 msgid "Items must be provided as a list"
 msgstr "必须以列表形式提供项目"
 
-#: InvenTree/api.py:484
+#: InvenTree/api.py:495
 msgid "Invalid items list provided"
 msgstr "提供了无效的单位"
 
-#: InvenTree/api.py:489
+#: InvenTree/api.py:500
 msgid "All filter must only be used with true"
 msgstr "所有过滤器只能使用true"
 
-#: InvenTree/api.py:494
+#: InvenTree/api.py:505
 msgid "No items match the provided criteria"
 msgstr "没有符合所供条件的项目"
 
-#: InvenTree/api.py:518
+#: InvenTree/api.py:529
 msgid "No data provided"
 msgstr "未提供数据"
 
-#: InvenTree/api.py:534
+#: InvenTree/api.py:545
 msgid "This field must be unique."
 msgstr "此字段的值必须是唯一的。"
 
-#: InvenTree/api.py:643
+#: InvenTree/api.py:654
 msgid "Item no longer matches the provided criteria"
 msgstr "项目不再符合提供的条件"
 
-#: InvenTree/api.py:872 generic/models/modelmixins.py:1312
+#: InvenTree/api.py:883 generic/models/modelmixins.py:1312
 msgid "User does not have permission to view this model"
 msgstr "用户没有权限查阅当前模型。"
 
@@ -86,8 +86,8 @@ msgid "No value provided"
 msgstr "没有提供数值"
 
 #: InvenTree/conversion.py:358 InvenTree/conversion.py:372
-#: InvenTree/helpers.py:730 order/models.py:934 order/models.py:1226
-#: part/models.py:3124 stock/models.py:2228
+#: InvenTree/helpers.py:733 order/models.py:934 order/models.py:1228
+#: part/models.py:3125 stock/models.py:2244
 msgid "Invalid quantity provided"
 msgstr "提供的数量无效"
 
@@ -111,14 +111,14 @@ msgstr "输入日期"
 msgid "Invalid decimal value"
 msgstr "无效的数值"
 
-#: InvenTree/fields.py:286 audit/models.py:380 build/serializers.py:529
-#: build/serializers.py:592 build/serializers.py:1763 common/models.py:3271
-#: company/models.py:928 order/models.py:2309
+#: InvenTree/fields.py:286 audit/models.py:381 build/serializers.py:529
+#: build/serializers.py:699 build/serializers.py:1891 common/models.py:3271
+#: company/models.py:928 order/models.py:2320
 #: report/templates/report/inventree_build_order_report.html:171
-#: stock/models.py:3898 stock/serializers.py:859 stock/serializers.py:1053
-#: stock/serializers.py:1246 stock/serializers.py:1418
-#: stock/serializers.py:1733 stock/serializers.py:1823
-#: stock/serializers.py:2107
+#: stock/models.py:3923 stock/serializers.py:866 stock/serializers.py:1060
+#: stock/serializers.py:1253 stock/serializers.py:1431
+#: stock/serializers.py:1746 stock/serializers.py:1836
+#: stock/serializers.py:2120
 msgid "Notes"
 msgstr "备注"
 
@@ -126,27 +126,27 @@ msgstr "备注"
 msgid "Provided value does not match required pattern: "
 msgstr "提供的值与所需模式不匹配："
 
-#: InvenTree/helpers.py:734
+#: InvenTree/helpers.py:737
 msgid "Cannot serialize more than 1000 items at once"
 msgstr "无法一次序列化超过 1000 个项目"
 
-#: InvenTree/helpers.py:740
+#: InvenTree/helpers.py:743
 msgid "Empty serial number string"
 msgstr "序列号为空白"
 
-#: InvenTree/helpers.py:774
+#: InvenTree/helpers.py:777
 msgid "Serial number exceeds maximum length"
 msgstr "序列号超出最大长度限制"
 
-#: InvenTree/helpers.py:778
+#: InvenTree/helpers.py:781
 msgid "Duplicate serial"
 msgstr "重复的序列号"
 
-#: InvenTree/helpers.py:907
+#: InvenTree/helpers.py:910
 msgid "No serial numbers found"
 msgstr "未找到序列号"
 
-#: InvenTree/helpers.py:1044
+#: InvenTree/helpers.py:1047
 msgid "Remove HTML tags from this value"
 msgstr "从这个值中删除 HTML 标签"
 
@@ -203,15 +203,15 @@ msgid "Log in to the app"
 msgstr "登录应用程序"
 
 #: InvenTree/magic_login.py:42 company/models.py:221 company/models.py:543
-#: users/serializers.py:227 users/serializers.py:561
+#: users/serializers.py:244 users/serializers.py:578
 msgid "Email"
 msgstr "电子邮件"
 
-#: InvenTree/middleware.py:155
+#: InvenTree/middleware.py:156
 msgid "CSRF verification failed. Ensure INVENTREE_SITE_URL and INVENTREE_TRUSTED_ORIGINS are configured correctly."
 msgstr "CSRF 校验失败。请正确配置 INVENTREE_SITE_URL 与 INVENTREE_TRUSTED_ORIGINS 参数。"
 
-#: InvenTree/middleware.py:238
+#: InvenTree/middleware.py:239
 msgid "You must enable two-factor authentication before doing anything else."
 msgstr "您必须启用双重身份验证才能进行后续操作。"
 
@@ -459,11 +459,11 @@ msgstr "中文 (简体)"
 msgid "Chinese (Traditional)"
 msgstr "中文 (繁体)"
 
-#: InvenTree/tasks.py:1034
+#: InvenTree/tasks.py:1055
 msgid "Update Available"
 msgstr "有可用更新"
 
-#: InvenTree/tasks.py:1035
+#: InvenTree/tasks.py:1056
 msgid "An update for InvenTree is available"
 msgstr "InvenTree有可用更新"
 
@@ -475,10 +475,10 @@ msgstr "无效的物理单位"
 msgid "Not a valid currency code"
 msgstr "无效的货币代码"
 
-#: audit/api.py:92 audit/serializers.py:107 common/serializers.py:891
-#: common/serializers.py:1057 common/serializers.py:1103
-#: common/serializers.py:1171 importer/models.py:106 report/api.py:42
-#: report/models.py:387 report/serializers.py:69
+#: audit/api.py:92 audit/serializers.py:107 common/serializers.py:924
+#: common/serializers.py:1095 common/serializers.py:1141
+#: common/serializers.py:1212 importer/models.py:106 report/api.py:42
+#: report/models.py:400 report/serializers.py:69
 msgid "Model Type"
 msgstr "模型类型"
 
@@ -502,11 +502,11 @@ msgstr "包含子项"
 msgid "Include entries for child objects (default = true)"
 msgstr "包含子对象条目（默认开启）"
 
-#: audit/api.py:109 build/api.py:262 order/api.py:255
+#: audit/api.py:109 build/api.py:268 order/api.py:255
 msgid "Min Date"
 msgstr "最小日期"
 
-#: audit/api.py:113 build/api.py:285 order/api.py:274
+#: audit/api.py:113 build/api.py:291 order/api.py:274
 msgid "Max Date"
 msgstr "最大日期"
 
@@ -518,35 +518,35 @@ msgstr "必须同时提供模型类型"
 msgid "Invalid model type"
 msgstr "模型类型无效"
 
-#: audit/models.py:335
+#: audit/models.py:336
 msgid "Audit Log Entry"
 msgstr "审计日志条目"
 
-#: audit/models.py:336
+#: audit/models.py:337
 msgid "Audit Log Entries"
 msgstr "审计日志条目"
 
-#: audit/models.py:359
+#: audit/models.py:360
 msgid "Parent Content Type"
 msgstr "父内容类型"
 
-#: audit/models.py:363
+#: audit/models.py:364
 msgid "Parent Object PK"
 msgstr "父对象主键"
 
-#: audit/models.py:368
+#: audit/models.py:369
 msgid "Actor Username"
 msgstr "操作人用户名"
 
-#: audit/models.py:373
+#: audit/models.py:374
 msgid "Event Type"
 msgstr "事件类型"
 
-#: audit/models.py:381
+#: audit/models.py:382
 msgid "Notes associated with this entry"
 msgstr "与此条目关联的备注"
 
-#: audit/serializers.py:26 importer/models.py:620
+#: audit/serializers.py:26 importer/models.py:624
 msgid "Field"
 msgstr "字段"
 
@@ -603,30 +603,30 @@ msgstr "变更详情"
 msgid "Deleted"
 msgstr "已删除"
 
-#: build/api.py:67 order/api.py:132 order/api.py:301 order/api.py:1547
-#: order/serializers.py:98
+#: build/api.py:73 order/api.py:132 order/api.py:301 order/api.py:1547
+#: order/serializers.py:99
 msgid "Order Status"
 msgstr "订单状态"
 
-#: build/api.py:93 build/models.py:318
+#: build/api.py:99 build/models.py:318
 msgid "Parent Build"
 msgstr "父级生产订单"
 
-#: build/api.py:97 build/api.py:1116 order/api.py:556 order/api.py:847
+#: build/api.py:103 build/api.py:1133 order/api.py:556 order/api.py:847
 #: order/api.py:1337 order/api.py:1657 order/api.py:1987 order/api.py:2209
-#: stock/api.py:746
+#: stock/api.py:763
 msgid "Include Variants"
 msgstr "包含变体"
 
-#: build/api.py:113 build/api.py:502 build/api.py:1130 build/models.py:324
-#: build/serializers.py:1218 build/serializers.py:1394
-#: build/serializers.py:1488 company/models.py:1141 company/serializers.py:484
+#: build/api.py:119 build/api.py:508 build/api.py:1147 build/models.py:324
+#: build/serializers.py:1344 build/serializers.py:1522
+#: build/serializers.py:1616 company/models.py:1141 company/serializers.py:484
 #: order/api.py:329 order/api.py:333 order/api.py:1005 order/api.py:1350
 #: order/api.py:1353 order/api.py:2222 order/api.py:2225 order/api.py:2380
-#: order/models.py:2494 order/models.py:2669 order/models.py:2670
-#: order/models.py:4302 order/models.py:4303 part/api.py:1133 part/api.py:1136
-#: part/api.py:1354 part/models.py:551 part/models.py:2682 part/models.py:2739
-#: part/models.py:2880 part/models.py:3218 part/models.py:3757
+#: order/models.py:2505 order/models.py:2680 order/models.py:2681
+#: order/models.py:4327 order/models.py:4328 part/api.py:1133 part/api.py:1136
+#: part/api.py:1354 part/models.py:551 part/models.py:2683 part/models.py:2740
+#: part/models.py:2881 part/models.py:3219 part/models.py:3761
 #: part/serializers.py:1307 part/serializers.py:1790 pricing/models.py:724
 #: pricing/models.py:878 pricing/models.py:905
 #: report/templates/report/inventree_bill_of_materials_report.html:110
@@ -638,8 +638,8 @@ msgstr "包含变体"
 #: report/templates/report/inventree_sales_order_shipment_report.html:27
 #: report/templates/report/inventree_stock_location_report.html:102
 #: report/templates/report/inventree_transfer_order_report.html:24
-#: stock/api.py:759 stock/serializers.py:120 stock/serializers.py:172
-#: stock/serializers.py:430 stock/serializers.py:701 stock/serializers.py:1335
+#: stock/api.py:776 stock/serializers.py:120 stock/serializers.py:172
+#: stock/serializers.py:433 stock/serializers.py:704 stock/serializers.py:1348
 #: templates/email/build_order_completed.html:17
 #: templates/email/build_order_required_stock.html:17
 #: templates/email/low_stock_notification.html:15
@@ -650,152 +650,152 @@ msgstr "包含变体"
 msgid "Part"
 msgstr "零件"
 
-#: build/api.py:133 build/api.py:136 build/serializers.py:1502 part/api.py:965
-#: part/api.py:1365 part/models.py:426 part/models.py:1221 part/models.py:2767
-#: part/serializers.py:1317 part/serializers.py:1556 stock/api.py:1047
+#: build/api.py:139 build/api.py:142 build/serializers.py:1630 part/api.py:965
+#: part/api.py:1365 part/models.py:426 part/models.py:1222 part/models.py:2768
+#: part/serializers.py:1317 part/serializers.py:1556 stock/api.py:1064
 msgid "Category"
 msgstr "类别"
 
-#: build/api.py:144 build/api.py:148
+#: build/api.py:150 build/api.py:154
 msgid "Ancestor Build"
 msgstr "可测试部分"
 
-#: build/api.py:165 order/api.py:150
+#: build/api.py:171 order/api.py:150
 msgid "Assigned to me"
 msgstr "分配给我"
 
-#: build/api.py:180
+#: build/api.py:186
 msgid "Assigned To"
 msgstr "负责人"
 
-#: build/api.py:215 stock/api.py:1090
+#: build/api.py:221 stock/api.py:1107
 msgid "Created before"
 msgstr "创建时间早于"
 
-#: build/api.py:219 stock/api.py:1094
+#: build/api.py:225 stock/api.py:1111
 msgid "Created after"
 msgstr "创建时间晚于"
 
-#: build/api.py:223
+#: build/api.py:229
 msgid "Has start date"
 msgstr "有开始日期"
 
-#: build/api.py:231
+#: build/api.py:237
 msgid "Start date before"
 msgstr "开始日期早于"
 
-#: build/api.py:235
+#: build/api.py:241
 msgid "Start date after"
 msgstr "开始日期晚于"
 
-#: build/api.py:239
+#: build/api.py:245
 msgid "Has target date"
 msgstr "有目标日期"
 
-#: build/api.py:247
+#: build/api.py:253
 msgid "Target date before"
 msgstr "目标日期早于"
 
-#: build/api.py:251
+#: build/api.py:257
 msgid "Target date after"
 msgstr "目标日期晚于"
 
-#: build/api.py:255
+#: build/api.py:261
 msgid "Completed before"
 msgstr "完成日期早于"
 
-#: build/api.py:259
+#: build/api.py:265
 msgid "Completed after"
 msgstr "完成日期晚于"
 
-#: build/api.py:310 build/api.py:313 part/api.py:199
+#: build/api.py:316 build/api.py:319 part/api.py:199
 msgid "Exclude Tree"
 msgstr "排除树"
 
-#: build/api.py:427
+#: build/api.py:433
 msgid "Build must be cancelled before it can be deleted"
 msgstr "生产订单必须取消后才能删除"
 
-#: build/api.py:472 build/serializers.py:1428 part/models.py:1388
-#: part/models.py:3260
+#: build/api.py:478 build/serializers.py:1556 part/models.py:1389
+#: part/models.py:3261
 msgid "Consumable"
 msgstr "消耗品"
 
-#: build/api.py:488 build/serializers.py:1431 part/models.py:3254
+#: build/api.py:494 build/serializers.py:1559 part/models.py:3255
 msgid "Optional"
 msgstr "可选项"
 
-#: build/api.py:491 build/serializers.py:1474 part/models.py:1336
+#: build/api.py:497 build/serializers.py:1602 part/models.py:1337
 #: part/serializers.py:1502 part/serializers.py:1527 part/system_settings.py:96
-#: stock/api.py:812
+#: stock/api.py:829
 msgid "Assembly"
 msgstr "装配件"
 
-#: build/api.py:494
+#: build/api.py:500
 msgid "Tracked"
 msgstr "可追溯"
 
-#: build/api.py:497 build/serializers.py:1434 part/models.py:1354
+#: build/api.py:503 build/serializers.py:1562 part/models.py:1355
 msgid "Testable"
 msgstr "需检测"
 
-#: build/api.py:507 order/api.py:1069 order/api.py:1537 order/api.py:2444
+#: build/api.py:513 order/api.py:1069 order/api.py:1537 order/api.py:2444
 msgid "Order Outstanding"
 msgstr "未结算订单"
 
-#: build/api.py:517 build/serializers.py:1531 order/api.py:1028
+#: build/api.py:523 build/serializers.py:1659 order/api.py:1028
 #: order/api.py:2403
 msgid "Allocated"
 msgstr "已分配"
 
-#: build/api.py:542 build/models.py:2311 build/serializers.py:1448
+#: build/api.py:548 build/models.py:2354 build/serializers.py:1576
 msgid "Consumed"
 msgstr "已消耗"
 
-#: build/api.py:551 company/models.py:983 company/serializers.py:461
+#: build/api.py:557 company/models.py:983 company/serializers.py:461
 #: templates/email/build_order_required_stock.html:19
 #: templates/email/low_stock_notification.html:17
 #: templates/email/part_event_notification.html:18
 msgid "Available"
 msgstr "可用数量"
 
-#: build/api.py:592 build/serializers.py:1533 company/api.py:340
-#: company/serializers.py:458 order/serializers.py:1447
-#: order/serializers.py:2799 part/serializers.py:799 part/serializers.py:1168
+#: build/api.py:598 build/serializers.py:1661 company/api.py:340
+#: company/serializers.py:458 order/serializers.py:1481
+#: order/serializers.py:2834 part/serializers.py:799 part/serializers.py:1168
 #: part/serializers.py:1565 templates/email/low_stock_notification.html:18
 msgid "On Order"
 msgstr "已订购"
 
-#: build/api.py:761
+#: build/api.py:767
 msgid "Build not found"
 msgstr "未找到版本"
 
-#: build/api.py:1153 build/models.py:150 order/models.py:2527
+#: build/api.py:1170 build/models.py:150 order/models.py:2538
 #: report/templates/report/inventree_build_order_report.html:104
 #: stock/serializers.py:93 templates/email/build_order_completed.html:16
 #: templates/email/overdue_build_order.html:15
 msgid "Build Order"
 msgstr "生产订单"
 
-#: build/api.py:1167 build/api.py:1171 build/serializers.py:411
-#: build/serializers.py:517 build/serializers.py:569 build/serializers.py:1268
-#: build/serializers.py:1274 order/api.py:1397 order/api.py:1402
-#: order/api.py:2261 order/api.py:2266 order/serializers.py:885
-#: order/serializers.py:1029 order/serializers.py:2358 part/serializers.py:1327
-#: stock/api.py:1155 stock/serializers.py:111 stock/serializers.py:713
-#: stock/serializers.py:851 stock/serializers.py:1047 stock/serializers.py:1170
-#: stock/serializers.py:1238 stock/serializers.py:1815
-#: stock/serializers.py:2171 stock/serializers.py:2316
-#: stock/serializers.py:2432 templates/email/purchase_order_received.html:17
-#: templates/email/stale_stock_notification.html:18 users/models.py:804
+#: build/api.py:1184 build/api.py:1188 build/serializers.py:411
+#: build/serializers.py:517 build/serializers.py:676 build/serializers.py:1396
+#: build/serializers.py:1402 order/api.py:1397 order/api.py:1402
+#: order/api.py:2261 order/api.py:2266 order/serializers.py:887
+#: order/serializers.py:1040 order/serializers.py:2393 part/serializers.py:1327
+#: stock/api.py:1172 stock/serializers.py:111 stock/serializers.py:716
+#: stock/serializers.py:858 stock/serializers.py:1054 stock/serializers.py:1177
+#: stock/serializers.py:1245 stock/serializers.py:1828
+#: stock/serializers.py:2184 stock/serializers.py:2329
+#: stock/serializers.py:2445 templates/email/purchase_order_received.html:17
+#: templates/email/stale_stock_notification.html:18 users/models.py:815
 msgid "Location"
 msgstr "库存地点"
 
-#: build/api.py:1179 part/serializers.py:1352
+#: build/api.py:1196 part/serializers.py:1352
 msgid "Output"
 msgstr "产出"
 
-#: build/api.py:1181
+#: build/api.py:1198
 msgid "Filter by output stock item ID. Use 'null' to find uninstalled build items."
 msgstr "按产出库存项ID筛选，使用“null”查找未安装的生产项。"
 
@@ -839,9 +839,9 @@ msgstr "目标日期必须在开始日期之后"
 msgid "Build Order Reference"
 msgstr "生产订单编号"
 
-#: build/models.py:300 build/serializers.py:1425 order/models.py:801
-#: order/models.py:1580 order/models.py:2302 order/models.py:3529
-#: order/models.py:4009 part/models.py:3310
+#: build/models.py:300 build/serializers.py:1553 order/models.py:801
+#: order/models.py:1589 order/models.py:2313 order/models.py:3549
+#: order/models.py:4034 part/models.py:3311
 #: report/templates/report/inventree_bill_of_materials_report.html:139
 #: report/templates/report/inventree_purchase_order_report.html:34
 #: report/templates/report/inventree_return_order_report.html:25
@@ -853,9 +853,9 @@ msgstr "编号"
 #: build/models.py:306 common/models.py:197 common/models.py:2585
 #: common/models.py:2726 common/models.py:2912 common/models.py:3539
 #: company/models.py:648 company/models.py:919
-#: generic/models/modelmixins.py:999 order/models.py:559 order/models.py:2362
-#: part/models.py:1203 report/models.py:237 report/models.py:977
-#: report/models.py:1004
+#: generic/models/modelmixins.py:999 order/models.py:559 order/models.py:2373
+#: part/models.py:1204 report/models.py:240 report/models.py:990
+#: report/models.py:1017
 #: report/templates/report/inventree_build_order_report.html:116
 #: stock/models.py:109
 msgid "Description"
@@ -881,8 +881,8 @@ msgstr "销售订单编号"
 msgid "Sales Order to which this build is allocated"
 msgstr "该生产订单关联的销售订单"
 
-#: build/models.py:343 build/serializers.py:1079 order/models.py:4029
-#: order/serializers.py:2092
+#: build/models.py:343 build/serializers.py:572 order/models.py:4054
+#: order/serializers.py:2127
 msgid "Source Location"
 msgstr "源库存地点"
 
@@ -898,7 +898,7 @@ msgstr "外协生产"
 msgid "This build order is fulfilled externally"
 msgstr "该生产订单由外部供应商完成"
 
-#: build/models.py:361 order/models.py:4039
+#: build/models.py:361 order/models.py:4064
 msgid "Destination Location"
 msgstr "目标库存地点"
 
@@ -906,7 +906,7 @@ msgstr "目标库存地点"
 msgid "Select location where the completed items will be stored"
 msgstr "选择生产完成品的存放库存地点"
 
-#: build/models.py:370
+#: build/models.py:370 build/serializers.py:1236
 msgid "Build Quantity"
 msgstr "生产数量"
 
@@ -930,9 +930,9 @@ msgstr "生产状态"
 msgid "Build status code"
 msgstr "生产状态代码"
 
-#: build/models.py:397 build/serializers.py:398 order/serializers.py:902
-#: order/serializers.py:1035 stock/models.py:1376 stock/serializers.py:85
-#: stock/serializers.py:2067
+#: build/models.py:397 build/serializers.py:398 order/serializers.py:904
+#: order/serializers.py:1046 stock/models.py:1377 stock/serializers.py:85
+#: stock/serializers.py:2080
 msgid "Batch Code"
 msgstr "批号"
 
@@ -940,8 +940,8 @@ msgstr "批号"
 msgid "Batch code for this build output"
 msgstr "本批产出的批次编号"
 
-#: build/models.py:405 order/models.py:596 order/serializers.py:165
-#: part/models.py:1423 stock/models.py:1457
+#: build/models.py:405 order/models.py:596 order/serializers.py:166
+#: part/models.py:1424 stock/models.py:1458
 msgid "Creation Date"
 msgstr "建立日期"
 
@@ -961,8 +961,8 @@ msgstr "计划完成日期"
 msgid "Target date for build completion. Build will be overdue after this date."
 msgstr "生产订单的计划完成时间，逾期后系统将标记为超期。"
 
-#: build/models.py:425 order/models.py:859 order/models.py:3568
-#: order/models.py:4058
+#: build/models.py:425 order/models.py:859 order/models.py:3588
+#: order/models.py:4083
 msgid "Completion Date"
 msgstr "完成日期"
 
@@ -979,7 +979,7 @@ msgid "User who issued this build order"
 msgstr "创建该生产订单的用户"
 
 #: build/models.py:460 common/models.py:212 order/api.py:200
-#: order/models.py:628 part/models.py:1440
+#: order/models.py:628 part/models.py:1441
 #: report/templates/report/inventree_build_order_report.html:157
 msgid "Responsible"
 msgstr "责任人"
@@ -988,12 +988,12 @@ msgstr "责任人"
 msgid "User or group responsible for this build order"
 msgstr "该生产订单的责任人或责任团队"
 
-#: build/models.py:466 stock/models.py:1369
+#: build/models.py:466 stock/models.py:1370
 msgid "External Link"
 msgstr "外部链接"
 
-#: build/models.py:468 common/models.py:2261 part/models.py:1255
-#: stock/models.py:1371
+#: build/models.py:468 common/models.py:2261 part/models.py:1256
+#: stock/models.py:1372
 msgid "Link to external URL"
 msgstr "指向外部资源的URL链接"
 
@@ -1006,7 +1006,9 @@ msgid "Priority of this build order"
 msgstr "此生产订单的优先级"
 
 #: build/models.py:484 common/models.py:172 common/models.py:190
-#: order/api.py:186 order/models.py:568 order/models.py:2334
+#: order/api.py:186 order/models.py:568 order/models.py:2345
+#: order/serializers.py:952 order/serializers.py:1060 stock/api.py:749
+#: stock/models.py:1504
 msgid "Project Code"
 msgstr "项目代码"
 
@@ -1014,84 +1016,85 @@ msgstr "项目代码"
 msgid "Project code for this build order"
 msgstr "该生产订单归属的项目代码"
 
-#: build/models.py:1052
+#: build/models.py:1057
 msgid "Cannot complete build order with open child builds"
 msgstr "无法完成生产订单，存在未关闭的子生产订单"
 
-#: build/models.py:1057
+#: build/models.py:1062
 msgid "Cannot complete build order with incomplete outputs"
 msgstr "无法完成生产订单，存在未完成的产出项"
 
-#: build/models.py:1198
+#: build/models.py:1204
 msgid "Serial numbers must be provided for trackable parts"
 msgstr "可追溯零件必须填写序列号"
 
-#: build/models.py:1283 build/models.py:1369
+#: build/models.py:1291 build/models.py:1377
 msgid "No build output specified"
 msgstr "未指定产出"
 
-#: build/models.py:1286
+#: build/models.py:1294
 msgid "Build output is already completed"
 msgstr "产出已完成"
 
-#: build/models.py:1289 build/models.py:1378 build/models.py:1471
+#: build/models.py:1297 build/models.py:1386 build/models.py:1479
 msgid "Build output does not match Build Order"
 msgstr "产出与生产订单不匹配"
 
-#: build/models.py:1375 build/models.py:1468
+#: build/models.py:1383 build/models.py:1476
 msgid "Build output has already been completed"
 msgstr "构建输出已完成"
 
-#: build/models.py:1387 build/models.py:1503 build/serializers.py:319
-#: build/serializers.py:373 build/serializers.py:930 build/serializers.py:1714
-#: order/models.py:931 order/serializers.py:661 order/serializers.py:896
-#: part/models.py:3108 plugin/base/barcodes/serializers.py:259
-#: stock/models.py:1216 stock/models.py:1621 stock/models.py:1704
-#: stock/models.py:2021 stock/models.py:2231 stock/models.py:2602
-#: stock/serializers.py:829 stock/serializers.py:1161 stock/serializers.py:1223
-#: stock/serializers.py:2056
+#: build/models.py:1395 build/models.py:1511 build/serializers.py:319
+#: build/serializers.py:373 build/serializers.py:1063 build/serializers.py:1245
+#: build/serializers.py:1842 order/models.py:931 order/serializers.py:662
+#: order/serializers.py:898 part/models.py:3109
+#: plugin/base/barcodes/serializers.py:259 stock/models.py:1217
+#: stock/models.py:1631 stock/models.py:1715 stock/models.py:2036
+#: stock/models.py:2247 stock/models.py:2620 stock/serializers.py:836
+#: stock/serializers.py:1168 stock/serializers.py:1230
+#: stock/serializers.py:2069
 msgid "Quantity must be greater than zero"
 msgstr "数量必须大于零"
 
-#: build/models.py:1391 build/models.py:1508 build/serializers.py:324
+#: build/models.py:1399 build/models.py:1516 build/serializers.py:324
 msgid "Quantity cannot be greater than the output quantity"
 msgstr "数量不能大于产出数量"
 
-#: build/models.py:1442
+#: build/models.py:1450
 msgid "Build output has stock allocated from a different build order"
 msgstr "产出物已分配了来自其他生产订单的库存"
 
-#: build/models.py:1482
+#: build/models.py:1490
 msgid "Build output has not passed all required tests"
 msgstr "产出未通过所有必要测试"
 
-#: build/models.py:1490
+#: build/models.py:1498
 msgid "Allocated stock items are still in production"
 msgstr "已分配的库存项仍在生产中"
 
-#: build/models.py:1497
+#: build/models.py:1505
 msgid "Cannot partially complete a build output with allocated items"
 msgstr "存在已分配物料时无法部分完成生产输出"
 
-#: build/models.py:1679 order/models.py:4489 order/serializers.py:2056
-#: order/serializers.py:2920 stock/models.py:1611 stock/models.py:2013
-#: stock/models.py:2235 stock/models.py:2606 stock/models.py:2883
+#: build/models.py:1692 order/models.py:4514 order/serializers.py:2091
+#: order/serializers.py:2955 stock/models.py:1621 stock/models.py:2028
+#: stock/models.py:2251 stock/models.py:2624 stock/models.py:2901
 msgid "Stock item no longer exists"
 msgstr "库存项已不存在"
 
-#: build/models.py:2265
+#: build/models.py:2308
 msgid "Build Order Line Item"
 msgstr "生产订单行项目"
 
-#: build/models.py:2290
+#: build/models.py:2333
 msgid "Build object"
 msgstr "生产对象"
 
-#: build/models.py:2302 build/models.py:2605 build/serializers.py:305
-#: build/serializers.py:358 build/serializers.py:1446 common/models.py:1465
-#: order/models.py:2265 order/models.py:3420 order/models.py:4456
-#: order/serializers.py:1943 order/serializers.py:2456
-#: order/serializers.py:3046 part/models.py:2696 part/models.py:3248
+#: build/models.py:2345 build/models.py:2648 build/serializers.py:305
+#: build/serializers.py:358 build/serializers.py:1574 common/models.py:1465
+#: order/models.py:2276 order/models.py:3440 order/models.py:4481
+#: order/serializers.py:1978 order/serializers.py:2491
+#: order/serializers.py:3082 part/models.py:2697 part/models.py:3249
 #: report/templates/report/inventree_bill_of_materials_report.html:138
 #: report/templates/report/inventree_build_order_report.html:112
 #: report/templates/report/inventree_purchase_order_report.html:35
@@ -1104,68 +1107,68 @@ msgstr "生产对象"
 #: report/templates/report/inventree_test_report.html:90
 #: report/templates/report/inventree_test_report.html:169
 #: report/templates/report/inventree_transfer_order_report.html:26
-#: stock/serializers.py:136 stock/serializers.py:180 stock/serializers.py:817
-#: stock/serializers.py:1154 stock/serializers.py:1211
+#: stock/serializers.py:136 stock/serializers.py:180 stock/serializers.py:824
+#: stock/serializers.py:1161 stock/serializers.py:1218
 #: templates/email/build_order_completed.html:18
 #: templates/email/purchase_order_received.html:16
 #: templates/email/stale_stock_notification.html:19
 msgid "Quantity"
 msgstr "数量"
 
-#: build/models.py:2303
+#: build/models.py:2346
 msgid "Required quantity for build order"
 msgstr "生产订单所需数量"
 
-#: build/models.py:2312
+#: build/models.py:2355
 msgid "Quantity of consumed stock"
 msgstr "库存消耗量"
 
-#: build/models.py:2413
+#: build/models.py:2456
 msgid "Build item must specify a build output, as master part is marked as trackable"
 msgstr "生产项必须指定产出，因为主零件已经被标记为可追踪的"
 
-#: build/models.py:2424 build/serializers.py:257 build/serializers.py:957
+#: build/models.py:2467 build/serializers.py:257 build/serializers.py:1090
 msgid "Build output does not match the parent build"
 msgstr "生产产出与上级订单不匹配"
 
-#: build/models.py:2491 build/serializers.py:967
+#: build/models.py:2534 build/serializers.py:1100
 msgid "Selected stock item does not match BOM line"
 msgstr "所选库存项与物料清单行项不匹配"
 
-#: build/models.py:2510
+#: build/models.py:2553
 msgid "Allocated quantity must be greater than zero"
 msgstr "分配的数量必须大于零"
 
-#: build/models.py:2516
+#: build/models.py:2559
 msgid "Quantity must be 1 for serialized stock"
 msgstr "序列化物料的数量必须为1"
 
-#: build/models.py:2551 order/models.py:3369 order/models.py:4420
+#: build/models.py:2594 order/models.py:3389 order/models.py:4445
 msgid "Stock item is over-allocated"
 msgstr "库存项超额分配"
 
-#: build/models.py:2595 build/serializers.py:910 build/serializers.py:1235
-#: order/serializers.py:1770 order/serializers.py:1791
-#: order/serializers.py:2822 order/serializers.py:2843
+#: build/models.py:2638 build/serializers.py:1043 build/serializers.py:1361
+#: order/serializers.py:1805 order/serializers.py:1826
+#: order/serializers.py:2857 order/serializers.py:2878
 #: report/templates/report/inventree_sales_order_shipment_report.html:28
-#: stock/api.py:1613 stock/models.py:495 stock/serializers.py:102
-#: stock/serializers.py:953 stock/serializers.py:1666 stock/serializers.py:1783
+#: stock/api.py:1635 stock/models.py:495 stock/serializers.py:102
+#: stock/serializers.py:960 stock/serializers.py:1679 stock/serializers.py:1796
 msgid "Stock Item"
 msgstr "库存项"
 
-#: build/models.py:2596
+#: build/models.py:2639
 msgid "Source stock item"
 msgstr "源库存项"
 
-#: build/models.py:2606
+#: build/models.py:2649
 msgid "Stock quantity to allocate to build"
 msgstr "分配给该生产任务的库存量"
 
-#: build/models.py:2615
+#: build/models.py:2658
 msgid "Install into"
 msgstr "安裝到"
 
-#: build/models.py:2616
+#: build/models.py:2659
 msgid "Destination stock item"
 msgstr "目标库存项"
 
@@ -1177,7 +1180,7 @@ msgstr "生产等级"
 msgid "Part Name"
 msgstr "零件名称"
 
-#: build/serializers.py:245 build/serializers.py:940
+#: build/serializers.py:245 build/serializers.py:1073
 msgid "Build Output"
 msgstr "产出"
 
@@ -1205,8 +1208,8 @@ msgstr "可追踪的零件数量必须为整数"
 msgid "Integer quantity required, as the bill of materials contains trackable parts"
 msgstr "因为物料清单包含可追踪的零件，所以数量必须为整数"
 
-#: build/serializers.py:405 order/serializers.py:918 order/serializers.py:1947
-#: order/serializers.py:3050 stock/serializers.py:840
+#: build/serializers.py:405 order/serializers.py:920 order/serializers.py:1982
+#: order/serializers.py:3086 stock/serializers.py:847
 msgid "Serial Numbers"
 msgstr "序列号"
 
@@ -1226,12 +1229,12 @@ msgstr "自动分配序列号"
 msgid "Automatically allocate required items with matching serial numbers"
 msgstr "自动为所需项目分配对应的序列号"
 
-#: build/serializers.py:455 order/serializers.py:1007 stock/api.py:1359
-#: stock/models.py:828 stock/models.py:2629
+#: build/serializers.py:455 order/serializers.py:1018 stock/api.py:1378
+#: stock/models.py:828 stock/models.py:2647
 msgid "The following serial numbers already exist or are invalid"
 msgstr "以下序列号已存在或无效"
 
-#: build/serializers.py:497 build/serializers.py:542 build/serializers.py:605
+#: build/serializers.py:497 build/serializers.py:542 build/serializers.py:732
 msgid "A list of build outputs must be provided"
 msgstr "必须提供产出清单"
 
@@ -1251,317 +1254,349 @@ msgstr "取消对报废产品的库存分配"
 msgid "Reason for scrapping build output(s)"
 msgstr "废品产出的原因"
 
-#: build/serializers.py:570
-msgid "Location for completed build outputs"
-msgstr "完工产出存放库存地点"
-
-#: build/serializers.py:577 stock/serializers.py:1063 stock/serializers.py:2179
-#: stock/serializers.py:2324 stock/serializers.py:2440
-msgid "Structural locations cannot be assigned stock items"
-msgstr "结构型库存地点不允许存放库存项"
-
-#: build/serializers.py:587 order/serializers.py:2633
-msgid "Accept Incomplete Allocation"
-msgstr "接受不完整的分配"
-
-#: build/serializers.py:588
-msgid "Complete outputs if stock has not been fully allocated"
-msgstr "如果库存尚未全部分配，则完成产出"
-
-#: build/serializers.py:658
-msgid "Consume Allocated Stock"
-msgstr "消耗已分配库存"
-
-#: build/serializers.py:659
-msgid "Consume any stock which has already been allocated to this build"
-msgstr "立即扣除已分配给该生产任务的库存"
-
-#: build/serializers.py:665
-msgid "Remove Incomplete Outputs"
-msgstr "移除未完成的产出"
-
-#: build/serializers.py:666
-msgid "Delete any build outputs which have not been completed"
-msgstr "删除所有未完成的产出"
-
-#: build/serializers.py:693
-msgid "Not permitted"
-msgstr "禁止操作"
-
-#: build/serializers.py:694
-msgid "Accept as consumed by this build order"
-msgstr "标记为当前生产订单消耗"
-
-#: build/serializers.py:695
-msgid "Deallocate before completing this build order"
-msgstr "完成此生产订单前取消分配"
-
-#: build/serializers.py:722
-msgid "Overallocated Stock"
-msgstr "超额分配库存"
-
-#: build/serializers.py:725
-msgid "How do you want to handle extra stock items assigned to the build order"
-msgstr "如何处理分配给生产订单的超额库存"
-
-#: build/serializers.py:736
-msgid "Some stock items have been overallocated"
-msgstr "存在超额分配的库存项"
-
-#: build/serializers.py:741
-msgid "Accept Unallocated"
-msgstr "接受未分配"
-
-#: build/serializers.py:743
-msgid "Accept that stock items have not been fully allocated to this build order"
-msgstr "接受库存项未被完全分配至生产订单"
-
-#: build/serializers.py:754
-msgid "Required stock has not been fully allocated"
-msgstr "必需库存未完成全量分配"
-
-#: build/serializers.py:759 order/serializers.py:555 order/serializers.py:1848
-msgid "Accept Incomplete"
-msgstr "接受未完工"
-
-#: build/serializers.py:761
-msgid "Accept that the required number of build outputs have not been completed"
-msgstr "允许所需数量的产出未完成"
-
-#: build/serializers.py:772
-msgid "Required build quantity has not been completed"
-msgstr "生产需求数量未完成"
-
-#: build/serializers.py:784
-msgid "Build order has open child build orders"
-msgstr "生产订单有打开的子生产订单"
-
-#: build/serializers.py:787
-msgid "Build order must be in production state"
-msgstr "生产订单必须处于生产状态"
-
-#: build/serializers.py:790
-msgid "Build order has incomplete outputs"
-msgstr "生产订单有未完成的产出"
-
-#: build/serializers.py:829
-msgid "Build Line"
-msgstr "生产行"
-
-#: build/serializers.py:837
-msgid "Build output"
-msgstr "产出"
-
-#: build/serializers.py:845
-msgid "Build output must point to the same build"
-msgstr "生产产出必须指向相同的生产"
-
-#: build/serializers.py:877
-msgid "Build Line Item"
-msgstr "生产行项目"
-
-#: build/serializers.py:886
-msgid "Build line does not match the parent build"
-msgstr "生产行与上级生产订单不匹配"
-
-#: build/serializers.py:899
-msgid "bom_item.part must point to the same part as the build order"
-msgstr "bom_item.part 必须与生产订单零件相同"
-
-#: build/serializers.py:916 stock/serializers.py:1679
-msgid "Item must be in stock"
-msgstr "项目必须在库存中"
-
-#: build/serializers.py:990
-msgid "Build output must be specified for allocation of tracked parts"
-msgstr "对于被追踪的零件的分配，必须指定生产产出"
-
-#: build/serializers.py:998
-msgid "Build output cannot be specified for allocation of untracked parts"
-msgstr "对于未被追踪的零件，无法指定生产产出"
-
-#: build/serializers.py:1047 order/serializers.py:2036
-#: order/serializers.py:2901
-msgid "Allocation items must be provided"
-msgstr "必须提供分配项目"
-
-#: build/serializers.py:1081
+#: build/serializers.py:574
 msgid "Stock location where parts are to be sourced (leave blank to take from any location)"
 msgstr "零件来源的库存地点(留空则可来源于任何库存地点)"
 
-#: build/serializers.py:1090 order/serializers.py:2103
+#: build/serializers.py:583 order/serializers.py:2138
 msgid "Exclude Location"
 msgstr "排除位置"
 
-#: build/serializers.py:1091
+#: build/serializers.py:584
 msgid "Exclude stock items from this selected location"
 msgstr "从该选定的库存地点排除库存项"
 
-#: build/serializers.py:1096 order/serializers.py:2118
+#: build/serializers.py:589 order/serializers.py:2153
 msgid "Interchangeable Stock"
 msgstr "可互换库存"
 
-#: build/serializers.py:1097
+#: build/serializers.py:590
 msgid "Stock items in multiple locations can be used interchangeably"
 msgstr "在多个位置的库存项可以互换使用"
 
-#: build/serializers.py:1102
+#: build/serializers.py:595
 msgid "Substitute Stock"
 msgstr "替代品库存"
 
-#: build/serializers.py:1103
+#: build/serializers.py:596
 msgid "Allow allocation of substitute parts"
 msgstr "允许分配可替换的零件"
 
-#: build/serializers.py:1108
+#: build/serializers.py:601
 msgid "Optional Items"
 msgstr "可选项目"
 
-#: build/serializers.py:1109
+#: build/serializers.py:602
 msgid "Allocate optional BOM items to build order"
 msgstr "分配可选的物料清单给生产订单"
 
-#: build/serializers.py:1115
-msgid "All Items"
-msgstr "所有物料"
-
-#: build/serializers.py:1116
-msgid "Untracked Items"
-msgstr "未跟踪的物品"
-
-#: build/serializers.py:1117
-msgid "Tracked Items"
-msgstr "已跟踪的物品"
-
-#: build/serializers.py:1119
-msgid "Item Type"
-msgstr "物品类型"
-
-#: build/serializers.py:1120
-msgid "Select item type to auto-allocate"
-msgstr "选择要自动分配的条目类型"
-
-#: build/serializers.py:1126 order/serializers.py:2127
+#: build/serializers.py:608 order/serializers.py:2162
 msgid "Stock Priority"
 msgstr "库存优先级"
 
-#: build/serializers.py:1127 order/serializers.py:2128
+#: build/serializers.py:609 order/serializers.py:2163
 msgid "Preferred order in which matching stock items are consumed"
 msgstr "匹配库存项的优先消耗顺序"
 
-#: build/serializers.py:1135
+#: build/serializers.py:645
+msgid "Allow Over Allocation"
+msgstr ""
+
+#: build/serializers.py:647
+msgid "Allocate stock for the completed quantity, even if this exceeds the required quantity for the build order"
+msgstr ""
+
+#: build/serializers.py:677
+msgid "Location for completed build outputs"
+msgstr "完工产出存放库存地点"
+
+#: build/serializers.py:684 stock/serializers.py:1070 stock/serializers.py:2192
+#: stock/serializers.py:2337 stock/serializers.py:2453
+msgid "Structural locations cannot be assigned stock items"
+msgstr "结构型库存地点不允许存放库存项"
+
+#: build/serializers.py:694 order/serializers.py:2668
+msgid "Accept Incomplete Allocation"
+msgstr "接受不完整的分配"
+
+#: build/serializers.py:695
+msgid "Complete outputs if stock has not been fully allocated"
+msgstr "如果库存尚未全部分配，则完成产出"
+
+#: build/serializers.py:708
+msgid "Auto Allocate Stock"
+msgstr ""
+
+#: build/serializers.py:710
+msgid "Automatically allocate untracked stock to this build for the completed quantity. Warning: this allocates additional stock, and may result in over-allocation if stock has already been allocated for these outputs"
+msgstr ""
+
+#: build/serializers.py:719
+msgid "Allocation Options"
+msgstr ""
+
+#: build/serializers.py:721
+msgid "Options for auto-allocating stock (only used if 'auto_allocate_stock' is set)"
+msgstr ""
+
+#: build/serializers.py:791
+msgid "Consume Allocated Stock"
+msgstr "消耗已分配库存"
+
+#: build/serializers.py:792
+msgid "Consume any stock which has already been allocated to this build"
+msgstr "立即扣除已分配给该生产任务的库存"
+
+#: build/serializers.py:798
+msgid "Remove Incomplete Outputs"
+msgstr "移除未完成的产出"
+
+#: build/serializers.py:799
+msgid "Delete any build outputs which have not been completed"
+msgstr "删除所有未完成的产出"
+
+#: build/serializers.py:826
+msgid "Not permitted"
+msgstr "禁止操作"
+
+#: build/serializers.py:827
+msgid "Accept as consumed by this build order"
+msgstr "标记为当前生产订单消耗"
+
+#: build/serializers.py:828
+msgid "Deallocate before completing this build order"
+msgstr "完成此生产订单前取消分配"
+
+#: build/serializers.py:855
+msgid "Overallocated Stock"
+msgstr "超额分配库存"
+
+#: build/serializers.py:858
+msgid "How do you want to handle extra stock items assigned to the build order"
+msgstr "如何处理分配给生产订单的超额库存"
+
+#: build/serializers.py:869
+msgid "Some stock items have been overallocated"
+msgstr "存在超额分配的库存项"
+
+#: build/serializers.py:874
+msgid "Accept Unallocated"
+msgstr "接受未分配"
+
+#: build/serializers.py:876
+msgid "Accept that stock items have not been fully allocated to this build order"
+msgstr "接受库存项未被完全分配至生产订单"
+
+#: build/serializers.py:887
+msgid "Required stock has not been fully allocated"
+msgstr "必需库存未完成全量分配"
+
+#: build/serializers.py:892 order/serializers.py:556 order/serializers.py:1883
+msgid "Accept Incomplete"
+msgstr "接受未完工"
+
+#: build/serializers.py:894
+msgid "Accept that the required number of build outputs have not been completed"
+msgstr "允许所需数量的产出未完成"
+
+#: build/serializers.py:905
+msgid "Required build quantity has not been completed"
+msgstr "生产需求数量未完成"
+
+#: build/serializers.py:917
+msgid "Build order has open child build orders"
+msgstr "生产订单有打开的子生产订单"
+
+#: build/serializers.py:920
+msgid "Build order must be in production state"
+msgstr "生产订单必须处于生产状态"
+
+#: build/serializers.py:923
+msgid "Build order has incomplete outputs"
+msgstr "生产订单有未完成的产出"
+
+#: build/serializers.py:962
+msgid "Build Line"
+msgstr "生产行"
+
+#: build/serializers.py:970
+msgid "Build output"
+msgstr "产出"
+
+#: build/serializers.py:978
+msgid "Build output must point to the same build"
+msgstr "生产产出必须指向相同的生产"
+
+#: build/serializers.py:1010
+msgid "Build Line Item"
+msgstr "生产行项目"
+
+#: build/serializers.py:1019
+msgid "Build line does not match the parent build"
+msgstr "生产行与上级生产订单不匹配"
+
+#: build/serializers.py:1032
+msgid "bom_item.part must point to the same part as the build order"
+msgstr "bom_item.part 必须与生产订单零件相同"
+
+#: build/serializers.py:1049 stock/serializers.py:1692
+msgid "Item must be in stock"
+msgstr "项目必须在库存中"
+
+#: build/serializers.py:1123
+msgid "Build output must be specified for allocation of tracked parts"
+msgstr "对于被追踪的零件的分配，必须指定生产产出"
+
+#: build/serializers.py:1131
+msgid "Build output cannot be specified for allocation of untracked parts"
+msgstr "对于未被追踪的零件，无法指定生产产出"
+
+#: build/serializers.py:1180 order/serializers.py:2071
+#: order/serializers.py:2936
+msgid "Allocation items must be provided"
+msgstr "必须提供分配项目"
+
+#: build/serializers.py:1212
+msgid "All Items"
+msgstr "所有物料"
+
+#: build/serializers.py:1213
+msgid "Untracked Items"
+msgstr "未跟踪的物品"
+
+#: build/serializers.py:1214
+msgid "Tracked Items"
+msgstr "已跟踪的物品"
+
+#: build/serializers.py:1216
+msgid "Item Type"
+msgstr "物品类型"
+
+#: build/serializers.py:1217
+msgid "Select item type to auto-allocate"
+msgstr "选择要自动分配的条目类型"
+
+#: build/serializers.py:1225
 msgid "Build Lines"
 msgstr "产线"
 
-#: build/serializers.py:1137
+#: build/serializers.py:1227
 msgid "Limit allocation to these build lines (leave blank to allocate all lines)"
 msgstr "仅分配物料至指定产线（留空则允许分配至全部产线）"
 
-#: build/serializers.py:1192
+#: build/serializers.py:1238
+msgid "Allocate stock for this number of additional build outputs (leave blank to fully allocate)"
+msgstr ""
+
+#: build/serializers.py:1261
+msgid "Build quantity can only be specified for untracked items"
+msgstr ""
+
+#: build/serializers.py:1318
 msgid "BOM Reference"
 msgstr "物料清单参考"
 
-#: build/serializers.py:1198
+#: build/serializers.py:1324
 msgid "BOM Part ID"
 msgstr "物料清单零件识别号码"
 
-#: build/serializers.py:1205
+#: build/serializers.py:1331
 msgid "BOM Part Name"
 msgstr "物料清单零件名称"
 
-#: build/serializers.py:1257
+#: build/serializers.py:1384
 msgid "Install Into"
 msgstr "安裝到"
 
-#: build/serializers.py:1286 build/serializers.py:1516
+#: build/serializers.py:1414 build/serializers.py:1644
 msgid "Build"
 msgstr "生产"
 
-#: build/serializers.py:1306 company/models.py:737 order/api.py:342
-#: order/api.py:347 order/api.py:552 order/serializers.py:653
-#: stock/models.py:1312 stock/serializers.py:680
+#: build/serializers.py:1434 company/models.py:737 order/api.py:342
+#: order/api.py:347 order/api.py:552 order/serializers.py:654
+#: stock/models.py:1313 stock/serializers.py:683
 msgid "Supplier Part"
 msgstr "供应商零件"
 
-#: build/serializers.py:1322 stock/serializers.py:743
+#: build/serializers.py:1450 stock/serializers.py:746
 msgid "Allocated Quantity"
 msgstr "已分配数量"
 
-#: build/serializers.py:1389
+#: build/serializers.py:1517
 msgid "Build Reference"
 msgstr "生产订单编号"
 
-#: build/serializers.py:1399
+#: build/serializers.py:1527
 msgid "Part Category Name"
 msgstr "零件类别名称"
 
-#: build/serializers.py:1437 part/models.py:1348 part/system_settings.py:120
+#: build/serializers.py:1565 part/models.py:1349 part/system_settings.py:120
 msgid "Trackable"
 msgstr "可追踪"
 
-#: build/serializers.py:1440
+#: build/serializers.py:1568
 msgid "Inherited"
 msgstr "已继承的"
 
-#: build/serializers.py:1443 part/models.py:3343
+#: build/serializers.py:1571 part/models.py:3344
 msgid "Allow Variants"
 msgstr "允许变体"
 
-#: build/serializers.py:1450 build/serializers.py:1456 part/models.py:2982
-#: part/models.py:3749 stock/api.py:1060 stock/serializers.py:1145
+#: build/serializers.py:1578 build/serializers.py:1584 part/models.py:2983
+#: part/models.py:3753 stock/api.py:1077 stock/serializers.py:1152
 msgid "BOM Item"
 msgstr "物料清单项"
 
-#: build/serializers.py:1534 order/serializers.py:1448
-#: order/serializers.py:2800 part/serializers.py:1172 part/serializers.py:1569
+#: build/serializers.py:1662 order/serializers.py:1482
+#: order/serializers.py:2835 part/serializers.py:1172 part/serializers.py:1569
 msgid "In Production"
 msgstr "生产中"
 
-#: build/serializers.py:1536 part/serializers.py:790 part/serializers.py:1176
+#: build/serializers.py:1664 part/serializers.py:790 part/serializers.py:1176
 msgid "Scheduled to Build"
 msgstr "生产计划"
 
-#: build/serializers.py:1539 part/serializers.py:823
+#: build/serializers.py:1667 part/serializers.py:823
 msgid "External Stock"
 msgstr "外部库存"
 
-#: build/serializers.py:1540 part/serializers.py:1162 part/serializers.py:1637
+#: build/serializers.py:1668 part/serializers.py:1162 part/serializers.py:1637
 msgid "Available Stock"
 msgstr "可用库存"
 
-#: build/serializers.py:1542
+#: build/serializers.py:1670
 msgid "Available Substitute Stock"
 msgstr "可用的替代品库存"
 
-#: build/serializers.py:1545
+#: build/serializers.py:1673
 msgid "Available Variant Stock"
 msgstr "可用的变体库存"
 
-#: build/serializers.py:1727
+#: build/serializers.py:1855
 msgid "Consumed quantity exceeds allocated quantity"
 msgstr "消耗数量超过分配数量"
 
-#: build/serializers.py:1765
+#: build/serializers.py:1893
 msgid "Optional notes for the stock consumption"
 msgstr "库存消耗可选备注"
 
-#: build/serializers.py:1782
+#: build/serializers.py:1910
 msgid "Build item must point to the correct build order"
 msgstr "生产物料项必须关联到正确的生产订单"
 
-#: build/serializers.py:1787
+#: build/serializers.py:1915
 msgid "Duplicate build item allocation"
 msgstr "重复的生产物料项分配"
 
-#: build/serializers.py:1805
+#: build/serializers.py:1933
 msgid "Build line must point to the correct build order"
 msgstr "订单行项目必须关联到正确的生产订单"
 
-#: build/serializers.py:1810
+#: build/serializers.py:1938
 msgid "Duplicate build line allocation"
 msgstr "重复的订单行项目分配"
 
-#: build/serializers.py:1822
+#: build/serializers.py:1950
 msgid "At least one item or line must be provided"
 msgstr "必须提供至少一个物料项或行项目"
 
@@ -1586,7 +1621,7 @@ msgstr "已暂停"
 msgid "Cancelled"
 msgstr "已取消"
 
-#: build/status_codes.py:23 generic/states/tests.py:23 importer/models.py:726
+#: build/status_codes.py:23 generic/states/tests.py:23 importer/models.py:730
 #: importer/status_codes.py:23 order/status_codes.py:24
 #: order/status_codes.py:68 order/status_codes.py:103 order/status_codes.py:153
 msgid "Complete"
@@ -1676,20 +1711,20 @@ msgstr "启用生产订单"
 msgid "Enable build order functionality in the user interface"
 msgstr "在用户界面中启用生产订单功能"
 
-#: build/tasks.py:402
+#: build/tasks.py:429
 msgid "A build order has been completed"
 msgstr "生产订单已完成"
 
-#: build/tasks.py:541
+#: build/tasks.py:568
 msgid "Stock required for build order"
 msgstr "生产订单所需库存"
 
-#: build/tasks.py:551
+#: build/tasks.py:578
 #, python-brace-format
 msgid "Build order {build} requires additional stock"
 msgstr "生产订单{build}需补充库存"
 
-#: build/tasks.py:575
+#: build/tasks.py:602
 msgid "Overdue Build Order"
 msgstr "逾期的生产订单"
 
@@ -1786,7 +1821,7 @@ msgstr "是否链接"
 msgid "Is File"
 msgstr "是否为文件"
 
-#: common/api.py:889 common/serializers.py:884
+#: common/api.py:889 common/serializers.py:917
 msgid "Filename"
 msgstr "文件名"
 
@@ -1822,7 +1857,7 @@ msgstr "该字段为必填项"
 msgid "Invalid model ID"
 msgstr "无效的模型 ID"
 
-#: common/api.py:1651 common/serializers.py:1228 common/serializers.py:1276
+#: common/api.py:1651 common/serializers.py:1269 common/serializers.py:1317
 msgid "Selection list is locked"
 msgstr "选择列表已锁定"
 
@@ -1833,8 +1868,8 @@ msgstr "提供商"
 #: common/api.py:1873 common/models.py:1545 common/models.py:1985
 #: common/models.py:2445 common/models.py:2578 common/models.py:2897
 #: common/serializers.py:754 generic/models/modelmixins.py:993
-#: generic/states/serializers.py:20 machine/models.py:28 part/models.py:1180
-#: plugin/models.py:53 report/models.py:231 stock/models.py:103
+#: generic/states/serializers.py:20 machine/models.py:28 part/models.py:1181
+#: plugin/models.py:53 report/models.py:234 stock/models.py:103
 msgid "Name"
 msgstr "名称"
 
@@ -1870,8 +1905,8 @@ msgstr "内置的默认 OIDC 客户端不能删除。"
 msgid "The built-in default OIDC client secret cannot be regenerated."
 msgstr "内置的默认 OIDC 客户端密钥不能重新生成。"
 
-#: common/currency.py:126 report/templatetags/report.py:1073
-#: report/templatetags/report.py:1104
+#: common/currency.py:126 report/templatetags/report.py:1069
+#: report/templatetags/report.py:1100
 msgid "Invalid currency code"
 msgstr "无效的货币代码"
 
@@ -1895,8 +1930,17 @@ msgstr "标签"
 msgid "Project Code Label"
 msgstr "项目代码标签"
 
+#: common/locales.py:33
+msgid "Regional locale must be a string"
+msgstr "区域格式必须是字符串"
+
+#: common/locales.py:45
+#, python-format
+msgid "Invalid regional locale: %(locale)s"
+msgstr "无效的区域格式：%(locale)s"
+
 #: common/models.py:118 common/models.py:143 common/models.py:3971
-#: users/models.py:893
+#: users/models.py:904
 msgid "Updated"
 msgstr "已是最新"
 
@@ -1922,9 +1966,9 @@ msgstr "项目描述"
 
 #: common/models.py:203 common/models.py:1550 common/models.py:2598
 #: common/models.py:2733 company/models.py:240 company/models.py:887
-#: machine/models.py:43 part/models.py:1371 plugin/models.py:68
-#: stock/api.py:815 users/models.py:383 users/models.py:809
-#: users/serializers.py:408 users/serializers.py:579
+#: machine/models.py:43 part/models.py:1372 plugin/models.py:68
+#: stock/api.py:832 users/models.py:384 users/models.py:820
+#: users/serializers.py:425 users/serializers.py:596
 msgid "Active"
 msgstr "启用"
 
@@ -1975,10 +2019,10 @@ msgstr "键字符串必须是唯一的"
 #: common/models.py:1443 common/models.py:1444 common/models.py:1558
 #: common/models.py:1559 common/models.py:1806 common/models.py:1807
 #: common/models.py:2277 common/models.py:2278 common/models.py:3619
-#: importer/models.py:117 part/models.py:2746 part/models.py:2774
+#: importer/models.py:117 part/models.py:2747 part/models.py:2775
 #: plugin/models.py:432 plugin/models.py:433
-#: report/templates/report/inventree_test_report.html:105 users/models.py:253
-#: users/models.py:747 users/models.py:881
+#: report/templates/report/inventree_test_report.html:105 users/models.py:254
+#: users/models.py:748 users/models.py:892
 msgid "User"
 msgstr "使用者"
 
@@ -1986,8 +2030,8 @@ msgstr "使用者"
 msgid "Price break quantity"
 msgstr "批发价数量"
 
-#: common/models.py:1473 company/serializers.py:361 order/models.py:2379
-#: order/models.py:3896
+#: common/models.py:1473 company/serializers.py:361 order/models.py:2390
+#: order/models.py:3921
 msgid "Price"
 msgstr "价格"
 
@@ -2011,7 +2055,7 @@ msgstr "此网络钩子的名称"
 msgid "Is this webhook active"
 msgstr "网络钩子是否已启用"
 
-#: common/models.py:1566 users/models.py:354
+#: common/models.py:1566 users/models.py:355
 msgid "Token"
 msgstr "令牌"
 
@@ -2085,8 +2129,8 @@ msgstr "标题"
 
 #: common/models.py:1866 common/models.py:2260 company/models.py:234
 #: company/models.py:564 company/models.py:639 company/models.py:910
-#: order/models.py:574 order/models.py:2315 order/models.py:2936
-#: part/models.py:1254
+#: order/models.py:574 order/models.py:2326 order/models.py:2947
+#: part/models.py:1255
 #: report/templates/report/inventree_build_order_report.html:163
 msgid "Link"
 msgstr "链接"
@@ -2156,7 +2200,7 @@ msgstr "定义"
 msgid "Unit definition"
 msgstr "单位定义"
 
-#: common/models.py:2071 common/models.py:2243 stock/models.py:3892
+#: common/models.py:2071 common/models.py:2243 stock/models.py:3917
 #: stock/serializers.py:259
 msgid "Attachment"
 msgstr "附件"
@@ -2245,7 +2289,7 @@ msgstr "文件大小"
 msgid "File size in bytes"
 msgstr "文件大小，以字节为单位"
 
-#: common/models.py:2330 common/serializers.py:916
+#: common/models.py:2330 common/serializers.py:949
 msgid "Invalid model type specified for attachment"
 msgstr "为附件指定的模型类型无效"
 
@@ -2274,7 +2318,7 @@ msgid "State logical key that is equal to this custom state in business logic"
 msgstr "等同于商业逻辑中自定义状态的状态逻辑键"
 
 #: common/models.py:2439 common/models.py:2714 machine/serializers.py:27
-#: report/templates/report/inventree_test_report.html:104 stock/models.py:3884
+#: report/templates/report/inventree_test_report.html:104 stock/models.py:3909
 msgid "Value"
 msgstr "值"
 
@@ -2354,7 +2398,7 @@ msgstr "选择列表的名称"
 msgid "Description of the selection list"
 msgstr "选择列表的描述"
 
-#: common/models.py:2592 common/serializers.py:1376 part/models.py:1376
+#: common/models.py:2592 common/serializers.py:1417 part/models.py:1377
 msgid "Locked"
 msgstr "已锁定"
 
@@ -2462,7 +2506,7 @@ msgstr "勾选框参数不能有单位"
 msgid "Checkbox parameters cannot have choices"
 msgstr "复选框参数不能有选项"
 
-#: common/models.py:2853 part/models.py:2844
+#: common/models.py:2853 part/models.py:2845
 msgid "Choices must be unique"
 msgstr "选择必须是唯一的"
 
@@ -2478,7 +2522,7 @@ msgstr "此参数模板的目标模型类型"
 msgid "Parameter Name"
 msgstr "参数名称"
 
-#: common/models.py:2904 part/models.py:1329
+#: common/models.py:2904 part/models.py:1330
 msgid "Units"
 msgstr "单位"
 
@@ -2498,7 +2542,7 @@ msgstr "勾选框"
 msgid "Is this parameter a checkbox?"
 msgstr "此参数是否为勾选框？"
 
-#: common/models.py:2925 part/models.py:2931
+#: common/models.py:2925 part/models.py:2932
 msgid "Choices"
 msgstr "选项"
 
@@ -2510,7 +2554,7 @@ msgstr "此参数的有效选择 (逗号分隔)"
 msgid "Selection list for this parameter"
 msgstr "此参数的选择列表"
 
-#: common/models.py:2942 part/models.py:2906 report/models.py:381
+#: common/models.py:2942 part/models.py:2907 report/models.py:394
 #: scim/models.py:31
 msgid "Enabled"
 msgstr "已启用"
@@ -2543,7 +2587,7 @@ msgstr "无效的参数值选择"
 msgid "Parameter value must be unique"
 msgstr "参数值必须唯一"
 
-#: common/models.py:3178 common/serializers.py:1157
+#: common/models.py:3178 common/serializers.py:1198
 msgid "Invalid model type specified for parameter"
 msgstr "为附件指定的模型类型无效"
 
@@ -2552,7 +2596,7 @@ msgid "ID of the target model for this parameter"
 msgstr "此参数的目标模型的 ID"
 
 #: common/models.py:3216 common/models.py:3505 part/system_settings.py:90
-#: report/models.py:479 report/models.py:816 report/serializers.py:115
+#: report/models.py:492 report/models.py:829 report/serializers.py:115
 #: report/serializers.py:166 stock/serializers.py:246
 msgid "Template"
 msgstr "模板"
@@ -2561,7 +2605,7 @@ msgstr "模板"
 msgid "Parameter template"
 msgstr "参数模板"
 
-#: common/models.py:3222 common/models.py:3608 importer/models.py:717
+#: common/models.py:3222 common/models.py:3608 importer/models.py:721
 msgid "Data"
 msgstr "数据"
 
@@ -2570,24 +2614,24 @@ msgid "Parameter Value"
 msgstr "参数值"
 
 #: common/models.py:3232 common/models.py:3270 company/models.py:927
-#: order/serializers.py:938 order/serializers.py:2364 part/models.py:3318
-#: part/models.py:3789
+#: order/serializers.py:940 order/serializers.py:2399 part/models.py:3319
+#: part/models.py:3793
 #: report/templates/report/inventree_bill_of_materials_report.html:140
 #: report/templates/report/inventree_purchase_order_report.html:38
 #: report/templates/report/inventree_return_order_report.html:26
 #: report/templates/report/inventree_sales_order_report.html:31
 #: report/templates/report/inventree_stock_location_report.html:105
 #: report/templates/report/inventree_transfer_order_report.html:28
-#: stock/serializers.py:967
+#: stock/serializers.py:974
 msgid "Note"
 msgstr "备注"
 
-#: common/models.py:3233 stock/serializers.py:860 stock/serializers.py:1247
+#: common/models.py:3233 stock/serializers.py:867 stock/serializers.py:1254
 msgid "Optional note field"
 msgstr "可选备注字段"
 
-#: common/models.py:3374 common/models.py:3376 common/serializers.py:1025
-#: common/serializers.py:1029
+#: common/models.py:3374 common/models.py:3376 common/serializers.py:1063
+#: common/serializers.py:1067
 msgid "This field is required."
 msgstr "该字段为必填项。"
 
@@ -2666,7 +2710,7 @@ msgstr "路径"
 msgid "URL endpoint which processed the barcode"
 msgstr "处理条码的 URL 端点"
 
-#: common/models.py:3639 order/models.py:2369 plugin/serializers.py:93
+#: common/models.py:3639 order/models.py:2380 plugin/serializers.py:93
 msgid "Context"
 msgstr "上下文"
 
@@ -2683,7 +2727,7 @@ msgid "Response data from the barcode scan"
 msgstr "扫描条形码的响应数据"
 
 #: common/models.py:3654 report/templates/report/inventree_test_report.html:103
-#: stock/models.py:3878
+#: stock/models.py:3903
 msgid "Result"
 msgstr "结果"
 
@@ -2788,7 +2832,7 @@ msgid "Email Threads"
 msgstr "邮件主题"
 
 #: common/models.py:3947 generic/states/serializers.py:16
-#: machine/serializers.py:24 plugin/models.py:45 users/models.py:238
+#: machine/serializers.py:24 plugin/models.py:45 users/models.py:239
 msgid "Key"
 msgstr "键"
 
@@ -2930,51 +2974,51 @@ msgstr "关键字参数"
 msgid "Task keyword arguments"
 msgstr "任务关键词参数"
 
-#: common/serializers.py:918
+#: common/serializers.py:951
 msgid "User does not have permission to create or edit attachments for this model"
 msgstr "用户无权为此模式创建或编辑附件"
 
-#: common/serializers.py:963
+#: common/serializers.py:996
 msgid "Only staff users can create or edit note templates"
 msgstr "只有职员用户才能创建或编辑备注模板"
 
-#: common/serializers.py:973
+#: common/serializers.py:1006
 msgid "Invalid model type specified for note"
 msgstr "为备注指定的模型类型无效"
 
-#: common/serializers.py:974
+#: common/serializers.py:1007
 msgid "User does not have permission to create or edit notes for this model"
 msgstr "用户无权为该模型创建或编辑备注"
 
-#: common/serializers.py:981
+#: common/serializers.py:1014
 msgid "Notes cannot be changed, as the linked item is locked"
 msgstr "关联条目已锁定，无法更改备注"
 
-#: common/serializers.py:1159
+#: common/serializers.py:1200
 msgid "User does not have permission to create or edit parameters for this model"
 msgstr "用户没有权限为此模型创建或编辑参数"
 
-#: common/serializers.py:1358
+#: common/serializers.py:1399
 msgid "Attachment Count"
 msgstr "附件数"
 
-#: common/serializers.py:1359
+#: common/serializers.py:1400
 msgid "Number of attachments associated with this instance"
 msgstr "与此实例关联的附件数量"
 
-#: common/serializers.py:1364
+#: common/serializers.py:1405
 msgid "Note Count"
 msgstr "备注数"
 
-#: common/serializers.py:1365
+#: common/serializers.py:1406
 msgid "Number of notes associated with this instance"
 msgstr "与此实例关联的备注数量"
 
-#: common/serializers.py:1370
+#: common/serializers.py:1411
 msgid "Parameter Count"
 msgstr "参数数"
 
-#: common/serializers.py:1371
+#: common/serializers.py:1412
 msgid "Number of parameters associated with this instance"
 msgstr "与此实例关联的参数数量"
 
@@ -2986,613 +3030,633 @@ msgstr "无效的公司"
 msgid "Selected company must be marked as an internal company"
 msgstr "所选公司必须标记为内部公司"
 
-#: common/setting/system.py:73
+#: common/setting/system.py:80
 msgid "No group"
 msgstr "无分组"
 
-#: common/setting/system.py:146
+#: common/setting/system.py:153
 msgid "Site URL is locked by configuration"
 msgstr "网站 URL 已配置为锁定"
 
-#: common/setting/system.py:163
+#: common/setting/system.py:170
 msgid "Restart required"
 msgstr "需要重启"
 
-#: common/setting/system.py:164
+#: common/setting/system.py:171
 msgid "A setting has been changed which requires a server restart"
 msgstr "设置已更改，需要服务器重启"
 
-#: common/setting/system.py:171
+#: common/setting/system.py:178
 msgid "Pending migrations"
 msgstr "等待迁移"
 
-#: common/setting/system.py:172
+#: common/setting/system.py:179
 msgid "Number of pending database migrations"
 msgstr "待处理的数据库迁移数"
 
-#: common/setting/system.py:178
+#: common/setting/system.py:185
 msgid "Active warning codes"
 msgstr "活动的警告代码"
 
-#: common/setting/system.py:179
+#: common/setting/system.py:186
 msgid "A dict of active warning codes"
 msgstr "活跃警告代码的字典"
 
-#: common/setting/system.py:186
+#: common/setting/system.py:193
 msgid "Instance ID"
 msgstr "实例ID"
 
-#: common/setting/system.py:187
+#: common/setting/system.py:194
 msgid "Unique identifier for this InvenTree instance"
 msgstr "此 InvenTree 实例的唯一标识符"
 
-#: common/setting/system.py:192
+#: common/setting/system.py:199
 msgid "Announce ID"
 msgstr "公告 ID"
 
-#: common/setting/system.py:194
+#: common/setting/system.py:201
 msgid "Announce the instance ID of the server in the server status info (unauthenticated)"
 msgstr "在服务器状态信息中公开实例ID（未认证状态下）"
 
-#: common/setting/system.py:200
+#: common/setting/system.py:207
 msgid "Allow Link Proof"
 msgstr "允许链接证明"
 
-#: common/setting/system.py:202
+#: common/setting/system.py:209
 msgid "Allow other instances to verify the server identity without revealing the instance ID"
 msgstr "允许其他实例在不暴露实例 ID 的情况下验证服务器身份"
 
-#: common/setting/system.py:208
+#: common/setting/system.py:215
 msgid "Server Instance Name"
 msgstr "服务器实例名称"
 
-#: common/setting/system.py:210
+#: common/setting/system.py:217
 msgid "String descriptor for the server instance"
 msgstr "服务器实例的字符串描述符"
 
-#: common/setting/system.py:214
+#: common/setting/system.py:221
 msgid "Use instance name"
 msgstr "使用实例名称"
 
-#: common/setting/system.py:215
+#: common/setting/system.py:222
 msgid "Use the instance name in the title-bar"
 msgstr "在标题栏中使用实例名称"
 
-#: common/setting/system.py:220
+#: common/setting/system.py:227
 msgid "Restrict showing `about`"
 msgstr "限制显示“关于”"
 
-#: common/setting/system.py:221
+#: common/setting/system.py:228
 msgid "Show the `about` modal only to superusers"
 msgstr "仅向超级用户显示“关于”弹窗"
 
-#: common/setting/system.py:226
+#: common/setting/system.py:233
 msgid "Show superuser banner"
 msgstr "显示超级用户横幅"
 
-#: common/setting/system.py:227
+#: common/setting/system.py:234
 msgid "Show a warning banner in the UI when logged in as superuser"
 msgstr "以超级用户身份登录时，在用户界面中显示警告横幅"
 
-#: common/setting/system.py:233
+#: common/setting/system.py:240
 msgid "Show admin banner"
 msgstr "显示管理员横幅"
 
-#: common/setting/system.py:234
+#: common/setting/system.py:241
 msgid "Show a warning banner in the UI when logged in as admin"
 msgstr "以管理员身份登录时，在用户界面中显示警告横幅"
 
-#: common/setting/system.py:239 company/models.py:193 company/models.py:194
+#: common/setting/system.py:246 company/models.py:193 company/models.py:194
 msgid "Company name"
 msgstr "公司名称"
 
-#: common/setting/system.py:240
+#: common/setting/system.py:247
 msgid "Internal company name"
 msgstr "内部公司名称"
 
-#: common/setting/system.py:244
+#: common/setting/system.py:251
 msgid "Default internal company"
 msgstr "默认内部公司"
 
-#: common/setting/system.py:245
+#: common/setting/system.py:252
 msgid "Internal company which represents this organization"
 msgstr "代表本组织的内部公司"
 
-#: common/setting/system.py:252
+#: common/setting/system.py:259
 msgid "Base URL"
 msgstr "基本 URL"
 
-#: common/setting/system.py:253
+#: common/setting/system.py:260
 msgid "Base URL for server instance"
 msgstr "服务器实例的基准 URL"
 
-#: common/setting/system.py:259
+#: common/setting/system.py:266 users/models.py:771
+msgid "Regional Locale"
+msgstr "区域格式"
+
+#: common/setting/system.py:268
+msgid "Locale for dates, numbers and currency, e.g. en-NL. Leave blank to use the server language."
+msgstr "日期、数字和货币使用的区域格式，例如 en-NL。留空则使用服务器语言。"
+
+#: common/setting/system.py:275
 msgid "Default Currency"
 msgstr "默认货币"
 
-#: common/setting/system.py:260
+#: common/setting/system.py:276
 msgid "Select base currency for pricing calculations"
 msgstr "系统价格计算使用的基准货币"
 
-#: common/setting/system.py:266
+#: common/setting/system.py:282
 msgid "Supported Currencies"
 msgstr "支持币种"
 
-#: common/setting/system.py:267
+#: common/setting/system.py:283
 msgid "List of supported currency codes"
 msgstr "支持的货币代码列表"
 
-#: common/setting/system.py:273
+#: common/setting/system.py:289
 msgid "Currency Update Interval"
 msgstr "货币更新间隔时间"
 
-#: common/setting/system.py:274
+#: common/setting/system.py:290
 msgid "How often to update exchange rates (set to zero to disable)"
 msgstr "检查更新的频率(设置为零以禁用)"
 
-#: common/setting/system.py:276 common/setting/system.py:305
-#: common/setting/system.py:318 common/setting/system.py:326
-#: common/setting/system.py:333 common/setting/system.py:342
-#: common/setting/system.py:351 common/setting/system.py:630
+#: common/setting/system.py:292 common/setting/system.py:321
+#: common/setting/system.py:334 common/setting/system.py:342
+#: common/setting/system.py:349 common/setting/system.py:358
+#: common/setting/system.py:367 common/setting/system.py:655
 #: part/system_settings.py:205 part/system_settings.py:221
 #: pricing/system_settings.py:66 pricing/system_settings.py:94
 #: stock/system_settings.py:56
 msgid "days"
 msgstr "天"
 
-#: common/setting/system.py:280
+#: common/setting/system.py:296
 msgid "Currency Update Plugin"
 msgstr "币种更新插件"
 
-#: common/setting/system.py:281
+#: common/setting/system.py:297
 msgid "Currency update plugin to use"
 msgstr "使用货币更新插件"
 
-#: common/setting/system.py:286
+#: common/setting/system.py:302
 msgid "Upload Size Limit"
 msgstr "上传文件大小限制"
 
-#: common/setting/system.py:287
+#: common/setting/system.py:303
 msgid "Maximum allowable upload size for images and files"
 msgstr "图片与各类文件允许上传的最大容量"
 
-#: common/setting/system.py:294
+#: common/setting/system.py:310
 msgid "Strict URL Validation"
 msgstr "严格的 URL 验证"
 
-#: common/setting/system.py:295
+#: common/setting/system.py:311
 msgid "Require schema specification when validating URLs"
 msgstr "验证 URL 时需要 schema 规范"
 
-#: common/setting/system.py:301
+#: common/setting/system.py:317
 msgid "Update Check Interval"
 msgstr "更新检查间隔"
 
-#: common/setting/system.py:302
+#: common/setting/system.py:318
 msgid "How often to check for updates (set to zero to disable)"
 msgstr "检查更新的频率(设置为零以禁用)"
 
-#: common/setting/system.py:308
+#: common/setting/system.py:324
 msgid "Automatic Backup"
 msgstr "自动备份"
 
-#: common/setting/system.py:309
+#: common/setting/system.py:325
 msgid "Enable automatic backup of database and media files"
 msgstr "启用数据库和媒体文件的自动备份"
 
-#: common/setting/system.py:314
+#: common/setting/system.py:330
 msgid "Auto Backup Interval"
 msgstr "自动备份间隔"
 
-#: common/setting/system.py:315
+#: common/setting/system.py:331
 msgid "Specify number of days between automated backup events"
 msgstr "指定自动备份之间的间隔天数"
 
-#: common/setting/system.py:321
+#: common/setting/system.py:337
 msgid "Task Deletion Interval"
 msgstr "任务删除间隔"
 
-#: common/setting/system.py:323
+#: common/setting/system.py:339
 msgid "Background task results will be deleted after specified number of days"
 msgstr "后台任务结果将在指定天数后删除"
 
-#: common/setting/system.py:330
+#: common/setting/system.py:346
 msgid "Error Log Deletion Interval"
 msgstr "错误日志删除间隔"
 
-#: common/setting/system.py:331
+#: common/setting/system.py:347
 msgid "Error logs will be deleted after specified number of days"
 msgstr "错误日志将在指定天数后被删除"
 
-#: common/setting/system.py:337
+#: common/setting/system.py:353
 msgid "Notification Deletion Interval"
 msgstr "通知删除间隔"
 
-#: common/setting/system.py:339
+#: common/setting/system.py:355
 msgid "User notifications will be deleted after specified number of days"
 msgstr "用户通知将在指定天数后被删除"
 
-#: common/setting/system.py:346
+#: common/setting/system.py:362
 msgid "Email Deletion Interval"
 msgstr "邮件自动清理周期"
 
-#: common/setting/system.py:348
+#: common/setting/system.py:364
 msgid "Email messages will be deleted after specified number of days"
 msgstr "邮件将在指定天数后删除"
 
-#: common/setting/system.py:355
+#: common/setting/system.py:371
 msgid "Protect Email Log"
 msgstr "保护邮件日志"
 
-#: common/setting/system.py:356
+#: common/setting/system.py:372
 msgid "Prevent deletion of email log entries"
 msgstr "防止邮件日志条目被删除"
 
-#: common/setting/system.py:361
+#: common/setting/system.py:377
 msgid "Barcode Support"
 msgstr "条形码支持"
 
-#: common/setting/system.py:362
+#: common/setting/system.py:378
 msgid "Enable barcode scanner support in the web interface"
 msgstr "在网页界面启用条形码扫描器支持"
 
-#: common/setting/system.py:368
+#: common/setting/system.py:384
 msgid "Store Barcode Results"
 msgstr "存储条形码结果"
 
-#: common/setting/system.py:369
+#: common/setting/system.py:385
 msgid "Store barcode scan results in the database"
 msgstr "存储条形码扫描结果"
 
-#: common/setting/system.py:375
+#: common/setting/system.py:391
 msgid "Barcode Scans Maximum Count"
 msgstr "条形码扫描最大计数"
 
-#: common/setting/system.py:376
+#: common/setting/system.py:392
 msgid "Maximum number of barcode scan results to store"
 msgstr "保存的条形码扫描结果的最大数量"
 
-#: common/setting/system.py:381
+#: common/setting/system.py:397
 msgid "Barcode Webcam Support"
 msgstr "启用摄像头扫码支持"
 
-#: common/setting/system.py:382
+#: common/setting/system.py:398
 msgid "Allow barcode scanning via webcam in browser"
 msgstr "允许通过网络摄像头扫描条形码"
 
-#: common/setting/system.py:388
+#: common/setting/system.py:404
 msgid "Barcode Show Data"
 msgstr "显示条形码数据"
 
-#: common/setting/system.py:389
+#: common/setting/system.py:405
 msgid "Display barcode data in browser as text"
 msgstr "在浏览器中将条形码数据显示为文本"
 
-#: common/setting/system.py:395
+#: common/setting/system.py:411
 msgid "Barcode Generation Plugin"
 msgstr "条形码生成插件"
 
-#: common/setting/system.py:396
+#: common/setting/system.py:412
 msgid "Plugin to use for internal barcode data generation"
 msgstr "用于内部条形码数据生成的插件"
 
-#: common/setting/system.py:401
+#: common/setting/system.py:417
 msgid "Enforce Parameter Units"
 msgstr "强制参数单位"
 
-#: common/setting/system.py:403
+#: common/setting/system.py:419
 msgid "If units are provided, parameter values must match the specified units"
 msgstr "如果提供了单位，参数值必须与指定的单位匹配"
 
-#: common/setting/system.py:409
+#: common/setting/system.py:425
 msgid "Globally Unique Serials"
 msgstr "全局唯一序列号"
 
-#: common/setting/system.py:410
+#: common/setting/system.py:426
 msgid "Serial numbers for stock items must be globally unique"
 msgstr "库存项的序列号必须全局唯一"
 
-#: common/setting/system.py:416
+#: common/setting/system.py:432
 msgid "Enable password forgot"
 msgstr "忘记启用密码"
 
-#: common/setting/system.py:417
+#: common/setting/system.py:433
 msgid "Enable password forgot function on the login pages"
 msgstr "在登录页面上启用忘记密码功能"
 
-#: common/setting/system.py:423
+#: common/setting/system.py:439
 msgid "Enable registration"
 msgstr "启用注册"
 
-#: common/setting/system.py:424
+#: common/setting/system.py:440
 msgid "Enable self-registration for users on the login pages"
 msgstr "在登录页面为用户启用自行注册功能"
 
-#: common/setting/system.py:430
+#: common/setting/system.py:446
 msgid "Enable SSO"
 msgstr "启用SSO登录"
 
-#: common/setting/system.py:431
+#: common/setting/system.py:447
 msgid "Enable SSO on the login pages"
 msgstr "在登录页面启用单点登录(SSO)功能"
 
-#: common/setting/system.py:437
+#: common/setting/system.py:453
 msgid "Enable SSO registration"
 msgstr "启用SSO注册"
 
-#: common/setting/system.py:439
+#: common/setting/system.py:455
 msgid "Enable self-registration via SSO for users on the login pages"
 msgstr "允许用户通过登录页面的SSO系统注册账号"
 
-#: common/setting/system.py:446
+#: common/setting/system.py:462
 msgid "Enable SSO group sync"
 msgstr "启用SSO组同步"
 
-#: common/setting/system.py:448
+#: common/setting/system.py:464
 msgid "Enable synchronizing InvenTree groups with groups provided by the IdP"
 msgstr "启用后，将自动同步InvenTree用户组与身份提供商(IdP)提供的用户组"
 
-#: common/setting/system.py:455
+#: common/setting/system.py:471
 msgid "SSO group key"
 msgstr "SSO组属性键"
 
-#: common/setting/system.py:456
+#: common/setting/system.py:472
 msgid "The name of the groups claim attribute provided by the IdP"
 msgstr "身份提供商(IdP)返回的组信息声明属性名称"
 
-#: common/setting/system.py:462
+#: common/setting/system.py:478
 msgid "SSO group map"
 msgstr "SSO组映射关系"
 
-#: common/setting/system.py:464
+#: common/setting/system.py:480
 msgid "A mapping from SSO groups to local InvenTree groups. If the local group does not exist, it will be created."
 msgstr "将SSO用户组映射到本地InvenTree用户组的对应关系表。如果本地组不存在，系统会自动创建对应的用户组。"
 
-#: common/setting/system.py:471
+#: common/setting/system.py:487
 msgid "Remove groups outside of SSO"
 msgstr "移除非SSO来源的用户组"
 
-#: common/setting/system.py:473
+#: common/setting/system.py:489
 msgid "Whether groups assigned to the user should be removed if they are not backend by the IdP. Disabling this setting might cause security issues"
 msgstr "当用户组未被身份提供商(IdP)支持时，是否移除该用户组。禁用此选项可能导致安全风险"
 
-#: common/setting/system.py:479
+#: common/setting/system.py:495
 msgid "Disabling this setting will stop cleaning up groups that external users no longer belong to. This might cause security issues."
 msgstr "禁用此设置后将停止清理外部用户已不再属于的用户组，这可能带来安全问题。"
 
-#: common/setting/system.py:484
+#: common/setting/system.py:500
 msgid "Email required"
 msgstr "必须提供邮箱"
 
-#: common/setting/system.py:485
+#: common/setting/system.py:501
 msgid "Require user to supply mail on signup"
 msgstr "用户注册时必须提供邮箱"
 
-#: common/setting/system.py:490
+#: common/setting/system.py:506
 msgid "Auto-fill SSO users"
 msgstr "自动填充SSO用户信息"
 
-#: common/setting/system.py:491
+#: common/setting/system.py:507
 msgid "Automatically fill out user-details from SSO account-data"
 msgstr "自动从SSO账户数据中填充用户详细信息"
 
-#: common/setting/system.py:496
+#: common/setting/system.py:512
 msgid "Mail twice"
 msgstr "发两次邮件"
 
-#: common/setting/system.py:497
+#: common/setting/system.py:513
 msgid "On signup ask users twice for their mail"
 msgstr "注册时询问用户他们的电子邮件两次"
 
-#: common/setting/system.py:502
+#: common/setting/system.py:518
 msgid "Password twice"
 msgstr "两次输入密码"
 
-#: common/setting/system.py:503
+#: common/setting/system.py:519
 msgid "On signup ask users twice for their password"
 msgstr "当注册时请用户输入密码两次"
 
-#: common/setting/system.py:508
+#: common/setting/system.py:524
 msgid "Allowed domains"
 msgstr "域名白名单"
 
-#: common/setting/system.py:510
+#: common/setting/system.py:526
 msgid "Restrict signup to certain domains (comma-separated, starting with @)"
 msgstr "限制注册到某些域名 (逗号分隔，以 @ 开头)"
 
-#: common/setting/system.py:517
+#: common/setting/system.py:533
 msgid "Group on signup"
 msgstr "注册默认分组"
 
-#: common/setting/system.py:519
+#: common/setting/system.py:535
 msgid "Group to which new users are assigned on registration. If SSO group sync is enabled, this group is only set if no group can be assigned from the IdP."
 msgstr "新用户注册时被分配的默认用户组。 如果启用了SSO组同步功能，当无法从身份提供商(IdP)分配组时才会应用此分组。"
 
-#: common/setting/system.py:526
+#: common/setting/system.py:542
 msgid "Enforce MFA"
 msgstr "强制启用多因素安全认证"
 
-#: common/setting/system.py:527
+#: common/setting/system.py:543
 msgid "Users must use multifactor security."
 msgstr "用户必须使用多因素安全认证。"
 
-#: common/setting/system.py:532
+#: common/setting/system.py:548
 msgid "Enabling this setting will require all users to set up multifactor authentication. All sessions will be disconnected immediately, and API tokens of users without multifactor authentication will stop working."
 msgstr "启用此设置后，所有用户都必须设置多因素认证。所有会话将立即断开，未启用多因素认证的用户的 API 令牌将停止工作。"
 
-#: common/setting/system.py:538
+#: common/setting/system.py:554
 msgid "Check plugins on startup"
 msgstr "启动时检查插件"
 
-#: common/setting/system.py:540
+#: common/setting/system.py:556
 msgid "Check that all plugins are installed on startup - enable in container environments"
 msgstr "启动时检查全部插件是否已安装 - 在容器环境中启用"
 
-#: common/setting/system.py:548
+#: common/setting/system.py:564
 msgid "Enable URL integration"
 msgstr "启用统一资源定位符集成"
 
-#: common/setting/system.py:549
+#: common/setting/system.py:565
 msgid "Enable plugins to add URL routes"
 msgstr "启用插件以添加统一资源定位符路由"
 
-#: common/setting/system.py:556
+#: common/setting/system.py:572
 msgid "Enable app integration"
 msgstr "启用应用集成"
 
-#: common/setting/system.py:557
+#: common/setting/system.py:573
 msgid "Enable plugins to add apps"
 msgstr "启用插件添加应用"
 
-#: common/setting/system.py:564
+#: common/setting/system.py:580
 msgid "Enable schedule integration"
 msgstr "启用调度集成"
 
-#: common/setting/system.py:565
+#: common/setting/system.py:581
 msgid "Enable plugins to run scheduled tasks"
 msgstr "启用插件来运行预定任务"
 
-#: common/setting/system.py:572
+#: common/setting/system.py:588
 msgid "Enable event integration"
 msgstr "启用事件集成"
 
-#: common/setting/system.py:573
+#: common/setting/system.py:589
 msgid "Enable plugins to respond to internal events"
 msgstr "启用插件响应内部事件"
 
-#: common/setting/system.py:580
+#: common/setting/system.py:596
 msgid "Enable interface integration"
 msgstr "启用界面集成"
 
-#: common/setting/system.py:581
+#: common/setting/system.py:597
 msgid "Enable plugins to integrate into the user interface"
 msgstr "启用插件集成到用户界面"
 
-#: common/setting/system.py:588
+#: common/setting/system.py:604
 msgid "Enable mail integration"
 msgstr "启用邮件集成"
 
-#: common/setting/system.py:589
+#: common/setting/system.py:605
 msgid "Enable plugins to process outgoing/incoming mails"
 msgstr "启用插件来处理发送/接收邮件"
 
-#: common/setting/system.py:596
+#: common/setting/system.py:612
 msgid "Enable project codes"
 msgstr "启用项目代码"
 
-#: common/setting/system.py:597
+#: common/setting/system.py:613
 msgid "Enable project codes for tracking projects"
 msgstr "启用项目代码来跟踪项目"
 
-#: common/setting/system.py:603
+#: common/setting/system.py:619
 msgid "Enable Audit Log"
 msgstr "启用审计日志"
 
-#: common/setting/system.py:604
+#: common/setting/system.py:620
 msgid "Record a history of changes made to supported models"
 msgstr "记录受支持模型的变更历史"
 
-#: common/setting/system.py:609
+#: common/setting/system.py:625
+msgid "Enable Audit Log Events"
+msgstr "启用审计日志事件"
+
+#: common/setting/system.py:627
+msgid "Trigger plugin events when audit log entries are created, updated or deleted"
+msgstr "创建、更新或删除审计日志条目时触发插件事件"
+
+#: common/setting/system.py:634
 msgid "Delete Old Audit Log Entries"
 msgstr "删除旧审计日志条目"
 
-#: common/setting/system.py:611
+#: common/setting/system.py:636
 msgid "Delete audit log entries older than the specified number of days"
 msgstr "删除早于指定天数的审计日志条目"
 
-#: common/setting/system.py:617
+#: common/setting/system.py:642
 msgid "Retain Audit Log Summary"
 msgstr "保留审计日志摘要"
 
-#: common/setting/system.py:619
+#: common/setting/system.py:644
 msgid "When deleting old audit log entries, always keep the creation entry and the most recent entry for each item"
 msgstr "删除旧审计日志条目时，始终保留每个对象的创建记录和最近一条记录"
 
-#: common/setting/system.py:625
+#: common/setting/system.py:650
 msgid "Audit Log Deletion Interval"
 msgstr "审计日志删除间隔"
 
-#: common/setting/system.py:627
+#: common/setting/system.py:652
 msgid "Audit log entries will be deleted after specified number of days"
 msgstr "审计日志条目将在指定天数后删除"
 
-#: common/setting/system.py:634
+#: common/setting/system.py:659
 msgid "Display Users full names"
 msgstr "显示用户全名"
 
-#: common/setting/system.py:635
+#: common/setting/system.py:660
 msgid "Display Users full names instead of usernames"
 msgstr "显示用户全名而不是用户名"
 
-#: common/setting/system.py:640
+#: common/setting/system.py:665
 msgid "Display User Profiles"
 msgstr "显示用户配置"
 
-#: common/setting/system.py:641
+#: common/setting/system.py:666
 msgid "Display Users Profiles on their profile page"
 msgstr "在用户个人资料页展示其档案信息"
 
-#: common/setting/system.py:646
+#: common/setting/system.py:671
 msgid "Week Starts On"
 msgstr "一周从……开始"
 
-#: common/setting/system.py:647
+#: common/setting/system.py:672
 msgid "Starting day of the week, for display in calendar views"
 msgstr "星期几的起始日，用于在日历视图中显示"
 
-#: common/setting/system.py:650
+#: common/setting/system.py:675 common/setting/user.py:215
+msgid "Use regional locale"
+msgstr "使用区域格式"
+
+#: common/setting/system.py:676
 msgid "Sunday"
 msgstr "星期天"
 
-#: common/setting/system.py:651
+#: common/setting/system.py:677
 msgid "Monday"
 msgstr "星期一"
 
-#: common/setting/system.py:652
+#: common/setting/system.py:678
 msgid "Tuesday"
 msgstr "星期二"
 
-#: common/setting/system.py:653
+#: common/setting/system.py:679
 msgid "Wednesday"
 msgstr "星期三"
 
-#: common/setting/system.py:654
+#: common/setting/system.py:680
 msgid "Thursday"
 msgstr "星期四"
 
-#: common/setting/system.py:655
+#: common/setting/system.py:681
 msgid "Friday"
 msgstr "星期五"
 
-#: common/setting/system.py:656
+#: common/setting/system.py:682
 msgid "Saturday"
 msgstr "星期六"
 
-#: common/setting/system.py:660
+#: common/setting/system.py:686
 msgid "Calendar Horizon"
 msgstr "日历时间跨度"
 
-#: common/setting/system.py:662
+#: common/setting/system.py:688
 msgid "Number of months into the future to display in calendar views"
 msgstr "日历视图中需展示的未来月份数量"
 
-#: common/setting/system.py:666
+#: common/setting/system.py:692
 msgid "months"
 msgstr "个月"
 
-#: common/setting/system.py:669
+#: common/setting/system.py:695
 msgid "Enable Test Station Data"
 msgstr "启用测试站数据"
 
-#: common/setting/system.py:670
+#: common/setting/system.py:696
 msgid "Enable test station data collection for test results"
 msgstr "启用测试站数据收集以获取测试结果"
 
-#: common/setting/system.py:676
+#: common/setting/system.py:702
 msgid "Enable Machine Ping"
 msgstr "启用设备状态检测"
 
-#: common/setting/system.py:678
+#: common/setting/system.py:704
 msgid "Enable periodic ping task of registered machines to check their status"
 msgstr "启用定期 Ping 检测，确认注册设备的运行状态"
 
@@ -3844,109 +3908,109 @@ msgstr "时间格式"
 msgid "Preferred format for displaying dates"
 msgstr "显示时间的首选格式"
 
-#: common/setting/user.py:225
+#: common/setting/user.py:226
 msgid "Table Preview Panel"
 msgstr "表格预览面板"
 
-#: common/setting/user.py:226
+#: common/setting/user.py:227
 msgid "Display a preview panel when selecting items in tables"
 msgstr "在表格中选中条目时显示预览面板"
 
-#: common/setting/user.py:231
+#: common/setting/user.py:232
 msgid "Show Stock History"
 msgstr "显示库存历史"
 
-#: common/setting/user.py:232
+#: common/setting/user.py:233
 msgid "Display stock history information in the part detail page"
 msgstr "在零件详情页显示库存历史信息"
 
-#: common/setting/user.py:237
+#: common/setting/user.py:238
 msgid "Show Change History"
 msgstr "显示变更历史"
 
-#: common/setting/user.py:239
+#: common/setting/user.py:240
 msgid "Display the change history (audit log) panel on detail pages"
 msgstr "在详情页显示变更历史（审计日志）面板"
 
-#: common/setting/user.py:245
+#: common/setting/user.py:246
 msgid "Show Last Breadcrumb"
 msgstr "仅展示末尾导航项"
 
-#: common/setting/user.py:246
+#: common/setting/user.py:247
 msgid "Show the current page in breadcrumbs"
 msgstr "在导航栏中显示当前页面"
 
-#: common/setting/user.py:251
+#: common/setting/user.py:252
 msgid "Pin Navigation Tree"
 msgstr "固定导航树"
 
-#: common/setting/user.py:252
+#: common/setting/user.py:253
 msgid "Display navigation tree permanently"
 msgstr "始终显示导航树"
 
-#: common/setting/user.py:257
+#: common/setting/user.py:258
 msgid "Show Extra Model Information"
 msgstr "显示模型扩展信息"
 
-#: common/setting/user.py:258
+#: common/setting/user.py:259
 msgid "Display extra information in model selection dropdowns"
 msgstr "在模型选择下拉框中展示扩展附加信息"
 
-#: common/setting/user.py:263
+#: common/setting/user.py:264
 msgid "Show full stock location in tables"
 msgstr "在表格中显示完整库存地点信息"
 
-#: common/setting/user.py:265
+#: common/setting/user.py:266
 msgid "Disabled: The full location path is displayed as a hover tooltip. Enabled: The full location path is displayed as plain text."
 msgstr "禁用时：完整路径以悬停提示框形式显示。\n"
 "启用时：完整路径以纯文本形式显示。"
 
-#: common/setting/user.py:271
+#: common/setting/user.py:272
 msgid "Show full part categories in tables"
 msgstr "在表格中显示完整的零件类别"
 
-#: common/setting/user.py:273
+#: common/setting/user.py:274
 msgid "Disabled: The full category path is displayed as a hover tooltip. Enabled: The full category path is displayed as plain text."
 msgstr "禁用时：完整类别路径以悬停提示框形式显示。\n"
 "启用时：完整类别路径以纯文本形式显示。"
 
-#: common/setting/user.py:279
+#: common/setting/user.py:280
 msgid "Show Subassemblies in BOM table"
 msgstr "在物料清单表中显示子装配"
 
-#: common/setting/user.py:280
+#: common/setting/user.py:281
 msgid "Enable display of subassemblies in the BOM table"
 msgstr "启用物料清单表中的子装配显示"
 
-#: common/setting/user.py:285
+#: common/setting/user.py:286
 msgid "Receive error reports"
 msgstr "接收错误报告"
 
-#: common/setting/user.py:286
+#: common/setting/user.py:287
 msgid "Receive notifications for system errors (staff users only)"
 msgstr "接收系统错误通知（仅限职员用户）"
 
-#: common/setting/user.py:291
+#: common/setting/user.py:292
 msgid "Last used printing machines"
 msgstr "上次使用的打印设备"
 
-#: common/setting/user.py:292
+#: common/setting/user.py:293
 msgid "Save the last used printing machines for a user"
 msgstr "为用户保存上次使用的打印设备"
 
-#: common/setting/user.py:296
+#: common/setting/user.py:297
 msgid "Display Items at Final Level"
 msgstr "最终级别的展示项目"
 
-#: common/setting/user.py:298
+#: common/setting/user.py:299
 msgid "Automatically default to showing items/parts instead of sub-levels for locations or categories with no children"
 msgstr "对于没有子项的位置或类别，自动默认显示项目/零件，而不是子级别"
 
-#: common/setting/user.py:304
+#: common/setting/user.py:305
 msgid "Enable Filtered Detail Navigation"
 msgstr "启用筛选的详细导航"
 
-#: common/setting/user.py:306
+#: common/setting/user.py:307
 msgid "Enable persisting of filtered detail navigation parameters to the view url"
 msgstr "启用筛选详细导航参数到视图 url"
 
@@ -3954,44 +4018,44 @@ msgstr "启用筛选详细导航参数到视图 url"
 msgid "Generated"
 msgstr "已生成"
 
-#: common/validators.py:60
+#: common/validators.py:59
 msgid "Invalid content type"
 msgstr "无效的内容类型"
 
-#: common/validators.py:63
+#: common/validators.py:62
 msgid "Model type does not support notes"
 msgstr "该模型类型不支持备注"
 
-#: common/validators.py:82
+#: common/validators.py:81
 msgid "All models"
 msgstr "全部型号"
 
-#: common/validators.py:102
+#: common/validators.py:101
 msgid "No attachment model type provided"
 msgstr "未提供附件型号"
 
-#: common/validators.py:108
+#: common/validators.py:107
 msgid "Invalid attachment model type"
 msgstr "附件模型类型无效"
 
-#: common/validators.py:147
+#: common/validators.py:146
 #, python-brace-format
 msgid "File size exceeds maximum upload limit of {max_size} MB"
 msgstr "文件大小超过 {max_size} MB 的最大上传限制"
 
-#: common/validators.py:155
+#: common/validators.py:154
 msgid "Invalid file name"
 msgstr "文件名无效"
 
-#: common/validators.py:175
+#: common/validators.py:174
 msgid "An empty domain is not allowed."
 msgstr "不允许空域。"
 
-#: common/validators.py:193
+#: common/validators.py:192
 msgid "Value must be uppercase"
 msgstr "值必须大写"
 
-#: common/validators.py:199
+#: common/validators.py:198
 msgid "Value must be a valid variable identifier"
 msgstr "值必须是一个有效的变量标识符"
 
@@ -4025,7 +4089,7 @@ msgid "Manufacturer"
 msgstr "制造商"
 
 #: company/api.py:320 company/models.py:147 company/models.py:476
-#: stock/api.py:1078
+#: stock/api.py:1095
 msgid "Company"
 msgstr "公司"
 
@@ -4066,7 +4130,7 @@ msgid "Contact email address"
 msgstr "联系人电子邮箱地址"
 
 #: company/models.py:227 company/models.py:370 order/models.py:637
-#: order/models.py:2881 users/models.py:816
+#: order/models.py:2892 users/models.py:827
 msgid "Contact"
 msgstr "联系人"
 
@@ -4126,7 +4190,7 @@ msgstr "税号"
 msgid "Company Tax ID"
 msgstr "公司税号"
 
-#: company/models.py:418 order/models.py:647 order/models.py:2871
+#: company/models.py:418 order/models.py:647 order/models.py:2882
 msgid "Address"
 msgstr "地址"
 
@@ -4227,12 +4291,12 @@ msgid "Link to address information (external)"
 msgstr "链接地址信息 (外部)"
 
 #: company/models.py:597 company/models.py:903 company/serializers.py:538
-#: stock/api.py:734
+#: stock/api.py:735
 msgid "Manufacturer Part"
 msgstr "制造商零件"
 
-#: company/models.py:614 company/models.py:865 stock/models.py:1301
-#: stock/serializers.py:429
+#: company/models.py:614 company/models.py:865 stock/models.py:1302
+#: stock/serializers.py:432
 msgid "Base Part"
 msgstr "基础零件"
 
@@ -4244,12 +4308,12 @@ msgstr "选择零件"
 msgid "Select manufacturer"
 msgstr "选择制造商"
 
-#: company/models.py:632 company/serializers.py:549 order/serializers.py:782
+#: company/models.py:632 company/serializers.py:549 order/serializers.py:783
 #: part/serializers.py:434
 msgid "MPN"
 msgstr "制造商零件编号"
 
-#: company/models.py:633 stock/serializers.py:672
+#: company/models.py:633 stock/serializers.py:675
 msgid "Manufacturer Part Number"
 msgstr "制造商零件编号"
 
@@ -4277,7 +4341,7 @@ msgstr "链接的制造商零件必须引用相同的基础零件"
 #: order/models.py:821 part/serializers.py:408
 #: plugin/builtin/suppliers/digikey.py:26 plugin/builtin/suppliers/lcsc.py:27
 #: plugin/builtin/suppliers/mouser.py:25 plugin/builtin/suppliers/tme.py:27
-#: stock/api.py:740 templates/email/overdue_purchase_order.html:16
+#: stock/api.py:741 templates/email/overdue_purchase_order.html:16
 msgid "Supplier"
 msgstr "供应商"
 
@@ -4309,16 +4373,16 @@ msgstr "外部供应商零件链接的URL"
 msgid "Supplier part description"
 msgstr "供应商零件说明"
 
-#: company/models.py:936 part/models.py:2312
+#: company/models.py:936 part/models.py:2313
 msgid "base cost"
 msgstr "基本费用"
 
-#: company/models.py:937 part/models.py:2313
+#: company/models.py:937 part/models.py:2314
 msgid "Minimum charge (e.g. stocking fee)"
 msgstr "最低费用(例如库存费)"
 
-#: company/models.py:944 order/serializers.py:929 stock/models.py:1332
-#: stock/serializers.py:2079
+#: company/models.py:944 order/serializers.py:931 stock/models.py:1333
+#: stock/serializers.py:2092
 msgid "Packaging"
 msgstr "打包"
 
@@ -4334,7 +4398,7 @@ msgstr "包装数量"
 msgid "Total quantity supplied in a single pack. Leave empty for single items."
 msgstr "单包供应的总数量。为单个项目留空。"
 
-#: company/models.py:971 part/models.py:2319
+#: company/models.py:971 part/models.py:2320
 msgid "multiple"
 msgstr "多个"
 
@@ -4366,7 +4430,7 @@ msgstr "此供应商使用的默认货币"
 msgid "Company Name"
 msgstr "公司名称"
 
-#: company/serializers.py:454 part/serializers.py:795 stock/serializers.py:455
+#: company/serializers.py:454 part/serializers.py:795 stock/serializers.py:458
 msgid "In Stock"
 msgstr "有库存"
 
@@ -4563,109 +4627,109 @@ msgstr "更新现有记录"
 msgid "If enabled, existing records will be updated with new data"
 msgstr "若启用，现有记录将被新数据更新"
 
-#: importer/models.py:358
+#: importer/models.py:362
 msgid "Some required fields have not been mapped"
 msgstr "某些必填字段尚未映射"
 
-#: importer/models.py:460
+#: importer/models.py:464
 msgid "Completed Row Count History"
 msgstr "已完成条目数量历史记录"
 
-#: importer/models.py:463
+#: importer/models.py:467
 msgid "Row Count History"
 msgstr "条目数量历史记录"
 
-#: importer/models.py:486
+#: importer/models.py:490
 msgid "ID"
 msgstr "ID"
 
-#: importer/models.py:487
+#: importer/models.py:491
 msgid "Existing database identifier for the record"
 msgstr "记录的现有数据库标识符"
 
-#: importer/models.py:565
+#: importer/models.py:569
 msgid "Column is already mapped to a database field"
 msgstr "列已映射到数据库字段"
 
-#: importer/models.py:570
+#: importer/models.py:574
 msgid "Field is already mapped to a data column"
 msgstr "字段已映射到数据列"
 
-#: importer/models.py:579
+#: importer/models.py:583
 msgid "Column mapping must be linked to a valid import session"
 msgstr "列映射必须链接到有效的导入会话"
 
-#: importer/models.py:584
+#: importer/models.py:588
 msgid "Column does not exist in the data file"
 msgstr "数据文件中不存在列"
 
-#: importer/models.py:591
+#: importer/models.py:595
 msgid "Field does not exist in the target model"
 msgstr "目标模型中不存在字段"
 
-#: importer/models.py:595
+#: importer/models.py:599
 msgid "Selected field is read-only"
 msgstr "所选字段为只读"
 
-#: importer/models.py:601
+#: importer/models.py:605
 msgid "Lookup field can only be set for related (foreign-key) fields"
 msgstr "查找字段仅支持设置关联（外键）字段"
 
-#: importer/models.py:609
+#: importer/models.py:613
 #, python-brace-format
 msgid "Invalid lookup field. Valid options are: {options}"
 msgstr "查找字段无效，可用选项：{options}"
 
-#: importer/models.py:616 importer/models.py:703
+#: importer/models.py:620 importer/models.py:707
 msgid "Import Session"
 msgstr "导入会话"
 
-#: importer/models.py:622
+#: importer/models.py:626
 msgid "Column"
 msgstr "列"
 
-#: importer/models.py:628
+#: importer/models.py:632
 msgid "Lookup Field"
 msgstr "查找字段"
 
-#: importer/models.py:630
+#: importer/models.py:634
 msgid "Database field to use for foreign-key lookup. Leave blank for automatic lookup."
 msgstr "用于外键检索的数据库字段，留空则自动检索。"
 
-#: importer/models.py:707
+#: importer/models.py:711
 msgid "Row Index"
 msgstr "行索引"
 
-#: importer/models.py:712
+#: importer/models.py:716
 msgid "Original row data"
 msgstr "原始行数据"
 
-#: importer/models.py:721 machine/models.py:114
+#: importer/models.py:725 machine/models.py:114
 msgid "Errors"
 msgstr "错误"
 
-#: importer/models.py:724 part/serializers.py:1130
+#: importer/models.py:728 part/serializers.py:1130
 msgid "Valid"
 msgstr "有效"
 
-#: importer/models.py:974 importer/models.py:1001
+#: importer/models.py:978 importer/models.py:1005
 #, python-brace-format
 msgid "Invalid filters for field: {field}"
 msgstr "字段 {field} 的筛选条件无效"
 
-#: importer/models.py:1015
+#: importer/models.py:1019
 msgid "Multiple matches found for value - please ensure the value is unique, or select a specific lookup field"
 msgstr "匹配到多条结果，请确保该值唯一，或指定专用查找字段"
 
-#: importer/models.py:1068
+#: importer/models.py:1072
 msgid "No record found with the provided ID"
 msgstr "没有找到与提供的ID相关的记录"
 
-#: importer/models.py:1073
+#: importer/models.py:1077
 msgid "Invalid ID format provided"
 msgstr "提供的ID格式无效"
 
-#: importer/models.py:1143
+#: importer/models.py:1147
 msgid "ID is required for updating existing records."
 msgstr "更新现有记录需要提供ID。"
 
@@ -4713,19 +4777,19 @@ msgstr "行"
 msgid "List of row IDs to accept"
 msgstr "要接受的行ID列表"
 
-#: importer/serializers.py:259
+#: importer/serializers.py:263
 msgid "No rows provided"
 msgstr "未提供行"
 
-#: importer/serializers.py:263
+#: importer/serializers.py:267
 msgid "Row does not belong to this session"
 msgstr "行不属于此会话"
 
-#: importer/serializers.py:266
+#: importer/serializers.py:270
 msgid "Row contains invalid data"
 msgstr "行包含无效数据"
 
-#: importer/serializers.py:269
+#: importer/serializers.py:273
 msgid "Row has already been completed"
 msgstr "行已完成"
 
@@ -4897,7 +4961,7 @@ msgstr "属性键"
 msgid "Value of the property"
 msgstr "属性值"
 
-#: machine/serializers.py:30 users/models.py:475
+#: machine/serializers.py:30 users/models.py:476
 msgid "Group"
 msgstr "组"
 
@@ -4929,7 +4993,7 @@ msgstr "订单参考"
 msgid "Outstanding"
 msgstr "未完成"
 
-#: order/api.py:190
+#: order/api.py:190 stock/api.py:753
 msgid "Has Project Code"
 msgstr "有项目代码"
 
@@ -4998,9 +5062,9 @@ msgid "Purchase order not found"
 msgstr "未找到采购订单"
 
 #: order/api.py:535 order/api.py:990 order/api.py:1333 order/api.py:2205
-#: order/api.py:2365 order/models.py:2475 order/models.py:2601
-#: order/models.py:2660 order/models.py:2862 order/models.py:3288
-#: order/models.py:3852 order/models.py:3918 order/models.py:4293
+#: order/api.py:2365 order/models.py:2486 order/models.py:2612
+#: order/models.py:2671 order/models.py:2873 order/models.py:3308
+#: order/models.py:3877 order/models.py:3943 order/models.py:4318
 msgid "Order"
 msgstr "订单"
 
@@ -5008,7 +5072,7 @@ msgstr "订单"
 msgid "Order Complete"
 msgstr "订单完成"
 
-#: order/api.py:571 order/api.py:575 order/serializers.py:793
+#: order/api.py:571 order/api.py:575 order/serializers.py:794
 msgid "Internal Part"
 msgstr "内部零件"
 
@@ -5044,15 +5108,15 @@ msgstr "未找到退货订单"
 msgid "Transfer order not found"
 msgstr "未找到调拨单"
 
-#: order/api.py:2623 order/models.py:709 order/models.py:2476
-#: order/models.py:2602
+#: order/api.py:2623 order/models.py:709 order/models.py:2487
+#: order/models.py:2613
 #: report/templates/report/inventree_purchase_order_report.html:13
 #: stock/serializers.py:129 templates/email/overdue_purchase_order.html:15
 msgid "Purchase Order"
 msgstr "采购订单"
 
-#: order/api.py:2625 order/models.py:1517 order/models.py:2661
-#: order/models.py:2863 order/models.py:3289
+#: order/api.py:2625 order/models.py:1526 order/models.py:2672
+#: order/models.py:2874 order/models.py:3309
 #: report/templates/report/inventree_build_order_report.html:134
 #: report/templates/report/inventree_sales_order_report.html:13
 #: report/templates/report/inventree_sales_order_shipment_report.html:14
@@ -5060,14 +5124,14 @@ msgstr "采购订单"
 msgid "Sales Order"
 msgstr "销售订单"
 
-#: order/api.py:2627 order/models.py:3463 order/models.py:3853
-#: order/models.py:3919
+#: order/api.py:2627 order/models.py:3483 order/models.py:3878
+#: order/models.py:3944
 #: report/templates/report/inventree_return_order_report.html:12
 #: templates/email/overdue_return_order.html:15
 msgid "Return Order"
 msgstr "退货订单"
 
-#: order/api.py:2629 order/models.py:3941 order/models.py:4294
+#: order/api.py:2629 order/models.py:3966 order/models.py:4319
 #: report/templates/report/inventree_transfer_order_report.html:11
 msgid "Transfer Order"
 msgstr "调拨单"
@@ -5082,11 +5146,11 @@ msgstr "总价格"
 msgid "Total price for this order"
 msgstr "此订单的总价"
 
-#: order/models.py:166 order/serializers.py:70
+#: order/models.py:166 order/serializers.py:71
 msgid "Order Currency"
 msgstr "订单货币"
 
-#: order/models.py:169 order/serializers.py:71
+#: order/models.py:169 order/serializers.py:72
 msgid "Currency for this order (leave blank to use company default)"
 msgstr "此订单的货币 (留空以使用公司默认值)"
 
@@ -5110,11 +5174,11 @@ msgstr "地址与所选公司不匹配"
 msgid "Order description (optional)"
 msgstr "订单描述 (可选)"
 
-#: order/models.py:569 order/models.py:2335
+#: order/models.py:569 order/models.py:2346
 msgid "Select project code for this order"
 msgstr "为此订单选择项目代码"
 
-#: order/models.py:575 order/models.py:2316 order/models.py:2937
+#: order/models.py:575 order/models.py:2327 order/models.py:2948
 msgid "Link to external page"
 msgstr "链接到外部页面"
 
@@ -5126,7 +5190,7 @@ msgstr "开始日期"
 msgid "Scheduled start date for this order"
 msgstr "本订单的预定开始日期"
 
-#: order/models.py:589 order/models.py:2323 order/serializers.py:317
+#: order/models.py:589 order/models.py:2334 order/serializers.py:318
 #: report/templates/report/inventree_build_order_report.html:124
 msgid "Target Date"
 msgstr "预计日期"
@@ -5171,16 +5235,16 @@ msgstr "提供交货地址时必须指定收货公司"
 msgid "Delivery address does not match selected receiving company"
 msgstr "交货地址与所选收货公司不匹配"
 
-#: order/models.py:795 order/models.py:1574 order/models.py:4002
+#: order/models.py:795 order/models.py:1583 order/models.py:4027
 msgid "deleted"
 msgstr "已删除"
 
-#: order/models.py:802 order/models.py:1581
+#: order/models.py:802 order/models.py:1590
 msgid "Order reference"
 msgstr "订单参考"
 
-#: order/models.py:811 order/models.py:1605 order/models.py:3554
-#: order/models.py:4018 stock/serializers.py:1107 users/models.py:797
+#: order/models.py:811 order/models.py:1614 order/models.py:3574
+#: order/models.py:4043 stock/serializers.py:1114 users/models.py:808
 msgid "Status"
 msgstr "状态"
 
@@ -5212,15 +5276,15 @@ msgstr "供应商订单参考代码"
 msgid "received by"
 msgstr "接收人"
 
-#: order/models.py:860 order/models.py:3569 order/models.py:4059
+#: order/models.py:860 order/models.py:3589 order/models.py:4084
 msgid "Date order was completed"
 msgstr "订单完成日期"
 
-#: order/models.py:869 order/models.py:2534
+#: order/models.py:869 order/models.py:2545
 msgid "Destination"
 msgstr "目的地"
 
-#: order/models.py:870 order/models.py:2538
+#: order/models.py:870 order/models.py:2549
 msgid "Destination for received items"
 msgstr "接收物品的目标"
 
@@ -5244,509 +5308,509 @@ msgstr "此订单的交货地址"
 msgid "Part supplier must match PO supplier"
 msgstr "零件供应商必须与采购订单供应商匹配"
 
-#: order/models.py:1204
+#: order/models.py:1206
 msgid "Line item does not match purchase order"
 msgstr "行项目与采购订单不匹配"
 
-#: order/models.py:1207
+#: order/models.py:1209
 msgid "Line item is missing a linked part"
 msgstr "行项目缺少关联零件"
 
-#: order/models.py:1222
+#: order/models.py:1224
 msgid "Quantity must be a positive number"
 msgstr "数量必须是正数"
 
-#: order/models.py:1263
+#: order/models.py:1265
 msgid "Serial numbers cannot be assigned to virtual parts"
 msgstr "序列号不能分配给虚拟件"
 
-#: order/models.py:1498
+#: order/models.py:1507
 msgid "Allow any stock (serialized or unserialized)"
 msgstr "允许选用所有库存（含序列号物料与无序列号物料）"
 
-#: order/models.py:1499
+#: order/models.py:1508
 msgid "Serialized stock only"
 msgstr "仅序列号库存"
 
-#: order/models.py:1500
+#: order/models.py:1509
 msgid "Unserialized stock only"
 msgstr "仅无序列号库存"
 
-#: order/models.py:1592 order/models.py:3541 stock/models.py:1354
-#: stock/models.py:1355 stock/serializers.py:1718
+#: order/models.py:1601 order/models.py:3561 stock/models.py:1355
+#: stock/models.py:1356 stock/serializers.py:1731
 #: templates/email/overdue_return_order.html:16
 #: templates/email/overdue_sales_order.html:16
 msgid "Customer"
 msgstr "客户"
 
-#: order/models.py:1593
+#: order/models.py:1602
 msgid "Company to which the items are being sold"
 msgstr "出售物品的公司"
 
-#: order/models.py:1606
+#: order/models.py:1615
 msgid "Sales order status"
 msgstr "销售订单状态"
 
-#: order/models.py:1612 order/models.py:3561
+#: order/models.py:1621 order/models.py:3581
 msgid "Customer Reference "
 msgstr "客户参考 "
 
-#: order/models.py:1613 order/models.py:3562
+#: order/models.py:1622 order/models.py:3582
 msgid "Customer order reference code"
 msgstr "客户订单参考代码"
 
-#: order/models.py:1617 order/models.py:2889
+#: order/models.py:1626 order/models.py:2900
 msgid "Shipment Date"
 msgstr "发货日期"
 
-#: order/models.py:1626
+#: order/models.py:1635
 msgid "shipped by"
 msgstr "发货人"
 
-#: order/models.py:1809 order/serializers.py:1782 order/serializers.py:1938
-#: order/serializers.py:2834 order/serializers.py:3041
+#: order/models.py:1818 order/serializers.py:1817 order/serializers.py:1973
+#: order/serializers.py:2869 order/serializers.py:3077
 msgid "Line item is not associated with this order"
 msgstr "行项目与此订单不关联"
 
-#: order/models.py:1872 order/serializers.py:3135
+#: order/models.py:1881 order/serializers.py:3171
 msgid "No match found for the following serial numbers"
 msgstr "未找到以下序列号的匹配项"
 
-#: order/models.py:1879 order/serializers.py:3142
+#: order/models.py:1888 order/serializers.py:3178
 msgid "The following serial numbers are unavailable"
 msgstr "以下序列号不可用"
 
-#: order/models.py:1919 order/models.py:4103
+#: order/models.py:1928 order/models.py:4128
 msgid "Order is already complete"
 msgstr "订单已完成"
 
-#: order/models.py:1922 order/models.py:4106
+#: order/models.py:1931 order/models.py:4131
 msgid "Order is already cancelled"
 msgstr "订单已取消"
 
-#: order/models.py:1926
+#: order/models.py:1935
 msgid "Only an open order can be marked as complete"
 msgstr "只有未结订单才能标记为已完成"
 
-#: order/models.py:1930
+#: order/models.py:1939
 msgid "Order cannot be completed as there are incomplete shipments"
 msgstr "由于发货不完整，订单无法完成"
 
-#: order/models.py:1935
+#: order/models.py:1944
 msgid "Order cannot be completed as there are incomplete allocations"
 msgstr "由于缺货，订单无法完成"
 
-#: order/models.py:1944
+#: order/models.py:1953
 msgid "Order cannot be completed as there are incomplete line items"
 msgstr "订单无法完成，因为行项目不完整"
 
-#: order/models.py:2233 order/models.py:2258
+#: order/models.py:2244 order/models.py:2269
 msgid "The order is locked and cannot be modified"
 msgstr "订单已锁定，不可修改"
 
-#: order/models.py:2266
+#: order/models.py:2277
 msgid "Item quantity"
 msgstr "项目数量"
 
-#: order/models.py:2274
+#: order/models.py:2285
 msgid "Discount"
 msgstr "折扣"
 
-#: order/models.py:2275
+#: order/models.py:2286
 msgid "Discount percentage applied to this line item (0-100)"
 msgstr "适用于此行项目的折扣百分比 (0-100)"
 
-#: order/models.py:2293
+#: order/models.py:2304
 msgid "Line Number"
 msgstr "行号"
 
-#: order/models.py:2294
+#: order/models.py:2305
 msgid "Line number for this item (optional)"
 msgstr "此项目的行号(可选)"
 
-#: order/models.py:2303
+#: order/models.py:2314
 msgid "Line item reference"
 msgstr "行项目参考"
 
-#: order/models.py:2310
+#: order/models.py:2321
 msgid "Line item notes"
 msgstr "行项目备注"
 
-#: order/models.py:2325
+#: order/models.py:2336
 msgid "Target date for this line item (leave blank to use the target date from the order)"
 msgstr "此行项目的目标日期 (留空以使用订单中的目标日期)"
 
-#: order/models.py:2355
+#: order/models.py:2366
 msgid "Extra line"
 msgstr "额外行项目"
 
-#: order/models.py:2363
+#: order/models.py:2374
 msgid "Line item description (optional)"
 msgstr "行项目描述 (可选)"
 
-#: order/models.py:2370
+#: order/models.py:2381
 msgid "Additional context for this line"
 msgstr "此行的附加上下文"
 
-#: order/models.py:2380
+#: order/models.py:2391
 msgid "Unit price"
 msgstr "单价"
 
-#: order/models.py:2399
+#: order/models.py:2410
 msgid "Purchase Order Line Item"
 msgstr "采购订单行项目"
 
-#: order/models.py:2428
+#: order/models.py:2439
 msgid "Supplier part must match supplier"
 msgstr "供应商零件必须与供应商匹配"
 
-#: order/models.py:2436
+#: order/models.py:2447
 msgid "Build order must be marked as external"
 msgstr "生产订单必须标记为外部"
 
-#: order/models.py:2443
+#: order/models.py:2454
 msgid "Build orders can only be linked to assembly parts"
 msgstr "生产订单仅可关联至装配零件"
 
-#: order/models.py:2449
+#: order/models.py:2460
 msgid "Build order part must match line item part"
 msgstr "生产订单零件必须与行项目零件一致"
 
-#: order/models.py:2459
+#: order/models.py:2470
 msgid "An external build order is required for assembly parts"
 msgstr "装配零件需要外部生产订单"
 
-#: order/models.py:2495
+#: order/models.py:2506
 msgid "Supplier part"
 msgstr "供应商零件"
 
-#: order/models.py:2502
+#: order/models.py:2513
 msgid "Received"
 msgstr "已接收"
 
-#: order/models.py:2503
+#: order/models.py:2514
 msgid "Number of items received"
 msgstr "收到的物品数量"
 
-#: order/models.py:2511 stock/models.py:1484 stock/serializers.py:766
-#: stock/serializers.py:1179
+#: order/models.py:2522 stock/models.py:1485 stock/serializers.py:769
+#: stock/serializers.py:1186
 msgid "Purchase Price"
 msgstr "采购价格"
 
-#: order/models.py:2512
+#: order/models.py:2523
 msgid "Unit purchase price"
 msgstr "每单位的采购价格"
 
-#: order/models.py:2528
+#: order/models.py:2539
 msgid "External Build Order to be fulfilled by this line item"
 msgstr "外部生产订单需由此行项目履行"
 
-#: order/models.py:2590
+#: order/models.py:2601
 msgid "Purchase Order Extra Line"
 msgstr "采购订单附加行"
 
-#: order/models.py:2619
+#: order/models.py:2630
 msgid "Sales Order Line Item"
 msgstr "销售订单行项目"
 
-#: order/models.py:2645
+#: order/models.py:2656
 msgid "Only salable parts can be assigned to a sales order"
 msgstr "只有可销售的零件才能分配给销售订单"
 
-#: order/models.py:2652 order/models.py:4285
+#: order/models.py:2663 order/models.py:4310
 msgid "Unknown part"
 msgstr "未知零件"
 
-#: order/models.py:2679
+#: order/models.py:2690
 msgid "Sale Price"
 msgstr "售出价格"
 
-#: order/models.py:2680
+#: order/models.py:2691
 msgid "Unit sale price"
 msgstr "单位售出价格"
 
-#: order/models.py:2689 order/status_codes.py:66
+#: order/models.py:2700 order/status_codes.py:66
 msgid "Shipped"
 msgstr "已发货"
 
-#: order/models.py:2690
+#: order/models.py:2701
 msgid "Shipped quantity"
 msgstr "发货数量"
 
-#: order/models.py:2811
+#: order/models.py:2822
 msgid "Sales Order Shipment"
 msgstr "销售订单发货"
 
-#: order/models.py:2824
+#: order/models.py:2835
 msgid "Shipment address must match the customer"
 msgstr "收货地址必须与该客户的资料一致"
 
-#: order/models.py:2830
+#: order/models.py:2841
 msgid "Contact does not match the customer"
 msgstr "联系人与客户不匹配"
 
-#: order/models.py:2853 order/models.py:2913 order/models.py:3397
-#: order/serializers.py:1958 order/serializers.py:2011
-#: order/serializers.py:2112
+#: order/models.py:2864 order/models.py:2924 order/models.py:3417
+#: order/serializers.py:1993 order/serializers.py:2046
+#: order/serializers.py:2147
 #: report/templates/report/inventree_sales_order_shipment_report.html:13
 msgid "Shipment"
 msgstr "发货"
 
-#: order/models.py:2872
+#: order/models.py:2883
 msgid "Shipping address for this shipment"
 msgstr "本次发货的收货地址"
 
-#: order/models.py:2882
+#: order/models.py:2893
 msgid "Point of contact for this shipment"
 msgstr "本次发货的联系人"
 
-#: order/models.py:2890
+#: order/models.py:2901
 msgid "Date of shipment"
 msgstr "发货日期"
 
-#: order/models.py:2896
+#: order/models.py:2907
 msgid "Delivery Date"
 msgstr "送达日期"
 
-#: order/models.py:2897
+#: order/models.py:2908
 msgid "Date of delivery of shipment"
 msgstr "发货交货日期"
 
-#: order/models.py:2905
+#: order/models.py:2916
 msgid "Checked By"
 msgstr "审核人"
 
-#: order/models.py:2906
+#: order/models.py:2917
 msgid "User who checked this shipment"
 msgstr "核对该发货单的用户"
 
-#: order/models.py:2914
+#: order/models.py:2925
 msgid "Shipment number"
 msgstr "发货单号"
 
-#: order/models.py:2922
+#: order/models.py:2933
 msgid "Tracking Number"
 msgstr "跟踪单号"
 
-#: order/models.py:2923
+#: order/models.py:2934
 msgid "Shipment tracking information"
 msgstr "发货跟踪信息"
 
-#: order/models.py:2930
+#: order/models.py:2941
 msgid "Invoice Number"
 msgstr "发票编号"
 
-#: order/models.py:2931
+#: order/models.py:2942
 msgid "Reference number for associated invoice"
 msgstr "相关发票的参考号"
 
-#: order/models.py:2977
+#: order/models.py:2988
 msgid "Shipment has already been sent"
 msgstr "货物已发出"
 
-#: order/models.py:2980
+#: order/models.py:2991
 msgid "Shipment has no allocated stock items"
 msgstr "发货没有分配库存项"
 
-#: order/models.py:2987
+#: order/models.py:2998
 msgid "Shipment must be checked before it can be completed"
 msgstr "发货单必须先经核对，方可标记为完成"
 
-#: order/models.py:3277
+#: order/models.py:3297
 msgid "Sales Order Extra Line"
 msgstr "销售订单加行"
 
-#: order/models.py:3306
+#: order/models.py:3326
 msgid "Sales Order Allocation"
 msgstr "销售订单分配"
 
-#: order/models.py:3329 order/models.py:3331 order/models.py:4386
-#: order/models.py:4388
+#: order/models.py:3349 order/models.py:3351 order/models.py:4411
+#: order/models.py:4413
 msgid "Stock item has not been assigned"
 msgstr "库存项尚未分配"
 
-#: order/models.py:3338 order/models.py:4395
+#: order/models.py:3358 order/models.py:4420
 msgid "Cannot allocate stock item to a line with a different part"
 msgstr "无法将库存项分配给具有不同零件的行"
 
-#: order/models.py:3341 order/models.py:4398
+#: order/models.py:3361 order/models.py:4423
 msgid "Cannot allocate stock to a line without a part"
 msgstr "无法将库存分配给没有零件的生产线"
 
-#: order/models.py:3344 order/models.py:4401
+#: order/models.py:3364 order/models.py:4426
 msgid "Allocation quantity cannot exceed stock quantity"
 msgstr "分配数量不能超过库存数量"
 
-#: order/models.py:3372 order/models.py:4423
+#: order/models.py:3392 order/models.py:4448
 msgid "Allocation quantity must be greater than zero"
 msgstr "分配的数量必须大于零"
 
-#: order/models.py:3375 order/models.py:4426 order/serializers.py:1825
-#: order/serializers.py:2870
+#: order/models.py:3395 order/models.py:4451 order/serializers.py:1860
+#: order/serializers.py:2905
 msgid "Quantity must be 1 for serialized stock item"
 msgstr "序列化库存项的数量必须为1"
 
-#: order/models.py:3378
+#: order/models.py:3398
 msgid "Sales order does not match shipment"
 msgstr "销售订单与发货不匹配"
 
-#: order/models.py:3379 plugin/base/barcodes/api.py:756
+#: order/models.py:3399 plugin/base/barcodes/api.py:765
 msgid "Shipment does not match sales order"
 msgstr "发货与销售订单不匹配"
 
-#: order/models.py:3387 order/models.py:4434
+#: order/models.py:3407 order/models.py:4459
 msgid "Line"
 msgstr "行"
 
-#: order/models.py:3398
+#: order/models.py:3418
 msgid "Sales order shipment reference"
 msgstr "销售订单发货参考"
 
-#: order/models.py:3411 order/models.py:3860 order/models.py:4447
+#: order/models.py:3431 order/models.py:3885 order/models.py:4472
 msgid "Item"
 msgstr "项目"
 
-#: order/models.py:3412 order/models.py:4448
+#: order/models.py:3432 order/models.py:4473
 msgid "Select stock item to allocate"
 msgstr "选择要分配的库存项"
 
-#: order/models.py:3421 order/models.py:4457
+#: order/models.py:3441 order/models.py:4482
 msgid "Enter stock allocation quantity"
 msgstr "输入库存分配数量"
 
-#: order/models.py:3523
+#: order/models.py:3543
 msgid "no customer"
 msgstr "无客户"
 
-#: order/models.py:3530
+#: order/models.py:3550
 msgid "Return Order reference"
 msgstr "退货订单参考"
 
-#: order/models.py:3542
+#: order/models.py:3562
 msgid "Company from which items are being returned"
 msgstr "退回物品的公司"
 
-#: order/models.py:3555
+#: order/models.py:3575
 msgid "Return order status"
 msgstr "退货订单状态"
 
-#: order/models.py:3713 order/serializers.py:2330
+#: order/models.py:3733 order/serializers.py:2365
 msgid "Line item does not match return order"
 msgstr "行项目与退货订单不匹配"
 
-#: order/models.py:3784
+#: order/models.py:3809
 msgid "Return Order Line Item"
 msgstr "退货订单行项目"
 
-#: order/models.py:3797
+#: order/models.py:3822
 msgid "Stock item must be specified"
 msgstr "必须指定库存项"
 
-#: order/models.py:3801
+#: order/models.py:3826
 msgid "Return quantity exceeds stock quantity"
 msgstr "退回数量超过库存数量"
 
-#: order/models.py:3806
+#: order/models.py:3831
 msgid "Return quantity must be greater than zero"
 msgstr "退回数量必须大于零"
 
-#: order/models.py:3811
+#: order/models.py:3836
 msgid "Invalid quantity for serialized stock item"
 msgstr "序列化库存项的数量无效"
 
-#: order/models.py:3839 order/serializers.py:2337
+#: order/models.py:3864 order/serializers.py:2372
 msgid "Stock item is not assigned to the return order customer"
-msgstr ""
+msgstr "库存项未分配给退货订单的客户"
 
-#: order/models.py:3845
+#: order/models.py:3870
 msgid "Unknown item"
 msgstr "未知条目"
 
-#: order/models.py:3861
+#: order/models.py:3886
 msgid "Select item to return from customer"
 msgstr "选择要从客户处退回的商品"
 
-#: order/models.py:3876
+#: order/models.py:3901
 msgid "Received Date"
 msgstr "接收日期"
 
-#: order/models.py:3877
+#: order/models.py:3902
 msgid "The date this return item was received"
 msgstr "收到此退货的日期"
 
-#: order/models.py:3889
+#: order/models.py:3914
 msgid "Outcome"
 msgstr "结果"
 
-#: order/models.py:3890
+#: order/models.py:3915
 msgid "Outcome for this line item"
 msgstr "该行项目的结果"
 
-#: order/models.py:3897
+#: order/models.py:3922
 msgid "Cost associated with return or repair for this line item"
 msgstr "与此行项目的退货或维修相关的成本"
 
-#: order/models.py:3907
+#: order/models.py:3932
 msgid "Return Order Extra Line"
 msgstr "退货订单附加行"
 
-#: order/models.py:4008
+#: order/models.py:4033
 msgid "Transfer Order Reference"
 msgstr "调拨单号"
 
-#: order/models.py:4019
+#: order/models.py:4044
 msgid "Transfer order status"
 msgstr "调拨单状态"
 
-#: order/models.py:4034
+#: order/models.py:4059
 msgid "Source for transferred items"
 msgstr "转出物料来源仓库"
 
-#: order/models.py:4044
+#: order/models.py:4069
 msgid "Destination for transferred items"
 msgstr "物料转入目标仓库"
 
-#: order/models.py:4049
+#: order/models.py:4074
 msgid "Consume Stock"
 msgstr "消耗库存"
 
-#: order/models.py:4051
+#: order/models.py:4076
 msgid "Rather than transfer the stock to the destination, \"consume\" it, by removing transferred quantity from the allocated stock item"
 msgstr "不将库存调拨至目标仓库，而是直接消耗库存：从分配库存中扣减调拨数量"
 
-#: order/models.py:4110
+#: order/models.py:4135
 msgid "Order cannot be completed until a destination location is set"
 msgstr "需设置目标库存地点后方可完成该单据"
 
-#: order/models.py:4115
+#: order/models.py:4140
 msgid "Order cannot be completed until it is fully allocated"
 msgstr "单据需完成全部库存分配后方可办结"
 
-#: order/models.py:4267
+#: order/models.py:4292
 msgid "Transfer Order Line Item"
 msgstr "调拨单行项目"
 
-#: order/models.py:4308
+#: order/models.py:4333
 msgid "transferred"
 msgstr "已调拨"
 
-#: order/models.py:4309
+#: order/models.py:4334
 msgid "transferred quantity"
 msgstr "已调拨数量"
 
-#: order/models.py:4363
+#: order/models.py:4388
 msgid "Transfer Order Allocation"
 msgstr "调拨单分配"
 
-#: order/models.py:4516
+#: order/models.py:4541
 msgid "Failed to consume stock item against transfer order"
 msgstr "调拨单扣减库存物件失败"
 
-#: order/models.py:4528 order/models.py:4540
+#: order/models.py:4553 order/models.py:4565
 msgid "Failed to transfer stock item against transfer order"
 msgstr "无法依据调拨单转移库存物件"
 
-#: order/serializers.py:89 order/serializers.py:2145
+#: order/serializers.py:90 order/serializers.py:2180
 #: report/templates/report/inventree_purchase_order_report.html:28
 #: report/templates/report/inventree_return_order_report.html:18
 #: report/templates/report/inventree_sales_order_report.html:21
@@ -5754,268 +5818,276 @@ msgstr "无法依据调拨单转移库存物件"
 msgid "Line Items"
 msgstr "行项目"
 
-#: order/serializers.py:94
+#: order/serializers.py:95
 msgid "Completed Lines"
 msgstr "已完成行项目"
 
-#: order/serializers.py:102
+#: order/serializers.py:103
 msgid "Custom Status Key"
 msgstr "自定义状态键"
 
-#: order/serializers.py:103
+#: order/serializers.py:104
 msgid "Update order status to a custom value for this logical value"
 msgstr "将此逻辑值对应的单据状态更新为自定义值"
 
-#: order/serializers.py:189
+#: order/serializers.py:190
 msgid "Custom status key must be an integer"
 msgstr "自定义状态键必须为整数"
 
-#: order/serializers.py:196
+#: order/serializers.py:197
 msgid "Invalid custom status key"
 msgstr "自定义状态键无效"
 
-#: order/serializers.py:199
+#: order/serializers.py:200
 msgid "Invalid custom status key for this order status"
 msgstr "该单据状态对应的自定义状态键无效"
 
-#: order/serializers.py:488
+#: order/serializers.py:489
 msgid "Supplier Name"
 msgstr "供应商名称"
 
-#: order/serializers.py:556 order/serializers.py:1849
+#: order/serializers.py:557 order/serializers.py:1884
 msgid "Allow order to be closed with incomplete line items"
 msgstr "允许关闭行项目不完整的订单"
 
-#: order/serializers.py:566 order/serializers.py:1859
+#: order/serializers.py:567 order/serializers.py:1894
 msgid "Order has incomplete line items"
 msgstr "订单中的行项目不完整"
 
-#: order/serializers.py:668
+#: order/serializers.py:669
 msgid "Order is not open"
 msgstr "订单未打开"
 
-#: order/serializers.py:708
+#: order/serializers.py:709
 msgid "Auto Pricing"
 msgstr "自动定价"
 
-#: order/serializers.py:710
+#: order/serializers.py:711
 msgid "Automatically calculate purchase price based on supplier part data"
 msgstr "根据供应商零件数据自动计算采购价格"
 
-#: order/serializers.py:727 stock/serializers.py:1189
+#: order/serializers.py:728 stock/serializers.py:1196
 msgid "Purchase price currency"
 msgstr "购买价格货币"
 
-#: order/serializers.py:758
+#: order/serializers.py:759
 msgid "Merge Items"
 msgstr "合并项目"
 
-#: order/serializers.py:760
+#: order/serializers.py:761
 msgid "Merge items with the same part, destination and target date into one line item"
 msgstr "将具有相同零件、目的地和目标日期的项目合并到一个行项目中"
 
-#: order/serializers.py:775 part/serializers.py:418
+#: order/serializers.py:776 part/serializers.py:418
 msgid "SKU"
 msgstr "库存量单位"
 
-#: order/serializers.py:789 part/models.py:1230 part/serializers.py:336
+#: order/serializers.py:790 part/models.py:1231 part/serializers.py:336
 msgid "Internal Part Number"
 msgstr "内部零件编号"
 
-#: order/serializers.py:797
+#: order/serializers.py:798
 msgid "Internal Part Name"
 msgstr "内部零件名称"
 
-#: order/serializers.py:813
+#: order/serializers.py:814
 msgid "Supplier part must be specified"
 msgstr "必须指定供应商零件"
 
-#: order/serializers.py:816
+#: order/serializers.py:817
 msgid "Purchase order must be specified"
 msgstr "必须指定采购订单"
 
-#: order/serializers.py:824
+#: order/serializers.py:825
 msgid "Supplier must match purchase order"
 msgstr "供应商必须匹配采购订单"
 
-#: order/serializers.py:825
+#: order/serializers.py:826
 msgid "Purchase order must match supplier"
 msgstr "采购订单必须与供应商匹配"
 
-#: order/serializers.py:877 order/serializers.py:1929 order/serializers.py:3032
+#: order/serializers.py:879 order/serializers.py:1964 order/serializers.py:3068
 msgid "Line Item"
 msgstr "行项目"
 
-#: order/serializers.py:886 order/serializers.py:1030 order/serializers.py:2359
+#: order/serializers.py:888 order/serializers.py:1041 order/serializers.py:2394
 msgid "Select destination location for received items"
 msgstr "为收到的物品选择目的地位置"
 
-#: order/serializers.py:903
+#: order/serializers.py:905
 msgid "Enter batch code for incoming stock items"
 msgstr "输入入库项目的批号"
 
-#: order/serializers.py:910 stock/models.py:1436
+#: order/serializers.py:912 stock/models.py:1437
 #: templates/email/api_token_issued.html:18
-#: templates/email/stale_stock_notification.html:22 users/models.py:266
+#: templates/email/stale_stock_notification.html:22 users/models.py:267
 msgid "Expiry Date"
 msgstr "有效期至"
 
-#: order/serializers.py:911
+#: order/serializers.py:913
 msgid "Enter expiry date for incoming stock items"
 msgstr "输入入库库存项的有效期"
 
-#: order/serializers.py:919
+#: order/serializers.py:921
 msgid "Enter serial numbers for incoming stock items"
 msgstr "输入入库库存项的序列号"
 
-#: order/serializers.py:930
+#: order/serializers.py:932
 msgid "Override packaging information for incoming stock items"
 msgstr "覆盖传入库存项的包装资料"
 
-#: order/serializers.py:939 order/serializers.py:2365
+#: order/serializers.py:941 order/serializers.py:2400
 msgid "Additional note for incoming stock items"
 msgstr "传入库存项的附加说明"
 
-#: order/serializers.py:947
+#: order/serializers.py:953
+msgid "Select project code for incoming stock items"
+msgstr ""
+
+#: order/serializers.py:958
 msgid "Barcode"
 msgstr "条形码"
 
-#: order/serializers.py:948
+#: order/serializers.py:959
 msgid "Scanned barcode"
 msgstr "扫描条形码"
 
-#: order/serializers.py:964
+#: order/serializers.py:975
 msgid "Barcode is already in use"
 msgstr "条形码已被使用"
 
-#: order/serializers.py:1037
+#: order/serializers.py:1048
 msgid "Enter batch code for incoming stock items - applied to any line item which does not specify its own batch code"
 msgstr "输入入库库存项的批号，将应用于未指定自身批号的所有行项目"
 
-#: order/serializers.py:1059 order/serializers.py:2384
-#: stock/serializers.py:1275
+#: order/serializers.py:1062
+msgid "Select project code for incoming stock items - applied to any line item which does not specify its own project code"
+msgstr ""
+
+#: order/serializers.py:1083 order/serializers.py:2419
+#: stock/serializers.py:1288
 msgid "Line items must be provided"
 msgstr "必须提供行项目"
 
-#: order/serializers.py:1085
+#: order/serializers.py:1109
 msgid "Destination location must be specified"
 msgstr "必须指定目标位置"
 
-#: order/serializers.py:1096
+#: order/serializers.py:1130
 msgid "Supplied barcode values must be unique"
 msgstr "提供的条形码值必须是唯一的"
 
-#: order/serializers.py:1113
+#: order/serializers.py:1147
 msgid "Supplied serial numbers must be unique"
 msgstr "提供的序列号必须唯一"
 
-#: order/serializers.py:1255
+#: order/serializers.py:1289
 msgid "Shipments"
 msgstr "发货"
 
-#: order/serializers.py:1259
+#: order/serializers.py:1293
 msgid "Completed Shipments"
 msgstr "完成发货"
 
-#: order/serializers.py:1263
+#: order/serializers.py:1297
 msgid "Allocated Lines"
 msgstr "已分配的行"
 
-#: order/serializers.py:1459
+#: order/serializers.py:1493
 msgid "Sale price currency"
 msgstr "售出价格货币"
 
-#: order/serializers.py:1514
+#: order/serializers.py:1548
 msgid "Allocated Items"
 msgstr "已分配的项目"
 
-#: order/serializers.py:1750
+#: order/serializers.py:1785
 msgid "No shipment details provided"
 msgstr "未提供发货详细信息"
 
-#: order/serializers.py:1801 order/serializers.py:2853
+#: order/serializers.py:1836 order/serializers.py:2888
 msgid "Quantity must be positive"
 msgstr "数量必须为正"
 
-#: order/serializers.py:1820
+#: order/serializers.py:1855
 msgid "Stock item has not passed all required tests"
 msgstr "该库存项未通过所有必要的测试"
 
-#: order/serializers.py:1948 order/serializers.py:3051
+#: order/serializers.py:1983 order/serializers.py:3087
 msgid "Enter serial numbers to allocate"
 msgstr "输入要分配的序列号"
 
-#: order/serializers.py:1970 order/serializers.py:2019
-#: order/serializers.py:2159
+#: order/serializers.py:2005 order/serializers.py:2054
+#: order/serializers.py:2194
 msgid "Shipment has already been shipped"
 msgstr "货物已发出"
 
-#: order/serializers.py:1973 order/serializers.py:2022
-#: order/serializers.py:2162
+#: order/serializers.py:2008 order/serializers.py:2057
+#: order/serializers.py:2197
 msgid "Shipment is not associated with this order"
 msgstr "发货与此订单无关"
 
-#: order/serializers.py:2094
+#: order/serializers.py:2129
 msgid "Stock location where items are sourced (leave blank to use any location)"
 msgstr "条目的来源库存地点（留空则不限制）"
 
-#: order/serializers.py:2104
+#: order/serializers.py:2139
 msgid "Exclude stock items from this location"
 msgstr "排除该库存地点库存"
 
-#: order/serializers.py:2113
+#: order/serializers.py:2148
 msgid "Assign allocations to this shipment"
 msgstr "将分配明细分配至本次发货单"
 
-#: order/serializers.py:2120
+#: order/serializers.py:2155
 msgid "Allow stock to be taken from multiple locations to fulfil a single line item"
 msgstr "允许从多个库存地点取货以满足单个行项目"
 
-#: order/serializers.py:2134
+#: order/serializers.py:2169
 msgid "Serialized Stock"
 msgstr "序列化物料"
 
-#: order/serializers.py:2136
+#: order/serializers.py:2171
 msgid "Control whether serialized stock items are included in auto-allocation"
 msgstr "控制序列化物料是否参与自动库存分配"
 
-#: order/serializers.py:2147
+#: order/serializers.py:2182
 msgid "Limit allocation to these line items (leave blank to allocate all lines)"
 msgstr "仅对指定物料行执行库存分配（留空则分配全部物料行）"
 
-#: order/serializers.py:2173
+#: order/serializers.py:2208
 msgid "Line item does not belong to this order"
 msgstr "该物料行不属于此单据"
 
-#: order/serializers.py:2320
+#: order/serializers.py:2355
 msgid "Return order line item"
 msgstr "退货订单行项目"
 
-#: order/serializers.py:2333
+#: order/serializers.py:2368
 msgid "Line item has already been received"
 msgstr "行项目已收到"
 
-#: order/serializers.py:2376
+#: order/serializers.py:2411
 msgid "Items can only be received against orders which are in progress"
 msgstr "只能根据正在进行的订单接收物品"
 
-#: order/serializers.py:2456
+#: order/serializers.py:2491
 msgid "Quantity to return"
 msgstr "退货数量"
 
-#: order/serializers.py:2481
+#: order/serializers.py:2516
 msgid "Line price currency"
 msgstr "行价格货币"
 
-#: order/serializers.py:2619
+#: order/serializers.py:2654
 msgid "Order cannot be cancelled"
 msgstr "订单不能取消"
 
-#: order/serializers.py:2634
+#: order/serializers.py:2669
 msgid "Allow order to complete with incomplete allocations"
 msgstr "允许单据在库存未完全分配完成时结案"
 
-#: order/serializers.py:2644
+#: order/serializers.py:2679
 msgid "Order has incomplete allocations"
 msgstr "单据存在未完成分配的物料"
 
@@ -6236,7 +6308,7 @@ msgstr "已加星标"
 msgid "Filter by starred categories"
 msgstr "按星标类别筛选"
 
-#: part/api.py:109 stock/api.py:405
+#: part/api.py:109 stock/api.py:406
 msgid "Depth"
 msgstr "深度"
 
@@ -6244,7 +6316,7 @@ msgstr "深度"
 msgid "Filter by category depth"
 msgstr "按类别深度筛选"
 
-#: part/api.py:127 stock/api.py:423
+#: part/api.py:127 stock/api.py:424
 msgid "Top Level"
 msgstr "顶级"
 
@@ -6252,7 +6324,7 @@ msgstr "顶级"
 msgid "Filter by top-level categories"
 msgstr "按顶级类别筛选"
 
-#: part/api.py:142 stock/api.py:438
+#: part/api.py:142 stock/api.py:439
 msgid "Cascade"
 msgstr "级联"
 
@@ -6272,11 +6344,11 @@ msgstr "按父类别筛选"
 msgid "Exclude sub-categories under the specified category"
 msgstr "排除指定类别下的子类别"
 
-#: part/api.py:299 stock/api.py:586
+#: part/api.py:299 stock/api.py:587
 msgid "Max Level"
 msgstr "最大层级"
 
-#: part/api.py:301 stock/api.py:588
+#: part/api.py:301 stock/api.py:589
 msgid "Limit the depth of the category tree"
 msgstr "限制类别树的层级深度"
 
@@ -6365,7 +6437,7 @@ msgstr "零件类别"
 msgid "Part Categories"
 msgstr "零件类别"
 
-#: part/models.py:125 part/models.py:1266
+#: part/models.py:125 part/models.py:1267
 msgid "Default Location"
 msgstr "默认位置"
 
@@ -6459,487 +6531,487 @@ msgstr "无法对模板零件进行修订"
 msgid "Parent part must point to the same template"
 msgstr "上级零件必须指向相同的模板"
 
-#: part/models.py:970
+#: part/models.py:971
 msgid "Stock item with this serial number already exists"
 msgstr "该序列号库存项己存在"
 
-#: part/models.py:1101
+#: part/models.py:1102
 msgid "Duplicate IPN not allowed in part settings"
 msgstr "在零件设置中不允许重复的内部零件号"
 
-#: part/models.py:1114
+#: part/models.py:1115
 msgid "Duplicate part revision already exists."
 msgstr "重复的零件修订版本已经存在。"
 
-#: part/models.py:1133
+#: part/models.py:1134
 msgid "Part with this Name, IPN and Revision already exists."
 msgstr "有这个名字，内部零件号，和修订版本的零件已经存在"
 
-#: part/models.py:1148
+#: part/models.py:1149
 msgid "Parts cannot be assigned to structural part categories!"
 msgstr "零件不能分配到结构性零件类别！"
 
-#: part/models.py:1180
+#: part/models.py:1181
 msgid "Part name"
 msgstr "零件名称"
 
-#: part/models.py:1185
+#: part/models.py:1186
 msgid "Is Template"
 msgstr "是模板"
 
-#: part/models.py:1186
+#: part/models.py:1187
 msgid "Is this part a template part?"
 msgstr "这个零件是一个模板零件吗？"
 
-#: part/models.py:1196
+#: part/models.py:1197
 msgid "Is this part a variant of another part?"
 msgstr "这个零件是另一零件的变体吗？"
 
-#: part/models.py:1197
+#: part/models.py:1198
 msgid "Variant Of"
 msgstr "变体"
 
-#: part/models.py:1204
+#: part/models.py:1205
 msgid "Part description (optional)"
 msgstr "零件描述(可选)"
 
-#: part/models.py:1211
+#: part/models.py:1212
 msgid "Keywords"
 msgstr "关键词"
 
-#: part/models.py:1212
+#: part/models.py:1213
 msgid "Part keywords to improve visibility in search results"
 msgstr "提高搜索结果可见性的零件关键字"
 
-#: part/models.py:1222
+#: part/models.py:1223
 msgid "Part category"
 msgstr "零件类别"
 
-#: part/models.py:1229 part/serializers.py:769
+#: part/models.py:1230 part/serializers.py:769
 #: report/templates/report/inventree_stock_location_report.html:103
 msgid "IPN"
 msgstr "内部零件号 IPN"
 
-#: part/models.py:1237
+#: part/models.py:1238
 msgid "Part revision or version number"
 msgstr "零件修订版本或版本号"
 
-#: part/models.py:1238 report/models.py:243
+#: part/models.py:1239 report/models.py:246
 msgid "Revision"
 msgstr "版本"
 
-#: part/models.py:1247
+#: part/models.py:1248
 msgid "Is this part a revision of another part?"
 msgstr "这零件是另一零件的修订版本吗？"
 
-#: part/models.py:1248
+#: part/models.py:1249
 msgid "Revision Of"
 msgstr "修订版本"
 
-#: part/models.py:1264
+#: part/models.py:1265
 msgid "Where is this item normally stored?"
 msgstr "该物品通常存放在哪里？"
 
-#: part/models.py:1302
+#: part/models.py:1303
 msgid "Default Expiry"
 msgstr "默认到期"
 
-#: part/models.py:1303
+#: part/models.py:1304
 msgid "Expiry time (in days) for stock items of this part"
 msgstr "此零件库存项的过期时间 (天)"
 
-#: part/models.py:1311 part/serializers.py:839
+#: part/models.py:1312 part/serializers.py:839
 msgid "Minimum Stock"
 msgstr "最低库存"
 
-#: part/models.py:1312
+#: part/models.py:1313
 msgid "Minimum allowed stock level"
 msgstr "允许的最小库存量"
 
-#: part/models.py:1320 part/serializers.py:843
+#: part/models.py:1321 part/serializers.py:843
 msgid "Maximum Stock"
 msgstr "最大库存"
 
-#: part/models.py:1321
+#: part/models.py:1322
 msgid "Maximum allowed stock level"
 msgstr "最大允许库存水平"
 
-#: part/models.py:1330
+#: part/models.py:1331
 msgid "Units of measure for this part"
 msgstr "此零件的计量单位"
 
-#: part/models.py:1337
+#: part/models.py:1338
 msgid "Can this part be built from other parts?"
 msgstr "这个零件可由其他零件加工而成吗？"
 
-#: part/models.py:1342 part/serializers.py:1536 part/serializers.py:1544
+#: part/models.py:1343 part/serializers.py:1536 part/serializers.py:1544
 #: part/system_settings.py:102
 msgid "Component"
 msgstr "元件"
 
-#: part/models.py:1343
+#: part/models.py:1344
 msgid "Can this part be used to build other parts?"
 msgstr "这个零件可用于创建其他零件吗？"
 
-#: part/models.py:1349
+#: part/models.py:1350
 msgid "Does this part have tracking for unique items?"
 msgstr "此零件是否有唯一物品的追踪功能"
 
-#: part/models.py:1355
+#: part/models.py:1356
 msgid "Can this part have test results recorded against it?"
 msgstr "这一零件能否记录到测试结果？"
 
-#: part/models.py:1360 part/system_settings.py:108
+#: part/models.py:1361 part/system_settings.py:108
 msgid "Purchaseable"
 msgstr "可采购"
 
-#: part/models.py:1361
+#: part/models.py:1362
 msgid "Can this part be purchased from external suppliers?"
 msgstr "这个零件可从外部供应商购买吗？"
 
-#: part/models.py:1366 part/system_settings.py:114 stock/api.py:816
+#: part/models.py:1367 part/system_settings.py:114 stock/api.py:833
 msgid "Salable"
 msgstr "可销售"
 
-#: part/models.py:1367
+#: part/models.py:1368
 msgid "Can this part be sold to customers?"
 msgstr "此零件可以销售给客户吗?"
 
-#: part/models.py:1371
+#: part/models.py:1372
 msgid "Is this part active?"
 msgstr "这个零件是否已启用？"
 
-#: part/models.py:1377
+#: part/models.py:1378
 msgid "Locked parts cannot be edited"
 msgstr "无法编辑锁定的零件"
 
-#: part/models.py:1382 part/system_settings.py:126
+#: part/models.py:1383 part/system_settings.py:126
 msgid "Virtual"
 msgstr "虚拟的"
 
-#: part/models.py:1383
+#: part/models.py:1384
 msgid "Is this a virtual part, such as a software product or license?"
 msgstr "这是一个虚拟零件，例如一个软件产品或许可证吗？"
 
-#: part/models.py:1389
+#: part/models.py:1390
 msgid "Is this part consumable, such as glue or a fastener?"
 msgstr "该零件是否为消耗品（例如胶水、紧固件）？"
 
-#: part/models.py:1394
+#: part/models.py:1395
 msgid "BOM Validated"
 msgstr "物料清单已验证"
 
-#: part/models.py:1395
+#: part/models.py:1396
 msgid "Is the BOM for this part valid?"
 msgstr "该零件的物料清单是否通过验证？"
 
-#: part/models.py:1401
+#: part/models.py:1402
 msgid "BOM checksum"
 msgstr "物料清单校验和"
 
-#: part/models.py:1402
+#: part/models.py:1403
 msgid "Stored BOM checksum"
 msgstr "保存的物料清单校验和"
 
-#: part/models.py:1410
+#: part/models.py:1411
 msgid "BOM checked by"
 msgstr "物料清单检查人"
 
-#: part/models.py:1415
+#: part/models.py:1416
 msgid "BOM checked date"
 msgstr "物料清单检查日期"
 
-#: part/models.py:1431
+#: part/models.py:1432
 msgid "Creation User"
 msgstr "新建用户"
 
-#: part/models.py:1441
+#: part/models.py:1442
 msgid "Owner responsible for this part"
 msgstr "此零件的负责人"
 
-#: part/models.py:2320
+#: part/models.py:2321
 msgid "Sell multiple"
 msgstr "出售多个"
 
-#: part/models.py:2683
+#: part/models.py:2684
 msgid "Part for stocktake"
 msgstr "用于盘点的零件"
 
-#: part/models.py:2688
+#: part/models.py:2689
 msgid "Item Count"
 msgstr "物品数量"
 
-#: part/models.py:2689
+#: part/models.py:2690
 msgid "Number of individual stock entries at time of stocktake"
 msgstr "盘点时的个别库存项数"
 
-#: part/models.py:2697
+#: part/models.py:2698
 msgid "Total available stock at time of stocktake"
 msgstr "盘点时可用库存总额"
 
-#: part/models.py:2701 report/templates/report/inventree_test_report.html:106
-#: stock/models.py:3925
+#: part/models.py:2702 report/templates/report/inventree_test_report.html:106
+#: stock/models.py:3950
 msgid "Date"
 msgstr "日期"
 
-#: part/models.py:2702
+#: part/models.py:2703
 msgid "Date stocktake was performed"
 msgstr "进行盘点的日期"
 
-#: part/models.py:2709
+#: part/models.py:2710
 msgid "Minimum Stock Cost"
 msgstr "最低库存成本"
 
-#: part/models.py:2710
+#: part/models.py:2711
 msgid "Estimated minimum cost of stock on hand"
 msgstr "现有存库存最低成本估算"
 
-#: part/models.py:2716
+#: part/models.py:2717
 msgid "Maximum Stock Cost"
 msgstr "最高库存成本"
 
-#: part/models.py:2717
+#: part/models.py:2718
 msgid "Estimated maximum cost of stock on hand"
 msgstr "目前库存最高成本估算"
 
-#: part/models.py:2797
+#: part/models.py:2798
 msgid "Part Test Template"
 msgstr "零件测试模板"
 
-#: part/models.py:2823
+#: part/models.py:2824
 msgid "Invalid template name - must include at least one alphanumeric character"
 msgstr "模板名称无效 - 必须包含至少一个字母或者数字"
 
-#: part/models.py:2855
+#: part/models.py:2856
 msgid "Test templates can only be created for testable parts"
 msgstr "测试模板只能为可拆分的零件创建"
 
-#: part/models.py:2869
+#: part/models.py:2870
 msgid "Test template with the same key already exists for part"
 msgstr "零件已存在具有相同主键的测试模板"
 
-#: part/models.py:2886
+#: part/models.py:2887
 msgid "Test Name"
 msgstr "测试名"
 
-#: part/models.py:2887
+#: part/models.py:2888
 msgid "Enter a name for the test"
 msgstr "输入测试的名称"
 
-#: part/models.py:2893
+#: part/models.py:2894
 msgid "Test Key"
 msgstr "测试主键"
 
-#: part/models.py:2894
+#: part/models.py:2895
 msgid "Simplified key for the test"
 msgstr "简化测试主键"
 
-#: part/models.py:2901
+#: part/models.py:2902
 msgid "Test Description"
 msgstr "测试说明"
 
-#: part/models.py:2902
+#: part/models.py:2903
 msgid "Enter description for this test"
 msgstr "输入测试的描述"
 
-#: part/models.py:2906
+#: part/models.py:2907
 msgid "Is this test enabled?"
 msgstr "此测试是否已启用？"
 
-#: part/models.py:2911
+#: part/models.py:2912
 msgid "Required"
 msgstr "必须的"
 
-#: part/models.py:2912
+#: part/models.py:2913
 msgid "Is this test required to pass?"
 msgstr "需要此测试才能通过吗？"
 
-#: part/models.py:2917
+#: part/models.py:2918
 msgid "Requires Value"
 msgstr "需要值"
 
-#: part/models.py:2918
+#: part/models.py:2919
 msgid "Does this test require a value when adding a test result?"
 msgstr "添加测试结果时是否需要一个值？"
 
-#: part/models.py:2923
+#: part/models.py:2924
 msgid "Requires Attachment"
 msgstr "需要附件"
 
-#: part/models.py:2925
+#: part/models.py:2926
 msgid "Does this test require a file attachment when adding a test result?"
 msgstr "添加测试结果时是否需要文件附件？"
 
-#: part/models.py:2932
+#: part/models.py:2933
 msgid "Valid choices for this test (comma-separated)"
 msgstr "此测试的有效选择 (逗号分隔)"
 
-#: part/models.py:3092
+#: part/models.py:3093
 msgid "Invalid quantity - no units specified for part"
 msgstr "数量无效 - 未指定零件的单位"
 
-#: part/models.py:3101
+#: part/models.py:3102
 msgid "Quantity must be greater than or equal to zero"
 msgstr "数量必须大于或等于零"
 
-#: part/models.py:3202
+#: part/models.py:3203
 msgid "BOM item cannot be modified - assembly is locked"
 msgstr "物料清单项目不能被修改 - 装配已锁定"
 
-#: part/models.py:3209
+#: part/models.py:3210
 msgid "BOM item cannot be modified - variant assembly is locked"
 msgstr "物料清单项目不能修改 - 变体装配已锁定"
 
-#: part/models.py:3219
+#: part/models.py:3220
 msgid "Select parent part"
 msgstr "选择父零件"
 
-#: part/models.py:3229
+#: part/models.py:3230
 msgid "Sub part"
 msgstr "子零件"
 
-#: part/models.py:3230
+#: part/models.py:3231
 msgid "Select part to be used in BOM"
 msgstr "选择要用于物料清单的零件"
 
-#: part/models.py:3236 part/serializers.py:1475
+#: part/models.py:3237 part/serializers.py:1475
 msgid "Amount"
 msgstr "数量"
 
-#: part/models.py:3237
+#: part/models.py:3238
 msgid "Amount of sub-part consumed to produce one part"
 msgstr "生产一个零件所消耗的子零件数量"
 
-#: part/models.py:3249
+#: part/models.py:3250
 msgid "BOM quantity for this BOM item"
 msgstr "此物料清单项目的数量"
 
-#: part/models.py:3255
+#: part/models.py:3256
 msgid "This BOM item is optional"
 msgstr "此物料清单项目是可选的"
 
-#: part/models.py:3261
+#: part/models.py:3262
 msgid "This BOM item is consumable (it is not tracked in build orders)"
 msgstr "这个物料清单项是消耗品 (它没有在生产订单中被追踪)"
 
-#: part/models.py:3269
+#: part/models.py:3270
 msgid "Setup Quantity"
 msgstr "设置数量"
 
-#: part/models.py:3270
+#: part/models.py:3271
 msgid "Extra required quantity for a build, to account for setup losses"
 msgstr "为补偿生产准备损耗所需的额外数量"
 
-#: part/models.py:3278
+#: part/models.py:3279
 msgid "Attrition"
 msgstr "损耗"
 
-#: part/models.py:3280
+#: part/models.py:3281
 msgid "Estimated attrition for a build, expressed as a percentage (0-100)"
 msgstr "生产预估损耗率（百分比，0-100）"
 
-#: part/models.py:3291
+#: part/models.py:3292
 msgid "Rounding Multiple"
 msgstr "舍入倍数"
 
-#: part/models.py:3293
+#: part/models.py:3294
 msgid "Round up required production quantity to nearest multiple of this value"
 msgstr "将所需生产数量向上舍入至该值的最接近倍数"
 
-#: part/models.py:3300 part/serializers.py:1493
+#: part/models.py:3301 part/serializers.py:1493
 msgid "Piece Count"
 msgstr "件数"
 
-#: part/models.py:3302 part/serializers.py:1495
+#: part/models.py:3303 part/serializers.py:1495
 msgid "Number of pieces required (for cut-to-length items). Total material = quantity x piece_count."
 msgstr "所需件数（适用于按长度裁剪的物品）。总物料量 = 数量 × 件数。"
 
-#: part/models.py:3311
+#: part/models.py:3312
 msgid "BOM item reference"
 msgstr "物料清单项目引用"
 
-#: part/models.py:3319
+#: part/models.py:3320
 msgid "BOM item notes"
 msgstr "物料清单项备注"
 
-#: part/models.py:3325
+#: part/models.py:3326
 msgid "Checksum"
 msgstr "校验和"
 
-#: part/models.py:3326
+#: part/models.py:3327
 msgid "BOM line checksum"
 msgstr "物料清单行校验和"
 
-#: part/models.py:3331
+#: part/models.py:3332
 msgid "Validated"
 msgstr "已验证"
 
-#: part/models.py:3332
+#: part/models.py:3333
 msgid "This BOM item has been validated"
 msgstr "此物料清单项目已验证"
 
-#: part/models.py:3337
+#: part/models.py:3338
 msgid "Gets inherited"
 msgstr "获取继承的"
 
-#: part/models.py:3338
+#: part/models.py:3339
 msgid "This BOM item is inherited by BOMs for variant parts"
 msgstr "此物料清单项目是由物料清单继承的变体零件"
 
-#: part/models.py:3344
+#: part/models.py:3345
 msgid "Stock items for variant parts can be used for this BOM item"
 msgstr "变体零件的库存项可以用于此物料清单项目"
 
-#: part/models.py:3498 stock/models.py:1201
+#: part/models.py:3499 stock/models.py:1202
 msgid "Quantity must be integer value for trackable parts"
 msgstr "可追踪零件的数量必须是整数"
 
-#: part/models.py:3508 part/models.py:3510
+#: part/models.py:3509 part/models.py:3511
 msgid "Sub part must be specified"
 msgstr "必须指定子零件"
 
-#: part/models.py:3644
+#: part/models.py:3648
 msgid "BOM Item Substitute"
 msgstr "物料清单项目替代品"
 
-#: part/models.py:3651
+#: part/models.py:3655
 #, python-brace-format
 msgid "{substitute} (substitute for {part})"
 msgstr "{substitute}（{part} 的替代件）"
 
-#: part/models.py:3737
+#: part/models.py:3741
 msgid "Substitute part cannot be the same as the master part"
 msgstr "替代品零件不能与主零件相同"
 
-#: part/models.py:3750
+#: part/models.py:3754
 msgid "Parent BOM item"
 msgstr "上级物料清单项目"
 
-#: part/models.py:3758
+#: part/models.py:3762
 msgid "Substitute part"
 msgstr "替代品零件"
 
-#: part/models.py:3774
+#: part/models.py:3778
 msgid "Part 1"
 msgstr "零件 1"
 
-#: part/models.py:3782
+#: part/models.py:3786
 msgid "Part 2"
 msgstr "零件2"
 
-#: part/models.py:3783
+#: part/models.py:3787
 msgid "Select Related Part"
 msgstr "选择相关的零件"
 
-#: part/models.py:3790
+#: part/models.py:3794
 msgid "Note for this relationship"
 msgstr "此关系的备注"
 
-#: part/models.py:3809
+#: part/models.py:3813
 msgid "Part relationship cannot be created between a part and itself"
 msgstr "零件关系不能在零件和自身之间创建"
 
-#: part/models.py:3814
+#: part/models.py:3818
 msgid "Duplicate relationship already exists"
 msgstr "复制关系已经存在"
 
@@ -7043,7 +7115,7 @@ msgstr "目前正在生产的零件数量"
 msgid "Outstanding quantity of this part scheduled to be built"
 msgstr "此零件计划待产数量"
 
-#: part/serializers.py:811 stock/serializers.py:1401 stock/serializers.py:1606
+#: part/serializers.py:811 stock/serializers.py:1414 stock/serializers.py:1619
 #: users/ruleset.py:50
 msgid "Stock Items"
 msgstr "库存项"
@@ -7640,7 +7712,7 @@ msgstr "找到多个匹配的供应商零件"
 msgid "You do not have the required permissions for purchase orders"
 msgstr "您没有采购订单所需的权限"
 
-#: plugin/base/barcodes/api.py:489 plugin/base/barcodes/api.py:796
+#: plugin/base/barcodes/api.py:489 plugin/base/barcodes/api.py:805
 msgid "No matching plugin found for barcode data"
 msgstr "没有找到匹配条形码数据的插件"
 
@@ -7652,55 +7724,55 @@ msgstr "匹配的供应商零件"
 msgid "Item has already been received"
 msgstr "项目已被接收"
 
-#: plugin/base/barcodes/api.py:642
+#: plugin/base/barcodes/api.py:651
 msgid "Purchase order Found\\rNo supplier Part Match"
 msgstr "已找到采购订单\\r但无匹配供应商零件"
 
-#: plugin/base/barcodes/api.py:648
+#: plugin/base/barcodes/api.py:657
 msgid "Supplier Part Found\\rNo Purchase Order Match"
 msgstr "已匹配到供应商零件\\r但未找到对应采购订单"
 
-#: plugin/base/barcodes/api.py:684
+#: plugin/base/barcodes/api.py:693
 msgid "No plugin match for supplier barcode"
 msgstr "没有匹配供应商条形码的插件"
 
-#: plugin/base/barcodes/api.py:726
+#: plugin/base/barcodes/api.py:735
 msgid "Line item does not match sales order"
-msgstr ""
+msgstr "行项目与销售订单不匹配"
 
-#: plugin/base/barcodes/api.py:739
+#: plugin/base/barcodes/api.py:748
 msgid "Multiple matching line items found"
 msgstr "找到多个匹配的行项目"
 
-#: plugin/base/barcodes/api.py:742 plugin/base/barcodes/mixins.py:401
+#: plugin/base/barcodes/api.py:751 plugin/base/barcodes/mixins.py:401
 msgid "No matching line item found"
 msgstr "未找到匹配的行项目"
 
-#: plugin/base/barcodes/api.py:784
+#: plugin/base/barcodes/api.py:793
 msgid "You do not have the required permissions for sales orders"
 msgstr "您没有销售订单所需的权限"
 
-#: plugin/base/barcodes/api.py:793
+#: plugin/base/barcodes/api.py:802
 msgid "No sales order provided"
 msgstr "未提供销售订单"
 
-#: plugin/base/barcodes/api.py:802
+#: plugin/base/barcodes/api.py:811
 msgid "Barcode does not match an existing stock item"
 msgstr "条形码与现有的库存项不匹配"
 
-#: plugin/base/barcodes/api.py:818
+#: plugin/base/barcodes/api.py:827
 msgid "Stock item does not match line item"
 msgstr "库存项与行项目不匹配"
 
-#: plugin/base/barcodes/api.py:848
+#: plugin/base/barcodes/api.py:857
 msgid "Insufficient stock available"
 msgstr "可用库存不足"
 
-#: plugin/base/barcodes/api.py:868
+#: plugin/base/barcodes/api.py:877
 msgid "Stock item allocated to sales order"
 msgstr "库存项已分配到销售订单"
 
-#: plugin/base/barcodes/api.py:871
+#: plugin/base/barcodes/api.py:880
 msgid "Not enough information"
 msgstr "没有足够的信息"
 
@@ -7863,7 +7935,7 @@ msgstr "提供条形码本地支持"
 
 #: plugin/builtin/barcodes/inventree_barcode.py:34
 #: plugin/builtin/barcodes/manufacturer_barcode.py:66
-#: plugin/builtin/events/auto_create_builds.py:40
+#: plugin/builtin/events/auto_create_builds.py:43
 #: plugin/builtin/events/auto_issue_orders.py:19
 #: plugin/builtin/exporter/bom_exporter.py:75
 #: plugin/builtin/exporter/inventree_exporter.py:17
@@ -7928,21 +8000,37 @@ msgstr "将“50P”数据标识符字段视为制造商零件号（与“1P”�
 msgid "Found matching manufacturer part"
 msgstr "找到匹配的制造商零件"
 
-#: plugin/builtin/events/auto_create_builds.py:38
+#: plugin/builtin/events/auto_create_builds.py:41
 msgid "Auto Create Builds"
 msgstr "自动创建生产单"
 
-#: plugin/builtin/events/auto_create_builds.py:41
+#: plugin/builtin/events/auto_create_builds.py:44
 msgid "Automatically create build orders for assemblies"
 msgstr "为装配件自动创建生产订单"
 
-#: plugin/builtin/events/auto_create_builds.py:46
+#: plugin/builtin/events/auto_create_builds.py:49
 msgid "Cascade Depth"
 msgstr "级联深度"
 
-#: plugin/builtin/events/auto_create_builds.py:48
+#: plugin/builtin/events/auto_create_builds.py:51
 msgid "How many levels of the sub-assembly tree to generate child build orders for"
 msgstr "为子装配树生成下级生产订单的层数"
+
+#: plugin/builtin/events/auto_create_builds.py:57
+msgid "Cap Build Quantity"
+msgstr ""
+
+#: plugin/builtin/events/auto_create_builds.py:59
+msgid "Limit the quantity of each generated build order to the quantity required by the parent build order. If disabled, the quantity is increased to cover requirements from other open orders"
+msgstr ""
+
+#: plugin/builtin/events/auto_create_builds.py:66
+msgid "Merge Build Orders"
+msgstr ""
+
+#: plugin/builtin/events/auto_create_builds.py:68
+msgid "Instead of creating a new child build order, increase the quantity of the most recent pending build order for the sub-assembly (if one exists)"
+msgstr ""
 
 #: plugin/builtin/events/auto_issue_orders.py:17
 msgid "Auto Issue Orders"
@@ -8265,7 +8353,7 @@ msgstr "最近使用"
 msgid "Options"
 msgstr "选项"
 
-#: plugin/builtin/labels/label_sheet.py:30 report/models.py:490
+#: plugin/builtin/labels/label_sheet.py:30 report/models.py:503
 #: report/system_settings.py:54
 msgid "Page Size"
 msgstr "页面大小"
@@ -8290,7 +8378,7 @@ msgstr "边框"
 msgid "Print a border around each label"
 msgstr "打印每个标签的边框"
 
-#: plugin/builtin/labels/label_sheet.py:50 report/models.py:496
+#: plugin/builtin/labels/label_sheet.py:50 report/models.py:509
 msgid "Landscape"
 msgstr "横屏模式"
 
@@ -8518,37 +8606,41 @@ msgstr "启用动态面板来测试"
 msgid "Part Panel"
 msgstr "零件面板"
 
-#: plugin/samples/integration/user_interface_sample.py:149
+#: plugin/samples/integration/user_interface_sample.py:125
+msgid "Plugin Part Details"
+msgstr ""
+
+#: plugin/samples/integration/user_interface_sample.py:159
 msgid "Broken Dashboard Item"
 msgstr "损坏的仪表板项目"
 
-#: plugin/samples/integration/user_interface_sample.py:151
+#: plugin/samples/integration/user_interface_sample.py:161
 msgid "This is a broken dashboard item - it will not render!"
 msgstr "这是一个损坏的仪表板项 - 它不会呈现！"
 
-#: plugin/samples/integration/user_interface_sample.py:157
+#: plugin/samples/integration/user_interface_sample.py:167
 msgid "Sample Dashboard Item"
 msgstr "仪表盘项目示例"
 
-#: plugin/samples/integration/user_interface_sample.py:159
+#: plugin/samples/integration/user_interface_sample.py:169
 msgid "This is a sample dashboard item. It renders a simple string of HTML content."
 msgstr "这是一个示例仪表板项目。它提供了一个简单的HTML内容字符串。"
 
-#: plugin/samples/integration/user_interface_sample.py:165
+#: plugin/samples/integration/user_interface_sample.py:175
 msgid "Context Dashboard Item"
 msgstr "上下文面板"
 
-#: plugin/samples/integration/user_interface_sample.py:179
+#: plugin/samples/integration/user_interface_sample.py:189
 msgid "Admin Dashboard Item"
 msgstr "管理面板"
 
-#: plugin/samples/integration/user_interface_sample.py:180
+#: plugin/samples/integration/user_interface_sample.py:190
 msgid "This is an admin-only dashboard item."
 msgstr "这是一个仅限管理员查看的面板。"
 
-#: plugin/samples/integration/user_interface_sample.py:237
+#: plugin/samples/integration/user_interface_sample.py:247
 msgid "Sample Stock Table Action"
-msgstr ""
+msgstr "示例库存表格操作"
 
 #: plugin/serializers.py:86
 msgid "Source File"
@@ -8980,131 +9072,131 @@ msgstr "法律"
 msgid "Letter"
 msgstr "字母"
 
-#: report/models.py:138
+#: report/models.py:141
 msgid "Template file with this name already exists"
 msgstr "已存在具有此名称的模板"
 
-#: report/models.py:232
+#: report/models.py:235
 msgid "Template name"
 msgstr "模板名称"
 
-#: report/models.py:238
+#: report/models.py:241
 msgid "Template description"
 msgstr "模板说明"
 
-#: report/models.py:244
+#: report/models.py:247
 msgid "Revision number (auto-increments)"
 msgstr "修订编号 (自动增量)"
 
-#: report/models.py:250
+#: report/models.py:253
 msgid "Attach to Model on Print"
 msgstr "打印时附加到模型"
 
-#: report/models.py:252
+#: report/models.py:255
 msgid "Save report output as an attachment against linked model instance when printing"
 msgstr "打印时将报告输出保存为附件与链接模型实例"
 
-#: report/models.py:375
+#: report/models.py:388
 msgid "Filename Pattern"
 msgstr "文件名样式"
 
-#: report/models.py:376
+#: report/models.py:389
 msgid "Pattern for generating filenames"
 msgstr "生成文件名模式"
 
-#: report/models.py:381
+#: report/models.py:394
 msgid "Template is enabled"
 msgstr "模板已启用"
 
-#: report/models.py:388
+#: report/models.py:401
 msgid "Target model type for template"
 msgstr "模板的目标模型类型"
 
-#: report/models.py:408
+#: report/models.py:421
 msgid "Filters"
 msgstr "筛选器"
 
-#: report/models.py:409
+#: report/models.py:422
 msgid "Template query filters (comma-separated list of key=value pairs)"
 msgstr "模板查询筛选器 (逗号分隔的键值对列表)"
 
-#: report/models.py:480 report/models.py:817
+#: report/models.py:493 report/models.py:830
 msgid "Template file"
 msgstr "模板包文件"
 
-#: report/models.py:491
+#: report/models.py:504
 msgid "Page size for PDF reports"
 msgstr "PDF 报告的页面大小"
 
-#: report/models.py:497
+#: report/models.py:510
 msgid "Render report in landscape orientation"
 msgstr "横向渲染报告"
 
-#: report/models.py:502
+#: report/models.py:515
 msgid "Merge"
 msgstr "合并"
 
-#: report/models.py:503
+#: report/models.py:516
 msgid "Render a single report against selected items"
 msgstr "针对选定项目生成独立报"
 
-#: report/models.py:680 report/models.py:719
+#: report/models.py:693 report/models.py:732
 msgid "Template syntax error"
 msgstr "模板语法错误"
 
-#: report/models.py:687 report/models.py:726
+#: report/models.py:700 report/models.py:739
 msgid "Error rendering report"
 msgstr "报告渲染错误"
 
-#: report/models.py:754
+#: report/models.py:767
 msgid "Error generating report"
 msgstr "报告生成错误"
 
-#: report/models.py:785
+#: report/models.py:798
 msgid "Error merging report outputs"
 msgstr "报告合并输出错误"
 
-#: report/models.py:826
+#: report/models.py:839
 msgid "Width [mm]"
 msgstr "宽度 [mm]"
 
-#: report/models.py:827
+#: report/models.py:840
 msgid "Label width, specified in mm"
 msgstr "标签宽度，以毫米为单位。"
 
-#: report/models.py:833
+#: report/models.py:846
 msgid "Height [mm]"
 msgstr "高度 [mm]"
 
-#: report/models.py:834
+#: report/models.py:847
 msgid "Label height, specified in mm"
 msgstr "标签高度，以毫米为单位。"
 
-#: report/models.py:946 report/models.py:948
+#: report/models.py:959 report/models.py:961
 msgid "Error printing labels"
 msgstr "标签打印错误"
 
-#: report/models.py:967
+#: report/models.py:980
 msgid "Snippet"
 msgstr "代码片段"
 
-#: report/models.py:968
+#: report/models.py:981
 msgid "Report snippet file"
 msgstr "报告代码片段文件"
 
-#: report/models.py:978
+#: report/models.py:991
 msgid "Snippet file description"
 msgstr "代码片段文件描述"
 
-#: report/models.py:996
+#: report/models.py:1009
 msgid "Asset"
 msgstr "资产"
 
-#: report/models.py:997
+#: report/models.py:1010
 msgid "Report asset file"
 msgstr "报告资产文件"
 
-#: report/models.py:1005
+#: report/models.py:1018
 msgid "Asset file description"
 msgstr "资产文件描述"
 
@@ -9216,7 +9308,7 @@ msgid "Required For"
 msgstr "需要给"
 
 #: report/templates/report/inventree_build_order_report.html:151
-#: templates/email/api_token_issued.html:17 users/models.py:305
+#: templates/email/api_token_issued.html:17 users/models.py:306
 msgid "Issued By"
 msgstr "发布者"
 
@@ -9247,7 +9339,7 @@ msgstr "总计"
 #: report/templates/report/inventree_return_order_report.html:24
 #: report/templates/report/inventree_sales_order_shipment_report.html:44
 #: report/templates/report/inventree_stock_report_merge.html:88
-#: report/templates/report/inventree_test_report.html:88 stock/models.py:1359
+#: report/templates/report/inventree_test_report.html:88 stock/models.py:1360
 #: stock/serializers.py:164 templates/email/stale_stock_notification.html:21
 msgid "Serial Number"
 msgstr "序列号"
@@ -9272,7 +9364,7 @@ msgstr "库存项测试报告"
 
 #: report/templates/report/inventree_stock_report_merge.html:97
 #: report/templates/report/inventree_test_report.html:153
-#: stock/serializers.py:749
+#: stock/serializers.py:752
 msgid "Installed Items"
 msgstr "已安装的项目"
 
@@ -9309,71 +9401,75 @@ msgstr "没有结果"
 msgid "Transferred"
 msgstr "已调拨"
 
-#: report/templatetags/report.py:260
+#: report/templatetags/report.py:240
 msgid "Invalid media file path"
 msgstr "无效的媒体文件路径"
 
-#: report/templatetags/report.py:279
+#: report/templatetags/report.py:259
 msgid "Invalid static file path"
 msgstr "无效的静态文件路径"
 
-#: report/templatetags/report.py:381
+#: report/templatetags/report.py:361
 msgid "Asset file not found"
 msgstr "未找到资源文件"
 
-#: report/templatetags/report.py:442 report/templatetags/report.py:567
+#: report/templatetags/report.py:422 report/templatetags/report.py:550
 msgid "Image file not found"
 msgstr "找不到图片文件"
 
-#: report/templatetags/report.py:532
+#: report/templatetags/report.py:512
 msgid "No image file specified"
 msgstr "未指定图片文件"
 
-#: report/templatetags/report.py:562
+#: report/templatetags/report.py:545
+msgid "instance_image tag requires a model with an image"
+msgstr ""
+
+#: report/templatetags/report.py:571
 msgid "part_image tag requires a Part instance"
 msgstr "parpart_image 标签需要一个零件实例"
 
-#: report/templatetags/report.py:741
+#: report/templatetags/report.py:739
 msgid "company_image tag requires a Company instance"
 msgstr "公司_图片标签需要一个公司实例"
 
-#: report/templatetags/report.py:829
+#: report/templatetags/report.py:825
 msgid "Null value provided to function"
 msgstr "向函数传入了空值"
 
-#: report/templatetags/report.py:850
+#: report/templatetags/report.py:846
 msgid "Cannot add values of incompatible types"
 msgstr "类型不兼容，无法相加"
 
-#: report/templatetags/report.py:873
+#: report/templatetags/report.py:869
 msgid "Cannot subtract values of incompatible types"
 msgstr "类型不兼容，无法相减"
 
-#: report/templatetags/report.py:897
+#: report/templatetags/report.py:893
 msgid "Cannot multiply values of incompatible types"
 msgstr "类型不兼容，无法相乘"
 
-#: report/templatetags/report.py:921
+#: report/templatetags/report.py:917
 msgid "Cannot divide values of incompatible types"
 msgstr "类型不兼容，无法相除"
 
-#: report/templatetags/report.py:925
+#: report/templatetags/report.py:921
 msgid "Cannot divide by zero"
 msgstr "除数不能为零"
 
-#: report/templatetags/report.py:949
+#: report/templatetags/report.py:945
 msgid "Cannot perform modulo operation with values of incompatible types"
 msgstr "类型不兼容，无法执行取模运算"
 
-#: report/templatetags/report.py:953
+#: report/templatetags/report.py:949
 msgid "Cannot perform modulo operation with divisor of zero"
 msgstr "除数不能为零，无法取模"
 
-#: report/templatetags/report.py:1079
+#: report/templatetags/report.py:1075
 msgid "Invalid amount"
 msgstr "金额无效"
 
-#: report/templatetags/report.py:1112
+#: report/templatetags/report.py:1108
 msgid "Missing exchange rate"
 msgstr "缺少汇率"
 
@@ -9409,183 +9505,183 @@ msgstr "密钥已生成"
 msgid "Last Used"
 msgstr "最近使用"
 
-#: stock/api.py:373 stock/api.py:695 stock/models.py:213 stock/models.py:1493
+#: stock/api.py:374 stock/api.py:696 stock/models.py:213 stock/models.py:1494
 msgid "Owner"
 msgstr "所有者"
 
-#: stock/api.py:376
+#: stock/api.py:377
 msgid "Filter by owner (including owners inherited from parent locations)"
-msgstr ""
+msgstr "按所有者筛选（包括从上级库存地点继承的所有者）"
 
-#: stock/api.py:385 stock/api.py:710
+#: stock/api.py:386 stock/api.py:711
 msgid "Owned by me"
-msgstr ""
+msgstr "我拥有的"
 
-#: stock/api.py:387
+#: stock/api.py:388
 msgid "Filter by locations owned by the current user (or their groups)"
-msgstr ""
+msgstr "筛选当前用户（或其群组）拥有的库存地点"
 
-#: stock/api.py:405
+#: stock/api.py:406
 msgid "Filter by location depth"
 msgstr "按位置深度筛选"
 
-#: stock/api.py:425
+#: stock/api.py:426
 msgid "Filter by top-level locations"
 msgstr "按顶级位置筛选"
 
-#: stock/api.py:440
+#: stock/api.py:441
 msgid "Include sub-locations in filtered results"
 msgstr "在筛选结果中包含子地点"
 
-#: stock/api.py:461 stock/serializers.py:1602
+#: stock/api.py:462 stock/serializers.py:1615
 msgid "Parent Location"
 msgstr "上级地点"
 
-#: stock/api.py:462
+#: stock/api.py:463
 msgid "Filter by parent location"
 msgstr "按上级位置筛选"
 
-#: stock/api.py:697
+#: stock/api.py:698
 msgid "Filter by owner (including owners inherited from the location)"
-msgstr ""
+msgstr "按所有者筛选（包括从该库存地点继承的所有者）"
 
-#: stock/api.py:712
+#: stock/api.py:713
 msgid "Filter by stock owned by the current user (or their groups)"
-msgstr ""
+msgstr "筛选当前用户（或其群组）拥有的库存"
 
-#: stock/api.py:778
+#: stock/api.py:795
 msgid "Part name (case insensitive)"
 msgstr "零件名称 (不区分大小写)"
 
-#: stock/api.py:784
+#: stock/api.py:801
 msgid "Part name contains (case insensitive)"
 msgstr "零件名称包含 (不区分大小写)"
 
-#: stock/api.py:790
+#: stock/api.py:807
 msgid "Part name (regex)"
 msgstr "零件名称 (正则表达式)"
 
-#: stock/api.py:795
+#: stock/api.py:812
 msgid "Part IPN (case insensitive)"
 msgstr "内部零件号 (不区分大小写)"
 
-#: stock/api.py:801
+#: stock/api.py:818
 msgid "Part IPN contains (case insensitive)"
 msgstr "内部零件号 (不区分大小写)"
 
-#: stock/api.py:807
+#: stock/api.py:824
 msgid "Part IPN (regex)"
 msgstr "内部零件号 (正则表达式)"
 
-#: stock/api.py:819
+#: stock/api.py:836
 msgid "Minimum stock"
 msgstr "最低库存"
 
-#: stock/api.py:823
+#: stock/api.py:840
 msgid "Maximum stock"
 msgstr "最大库存"
 
-#: stock/api.py:826
+#: stock/api.py:843
 msgid "Status Code"
 msgstr "状态代码"
 
-#: stock/api.py:870
+#: stock/api.py:887
 msgid "External Location"
 msgstr "外部地点"
 
-#: stock/api.py:880 stock/models.py:235
+#: stock/api.py:897 stock/models.py:235
 msgid "Exclude from Stock"
 msgstr "不计入库存"
 
-#: stock/api.py:979
+#: stock/api.py:996
 msgid "Consumed by Build Order"
 msgstr "被生产订单消耗"
 
-#: stock/api.py:989
+#: stock/api.py:1006
 msgid "Installed in other stock item"
 msgstr "安装于其他库存项中"
 
-#: stock/api.py:1069
+#: stock/api.py:1086
 msgid "Part Tree"
 msgstr "零件树"
 
-#: stock/api.py:1098
+#: stock/api.py:1115
 msgid "Updated before"
 msgstr "更新时间早于"
 
-#: stock/api.py:1102
+#: stock/api.py:1119
 msgid "Updated after"
 msgstr "更新时间晚于"
 
-#: stock/api.py:1106
+#: stock/api.py:1123
 msgid "Stocktake Before"
 msgstr "盘点时间早于"
 
-#: stock/api.py:1110
+#: stock/api.py:1127
 msgid "Stocktake After"
 msgstr "盘点时间晚于"
 
-#: stock/api.py:1114
+#: stock/api.py:1131
 msgid "Has Stocktake Date"
 msgstr "存在盘点日期"
 
-#: stock/api.py:1125
+#: stock/api.py:1142
 msgid "Expiry date before"
 msgstr "过期日期前"
 
-#: stock/api.py:1129
+#: stock/api.py:1146
 msgid "Expiry date after"
 msgstr "过期日期后"
 
-#: stock/api.py:1132 stock/serializers.py:754
+#: stock/api.py:1149 stock/serializers.py:757
 msgid "Stale"
 msgstr "过期"
 
-#: stock/api.py:1149
+#: stock/api.py:1166
 msgid "Cascade Locations"
 msgstr "级联位置"
 
-#: stock/api.py:1150
+#: stock/api.py:1167
 msgid "If true, include items in child locations of the given location"
 msgstr "若为真，则包含给定位置的所有子位置中的项目"
 
-#: stock/api.py:1156
+#: stock/api.py:1173
 msgid "Filter by numeric Location ID or the literal 'null'"
 msgstr "按数字位置ID或字母“null”筛选"
 
-#: stock/api.py:1260
+#: stock/api.py:1278
 msgid "Quantity is required"
 msgstr "请先输入数量"
 
-#: stock/api.py:1265
+#: stock/api.py:1283
 msgid "Valid part must be supplied"
 msgstr "必须提供有效的零件"
 
-#: stock/api.py:1296
+#: stock/api.py:1315
 msgid "The given supplier part does not exist"
 msgstr "给定的供应商零件不存在"
 
-#: stock/api.py:1306
+#: stock/api.py:1325
 msgid "The supplier part has a pack size defined, but flag use_pack_size not set"
 msgstr "供应商零件有定义的包装大小，但 use_pack_size 标志未设置"
 
-#: stock/api.py:1338
+#: stock/api.py:1357
 msgid "Serial numbers cannot be supplied for a non-trackable part"
 msgstr "不能为不可跟踪的零件提供序列号"
 
-#: stock/api.py:1605
+#: stock/api.py:1627
 msgid "Include Installed"
 msgstr "包含已安装项"
 
-#: stock/api.py:1607
+#: stock/api.py:1629
 msgid "If true, include test results for items installed underneath the given stock item"
 msgstr "如果为真，则包含给定库存项下已安装组件的测试结果"
 
-#: stock/api.py:1614
+#: stock/api.py:1636
 msgid "Filter by numeric Stock Item ID"
 msgstr "按数字库存项ID进行筛选"
 
-#: stock/api.py:1635
+#: stock/api.py:1657
 #, python-brace-format
 msgid "Stock item with ID {id} does not exist"
 msgstr "ID 为 {id} 的库存项不存在"
@@ -9602,7 +9698,7 @@ msgstr "库存地点类型"
 msgid "Default icon for all locations that have no icon set (optional)"
 msgstr "为所有没有图标的位置设置默认图标(可选)"
 
-#: stock/models.py:165 stock/models.py:1321
+#: stock/models.py:165 stock/models.py:1322
 msgid "Stock Location"
 msgstr "库存地点"
 
@@ -9610,7 +9706,7 @@ msgstr "库存地点"
 msgid "Stock Locations"
 msgstr "库存地点"
 
-#: stock/models.py:214 stock/models.py:1494
+#: stock/models.py:214 stock/models.py:1495
 msgid "Select Owner"
 msgstr "选择所有者"
 
@@ -9618,7 +9714,7 @@ msgstr "选择所有者"
 msgid "Stock items may not be directly located into a structural stock locations, but may be located to child locations."
 msgstr "库存项可能不直接位于结构库存地点，但可能位于其子地点。"
 
-#: stock/models.py:229 users/models.py:743
+#: stock/models.py:229 users/models.py:744
 msgid "External"
 msgstr "外部"
 
@@ -9670,279 +9766,283 @@ msgstr "序列化库存商品无法删除"
 msgid "Expired stock cannot be used"
 msgstr "不能使用过期库存"
 
-#: stock/models.py:906
+#: stock/models.py:907
 msgid "Part must be specified"
 msgstr "必须指定零件"
 
-#: stock/models.py:1161
+#: stock/models.py:1162
 msgid "Stock items cannot be located into structural stock locations!"
 msgstr "库存项不能存放在结构性库存地点！"
 
-#: stock/models.py:1190
+#: stock/models.py:1191
 msgid "Editing of serial numbers is not allowed - this item has already been assigned a serial number"
 msgstr "不允许编辑序列号：该物料条目已分配序列号"
 
-#: stock/models.py:1207 stock/serializers.py:496
+#: stock/models.py:1208 stock/serializers.py:499
 msgid "Stock item cannot be created for virtual parts"
 msgstr "无法为虚拟零件创建库存项"
 
-#: stock/models.py:1234 stock/models.py:1247
+#: stock/models.py:1235 stock/models.py:1248
 msgid "Quantity must be 1 for item with a serial number"
 msgstr "有序列号的项目的数量必须是1"
 
-#: stock/models.py:1237
+#: stock/models.py:1238
 msgid "Serial number cannot be set if quantity greater than 1"
 msgstr "如果数量大于1，则不能设置序列号"
 
-#: stock/models.py:1259
+#: stock/models.py:1260
 msgid "Item cannot belong to itself"
 msgstr "项目不能属于其自身"
 
-#: stock/models.py:1264
+#: stock/models.py:1265
 msgid "Item must have a build reference if is_building=True"
 msgstr "如果is_building=True，则项必须具有构建引用"
 
-#: stock/models.py:1277
+#: stock/models.py:1278
 msgid "Build reference does not point to the same part object"
 msgstr "构建引用未指向同一零件对象"
 
-#: stock/models.py:1291
+#: stock/models.py:1292
 msgid "Parent Stock Item"
 msgstr "父级库存项"
 
-#: stock/models.py:1303
+#: stock/models.py:1304
 msgid "Base part"
 msgstr "基础零件"
 
-#: stock/models.py:1313
+#: stock/models.py:1314
 msgid "Select a matching supplier part for this stock item"
 msgstr "为此库存项选择匹配的供应商零件"
 
-#: stock/models.py:1325
+#: stock/models.py:1326
 msgid "Where is this stock item located?"
 msgstr "这个库存项在哪里？"
 
-#: stock/models.py:1333 stock/serializers.py:2080
+#: stock/models.py:1334 stock/serializers.py:2093
 msgid "Packaging this stock item is stored in"
 msgstr "包装此库存项存储在"
 
-#: stock/models.py:1339
+#: stock/models.py:1340
 msgid "Installed In"
 msgstr "安装于"
 
-#: stock/models.py:1344
+#: stock/models.py:1345
 msgid "Is this item installed in another item?"
 msgstr "此项目是否安装在另一个项目中？"
 
-#: stock/models.py:1363
+#: stock/models.py:1364
 msgid "Serial number for this item"
 msgstr "此项目的序列号"
 
-#: stock/models.py:1380 stock/serializers.py:2068
+#: stock/models.py:1381 stock/serializers.py:2081
 msgid "Batch code for this stock item"
 msgstr "此库存项的批号"
 
-#: stock/models.py:1385
+#: stock/models.py:1386
 msgid "Stock Quantity"
 msgstr "库存数量"
 
-#: stock/models.py:1395
+#: stock/models.py:1396
 msgid "Source Build"
 msgstr "源代码构建"
 
-#: stock/models.py:1398
+#: stock/models.py:1399
 msgid "Build for this stock item"
 msgstr "为此库存项构建"
 
-#: stock/models.py:1405 stock/serializers.py:778
+#: stock/models.py:1406 stock/serializers.py:781
 msgid "Consumed By"
 msgstr "消费者"
 
-#: stock/models.py:1408
+#: stock/models.py:1409
 msgid "Build order which consumed this stock item"
 msgstr "构建消耗此库存项的生产订单"
 
-#: stock/models.py:1417
+#: stock/models.py:1418
 msgid "Source Purchase Order"
 msgstr "采购订单来源"
 
-#: stock/models.py:1421
+#: stock/models.py:1422
 msgid "Purchase order for this stock item"
 msgstr "此库存商品的采购订单"
 
-#: stock/models.py:1427
+#: stock/models.py:1428
 msgid "Destination Sales Order"
 msgstr "目的地销售订单"
 
-#: stock/models.py:1438
+#: stock/models.py:1439
 msgid "Expiry date for stock item. Stock will be considered expired after this date"
 msgstr "库存项的到期日。在此日期之后，库存将被视为过期"
 
-#: stock/models.py:1458
+#: stock/models.py:1459
 msgid "Date that this stock item was created"
 msgstr "该库存项创建日期"
 
-#: stock/models.py:1463
+#: stock/models.py:1464
 msgid "Delete on deplete"
 msgstr "耗尽时删除"
 
-#: stock/models.py:1464
+#: stock/models.py:1465
 msgid "Delete this Stock Item when stock is depleted"
 msgstr "当库存耗尽时删除此库存项"
 
-#: stock/models.py:1485
+#: stock/models.py:1486
 msgid "Single unit purchase price at time of purchase"
 msgstr "购买时一个单位的价格"
 
-#: stock/models.py:1515
+#: stock/models.py:1505
+msgid "Project code for this stock item"
+msgstr ""
+
+#: stock/models.py:1525
 msgid "Converted to part"
 msgstr "转换为零件"
 
-#: stock/models.py:1709
+#: stock/models.py:1720
 msgid "Quantity exceeds available stock"
 msgstr "数量超过可用库存"
 
-#: stock/models.py:2018
+#: stock/models.py:2033
 msgid "Invalid quantity value"
 msgstr "无效的数量值"
 
-#: stock/models.py:2084 stock/models.py:2640
+#: stock/models.py:2100 stock/models.py:2658
 msgid "Cannot assign stock to structural location"
 msgstr "无法将库存分配到结构位置"
 
-#: stock/models.py:2239 stock/serializers.py:1227
+#: stock/models.py:2255 stock/serializers.py:1234
 msgid "Quantity must not exceed available stock quantity"
 msgstr "数量不得超过现有库存数量"
 
-#: stock/models.py:2245
+#: stock/models.py:2261
 msgid "Serialized stock item must be disassembled in its entirety"
 msgstr "序列号管控库存项必须完整拆解"
 
-#: stock/models.py:2250
+#: stock/models.py:2266
 msgid "No BOM lines provided"
 msgstr "未提供 BOM 明细"
 
-#: stock/models.py:2259
+#: stock/models.py:2275
 msgid "Stock item with installed items must be disassembled in its entirety"
 msgstr "包含预装子项的库存项必须整体拆解"
 
-#: stock/models.py:2593
+#: stock/models.py:2611
 msgid "Part is not set as trackable"
 msgstr "零件未设置为可跟踪"
 
-#: stock/models.py:2599
+#: stock/models.py:2617
 msgid "Quantity must be integer"
 msgstr "数量必须是整数"
 
-#: stock/models.py:2617
+#: stock/models.py:2635
 msgid "Serial numbers must be provided as a list"
 msgstr "必须以列表形式提供序列号"
 
-#: stock/models.py:2622
+#: stock/models.py:2640
 msgid "Quantity does not match serial numbers"
 msgstr "数量不匹配序列号"
 
-#: stock/models.py:2736 stock/models.py:3842
+#: stock/models.py:2754 stock/models.py:3867
 msgid "Test template does not exist"
 msgstr "测试模板不存在"
 
-#: stock/models.py:2754
+#: stock/models.py:2772
 msgid "Stock item has been assigned to a sales order"
 msgstr "库存项已分配到销售订单"
 
-#: stock/models.py:2758
+#: stock/models.py:2776
 msgid "Stock item is installed in another item"
 msgstr "库存项已安装在另一个项目中"
 
-#: stock/models.py:2761
+#: stock/models.py:2779
 msgid "Stock item contains other items"
 msgstr "库存项包含其他项目"
 
-#: stock/models.py:2764
+#: stock/models.py:2782
 msgid "Stock item has been assigned to a customer"
 msgstr "库存项已分配给客户"
 
-#: stock/models.py:2767 stock/models.py:3036
+#: stock/models.py:2785 stock/models.py:3054
 msgid "Stock item is currently in production"
 msgstr "库存项前正在生产"
 
-#: stock/models.py:2770
+#: stock/models.py:2788
 msgid "Serialized stock cannot be merged"
 msgstr "序列化的库存不能合并"
 
-#: stock/models.py:2777 stock/serializers.py:1860
+#: stock/models.py:2795 stock/serializers.py:1873
 msgid "Duplicate stock items"
 msgstr "复制库存项"
 
-#: stock/models.py:2781
+#: stock/models.py:2799
 msgid "Stock items must refer to the same part"
 msgstr "库存项必须指相同零件"
 
-#: stock/models.py:2789
+#: stock/models.py:2807
 msgid "Stock items must refer to the same supplier part"
 msgstr "库存项必须是同一供应商的零件"
 
-#: stock/models.py:2794
+#: stock/models.py:2812
 msgid "Stock status codes must match"
 msgstr "库存状态码必须匹配"
 
-#: stock/models.py:3238
+#: stock/models.py:3261
 msgid "StockItem cannot be moved as it is not in stock"
 msgstr "库存项不能移动，因为它没有库存"
 
-#: stock/models.py:3812
+#: stock/models.py:3837
 msgid "Stock Item Test Result"
 msgstr "库存项测试结果"
 
-#: stock/models.py:3845
+#: stock/models.py:3870
 msgid "Value must be provided for this test"
 msgstr "必须为此测试提供值"
 
-#: stock/models.py:3849
+#: stock/models.py:3874
 msgid "Attachment must be uploaded for this test"
 msgstr "测试附件必须上传"
 
-#: stock/models.py:3854
+#: stock/models.py:3879
 msgid "Invalid value for this test"
 msgstr "此测试的值无效"
 
-#: stock/models.py:3878
+#: stock/models.py:3903
 msgid "Test result"
 msgstr "测试结果"
 
-#: stock/models.py:3885
+#: stock/models.py:3910
 msgid "Test output value"
 msgstr "测试输出值"
 
-#: stock/models.py:3893 stock/serializers.py:260
+#: stock/models.py:3918 stock/serializers.py:260
 msgid "Test result attachment"
 msgstr "测验结果附件"
 
-#: stock/models.py:3898
+#: stock/models.py:3923
 msgid "Test notes"
 msgstr "测试备注"
 
-#: stock/models.py:3906
+#: stock/models.py:3931
 msgid "Test station"
 msgstr "测试站"
 
-#: stock/models.py:3907
+#: stock/models.py:3932
 msgid "The identifier of the test station where the test was performed"
 msgstr "进行测试的测试站的标识符"
 
-#: stock/models.py:3913
+#: stock/models.py:3938
 msgid "Started"
 msgstr "已开始"
 
-#: stock/models.py:3914
+#: stock/models.py:3939
 msgid "The timestamp of the test start"
 msgstr "测试开始的时间戳"
 
-#: stock/models.py:3920 users/models.py:888
+#: stock/models.py:3945 users/models.py:899
 msgid "Finished"
 msgstr "已完成"
 
-#: stock/models.py:3921
+#: stock/models.py:3946
 msgid "The timestamp of the test finish"
 msgstr "测试结束的时间戳"
 
@@ -10002,360 +10102,364 @@ msgstr "必须提供模板 ID 或测试名称"
 msgid "The test finished time cannot be earlier than the test started time"
 msgstr "测试完成时间不能早于测试开始时间"
 
-#: stock/serializers.py:438
+#: stock/serializers.py:441
 msgid "Parent Item"
 msgstr "父项"
 
-#: stock/serializers.py:439
+#: stock/serializers.py:442
 msgid "Parent stock item"
 msgstr "父库存项"
 
-#: stock/serializers.py:465
+#: stock/serializers.py:468
 msgid "Use pack size when adding: the quantity defined is the number of packs"
 msgstr "添加时使用包装尺寸：定义的数量是包装的数量"
 
-#: stock/serializers.py:467
+#: stock/serializers.py:470
 msgid "Use pack size"
 msgstr "包装规格"
 
-#: stock/serializers.py:474 stock/serializers.py:841
+#: stock/serializers.py:477 stock/serializers.py:848
 msgid "Enter serial numbers for new items"
 msgstr "输入新项目的序列号"
 
-#: stock/serializers.py:480
+#: stock/serializers.py:483
 msgid "Duplicate Stock Item"
 msgstr "复制库存项"
 
-#: stock/serializers.py:481
+#: stock/serializers.py:484
 msgid "Copy initial data from another stock item"
 msgstr "从其他库存项复制初始数据"
 
-#: stock/serializers.py:486
+#: stock/serializers.py:489
 msgid "Copy Test Results"
 msgstr "复制测试结果"
 
-#: stock/serializers.py:487
+#: stock/serializers.py:490
 msgid "Copy test results from the original stock item"
 msgstr "从原库存项复制测试结果"
 
-#: stock/serializers.py:505
+#: stock/serializers.py:508
 msgid "Part cannot be changed - use the \"convert\" stock action"
 msgstr "无法更改零件，请使用“转换”库存操作"
 
-#: stock/serializers.py:507
+#: stock/serializers.py:510
 msgid "Quantity cannot be changed directly - use the \"count\", \"add\" or \"remove\" stock actions"
 msgstr "无法直接更改数量，请使用“盘点”“添加”或“移除”库存操作"
 
-#: stock/serializers.py:510
+#: stock/serializers.py:513
 msgid "Location cannot be changed directly - use the \"transfer\" stock action"
 msgstr "无法直接更改库存地点，请使用“转移”库存操作"
 
-#: stock/serializers.py:513
+#: stock/serializers.py:516
 msgid "Installed item cannot be changed directly - use the \"install\" or \"uninstall\" stock actions"
 msgstr "无法直接更改已安装项，请使用“安装”或“卸载”库存操作"
 
-#: stock/serializers.py:516
+#: stock/serializers.py:519
 msgid "Customer cannot be changed directly - use the \"assign\" stock action or a sales order"
 msgstr "无法直接更改客户，请使用“分配”库存操作或销售订单"
 
-#: stock/serializers.py:519
+#: stock/serializers.py:522
 msgid "Sales order cannot be changed directly - stock is assigned via sales order shipments"
 msgstr "无法直接更改销售订单，库存通过销售订单发货单分配"
 
-#: stock/serializers.py:522
+#: stock/serializers.py:525
 msgid "Purchase order cannot be changed directly - it is set when stock is received"
 msgstr "无法直接更改采购订单，它会在收货时设置"
 
-#: stock/serializers.py:525
+#: stock/serializers.py:528
 msgid "Consuming build order cannot be changed directly - it is set when stock is consumed by a build order"
 msgstr "无法直接更改消耗的生产订单，它会在生产订单消耗库存时设置"
 
-#: stock/serializers.py:665
+#: stock/serializers.py:668
 msgid "Supplier Part Number"
 msgstr "供应商零件编号"
 
-#: stock/serializers.py:746 users/models.py:375
+#: stock/serializers.py:749 users/models.py:376
 msgid "Expired"
 msgstr "已过期"
 
-#: stock/serializers.py:752
+#: stock/serializers.py:755
 msgid "Child Items"
 msgstr "子项目"
 
-#: stock/serializers.py:759 stock/serializers.py:1613
+#: stock/serializers.py:762 stock/serializers.py:1626
 msgid "Effective Owner"
-msgstr ""
+msgstr "有效所有者"
 
-#: stock/serializers.py:761
+#: stock/serializers.py:764
 msgid "Owner of this stock item, or the owner inherited from its location"
-msgstr ""
+msgstr "此库存项的所有者，或从其库存地点继承的所有者"
 
-#: stock/serializers.py:768
+#: stock/serializers.py:771
 msgid "Purchase price of this stock item, per unit or pack"
 msgstr "此库存商品的购买价格，单位或包装"
 
-#: stock/serializers.py:772
+#: stock/serializers.py:775
 msgid "Purchase currency of this stock item"
 msgstr "购买此库存项的货币"
 
-#: stock/serializers.py:818
+#: stock/serializers.py:825
 msgid "Enter number of stock items to serialize"
 msgstr "输入要序列化的库存项数量"
 
-#: stock/serializers.py:826 stock/serializers.py:870 stock/serializers.py:913
-#: stock/serializers.py:1073 stock/serializers.py:1220
-#: stock/serializers.py:1262
+#: stock/serializers.py:833 stock/serializers.py:877 stock/serializers.py:920
+#: stock/serializers.py:1080 stock/serializers.py:1227
+#: stock/serializers.py:1270
 msgid "No stock item provided"
 msgstr "未提供库存项"
 
-#: stock/serializers.py:852 stock/serializers.py:1816 stock/serializers.py:2317
-#: stock/serializers.py:2433
+#: stock/serializers.py:859 stock/serializers.py:1829 stock/serializers.py:2330
+#: stock/serializers.py:2446
 msgid "Destination stock location"
 msgstr "目标库存地点"
 
-#: stock/serializers.py:873
+#: stock/serializers.py:880
 msgid "Serial numbers cannot be assigned to this part"
 msgstr "此零件不能分配序列号"
 
-#: stock/serializers.py:898
+#: stock/serializers.py:905
 msgid "Serial numbers already exist"
 msgstr "序列号已存在"
 
-#: stock/serializers.py:954
+#: stock/serializers.py:961
 msgid "Select stock item to install"
 msgstr "选择要安装的库存项"
 
-#: stock/serializers.py:961
+#: stock/serializers.py:968
 msgid "Quantity to Install"
 msgstr "安装数量"
 
-#: stock/serializers.py:962
+#: stock/serializers.py:969
 msgid "Enter the quantity of items to install"
 msgstr "输入要安装的项目数量"
 
-#: stock/serializers.py:968 stock/serializers.py:1054 stock/serializers.py:1419
+#: stock/serializers.py:975 stock/serializers.py:1061 stock/serializers.py:1432
 msgid "Add transaction note (optional)"
 msgstr "添加交易记录 (可选)"
 
-#: stock/serializers.py:976
+#: stock/serializers.py:983
 msgid "Quantity to install must be at least 1"
 msgstr "安装数量必须至少为1"
 
-#: stock/serializers.py:984 stock/serializers.py:1265
+#: stock/serializers.py:991 stock/serializers.py:1273
 msgid "Stock item is unavailable"
 msgstr "库存项不可用"
 
-#: stock/serializers.py:995
+#: stock/serializers.py:1002
 msgid "Selected part is not in the Bill of Materials"
 msgstr "所选零件不在物料清单中"
 
-#: stock/serializers.py:1008
+#: stock/serializers.py:1015
 msgid "Quantity to install must not exceed available quantity"
 msgstr "安装数量不得超过可用数量"
 
-#: stock/serializers.py:1048
+#: stock/serializers.py:1055
 msgid "Destination location for uninstalled item"
 msgstr "已卸载项目的目标位置"
 
-#: stock/serializers.py:1102
+#: stock/serializers.py:1109
 msgid "No Change"
 msgstr "无更改"
 
-#: stock/serializers.py:1110
+#: stock/serializers.py:1117
 msgid "Stock item status code"
 msgstr "库存项状态代码"
 
-#: stock/serializers.py:1146
+#: stock/serializers.py:1153
 msgid "BOM line which defines the component part to break out"
 msgstr "用于定义待拆分元件的 BOM 行"
 
-#: stock/serializers.py:1155
+#: stock/serializers.py:1162
 msgid "Quantity of the component part to create"
 msgstr "待创建元件数量"
 
-#: stock/serializers.py:1171
+#: stock/serializers.py:1178
 msgid "Destination location for the component items"
 msgstr "元件库存项的目标库存地点"
 
-#: stock/serializers.py:1175
+#: stock/serializers.py:1182
 msgid "Status code for the component items"
 msgstr "元件状态码"
 
-#: stock/serializers.py:1184
+#: stock/serializers.py:1191
 msgid "Unit purchase price for the component items (leave blank for automatic cost allocation)"
 msgstr "元件的单位采购价（留空则自动分摊成本）"
 
-#: stock/serializers.py:1212
+#: stock/serializers.py:1219
 msgid "Number of assemblies to disassemble"
 msgstr "待拆解装配件数量"
 
-#: stock/serializers.py:1239
+#: stock/serializers.py:1246
 msgid "Default destination location for the component items"
 msgstr "元件库存项的默认目标库存地点"
 
-#: stock/serializers.py:1291
+#: stock/serializers.py:1277
+msgid "Only stock items for assembly parts can be disassembled"
+msgstr "只有装配件的库存项才能拆解"
+
+#: stock/serializers.py:1304
 msgid "BOM item is not valid for the selected stock item"
 msgstr "所选库存项无法使用该 BOM 项"
 
-#: stock/serializers.py:1295
+#: stock/serializers.py:1308
 msgid "Duplicate BOM items provided"
 msgstr "存在重复 BOM 条目"
 
-#: stock/serializers.py:1336
+#: stock/serializers.py:1349
 msgid "Select part to convert stock item into"
 msgstr "选择要将库存项转换为的零件"
 
-#: stock/serializers.py:1349
+#: stock/serializers.py:1362
 msgid "Selected part is not a valid option for conversion"
 msgstr "所选零件不是有效的转换选项"
 
-#: stock/serializers.py:1366
+#: stock/serializers.py:1379
 msgid "Cannot convert stock item with assigned SupplierPart"
 msgstr "无法转换已分配供应商零件的库存项"
 
-#: stock/serializers.py:1402
+#: stock/serializers.py:1415
 msgid "Select stock items to change status"
 msgstr "选择要更改状态的库存项"
 
-#: stock/serializers.py:1408
+#: stock/serializers.py:1421
 msgid "No stock items selected"
 msgstr "未选择库存商品"
 
-#: stock/serializers.py:1512 stock/serializers.py:1608
+#: stock/serializers.py:1525 stock/serializers.py:1621
 msgid "Sublocations"
 msgstr "子位置"
 
-#: stock/serializers.py:1530
+#: stock/serializers.py:1543
 msgid "Delete Stock Items"
 msgstr "删除库存项"
 
-#: stock/serializers.py:1531
+#: stock/serializers.py:1544
 msgid "Delete all stock items contained within this location"
 msgstr "删除当前库存地点下全部库存项"
 
-#: stock/serializers.py:1536
+#: stock/serializers.py:1549
 msgid "Delete Sublocations"
 msgstr "删除下级子库存地点"
 
-#: stock/serializers.py:1537
+#: stock/serializers.py:1550
 msgid "Delete all sub-locations contained within this location"
 msgstr "删除当前库存地点下所有下级子库存地点"
 
-#: stock/serializers.py:1603
+#: stock/serializers.py:1616
 msgid "Parent stock location"
 msgstr "上级库存地点"
 
-#: stock/serializers.py:1615
+#: stock/serializers.py:1628
 msgid "Owner of this location, or the owner inherited from a parent location"
-msgstr ""
+msgstr "此库存地点的所有者，或从上级库存地点继承的所有者"
 
-#: stock/serializers.py:1683
+#: stock/serializers.py:1696
 msgid "Part must be salable"
 msgstr "零件必须可销售"
 
-#: stock/serializers.py:1687
+#: stock/serializers.py:1700
 msgid "Item is allocated to a sales order"
 msgstr "物料已分配到销售订单"
 
-#: stock/serializers.py:1691
+#: stock/serializers.py:1704
 msgid "Item is allocated to a transfer order"
 msgstr "该物料已分配至库存调拨单"
 
-#: stock/serializers.py:1695
+#: stock/serializers.py:1708
 msgid "Item is allocated to a build order"
 msgstr "项目被分配到生产订单中"
 
-#: stock/serializers.py:1719
+#: stock/serializers.py:1732
 msgid "Customer to assign stock items"
 msgstr "客户分配库存项"
 
-#: stock/serializers.py:1725
+#: stock/serializers.py:1738
 msgid "Selected company is not a customer"
 msgstr "所选公司不是客户"
 
-#: stock/serializers.py:1734
+#: stock/serializers.py:1747
 msgid "Stock assignment notes"
 msgstr "库存分配说明"
 
-#: stock/serializers.py:1744 stock/serializers.py:2149
+#: stock/serializers.py:1757 stock/serializers.py:2162
 msgid "A list of stock items must be provided"
 msgstr "必须提供库存项清单"
 
-#: stock/serializers.py:1824
+#: stock/serializers.py:1837
 msgid "Stock merging notes"
 msgstr "库存合并说明"
 
-#: stock/serializers.py:1829
+#: stock/serializers.py:1842
 msgid "Allow mismatched suppliers"
 msgstr "允许不匹配的供应商"
 
-#: stock/serializers.py:1830
+#: stock/serializers.py:1843
 msgid "Allow stock items with different supplier parts to be merged"
 msgstr "允许合并具有不同供应商零件的库存项"
 
-#: stock/serializers.py:1835
+#: stock/serializers.py:1848
 msgid "Allow mismatched status"
 msgstr "允许不匹配的状态"
 
-#: stock/serializers.py:1836
+#: stock/serializers.py:1849
 msgid "Allow stock items with different status codes to be merged"
 msgstr "允许合并具有不同状态代码的库存项"
 
-#: stock/serializers.py:1846
+#: stock/serializers.py:1859
 msgid "At least two stock items must be provided"
 msgstr "必须提供至少两件库存项"
 
-#: stock/serializers.py:1944
+#: stock/serializers.py:1957
 #, python-brace-format
 msgid "Stock item is allocated: move the entire quantity, or no more than the unallocated quantity ({unallocated})"
 msgstr "库存项已分配：请整体移动，或移动数量不超过未分配数量（{unallocated}）"
 
-#: stock/serializers.py:1949
+#: stock/serializers.py:1962
 #, python-brace-format
 msgid "Stock item is allocated: quantity must not exceed the unallocated quantity ({unallocated})"
 msgstr "库存项已分配：数量不得超过未分配数量（{unallocated}）"
 
-#: stock/serializers.py:2030
+#: stock/serializers.py:2043
 msgid "StockItem primary key value"
 msgstr "库存项主键值"
 
-#: stock/serializers.py:2043
+#: stock/serializers.py:2056
 msgid "Stock item is not in stock"
 msgstr "库存项无现货"
 
-#: stock/serializers.py:2045
+#: stock/serializers.py:2058
 msgid "Stock item is already in stock"
 msgstr "库存项已有现货"
 
-#: stock/serializers.py:2059
+#: stock/serializers.py:2072
 msgid "Quantity must not be negative"
 msgstr "数量不得为负"
 
-#: stock/serializers.py:2086 stock/serializers.py:2448
+#: stock/serializers.py:2099 stock/serializers.py:2461
 msgid "Merge into existing stock"
 msgstr "合并至现有库存"
 
-#: stock/serializers.py:2088
+#: stock/serializers.py:2101
 msgid "Merge this item into existing stock at the destination if possible"
 msgstr "如果可能，将此条目合并到目标库存地点的现有库存中"
 
-#: stock/serializers.py:2108
+#: stock/serializers.py:2121
 msgid "Stock transaction notes"
 msgstr "库存交易记录"
 
-#: stock/serializers.py:2172
+#: stock/serializers.py:2185
 msgid "Set stock location for counted items (optional)"
 msgstr "为已盘点的条目指定库存地点（可选）"
 
-#: stock/serializers.py:2449
+#: stock/serializers.py:2462
 msgid "Merge returned items into existing stock items if possible"
 msgstr "若可行，将退回条目合并至现有库存项"
 
-#: stock/serializers.py:2492
+#: stock/serializers.py:2505
 msgid "Next Serial Number"
 msgstr "下一个序列号"
 
-#: stock/serializers.py:2498
+#: stock/serializers.py:2511
 msgid "Previous Serial Number"
 msgstr "上一个序列号"
 
@@ -10686,7 +10790,7 @@ msgstr "如果您并未申请此令牌，请立即撤销并联系管理员。"
 msgid "Click on the following link to review your API tokens"
 msgstr "点击以下链接查看您的 API 令牌"
 
-#: templates/email/api_token_issued.html:16 users/models.py:260
+#: templates/email/api_token_issued.html:16 users/models.py:261
 msgid "Token Name"
 msgstr "令牌名称"
 
@@ -10790,7 +10894,7 @@ msgstr "令牌无效。"
 msgid "User inactive or deleted."
 msgstr "用户已停用或已删除。"
 
-#: users/authentication.py:92 users/models.py:280
+#: users/authentication.py:92 users/models.py:281
 msgid "Token has been revoked"
 msgstr "令牌已被撤销"
 
@@ -10806,227 +10910,231 @@ msgstr "此账户必须启用多因素认证"
 msgid "OAuth2 tokens are not accepted for this endpoint"
 msgstr "此端点不接受 OAuth2 令牌"
 
-#: users/models.py:108
+#: users/models.py:109
 msgid "API Token"
 msgstr "API 令牌"
 
-#: users/models.py:109
+#: users/models.py:110
 msgid "API Tokens"
 msgstr "API 令牌"
 
-#: users/models.py:261
+#: users/models.py:262
 msgid "Custom token name"
 msgstr "自定义令牌名称"
 
-#: users/models.py:267
+#: users/models.py:268
 msgid "Token expiry date"
 msgstr "令牌过期日期"
 
-#: users/models.py:275
+#: users/models.py:276
 msgid "Last Seen"
 msgstr "最近一次在线"
 
-#: users/models.py:276
+#: users/models.py:277
 msgid "Last time the token was used"
 msgstr "最近使用令牌的时间"
 
-#: users/models.py:280
+#: users/models.py:281
 msgid "Revoked"
 msgstr "撤销"
 
-#: users/models.py:286
+#: users/models.py:287
 msgid "Revocation Reason"
 msgstr "撤销原因"
 
-#: users/models.py:287
+#: users/models.py:288
 msgid "As entered by the user or action during revocation"
 msgstr "撤销时由用户或操作填写的原因"
 
-#: users/models.py:295
+#: users/models.py:296
 msgid "Revoked By"
 msgstr "撤销人"
 
-#: users/models.py:296
+#: users/models.py:297
 msgid "User who revoked the token"
 msgstr "撤销该令牌的用户"
 
-#: users/models.py:306
+#: users/models.py:307
 msgid "User who issued the token"
 msgstr "签发该令牌的用户"
 
-#: users/models.py:312
+#: users/models.py:313
 msgid "Token Version"
 msgstr "令牌版本"
 
-#: users/models.py:313
+#: users/models.py:314
 msgid "Version of the API token"
 msgstr "API 令牌的版本"
 
-#: users/models.py:320
+#: users/models.py:321
 msgid "Pepper ID"
 msgstr "Pepper 标识"
 
-#: users/models.py:321
+#: users/models.py:322
 msgid "Identifier for the pepper used in token hashing"
 msgstr "令牌哈希所用的 Pepper 标识"
 
-#: users/models.py:395
+#: users/models.py:396
 msgid "Email is not configured on this server - this is a security risk."
 msgstr "此服务器未配置电子邮件，这存在安全风险。"
 
-#: users/models.py:466
+#: users/models.py:467
 msgid "Permission set"
 msgstr "权限设置"
 
-#: users/models.py:479
+#: users/models.py:480
 msgid "View"
 msgstr "查看"
 
-#: users/models.py:479
+#: users/models.py:480
 msgid "Permission to view items"
 msgstr "查看项目的权限"
 
-#: users/models.py:483
+#: users/models.py:484
 msgid "Add"
 msgstr "添加"
 
-#: users/models.py:483
+#: users/models.py:484
 msgid "Permission to add items"
 msgstr "添加项目的权限"
 
-#: users/models.py:487
+#: users/models.py:488
 msgid "Change"
 msgstr "更改"
 
-#: users/models.py:489
+#: users/models.py:490
 msgid "Permissions to edit items"
 msgstr "编辑项目的权限"
 
-#: users/models.py:493
+#: users/models.py:494
 msgid "Delete"
 msgstr "删除"
 
-#: users/models.py:495
+#: users/models.py:496
 msgid "Permission to delete items"
 msgstr "删除项目的权限"
 
-#: users/models.py:741
+#: users/models.py:742
 msgid "Bot"
 msgstr "机器人"
 
-#: users/models.py:742
+#: users/models.py:743
 msgid "Internal"
 msgstr "内部"
 
-#: users/models.py:744
+#: users/models.py:745
 msgid "Guest"
 msgstr "访客"
 
-#: users/models.py:762
+#: users/models.py:763
 msgid "Language"
 msgstr "语言"
 
-#: users/models.py:763
+#: users/models.py:764
 msgid "Preferred language for the user"
 msgstr "用户首选语言"
 
-#: users/models.py:768
+#: users/models.py:773
+msgid "Locale for dates, numbers and currency, e.g. en-NL. Leave blank to use the system default."
+msgstr "日期、数字和货币使用的区域格式，例如 en-NL。留空则使用系统默认值。"
+
+#: users/models.py:779
 msgid "Theme"
 msgstr "主题"
 
-#: users/models.py:769
+#: users/models.py:780
 msgid "Settings for the web UI as JSON - do not edit manually!"
 msgstr "Web界面设置为 JSON - 不要手动编辑！"
 
-#: users/models.py:774
+#: users/models.py:785
 msgid "Widgets"
 msgstr "小部件"
 
-#: users/models.py:776
+#: users/models.py:787
 msgid "Settings for the dashboard widgets as JSON - do not edit manually!"
 msgstr "设置面板小部件为 JSON - 不要手动编辑！"
 
-#: users/models.py:783
+#: users/models.py:794
 msgid "Display Name"
 msgstr "显示名称"
 
-#: users/models.py:784
+#: users/models.py:795
 msgid "Chosen display name for the user"
 msgstr "用户自定义的显示名称"
 
-#: users/models.py:790
+#: users/models.py:801
 msgid "Position"
 msgstr "职位"
 
-#: users/models.py:791
+#: users/models.py:802
 msgid "Main job title or position"
 msgstr "主要职务或职位"
 
-#: users/models.py:798
+#: users/models.py:809
 msgid "User status message"
 msgstr "用户状态信息"
 
-#: users/models.py:805
+#: users/models.py:816
 msgid "User location information"
 msgstr "用户地址信息"
 
-#: users/models.py:810
+#: users/models.py:821
 msgid "User is actively using the system"
 msgstr "用户正在积极使用系统"
 
-#: users/models.py:817
+#: users/models.py:828
 msgid "Preferred contact information for the user"
 msgstr "用户首选联系信息"
 
-#: users/models.py:823
+#: users/models.py:834
 msgid "User Type"
 msgstr "用户类型"
 
-#: users/models.py:824
+#: users/models.py:835
 msgid "Which type of user is this?"
 msgstr "请选择用户类型？"
 
-#: users/models.py:830
+#: users/models.py:841
 msgid "Organisation"
 msgstr "组织"
 
-#: users/models.py:831
+#: users/models.py:842
 msgid "Users primary organisation/affiliation"
 msgstr "用户主要组织/附属关系"
 
-#: users/models.py:839
+#: users/models.py:850
 msgid "Primary Group"
 msgstr "主组"
 
-#: users/models.py:840
+#: users/models.py:851
 msgid "Primary group for the user"
 msgstr "用户主组"
 
-#: users/models.py:873
+#: users/models.py:884
 msgid "Tip Result"
 msgstr "提示结果"
 
-#: users/models.py:874
+#: users/models.py:885
 msgid "Tip Results"
 msgstr "提示结果"
 
-#: users/models.py:883
+#: users/models.py:894
 msgid "Tip ID/Name"
 msgstr "提示 ID/名称"
 
-#: users/models.py:885
+#: users/models.py:896
 msgid "Shown"
 msgstr "已显示"
 
-#: users/models.py:885
+#: users/models.py:896
 msgid "Was this tip shown?"
 msgstr "是否已显示过此提示？"
 
-#: users/models.py:888
+#: users/models.py:899
 msgid "Was this tip finished?"
 msgstr "是否已完成此提示？"
 
-#: users/models.py:894
+#: users/models.py:905
 msgid "The last time this tip result was updated"
 msgstr "此提示结果最近一次更新的时间"
 
@@ -11058,111 +11166,111 @@ msgstr "退货订单"
 msgid "Transfer Orders"
 msgstr "调拨单"
 
-#: users/serializers.py:216 users/serializers.py:555
+#: users/serializers.py:233 users/serializers.py:572
 msgid "Username"
 msgstr "用户名"
 
-#: users/serializers.py:219
+#: users/serializers.py:236
 msgid "First Name"
 msgstr "名"
 
-#: users/serializers.py:219
+#: users/serializers.py:236
 msgid "First name of the user"
 msgstr "用户的名字（不包括姓氏）"
 
-#: users/serializers.py:223
+#: users/serializers.py:240
 msgid "Last Name"
 msgstr "姓"
 
-#: users/serializers.py:223
+#: users/serializers.py:240
 msgid "Last name of the user"
 msgstr "用户的姓氏"
 
-#: users/serializers.py:227 users/serializers.py:561
+#: users/serializers.py:244 users/serializers.py:578
 msgid "Email address of the user"
 msgstr "用户的电子邮件地址"
 
-#: users/serializers.py:284
+#: users/serializers.py:301
 msgid "Expiry date cannot be in the past"
 msgstr "过期日期不能早于当前时间"
 
-#: users/serializers.py:288
+#: users/serializers.py:305
 msgid "Expiry date cannot be more than 365 days in the future"
 msgstr "过期日期不能超过未来 365 天"
 
-#: users/serializers.py:298
+#: users/serializers.py:315
 msgid "User must be authenticated"
 msgstr "用户必须经过身份验证"
 
-#: users/serializers.py:307
+#: users/serializers.py:324
 msgid "Only a superuser can create a token for another user"
 msgstr "只有超级用户可以为另一个用户创建令牌"
 
-#: users/serializers.py:398
+#: users/serializers.py:415
 msgid "Administrator"
 msgstr "管理员"
 
-#: users/serializers.py:399
+#: users/serializers.py:416
 msgid "Does this user have administrative permissions"
 msgstr "该用户是否拥有管理员权限"
 
-#: users/serializers.py:404 users/serializers.py:572
+#: users/serializers.py:421 users/serializers.py:589
 msgid "Superuser"
 msgstr "超级用户"
 
-#: users/serializers.py:404 users/serializers.py:573
+#: users/serializers.py:421 users/serializers.py:590
 msgid "Is this user a superuser"
 msgstr "此用户是否为超级用户"
 
-#: users/serializers.py:408 users/serializers.py:580
+#: users/serializers.py:425 users/serializers.py:597
 msgid "Is this user account active"
 msgstr "此用户帐户是否已启用"
 
-#: users/serializers.py:429
+#: users/serializers.py:446
 msgid "Only a superuser can adjust this field"
 msgstr "只有超级用户可以调整此字段"
 
-#: users/serializers.py:455
+#: users/serializers.py:472
 msgid "A user with this email address already exists"
 msgstr "该电子邮件地址的用户已存在"
 
-#: users/serializers.py:483
+#: users/serializers.py:500
 msgid "Password"
 msgstr "密码"
 
-#: users/serializers.py:484
+#: users/serializers.py:501
 msgid "Password for the user"
 msgstr "用户密码"
 
-#: users/serializers.py:490
+#: users/serializers.py:507
 msgid "Override warning"
 msgstr "覆盖警告"
 
-#: users/serializers.py:491
+#: users/serializers.py:508
 msgid "Override the warning about password rules"
 msgstr "覆盖有关密码规则的警告"
 
-#: users/serializers.py:565
+#: users/serializers.py:582
 msgid "Staff"
 msgstr "管理员"
 
-#: users/serializers.py:566
+#: users/serializers.py:583
 msgid "Does this user have staff permissions"
 msgstr "该用户是否拥有管理员权限"
 
-#: users/serializers.py:616
+#: users/serializers.py:633
 msgid "You do not have permission to create users"
 msgstr "你没有权限创建用户"
 
-#: users/serializers.py:654
+#: users/serializers.py:671
 msgid "Your account has been created."
 msgstr "您的账户已创建。"
 
-#: users/serializers.py:656
+#: users/serializers.py:673
 msgid "Please use the password reset function to login"
 msgstr "请使用密码重置功能登录"
 
-#: users/serializers.py:662
+#: users/serializers.py:679
 msgid "Welcome to InvenTree"
 msgstr "欢迎使用 InvenTree"
 
