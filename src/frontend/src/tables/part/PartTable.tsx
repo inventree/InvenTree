@@ -11,7 +11,7 @@ import useTable from '@lib/hooks/UseTable';
 import type { ApiFormFieldSet } from '@lib/types/Forms';
 import type { InvenTreeTableProps, TableColumn } from '@lib/types/Tables';
 import { t } from '@lingui/core/macro';
-import { IconShoppingCart } from '@tabler/icons-react';
+import { IconListTree, IconShoppingCart } from '@tabler/icons-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActionDropdown } from '../../components/items/ActionDropdown';
 import { PartCreationMenu } from '../../components/items/PartCreationMenu';
@@ -29,6 +29,7 @@ import { InvenTreeTable } from '../../components/tables/InvenTreeTable';
 import { renderPartStockCell } from '../../components/tables/PartStockCell';
 import OrderPartsWizard from '../../components/wizards/OrderPartsWizard';
 import { formatPriceRange } from '../../defaults/formatters';
+import { useAddPartsToBomForm } from '../../forms/BomForms';
 import { DuplicateField } from '../../forms/CommonFields';
 import { usePartFields } from '../../forms/PartForms';
 import { InvenTreeIcon } from '../../functions/icons';
@@ -221,6 +222,18 @@ export function PartListTable({
 
   const orderPartsWizard = OrderPartsWizard({ parts: table.selectedRecords });
 
+  // Only "component" parts can be added to the BOM of another part
+  const bomComponents: any[] = useMemo(() => {
+    return table.selectedRecords.filter((record: any) => record.component);
+  }, [table.selectedRecords]);
+
+  const addToBom = useAddPartsToBomForm({
+    parts: bomComponents,
+    onFormSuccess: () => {
+      table.clearSelectedRecords();
+    }
+  });
+
   const rowActions = useCallback(
     (record: any): RowAction[] => {
       const can_edit = user.hasChangePermission(ModelType.part);
@@ -272,6 +285,16 @@ export function PartListTable({
             onClick: () => {
               orderPartsWizard.openWizard();
             }
+          },
+          {
+            name: t`Add to BOM`,
+            icon: <IconListTree color='green' />,
+            tooltip: t`Add selected parts to the BOM of another part`,
+            hidden: !user.hasAddRole(UserRoles.bom),
+            disabled: bomComponents.length == 0,
+            onClick: () => {
+              addToBom.open();
+            }
           }
         ]}
       />,
@@ -283,7 +306,7 @@ export function PartListTable({
         refreshRef={refreshRef}
       />
     ];
-  }, [user, enableImport, table.hasSelectedRecords]);
+  }, [user, enableImport, table.hasSelectedRecords, bomComponents]);
 
   return (
     <>
@@ -291,6 +314,7 @@ export function PartListTable({
       {editPart.modal}
       {setCategory.modal}
       {orderPartsWizard.wizard}
+      {addToBom.modal}
       <InvenTreeTable
         url={apiUrl(ApiEndpoints.part_list)}
         tableState={table}

@@ -1394,6 +1394,48 @@ test('Parts - Bulk Edit', async ({ browser }) => {
   await page.getByText('Items Updated').waitFor();
 });
 
+test('Parts - Add to BOM', async ({ browser }) => {
+  const page = await doCachedLogin(browser, {
+    url: 'part/category/index/parts'
+  });
+
+  await clearTableFilters(page);
+  await tableSearch(page, 'R_100K_0');
+
+  // Select multiple component parts
+  await page.getByLabel('Select record 1', { exact: true }).click();
+  await page.getByLabel('Select record 2', { exact: true }).click();
+
+  await openDetailAction(page, 'part', 'add-to-bom');
+
+  await page
+    .getByRole('combobox', { name: 'related-field-part' })
+    .fill('Green Round Table');
+  await page
+    .getByRole('option', { name: 'Thumbnail Green Round Table A round' })
+    .click();
+
+  // Each selected part is displayed as a row, with its own values
+  const rows = page.getByLabel('table-field-items');
+  await rows.getByText('R_100K_0402_1%').waitFor();
+  await rows.getByText('R_100K_0603_1%').waitFor();
+
+  await rows.getByLabel('number-field-quantity').nth(0).fill('3');
+  await rows.getByLabel('number-field-quantity').nth(1).fill('5');
+  await rows.getByLabel('text-field-reference').nth(1).fill('R5');
+  await rows.getByLabel('boolean-field-optional').nth(1).check();
+
+  await page.getByRole('button', { name: 'Submit' }).click();
+  await page.getByText('Parts added to BOM').waitFor();
+
+  // The selected parts are now in the BOM of the assembly
+  await navigate(page, 'part/101/bom');
+  await page
+    .getByText(/^R_100K_0/)
+    .first()
+    .waitFor();
+});
+
 test('Parts - Duplicate', async ({ browser }) => {
   const page = await doCachedLogin(browser, {
     url: 'part/74/details'

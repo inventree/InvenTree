@@ -728,7 +728,11 @@ export function ApiForm({
               };
 
               try {
-                processErrors(error.response.data);
+                processErrors(
+                  props.processFormErrors
+                    ? props.processFormErrors(error.response.data)
+                    : error.response.data
+                );
               } catch (err) {
                 // Malformed error response - fall through to the generic message below
                 console.error('Failed to process form errors:', err);
