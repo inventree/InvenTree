@@ -776,7 +776,7 @@ export default function StockDetail() {
                 }
                 lastCrumb={[
                   {
-                    name: stockitem.name,
+                    name: stockitem.part_detail?.name ?? '',
                     url: `/stock/item/${stockitem.pk}/`
                   }
                 ]}
