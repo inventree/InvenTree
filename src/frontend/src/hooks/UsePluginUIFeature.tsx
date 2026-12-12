@@ -42,7 +42,7 @@ export function usePluginUIFeature<UIFeatureT extends BaseUIFeature>({
       return api
         .get(
           apiUrl(ApiEndpoints.plugin_ui_features_list, undefined, {
-            feature_type: featureType
+            feature: featureType
           }),
           {
             params: context

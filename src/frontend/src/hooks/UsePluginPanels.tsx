@@ -63,7 +63,7 @@ export function usePluginPanels({
       }
 
       const url = apiUrl(ApiEndpoints.plugin_ui_features_list, undefined, {
-        feature_type: PluginUIFeatureType.panel
+        feature: PluginUIFeatureType.panel
       });
 
       return api
