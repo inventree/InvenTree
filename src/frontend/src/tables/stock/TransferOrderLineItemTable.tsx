@@ -129,7 +129,7 @@ export default function TransferOrderLineItemTable({
           const available = part_stock + variant_stock;
 
           const required = Math.max(
-            record.quantity - record.allocated - record.shipped,
+            record.quantity - record.allocated - record.transferred,
             0
           );
 
