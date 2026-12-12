@@ -39,7 +39,7 @@ import { SpotlightButton } from '../buttons/SpotlightButton';
 import { Alerts, errorCodeLink } from './Alerts';
 import { MainMenu } from './MainMenu';
 import { NavHoverMenu } from './NavHoverMenu';
-import { NavigationDrawer } from './NavigationDrawer';
+import { NavigationDrawer, NavigationPopOver } from './NavigationDrawer';
 import { NotificationDrawer } from './NotificationDrawer';
 
 const SearchDrawer = Loadable(lazy(() => import('./SearchDrawer')));
@@ -163,10 +163,20 @@ export function Header() {
     }
   }, [userSettings]);
 
+  const [useDrawer, setUseDrawer] = useState<boolean>(true);
+  const NavigationComponent = useDrawer ? NavTabs : NavigationPopOver;
+
   return (
     <div className={classes.layoutHeader} style={headerStyle}>
       <SearchDrawer opened={searchDrawerOpened} onClose={closeSearchDrawer} />
-      <NavigationDrawer opened={navDrawerOpened} close={closeNavDrawer} />
+      {useDrawer ? (
+        <NavigationDrawer
+          opened={navDrawerOpened}
+          close={closeNavDrawer}
+          useDrawer={useDrawer}
+          setUseDrawer={setUseDrawer}
+        />
+      ) : null}
       <NotificationDrawer
         opened={notificationDrawerOpened}
         onClose={() => {
@@ -177,8 +187,15 @@ export function Header() {
       <Container className={classes.layoutHeaderSection} size='100%'>
         <Group justify='space-between'>
           <Group id='tip-ftu-nav1'>
-            <NavHoverMenu openDrawer={openNavDrawer} />
-            <NavTabs />
+            <NavigationComponent
+              opened={navDrawerOpened}
+              open={openNavDrawer}
+              close={closeNavDrawer}
+              useDrawer={useDrawer}
+              setUseDrawer={setUseDrawer}
+            >
+              <NavHoverMenu openDrawer={openNavDrawer} />
+            </NavigationComponent>
           </Group>
           {navbar_message && (
             <Text>
@@ -248,7 +265,7 @@ export function Header() {
   );
 }
 
-function NavTabs() {
+function NavTabs({ children }: { children: ReactNode }) {
   const user = useUserState();
   const match = useMatch(':tabName/*');
   const tabValue = match?.params.tabName;
@@ -328,18 +345,21 @@ function NavTabs() {
   }, [extraNavs, navTabs, user, withIcons]);
 
   return (
-    <Tabs
-      defaultValue='home'
-      classNames={{
-        root: classes.tabs,
-        list: classes.tabsList,
-        tab: classes.tab
-      }}
-      // Select either a static or dynamic tab to be highlighted.
-      value={dynamicTabValue ?? tabValue}
-      id='tip-ftu-nav3'
-    >
-      <Tabs.List>{tabs.map((tab) => tab)}</Tabs.List>
-    </Tabs>
+    <>
+      {children}
+      <Tabs
+        defaultValue='home'
+        classNames={{
+          root: classes.tabs,
+          list: classes.tabsList,
+          tab: classes.tab
+        }}
+        // Select either a static or dynamic tab to be highlighted.
+        value={dynamicTabValue ?? tabValue}
+        id='tip-ftu-nav3'
+      >
+        <Tabs.List>{tabs.map((tab) => tab)}</Tabs.List>
+      </Tabs>
+    </>
   );
 }
