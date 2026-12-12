@@ -9,7 +9,7 @@ import { StylishText } from '@lib/components/StylishText';
 import { YesNoUndefinedButton } from '@lib/components/YesNoButton';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import type { ApiFormFieldSet } from '@lib/types/Forms';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 import { ActionDropdown } from '../../../../components/items/ActionDropdown';
 import { useEditApiFormModal } from '../../../../hooks/UseForm';

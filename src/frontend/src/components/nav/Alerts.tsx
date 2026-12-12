@@ -16,7 +16,7 @@ import {
   IconListDetails
 } from '@tabler/icons-react';
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 
 import { t } from '@lingui/core/macro';
 import { docLinks } from '../../defaults/links';

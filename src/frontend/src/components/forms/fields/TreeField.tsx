@@ -17,7 +17,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FieldValues, UseControllerReturn } from 'react-hook-form';
-import type { NavigateFunction } from 'react-router-dom';
+import type { NavigateFunction } from 'react-router';
 
 import type { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelFeature } from '@lib/enums/ModelFeature';

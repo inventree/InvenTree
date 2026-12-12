@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { ActionIcon } from '@mantine/core';
 import { type ReactNode, forwardRef } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink } from 'react-router';
 
 import { useShallow } from 'zustand/react/shallow';
 import { useServerApiState } from '../../states/ServerApiState';
