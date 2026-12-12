@@ -688,9 +688,9 @@ django-cors-headers==4.9.0 \
     # via
     #   -c src/backend/requirements.txt
     #   -r src/backend/requirements.in
-django-dbbackup==5.4.3 \
-    --hash=sha256:712ac62a58948e0a8646a1152c73c9b1c1331ab6a966b94295b9fb4e17b7f624 \
-    --hash=sha256:a90232b134f91f85125cb55fa5d8622111f1b5d2f4316f1ff2f6d69f7b584202
+django-dbbackup==5.4.2 \
+    --hash=sha256:4cdda65bc352376c2b0f2021f3c364a4ce27f2ca33fc908a0b187cabd15b0650 \
+    --hash=sha256:8313d2504f8f7de238d73f49895afb37fec300afb642c945a082c68b8a960305
     # via
     #   -c src/backend/requirements.txt
     #   -r src/backend/requirements.in
