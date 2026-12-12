@@ -804,7 +804,7 @@ def install(
     lic_path = manage_py_dir().joinpath('InvenTree', 'licenses.txt')
     run(
         c,
-        f'pip-licenses --format=json --with-license-file --no-license-path > {lic_path}',
+        f'pip-licenses --format=json --with-license-files --no-license-path > {lic_path}',
     )
 
     if not lic_path.exists() or lic_path.stat().st_size == 0:
