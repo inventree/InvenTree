@@ -270,7 +270,7 @@ export default function PluginListTable() {
   const activatePluginModal = useEditApiFormModal({
     title: activate ? t`Activate Plugin` : t`Deactivate Plugin`,
     url: ApiEndpoints.plugin_activate,
-    pathParams: { key: selectedPluginKey },
+    pathParams: { plugin: selectedPluginKey },
     preFormContent: activateModalContent,
     fetchInitialData: false,
     method: 'PATCH',
@@ -310,7 +310,7 @@ export default function PluginListTable() {
   const uninstallPluginModal = useEditApiFormModal({
     title: t`Uninstall Plugin`,
     url: ApiEndpoints.plugin_uninstall,
-    pathParams: { key: selectedPluginKey },
+    pathParams: { plugin: selectedPluginKey },
     fetchInitialData: false,
     timeout: 30000,
     fields: {
