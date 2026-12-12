@@ -86,13 +86,7 @@ def read_license_file(path: Path) -> list:
             continue
 
         names.add(name)
-        item = {key.lower(): value for key, value in entry.items()}
-        texts = item.pop('licensetexts', None)
-        if texts and item.get('licensetext', 'UNKNOWN') in (None, '', 'UNKNOWN'):
-            if isinstance(texts, list):
-                texts = '\n\n'.join(str(t) for t in texts if t)
-            item['licensetext'] = texts
-        output.append(item)
+        output.append({key.lower(): value for key, value in entry.items()})
 
     return sorted(output, key=lambda x: x.get('name', '').lower())
 
