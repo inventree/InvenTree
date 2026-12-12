@@ -193,10 +193,10 @@ export function SupplierPartTable({
         render: (record: any) => {
           const extra = [];
 
-          if (record.availablility_updated) {
+          if (record.availability_updated) {
             extra.push(
               <Text>
-                {t`Updated`} : {record.availablility_updated}
+                {t`Updated`} : {record.availability_updated}
               </Text>
             );
           }
