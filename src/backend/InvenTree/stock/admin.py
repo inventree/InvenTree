@@ -62,6 +62,7 @@ class StockItemAdmin(admin.ModelAdmin):
         'location',
         'parent',
         'part',
+        'project_code',
         'purchase_order',
         'sales_order',
         'stocktake_user',

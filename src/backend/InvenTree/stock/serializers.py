@@ -367,6 +367,7 @@ class StockItemSerializer(
             'effective_owner',
             'packaging',
             'parent',
+            'project_code',
             'purchase_order',
             'purchase_order_reference',
             'sales_order',
@@ -396,6 +397,8 @@ class StockItemSerializer(
             'location_detail',
             'location_path',
             'part_detail',
+            'project_code_detail',
+            'project_code_label',
             'supplier_part_detail',
             'tags',
             'tests',
@@ -793,6 +796,10 @@ class StockItemSerializer(
     )
 
     tags = common.filters.enable_tags_filter()
+
+    project_code_label = common.filters.enable_project_label_filter()
+
+    project_code_detail = common.filters.enable_project_code_filter()
 
 
 class SerializeStockItemSerializer(serializers.Serializer):

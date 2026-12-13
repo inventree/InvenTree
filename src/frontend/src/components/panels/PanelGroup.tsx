@@ -34,7 +34,7 @@ import {
   useLocation,
   useNavigate,
   useParams
-} from 'react-router-dom';
+} from 'react-router';
 
 import { Boundary } from '@lib/components/Boundary';
 import { StylishText } from '@lib/components/StylishText';

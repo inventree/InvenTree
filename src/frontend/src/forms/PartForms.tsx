@@ -80,6 +80,7 @@ export function usePartFields({
       units: {},
       link: {},
       default_location: {
+        hidden: virtual,
         onValueChange: (value) => {
           partDefaultLocation.current = value ?? null;
 
@@ -96,8 +97,12 @@ export function usePartFields({
         }
       },
       default_expiry: {},
-      minimum_stock: {},
-      maximum_stock: {},
+      minimum_stock: {
+        hidden: virtual
+      },
+      maximum_stock: {
+        hidden: virtual
+      },
       responsible: {
         filters: {
           is_active: true

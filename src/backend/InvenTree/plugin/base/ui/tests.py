@@ -132,8 +132,8 @@ class UserInterfaceMixinTests(InvenTreeAPITestCase):
         # Request custom panel information for a part instance
         response = self.get(url, data=query_data)
 
-        # There should be 3 active panels for the part by default
-        self.assertEqual(3, len(response.data))
+        # There should be 4 active panels for the part by default
+        self.assertEqual(4, len(response.data))
 
         _part.active = False
         _part.save()

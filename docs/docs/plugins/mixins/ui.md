@@ -155,6 +155,33 @@ The frontend code expects a path to a javascript file containing a function name
 
 Refer to the [sample plugin](#sample-plugin) for an example of how to implement server side rendering for custom panels.
 
+#### Details Layout
+
+Built-in pages display the details of an item in a standard grid of tables. A plugin can render item data in the same format, using the `layout.renderDetails` function provided in the plugin context:
+
+```js
+export function renderPanel(context) {
+    return context.layout.renderDetails({
+        tables: [
+            {
+                item: context.instance,
+                fields: [
+                    { type: 'string', name: 'name', label: 'Name', copy: true },
+                    { type: 'link', name: 'category', label: 'Category', model: 'partcategory' },
+                    { type: 'boolean', name: 'active', label: 'Active' },
+                ],
+            },
+        ],
+    });
+}
+```
+
+Each table is defined by a `DetailsTableProps` object, and each field by a `DetailsField` object. Both types are exported by the `@inventreedb/ui` package. Fields are looked up in `item` by `name`, which can be a dot-separated path (e.g. `category_detail.name`). Fields marked as `hidden` are not displayed, and a table with no visible fields is omitted.
+
+`layout` is not provided by older versions of InvenTree, so check that `context.layout` is defined before using it.
+
+The source function must accept a single argument (the plugin context) and return the rendered content, as shown above. It cannot be used with the legacy two-argument form of the source function, which renders into a DOM element.
+
 ### Template Editors
 
 The `get_ui_template_editors` feature type can be used to provide custom template editors.
@@ -238,6 +265,27 @@ def get_ui_routes(self, request, context, **kwargs):
 Routes are exposed below `/web/plugin/<plugin-name>/`. For example, the route above would be available at: `/web/plugin/my-plugin/page/<pk>`
 
 The path is relative to the plugin's own URL namespace and uses React Router path syntax, so parameters can be specified using :parameter notation.
+
+#### Route Parameters
+
+The values of any route parameters are passed to the plugin function as `context.context.pathParams`:
+
+```js
+export function getFeature(context) {
+    // For the route 'page/:pk', visiting /web/plugin/my-plugin/page/42 provides { pk: '42' }
+    const pk = context.context?.pathParams?.pk;
+
+    return React.createElement('div', null, `Item: ${pk}`);
+}
+```
+
+Route parameters are provided as strings, and are taken directly from the URL. Validate them before use (e.g. check that a primary key is numeric), and rely on the server API to enforce permissions for any data which is loaded using them.
+
+#### Nested Routes
+
+A path ending in `/*` matches any URL below it, with the remainder of the URL provided as `pathParams['*']`. For example, the path `page/:pk/*` matches both `/web/plugin/my-plugin/page/42` and `/web/plugin/my-plugin/page/42/details`.
+
+Use a nested route if the page renders its own sub-routes, such as a set of navigable panels. Be careful when combining a nested route with other routes in the same plugin: a nested route `page/*` also matches `page/42`, although React Router prefers the more specific route `page/:pk` if both are defined.
 
 ### Table Actions
 

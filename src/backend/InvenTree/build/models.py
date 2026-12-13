@@ -48,6 +48,7 @@ from build.validators import (
 from common.models import ProjectCode
 from common.settings import get_global_setting
 from generic.enums import StringEnum
+from generic.modelfeatures import ModelFeatureToggleMixin
 from generic.models.base import InvenTreeMetadataModel, InvenTreeModel, InvenTreeTree
 from generic.models.modelmixins import (
     InvenTreeAttachmentMixin,
@@ -74,8 +75,16 @@ from plugin.base.integration.AllocateMixin import apply_allocate_mixin
 from plugin.events import bulk_trigger_event, trigger_event
 from stock.events import StockEvents
 from stock.status_codes import StockHistoryCode, StockStatus
+from users.ruleset import RuleSetEnum
 
 logger = structlog.get_logger('inventree')
+
+
+class BuildFeatureMixin(ModelFeatureToggleMixin):
+    """Feature toggle for Build models."""
+
+    FEATURE_ROLE = RuleSetEnum.BUILD
+    FEATURE_SETTING = 'BUILDORDER_ENABLED'
 
 
 class BuildReportContext(report.mixins.BaseReportContext, TypedDict):
@@ -103,6 +112,7 @@ class BuildReportContext(report.mixins.BaseReportContext, TypedDict):
 
 
 class Build(
+    BuildFeatureMixin,
     InvenTreeAuditMixin,
     InvenTreePluginValidationMixin,
     report.mixins.InvenTreeReportMixin,
@@ -901,18 +911,23 @@ class Build(
             copy_related_cache(source_item, new_item)
             copy_related_cache(source_item, new_stock_items[i])
 
+        user_id = user.pk if user else None
+
         split_events = []
         install_events = []
 
         # Split stock items for "split_items"
         for source_item, new_item, _quantity in split_items:
-            split_events.append(((), {'id': new_item.pk, 'parent': source_item.pk}))
+            split_events.append((
+                (),
+                {'id': new_item.pk, 'parent': source_item.pk, 'user_id': user_id},
+            ))
 
         # Install stock items for "install_items"
         for build_item, target_item, output, _quantity in install_items:
             install_events.append((
                 (),
-                {'id': target_item.pk, 'assembly_id': output.pk},
+                {'id': target_item.pk, 'assembly_id': output.pk, 'user_id': user_id},
             ))
 
             # Ensure the build item points to the (possibly newly split) stock item
@@ -1189,6 +1204,7 @@ class Build(
         location = kwargs.get('location')
         serials = kwargs.get('serials')
         auto_allocate = kwargs.get('auto_allocate', False)
+        project_code = kwargs.get('project_code', self.project_code)
 
         if location is None:
             location = self.destination or self.part.get_default_location()
@@ -1224,6 +1240,7 @@ class Build(
                 build=self,
                 batch=batch,
                 location=location,
+                project_code=project_code,
                 is_building=True,
             )
 
@@ -1247,6 +1264,7 @@ class Build(
                 part=self.part,
                 build=self,
                 batch=batch,
+                project_code=project_code,
                 is_building=True,
             )
 
@@ -1574,7 +1592,12 @@ class Build(
         ):
             output.save(add_note=False)
 
-        trigger_event(BuildEvents.OUTPUT_COMPLETED, id=output.pk, build_id=self.pk)
+        trigger_event(
+            BuildEvents.OUTPUT_COMPLETED,
+            id=output.pk,
+            build_id=self.pk,
+            user_id=user.pk if user else None,
+        )
 
         # Increase the completed quantity for this build
         # Increment at the database level to prevent lost updates
@@ -1851,6 +1874,10 @@ class Build(
         - If a single stock item is found, we can allocate that and move on!
         - If multiple stock items are found, we *may* be able to allocate:
             - If the calling function has specified that items are interchangeable
+        - If a build quantity is specified, only allocate enough stock for that
+          number of additional build outputs (setup quantity is ignored)
+            - Allocation is limited to the outstanding requirement for each line,
+              unless 'allow_over_allocation' is specified
         """
         location = kwargs.get('location')
         exclude_location = kwargs.get('exclude_location')
@@ -1859,6 +1886,19 @@ class Build(
         optional_items = kwargs.get('optional_items', False)
         stock_sort_by = kwargs.get('stock_sort_by', stock.models.STOCK_SORT_DEFAULT)
         line_ids = kwargs.get('line_ids')
+
+        # Optional number of (additional) build outputs to allocate stock for
+        build_quantity = kwargs.get('quantity')
+
+        # Allow the specified build quantity to exceed the outstanding requirement
+        # Note: only applies if a build quantity is specified
+        allow_over_allocation = kwargs.get('allow_over_allocation', False)
+
+        if build_quantity is not None:
+            build_quantity = decimal.Decimal(str(build_quantity))
+
+            if build_quantity <= 0:
+                return
 
         # Exclude expired stock (unless it may be used for building)
         expiry_filter = stock.models.StockItem.allowed_expiry_filter(
@@ -1909,6 +1949,19 @@ class Build(
                 continue
 
             unallocated_quantity = max(line_item.required - line_item.allocated, 0)
+
+            if build_quantity is not None:
+                # Allocate the requirement for the specified build quantity
+                quantity_required = bom_item.get_required_quantity(
+                    build_quantity, include_setup=False
+                )
+
+                if allow_over_allocation:
+                    # Ignore the outstanding requirement for the line item
+                    unallocated_quantity = quantity_required
+                else:
+                    # Limit allocation to the outstanding requirement for the line item
+                    unallocated_quantity = min(unallocated_quantity, quantity_required)
 
             if unallocated_quantity <= 0:
                 # This BomItem is fully allocated, we can continue
@@ -2242,7 +2295,7 @@ class BuildLineReportContext(report.mixins.BaseReportContext, TypedDict):
     quantity: decimal.Decimal
 
 
-class BuildLine(report.mixins.InvenTreeReportMixin, InvenTreeModel):
+class BuildLine(BuildFeatureMixin, report.mixins.InvenTreeReportMixin, InvenTreeModel):
     """A BuildLine object links a BOMItem to a Build.
 
     When a new Build is created, the BuildLine objects are created automatically.
@@ -2362,7 +2415,7 @@ class BuildLine(report.mixins.InvenTreeReportMixin, InvenTreeModel):
         return self.consumed >= self.quantity
 
 
-class BuildItem(InvenTreeMetadataModel):
+class BuildItem(BuildFeatureMixin, InvenTreeMetadataModel):
     """A BuildItem links multiple StockItem objects to a Build.
 
     These are used to allocate part stock to a build. Once the Build is completed, the parts are removed from stock and the BuildItemAllocation objects are removed.

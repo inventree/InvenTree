@@ -118,3 +118,43 @@ export function isPanelHidden(context) {
     // Only display for active parts
     return context.model != 'part' || !context.instance || !context.instance.active;
 }
+
+
+/**
+ * Render a panel on a Part detail page, which displays part information
+ * in the same "details" format as the built-in pages.
+ *
+ * This function accepts a single argument (the plugin context),
+ * and returns a React node which is rendered within the panel.
+ */
+export function renderPartDetailsPanel(context) {
+
+    // The layout functions are not available on older InvenTree versions
+    if (!context.layout?.renderDetails) {
+        return React.createElement('p', null, 'Details layout is not supported by this version of InvenTree');
+    }
+
+    const part = context.instance ?? {};
+
+    return context.layout.renderDetails({
+        tables: [
+            {
+                item: part,
+                title: 'Plugin Part Details',
+                fields: [
+                    { type: 'string', name: 'name', label: 'Name', copy: true },
+                    { type: 'string', name: 'IPN', label: 'IPN', copy: true },
+                    { type: 'text', name: 'description', label: 'Description' },
+                ],
+            },
+            {
+                item: part,
+                fields: [
+                    { type: 'link', name: 'category', label: 'Category', model: 'partcategory' },
+                    { type: 'number', name: 'in_stock', label: 'In Stock', unit: true },
+                    { type: 'boolean', name: 'active', label: 'Active' },
+                ],
+            },
+        ],
+    });
+}

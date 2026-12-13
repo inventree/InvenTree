@@ -621,6 +621,15 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
         'default': True,
         'validator': bool,
     },
+    'AUDIT_LOG_ENABLE_EVENTS': {
+        'name': _('Enable Audit Log Events'),
+        'description': _(
+            'Trigger plugin events when audit log entries are created, updated or deleted'
+        ),
+        'default': False,
+        'validator': bool,
+        'flags': [SettingFlag.TOGGLE],
+    },
     'AUDIT_LOG_DELETE_OLD_ENTRIES': {
         'name': _('Delete Old Audit Log Entries'),
         'description': _(
