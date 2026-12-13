@@ -12,8 +12,7 @@ export { ModelType } from './enums/ModelType';
 export type { ModelDict } from './enums/ModelInformation';
 export {
   UserRoles,
-  UserPermissions,
-  roleToViewSettingMap
+  UserPermissions
 } from './enums/Roles';
 export { SettingFlag } from './types/Settings';
 
