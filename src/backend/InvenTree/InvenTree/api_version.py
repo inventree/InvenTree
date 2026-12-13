@@ -1,10 +1,13 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 598
+INVENTREE_API_VERSION = 599
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v599 -> 2026-12-13 : https://github.com/inventree/InvenTree/pull/13526
+    - more reauth functions provided by allauth
 
 v598 -> 2026-12-13
     - Adds "context" field to AuditLogEntry API responses for point-in-time field snapshots (e.g. StockItem quantity)
