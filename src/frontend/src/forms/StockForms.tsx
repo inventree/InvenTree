@@ -54,7 +54,7 @@ import {
   useState
 } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { api } from '../App';
 import RemoveRowButton from '../components/buttons/RemoveRowButton';
 import {
@@ -85,7 +85,7 @@ import {
 } from '../hooks/UseGenerator';
 import useStatusCodes from '../hooks/UseStatusCodes';
 import { useGlobalSettingsState } from '../states/SettingsStates';
-import { DuplicateField, TagsField } from './CommonFields';
+import { DuplicateField, ProjectCodeField, TagsField } from './CommonFields';
 
 /**
  * Construct a set of fields for creating / editing a StockItem instance
@@ -270,14 +270,19 @@ export function useStockFields({
         disabled: partInstance?.trackable == false,
         description: t`Enter serial numbers for new stock (or leave blank)`,
         required: false,
-        hidden: !create,
+        hidden: !create || !partInstance?.trackable,
         placeholderAutofill: true,
         placeholder: serialGenerator.result && `${serialGenerator.result}+`
       },
       serial: {
         placeholderAutofill: true,
         placeholder: serialGenerator.result,
-        disabled: !create && !globalSettings.isSet('STOCK_ALLOW_EDIT_SERIAL'),
+        // If serial editing is disabled, an existing serial number cannot be changed
+        // (but a serial number can still be assigned to an item which does not have one)
+        disabled:
+          !create &&
+          !globalSettings.isSet('STOCK_ALLOW_EDIT_SERIAL') &&
+          !!stockItem?.serial,
         hidden:
           create ||
           partInstance.trackable == false ||
@@ -318,6 +323,7 @@ export function useStockFields({
       packaging: {
         icon: <IconPackage />
       },
+      project_code: ProjectCodeField(),
       tags: TagsField({}),
       link: {
         icon: <IconLink />
@@ -331,6 +337,10 @@ export function useStockFields({
     // Remove the expiry date field if it is not enabled
     if (!globalSettings.isSet('STOCK_ENABLE_EXPIRY')) {
       delete fields.expiry_date;
+    }
+
+    if (!globalSettings.isSet('PROJECT_CODES_ENABLED', true)) {
+      delete fields.project_code;
     }
 
     if (!create) {
@@ -2184,8 +2194,6 @@ export function useDeleteStockItem(props: StockOperationProps) {
 }
 
 export function useStockLocationFields(): ApiFormFieldSet {
-  const globalSettings = useGlobalSettingsState();
-
   const fields: ApiFormFieldSet = {
     parent: {
       description: t`Parent stock location`,
@@ -2204,12 +2212,6 @@ export function useStockLocationFields(): ApiFormFieldSet {
     },
     location_type: {}
   };
-
-  // Ownership of a stock location is only relevant if
-  // stock ownership control is enabled
-  if (!globalSettings.isSet('STOCK_OWNERSHIP_CONTROL')) {
-    delete fields.owner;
-  }
 
   return fields;
 }

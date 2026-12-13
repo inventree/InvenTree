@@ -60,6 +60,42 @@ class RaiseErrorTagTest(SimpleTestCase):
 class ReportTagTest(PartImageTestMixin, InvenTreeTestCase):
     """Unit tests for the report template tags."""
 
+    def test_regional_formatting(self):
+        """User preferences apply to modern and legacy tags without changing data."""
+        from datetime import datetime
+        from types import SimpleNamespace
+
+        from common.locales import regional_locale_context
+        from InvenTree.templatetags import inventree_extras
+
+        dt = datetime(2026, 6, 19, 15, 30, tzinfo=ZoneInfo('UTC'))
+        set_global_setting('REGIONAL_LOCALE', '')
+        self.assertEqual(inventree_extras.render_date(dt), '2026-06-19')
+        self.assertEqual(inventree_extras.decimal('1234.50'), '1234.5')
+
+        set_global_setting('REGIONAL_LOCALE', 'en-NL')
+        user = SimpleNamespace(profile=SimpleNamespace(regional_locale='de-DE'))
+        with regional_locale_context(user):
+            self.assertEqual(
+                report_tags.format_number('1234.5', separator=True), '1.234,5'
+            )
+            self.assertEqual(report_tags.format_date(dt), '19.06.2026')
+            self.assertEqual(
+                report_tags.format_datetime(dt, timezone='UTC'), '19.06.2026, 15:30:00'
+            )
+            self.assertEqual(inventree_extras.decimal('1234.50'), '1234,5')
+            self.assertEqual(inventree_extras.render_date(dt), '19.06.2026')
+            self.assertEqual(
+                report_tags.format_number(1234.5, locale='en-US'), '1234.5'
+            )
+            self.assertEqual(report_tags.format_date(dt, fmt='%Y-%m-%d'), '2026-06-19')
+            self.assertIn(
+                '1.234,50',
+                report_tags.render_currency(1234.5, currency='EUR', decimal_places=2),
+            )
+
+        self.assertEqual(report_tags.format_date(dt), '19 Jun 2026')
+
     def debug_mode(self, value: bool):
         """Enable or disable debug mode for reports."""
         InvenTreeSetting.set_setting('REPORT_DEBUG_MODE', value, change_user=None)

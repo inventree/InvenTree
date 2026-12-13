@@ -1,3 +1,4 @@
+import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { apiUrl } from '@lib/functions/Api';
 import type { UseInstanceResult, useInstanceProps } from '@lib/types/Rendering';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -98,6 +99,9 @@ export function useInstance<T = any>({
 
   const refetechInfo = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: ['instance-info'] });
+    queryClient.invalidateQueries({
+      queryKey: ['tabledata', apiUrl(ApiEndpoints.audit_log_list)]
+    });
   }, [queryClient]);
 
   const refreshInstance = useCallback(() => {

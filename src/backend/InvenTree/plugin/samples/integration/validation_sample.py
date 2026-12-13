@@ -16,7 +16,7 @@ class SampleValidatorPlugin(SettingsMixin, ValidationMixin, InvenTreePlugin):
     SLUG = 'validator'
     TITLE = 'Sample Validator Plugin'
     DESCRIPTION = 'A sample plugin for demonstrating custom validation functionality'
-    VERSION = '0.3.0'
+    VERSION = '0.4.0'
 
     SETTINGS = {
         'ILLEGAL_PART_CHARS': {
@@ -53,6 +53,12 @@ class SampleValidatorPlugin(SettingsMixin, ValidationMixin, InvenTreePlugin):
             'default': False,
             'validator': bool,
         },
+        'IPN_CHANGE_STAFF_ONLY': {
+            'name': 'Staff IPN Changes',
+            'description': 'Only staff users can change the IPN of an existing part',
+            'default': False,
+            'validator': bool,
+        },
     }
 
     def validate_model_instance(self, instance, deltas=None):
@@ -60,6 +66,8 @@ class SampleValidatorPlugin(SettingsMixin, ValidationMixin, InvenTreePlugin):
 
         - Check if the instance is a BomItem object
         - Test if the quantity is an integer
+        - Prevent part descriptions from being shortened
+        - Optionally restrict IPN changes to staff users (via get_current_user)
         """
         import part.models
 
@@ -84,6 +92,14 @@ class SampleValidatorPlugin(SettingsMixin, ValidationMixin, InvenTreePlugin):
                     self.raise_error({
                         'description': 'Part description cannot be shortened'
                     })
+
+            # Only staff users may change the IPN of an existing part
+            if deltas and 'IPN' in deltas and self.get_setting('IPN_CHANGE_STAFF_ONLY'):
+                user = self.get_current_user()
+
+                # Note: No user (e.g. a background task) is treated as "not permitted"
+                if user is None or not user.is_staff:
+                    self.raise_error({'IPN': 'Only staff users can change the IPN'})
 
     def validate_part_name(self, name: str, part):
         """Custom validation for Part name field.

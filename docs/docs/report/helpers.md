@@ -382,6 +382,22 @@ Return a string with the first character of each word converted to uppercase and
 
 A number of helper functions are available for formatting numbers in a particular way. These can be used to format numbers according to a particular number of decimal places, or to add leading zeros, for example.
 
+### Regional formatting
+
+InvenTree's number, currency, date and time helpers resolve their locale in this order:
+
+1. An explicit `locale=` argument.
+2. The regional locale of the user generating the report or label.
+3. The global `REGIONAL_LOCALE` setting.
+4. The server's `LANGUAGE_CODE`, then `en-US` if unavailable or invalid.
+
+This also applies to background rendering jobs; jobs without a user inherit the system setting. Locale tags such as `en-NL` and `en_NL` are accepted. Unsupported tags raise a validation error when supplied explicitly. Existing explicit formatting arguments retain their precedence. Currency codes and currency conversion are unchanged.
+
+The legacy `inventree_extras` `decimal` and `render_date` tags respect explicitly configured user/system regional locales. With neither configured, they retain their previous decimal and ISO date output for compatibility.
+
+!!! note "Django template filters"
+    Django's built-in `|date` and `|localize` filters remain tied to Django's active translation language. Use InvenTree's formatting helpers when output must follow the regional locale. This change covers reports and labels; per-recipient regional formatting of notification emails is outside this scope.
+
 ### format_number
 
 The helper function `format_number` allows for some common number formatting options. It takes a number (or a number-like string) as an input, as well as some formatting arguments. It returns a *string* containing the formatted number:
@@ -482,7 +498,7 @@ Both functions resolve their output using the following priority order:
 
 1. **`fmt=` argument** — a [strftime format string](https://docs.python.org/3/library/datetime.html#format-codes). When provided, this takes full priority; `locale` and `date_format` are ignored.
 2. **`locale=` argument** — when no `fmt` is given, Babel formats the value using the style set by `date_format` (default `medium`).
-3. **Server `LANGUAGE_CODE`** — used as the locale when no `locale=` argument is supplied.
+3. **Regional preference** — the user/system locale, falling back to server `LANGUAGE_CODE` and then `en-US`; see [regional formatting](#regional-formatting).
 
 #### Date Format Styles
 
@@ -510,7 +526,7 @@ The exact output varies by locale — the table above uses `en-us`.
 {% raw %}
 {% load report %}
 
-<!-- Default: medium style, locale from LANGUAGE_CODE -->
+<!-- Default: medium style, resolved regional locale -->
 {% format_date my_date %}
 <!-- output (en-us): Jan 12, 2025 -->
 
@@ -546,7 +562,7 @@ The exact output varies by locale — the table above uses `en-us`.
 {% raw %}
 {% load report %}
 
-<!-- Default: medium style, locale from LANGUAGE_CODE -->
+<!-- Default: medium style, resolved regional locale -->
 {% format_datetime my_datetime %}
 <!-- output (en-us): Jan 12, 2025, 2:30:00 PM -->
 

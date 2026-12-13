@@ -236,6 +236,66 @@ class BarcodeAPITest(InvenTreeAPITestCase):
         self.clearRoles()
         self.generateBarcode('stockitem', item.pk, expected_code=403)
 
+    def test_barcode_generation_plugin_fallback(self):
+        """Barcode generation falls back to the builtin plugin if the selected plugin is unavailable."""
+        from unittest import mock
+
+        import common.settings
+        from plugin import registry
+        from plugin.base.barcodes import helper
+
+        item = StockItem.objects.get(pk=522)
+        slug = 'manufacturerbarcode'
+
+        real_get_global_setting = common.settings.get_global_setting
+
+        def selected_plugin(value):
+            """Simulate a stored BARCODE_GENERATION_PLUGIN value.
+
+            Note: The setting validates its choices on save, so an unavailable
+            plugin cannot be stored directly. In practice this state arises when
+            the selected plugin is deactivated (or uninstalled) after selection.
+            """
+
+            def get_setting(key, *args, **kwargs):
+                if key == 'BARCODE_GENERATION_PLUGIN':
+                    return value
+                return real_get_global_setting(key, *args, **kwargs)
+
+            return mock.patch.object(
+                common.settings, 'get_global_setting', side_effect=get_setting
+            )
+
+        # Selected plugin exists, but is inactive
+        registry.set_plugin_state(slug, False)
+
+        with selected_plugin(slug):
+            data = self.generateBarcode('stockitem', item.pk, expected_code=200).data
+            self.assertEqual(data['barcode'], 'INV-SI522')
+            self.assertEqual(item.barcode, 'INV-SI522')
+            self.assertEqual(
+                helper.get_barcode_generation_plugin().slug, 'inventreebarcode'
+            )
+
+        # Selected plugin does not exist at all
+        with selected_plugin('no-such-plugin'):
+            self.assertEqual(item.barcode, 'INV-SI522')
+
+        # Selected plugin is active - it is used (no fallback)
+        registry.set_plugin_state(slug, True)
+
+        try:
+            selected = registry.get_plugin(slug)
+            self.assertIsNotNone(selected)
+
+            with (
+                selected_plugin(slug),
+                mock.patch.object(selected, 'generate', return_value='CUSTOM-522'),
+            ):
+                self.assertEqual(item.barcode, 'CUSTOM-522')
+        finally:
+            registry.set_plugin_state(slug, False)
+
     def test_barcode_generation_invalid(self):
         """Test barcode generation for invalid model/pk."""
         self.generateBarcode('invalidmodel', 1, expected_code=400)

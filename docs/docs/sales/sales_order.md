@@ -95,6 +95,9 @@ After shipments were created, user can either:
 
 During the allocation process, user is required to select the desired shipment that will contain the stock items.
 
+!!! info "Variant Stock"
+    If the line item references a [template part](../part/template.md), stock items for any variant of that part can also be allocated against the line item. Stock for a different [revision](../part/revision.md) of the part cannot be allocated.
+
 ### Auto Allocate Stock
 
 To speed up the allocation process, use the *Auto Allocate Stock* button ({{ icon("wand") }}) available in the *Line Items* tab. This automatically finds available stock and creates the required allocations with minimal user interaction.

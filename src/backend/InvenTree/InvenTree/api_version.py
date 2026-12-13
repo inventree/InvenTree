@@ -1,10 +1,37 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 591
+INVENTREE_API_VERSION = 598
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v598 -> 2026-12-13
+    - Adds "context" field to AuditLogEntry API responses for point-in-time field snapshots (e.g. StockItem quantity)
+    - Merges custom status changes into a single "status" change detail row with "status_class" and display labels
+
+v597 -> 2026-12-10 : https://github.com/inventree/InvenTree/pull/13511
+    - Adds role and settings maps for feature toggles
+
+v596 -> 2026-12-09 : https://github.com/inventree/InvenTree/pull/13509
+    - Adds optional "quantity" field to the BuildOrder auto-allocate API endpoint, to allocate untracked stock for a number of additional build outputs
+    - Adds "auto_allocate_stock" and nested "allocation_options" fields to the BuildOutput complete API endpoint
+
+v595 -> 2026-12-08 : https://github.com/inventree/InvenTree/pull/13484
+    - Adds "project_code", "project_code_label", and "project_code_detail" fields to the StockItem API endpoints
+    - Adds "project_code" and "has_project_code" filters to the StockItem list endpoint
+    - Adds optional "project_code" field to the PurchaseOrder receive API endpoint (top-level and per line item)
+
+v594 -> 2026-12-08 : https://github.com/inventree/InvenTree/pull/13485
+    - The "model_type" and "model_id" fields of the Attachment, Note and Parameter API endpoints are read-only after creation
+    - The "template" field of the Note API endpoint is read-only after creation
+
+v593 -> 2026-12-06 : https://github.com/inventree/InvenTree/issues/12853
+    - Adds independent regional formatting preferences and calendar metadata to user profiles and server information
+
+v592 -> 2026-12-04 : https://github.com/inventree/InvenTree/pull/13456
+    - Adds read-only "effective_owner" field to the StockItem and StockLocation API endpoints
+    - Adds "owner" and "owned_by_me" filters to the StockItem and StockLocation list endpoints
 
 v591 -> 2026-12-04 : https://github.com/inventree/InvenTree/pull/13446
     - The report and label template list endpoints now expose the "model_type" filter as a string without a static enum in OpenAPI

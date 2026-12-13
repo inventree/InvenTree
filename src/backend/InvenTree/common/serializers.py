@@ -21,7 +21,7 @@ import common.filters
 import common.models as common_models
 import common.validators
 import generic.states.custom
-from generic.modelfeatures import get_model_features
+from generic.modelfeatures import get_model_feature_toggle, get_model_features
 from generic.models.modelmixins import (
     InvenTreeAttachmentMixin,
     InvenTreeLockableMixin,
@@ -576,6 +576,20 @@ class ContentTypeSerializer(FilterableSerializerMixin, serializers.ModelSerializ
         filter_name='features',
     )
 
+    role = OptionalField(
+        serializer_class=serializers.SerializerMethodField,
+        serializer_kwargs={'read_only': True},
+        default_include=False,
+        filter_name='features',
+    )
+
+    feature_setting = OptionalField(
+        serializer_class=serializers.SerializerMethodField,
+        serializer_kwargs={'read_only': True},
+        default_include=False,
+        filter_name='features',
+    )
+
     class Meta:
         """Meta options for ContentTypeSerializer."""
 
@@ -587,6 +601,8 @@ class ContentTypeSerializer(FilterableSerializerMixin, serializers.ModelSerializ
             'app_labeled_name',
             'is_plugin',
             'features',
+            'role',
+            'feature_setting',
         ]
 
     def get_is_plugin(self, obj) -> bool:
@@ -596,6 +612,14 @@ class ContentTypeSerializer(FilterableSerializerMixin, serializers.ModelSerializ
     def get_features(self, obj) -> list[str]:
         """Return the list of generic features supported by this model type."""
         return get_model_features(obj.model_class())
+
+    def get_role(self, obj) -> str | None:
+        """Return the feature-toggled role which owns this model, if any."""
+        return get_model_feature_toggle(obj.model_class())[0]
+
+    def get_feature_setting(self, obj) -> str | None:
+        """Return the global setting which switches this model's module on/off."""
+        return get_model_feature_toggle(obj.model_class())[1]
 
 
 @register_importer()
@@ -827,8 +851,41 @@ class FailedTaskSerializer(InvenTreeModelSerializer):
     result = serializers.CharField()
 
 
+class ImmutableOwnerMixin:
+    """Serializer mixin which makes the "owner" fields of a generic relation read-only on update.
+
+    Attachment, Note and Parameter instances are linked to an "owner" model instance
+    via (model_type, model_id). These fields may be set when the instance is created,
+    but cannot be changed afterwards. Allowing them to change would allow a user to
+    edit and relocate an object away from an owner which they do not have permission
+    to modify (only the destination owner would be checked).
+
+    On update, any values provided for these fields are ignored.
+    """
+
+    # Fields which are writable on create, but read-only on update
+    IMMUTABLE_FIELDS: tuple[str, ...] = ('model_type', 'model_id')
+
+    def get_fields(self):
+        """Mark the immutable fields as read-only when updating an existing instance."""
+        fields = super().get_fields()
+
+        if self.instance is not None:
+            for name in self.IMMUTABLE_FIELDS:
+                if field := fields.get(name):
+                    field.read_only = True
+                    field.required = False
+                    # A read-only field with a default would still be "written" on update
+                    field.default = serializers.empty
+
+        return fields
+
+
 class AttachmentSerializer(
-    FilterableSerializerMixin, InvenTreeTaggitSerializer, InvenTreeModelSerializer
+    ImmutableOwnerMixin,
+    FilterableSerializerMixin,
+    InvenTreeTaggitSerializer,
+    InvenTreeModelSerializer,
 ):
     """Serializer class for the Attachment model."""
 
@@ -982,8 +1039,13 @@ def check_note_change_permission(user, *, template, model_type, model_id=None):
         )
 
 
-class NoteSerializer(FilterableSerializerMixin, InvenTreeModelSerializer):
+class NoteSerializer(
+    ImmutableOwnerMixin, FilterableSerializerMixin, InvenTreeModelSerializer
+):
     """Serializer for the Note model."""
+
+    # A note cannot be converted to (or from) a template after creation
+    IMMUTABLE_FIELDS = ('model_type', 'model_id', 'template')
 
     class Meta:
         """Meta options for NoteSerializer."""
@@ -1113,7 +1175,10 @@ class ParameterTemplateSerializer(
 
 @register_importer()
 class ParameterSerializer(
-    FilterableSerializerMixin, DataImportExportSerializerMixin, InvenTreeModelSerializer
+    ImmutableOwnerMixin,
+    FilterableSerializerMixin,
+    DataImportExportSerializerMixin,
+    InvenTreeModelSerializer,
 ):
     """Serializer for the Parameter model."""
 

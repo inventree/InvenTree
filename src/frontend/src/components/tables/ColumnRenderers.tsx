@@ -7,11 +7,15 @@ import { IconBell, IconExclamationCircle, IconLock } from '@tabler/icons-react';
 
 import { ProgressBar } from '@lib/components/ProgressBar';
 import { YesNoButton } from '@lib/components/YesNoButton';
+import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import type { ModelType } from '@lib/enums/ModelType';
+import { apiUrl } from '@lib/functions/Api';
 import { resolveItem } from '@lib/functions/Conversion';
 import { renderLink } from '@lib/functions/Links';
 import type { TableColumn, TableColumnProps } from '@lib/types/Tables';
+import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { useApi } from '../../contexts/ApiContext';
 import {
   formatCurrency,
   formatDate,
@@ -667,6 +671,78 @@ export function OwnerColumn(props: Readonly<TableColumnProps>): TableColumn {
       } else {
         return '-';
       }
+    },
+    ...props
+  };
+}
+
+/**
+ * Render an Owner instance, given only its primary key.
+ * Owner data is fetched from the server, and cached per owner,
+ * so a table with many rows only fetches each distinct owner once.
+ */
+function OwnerByIdRenderer({
+  pk,
+  inherited
+}: Readonly<{ pk: number; inherited?: string }>): ReactNode {
+  const api = useApi();
+
+  // Note: Query key matches the "owner" badge in the details panel, to share the cache
+  const { data, isLoading } = useQuery({
+    queryKey: ['badge', 'owner', pk],
+    enabled: !!pk,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    queryFn: async () =>
+      api.get(apiUrl(ApiEndpoints.owner_list, pk)).then((res) => res.data)
+  });
+
+  if (isLoading) {
+    return <Skeleton height={12} radius='md' />;
+  }
+
+  if (!data) {
+    return '-';
+  }
+
+  const owner = <RenderOwner instance={data} />;
+
+  return inherited ? (
+    <Tooltip label={inherited} position='left'>
+      <Text size='sm' c='dimmed' component='div'>
+        {owner}
+      </Text>
+    </Tooltip>
+  ) : (
+    owner
+  );
+}
+
+/**
+ * Display the "effective" owner of a stock item or stock location.
+ * This is the owner of the item itself, or the owner inherited from the location.
+ * Inherited owners are dimmed, with a tooltip.
+ */
+export function EffectiveOwnerColumn({
+  inheritedLabel,
+  ...props
+}: TableColumnProps & { inheritedLabel: string }): TableColumn {
+  return {
+    accessor: 'effective_owner',
+    title: t`Owner`,
+    sortable: false,
+    switchable: true,
+    filter: ['owner', 'owned_by_me'],
+    render: (record: any) => {
+      if (!record.effective_owner) {
+        return '-';
+      }
+
+      return (
+        <OwnerByIdRenderer
+          pk={record.effective_owner}
+          inherited={record.owner ? undefined : inheritedLabel}
+        />
+      );
     },
     ...props
   };

@@ -25,6 +25,7 @@ import { ActionButton } from '@lib/components/ActionButton';
 import { StylishText } from '@lib/components/StylishText';
 import type { UserRoles } from '@lib/enums/Roles';
 import { cancelEvent } from '@lib/functions/Events';
+import { formatDecimal } from '@lib/functions/Formatting';
 import { showNotification } from '@mantine/notifications';
 import { api } from '../../App';
 import { InvenTreeIcon } from '../../functions/icons';
@@ -193,7 +194,7 @@ function UploadModal({
             {file.name}
           </Text>
           <Text size='sm' c='dimmed' inline mt={7}>
-            {size.toFixed(2)} MB
+            {formatDecimal(size, { digits: 2, minDigits: 2 })} MB
           </Text>
         </div>
       </div>

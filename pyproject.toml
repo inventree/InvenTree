@@ -239,6 +239,14 @@ ignore_imports = [
 ]
 
 [[tool.importlinter.contracts]]
+name = "Report templatetags do not depend on feature apps"
+type = "forbidden"
+source_modules = ["report.templatetags"]
+forbidden_modules = ["build", "company", "importer", "machine", "order", "part", "stock", "users"]
+allow_indirect_imports = true
+
+
+[[tool.importlinter.contracts]]
 # Ban dependency cycles between sibling modules/subpackages
 name = "No dependency cycles inside an app"
 type = "acyclic_siblings"

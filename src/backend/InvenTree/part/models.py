@@ -910,7 +910,8 @@ class Part(
             # First, throw the serial number against each of the loaded validation plugins
             for plugin in registry.with_mixin(PluginMixinEnum.VALIDATION):
                 # Run the serial number through each custom validator
-                # If the plugin returns 'True' we will skip any subsequent validation
+                # If the plugin returns 'True' we skip any subsequent *plugins*,
+                # but the uniqueness check (below) is still performed
 
                 try:
                     result = False
@@ -928,7 +929,7 @@ class Part(
                             result = plugin.validate_serial_number(serial, self)
 
                     if result is True:
-                        return True
+                        break
                 except ValidationError as exc:
                     if raise_error:
                         # Re-throw the error
@@ -939,7 +940,7 @@ class Part(
                     log_error('validate_serial_number', plugin=plugin.slug)
 
         """
-        If we are here, none of the loaded plugins (if any) threw an error or exited early
+        If we are here, none of the loaded plugins (if any) threw an error
 
         Now, we run the "default" serial number validation routine,
         which checks that the serial number is not duplicated
@@ -3539,11 +3540,14 @@ class BomItem(InvenTreeAuditMixin, InvenTreeMetadataModel):
 
         return int(Decimal(available_stock) / n)
 
-    def get_required_quantity(self, build_quantity: Decimal | float | int) -> Decimal:
+    def get_required_quantity(
+        self, build_quantity: Decimal | float | int, include_setup: bool = True
+    ) -> Decimal:
         """Calculate the required part quantity, based on the supplied build_quantity.
 
         Arguments:
             build_quantity: Number of assemblies to build (converted to Decimal)
+            include_setup: If False, the setup quantity is not added to the requirement
 
         Returns:
             Production quantity required for this component
@@ -3570,7 +3574,7 @@ class BomItem(InvenTreeAuditMixin, InvenTreeMetadataModel):
                 log_error('bom_item.get_required_quantity')
 
         # Account for setup quantity
-        if self.setup_quantity > 0:
+        if include_setup and self.setup_quantity > 0:
             try:
                 setup_quantity = Decimal(self.setup_quantity)
                 required += setup_quantity

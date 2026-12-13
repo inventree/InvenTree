@@ -8,6 +8,11 @@ This file contains historical changelog information for the InvenTree UI compone
 
 - Adds `renderLink` helper function, which renders a validated external URL (`http` / `https` only) as an `<Anchor>` element with a link icon
 - Adds `sanitizeLinkUrl` helper function, which validates a URL for use as an external link
+- Adds `DetailsField` and `DetailsTableProps` types, which define the fields displayed in a standard details table
+- Custom plugin routes now receive their route parameters as `context.context.pathParams` (see the `PluginRouteContext` type)
+- Adds `useInstance` to the `InvenTreePluginContext` type (it was already provided at runtime)
+- `useInstanceProps.endpoint` now also accepts a plain URL string (e.g. a plugin-provided API endpoint), in addition to `ApiEndpoints`
+- Adds `layout.renderDetails` to the plugin context, allowing plugins to render item details in the standard "details" format (see the `InvenTreeLayoutContext` and `DetailsRenderProps` types)
 - Adds `TableSearchField` type, and caches the searchable fields for each table in `useStoredTableState` ([#13346](https://github.com/inventree/InvenTree/pull/13346))
 
 ### 1.7.0 - November 2026

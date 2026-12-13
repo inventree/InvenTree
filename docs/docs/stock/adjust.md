@@ -6,15 +6,44 @@ title: Stock Adjustments
 
 InvenTree provides simple yet powerful management of stock levels. Multiple stock adjustment options are available, and each type of adjustment is automatically tracked to maintain a complete stock history.
 
-Stock adjustments can be accessed in any stock items table using the "Stock Options" dropdown entries:
+Stock adjustments can be accessed in any stock items table, by selecting one or more stock items and then using the *Stock Actions* menu above the table. Most actions are also available from the *Stock Actions* menu on the stock item detail page.
 
-{{ image("stock/stock_options.png", "Stock Options") }}
+{{ image("stock/stock_options.png", "Stock Actions") }}
 
-### Move Stock
+### Transfer Stock
 
-Multiple stock items can be moved to a new location in a single operation. Each item is moved to the selected location, and a [stock tracking](./tracking.md) event is recorded against each stock item.
+Multiple stock items can be transferred (moved) to a new location in a single operation. Each item is moved to the selected location, and a [stock tracking](./tracking.md) event is recorded against each stock item.
 
-{{ image("stock/stock_move.png", "Stock Move") }}
+{{ image("stock/stock_move.png", "Transfer Stock") }}
+
+- If the quantity to transfer is less than the quantity of the stock item, the stock item is *split*: a new stock item is created at the destination location with the transferred quantity, and the original stock item retains the remaining quantity.
+- Stock cannot be transferred into a [structural](./index.md#structural-locations) location.
+- By default, only stock items which are *in stock* can be transferred. Stock items which are installed in another item, consumed by a build order, or assigned to a customer or sales order cannot be moved. If the {{ globalsetting("STOCK_ALLOW_OUT_OF_STOCK_TRANSFER", short=True) }} setting is enabled, this check is skipped and such items can also be moved - use this setting with care.
+
+#### Merge Into Existing Stock
+
+Each row in the transfer form has a *Merge* option. When selected, the transferred stock is merged into an existing stock item at the destination location (if a suitable one exists), rather than creating a new stock item. A suitable stock item must be for the same part, and must meet the [merge conditions](#merge-stock) (for example, matching status). Stock items with the same batch code are preferred. If no suitable stock item exists, the stock is transferred as normal.
+
+The default value of the *Merge* option is set by the {{ globalsetting("STOCK_MERGE_ON_TRANSFER", short=True) }} setting.
+
+### Allocated Stock
+
+Stock which is allocated to a build order, sales order or transfer order is reserved for that order, and the adjustment actions protect these allocations:
+
+- **Remove Stock** cannot remove more than the *unallocated* quantity of a stock item.
+- **Transfer Stock** can either transfer the *entire* stock item (in which case the allocations move with the stock item), or a quantity no greater than the *unallocated* quantity (in which case the unallocated stock is split off and moved, and the allocated stock remains in place).
+
+Refer to the [stock availability](./availability.md) documentation for more information on allocated and available quantities.
+
+### Additional Row Options
+
+When counting, adding, removing or transferring stock, each row in the adjustment form provides additional options which can be used to update the stock item in the same operation:
+
+- **Status** - set a new [status](./status.md) for the stock item
+- **Batch** - set a new [batch code](./traceability.md#batch-codes) for the stock item
+- **Packaging** - set new packaging information for the stock item
+
+Note that serialized stock items are not shown in the *Add Stock*, *Remove Stock* or *Merge Stock* forms (as the quantity of a serialized item cannot be changed), and stock items with a quantity of zero are not shown in the *Remove Stock* form.
 
 ### Add Stock
 
@@ -30,9 +59,9 @@ Remove parts from a stock item record - for example taking parts from stock for 
 
 ### Count Stock
 
-Count stock items (stocktake) to record the number of items in stock at a given point of time. The quantity for each part is pre-filled with the current quantity based on stock item history.
+Count stock items (stocktake) to record the number of items in stock at a given point of time. The count for each stock item is pre-filled with its current quantity.
 
-An optional **Location** field allows all counted items to be moved to a new location in the same operation. If left blank, each item retains its current location.
+An optional **Location** field allows all counted items to be moved to a new location in the same operation. If all of the selected items are in the same location, this field is pre-filled with that location. If left blank, each item retains its current location.
 
 {{ image("stock/stock_count.png", "Stock Count") }}
 
@@ -58,9 +87,70 @@ Moreover, if one of the item:
 
 then the merge would not be possible.
 
-If the conditions are met, the process of merging will add up the stock quantity for all items involved in the merge and create a new stock item with the final calculated quantity.
+If the conditions are met, the other stock items are merged *into* the first item in the merge form. No new stock item is created:
+
+- The quantity of the first item is increased by the quantity of each of the other items
+- The first item is moved to the selected **Location** (a location must be selected)
+- Any build order and sales order allocations against the other items are moved to the first item
+- The purchase price of the first item is updated to the quantity-weighted average of all merged items (prices in a different currency are converted, where an exchange rate is available)
+- The other stock items are deleted. Their history is retained in the history of the part, but they no longer exist as separate stock items
+- A *Merged stock items* event is recorded in the [stock tracking history](./tracking.md) of the first item
 
 To merge stock items, check two or more items in a stock table and click on the {{ icon("packages", title="Stock Actions") }} icon above the table, then click on {{ icon("arrow-merge", title="Merge") }} menu option.
+
+### Change Status
+
+The status of multiple stock items can be changed in a single operation, using the *Change Status* action. Select the new status (and optionally provide a note), and the status of each selected stock item is updated. Stock items which already have the selected status are not changed. Refer to the [stock status](./status.md) documentation for more information.
+
+### Change Batch Code
+
+The batch code of multiple stock items can be changed in a single operation, using the *Change Batch Code* action.
+
+### Assign Stock to Customer
+
+Stock items can be assigned directly to a [customer](../sales/customer.md) using the *Assign Stock* action, without creating a [sales order](../sales/sales_order.md). This is useful for recording stock which has been supplied to a customer outside of the normal sales order process.
+
+The following conditions must be met:
+
+- The selected company must be a *customer*
+- Each stock item must be *in stock*
+- The part must be *salable*
+- The stock item must not be allocated to any build order, sales order or transfer order
+
+The entire quantity of each selected stock item is assigned to the customer. Once assigned, the stock item is no longer *in stock* - it is removed from its location, and a *Sent to customer* event is recorded in the [stock tracking history](./tracking.md).
+
+### Return Stock
+
+A stock item which has been assigned to a customer, or consumed by a [build order](../manufacturing/build.md), can be returned into stock using the *Return Stock* action on the stock item detail page. Select the location to return the stock item to (which cannot be a structural location), and optionally a new status for the returned stock.
+
+- If a quantity less than the full quantity of the stock item is returned, the stock item is split, and only the returned quantity is placed back into stock.
+- If the *Merge* option is selected, and the stock item was originally split from another stock item which is in the same location, the returned stock is merged back into that original stock item.
+
+Once returned, the stock item is *in stock* again, and is no longer assigned to the customer (or build order).
+
+!!! info "Return Orders"
+    To manage returns from customers using a formal process, refer to the [return order](../sales/return_order.md) documentation.
+
+### Convert Stock Item
+
+A stock item can be converted to a different part within the same [template / variant](../part/template.md) tree, using the *Convert* action on the stock item detail page. This is useful when a stock item was recorded against the wrong variant, or against the template part rather than a specific variant.
+
+A stock item can be converted to:
+
+- Any variant of its current part
+- The template part (direct parent) of its current part
+- Any other variant of that template part (i.e. a "sibling" variant)
+
+Only *active* parts which are not *virtual* are available as conversion options. A stock item which is linked to a [supplier part](../purchasing/supplier.md#supplier-parts) cannot be converted. The *Convert* action is only displayed for stock items of a template part, or of a variant part.
+
+### Delete Stock
+
+Multiple stock items can be deleted in a single operation, using the *Delete Stock* action. This action requires the *delete* permission for the [stock role](../settings/permissions.md#roles).
+
+Serialized stock items can only be deleted if the {{ globalsetting("STOCK_ALLOW_DELETE_SERIALIZED", short=True) }} setting is enabled.
+
+!!! warning "Deleting Stock"
+    Deleting a stock item permanently removes it from the system. To record that stock has been used or is no longer available, consider using the *Remove Stock* action (to reduce the quantity), or changing the status of the stock item, instead.
 
 In the Merge Stock Items form, user can decide to allow mismatched suppliers or status to be merged together (disabled by default).
 

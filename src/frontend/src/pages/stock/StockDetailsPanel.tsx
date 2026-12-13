@@ -11,7 +11,7 @@ import {
 } from '@mantine/core';
 import { IconArrowLeft, IconArrowRight, IconSearch } from '@tabler/icons-react';
 import { useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 
 import { ActionButton } from '@lib/components/ActionButton';
 import TagsList from '@lib/components/TagsList';
@@ -242,6 +242,22 @@ export function StockDetailsPanel({
           ? `${location.name} - ${location.description}`
           : location?.name,
       hidden: !instance?.location
+    },
+    {
+      type: 'text',
+      name: 'effective_owner',
+      label: instance?.owner ? t`Owner` : t`Owner (from location)`,
+      badge: 'owner',
+      icon: 'user',
+      hidden: !instance?.effective_owner
+    },
+    {
+      type: 'text',
+      name: 'project_code_label',
+      label: t`Project Code`,
+      icon: 'reference',
+      copy: true,
+      hidden: !instance?.project_code
     },
     {
       type: 'link',

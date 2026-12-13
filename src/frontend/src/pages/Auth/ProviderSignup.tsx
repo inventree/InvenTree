@@ -5,7 +5,7 @@ import { Trans } from '@lingui/react/macro';
 import { Alert, Button, Group, Stack, Text, TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router';
 import { api } from '../../App';
 import { handleSuccessFullAuth } from '../../functions/auth';
 import { showLoginNotification } from '../../functions/notifications';

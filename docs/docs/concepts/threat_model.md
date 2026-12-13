@@ -26,6 +26,8 @@ Deploying InvenTree to production requires to knowledge of the security assumpti
     4. Plugins can access the inventree database and all data in the database
     5. Plugins can access all environment variables that are accessible to the server and worker processes
 
+5. Access to data is controlled by [roles](../settings/permissions.md#roles), which apply to all records of a given type. InvenTree does not provide per-record access control: fields such as the *Owner* of a stock item or location, or the *Responsible* owner of an order, are informational only and do not restrict which users can view or edit that record. See [stock owner](../stock/owner.md).
+
 ## Possible Attack Vectors
 
 1. Malicious plugins or templates can overwrite or delete files on the server, bypass security checks, or leak sensitive information.

@@ -228,12 +228,18 @@ export function UserSettingList({
 
 export function GlobalSettingList({
   keys,
-  heading
-}: Readonly<{ keys: string[]; heading?: string }>) {
+  heading,
+  onChange
+}: Readonly<{ keys: string[]; heading?: string; onChange?: () => void }>) {
   const globalSettings = useGlobalSettingsState();
 
   return (
-    <SettingList settingsState={globalSettings} keys={keys} heading={heading} />
+    <SettingList
+      settingsState={globalSettings}
+      keys={keys}
+      heading={heading}
+      onChange={onChange}
+    />
   );
 }
 

@@ -609,6 +609,15 @@ class BarcodePOReceive(BarcodeView):
                 log_error('BarcodePOReceive.handle_barcode', plugin=current_plugin.slug)
                 continue
 
+            if not isinstance(result, dict):
+                # Plugin returned an invalid response - ignore it
+                logger.warning(
+                    'Plugin %s returned invalid type from scan_receive_item: %s',
+                    current_plugin.slug,
+                    type(result).__name__,
+                )
+                continue
+
             no_match = result.get('no_match', True)
 
             # No_Match Determines if it found a exact match for all the required fields from scan_recieve_item

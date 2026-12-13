@@ -364,8 +364,10 @@ class StockItemSerializer(
             'is_building',
             'link',
             'owner',
+            'effective_owner',
             'packaging',
             'parent',
+            'project_code',
             'purchase_order',
             'purchase_order_reference',
             'sales_order',
@@ -395,6 +397,8 @@ class StockItemSerializer(
             'location_detail',
             'location_path',
             'part_detail',
+            'project_code_detail',
+            'project_code_label',
             'supplier_part_detail',
             'tags',
             'tests',
@@ -651,6 +655,11 @@ class StockItemSerializer(
         # Annotate with the total number of "child items" (split stock items)
         queryset = queryset.annotate(child_items=SubqueryCount('children'))
 
+        # Annotate with the "effective" owner (item owner, or inherited from location)
+        queryset = queryset.annotate(
+            effective_owner=stock.filters.annotate_item_owner()
+        )
+
         return queryset
 
     SKU = serializers.CharField(
@@ -747,6 +756,15 @@ class StockItemSerializer(
     )
     stale = serializers.BooleanField(read_only=True, allow_null=True, label=_('Stale'))
 
+    effective_owner = serializers.IntegerField(
+        read_only=True,
+        allow_null=True,
+        label=_('Effective Owner'),
+        help_text=_(
+            'Owner of this stock item, or the owner inherited from its location'
+        ),
+    )
+
     purchase_price = InvenTree.serializers.InvenTreeMoneySerializer(
         label=_('Purchase Price'),
         allow_null=True,
@@ -778,6 +796,10 @@ class StockItemSerializer(
     )
 
     tags = common.filters.enable_tags_filter()
+
+    project_code_label = common.filters.enable_project_label_filter()
+
+    project_code_detail = common.filters.enable_project_code_filter()
 
 
 class SerializeStockItemSerializer(serializers.Serializer):
@@ -1236,6 +1258,7 @@ class DisassembleStockItemSerializer(serializers.Serializer):
         """Validate the disassembly operation.
 
         - The stock item must be "in stock"
+        - The part must be an assembly
         - Each line must reference a valid BOM item for the part
         - Each BOM item may only be referenced once
         """
@@ -1248,6 +1271,11 @@ class DisassembleStockItemSerializer(serializers.Serializer):
 
         if not item.in_stock:
             raise ValidationError(_('Stock item is unavailable'))
+
+        if not item.part.assembly:
+            raise ValidationError(
+                _('Only stock items for assembly parts can be disassembled')
+            )
 
         # Disassembled stock is taken from the item, which retains its allocations
         validate_allocation_boundary(
@@ -1426,12 +1454,8 @@ class StockChangeStatusSerializer(serializers.Serializer):
         with write_batched():
             for item in items:
                 # Ignore items which are already in the desired status
-
-                # Careful check for custom status codes also
-                if item.compare_status(status):
-                    custom_status = item.get_custom_status()
-                    if status == custom_status or custom_status is None:
-                        continue
+                if item.compare_status(status, exact=True):
+                    continue
 
                 item.set_status(status, custom_values=custom_status_codes)
 
@@ -1550,6 +1574,7 @@ class LocationSerializer(
             'items',
             'sublocations',
             'owner',
+            'effective_owner',
             'icon',
             'custom_icon',
             'structural',
@@ -1573,6 +1598,7 @@ class LocationSerializer(
         queryset = queryset.annotate(
             items=stock.filters.annotate_location_items(),
             sublocations=stock.filters.annotate_sub_locations(),
+            effective_owner=stock.filters.annotate_location_owner(),
         )
 
         return queryset
@@ -1589,6 +1615,15 @@ class LocationSerializer(
     items = serializers.IntegerField(read_only=True, label=_('Stock Items'))
 
     sublocations = serializers.IntegerField(read_only=True, label=_('Sublocations'))
+
+    effective_owner = serializers.IntegerField(
+        read_only=True,
+        allow_null=True,
+        label=_('Effective Owner'),
+        help_text=_(
+            'Owner of this location, or the owner inherited from a parent location'
+        ),
+    )
 
     level = serializers.IntegerField(read_only=True)
 
@@ -2371,10 +2406,19 @@ class StockTransferSerializer(StockAdjustmentSerializer):
                                 if field_name in kwargs:
                                     transfer_deltas[field_name] = kwargs[field_name]
 
-                            # Apply the new status (in memory only, as the item is about to be merged)
-                            # so that the merge checks compare against the requested status
-                            if status := kwargs.get('status'):
-                                stock_item.set_status(status)
+                            # If the transfer changes the status, persist the transition
+                            # before merging/deleting the item so the status change is audited
+                            if (status := kwargs.get('status')) and not (
+                                stock_item.compare_status(status, exact=True)
+                            ):
+                                if stock_item.set_status(status):
+                                    with audit_event(
+                                        stock_item,
+                                        None,
+                                        notes=notes,
+                                        actor=request.user,
+                                    ):
+                                        stock_item.save(add_note=False)
 
                             merge_kwargs['transfer_deltas'] = transfer_deltas
                             target.merge_stock_items([stock_item], **merge_kwargs)

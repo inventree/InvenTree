@@ -29,16 +29,50 @@ def cache(func):
     return wrapper
 
 
-def generate_barcode(model_instance: InvenTreeBarcodeMixin):
-    """Generate a barcode for a given model instance."""
-    from common.settings import get_global_setting
-    from plugin import registry
-    from plugin.mixins import BarcodeMixin
+# Builtin (mandatory) barcode plugin, used as a fallback for barcode generation
+DEFAULT_BARCODE_GENERATION_PLUGIN = 'inventreebarcode'
 
-    # Find the selected barcode generation plugin
+# Configured plugin slugs which have already been reported as unavailable
+_unavailable_barcode_plugins: set[str] = set()
+
+
+def get_barcode_generation_plugin():
+    """Return the plugin used for barcode generation.
+
+    Uses the plugin selected via the BARCODE_GENERATION_PLUGIN setting.
+    If that plugin is not available (e.g. it has been deactivated or uninstalled),
+    falls back to the builtin barcode plugin.
+    """
+    from common.settings import get_global_setting
+    from plugin import PluginMixinEnum, registry
+
     slug = get_global_setting('BARCODE_GENERATION_PLUGIN', create=False)
 
-    plugin = cast(BarcodeMixin, registry.get_plugin(slug))
+    if slug and (
+        plugin := registry.get_plugin(slug, with_mixin=PluginMixinEnum.BARCODE)
+    ):
+        return plugin
+
+    if slug != DEFAULT_BARCODE_GENERATION_PLUGIN:
+        # Warn only once per process for each slug, as this is called per-item
+        if slug not in _unavailable_barcode_plugins:
+            _unavailable_barcode_plugins.add(slug)
+            logger.warning(
+                "Barcode generation plugin '%s' is not available - falling back to '%s'",
+                slug,
+                DEFAULT_BARCODE_GENERATION_PLUGIN,
+            )
+
+    return registry.get_plugin(
+        DEFAULT_BARCODE_GENERATION_PLUGIN, with_mixin=PluginMixinEnum.BARCODE
+    )
+
+
+def generate_barcode(model_instance: InvenTreeBarcodeMixin):
+    """Generate a barcode for a given model instance."""
+    from plugin.mixins import BarcodeMixin
+
+    plugin = cast(BarcodeMixin, get_barcode_generation_plugin())
 
     return plugin.generate(model_instance)
 

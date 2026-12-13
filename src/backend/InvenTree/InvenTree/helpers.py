@@ -706,8 +706,11 @@ def extract_serial_numbers(
 
     The input string can be specified using the following concepts:
 
-    - Individual serials are separated by comma: 1, 2, 3, 6,22
-    - Sequential ranges with provided limits are separated by hyphens: 1-5, 20 - 40
+    - Individual serials are separated by comma (or whitespace): 1, 2, 3, 6,22
+    - Sequential ranges with provided limits are separated by hyphens: 1-5, 20-40
+    - Ranges must not contain whitespace (e.g. "20 - 40" is read as three separate values)
+    - If the number of supplied values matches the expected quantity, each value is used as-is
+      (i.e. "10-15" with an expected quantity of 1 yields the single serial "10-15")
     - The "next" available serial number can be specified with the tilde (~) character
     - Serial numbers can be supplied as <start>+ for getting all expected numbers starting from <start>
     - Serial numbers can be supplied as <start>+<length> for getting <length> numbers starting from <start>

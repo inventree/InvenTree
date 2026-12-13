@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Optional
+
 from django.contrib.auth.models import User
 from django.db.models import (
     DecimalField,
@@ -32,6 +34,10 @@ import part.models as part_models
 import stock.models as stock_models
 import stock.serializers
 from build.models import Build, BuildItem, BuildLine
+from build.serializers import (
+    BuildAllocationOptionsSerializer,
+    BuildOutputAllocationOptionsSerializer,
+)
 from build.status_codes import BuildStatus, BuildStatusGroups
 from data_exporter.mixins import DataExportViewMixin
 from generic.search import search_provider
@@ -898,11 +904,24 @@ class BuildOutputComplete(BuildOrderContextMixin, CreateAPI):
             status=data.get('status_custom_key'),
             notes=data.get('notes', ''),
             user_id=self.request.user.pk,
+            auto_allocate=self.get_auto_allocate_options(data),
             group='build',
         )
 
         response = common.serializers.TaskDetailSerializer.from_task(task_id).data
         return Response(response, status=response['http_status'])
+
+    def get_auto_allocate_options(self, data: dict) -> Optional[dict]:
+        """Return the stock auto-allocation options for the completion task.
+
+        Returns None if stock is not to be auto-allocated.
+        """
+        if not data.get('auto_allocate_stock'):
+            return None
+
+        return BuildOutputAllocationOptionsSerializer.allocation_kwargs(
+            data.get('allocation_options') or {}
+        )
 
 
 class BuildOutputDelete(BuildOrderContextMixin, CreateAPI):
@@ -987,14 +1006,12 @@ class BuildAutoAllocate(BuildOrderContextMixin, CreateAPI):
         task_id = offload_task(
             auto_allocate_build,
             build.pk,
-            location=data.get('location', None),
-            exclude_location=data.get('exclude_location', None),
-            interchangeable=data['interchangeable'],
-            substitutes=data['substitutes'],
-            optional_items=data['optional_items'],
+            **BuildAllocationOptionsSerializer.allocation_kwargs(data),
             item_type=data.get('item_type', 'untracked'),
-            stock_sort_by=data['stock_sort_by'],
             line_ids=[line.pk for line in build_lines] if build_lines else None,
+            quantity=float(data['quantity'])
+            if data.get('quantity') is not None
+            else None,
             group='build',
         )
 

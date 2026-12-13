@@ -439,6 +439,13 @@ class PluginsRegistry:
                     continue
             except MixinNotImplementedError:
                 continue
+            except Exception:
+                # The "enabled" check may call plugin-defined code;
+                # a broken plugin must not break the lookup for all other plugins.
+                logger.exception(
+                    "Error checking mixin '%s' for plugin '%s'", mixin, plugin.slug
+                )
+                continue
 
             config = self.get_plugin_config(plugin.slug, configs=configs)
 
@@ -1181,6 +1188,12 @@ class PluginsRegistry:
             self._try_reload(apps.populate, loadable_apps)
         else:
             self._try_reload(apps.set_installed_apps, loadable_apps)
+
+        # Django only expires model _meta caches in clear_cache() when the registry
+        # is ready - which it is not during the (re)population above. Expire them now,
+        # so that existing models pick up reverse relations from newly loaded plugin
+        # models (e.g. a plugin model with a ForeignKey to a core model).
+        apps.clear_cache()
 
         clear_model_features_cache()
 

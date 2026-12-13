@@ -31,6 +31,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { getRegionalLocale } from '../../../../contexts/RegionalLocaleContext';
 import { ProviderLogin, authApi } from '../../../../functions/auth';
 import { useServerApiState } from '../../../../states/ServerApiState';
 import { useUserState } from '../../../../states/UserState';
@@ -399,4 +400,6 @@ function ProviderSection({
 }
 
 export const parseDate = (date: number) =>
-  date == null ? 'Never' : new Date(date * 1000).toLocaleString();
+  date == null
+    ? 'Never'
+    : new Date(date * 1000).toLocaleString(getRegionalLocale());

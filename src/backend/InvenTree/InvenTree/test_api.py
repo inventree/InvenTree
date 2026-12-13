@@ -1041,6 +1041,18 @@ class GeneralApiTests(InvenTreeAPITestCase):
 
                 self.assertIn('Failed to parse license file', str(log.output))
 
+    @override_settings(LANGUAGE_CODE='en')
+    def test_regional_locale_info(self):
+        """Anonymous clients can discover formatting independently of language."""
+        from common.settings import set_global_setting
+
+        set_global_setting('REGIONAL_LOCALE', 'en-NL')
+        self.client.logout()
+        data = self.client.get(reverse('api-inventree-info')).json()
+        self.assertEqual(data['default_locale'], 'en')
+        self.assertEqual(data['default_regional_locale'], 'en-NL')
+        self.assertEqual(data['regional_locale_info']['first_day'], 1)
+
     def test_info_view(self):
         """Test that we can read the 'info-view' endpoint."""
         from plugin import PluginMixinEnum, registry
