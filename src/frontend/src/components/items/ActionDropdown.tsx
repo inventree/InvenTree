@@ -121,6 +121,35 @@ function MenuItem({
 
   if (action.hidden) return null;
 
+  const child = action.isToggle ? (
+    <Menu.Item
+      aria-label={id}
+      role={'menuitemcheckbox'}
+      aria-checked={!!action.checked}
+      leftSection={
+        <Checkbox.Indicator
+          checked={!!action.checked}
+          disabled={action.disabled}
+          aria-hidden
+        />
+      }
+      onClick={() => action.onChange?.(!action.checked)}
+      disabled={action.disabled}
+      closeMenuOnClick={false}
+    >
+      {action.name}
+    </Menu.Item>
+  ) : (
+    <Menu.Item
+      aria-label={id}
+      leftSection={action.icon}
+      onClick={action.onClick}
+      disabled={action.disabled}
+    >
+      {action.name}
+    </Menu.Item>
+  );
+
   return (
     <Indicator
       disabled={!action.indicator}
@@ -128,31 +157,7 @@ function MenuItem({
       key={action.name}
     >
       <Tooltip label={action.tooltip} hidden={!action.tooltip} position='left'>
-        <Menu.Item
-          aria-label={id}
-          role={action.isToggle ? 'menuitemcheckbox' : undefined}
-          aria-checked={action.isToggle ? !!action.checked : undefined}
-          leftSection={
-            action.isToggle ? (
-              <Checkbox.Indicator
-                checked={!!action.checked}
-                disabled={action.disabled}
-                aria-hidden
-              />
-            ) : (
-              action.icon
-            )
-          }
-          onClick={
-            action.isToggle
-              ? () => action.onChange?.(!action.checked)
-              : action.onClick
-          }
-          disabled={action.disabled}
-          closeMenuOnClick={!action.isToggle}
-        >
-          {action.name}
-        </Menu.Item>
+        {child}
       </Tooltip>
     </Indicator>
   );
