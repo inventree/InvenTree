@@ -39,10 +39,11 @@ import { SpotlightButton } from '../buttons/SpotlightButton';
 import { Alerts, errorCodeLink } from './Alerts';
 import { MainMenu } from './MainMenu';
 import { NavHoverMenu } from './NavHoverMenu';
-import { NavigationDrawer, NavigationPopOver } from './NavigationDrawer';
 import { NotificationDrawer } from './NotificationDrawer';
 
 const SearchDrawer = Loadable(lazy(() => import('./SearchDrawer')));
+const NavigationDrawer = Loadable(lazy(() => import('./NavigationDrawer')));
+const NavigationPopOver = Loadable(lazy(() => import('./NavigationPopOver')));
 
 export function Header() {
   const [setNavigationOpen, navigationOpen] = useLocalState(
@@ -265,7 +266,7 @@ export function Header() {
   );
 }
 
-function NavTabs({ children }: { children: ReactNode }) {
+function NavTabs({ children }: { readonly children: ReactNode }) {
   const user = useUserState();
   const match = useMatch(':tabName/*');
   const tabValue = match?.params.tabName;
