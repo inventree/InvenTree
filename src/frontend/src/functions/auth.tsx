@@ -115,7 +115,7 @@ export async function doBasicLogin(
             await handlePossibleMFAError(err);
             break;
           case 409:
-            doLogout(navigate);
+            await doLogout(navigate);
             notifications.show({
               title: t`Logged Out`,
               message: t`There was a conflicting session for this browser, which has been logged out.`,

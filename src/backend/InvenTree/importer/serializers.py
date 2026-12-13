@@ -252,8 +252,12 @@ class DataImportAcceptRowSerializer(serializers.Serializer):
         - Row must point to the same import session
         - Row must contain valid data
         - Row must not have already been completed
+        - Repeated row IDs are processed only once
         """
         session = self.context.get('session', None)
+
+        # Keep unique, non-empty IDs in their original order.
+        rows = list({row.pk: row for row in rows if row.pk}.values())
 
         if not rows or len(rows) == 0:
             raise ValidationError(_('No rows provided'))
