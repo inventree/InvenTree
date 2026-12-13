@@ -8,7 +8,7 @@ import {
   Text
 } from '@mantine/core';
 import type { ReactNode } from 'react';
-import type { NavigateFunction } from 'react-router-dom';
+import type { NavigateFunction } from 'react-router';
 
 import { ModelInformationDict } from '@lib/enums/ModelInformation';
 import type { ModelType } from '@lib/enums/ModelType';

@@ -234,9 +234,9 @@ pathspec==1.1.1 \
     # via
     #   mkdocs
     #   zensical
-platformdirs==4.14.8 \
-    --hash=sha256:1e34af590de4d978631b751eb2202f2fee4497537a17c1720b12fcf57b331392 \
-    --hash=sha256:96893d686e84e9e6f358a9ea41a8de544df66dbf2ba6cda250e7dc73acf85b9b
+platformdirs==4.14.9 \
+    --hash=sha256:c6b188e03ffd4dfe1bf8c4bcb47cd94711af244a9852dbff60297bd753684d5d \
+    --hash=sha256:d0d3a23e7ff282cfa94b77f5a22b81030dcb68ba0430f90c74f4bd8d090782ea
     # via
     #   -c src/backend/requirements.txt
     #   mkdocs-get-deps
@@ -458,18 +458,18 @@ watchdog==7.0.0 \
     --hash=sha256:edbfd843840fa8a750d79ed69e65ab67965748f9ccfc56ff957e1cee4a8cf796 \
     --hash=sha256:f06a2d489adcbd6e1f1faa6eb74b167d1f78fc4dc3bccb309a09d0e2cea1fc8e
     # via mkdocs
-zensical==0.1.3 \
-    --hash=sha256:2002b246cc242b6670f216d395bc18b30dafe5fe38a7d34b73df34362e9b2570 \
-    --hash=sha256:5a27828e8831c4ef08e1d54e050bef81030b8ac20ea60bb972e6fac56e47b9c6 \
-    --hash=sha256:63ff8c2e2bc939459d1c76bdea45deaca83b15a056913f4d9fe7391c730a58c1 \
-    --hash=sha256:6d8a797347cf94ebae348bdf09ee67dd8d131b9508222fa5731dd39fa270382d \
-    --hash=sha256:70db96f93c0cebba22c47e7480b51c2132a28e10360f648f2df3f40f6287d386 \
-    --hash=sha256:8bb4fa0fbfa36fc8ed8d81a0a47d9013f40073e265438e4ce1bcff1f0caa71fb \
-    --hash=sha256:a033f82e089abb76cc2c7531cf1702782472acceb14c96e7020edc8c3d8a736c \
-    --hash=sha256:a878c768d03d983946ef31d1fe2bd43bb03b8c8ef373a32113136c3d2f733aa5 \
-    --hash=sha256:d93dc520a91340c44d5ff0b78d5e69858ec97dcbab6448e42d17b919da3e0ab3
+zensical==0.1.5 \
+    --hash=sha256:0b4e8a95f07e97bc15a8a869027f0fb493f7f8cb4f40737bd619ffe30f0226c2 \
+    --hash=sha256:1645373b53c423519b24832c4b7d1bdbdc91c8cb2382b985d3f385f3adad2e8a \
+    --hash=sha256:4fbb07bd34fa95d0f7ec5e013307618f6ba218676dccce60f16e3f466df25688 \
+    --hash=sha256:56aa674c0c5cc25f9dd4bd0038a26b74986b18d011fe4c45aa5445f9263f5c1d \
+    --hash=sha256:64a9edcaa5a044875d72a42963c81f6dc0ae3806cacb424a4234f2ef17492227 \
+    --hash=sha256:b4fb2008e31b055cbfb072abac1ee5803ed421ab9d1841c73fdb6a9058818b37 \
+    --hash=sha256:c3caf5893bdf28b61821073153989279e01f13bcbf59cdbb4d78bf7aa73409b1 \
+    --hash=sha256:ddebabd31d11111cefe105703c151c5585274737c7b45f0ec7cd0b3495023cd0 \
+    --hash=sha256:ec6e5bd33d5cadfecaec7fb31aa3b4a4033c8f8cb5f298ac4fd3eb49c4841133
     # via -r docs/requirements.in
-zensical-ui==0.0.43 \
-    --hash=sha256:804bfe979ccc1b96244b7decde09e3a92a3c67da64e6887a617877a30ce02ff2 \
-    --hash=sha256:e82d161ad797fff833cd045cfa3ddb9be69f276386b78dd5a4dff76dfbd41596
+zensical-ui==0.0.44 \
+    --hash=sha256:7c47d4f02b5ac6aedbd0ea0b9591012e13519448df75d5e009af2ea0e60567f2 \
+    --hash=sha256:d3f15987042c1b9930df85418a1400c52a3bec96e310e35d42e4f9e69ffd8b9b
     # via zensical

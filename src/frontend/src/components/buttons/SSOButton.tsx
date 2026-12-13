@@ -16,7 +16,7 @@ import {
 
 import type { AuthProvider } from '@lib/types/Auth';
 import { t } from '@lingui/core/macro';
-import { useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router';
 import { ProviderLogin } from '../../functions/auth';
 
 import type { JSX } from 'react';

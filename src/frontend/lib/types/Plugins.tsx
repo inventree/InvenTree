@@ -3,10 +3,11 @@ import type { MantineColorScheme, MantineTheme } from '@mantine/core';
 import type { QueryClient } from '@tanstack/react-query';
 import type { AxiosInstance } from 'axios';
 import type { JSX } from 'react';
-import type { NavigateFunction } from 'react-router-dom';
+import type { NavigateFunction } from 'react-router';
 import type { ModelDict } from '../enums/ModelInformation';
 import type { ModelType } from '../enums/ModelType';
 import type { setRenderProps } from '../states/types';
+import type { DetailsTableProps } from './Details';
 import type {
   ApiFormModalProps,
   ApiFormProps,
@@ -68,6 +69,26 @@ export type InvenTreeTablesContext<T extends Record<string, any>> = {
   renderTable: (props: InvenTreeTableRenderProps<T>) => React.ReactNode;
 };
 
+/**
+ * Properties for rendering a grid of item details, in the standard format
+ *
+ * @param tables - The details tables to display (each with its own item and fields)
+ * @param children - Optional additional content (e.g. an image) to display in the grid
+ */
+export type DetailsRenderProps = {
+  tables: DetailsTableProps[];
+  children?: React.ReactNode;
+};
+
+/**
+ * A set of functions for rendering standard page layout elements
+ *
+ * @param renderDetails - Render a grid of item details, in the same format as the "Details" panel of built-in pages
+ */
+export type InvenTreeLayoutContext = {
+  renderDetails: (props: DetailsRenderProps) => React.ReactNode;
+};
+
 export type ImporterDrawerContext = {
   open: (sessionId: number, options?: { onClose?: () => void }) => void;
   close: () => void;
@@ -107,6 +128,7 @@ export type PreviewDrawerContext = {
  * @param colorScheme - The current Mantine color scheme (e.g. 'light' / 'dark')
  * @param forms - A set of functions for opening various API forms (see ../components/Forms.tsx)
  * @param tables - A set of functions for rendering API tables
+ * @param layout - A set of functions for rendering standard page layout elements (may be undefined for older server versions)
  * @param importer - A set of functions for controlling the global importer drawer (see ../components/importer/GlobalImporterDrawer.tsx)
  * @param preview - A set of functions for controlling the global preview drawer (see ../components/previews/GlobalPreviewDrawer.tsx)
  * @param model - The model type associated with the rendered component (if applicable)
@@ -145,6 +167,7 @@ export type InvenTreePluginContext = {
     setRenderer: setRenderProps;
   };
   tables: InvenTreeTablesContext<any>;
+  layout?: InvenTreeLayoutContext;
   importer: ImporterDrawerContext;
   preview: PreviewDrawerContext;
   model?: ModelType | string;

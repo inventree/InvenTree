@@ -32,7 +32,6 @@ import { TagsFilter } from '../../components/tables/Filter';
 import { InvenTreeTable } from '../../components/tables/InvenTreeTable';
 import { TableHoverCard } from '../../components/tables/TableHoverCard';
 import ImportPartWizard from '../../components/wizards/ImportPartWizard';
-import { formatDate } from '../../defaults/formatters';
 import { useSupplierPartFields } from '../../forms/CompanyForms';
 import {
   useCreateApiFormModal,
@@ -196,9 +195,8 @@ export function SupplierPartTable({
 
           if (record.availability_updated) {
             extra.push(
-              <Text key='updated'>
-                {t`Updated`} :{' '}
-                {formatDate(record.availability_updated, { showTime: true })}
+              <Text>
+                {t`Updated`} : {record.availability_updated}
               </Text>
             );
           }

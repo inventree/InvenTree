@@ -147,6 +147,24 @@ Controls the order in which matching stock items are consumed:
 | Largest quantity first | Stock items with the highest available quantity are consumed first |
 | Soonest expiry date first | Stock items expiring earliest are consumed first; items with no expiry date are used last |
 
+**Build Quantity**
+
+Allocate stock for a specified number of *additional* build outputs, rather than for the entire build order. Leave this input blank (the default) to fully allocate the build order.
+
+When a build quantity is specified, the following rules apply to each BOM line item:
+
+- The quantity allocated is the amount required to build the specified number of outputs, *in addition to* any stock which has already been allocated
+- Any [setup quantity](./bom.md#bom-line-items) for the BOM item is ignored (attrition and rounding multiple are still applied)
+- The total allocated quantity is never more than the outstanding requirement for that line item
+
+This option is only available when allocating untracked stock items.
+
+!!! info "Example"
+    A build order requires 10 assemblies, each of which requires 2 x *C_100nF_0603* capacitors. Specifying a build quantity of 3 allocates 6 capacitors to the build. Running the auto-allocation again with a build quantity of 3 allocates a further 6 capacitors (12 in total).
+
+!!! tip "Allocate on Completion"
+    Untracked stock can also be automatically allocated as build outputs are completed - refer to the [build output completion options](./output.md#auto-allocate-stock).
+
 ## Allocating Tracked Stock
 
 Allocation of tracked stock items is slightly more complex. Instead of being allocated against the *Build Order*, tracked stock items must be allocated against an individual *Build Output*.

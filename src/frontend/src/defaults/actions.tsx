@@ -13,7 +13,7 @@ import {
   IconUserCog,
   IconUsers
 } from '@tabler/icons-react';
-import type { NavigateFunction } from 'react-router-dom';
+import type { NavigateFunction } from 'react-router';
 
 import { ModelInformationDict } from '@lib/enums/ModelInformation';
 import { ModelType, StylishText, UserRoles } from '@lib/index';

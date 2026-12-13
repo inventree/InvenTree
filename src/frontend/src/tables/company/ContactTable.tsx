@@ -15,7 +15,7 @@ import { getDetailUrl } from '@lib/functions/Navigation';
 import useTable from '@lib/hooks/UseTable';
 import type { ApiFormFieldSet } from '@lib/types/Forms';
 import type { TableColumn } from '@lib/types/Tables';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { RenderInlineModel } from '../../components/render/Instance';
 import { InvenTreeTable } from '../../components/tables/InvenTreeTable';
 import {
