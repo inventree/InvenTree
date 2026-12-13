@@ -72,3 +72,27 @@ def get_model_features(model_class) -> list[str]:
         # Not a registered model - e.g. an abstract class
         return collect_model_features(model_class)
     return features
+
+
+class ModelFeatureToggleMixin:
+    """Declare role and settings gating for a model - for now only frontend and only one role / setting.
+
+    Example:
+        class MyPluginModel(ModelFeatureToggleMixin, models.Model):
+            FEATURE_ROLE = 'part'
+            FEATURE_SETTING = 'ENABLE_MYPLUGIN_PARTINTEGRATION'
+    """
+
+    FEATURE_ROLE: Optional[str] = None
+    FEATURE_SETTING: Optional[str] = None
+
+
+def get_model_feature_toggle(model_class) -> tuple[Optional[str], Optional[str]]:
+    """Return role and setting if set."""
+    if model_class is None:
+        return (None, None)
+
+    return (
+        getattr(model_class, 'FEATURE_ROLE', None),
+        getattr(model_class, 'FEATURE_SETTING', None),
+    )

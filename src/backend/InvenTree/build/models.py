@@ -48,6 +48,7 @@ from build.validators import (
 from common.models import ProjectCode
 from common.settings import get_global_setting
 from generic.enums import StringEnum
+from generic.modelfeatures import ModelFeatureToggleMixin
 from generic.models.base import InvenTreeMetadataModel, InvenTreeModel, InvenTreeTree
 from generic.models.modelmixins import (
     InvenTreeAttachmentMixin,
@@ -74,8 +75,16 @@ from plugin.base.integration.AllocateMixin import apply_allocate_mixin
 from plugin.events import bulk_trigger_event, trigger_event
 from stock.events import StockEvents
 from stock.status_codes import StockHistoryCode, StockStatus
+from users.ruleset import RuleSetEnum
 
 logger = structlog.get_logger('inventree')
+
+
+class BuildFeatureMixin(ModelFeatureToggleMixin):
+    """Feature toggle for Build models."""
+
+    FEATURE_ROLE = RuleSetEnum.BUILD
+    FEATURE_SETTING = 'BUILDORDER_ENABLED'
 
 
 class BuildReportContext(report.mixins.BaseReportContext, TypedDict):
@@ -103,6 +112,7 @@ class BuildReportContext(report.mixins.BaseReportContext, TypedDict):
 
 
 class Build(
+    BuildFeatureMixin,
     InvenTreeAuditMixin,
     InvenTreePluginValidationMixin,
     report.mixins.InvenTreeReportMixin,
@@ -2285,7 +2295,7 @@ class BuildLineReportContext(report.mixins.BaseReportContext, TypedDict):
     quantity: decimal.Decimal
 
 
-class BuildLine(report.mixins.InvenTreeReportMixin, InvenTreeModel):
+class BuildLine(BuildFeatureMixin, report.mixins.InvenTreeReportMixin, InvenTreeModel):
     """A BuildLine object links a BOMItem to a Build.
 
     When a new Build is created, the BuildLine objects are created automatically.
@@ -2405,7 +2415,7 @@ class BuildLine(report.mixins.InvenTreeReportMixin, InvenTreeModel):
         return self.consumed >= self.quantity
 
 
-class BuildItem(InvenTreeMetadataModel):
+class BuildItem(BuildFeatureMixin, InvenTreeMetadataModel):
     """A BuildItem links multiple StockItem objects to a Build.
 
     These are used to allocate part stock to a build. Once the Build is completed, the parts are removed from stock and the BuildItemAllocation objects are removed.
