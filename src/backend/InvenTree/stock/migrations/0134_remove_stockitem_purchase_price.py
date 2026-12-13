@@ -36,7 +36,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('pricing', '0004_legacy_purchase_price_entries'),
-        ('stock', '0132_upload_size_validator'),
+        ('stock', '0133_stockitem_project_code'),
     ]
 
     operations = [
