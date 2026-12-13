@@ -15,6 +15,10 @@ import useTable from '@lib/hooks/UseTable';
 import type { TableFilter } from '@lib/types/Filters';
 import type { TableColumn } from '@lib/types/Tables';
 import { RenderInlineModel } from '../../components/render/Instance';
+import {
+  StatusRenderer,
+  getStatusCodeLabel
+} from '../../components/render/StatusRenderer';
 import { RenderUser } from '../../components/render/User';
 import { DateColumn } from '../../components/tables/ColumnRenderers';
 import {
@@ -23,7 +27,9 @@ import {
   UserFilter
 } from '../../components/tables/Filter';
 import { InvenTreeTable } from '../../components/tables/InvenTreeTable';
+import { statusCodeList } from '../../defaults/backendMappings';
 import { useFilters } from '../../hooks/UseFilter';
+import { useGlobalStatusState } from '../../states/GlobalStatusState';
 import { useUserState } from '../../states/UserState';
 
 // Action codes, as defined by django-auditlog
@@ -38,12 +44,13 @@ enum AuditAction {
 type AuditChange = {
   field: string;
   label: string;
-  type: 'value' | 'fk' | 'm2m';
+  type: 'value' | 'fk' | 'm2m' | 'status';
   old?: any;
   new?: any;
   old_display?: string | null;
   new_display?: string | null;
   model_type?: string | null;
+  status_class?: string | null;
   operation?: string | null;
   objects?: string[] | null;
   numeric?: boolean;
@@ -95,21 +102,75 @@ function actionColor(action: AuditAction): string {
 }
 
 /**
+ * Render a status code value as a colored badge (with fallback for deleted custom statuses)
+ */
+function AuditStatusValue({
+  value,
+  display,
+  statusClass
+}: Readonly<{
+  value: any;
+  display?: string | null;
+  statusClass: string;
+}>): ReactNode {
+  // Subscribe to global status state so badges re-render if status codes load asynchronously
+  useGlobalStatusState((state) => state.status);
+
+  if (value === null || value === undefined || value === '') {
+    return (
+      <Text size='sm' c='dimmed' fs='italic'>
+        {t`None`}
+      </Text>
+    );
+  }
+
+  const statusType = statusCodeList[statusClass] ?? statusClass;
+
+  if (getStatusCodeLabel(statusType, value) !== null) {
+    return (
+      <StatusRenderer
+        status={value}
+        type={statusType}
+        options={{ size: 'xs' }}
+      />
+    );
+  }
+
+  return (
+    <Badge color='gray' variant='filled' size='xs'>
+      {display || String(value)}
+    </Badge>
+  );
+}
+
+/**
  * Render a single recorded value (old or new) for a field change
  */
 function AuditValue({
   value,
   display,
   modelType,
+  statusClass,
   numeric,
   navigate
 }: Readonly<{
   value: any;
   display?: string | null;
   modelType?: string | null;
+  statusClass?: string | null;
   numeric?: boolean;
   navigate: NavigateFunction;
 }>): ReactNode {
+  if (statusClass) {
+    return (
+      <AuditStatusValue
+        value={value}
+        display={display}
+        statusClass={statusClass}
+      />
+    );
+  }
+
   if (value === null || value === undefined || value === '') {
     return (
       <Text size='sm' c='dimmed' fs='italic'>
@@ -183,11 +244,15 @@ function AuditChangeItem({
     );
   }
 
+  const statusClass =
+    change.type === 'status' ? change.status_class : undefined;
+
   const newValue = (
     <AuditValue
       value={change.new}
       display={change.new_display}
       modelType={change.model_type}
+      statusClass={statusClass}
       numeric={change.numeric}
       navigate={navigate}
     />
@@ -204,6 +269,7 @@ function AuditChangeItem({
             value={change.old}
             display={change.old_display}
             modelType={change.model_type}
+            statusClass={statusClass}
             numeric={change.numeric}
             navigate={navigate}
           />
@@ -263,7 +329,7 @@ function deltaLabel(key: string): string {
 }
 
 /**
- * Render the deltas and notes recorded against a named event (if any)
+ * Render the deltas, context snapshots, and notes recorded against an audit entry (if any)
  */
 function AuditEventDetails({
   record,
@@ -273,14 +339,38 @@ function AuditEventDetails({
   navigate: NavigateFunction;
 }>): ReactNode {
   const deltas: [string, any][] = Object.entries(record.deltas ?? {});
+  // To additionally show point-in-time context fields that
+  // are not already displayed in changes or deltas
+  // Uncomment below, and add `...contextEntries to `items`
+  // Omitted for now, as context is not typically required for user display
+  // const deltaKeys = new Set(Object.keys(record.deltas ?? {}));
+  // const displayedChangeFields =
+  //   record.action == AuditAction.DELETE
+  //     ? new Set<string>()
+  //     : new Set(Object.keys(record.changes ?? {}));
+  // const contextEntries: [string, any][] = Object.entries(
+  //   record.context ?? {}
+  // ).filter(
+  //   ([key, value]) =>
+  //     value !== null &&
+  //     value !== undefined &&
+  //     !deltaKeys.has(key) &&
+  //     !displayedChangeFields.has(key)
+  // );
 
-  if (deltas.length == 0 && !record.notes) {
+  const items: [string, any][] = [
+    ...deltas
+    // uncomment if we want to show context in audit log frontend display
+    // ...contextEntries
+  ];
+
+  if (items.length == 0 && !record.notes) {
     return null;
   }
 
   return (
     <Stack gap={2}>
-      {deltas.map(([key, value]) => {
+      {items.map(([key, value]) => {
         // A reference to another object: {model_type, pk, str}
         const isReference =
           value !== null && typeof value === 'object' && 'model_type' in value;
@@ -422,6 +512,11 @@ function AuditChangesDetail({
                         value={change.old}
                         display={change.old_display}
                         modelType={change.model_type}
+                        statusClass={
+                          change.type === 'status'
+                            ? change.status_class
+                            : undefined
+                        }
                         numeric={change.numeric}
                         navigate={navigate}
                       />
@@ -433,6 +528,11 @@ function AuditChangesDetail({
                         value={change.new}
                         display={change.new_display}
                         modelType={change.model_type}
+                        statusClass={
+                          change.type === 'status'
+                            ? change.status_class
+                            : undefined
+                        }
                         numeric={change.numeric}
                         navigate={navigate}
                       />
