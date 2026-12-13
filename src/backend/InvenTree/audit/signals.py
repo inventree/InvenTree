@@ -77,6 +77,7 @@ def clear_deferred_log(sender, instance, **kwargs):
 @receiver(post_save, dispatch_uid='inventree_audit_resolve_deferred_log')
 def resolve_deferred_log(sender, instance, created, **kwargs):
     """Write a deferred audit entry, with query expression values resolved from the database."""
+    from audit.helpers import copy_related_cache
     from audit.models import AuditLogEntry
 
     if not (pending := instance.__dict__.pop(DEFERRED_LOG_ATTR, None)):
@@ -87,6 +88,8 @@ def resolve_deferred_log(sender, instance, created, **kwargs):
     if saved is None:  # pragma: no cover
         return
 
+    copy_related_cache(instance, saved)
+
     log_kwargs = pending['kwargs']
     changes = dict(log_kwargs['changes'])
 
@@ -96,7 +99,7 @@ def resolve_deferred_log(sender, instance, created, **kwargs):
         changes[name] = [old, new]
 
     AuditLogEntry.objects.log_create(
-        instance,
+        saved,
         force_log=pending['force_log'],
         _audit_resolved=True,
         **{**log_kwargs, 'changes': changes},

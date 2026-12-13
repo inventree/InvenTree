@@ -41,7 +41,7 @@ export default function InstanceDetail({
     return <ClientError status={statusCode} />;
   }
 
-  if (requiredRole && !user.hasViewRole(requiredRole)) {
+  if (requiredRole && !user.hasViewVisible(requiredRole)) {
     return <PermissionDenied />;
   }
 
