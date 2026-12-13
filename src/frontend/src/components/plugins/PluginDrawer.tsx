@@ -39,7 +39,7 @@ export default function PluginDrawer({
 
   const { instance: pluginAdmin } = useInstance({
     endpoint: ApiEndpoints.plugin_admin,
-    pathParams: { key: pluginPrimaryKey },
+    pathParams: { plugin: pluginPrimaryKey },
     defaultValue: {},
     hasPrimaryKey: false,
     refetchOnMount: true

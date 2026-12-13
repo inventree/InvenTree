@@ -278,7 +278,7 @@ export function BomTable({
         sortable: false,
         render: (record: any) => {
           const units = record.sub_part_detail?.units;
-          const multiple: number | null = record.round_up_multiple;
+          const multiple: number | null = record.rounding_multiple;
 
           if (multiple == null) {
             return '-';

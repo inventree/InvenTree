@@ -494,6 +494,9 @@ class StockItem(
     # Fields which are derived from other fields
     AUDIT_EXCLUDE_FIELDS = ('barcode_hash', 'serial_int')
 
+    # Always snapshot the item quantity on every audit entry (e.g. status transitions)
+    AUDIT_CONTEXT_FIELDS = ('quantity',)
+
     # Tracking deltas which are not recorded in the audit log
     # (status / location changes are recorded as field changes, and the customer name via the customer reference)
     AUDIT_IGNORE_DELTAS = (
@@ -1764,19 +1767,8 @@ class StockItem(
         item.sales_order = None
         item.location = location
 
-        if status := kwargs.pop('status', None):
-            if not item.compare_status(status):
-                old_custom_status = item.get_custom_status()
-                old_status_logical = item.status
-                item.set_status(status)
-                tracking_info['status'] = status  # may be a custom value
-                tracking_info['status_logical'] = (
-                    item.status
-                )  # always the logical value
-                tracking_info['old_status'] = (
-                    old_custom_status if old_custom_status else old_status_logical
-                )
-                tracking_info['old_status_logical'] = old_status_logical
+        status = item._resolve_status_kwarg(kwargs)
+        item._apply_status_change(status)
 
         with item.tracking_event(
             tracking_code, user, notes=notes, deltas=tracking_info
@@ -3044,7 +3036,7 @@ class StockItem(
         # Compare candidates against the status this item will have *after* the move
         incoming = self
 
-        if status and not self.compare_status(status):
+        if status and not self.compare_status(status, exact=True):
             incoming = copy.copy(self)
 
             if not incoming.set_status(status):
@@ -3273,11 +3265,18 @@ class StockItem(
 
         new_stock._apply_model_reference_fields(kwargs, deltas)
 
+        # Resolve any status override *before* applying optional transfer fields,
+        # so that the split item is created with the parent's original status and
+        # any status transition is recorded as a standard UPDATE entry afterwards
         status = new_stock._resolve_status_kwarg(kwargs)
-        new_stock._apply_status_change(status, deltas)
+        status_changed = bool(status) and not new_stock.compare_status(
+            status, exact=True
+        )
 
         # Optional fields which can be supplied in a 'move' call
         new_stock._apply_optional_transfer_fields(kwargs, deltas)
+
+        notes = kwargs.get('notes', '')
 
         if record_tracking:
             # Record a stock tracking event for the newly created item
@@ -3285,7 +3284,7 @@ class StockItem(
                 StockHistoryCode.SPLIT_FROM_PARENT,
                 user,
                 quantity=quantity,
-                notes=kwargs.get('notes', ''),
+                notes=notes,
                 deltas=deltas,
             )
         else:
@@ -3298,6 +3297,11 @@ class StockItem(
         from pricing.models import StockItemCostEntry
 
         StockItemCostEntry.objects.copy_costs([(self, new_stock)])
+        if status_changed and new_stock.set_status(status):
+            from audit.helpers import audit_event
+
+            with audit_event(new_stock, None, notes=notes, actor=user):
+                new_stock.save(add_note=False)
 
         if split_transfer_deltas is not None:
             split_transfer_deltas.clear()
@@ -3378,26 +3382,19 @@ class StockItem(
         """
         return kwargs.pop('status', None) or kwargs.pop('status_custom_key', None)
 
-    def _apply_status_change(self, status, deltas: dict) -> None:
-        """Apply a status change to this StockItem, recording delta information.
+    def _apply_status_change(self, status) -> bool:
+        """Apply a status change to this StockItem if it differs from the current status.
 
         Args:
             status: The new status value (may be a custom status key)
-            deltas: A dict to update with delta information (mutated in place)
+
+        Returns:
+            True if the status was changed, False otherwise.
         """
-        if not status or self.compare_status(status):
-            return
+        if not status or self.compare_status(status, exact=True):
+            return False
 
-        old_custom_status = self.get_custom_status()
-        old_status_logical = self.status
-        self.set_status(status)
-
-        deltas['status'] = status  # may be a custom value
-        deltas['status_logical'] = self.status  # always the logical value
-        deltas['old_status'] = (
-            old_custom_status if old_custom_status else old_status_logical
-        )
-        deltas['old_status_logical'] = old_status_logical
+        return self.set_status(status)
 
     def _apply_optional_transfer_fields(self, kwargs: dict, deltas: dict) -> None:
         """Apply optional transfer fields (see optional_transfer_fields) from kwargs."""
@@ -3486,7 +3483,7 @@ class StockItem(
             tracking_info['location'] = location
 
         status = self._resolve_status_kwarg(kwargs)
-        self._apply_status_change(status, tracking_info)
+        self._apply_status_change(status)
         self._apply_model_reference_fields(kwargs, tracking_info)
 
         # Optional fields which can be supplied in a 'move' call
@@ -3617,7 +3614,7 @@ class StockItem(
             tracking_info['old_location'] = old_location
 
         status = self._resolve_status_kwarg(kwargs)
-        self._apply_status_change(status, tracking_info)
+        status_changed = self._apply_status_change(status)
 
         # Optional fields which can be supplied in a 'stocktake' call
         self._apply_optional_transfer_fields(kwargs, tracking_info)
@@ -3625,7 +3622,7 @@ class StockItem(
         # Have any fields (other than quantity) been updated?
         # Must be determined *before* model reference deltas are extracted,
         # as those only affect the tracking entry (not the model instance)
-        fields_updated = len(tracking_info) > 0
+        fields_updated = status_changed or len(tracking_info) > 0
 
         self._apply_model_reference_fields(kwargs, tracking_info)
 
@@ -3707,7 +3704,7 @@ class StockItem(
         tracking_info = {}
 
         status = self._resolve_status_kwarg(kwargs)
-        self._apply_status_change(status, tracking_info)
+        self._apply_status_change(status)
         self._apply_model_reference_fields(kwargs, tracking_info)
 
         # Optional fields which can be supplied in an 'add' call
@@ -3772,7 +3769,7 @@ class StockItem(
         deltas = {}
 
         status = self._resolve_status_kwarg(kwargs)
-        self._apply_status_change(status, deltas)
+        self._apply_status_change(status)
         self._apply_model_reference_fields(kwargs, deltas)
 
         # Optional fields which can be supplied in a 'remove' call

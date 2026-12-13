@@ -129,7 +129,7 @@ function restartMachine({
   api
     .post(
       apiUrl(ApiEndpoints.machine_restart, undefined, {
-        machine: machinePk
+        id: machinePk
       })
     )
     .then(() => {
