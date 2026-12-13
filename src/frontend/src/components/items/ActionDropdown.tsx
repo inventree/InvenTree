@@ -1,6 +1,7 @@
 import { t } from '@lingui/core/macro';
 import {
   Button,
+  Checkbox,
   type FloatingPosition,
   Indicator,
   type IndicatorProps,
@@ -35,6 +36,9 @@ export type ActionDropdownItem = {
   onClick: (event?: any) => void;
   indicator?: Omit<IndicatorProps, 'children'>;
   hotkey?: string;
+  isToggle?: boolean;
+  checked?: boolean;
+  onChange?: (checked: boolean) => void;
 };
 
 /**
@@ -101,34 +105,57 @@ export function ActionDropdown({
         </Menu.Target>
       </Indicator>
       <Menu.Dropdown>
-        {actions.map((action) => {
-          const id: string = identifierString(`${menuName}-${action.name}`);
-          return action.hidden ? null : (
-            <Indicator
-              disabled={!action.indicator}
-              {...action.indicator}
-              key={action.name}
-            >
-              <Tooltip
-                label={action.tooltip}
-                hidden={!action.tooltip}
-                position='left'
-              >
-                <Menu.Item
-                  aria-label={id}
-                  leftSection={action.icon}
-                  onClick={action.onClick}
-                  disabled={action.disabled}
-                >
-                  {action.name}
-                </Menu.Item>
-              </Tooltip>
-            </Indicator>
-          );
-        })}
+        {actions.map((action) => (
+          <MenuItem menuName={menuName} action={action} key={action.name} />
+        ))}
       </Menu.Dropdown>
     </Menu>
   ) : null;
+}
+
+function MenuItem({
+  menuName,
+  action
+}: Readonly<{ menuName: string; action: ActionDropdownItem }>) {
+  const id: string = identifierString(`${menuName}-${action.name}`);
+
+  if (action.hidden) return null;
+
+  return (
+    <Indicator
+      disabled={!action.indicator}
+      {...action.indicator}
+      key={action.name}
+    >
+      <Tooltip label={action.tooltip} hidden={!action.tooltip} position='left'>
+        <Menu.Item
+          aria-label={id}
+          role={action.isToggle ? 'menuitemcheckbox' : undefined}
+          aria-checked={action.isToggle ? !!action.checked : undefined}
+          leftSection={
+            action.isToggle ? (
+              <Checkbox.Indicator
+                checked={!!action.checked}
+                disabled={action.disabled}
+                aria-hidden
+              />
+            ) : (
+              action.icon
+            )
+          }
+          onClick={
+            action.isToggle
+              ? () => action.onChange?.(!action.checked)
+              : action.onClick
+          }
+          disabled={action.disabled}
+          closeMenuOnClick={!action.isToggle}
+        >
+          {action.name}
+        </Menu.Item>
+      </Tooltip>
+    </Indicator>
+  );
 }
 
 export function OptionsActionDropdown({

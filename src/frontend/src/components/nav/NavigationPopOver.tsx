@@ -5,7 +5,6 @@ import {
   Menu,
   type RenderTreeNodePayload,
   ScrollArea,
-  Switch,
   Text,
   TextInput,
   Tree,
@@ -23,6 +22,7 @@ import { Link } from 'react-router';
 
 import { Trans } from '@lingui/react/macro';
 import { InvenTreeIcon } from '../../functions/icons';
+import { OptionsActionDropdown } from '../items/ActionDropdown';
 import type { MenuLinkItem } from '../items/MenuLinks';
 import { plugins, useMenuItems } from './NavigationDrawer';
 
@@ -168,25 +168,36 @@ export default function NavigationPopOver({
 
       <Menu.Dropdown p='xs' miw={280}>
         <ScrollArea.Autosize mah='calc(100vh - 80px)' type='auto'>
-          <TextInput
-            ref={searchRef}
-            placeholder={t`Search...`}
-            leftSection={<IconSearch size={14} />}
-            value={search}
-            onChange={(event) => setSearch(event.currentTarget.value)}
-            mb='xs'
-          />
+          <Group gap='xs'>
+            <TextInput
+              ref={searchRef}
+              placeholder={t`Search...`}
+              leftSection={<IconSearch size={14} />}
+              value={search}
+              onChange={(event) => setSearch(event.currentTarget.value)}
+              mb='xs'
+            />
+            <OptionsActionDropdown
+              actions={[
+                {
+                  name: t`Use Drawer`,
+                  tooltip: t`Enable drawer for navigation`,
+                  checked: useDrawer,
+                  onChange: (event) => {
+                    setUseDrawer(event);
+                  },
+                  isToggle: true,
+                  onClick: () => {}
+                }
+              ]}
+            />
+          </Group>
           <Tree
             data={filtered}
             tree={tree}
             withLines
             levelOffset='md'
             renderNode={renderNode}
-          />
-          <Switch
-            label={t`Use Drawer for Navigation`}
-            checked={useDrawer}
-            onChange={(event) => setUseDrawer(event.currentTarget.checked)}
           />
         </ScrollArea.Autosize>
       </Menu.Dropdown>
