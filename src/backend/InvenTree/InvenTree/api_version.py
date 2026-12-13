@@ -6,7 +6,7 @@ INVENTREE_API_VERSION = 598
 
 INVENTREE_API_TEXT = """
 
-v598 -> 2026-12-06
+v598 -> 2026-12-13
     - Adds "context" field to AuditLogEntry API responses for point-in-time field snapshots (e.g. StockItem quantity)
     - Merges custom status changes into a single "status" change detail row with "status_class" and display labels
 
