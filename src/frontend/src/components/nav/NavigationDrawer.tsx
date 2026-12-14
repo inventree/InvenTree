@@ -7,15 +7,14 @@ import { ModelType } from '@lib/enums/ModelType';
 import { UserRoles } from '@lib/enums/Roles';
 import { AboutLinks } from '../../defaults/links';
 import useInstanceName from '../../hooks/UseInstanceName';
+import { usePluginUIFeature } from '../../hooks/UsePluginUIFeature';
 import * as classes from '../../main.css';
 import { useGlobalSettingsState } from '../../states/SettingsStates';
 import { useUserState } from '../../states/UserState';
 import { InvenTreeLogo } from '../items/InvenTreeLogo';
 import { type MenuLinkItem, MenuLinks } from '../items/MenuLinks';
+import type { NavigationUIFeature } from '../plugins/PluginUIFeatureTypes';
 import { NavigationSettingsMenu } from './MainMenu';
-
-// TODO @matmair #1: implement plugin loading and menu item generation see #5269
-export const plugins: MenuLinkItem[] = [];
 
 export default function NavigationDrawer({
   opened,
@@ -47,9 +46,23 @@ export default function NavigationDrawer({
   );
 }
 
-export function useMenuItems() {
+export function useMenuItems(): {
+  name: string;
+  menu: MenuLinkItem[];
+  renderFooter?: boolean;
+}[] {
   const user = useUserState();
   const globalSettings = useGlobalSettingsState();
+  const extraNavs = usePluginUIFeature<NavigationUIFeature>({
+    featureType: 'navigation',
+    context: {}
+  });
+  const plg: MenuLinkItem[] = extraNavs.map((f) => ({
+    id: f.options.key,
+    title: f.options.title,
+    link: f.options.options.url,
+    icon: f.options.icon
+  }));
 
   // Construct menu items
   return useMemo(() => {
@@ -154,10 +167,10 @@ export function useMenuItems() {
       { name: t`Navigation`, menu: nav },
       { name: t`Settings`, menu: settings },
       { name: t`Actions`, menu: actions },
-      { name: t`Plugins`, menu: plugins },
+      { name: t`Plugins`, menu: plg },
       { name: t`About`, menu: about, renderFooter: true }
     ];
-  }, [user, globalSettings]);
+  }, [user, globalSettings, extraNavs]);
 }
 
 function DrawerContent({
