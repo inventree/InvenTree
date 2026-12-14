@@ -1,5 +1,6 @@
 import { platform, release } from 'node:os';
 import { codecovVitePlugin } from '@codecov/vite-plugin';
+import babel from '@rolldown/plugin-babel';
 import { vanillaExtractPlugin } from '@vanilla-extract/vite-plugin';
 import react from '@vitejs/plugin-react';
 import license from 'rollup-plugin-license';
@@ -26,10 +27,9 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     plugins: [
-      react({
-        babel: {
-          plugins: ['macros']
-        }
+      react(),
+      babel({
+        plugins: ['macros']
       }),
       vanillaExtractPlugin(),
       license({
