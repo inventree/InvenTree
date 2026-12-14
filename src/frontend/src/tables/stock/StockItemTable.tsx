@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
-import { Badge, Group, Text, Tooltip } from '@mantine/core';
-import { useMemo, useState } from 'react';
+import { Text } from '@mantine/core';
+import { type ReactNode, useMemo, useState } from 'react';
 import { type NavigateFunction, useNavigate } from 'react-router';
 
 import { ActionButton } from '@lib/components/ActionButton';
@@ -50,6 +50,7 @@ import {
   UpdatedBeforeFilter
 } from '../../components/tables/Filter';
 import { InvenTreeTable } from '../../components/tables/InvenTreeTable';
+import { TableHoverCard } from '../../components/tables/TableHoverCard';
 import OrderPartsWizard from '../../components/wizards/OrderPartsWizard';
 import { formatPriceRange } from '../../defaults/formatters';
 import { useStockFields } from '../../forms/StockForms';
@@ -168,15 +169,42 @@ function stockItemTableColumns({
       switchable: true,
       hidden: !showPricing || !showCost,
       defaultVisible: false,
-      render: (record: any) =>
-        record.pricing_detail && (
+      filter: ['has_unit_cost', 'incomplete_cost'],
+      render: (record: any) => {
+        const pricing = record.pricing_detail ? (
           <RenderCostRange
             minCost={record.pricing_detail.min_cost}
             maxCost={record.pricing_detail.max_cost}
             currency={record.pricing_detail.currency}
             incomplete={record.pricing_detail.incomplete}
           />
-        )
+        ) : (
+          '-'
+        );
+
+        const extra: ReactNode[] = [];
+        let color = undefined;
+
+        if (!record.pricing_detail) {
+          extra.push(
+            <Text size='sm'>{t`No cost information available.`}</Text>
+          );
+          color = 'orange';
+        } else if (record.pricing_detail?.incomplete) {
+          extra.push(
+            <Text size='sm'>{t`The cost of this stock item is incomplete (one or more costs could not be converted to the default currency).`}</Text>
+          );
+        }
+
+        return (
+          <TableHoverCard
+            value={pricing}
+            title={t`Unit Cost`}
+            extra={extra}
+            iconColor={color}
+          />
+        );
+      }
     },
     {
       accessor: 'stock_value',
@@ -201,24 +229,31 @@ function stockItemTableColumns({
           { multiplier: record.quantity }
         );
 
-        if (!cost?.incomplete) {
-          return estimate;
+        // if (!cost?.incomplete) {
+        //   return estimate;
+        // }
+
+        const extra: ReactNode[] = [];
+        let color = undefined;
+
+        if (cost?.incomplete) {
+          extra.push(
+            <Text size='sm'>{t`The cost of this stock item is incomplete (one or more costs could not be converted to the default currency).`}</Text>
+          );
+          color = 'orange';
+        } else {
+          extra.push(
+            <Text size='sm'>{t`The cost of this stock item is estimated from part pricing.`}</Text>
+          );
         }
 
-        // The stock item cost is incomplete - the value is estimated from part pricing
         return (
-          <Group gap='xs' wrap='nowrap'>
-            <Text size='sm'>{estimate}</Text>
-            <Tooltip
-              label={t`The cost of this stock item is incomplete (one or more costs could not be converted to the default currency). The value is estimated from part pricing.`}
-              multiline
-              w={260}
-            >
-              <Badge color='orange' size='xs' variant='light'>
-                {t`Incomplete`}
-              </Badge>
-            </Tooltip>
-          </Group>
+          <TableHoverCard
+            value={estimate}
+            title={t`Estimated Stock Value`}
+            extra={extra}
+            iconColor={color}
+          />
         );
       }
     },
