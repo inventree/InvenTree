@@ -1837,6 +1837,7 @@ class SanitizerTest(TestCase):
 class MagicLoginTest(InvenTreeTestCase):
     """Test magic login token generation."""
 
+    @override_settings(MAGIC_LINK_ENABLED=True)
     def test_generation(self):
         """Test that magic login tokens are generated correctly."""
         # User does not exists
@@ -1867,6 +1868,7 @@ class MagicLoginTest(InvenTreeTestCase):
         # And we should be logged in again
         self.assertEqual(resp.wsgi_request.user, self.user)
 
+    @override_settings(MAGIC_LINK_ENABLED=True)
     def test_duplicate_email(self):
         """Test that duplicate email addresses do not raise a server error."""
         User = get_user_model()
@@ -1879,6 +1881,7 @@ class MagicLoginTest(InvenTreeTestCase):
         self.assertEqual(resp.data, {'status': 'ok'})
         self.assertEqual(len(mail.outbox), 0)
 
+    @override_settings(MAGIC_LINK_ENABLED=True)
     def test_forged_host_header(self):
         """Emailed login and password reset links must not use the request Host header.
 

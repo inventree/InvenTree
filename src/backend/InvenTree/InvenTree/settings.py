@@ -531,7 +531,6 @@ default_auth_backends = [
     'django.contrib.auth.backends.RemoteUserBackend',  # proxy login
     'django.contrib.auth.backends.ModelBackend',
     'allauth.account.auth_backends.AuthenticationBackend',  # SSO login via external providers
-    'sesame.backends.ModelBackend',  # Magic link login django-sesame
 ]
 
 AUTHENTICATION_BACKENDS = (
@@ -610,12 +609,18 @@ AUTH_METHODS: Optional[dict] = (
 )
 if AUTH_METHODS is None:
     AUTH_METHODS = {'basic': True, 'magic_link': False}
-# Basic (username:password) authentication against the API - disabled by default
 BASIC_AUTH_ENABLED = AUTH_METHODS.get('basic', True)
-
+"""Basic (username:password) authentication against the API - enabled by default"""
 if BASIC_AUTH_ENABLED and isInServerThread():
     logger.warning(
         'INVE-W18: Basic (username:password) authentication is enabled for the API - this is not recommended'
+    )
+
+MAGIC_LINK_ENABLED = AUTH_METHODS.get('magic_link', False)
+"""Magic link authentication against the API - disabled by default"""
+if MAGIC_LINK_ENABLED:
+    default_auth_backends.append(
+        'sesame.backends.ModelBackend'  # Magic link login django-sesame
     )
 
 REST_FRAMEWORK = {
