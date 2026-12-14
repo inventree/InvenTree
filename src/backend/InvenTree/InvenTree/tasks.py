@@ -1267,6 +1267,15 @@ def check_for_migrations(force: bool = False, reload_registry: bool = True) -> b
         logger.info('Auto-update is disabled - skipping migrations')
         return False
 
+    # Do not run migrations if the migration files do not match this release (INVE-E22)
+    from InvenTree.migration_manifest import check_migration_files, format_mismatch
+
+    unexpected, missing = check_migration_files()
+
+    if unexpected or missing:
+        logger.error(format_mismatch(unexpected, missing))
+        return False
+
     # Log open migrations
     for migration in plan:
         logger.info('- %s', migration[0])
