@@ -226,6 +226,20 @@ class BuildSerializer(
         return reference
 
 
+# Serializer context keys for data which is pre-calculated for a list of build outputs
+BUILD_OUTPUT_CACHE_KEY = '_build_output'
+BUILD_OUTPUT_ALLOCATED_KEY = '_build_output_fully_allocated'
+BUILD_OUTPUT_COMPLETION_KEY = '_build_output_completion_info'
+
+# Bulk-fetch the build outputs referenced in an 'outputs' list, in a single query
+BUILD_OUTPUT_PREFETCH = PrefetchSpec(
+    'outputs',
+    'output',
+    StockItem.objects.select_related('build'),
+    BUILD_OUTPUT_CACHE_KEY,
+)
+
+
 class BuildOutputSerializer(serializers.Serializer):
     """Serializer for a "BuildOutput".
 
@@ -237,13 +251,23 @@ class BuildOutputSerializer(serializers.Serializer):
 
         fields = ['output']
 
-    output = serializers.PrimaryKeyRelatedField(
+    output = PrefetchedPrimaryKeyRelatedField(
+        cache_key=BUILD_OUTPUT_CACHE_KEY,
         queryset=StockItem.objects.all(),
         many=False,
         allow_null=False,
         required=True,
         label=_('Build Output'),
     )
+
+    def accept_incomplete_allocation(self) -> bool:
+        """Return True if the user has specified that incomplete allocations are ok."""
+        if request := self.context.get('request'):
+            return InvenTree.helpers.str2bool(
+                request.data.get('accept_incomplete_allocation', False)
+            )
+
+        return False
 
     def validate_output(self, output):
         """Perform validation for the output (StockItem) provided to the serializer."""
@@ -253,30 +277,29 @@ class BuildOutputSerializer(serializers.Serializer):
         to_complete = self.context.get('to_complete', False)
 
         # The stock item must point to the build
-        if output.build != build:
+        if output.build_id != build.pk:
             raise ValidationError(_('Build output does not match the parent build'))
 
         # The part must match!
-        if output.part != build.part:
+        if output.part_id != build.part_id:
             raise ValidationError(_('Output part does not match BuildOrder part'))
 
         # The build output must be "in production"
         if not output.is_building:
             raise ValidationError(_('This build output has already been completed'))
 
-        if to_complete:
-            # The build output must have all tracked parts allocated
-            if not build.is_output_fully_allocated(output):
-                # Check if the user has specified that incomplete allocations are ok
-                if request := self.context.get('request'):
-                    accept_incomplete = InvenTree.helpers.str2bool(
-                        request.data.get('accept_incomplete_allocation', False)
-                    )
-                else:
-                    accept_incomplete = False
+        if to_complete and not self.accept_incomplete_allocation():
+            # The build output must have all tracked parts allocated.
+            # Use the pre-calculated set of fully allocated outputs, if available
+            fully_allocated = self.context.get(BUILD_OUTPUT_ALLOCATED_KEY)
 
-                if not accept_incomplete:
-                    raise ValidationError(_('This build output is not fully allocated'))
+            if fully_allocated is not None:
+                is_allocated = output.pk in fully_allocated
+            else:
+                is_allocated = build.is_output_fully_allocated(output)
+
+            if not is_allocated:
+                raise ValidationError(_('This build output is not fully allocated'))
 
         return output
 
@@ -325,8 +348,15 @@ class BuildOutputQuantitySerializer(BuildOutputSerializer):
                 })
 
         if self.output_validator:
-            # Call the parent serializer's output validator, if provided
-            self.output_validator(output, quantity=quantity)
+            # Call the parent serializer's output validator, if provided.
+            # Pass pre-calculated completion info for this output, if available
+            completion_info = self.context.get(BUILD_OUTPUT_COMPLETION_KEY, {})
+
+            self.output_validator(
+                output,
+                quantity=quantity,
+                completion_info=completion_info.get(output.pk),
+            )
 
         return data
 
@@ -477,13 +507,15 @@ class BuildOutputCreateSerializer(serializers.Serializer):
         )
 
 
-class BuildOutputDeleteSerializer(serializers.Serializer):
+class BuildOutputDeleteSerializer(BulkPrefetchSerializerMixin, serializers.Serializer):
     """DRF serializer for deleting (cancelling) one or more build outputs."""
 
     class Meta:
         """Serializer metaclass."""
 
         fields = ['outputs']
+
+    prefetch_fields = [BUILD_OUTPUT_PREFETCH]
 
     outputs = BuildOutputSerializer(many=True, required=True)
 
@@ -499,13 +531,15 @@ class BuildOutputDeleteSerializer(serializers.Serializer):
         return data
 
 
-class BuildOutputScrapSerializer(serializers.Serializer):
+class BuildOutputScrapSerializer(BulkPrefetchSerializerMixin, serializers.Serializer):
     """Scrapping one or more build outputs."""
 
     class Meta:
         """Serializer metaclass."""
 
         fields = ['outputs', 'location', 'notes']
+
+    prefetch_fields = [BUILD_OUTPUT_PREFETCH]
 
     outputs = BuildOutputQuantitySerializer(many=True, required=True)
 
@@ -649,8 +683,15 @@ class BuildOutputAllocationOptionsSerializer(BuildAllocationOptionsSerializer):
     )
 
 
-class BuildOutputCompleteSerializer(serializers.Serializer):
-    """DRF serializer for completing one or more build outputs."""
+class BuildOutputCompleteSerializer(
+    BulkPrefetchSerializerMixin, serializers.Serializer
+):
+    """DRF serializer for completing one or more build outputs.
+
+    Validation of each output (allocation status, test results, etc) is pre-calculated
+    for all outputs at once (see after_prefetch), so that the number of database
+    queries does not scale with the number of outputs.
+    """
 
     class Meta:
         """Serializer metaclass."""
@@ -665,9 +706,41 @@ class BuildOutputCompleteSerializer(serializers.Serializer):
             'allocation_options',
         ]
 
+    prefetch_fields = [BUILD_OUTPUT_PREFETCH]
+
     outputs = BuildOutputQuantitySerializer(
         many=True, required=True, output_validator=check_build_output
     )
+
+    def after_prefetch(self, data):
+        """Pre-calculate allocation and completion info for all referenced build outputs.
+
+        The nested BuildOutputQuantitySerializer looks up these values,
+        rather than querying the database separately for each output.
+        """
+        build = self.context.get('build')
+
+        if build is None:
+            return
+
+        # Only outputs which belong to this build are relevant:
+        # any others are rejected by BuildOutputSerializer.validate_output
+        outputs = [
+            output
+            for output in self.context.get(BUILD_OUTPUT_CACHE_KEY, {}).values()
+            if output.build_id == build.pk
+        ]
+
+        if not InvenTree.helpers.str2bool(
+            data.get('accept_incomplete_allocation', False)
+        ):
+            self.context[BUILD_OUTPUT_ALLOCATED_KEY] = (
+                build.get_fully_allocated_outputs([output.pk for output in outputs])
+            )
+
+        self.context[BUILD_OUTPUT_COMPLETION_KEY] = build.get_output_completion_info(
+            outputs
+        )
 
     location = serializers.PrimaryKeyRelatedField(
         queryset=StockLocation.objects.all(),

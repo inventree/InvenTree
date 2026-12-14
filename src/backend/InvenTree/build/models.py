@@ -2,7 +2,9 @@
 
 import copy
 import decimal
+from collections.abc import Iterable
 from contextlib import ExitStack
+from dataclasses import dataclass
 from typing import Optional, TypedDict
 
 from django.contrib.auth.models import User
@@ -78,6 +80,26 @@ from stock.status_codes import StockHistoryCode, StockStatus
 from users.ruleset import RuleSetEnum
 
 logger = structlog.get_logger('inventree')
+
+
+@dataclass
+class BuildOutputCompletionInfo:
+    """Facts about a build output, used to determine whether it can be completed.
+
+    Gathered for multiple outputs at once by Build.get_output_completion_info(),
+    so that validating a large number of outputs does not cost a query per output.
+
+    Attributes:
+        has_allocations: Stock is allocated to (to be installed into) this output
+        has_foreign_allocations: Stock allocated to this output belongs to a different build
+        has_allocations_in_production: Stock allocated to this output is itself still "in production"
+        passed_required_tests: The output has passed all required tests (or the test check is disabled)
+    """
+
+    has_allocations: bool = False
+    has_foreign_allocations: bool = False
+    has_allocations_in_production: bool = False
+    passed_required_tests: bool = True
 
 
 class BuildFeatureMixin(ModelFeatureToggleMixin):
@@ -1460,11 +1482,81 @@ class Build(
                 _('Build output has stock allocated from a different build order')
             )
 
+    def get_output_completion_info(
+        self, outputs: Iterable[stock.models.StockItem], required_tests=None
+    ) -> dict[int, BuildOutputCompletionInfo]:
+        """Gather the information required to check whether each build output can be completed.
+
+        This runs a fixed number of queries, regardless of the number of outputs,
+        so that validating a large batch of outputs remains fast.
+
+        Arguments:
+            outputs: The StockItem instances (build outputs) to check
+            required_tests: Optional list of required tests to check against (defaults to the part's required tests)
+
+        Returns:
+            A dict mapping each output pk to a BuildOutputCompletionInfo instance
+        """
+        info = {output.pk: BuildOutputCompletionInfo() for output in outputs}
+
+        if not info:
+            return info
+
+        output_ids = list(info.keys())
+
+        # Examine all stock allocated against these outputs, in a single query
+        allocations = BuildItem.objects.filter(install_into__in=output_ids).values_list(
+            'install_into_id', 'build_line__build_id', 'stock_item__is_building'
+        )
+
+        for output_id, build_id, in_production in allocations:
+            data = info[output_id]
+            data.has_allocations = True
+
+            if build_id != self.pk:
+                data.has_foreign_allocations = True
+
+            if in_production:
+                data.has_allocations_in_production = True
+
+        if get_global_setting('PREVENT_BUILD_COMPLETION_HAVING_INCOMPLETED_TESTS'):
+            if required_tests is None:
+                required_tests = self.part.getRequiredTests()
+
+            required_keys = [
+                InvenTree.helpers.generateTestKey(test.test_name)
+                for test in required_tests
+            ]
+
+            # Determine the *most recent* result for each test, for each output
+            # (matching the behavior of StockItem.testResultMap)
+            latest_results = {}
+
+            if required_keys:
+                results = (
+                    stock.models.StockItemTestResult.objects
+                    .filter(stock_item__in=output_ids, template__key__in=required_keys)
+                    .order_by('date', 'pk')
+                    .values_list('stock_item_id', 'template__test_name', 'result')
+                )
+
+                for output_id, test_name, result in results:
+                    key = InvenTree.helpers.generateTestKey(test_name)
+                    latest_results[output_id, key] = result
+
+            for output_id, data in info.items():
+                data.passed_required_tests = all(
+                    latest_results.get((output_id, key), False) for key in required_keys
+                )
+
+        return info
+
     def can_complete_output(
         self,
         output: stock.models.StockItem,
         quantity: Optional[decimal.Decimal] = None,
         required_tests=None,
+        completion_info: Optional[BuildOutputCompletionInfo] = None,
     ) -> None:
         """Determine if the given build output can be completed.
 
@@ -1472,6 +1564,8 @@ class Build(
             output: The StockItem instance (build output) to check
             quantity: The quantity to complete (defaults to entire output quantity)
             required_tests: Optional list of required tests to check against (defaults to the part's required tests)
+            completion_info: Optional pre-calculated completion info for this output
+                (see get_output_completion_info). If not provided, it is calculated here.
 
         Returns:
             True if the build output can be completed, False otherwise
@@ -1485,31 +1579,29 @@ class Build(
         if not output.is_building:
             raise ValidationError(_('Build output has already been completed'))
 
-        if output.build != self:
+        if output.build_id != self.pk:
             raise ValidationError(_('Build output does not match Build Order'))
 
-        self.check_output_allocations(output)
+        if completion_info is None:
+            completion_info = self.get_output_completion_info(
+                [output], required_tests=required_tests
+            )[output.pk]
 
-        prevent_incomplete = get_global_setting(
-            'PREVENT_BUILD_COMPLETION_HAVING_INCOMPLETED_TESTS'
-        )
+        if completion_info.has_foreign_allocations:
+            raise ValidationError(
+                _('Build output has stock allocated from a different build order')
+            )
 
-        if prevent_incomplete and not output.passedAllRequiredTests(
-            required_tests=required_tests
-        ):
+        if not completion_info.passed_required_tests:
             raise ValidationError(_('Build output has not passed all required tests'))
 
         # Ensure that none of the allocated items are themselves still "in production"
-        allocated_items = output.items_to_install.all().filter(
-            stock_item__is_building=True
-        )
-
-        if allocated_items.exists():
+        if completion_info.has_allocations_in_production:
             raise ValidationError(_('Allocated stock items are still in production'))
 
         if quantity is not None and quantity != output.quantity:
             # Cannot split a build output with allocated items
-            if output.items_to_install.exists():
+            if completion_info.has_allocations:
                 raise ValidationError({
                     'quantity': _(
                         'Cannot partially complete a build output with allocated items'
@@ -2139,26 +2231,64 @@ class Build(
         To determine if the output has been fully allocated,
         we need to test all "trackable" BuildLine objects
         """
+        output_id = output.pk if output is not None else None
+
+        return output_id in self.get_fully_allocated_outputs([output_id])
+
+    def get_fully_allocated_outputs(self, output_ids: Iterable[Optional[int]]) -> set:
+        """Determine which of the specified build outputs have been fully allocated.
+
+        This runs a fixed number of queries, regardless of the number of outputs.
+
+        Arguments:
+            output_ids: Primary keys of the build outputs to test.
+                A value of None tests the allocations which are not assigned to any output.
+
+        Returns:
+            The set of provided output_ids which are fully allocated
+        """
+        output_ids = set(output_ids)
+
+        if not output_ids:
+            return set()
+
         lines = self.build_lines.filter(bom_item__sub_part__trackable=True)
         lines = lines.exclude(
             part.models.BomItem.consumable_filter(prefix='bom_item__')
         )
+        lines = list(lines.select_related('bom_item'))
 
-        # Find any lines which have not been fully allocated
-        for line in lines:
-            # Grab all BuildItem objects which point to this output
-            allocations = BuildItem.objects.filter(build_line=line, install_into=output)
+        if not lines:
+            # No tracked lines - every output is "fully allocated"
+            return output_ids
 
-            allocated = allocations.aggregate(
-                q=Coalesce(Sum('quantity'), 0, output_field=models.DecimalField())
+        # Total quantity allocated against each (line, output) pair, in a single query
+        output_filter = Q(install_into__in=[pk for pk in output_ids if pk is not None])
+
+        if None in output_ids:
+            output_filter |= Q(install_into__isnull=True)
+
+        allocations = (
+            BuildItem.objects
+            .filter(output_filter, build_line__in=lines)
+            .values('build_line', 'install_into')
+            .annotate(q=Sum('quantity'))
+        )
+
+        allocated = {
+            (row['build_line'], row['install_into']): row['q'] for row in allocations
+        }
+
+        # The amount allocated against an output must at least equal the BOM quantity, for every line
+        return {
+            output_id
+            for output_id in output_ids
+            if all(
+                (allocated.get((line.pk, output_id)) or 0)
+                >= line.bom_item.unit_quantity
+                for line in lines
             )
-
-            # The amount allocated against an output must at least equal the BOM quantity
-            if allocated['q'] < line.bom_item.unit_quantity:
-                return False
-
-        # At this stage, we can assume that the output is fully allocated
-        return True
+        }
 
     def is_overallocated(self) -> bool:
         """Test if the BuildOrder has been over-allocated.
