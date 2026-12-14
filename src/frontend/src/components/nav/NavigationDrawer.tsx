@@ -203,16 +203,7 @@ function DrawerContent({
           links={menuItemsAction}
           beforeClick={closeFunc}
         />
-        <Space h='md' />
-        {plugins.length > 0 ? (
-          <MenuLinks
-            title={t`Plugins`}
-            links={plugins}
-            beforeClick={closeFunc}
-          />
-        ) : (
-          <></>
-        )}
+        <MenuLinks title={t`Plugins`} links={plugins} beforeClick={closeFunc} />
       </Container>
       <div>
         <Space h='md' />
