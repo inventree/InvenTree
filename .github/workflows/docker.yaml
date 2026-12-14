@@ -138,9 +138,11 @@ jobs:
     permissions:
       contents: read
     env:
-      # The devcontainer CLI generates a Dockerfile outside of the build context,
-      # which the compose "bake" builder refuses to read without extra entitlements
-      COMPOSE_BAKE: "false"
+      # The devcontainer CLI generates a Dockerfile outside of the build context (in /tmp),
+      # which the buildx "bake" builder (used by docker compose) refuses to read without an
+      # fs.read entitlement. Compose cannot pass --allow, so disable the entitlement check.
+      # Acceptable here: the bake definition is generated from files in this repository only.
+      BUILDX_BAKE_ENTITLEMENTS_FS: "0"
     runs-on: ubuntu-latest
 
     steps:
