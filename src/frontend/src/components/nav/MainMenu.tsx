@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import {
   Group,
@@ -26,6 +27,7 @@ import { doLogout } from '../../functions/auth';
 import * as classes from '../../main.css';
 import { useUserState } from '../../states/UserState';
 import { vars } from '../../theme';
+import { OptionsActionDropdown } from '../items/ActionDropdown';
 
 export function MainMenu() {
   const navigate = useNavigate();
@@ -133,5 +135,26 @@ export function MainMenu() {
         </Menu.Item>
       </Menu.Dropdown>
     </Menu>
+  );
+}
+export function NavigationSettingsMenu({
+  useDrawer,
+  setUseDrawer
+}: Readonly<{ useDrawer: boolean; setUseDrawer: (value: boolean) => void }>) {
+  return (
+    <OptionsActionDropdown
+      actions={[
+        {
+          name: t`Use Drawer for Navigation`,
+          tooltip: t`Enable`,
+          checked: useDrawer,
+          onChange: (event) => {
+            setUseDrawer(event);
+          },
+          isToggle: true,
+          onClick: () => {}
+        }
+      ]}
+    />
   );
 }

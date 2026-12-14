@@ -22,8 +22,8 @@ import { Link } from 'react-router';
 
 import { Trans } from '@lingui/react/macro';
 import { InvenTreeIcon } from '../../functions/icons';
-import { OptionsActionDropdown } from '../items/ActionDropdown';
 import type { MenuLinkItem } from '../items/MenuLinks';
+import { NavigationSettingsMenu } from './MainMenu';
 import { plugins, useMenuItems } from './NavigationDrawer';
 
 export default function NavigationPopOver({
@@ -177,19 +177,9 @@ export default function NavigationPopOver({
               onChange={(event) => setSearch(event.currentTarget.value)}
               mb='xs'
             />
-            <OptionsActionDropdown
-              actions={[
-                {
-                  name: t`Use Drawer`,
-                  tooltip: t`Enable drawer for navigation`,
-                  checked: useDrawer,
-                  onChange: (event) => {
-                    setUseDrawer(event);
-                  },
-                  isToggle: true,
-                  onClick: () => {}
-                }
-              ]}
+            <NavigationSettingsMenu
+              useDrawer={useDrawer}
+              setUseDrawer={setUseDrawer}
             />
           </Group>
           <Tree

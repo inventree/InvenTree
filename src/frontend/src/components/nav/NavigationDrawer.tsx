@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { Container, Drawer, Flex, Group, Space, Switch } from '@mantine/core';
+import { Container, Drawer, Flex, Group, Space } from '@mantine/core';
 import { useMemo } from 'react';
 
 import { StylishText } from '@lib/components/StylishText';
@@ -12,6 +12,7 @@ import { useGlobalSettingsState } from '../../states/SettingsStates';
 import { useUserState } from '../../states/UserState';
 import { InvenTreeLogo } from '../items/InvenTreeLogo';
 import { type MenuLinkItem, MenuLinks } from '../items/MenuLinks';
+import { NavigationSettingsMenu } from './MainMenu';
 
 // TODO @matmair #1: implement plugin loading and menu item generation see #5269
 export const plugins: MenuLinkItem[] = [];
@@ -180,6 +181,10 @@ function DrawerContent({
       <Group wrap='nowrap'>
         <InvenTreeLogo />
         <StylishText size='xl'>{title}</StylishText>
+        <NavigationSettingsMenu
+          useDrawer={useDrawer}
+          setUseDrawer={setUseDrawer}
+        />
       </Group>
       <Space h='xs' />
       <Container className={classes.layoutContent} p={0}>
@@ -197,11 +202,6 @@ function DrawerContent({
           title={t`Actions`}
           links={menuItemsAction}
           beforeClick={closeFunc}
-        />
-        <Switch
-          label={t`Use Drawer for Navigation`}
-          checked={useDrawer}
-          onChange={(event) => setUseDrawer(event.currentTarget.checked)}
         />
         <Space h='md' />
         {plugins.length > 0 ? (
