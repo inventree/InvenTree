@@ -686,12 +686,7 @@ class BuildOutputAllocationOptionsSerializer(BuildAllocationOptionsSerializer):
 class BuildOutputCompleteSerializer(
     BulkPrefetchSerializerMixin, serializers.Serializer
 ):
-    """DRF serializer for completing one or more build outputs.
-
-    Validation of each output (allocation status, test results, etc) is pre-calculated
-    for all outputs at once (see after_prefetch), so that the number of database
-    queries does not scale with the number of outputs.
-    """
+    """DRF serializer for completing one or more build outputs."""
 
     class Meta:
         """Serializer metaclass."""
