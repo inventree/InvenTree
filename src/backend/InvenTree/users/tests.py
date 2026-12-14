@@ -469,6 +469,86 @@ class MFALoginTest(InvenTreeAPITestCase):
 class AdminTest(AdminTestCase):
     """Tests for the admin interface integration."""
 
+    def test_user_admin_superuser_target(self):
+        """A non-superuser staff user cannot modify a superuser via the admin interface."""
+        from django.contrib.auth import get_user_model
+
+        user_model = get_user_model()
+
+        target = user_model.objects.create_user(
+            username='root_user',
+            email='root@example.org',
+            password='root-password-123',
+            is_superuser=True,
+            is_staff=True,
+        )
+        regular = user_model.objects.create_user(
+            username='regular_user', email='regular@example.org', password='pw-123456'
+        )
+
+        # Downgrade the test user to "staff + admin role"
+        self.user.is_superuser = False
+        self.user.save()
+
+        for role in ['admin.view', 'admin.change', 'admin.delete']:
+            self.assignRole(role)
+
+        def url(name, user):
+            return reverse(f'admin:auth_user_{name}', args=[user.pk])
+
+        # Control: the regular user can be edited, including the password form
+        self.assertEqual(self.client.get(url('change', regular)).status_code, 200)
+        self.assertEqual(
+            self.client.get(url('password_change', regular)).status_code, 200
+        )
+
+        # Superuser account: the change form is read-only
+        response = self.client.post(
+            url('change', target),
+            {
+                'username': 'root_user',
+                'email': 'attacker@example.org',
+                'is_active': 'on',
+                'date_joined_0': '2020-01-01',
+                'date_joined_1': '00:00:00',
+            },
+        )
+        self.assertEqual(response.status_code, 403)
+
+        # The admin "set password" form is not available
+        self.assertEqual(
+            self.client.get(url('password_change', target)).status_code, 403
+        )
+
+        response = self.client.post(
+            url('password_change', target),
+            {'password1': 'Hijacked-pw-987!', 'password2': 'Hijacked-pw-987!'},
+        )
+        self.assertEqual(response.status_code, 403)
+
+        # Cannot delete the account
+        self.assertEqual(self.client.get(url('delete', target)).status_code, 403)
+        self.assertEqual(
+            self.client.post(url('delete', target), {'post': 'yes'}).status_code, 403
+        )
+
+        # Bulk delete action is refused if it includes a superuser account
+        response = self.client.post(
+            reverse('admin:auth_user_changelist'),
+            {
+                'action': 'delete_selected',
+                '_selected_action': [target.pk, regular.pk],
+                'post': 'yes',
+            },
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(user_model.objects.filter(pk=regular.pk).exists())
+
+        target.refresh_from_db()
+        self.assertEqual(target.email, 'root@example.org')
+        self.assertTrue(target.check_password('root-password-123'))
+        self.assertTrue(target.is_active)
+
     def test_admin(self):
         """Test the admin URL."""
         my_token = self.helper(
