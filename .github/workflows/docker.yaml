@@ -137,6 +137,10 @@ jobs:
     if: needs.paths-filter.outputs.docker == 'true' || github.event_name == 'release' || github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'full-run')
     permissions:
       contents: read
+    env:
+      # The devcontainer CLI generates a Dockerfile outside of the build context,
+      # which the compose "bake" builder refuses to read without extra entitlements
+      COMPOSE_BAKE: "false"
     runs-on: ubuntu-latest
 
     steps:
