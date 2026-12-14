@@ -175,7 +175,7 @@ export default function SalesOrderShipmentDetail() {
         visible={!!shipment.delivery_date}
       />
     ];
-  }, [isPending, isChecked, shipment.deliveryDate, shipmentQuery.isFetching]);
+  }, [isPending, isChecked, shipment.delivery_date, shipmentQuery.isFetching]);
 
   const featureActions = useModelFeatureActions({
     model: ModelType.salesordershipment,

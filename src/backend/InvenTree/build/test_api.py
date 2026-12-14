@@ -1836,6 +1836,129 @@ class BuildOutputScrapTest(BuildAPITest):
             str(response.data),
         )
 
+    def test_complete_required_tests_per_output(self):
+        """Test that required test results are checked against each output individually.
+
+        Only the *most recent* result for each test is considered.
+        """
+        build = Build.objects.get(pk=1)
+        outputs = list(
+            build.create_build_output(4, serials=['A1', 'A2', 'A3', 'A4']).all()
+        )
+
+        tests = [
+            PartTestTemplate.objects.create(
+                part=build.part, test_name=f'Required test {idx}', required=True
+            )
+            for idx in range(2)
+        ]
+
+        set_global_setting(
+            'PREVENT_BUILD_COMPLETION_HAVING_INCOMPLETED_TESTS', True, change_user=None
+        )
+
+        now = datetime.now()
+        earlier = now - timedelta(days=1)
+
+        # Output 0: All tests passed
+        for test in tests:
+            outputs[0].add_test_result(template=test, result=True)
+
+        # Output 1: Only one test passed
+        outputs[1].add_test_result(template=tests[0], result=True)
+
+        # Output 2: Test failed, then passed (most recent result is a pass)
+        for test in tests:
+            outputs[2].add_test_result(template=test, result=False, date=earlier)
+            outputs[2].add_test_result(template=test, result=True, date=now)
+
+        # Output 3: Test passed, then failed (most recent result is a fail)
+        outputs[3].add_test_result(template=tests[0], result=True)
+        outputs[3].add_test_result(template=tests[1], result=True, date=earlier)
+        outputs[3].add_test_result(template=tests[1], result=False, date=now)
+
+        url = reverse('api-build-output-complete', kwargs={'pk': build.pk})
+
+        response = self.post(
+            url,
+            {'outputs': [{'output': output.pk} for output in outputs], 'location': 1},
+            expected_code=400,
+        )
+
+        errors = response.data['outputs']
+        msg = 'Build output has not passed all required tests'
+
+        # Errors are reported against the failing outputs only
+        self.assertNotIn(0, errors)
+        self.assertIn(msg, str(errors[1]))
+        self.assertNotIn(2, errors)
+        self.assertIn(msg, str(errors[3]))
+
+    def test_complete_validation_query_count(self):
+        """The number of queries to validate output completion must not scale with the number of outputs."""
+        from types import SimpleNamespace
+
+        from build.serializers import BuildOutputCompleteSerializer
+
+        build = Build.objects.get(pk=1)
+
+        set_global_setting(
+            'PREVENT_BUILD_COMPLETION_HAVING_INCOMPLETED_TESTS', True, change_user=None
+        )
+
+        template = PartTestTemplate.objects.create(
+            part=build.part, test_name='Required test', required=True
+        )
+
+        # Add some tracked BOM items, so that allocation checks are performed
+        for idx in range(3):
+            sub_part = Part.objects.create(
+                name=f'Tracked component {idx}',
+                description='A tracked component',
+                trackable=True,
+                component=True,
+            )
+            BomItem.objects.create(part=build.part, sub_part=sub_part, quantity=1)
+
+        build.create_build_line_items()
+
+        query_counts = []
+
+        for idx, count in enumerate([5, 25]):
+            outputs = build.create_build_output(
+                count, serials=[f'{idx}-{n}' for n in range(count)]
+            )
+
+            for output in outputs:
+                output.add_test_result(template=template, result=True)
+
+            data = {
+                'outputs': [{'output': output.pk} for output in outputs],
+                'location': 1,
+                'accept_incomplete_allocation': False,
+            }
+
+            serializer = BuildOutputCompleteSerializer(
+                data=data,
+                context={
+                    'build': build,
+                    'to_complete': True,
+                    'request': SimpleNamespace(data=data),
+                },
+            )
+
+            with CaptureQueriesContext(connection) as ctx:
+                valid = serializer.is_valid()
+
+            # Outputs are not allocated, so each output should be rejected
+            self.assertFalse(valid)
+            self.assertEqual(len(serializer.errors['outputs']), count)
+            self.assertIn('not fully allocated', str(serializer.errors['outputs']))
+
+            query_counts.append(len(ctx.captured_queries))
+
+        self.assertEqual(query_counts[0], query_counts[1])
+
 
 class BuildOutputCancelTest(BuildAPITest):
     """Test cancellation of build outputs."""
