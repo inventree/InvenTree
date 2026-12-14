@@ -24,7 +24,7 @@ import { Trans } from '@lingui/react/macro';
 import { InvenTreeIcon } from '../../functions/icons';
 import type { MenuLinkItem } from '../items/MenuLinks';
 import { NavigationSettingsMenu } from './MainMenu';
-import { plugins, useMenuItems } from './NavigationDrawer';
+import { useMenuItems } from './NavigationDrawer';
 
 export default function NavigationPopOver({
   children,
@@ -41,23 +41,11 @@ export default function NavigationPopOver({
   useDrawer: boolean;
   setUseDrawer: (value: boolean) => void;
 }>) {
-  const {
-    menuItemsNavigate,
-    menuItemsSettings,
-    menuItemsAction,
-    menuItemsAbout
-  } = useMenuItems();
+  const sections = useMenuItems();
   const [search, setSearch] = useState('');
 
   // Sections are parent nodes, their visible links are the leaves
   const { data, items } = useMemo(() => {
-    const sections = [
-      { name: t`Navigation`, menu: menuItemsNavigate },
-      { name: t`Settings`, menu: menuItemsSettings },
-      { name: t`Actions`, menu: menuItemsAction },
-      { name: t`Plugins`, menu: plugins },
-      { name: t`About`, menu: menuItemsAbout }
-    ];
     const items: Record<string, MenuLinkItem> = {};
     const data: TreeNodeData[] = [];
     for (const { name, menu } of sections) {
@@ -71,7 +59,7 @@ export default function NavigationPopOver({
         data.push({ value: name, label: name, children });
     }
     return { data, items };
-  }, [menuItemsNavigate, menuItemsSettings, menuItemsAction, menuItemsAbout]);
+  }, [sections]);
 
   const filtered = useMemo(() => filterTreeData(data, search), [data, search]);
   const searchRef = useRef<HTMLInputElement>(null);

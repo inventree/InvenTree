@@ -150,12 +150,13 @@ export function useMenuItems() {
 
     const about = AboutLinks(globalSettings, user);
 
-    return {
-      menuItemsNavigate: nav,
-      menuItemsSettings: settings,
-      menuItemsAction: actions,
-      menuItemsAbout: about
-    };
+    return [
+      { name: t`Navigation`, menu: nav },
+      { name: t`Settings`, menu: settings },
+      { name: t`Actions`, menu: actions },
+      { name: t`Plugins`, menu: plugins },
+      { name: t`About`, menu: about, renderFooter: true }
+    ];
   }, [user, globalSettings]);
 }
 
@@ -169,12 +170,12 @@ function DrawerContent({
   setUseDrawer: (value: boolean) => void;
 }>) {
   const title = useInstanceName();
-  const {
-    menuItemsNavigate,
-    menuItemsSettings,
-    menuItemsAction,
-    menuItemsAbout
-  } = useMenuItems();
+  const sections = useMenuItems();
+  const [menuSections, footerSections] = useMemo(() => {
+    const menu = sections.filter(({ renderFooter }) => !renderFooter);
+    const footer = sections.filter(({ renderFooter }) => renderFooter);
+    return [menu, footer];
+  }, [sections]);
 
   return (
     <Flex direction='column' mih='100vh' p={16}>
@@ -188,30 +189,25 @@ function DrawerContent({
       </Group>
       <Space h='xs' />
       <Container className={classes.layoutContent} p={0}>
-        <MenuLinks
-          title={t`Navigation`}
-          links={menuItemsNavigate}
-          beforeClick={closeFunc}
-        />
-        <MenuLinks
-          title={t`Settings`}
-          links={menuItemsSettings}
-          beforeClick={closeFunc}
-        />
-        <MenuLinks
-          title={t`Actions`}
-          links={menuItemsAction}
-          beforeClick={closeFunc}
-        />
-        <MenuLinks title={t`Plugins`} links={plugins} beforeClick={closeFunc} />
+        {menuSections.map(({ name, menu }) => (
+          <MenuLinks
+            key={name}
+            title={name}
+            links={menu}
+            beforeClick={closeFunc}
+          />
+        ))}
       </Container>
       <div>
         <Space h='md' />
-        <MenuLinks
-          title={t`About`}
-          links={menuItemsAbout}
-          beforeClick={closeFunc}
-        />
+        {footerSections.map(({ name, menu }) => (
+          <MenuLinks
+            key={name}
+            title={name}
+            links={menu}
+            beforeClick={closeFunc}
+          />
+        ))}
       </div>
     </Flex>
   );
