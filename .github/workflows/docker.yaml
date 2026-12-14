@@ -49,6 +49,7 @@ jobs:
             docker:
               - .github/workflows/docker.yaml
               - contrib/container/**
+              - .devcontainer/**
               - src/backend/InvenTree/InvenTree/settings.py
               - src/backend/requirements.txt
               - tasks.py
@@ -127,6 +128,39 @@ jobs:
         run: |
           echo "GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}" >> contrib/container/docker.dev.env
           docker compose --project-directory . -f contrib/container/dev-docker-compose.yml run --rm inventree-dev-server invoke dev.test --disable-pty --translations
+
+  # Build the devcontainer, and run the postCreateCommand setup
+  # This ensures that the devcontainer setup is functional
+  devcontainer:
+    name: Devcontainer Build Test
+    needs: paths-filter
+    if: needs.paths-filter.outputs.docker == 'true' || github.event_name == 'release' || github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'full-run')
+    permissions:
+      contents: read
+    env:
+      # The devcontainer CLI generates a Dockerfile outside of the build context (in /tmp),
+      # which the buildx "bake" builder (used by docker compose) refuses to read without an
+      # fs.read entitlement. Compose cannot pass --allow, so disable the entitlement check.
+      # Acceptable here: the bake definition is generated from files in this repository only.
+      BUILDX_BAKE_ENTITLEMENTS_FS: "0"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and Start Devcontainer
+        # Fails if the image build or any lifecycle command (e.g. postCreateCommand) fails
+        run: npx --yes @devcontainers/cli@0.92.0 up --workspace-folder .
+      - name: Check Devcontainer
+        run: |
+          npx --yes @devcontainers/cli@0.92.0 exec --workspace-folder . python3 -c "import sys; assert sys.version_info[:2] == (3, 14), sys.version"
+          # Packages which are compiled from source when the image is built
+          npx --yes @devcontainers/cli@0.92.0 exec --workspace-folder . python3 -c "import MySQLdb, mariadb, ldap, django_auth_ldap, psycopg"
+          npx --yes @devcontainers/cli@0.92.0 exec --workspace-folder . invoke version
+          npx --yes @devcontainers/cli@0.92.0 exec --workspace-folder . invoke wait
+          npx --yes @devcontainers/cli@0.92.0 exec --workspace-folder . python3 src/backend/InvenTree/manage.py check
 
   # Run migration test
   migration_test:
