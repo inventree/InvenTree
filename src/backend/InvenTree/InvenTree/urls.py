@@ -126,21 +126,16 @@ apipatterns = [
             ),  # Allauth headless logic (only the browser client is included as we only use sessions based auth there)
         ]),
     ),
+    # Magic login URLs
+    path(
+        'email/generate/',
+        csrf_exempt(GetSimpleLoginView().as_view()),
+        name='sesame-generate',
+    ),
+    path('email/login/', LoginView.as_view(), name='sesame-login'),
+    # Unknown endpoint
+    re_path(r'^.*$', NotFoundView.as_view(), name='api-404'),
 ]
-
-# Magic login URLs
-if settings.MAGIC_LINK_ENABLED:
-    apipatterns += [
-        path(
-            'email/generate/',
-            csrf_exempt(GetSimpleLoginView().as_view()),
-            name='sesame-generate',
-        ),
-        path('email/login/', LoginView.as_view(), name='sesame-login'),
-    ]
-
-# Finally a catch-all for unknown API endpoints
-apipatterns += [re_path(r'^.*$', NotFoundView.as_view(), name='api-404')]
 
 
 backendpatterns = [

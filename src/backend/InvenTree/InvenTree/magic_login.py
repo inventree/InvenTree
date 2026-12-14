@@ -11,12 +11,27 @@ import structlog
 from rest_framework import serializers
 from rest_framework.generics import GenericAPIView
 from rest_framework.response import Response
+from sesame.backends import ModelBackend as SesameModelBackend
 
 import InvenTree.version
 from InvenTree.helpers import build_trusted_absolute_uri
 from InvenTree.helpers_email import send_email
 
 logger = structlog.get_logger('inventree')
+
+
+class InvenTreeSesameBackend(SesameModelBackend):
+    """Sesame backend with Inven-Tree-tweaked features."""
+
+    def authenticate(self, *args, **kwargs):
+        """Reject the logins if required settings of conditions are not met."""
+        if not settings.MAGIC_LINK_ENABLED:
+            logger.warning('Magic login attempted while disabled')
+            return None
+
+        user = super().authenticate(*args, **kwargs)
+
+        return user
 
 
 def send_simple_login_email(user, link):
@@ -50,6 +65,9 @@ class GetSimpleLoginView(GenericAPIView):
 
     def post(self, request, *args, **kwargs):
         """Get the token for the current user or fail."""
+        if settings.MAGIC_LINK_ENABLED is False:
+            return Response({'status': 'error'}, status=403)
+
         serializer = self.serializer_class(data=request.data)
         serializer.is_valid(raise_exception=True)
         self.email_submitted(email=serializer.data['email'])

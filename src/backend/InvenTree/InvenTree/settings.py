@@ -531,6 +531,7 @@ default_auth_backends = [
     'django.contrib.auth.backends.RemoteUserBackend',  # proxy login
     'django.contrib.auth.backends.ModelBackend',
     'allauth.account.auth_backends.AuthenticationBackend',  # SSO login via external providers
+    'InvenTree.magic_login.InvenTreeSesameBackend',  # Magic link login django-sesame
 ]
 
 AUTHENTICATION_BACKENDS = (
@@ -620,10 +621,6 @@ if BASIC_AUTH_ENABLED and isInServerThread():
 
 MAGIC_LINK_ENABLED = AUTH_METHODS.get('magic_link', False)
 """Magic link authentication against the API - disabled by default"""
-if MAGIC_LINK_ENABLED:
-    default_auth_backends.append(
-        'sesame.backends.ModelBackend'  # Magic link login django-sesame
-    )
 
 REST_FRAMEWORK = {
     'EXCEPTION_HANDLER': 'InvenTree.exceptions.exception_handler',

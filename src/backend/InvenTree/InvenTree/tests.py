@@ -1868,6 +1868,27 @@ class MagicLoginTest(InvenTreeTestCase):
         # And we should be logged in again
         self.assertEqual(resp.wsgi_request.user, self.user)
 
+    def test_disabled_magic_link(self):
+        """Test that magic login generation and login are rejected when disabled."""
+        with self.settings(MAGIC_LINK_ENABLED=True):
+            resp = self.client.post(
+                reverse('sesame-generate'), {'email': self.user.email}
+            )
+            self.assertEqual(resp.status_code, 200)
+            self.assertEqual(resp.data, {'status': 'ok'})
+            self.assertEqual(len(mail.outbox), 1)
+            token = mail.outbox[0].body.split('/')[-1].split('\n')[0][8:]
+
+        # not login
+        resp = self.client.get(reverse('sesame-login') + '?sesame=' + token)
+        self.assertEqual(resp.status_code, 403)
+
+        # no generation by default
+        resp = self.client.post(reverse('sesame-generate'), {'email': self.user.email})
+        self.assertEqual(resp.status_code, 403)
+        self.assertEqual(resp.data, {'status': 'error'})
+        self.assertEqual(len(mail.outbox), 1)
+
     @override_settings(MAGIC_LINK_ENABLED=True)
     def test_duplicate_email(self):
         """Test that duplicate email addresses do not raise a server error."""
