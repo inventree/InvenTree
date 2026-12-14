@@ -601,10 +601,17 @@ TEMPLATES = [
     }
 ]
 
-# Basic (username:password) authentication against the API - disabled by default
-BASIC_AUTH_ENABLED = get_boolean_setting(
-    'INVENTREE_BASIC_AUTH_ENABLED', 'basic_auth_enabled', True
+# Controls for authentication methods
+_enabled_auth = get_setting(
+    'INVENTREE_AUTH_METHODS', 'auth_methods', default_value=None, typecast=dict
 )
+AUTH_METHODS: Optional[dict] = (
+    _enabled_auth if isinstance(_enabled_auth, dict) else None
+)
+if AUTH_METHODS is None:
+    AUTH_METHODS = {'basic': True, 'magic_link': False}
+# Basic (username:password) authentication against the API - disabled by default
+BASIC_AUTH_ENABLED = AUTH_METHODS.get('basic', True)
 
 if BASIC_AUTH_ENABLED and isInServerThread():
     logger.warning(
