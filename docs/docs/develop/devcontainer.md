@@ -114,6 +114,12 @@ Make sure you enabled full disk access on macOS for vscode, otherwise your ssh-k
 
 Make sure you have `gnupg` and `pinentry-mac` installed and set up correctly. Read this [medium post](https://medium.com/@jma/setup-gpg-for-git-on-macos-4ad69e8d3733) for more info on how to set it up correctly.
 
+#### Base python packages are out of date
+
+The base python packages (from `contrib/container/requirements.txt`), including the database and LDAP drivers which must be compiled from source, are installed when the devcontainer image is built. If these requirements change, run `Dev Containers: Rebuild Container` from the command palette to rebuild the image.
+
+If the python version of the devcontainer image changes, the virtual environment in the `dev/venv` folder is recreated automatically when the container is rebuilt. Any packages you installed manually (e.g. plugins) need to be reinstalled.
+
 #### Where are the database, media files, ... stored?
 
 Backups, media/static files, venv, plugin.txt, secret_key.txt, ... are stored in the `dev` folder. If you want to start with a clean setup, you can remove that folder, but be aware that this will delete everything you already setup in InvenTree.

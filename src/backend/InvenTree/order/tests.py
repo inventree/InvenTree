@@ -276,6 +276,18 @@ class OrderTest(ExchangeRateMixin, PluginRegistryMixin, TestCase):
         order.refresh_from_db()
         self.assertEqual(order.description, 'Ordering some screws')
 
+        # The lock is also reported by clean(), so that forms can display it
+        order.description = 'test1'
+        with self.assertRaises(django_exceptions.ValidationError) as err:
+            order.clean()
+        self.assertIn('reference', err.exception.message_dict)
+
+        # Changing the status of a locked order is still allowed
+        order.status = PurchaseOrderStatus.PENDING
+        order.clean()
+
+        order.refresh_from_db()
+
         # Also no adding of line items
         with self.assertRaises(django_exceptions.ValidationError):
             order.add_line_item(SupplierPart.objects.get(pk=100), 100)

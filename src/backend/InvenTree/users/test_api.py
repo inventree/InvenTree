@@ -1416,3 +1416,153 @@ class PasswordResetDisabledTests(InvenTreeAPITestCase):
 
         self.target.refresh_from_db()
         self.assertTrue(self.target.check_password(self.NEW_PASSWORD))
+
+
+class SuperuserTargetTests(InvenTreeAPITestCase):
+    """A staff user with the 'admin' role must not be able to modify a superuser account.
+
+    Otherwise, the staff user could take over a superuser account,
+    e.g. by changing its email address and requesting a login link.
+    """
+
+    roles = ['admin.view', 'admin.change', 'admin.delete']
+
+    SUPERUSER_EMAIL = 'root@example.org'
+    ATTACKER_EMAIL = 'attacker@example.org'
+
+    @classmethod
+    def setUpTestData(cls):
+        """Create a superuser account, and a regular user account."""
+        super().setUpTestData()
+
+        cls.target = User.objects.create_user(
+            username='root_user',
+            email=cls.SUPERUSER_EMAIL,
+            password='root-password-123',
+            is_superuser=True,
+            is_staff=True,
+        )
+
+        cls.regular = User.objects.create_user(
+            username='regular_user', email='regular@example.org', password='pw-123456'
+        )
+
+    def target_url(self, user=None):
+        """Return the detail URL for the target user."""
+        user = user or self.target
+        return reverse('api-user-detail', kwargs={'pk': user.pk})
+
+    def test_staff_can_edit_regular_user(self):
+        """Control: a staff user with 'admin.change' can edit a regular user."""
+        self.assertTrue(self.user.is_staff)
+        self.assertFalse(self.user.is_superuser)
+
+        self.patch(
+            self.target_url(self.regular),
+            {'email': 'regular2@example.org'},
+            expected_code=200,
+        )
+        self.regular.refresh_from_db()
+        self.assertEqual(self.regular.email, 'regular2@example.org')
+
+    def test_staff_can_view_superuser(self):
+        """A staff user can still read a superuser account."""
+        response = self.get(self.target_url(), expected_code=200)
+        self.assertEqual(response.data['username'], 'root_user')
+        self.assertTrue(response.data['is_superuser'])
+
+    def test_staff_cannot_patch_superuser(self):
+        """A staff user cannot change any field of a superuser account."""
+        group = Group.objects.create(name='some_group')
+
+        for data in [
+            {'email': self.ATTACKER_EMAIL},
+            {'username': 'hijacked'},
+            {'first_name': 'Hijacked'},
+            {'is_active': False},
+            {'is_staff': False},
+            {'group_ids': [group.pk]},
+        ]:
+            response = self.patch(self.target_url(), data, expected_code=403)
+            self.assertIn(
+                'Only a superuser can modify a superuser account', str(response.data)
+            )
+
+        self.target.refresh_from_db()
+        self.assertEqual(self.target.email, self.SUPERUSER_EMAIL)
+        self.assertEqual(self.target.username, 'root_user')
+        self.assertEqual(self.target.first_name, '')
+        self.assertTrue(self.target.is_active)
+        self.assertTrue(self.target.is_staff)
+        self.assertTrue(self.target.is_superuser)
+        self.assertFalse(self.target.groups.exists())
+
+    def test_staff_cannot_put_superuser(self):
+        """A staff user cannot replace a superuser account with PUT."""
+        self.put(
+            self.target_url(),
+            {
+                'username': 'root_user',
+                'first_name': '',
+                'last_name': '',
+                'email': self.ATTACKER_EMAIL,
+            },
+            expected_code=403,
+        )
+
+        self.target.refresh_from_db()
+        self.assertEqual(self.target.email, self.SUPERUSER_EMAIL)
+
+    def test_staff_cannot_delete_superuser(self):
+        """A staff user cannot delete a superuser account."""
+        self.delete(self.target_url(), expected_code=403)
+        self.assertTrue(User.objects.filter(pk=self.target.pk).exists())
+
+    def test_superuser_can_edit_superuser(self):
+        """Control: a superuser can still modify and delete another superuser."""
+        self.user.is_superuser = True
+        self.user.save()
+
+        self.patch(self.target_url(), {'email': 'root2@example.org'}, expected_code=200)
+        self.target.refresh_from_db()
+        self.assertEqual(self.target.email, 'root2@example.org')
+
+        self.delete(self.target_url(), expected_code=204)
+        self.assertFalse(User.objects.filter(pk=self.target.pk).exists())
+
+    def test_no_login_link_takeover(self):
+        """End-to-end: the blocked email change means no login link reaches the attacker."""
+        from django.core import mail
+
+        self.patch(self.target_url(), {'email': self.ATTACKER_EMAIL}, expected_code=403)
+
+        with self.settings(EMAIL_HOST='localhost', TESTING_BYPASS_MAILCHECK=True):
+            mail.outbox = []
+            self.post(
+                reverse('sesame-generate'),
+                {'email': self.ATTACKER_EMAIL},
+                expected_code=200,
+            )
+            self.assertEqual(len(mail.outbox), 0)
+
+            # Control: the link is sent to the (unchanged) superuser address
+            self.post(
+                reverse('sesame-generate'),
+                {'email': self.SUPERUSER_EMAIL},
+                expected_code=200,
+            )
+            self.assertEqual(len(mail.outbox), 1)
+            self.assertEqual(mail.outbox[0].to, [self.SUPERUSER_EMAIL])
+
+    def test_can_modify_user_helper(self):
+        """Unit test for the can_modify_user helper."""
+        from django.contrib.auth.models import AnonymousUser
+
+        from users.permissions import can_modify_user
+
+        self.assertTrue(can_modify_user(self.user, self.regular))
+        self.assertTrue(can_modify_user(self.user, None))
+        self.assertFalse(can_modify_user(self.user, self.target))
+        self.assertFalse(can_modify_user(None, self.target))
+        self.assertFalse(can_modify_user(AnonymousUser(), self.target))
+        self.assertTrue(can_modify_user(self.target, self.target))
