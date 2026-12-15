@@ -12,6 +12,7 @@ from django.test import TransactionTestCase, skipUnlessDBFeature
 from django.urls import reverse
 
 from importer.models import DataImportColumnMap, DataImportRow, DataImportSession
+from importer.status_codes import DataImportStatusCode
 from InvenTree.unit_test import AdminTestCase, InvenTreeAPITestCase, InvenTreeTestCase
 
 
@@ -478,6 +479,49 @@ class ImporterTest(ImporterMixin, InvenTreeTestCase):
         self.assertEqual(item.quantity, 42)
         self.assertEqual(item.part, part)
         self.assertEqual(item.batch, 'Updated batch')
+
+    def test_update_records_missing_id(self):
+        """A row without an ID in update mode is flagged as invalid (without blocking the session)."""
+        from part.models import Part, PartCategory
+        from stock.models import StockItem
+
+        category = PartCategory.objects.create(
+            name='Missing ID Category', description='Test category'
+        )
+        part = Part.objects.create(
+            category=category, name='Missing ID Part', description='Test part'
+        )
+        item = StockItem.objects.create(part=part, quantity=10, batch='Original')
+
+        csv_content = f'ID,batch\n{item.pk},Updated\n,No ID\n'
+        data_file = ContentFile(csv_content, 'stock_missing_id.csv')
+
+        session = DataImportSession.objects.create(
+            data_file=data_file, model_type='stockitem', update_records=True
+        )
+
+        # Previously, the row without an ID raised an uncaught exception here
+        session.accept_mapping()
+        session.refresh_from_db()
+
+        self.assertEqual(session.status, DataImportStatusCode.PROCESSING.value)
+        self.assertEqual(session.rows.count(), 2)
+
+        valid_row = session.rows.get(row_index=0)
+        invalid_row = session.rows.get(row_index=1)
+
+        self.assertTrue(valid_row.valid)
+        self.assertFalse(invalid_row.valid)
+        self.assertIn('ID is required', str(invalid_row.errors['non_field_errors']))
+
+        # Re-validating with commit=True must not raise either
+        self.assertFalse(invalid_row.validate(commit=True))
+        self.assertFalse(invalid_row.complete)
+
+        # The valid row can still be imported
+        self.assertTrue(valid_row.validate(commit=True))
+        item.refresh_from_db()
+        self.assertEqual(item.batch, 'Updated')
 
     def test_lookup_field_ambiguous_match(self):
         """Test the behavior of lookup_related_field for ambiguous and pinned matches."""

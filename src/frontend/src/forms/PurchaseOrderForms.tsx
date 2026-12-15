@@ -539,6 +539,8 @@ function LineItemFormRow({
   }, [barcodeInput]);
 
   // Info string with details about certain selected locations
+  const location = props.item.location ?? null;
+
   const locationDescription = useMemo(() => {
     const text = t`Choose Location`;
 
@@ -580,7 +582,7 @@ function LineItemFormRow({
     }
 
     return text;
-  }, [location]);
+  }, [location, record]);
 
   // Handle virtual parts
   const virtual = useMemo(

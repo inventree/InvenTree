@@ -1143,9 +1143,14 @@ class DataImportRow(models.Model):
             instance_id = self.data.get(self.session.ID_FIELD_LABEL, None)
 
             if not instance_id:
-                raise DjangoValidationError(
-                    _('ID is required for updating existing records.')
-                )
+                # Record the error against this row (rather than raising),
+                # so that the remaining rows in the session can still be processed
+                self.errors = {
+                    'non_field_errors': _(
+                        'ID is required for updating existing records.'
+                    )
+                }
+                return False
 
             queryset = self.session.model_class.objects
 
