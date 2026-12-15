@@ -384,9 +384,14 @@ class FilterableSerializerMixin:
                     self.get_permission_user()
                 )
 
-            if self.should_memoize(field, serializer_kwargs):
+            # Pass an explicit memoization decision to any serializer which supports it,
+            # so that an OptionalField opt-out (memoize=False) overrides the default
+            if isinstance(field.serializer_class, type) and issubclass(
+                field.serializer_class, MemoizedRepresentationMixin
+            ):
                 serializer_kwargs.setdefault(
-                    MemoizedRepresentationMixin.MEMOIZE_KWARG, True
+                    MemoizedRepresentationMixin.MEMOIZE_KWARG,
+                    self.should_memoize(field, serializer_kwargs),
                 )
 
             return field.serializer_class, serializer_kwargs
@@ -466,11 +471,15 @@ class MemoizedRepresentationMixin:
     the same related object. With memoization enabled, the representation of each
     related object is computed once and reused for every other row which references it.
 
-    Memoization is enabled per nested field by passing `memoize=True` to the serializer.
-    `FilterableSerializerMixin` does this by default for read-only, single-object
-    `OptionalField` serializers (see `OptionalField.memoize`). It is only correct where the
-    output depends on nothing but the related instance (and request-level state such as
-    the requesting user) - never on the parent row.
+    By default, memoization is enabled for any read-only serializer which is nested
+    directly as a field of another serializer (i.e. not `many=True`). This covers both
+    declared fields (e.g. `created_by = UserSerializer(read_only=True)`) and
+    `OptionalField` serializers. Pass `memoize=True` or `memoize=False` to override this
+    (for an `OptionalField`, set `OptionalField.memoize`).
+
+    Memoization is only correct where the nested output depends on nothing but the
+    related instance (and request-level state such as the requesting user) - never on
+    the parent row. Opt out with `memoize=False` where that does not hold.
 
     The cache lives in the root serializer's context, so it is discarded at the end of
     the request. It is keyed by the nested field instance and the related object's
@@ -483,9 +492,19 @@ class MemoizedRepresentationMixin:
     MEMOIZE_CONTEXT_KEY = '_memoized_representations'
 
     def __init__(self, *args, **kwargs):
-        """Extract the 'memoize' flag before the serializer is initialized."""
-        self.memoize = bool(kwargs.pop(self.MEMOIZE_KWARG, False))
+        """Extract the 'memoize' flag before the serializer is initialized.
+
+        None (the default) means that the decision is made when the serializer is bound.
+        """
+        self.memoize = kwargs.pop(self.MEMOIZE_KWARG, None)
         super().__init__(*args, **kwargs)
+
+    def bind(self, field_name, parent):
+        """Enable memoization by default for a read-only, single-object nested field."""
+        super().bind(field_name, parent)
+
+        if self.memoize is None:
+            self.memoize = self.read_only and isinstance(parent, serializers.Serializer)
 
     def to_representation(self, instance):
         """Return the cached representation for this instance, if available."""

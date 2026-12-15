@@ -390,10 +390,11 @@ class MemoizedRepresentationTests(InvenTreeAPITestCase):
         self.assertNotIn(key, serializer.context)
 
     def test_opt_in(self):
-        """A serializer constructed directly is not memoized unless requested."""
+        """A top-level or many=True serializer is not memoized unless requested."""
         from part.serializers import PartBriefSerializer
 
         self.assertFalse(PartBriefSerializer().memoize)
+        self.assertFalse(PartBriefSerializer(many=True).child.memoize)
         self.assertTrue(PartBriefSerializer(memoize=True).memoize)
 
     def test_optional_field_default(self):
@@ -406,6 +407,28 @@ class MemoizedRepresentationTests(InvenTreeAPITestCase):
 
         for name in ['part_detail', 'location_detail', 'supplier_part_detail']:
             self.assertTrue(fields[name].memoize, name)
+
+    def test_declared_field_default(self):
+        """Directly declared read-only nested serializers are memoized by default."""
+        from common.serializers import AttachmentSerializer
+        from order.serializers import PurchaseOrderSerializer
+
+        self.assertTrue(PurchaseOrderSerializer().fields['created_by'].memoize)
+        self.assertTrue(AttachmentSerializer().fields['user_detail'].memoize)
+
+    def test_opt_out_not_overridden(self):
+        """An OptionalField opt-out is not re-enabled by the declared-field default."""
+        from stock.serializers import StockItemSerializer
+
+        field = StockItemSerializer.part_detail
+        original = field.memoize
+
+        try:
+            field.memoize = False
+            serializer = StockItemSerializer(part_detail=True)
+            self.assertFalse(serializer.fields['part_detail'].memoize)
+        finally:
+            field.memoize = original
 
     def test_should_memoize(self):
         """Opt-out, writable, many=True and non-memoizable fields are not memoized."""
