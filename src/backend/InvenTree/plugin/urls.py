@@ -4,6 +4,7 @@ from django.conf import settings
 from django.http import JsonResponse
 from django.urls import include, path, re_path
 from django.urls.exceptions import Resolver404
+from django.views.decorators.csrf import csrf_exempt
 from django.views.generic.base import RedirectView
 
 from common.validators import get_global_setting
@@ -11,6 +12,17 @@ from InvenTree.exceptions import log_error
 from plugin import PluginMixinEnum
 
 PLUGIN_BASE = 'plugin'  # Constant for links
+
+
+@csrf_exempt
+def plugin_url_not_found(request, *args, **kwargs):
+    """Catch-all view for any URL under /plugin/ which does not match a plugin route.
+
+    This view is exempt from CSRF checks: otherwise a non-GET request (e.g. a
+    token-authenticated POST from an API client) to an unmatched plugin URL
+    is rejected with a misleading 403 CSRF failure, instead of a 404.
+    """
+    return JsonResponse({'detail': 'Plugin URL not found'}, status=404)
 
 
 def get_plugin_urls():
@@ -44,14 +56,8 @@ def get_plugin_urls():
                 log_error('get_plugin_urls', plugin=plugin.slug)
                 continue
 
-    # Redirect anything else to the root index
-    urls.append(
-        re_path(
-            r'^.*$',
-            RedirectView.as_view(url=f'/{settings.FRONTEND_URL_BASE}', permanent=False),
-            name='index',
-        )
-    )
+    # Anything else under /plugin/ is not found
+    urls.append(re_path(r'^.*$', plugin_url_not_found, name='index'))
 
     return re_path(f'^{PLUGIN_BASE}/', include((urls, 'plugin')))
 
