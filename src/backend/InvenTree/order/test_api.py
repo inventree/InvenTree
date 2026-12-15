@@ -2707,7 +2707,7 @@ class PurchaseOrderReceivePluginTest(OrderTest):
 
         # Line 1 references a trackable part, line 2 does not
         self.line_1 = models.PurchaseOrderLineItem.objects.get(pk=1)
-        self.line_2 = models.PurchaseOrderLineItem.objects.get(pk=2)
+        self.line_2 = models.PurchaseOrderLineItem.objects.get(pk=23)
 
         part_1 = self.line_1.part.part
         part_1.trackable = True
@@ -2729,11 +2729,13 @@ class PurchaseOrderReceivePluginTest(OrderTest):
         """A rejected line item reports the error against its own row and field."""
         data = {
             'items': [
-                {'line_item': 2, 'quantity': 10},
+                {'line_item': 23, 'quantity': 10},
                 {'line_item': 1, 'quantity': 10},
             ],
             'location': 1,
         }
+
+        received_2 = self.line_2.received
 
         response = self.post(self.url, data, expected_code=400)
 
@@ -2747,7 +2749,7 @@ class PurchaseOrderReceivePluginTest(OrderTest):
         self.line_1.refresh_from_db()
         self.line_2.refresh_from_db()
         self.assertEqual(self.line_1.received, 0)
-        self.assertEqual(self.line_2.received, 50)
+        self.assertEqual(self.line_2.received, received_2)
 
         # Supplying a batch code for the trackable line item allows receipt
         data['items'][1]['batch_code'] = 'B-001'
@@ -2776,7 +2778,7 @@ class PurchaseOrderReceivePluginTest(OrderTest):
         ):
             response = self.post(
                 self.url,
-                {'items': [{'line_item': 2, 'quantity': 10}], 'location': 1},
+                {'items': [{'line_item': 23, 'quantity': 10}], 'location': 1},
                 expected_code=400,
             )
 
@@ -2795,7 +2797,7 @@ class PurchaseOrderReceivePluginTest(OrderTest):
             response = self.post(
                 self.url,
                 {
-                    'items': [{'line_item': 2, 'quantity': 10, 'batch_code': 'B1'}],
+                    'items': [{'line_item': 23, 'quantity': 10, 'batch_code': 'B1'}],
                     'location': 1,
                 },
                 expected_code=400,
