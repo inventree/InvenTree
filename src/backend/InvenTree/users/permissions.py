@@ -204,3 +204,28 @@ def check_user_permission(
     InvenTree.cache.set_session_cache(cache_key, result)
 
     return result
+
+
+def can_modify_user(user: Optional[User], target: Optional[User]) -> bool:
+    """Determine if a user account is allowed to modify (or delete) another user account.
+
+    Only a superuser may modify a superuser account. Otherwise, a staff user
+    could change the email address of a superuser (and take over the account),
+    or lock out (deactivate / delete) all superuser accounts.
+
+    Note: This check is in addition to the normal role / staff permission checks.
+
+    Arguments:
+        user: The user account performing the modification
+        target: The user account being modified
+
+    Returns:
+        True if the modification is allowed, else False
+    """
+    if target is None or not getattr(target, 'is_superuser', False):
+        return True
+
+    if user is None or not getattr(user, 'is_authenticated', False):
+        return False
+
+    return bool(user.is_superuser)
