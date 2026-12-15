@@ -2677,6 +2677,162 @@ class PurchaseOrderReceiveTest(OrderTest):
         self.assertEqual(line.received, line.quantity)
 
 
+class PurchaseOrderReceivePluginTest(OrderTest):
+    """Tests for plugin validation when receiving PurchaseOrder line items.
+
+    Uses the 'RECEIVE_REQUIRE_BATCH_CODE' setting of the SampleValidatorPlugin,
+    which rejects receipt of trackable parts without a batch code.
+    """
+
+    def setUp(self):
+        """Enable the sample validation plugin and place the order."""
+        from plugin import registry
+
+        super().setUp()
+
+        self.assignRole('purchase_order.add')
+
+        self.url = reverse('api-po-receive', kwargs={'pk': 1})
+        self.n = StockItem.objects.count()
+
+        order = models.PurchaseOrder.objects.get(pk=1)
+        order.status = PurchaseOrderStatus.PLACED.value
+        order.save()
+
+        self.ensurePluginsLoaded()
+        registry.set_plugin_state('validator', True)
+        self.plugin = registry.get_plugin('validator', active=True)
+        self.assertIsNotNone(self.plugin)
+        self.plugin.set_setting('RECEIVE_REQUIRE_BATCH_CODE', True)
+
+        # Line 1 references a trackable part, line 2 does not
+        self.line_1 = models.PurchaseOrderLineItem.objects.get(pk=1)
+        self.line_2 = models.PurchaseOrderLineItem.objects.get(pk=2)
+
+        part_1 = self.line_1.part.part
+        part_1.trackable = True
+        part_1.save()
+
+        self.assertNotEqual(part_1.pk, self.line_2.part.part.pk)
+        self.assertFalse(self.line_2.part.part.trackable)
+
+    def tearDown(self):
+        """Disable the sample validation plugin."""
+        from plugin import registry
+
+        self.plugin.set_setting('RECEIVE_REQUIRE_BATCH_CODE', False)
+        registry.set_plugin_state('validator', False)
+
+        super().tearDown()
+
+    def test_api_error_against_row(self):
+        """A rejected line item reports the error against its own row and field."""
+        data = {
+            'items': [
+                {'line_item': 2, 'quantity': 10},
+                {'line_item': 1, 'quantity': 10},
+            ],
+            'location': 1,
+        }
+
+        response = self.post(self.url, data, expected_code=400)
+
+        errors = response.data['items']
+        self.assertEqual(len(errors), 2)
+        self.assertEqual(errors[0], {})
+        self.assertIn('A batch code is required', str(errors[1]['batch_code']))
+
+        # Nothing has been received (including the *valid* line item)
+        self.assertEqual(self.n, StockItem.objects.count())
+        self.line_1.refresh_from_db()
+        self.line_2.refresh_from_db()
+        self.assertEqual(self.line_1.received, 0)
+        self.assertEqual(self.line_2.received, 50)
+
+        # Supplying a batch code for the trackable line item allows receipt
+        data['items'][1]['batch_code'] = 'B-001'
+        self.post(self.url, data, expected_code=201)
+        self.assertEqual(self.n + 2, StockItem.objects.count())
+
+    def test_api_top_level_batch_code(self):
+        """A top-level batch code is passed through to the plugin for each line."""
+        data = {
+            'items': [{'line_item': 1, 'quantity': 10}],
+            'location': 1,
+            'batch_code': 'B-TOP',
+        }
+
+        self.post(self.url, data, expected_code=201)
+
+        item = StockItem.objects.filter(supplier_part=self.line_1.part).last()
+        self.assertEqual(item.batch, 'B-TOP')
+
+    def test_api_non_field_error(self):
+        """A plain string error is reported against the row as a whole."""
+        with mock.patch.object(
+            self.plugin,
+            'validate_purchase_order_receive',
+            side_effect=ValidationError('Receiving is blocked'),
+        ):
+            response = self.post(
+                self.url,
+                {'items': [{'line_item': 2, 'quantity': 10}], 'location': 1},
+                expected_code=400,
+            )
+
+        self.assertIn(
+            'Receiving is blocked', str(response.data['items'][0]['non_field_errors'])
+        )
+        self.assertEqual(self.n, StockItem.objects.count())
+
+    def test_plugin_failure_rejects(self):
+        """An unexpected plugin exception rejects the receipt (fails closed)."""
+        with mock.patch.object(
+            self.plugin,
+            'validate_purchase_order_receive',
+            side_effect=RuntimeError('plugin bug'),
+        ):
+            response = self.post(
+                self.url,
+                {
+                    'items': [{'line_item': 2, 'quantity': 10, 'batch_code': 'B1'}],
+                    'location': 1,
+                },
+                expected_code=400,
+            )
+
+        self.assertIn('Error running plugin validation', str(response.data))
+        self.assertEqual(self.n, StockItem.objects.count())
+
+    def test_model_receive(self):
+        """Plugin validation also runs when receiving via the model directly."""
+        order = self.line_1.order
+        location = StockLocation.objects.get(pk=1)
+
+        with self.assertRaises(ValidationError) as ctx:
+            order.receive_line_item(self.line_1, location, 10, user=None)
+
+        self.assertIn('batch_code', ctx.exception.message_dict)
+        self.assertEqual(self.n, StockItem.objects.count())
+
+        order.receive_line_item(
+            self.line_1, location, 10, user=None, batch_code='B-002'
+        )
+        self.assertEqual(self.n + 1, StockItem.objects.count())
+
+    def test_plugin_disabled_setting(self):
+        """With the setting disabled, items are received without a batch code."""
+        self.plugin.set_setting('RECEIVE_REQUIRE_BATCH_CODE', False)
+
+        self.post(
+            self.url,
+            {'items': [{'line_item': 1, 'quantity': 10}], 'location': 1},
+            expected_code=201,
+        )
+
+        self.assertEqual(self.n + 1, StockItem.objects.count())
+
+
 class SalesOrderTest(OrderTest):
     """Tests for the SalesOrder API."""
 
