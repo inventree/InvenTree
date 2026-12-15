@@ -8,7 +8,7 @@ msgstr ""
 "Language: uk\n"
 "Project-Id-Version: inventree\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-13 20:08\n"
+"PO-Revision-Date: 2026-12-15 09:22\n"
 "Last-Translator: \n"
 "Language-Team: Ukrainian\n"
 "Plural-Forms: nplurals=4; plural=((n%10==1 && n%100!=11) ? 0 : ((n%10 >= 2 && n%10 <=4 && (n%100 < 12 || n%100 > 14)) ? 1 : ((n%10 == 0 || (n%10 >= 5 && n%10 <=9)) || (n%100 >= 11 && n%100 <= 14)) ? 2 : 3));\n"
@@ -97,7 +97,7 @@ msgstr "Скасувати"
 
 #: lib/components/RowActions.tsx:149
 #: src/components/nav/NavigationDrawer.tsx:185
-#: src/forms/PurchaseOrderForms.tsx:1058
+#: src/forms/PurchaseOrderForms.tsx:1060
 #: src/forms/StockForms.tsx:962
 #: src/forms/StockForms.tsx:1530
 #: src/forms/StockForms.tsx:1578
@@ -136,7 +136,7 @@ msgstr "Помилка"
 #: lib/components/YesNoButton.tsx:43
 #: src/components/tables/Filter.tsx:41
 #: src/components/tables/Filter.tsx:77
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:775
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:779
 #: src/tables/general/AuditLogTable.tsx:190
 msgid "Yes"
 msgstr "Так"
@@ -144,7 +144,7 @@ msgstr "Так"
 #: lib/components/YesNoButton.tsx:44
 #: src/components/tables/Filter.tsx:41
 #: src/components/tables/Filter.tsx:78
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:775
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:779
 #: src/tables/general/AuditLogTable.tsx:190
 msgid "No"
 msgstr "Ні"
@@ -165,10 +165,10 @@ msgstr "Ні"
 #: src/forms/BuildForms.tsx:402
 #: src/forms/BuildForms.tsx:529
 #: src/forms/BuildForms.tsx:605
-#: src/forms/BuildForms.tsx:767
-#: src/forms/BuildForms.tsx:931
-#: src/forms/BuildForms.tsx:1035
-#: src/forms/PurchaseOrderForms.tsx:1054
+#: src/forms/BuildForms.tsx:764
+#: src/forms/BuildForms.tsx:928
+#: src/forms/BuildForms.tsx:1032
+#: src/forms/PurchaseOrderForms.tsx:1056
 #: src/forms/ReturnOrderForms.tsx:240
 #: src/forms/SalesOrderForms.tsx:435
 #: src/forms/StockForms.tsx:444
@@ -286,8 +286,8 @@ msgstr "Категорії"
 #: lib/enums/ModelInformation.tsx:121
 #: src/components/tables/ColumnRenderers.tsx:142
 #: src/forms/BuildForms.tsx:606
-#: src/forms/BuildForms.tsx:770
-#: src/forms/BuildForms.tsx:932
+#: src/forms/BuildForms.tsx:767
+#: src/forms/BuildForms.tsx:929
 #: src/forms/SalesOrderForms.tsx:437
 #: src/forms/TransferOrderForms.tsx:241
 #: src/pages/stock/StockDetail.tsx:766
@@ -407,7 +407,7 @@ msgstr "Компанії"
 #: src/components/tables/Filter.tsx:366
 #: src/components/tables/TableHoverCard.tsx:103
 #: src/forms/CommonFields.tsx:49
-#: src/forms/PurchaseOrderForms.tsx:944
+#: src/forms/PurchaseOrderForms.tsx:946
 #: src/pages/build/BuildOrderDetailsPanel.tsx:170
 #: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:184
 #: src/pages/sales/ReturnOrderDetailsPanel.tsx:170
@@ -712,12 +712,12 @@ msgstr "Записи списку вибору"
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:226
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:456
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:635
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:179
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:187
 #: src/pages/Index/Settings/AdminCenter/HomePanel.tsx:116
 #: src/pages/part/PartPricingPanel.tsx:71
 #: src/states/IconState.tsx:46
 #: src/states/IconState.tsx:76
-#: src/tables/bom/BomTable.tsx:706
+#: src/tables/bom/BomTable.tsx:712
 #: src/tables/settings/EmailTable.tsx:109
 #: src/tables/stock/StockItemTestResultTable.tsx:342
 msgid "Error"
@@ -883,8 +883,8 @@ msgstr "Введіть дані штрихкоду"
 #: src/components/barcodes/BarcodeScanDialog.tsx:59
 #: src/components/buttons/ScanButton.tsx:58
 #: src/components/nav/NavigationDrawer.tsx:122
-#: src/forms/PurchaseOrderForms.tsx:596
-#: src/forms/PurchaseOrderForms.tsx:747
+#: src/forms/PurchaseOrderForms.tsx:598
+#: src/forms/PurchaseOrderForms.tsx:749
 msgid "Scan Barcode"
 msgstr "Сканувати штрих-код"
 
@@ -903,7 +903,7 @@ msgstr "Штрих-код не відповідає очікуваному ти�
 #: src/components/wizards/ImportPartWizard.tsx:691
 #: src/hooks/UseAdminMessages.tsx:65
 #: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:45
-#: src/tables/bom/BomTable.tsx:697
+#: src/tables/bom/BomTable.tsx:703
 #: src/tables/settings/PendingTasksTable.tsx:68
 msgid "Success"
 msgstr "Успіх"
@@ -974,7 +974,7 @@ msgstr "Це призведе до видалення посилання з ві
 
 #: src/components/barcodes/QRCode.tsx:205
 #: src/components/items/ActionDropdown.tsx:197
-#: src/forms/PurchaseOrderForms.tsx:737
+#: src/forms/PurchaseOrderForms.tsx:739
 msgid "Unlink Barcode"
 msgstr "Відв'язати штрих-код"
 
@@ -1588,11 +1588,11 @@ msgstr "Видалити пов'язане зображення з цього е
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:235
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:703
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:722
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:258
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:270
 #: src/tables/build/BuildAllocatedStockTable.tsx:183
 #: src/tables/build/BuildAllocatedStockTable.tsx:278
-#: src/tables/build/BuildLineTable.tsx:181
-#: src/tables/build/BuildLineTable.tsx:784
+#: src/tables/build/BuildLineTable.tsx:182
+#: src/tables/build/BuildLineTable.tsx:812
 #: src/tables/sales/SalesOrderAllocationTable.tsx:229
 #: src/tables/sales/SalesOrderAllocationTable.tsx:252
 #: src/tables/stock/TransferOrderAllocationTable.tsx:183
@@ -1782,7 +1782,7 @@ msgstr "Оновив"
 
 #: src/components/editors/NotesEditor.tsx:320
 #: src/components/editors/NotesEditor.tsx:724
-#: src/forms/PurchaseOrderForms.tsx:717
+#: src/forms/PurchaseOrderForms.tsx:719
 msgid "Add Note"
 msgstr "Додати нотатку"
 
@@ -2304,10 +2304,10 @@ msgstr "Хост"
 #: src/components/forms/HostOptionsForm.tsx:70
 #: src/components/forms/InstanceOptions.tsx:125
 #: src/components/plugins/PluginDrawer.tsx:85
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:295
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:421
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:670
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:741
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:297
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:425
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:674
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:745
 #: src/pages/Index/Settings/AdminCenter/UnitManagementPanel.tsx:19
 #: src/pages/part/PartCategoryDetailsPanel.tsx:22
 #: src/pages/part/PartDetailsPanel.tsx:79
@@ -2475,7 +2475,7 @@ msgstr "Значки {0}"
 
 #: src/components/forms/fields/RelatedModelField.tsx:554
 #: src/components/modals/AboutInvenTreeModal.tsx:92
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:387
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:386
 msgid "Loading"
 msgstr "Завантаження"
 
@@ -2864,7 +2864,7 @@ msgid "Create a new part"
 msgstr "Створити нову деталь"
 
 #: src/components/items/PartCreationMenu.tsx:92
-#: src/tables/bom/BomTable.tsx:784
+#: src/tables/bom/BomTable.tsx:790
 #: src/tables/general/ParameterTable.tsx:204
 msgid "Import from File"
 msgstr "Імпорт з файлу"
@@ -2944,7 +2944,7 @@ msgstr "Немає позицій"
 #: src/pages/stock/StockDetail.tsx:674
 #: src/pages/stock/StockDetailsPanel.tsx:204
 #: src/tables/build/BuildAllocatedStockTable.tsx:128
-#: src/tables/build/BuildLineTable.tsx:263
+#: src/tables/build/BuildLineTable.tsx:264
 #: src/tables/stock/StockItemTable.tsx:252
 msgid "Available"
 msgstr "Доступно"
@@ -3886,7 +3886,7 @@ msgid "Shipment"
 msgstr "Відвантаження"
 
 #: src/components/render/Company.tsx:95
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:218
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:230
 #: src/tables/purchasing/SupplierPartTable.tsx:278
 msgid "Primary"
 msgstr "Основний"
@@ -3929,7 +3929,7 @@ msgstr "Віртуальна"
 
 #: src/components/render/Part.tsx:34
 #: src/components/tables/PartStockCell.tsx:113
-#: src/tables/bom/BomTable.tsx:428
+#: src/tables/bom/BomTable.tsx:429
 msgid "No stock"
 msgstr "Немає в наявності"
 
@@ -3940,8 +3940,8 @@ msgstr "Немає в наявності"
 #: src/pages/company/SupplierPartDetailsPanel.tsx:151
 #: src/pages/part/PartDetail.tsx:566
 #: src/pages/part/PartDetailsPanel.tsx:186
-#: src/tables/bom/BomTable.tsx:592
-#: src/tables/build/BuildLineTable.tsx:293
+#: src/tables/bom/BomTable.tsx:593
+#: src/tables/build/BuildLineTable.tsx:299
 #: src/tables/part/PartTable.tsx:82
 #: src/tables/part/PartTableFilters.tsx:149
 #: src/tables/purchasing/SupplierPartTable.tsx:152
@@ -3980,8 +3980,8 @@ msgstr "Категорія"
 #: src/components/tables/ColumnRenderers.tsx:378
 #: src/components/tables/ColumnRenderers.tsx:387
 #: src/components/tables/Filter.tsx:531
-#: src/forms/BuildForms.tsx:933
-#: src/forms/PurchaseOrderForms.tsx:780
+#: src/forms/BuildForms.tsx:930
+#: src/forms/PurchaseOrderForms.tsx:782
 #: src/forms/StockForms.tsx:686
 #: src/forms/StockForms.tsx:724
 #: src/forms/StockForms.tsx:1526
@@ -4014,9 +4014,9 @@ msgstr "Серійний номер"
 #: src/components/wizards/OrderPartsWizard.tsx:390
 #: src/forms/BomForms.tsx:47
 #: src/forms/BuildForms.tsx:303
-#: src/forms/BuildForms.tsx:771
-#: src/forms/BuildForms.tsx:935
-#: src/forms/PurchaseOrderForms.tsx:1057
+#: src/forms/BuildForms.tsx:768
+#: src/forms/BuildForms.tsx:932
+#: src/forms/PurchaseOrderForms.tsx:1059
 #: src/forms/ReturnOrderForms.tsx:241
 #: src/forms/SalesOrderForms.tsx:438
 #: src/forms/StockForms.tsx:736
@@ -4034,7 +4034,7 @@ msgstr "Серійний номер"
 #: src/pages/part/pricing/PriceBreakPanel.tsx:173
 #: src/pages/stock/StockDetail.tsx:667
 #: src/pages/stock/StockDetailsPanel.tsx:197
-#: src/tables/build/BuildLineTable.tsx:151
+#: src/tables/build/BuildLineTable.tsx:152
 #: src/tables/general/AuditLogTable.tsx:315
 #: src/tables/part/PartPurchaseOrdersTable.tsx:103
 #: src/tables/part/PartTestResultTable.tsx:282
@@ -4057,7 +4057,7 @@ msgstr "Кількість"
 #: src/forms/StockForms.tsx:1851
 #: src/forms/StockForms.tsx:1898
 #: src/forms/StockForms.tsx:1942
-#: src/tables/build/BuildLineTable.tsx:161
+#: src/tables/build/BuildLineTable.tsx:162
 msgid "Batch"
 msgstr "Пакетно"
 
@@ -4206,7 +4206,7 @@ msgid "Part is not active"
 msgstr "Деталь неактивна"
 
 #: src/components/tables/ColumnRenderers.tsx:66
-#: src/tables/bom/BomTable.tsx:846
+#: src/tables/bom/BomTable.tsx:852
 #: src/tables/part/PartTestTemplateTable.tsx:262
 msgid "Part is Locked"
 msgstr "Деталь заблокована"
@@ -4216,7 +4216,7 @@ msgid "You are subscribed to notifications for this part"
 msgstr "Ви підписані на сповіщення про цю деталь"
 
 #: src/components/tables/ColumnRenderers.tsx:116
-#: src/forms/BuildForms.tsx:768
+#: src/forms/BuildForms.tsx:765
 #: src/pages/build/BuildOrderDetailsPanel.tsx:52
 #: src/pages/company/ManufacturerPartDetailsPanel.tsx:38
 #: src/pages/company/SupplierPartDetailsPanel.tsx:50
@@ -4284,7 +4284,7 @@ msgid "This stock item is partially allocated"
 msgstr "Цю складську позицію частково зарезервовано"
 
 #: src/components/tables/ColumnRenderers.tsx:265
-#: src/tables/build/BuildLineTable.tsx:374
+#: src/tables/build/BuildLineTable.tsx:380
 #: src/tables/sales/SalesOrderLineItemTable.tsx:201
 #: src/tables/stock/TransferOrderLineItemTable.tsx:143
 msgid "No stock available"
@@ -4296,7 +4296,7 @@ msgstr "Цю складську позицію вичерпано"
 
 #: src/components/tables/ColumnRenderers.tsx:292
 #: src/components/tables/PartStockCell.tsx:134
-#: src/tables/bom/BomTable.tsx:479
+#: src/tables/bom/BomTable.tsx:480
 #: src/tables/sales/SalesOrderLineItemTable.tsx:230
 #: src/tables/stock/TransferOrderLineItemTable.tsx:172
 msgid "Stock Information"
@@ -4324,12 +4324,12 @@ msgstr "Місцеперебування за замовчуванням"
 #: src/pages/sales/SalesOrderDetailsPanel.tsx:46
 #: src/pages/stock/TransferOrderDetailsPanel.tsx:25
 #: src/tables/build/BuildAllocatedStockTable.tsx:113
-#: src/tables/build/BuildLineTable.tsx:426
+#: src/tables/build/BuildLineTable.tsx:432
 msgid "Reference"
 msgstr "Номер документа"
 
 #: src/components/tables/ColumnRenderers.tsx:525
-#: src/forms/PurchaseOrderForms.tsx:926
+#: src/forms/PurchaseOrderForms.tsx:928
 #: src/pages/company/SupplierPartDetailsPanel.tsx:74
 msgid "Note"
 msgstr "Нотатки"
@@ -4387,7 +4387,7 @@ msgstr "Валюта"
 #: src/components/tables/ColumnRenderers.tsx:861
 #: src/pages/part/pricing/BomPricingPanel.tsx:61
 #: src/pages/part/pricing/BomPricingPanel.tsx:144
-#: src/tables/bom/BomTable.tsx:365
+#: src/tables/bom/BomTable.tsx:366
 #: src/tables/general/ExtraLineItemTable.tsx:86
 #: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:279
 #: src/tables/purchasing/PurchaseOrderTable.tsx:101
@@ -4410,7 +4410,7 @@ msgid "Show items which have a batch code"
 msgstr "Показати елементи які мають Номер серії збірки"
 
 #: src/components/tables/Filter.tsx:125
-#: src/forms/PurchaseOrderForms.tsx:850
+#: src/forms/PurchaseOrderForms.tsx:852
 #: src/forms/StockForms.tsx:743
 #: src/pages/build/BuildOrderDetailsPanel.tsx:203
 #: src/pages/stock/StockDetail.tsx:706
@@ -4639,7 +4639,7 @@ msgstr "Включити результати для варіантів дета
 #: src/forms/BuildForms.tsx:406
 #: src/forms/BuildForms.tsx:533
 #: src/forms/BuildForms.tsx:608
-#: src/forms/PurchaseOrderForms.tsx:916
+#: src/forms/PurchaseOrderForms.tsx:918
 #: src/forms/ReturnOrderForms.tsx:195
 #: src/forms/ReturnOrderForms.tsx:242
 #: src/forms/StockForms.tsx:701
@@ -4788,7 +4788,7 @@ msgstr "Видалити фільтр"
 #: src/components/tables/FilterSelectDrawer.tsx:249
 #: src/components/tables/FilterSelectDrawer.tsx:276
 #: src/components/tables/FilterSelectDrawer.tsx:290
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:624
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:628
 #: src/pages/part/PartStockHistoryDetail.tsx:66
 #: src/tables/part/PartTestResultTable.tsx:210
 #: src/tables/stock/StockItemTestResultTable.tsx:211
@@ -4939,7 +4939,7 @@ msgid "Active Filters"
 msgstr "Активні фільтри"
 
 #: src/components/tables/PartStockCell.tsx:11
-#: src/tables/bom/BomTable.tsx:423
+#: src/tables/bom/BomTable.tsx:424
 #: src/tables/sales/SalesOrderLineItemTable.tsx:182
 #: src/tables/sales/SalesOrderLineItemTable.tsx:240
 #: src/tables/sales/SalesOrderLineItemTable.tsx:257
@@ -4958,7 +4958,7 @@ msgid "Maximum stock"
 msgstr "Максимальний запас"
 
 #: src/components/tables/PartStockCell.tsx:62
-#: src/tables/bom/BomTable.tsx:470
+#: src/tables/bom/BomTable.tsx:471
 msgid "Building"
 msgstr "Збірка"
 
@@ -4975,14 +4975,14 @@ msgid "Sales Order Allocations"
 msgstr "Резервування для замовлення на продаж"
 
 #: src/components/tables/PartStockCell.tsx:93
-#: src/tables/bom/BomTable.tsx:436
-#: src/tables/build/BuildLineTable.tsx:347
+#: src/tables/bom/BomTable.tsx:437
+#: src/tables/build/BuildLineTable.tsx:353
 msgid "External stock"
 msgstr "Зовнішній запас"
 
 #: src/components/tables/PartStockCell.tsx:101
-#: src/tables/bom/BomTable.tsx:453
-#: src/tables/build/BuildLineTable.tsx:320
+#: src/tables/bom/BomTable.tsx:454
+#: src/tables/build/BuildLineTable.tsx:326
 #: src/tables/sales/SalesOrderLineItemTable.tsx:207
 #: src/tables/stock/TransferOrderLineItemTable.tsx:149
 msgid "Includes variant stock"
@@ -5486,7 +5486,7 @@ msgid "Sales Requirements"
 msgstr "Вимоги продажів"
 
 #: src/components/wizards/OrderPartsWizard.tsx:147
-#: src/tables/build/BuildLineTable.tsx:488
+#: src/tables/build/BuildLineTable.tsx:516
 msgid "Required Quantity"
 msgstr "Необхідна кількість"
 
@@ -5578,7 +5578,7 @@ msgid "Please correct the errors in the selected parts"
 msgstr "Будь ласка, виправте помилки у вибраних деталях"
 
 #: src/components/wizards/OrderPartsWizard.tsx:630
-#: src/tables/build/BuildLineTable.tsx:971
+#: src/tables/build/BuildLineTable.tsx:999
 #: src/tables/part/PartTable.tsx:268
 #: src/tables/sales/SalesOrderLineItemTable.tsx:462
 #: src/tables/stock/TransferOrderLineItemTable.tsx:333
@@ -6164,7 +6164,7 @@ msgstr "Замінник додано"
 
 #: src/forms/BuildForms.tsx:403
 #: src/forms/BuildForms.tsx:530
-#: src/forms/BuildForms.tsx:822
+#: src/forms/BuildForms.tsx:819
 #: src/tables/build/BuildAllocatedStockTable.tsx:150
 #: src/tables/build/BuildOutputTable.tsx:689
 #: src/tables/part/PartTestResultTable.tsx:285
@@ -6180,9 +6180,9 @@ msgstr "Кількість для завершення"
 #~ msgstr "Selected build outputs will be deleted"
 
 #: src/forms/BuildForms.tsx:460
-#: src/tables/build/BuildLineTable.tsx:682
-#: src/tables/build/BuildLineTable.tsx:690
-#: src/tables/build/BuildLineTable.tsx:952
+#: src/tables/build/BuildLineTable.tsx:710
+#: src/tables/build/BuildLineTable.tsx:718
+#: src/tables/build/BuildLineTable.tsx:980
 #: src/tables/build/BuildOutputTable.tsx:254
 #: src/tables/build/BuildOutputTable.tsx:537
 #: src/tables/sales/SalesOrderLineItemTable.tsx:411
@@ -6236,22 +6236,22 @@ msgstr "Вибрані виходи збірки будуть видалені"
 msgid "Allocated stock items will be returned to stock"
 msgstr "Зарезервовані складські позиції буде повернуто на склад"
 
-#: src/forms/BuildForms.tsx:769
-#: src/forms/BuildForms.tsx:934
-#: src/forms/BuildForms.tsx:1036
+#: src/forms/BuildForms.tsx:766
+#: src/forms/BuildForms.tsx:931
+#: src/forms/BuildForms.tsx:1033
 #: src/forms/SalesOrderForms.tsx:436
 #: src/forms/TransferOrderForms.tsx:240
 #: src/pages/part/PartDetail.tsx:552
 #: src/pages/stock/StockDetail.tsx:685
 #: src/tables/build/BuildAllocatedStockTable.tsx:132
-#: src/tables/build/BuildLineTable.tsx:253
+#: src/tables/build/BuildLineTable.tsx:254
 #: src/tables/sales/SalesOrderLineItemTable.tsx:431
 #: src/tables/stock/StockItemTable.tsx:247
 #: src/tables/stock/TransferOrderLineItemTable.tsx:493
 msgid "Allocated"
 msgstr "Зарезервовано"
 
-#: src/forms/BuildForms.tsx:804
+#: src/forms/BuildForms.tsx:801
 #: src/forms/SalesOrderForms.tsx:425
 #: src/forms/TransferOrderForms.tsx:229
 #: src/pages/build/BuildDetail.tsx:118
@@ -6261,7 +6261,7 @@ msgstr "Зарезервовано"
 msgid "Source Location"
 msgstr "Розташування джерела"
 
-#: src/forms/BuildForms.tsx:805
+#: src/forms/BuildForms.tsx:802
 #: src/forms/SalesOrderForms.tsx:426
 #: src/forms/TransferOrderForms.tsx:230
 msgid "Select the source location for the stock allocation"
@@ -6272,13 +6272,13 @@ msgstr "Вибір розташування вихідного товару пр
 #~ msgid "Stock items consumed"
 #~ msgstr "Stock items consumed"
 
-#: src/forms/BuildForms.tsx:837
+#: src/forms/BuildForms.tsx:834
 #: src/forms/SalesOrderForms.tsx:467
 #: src/forms/TransferOrderForms.tsx:263
-#: src/tables/build/BuildLineTable.tsx:699
-#: src/tables/build/BuildLineTable.tsx:875
-#: src/tables/build/BuildLineTable.tsx:880
-#: src/tables/build/BuildLineTable.tsx:986
+#: src/tables/build/BuildLineTable.tsx:727
+#: src/tables/build/BuildLineTable.tsx:903
+#: src/tables/build/BuildLineTable.tsx:908
+#: src/tables/build/BuildLineTable.tsx:1014
 #: src/tables/build/BuildOutputTable.tsx:240
 #: src/tables/sales/SalesOrderLineItemTable.tsx:472
 #: src/tables/sales/SalesOrderLineItemTable.tsx:518
@@ -6287,7 +6287,7 @@ msgstr "Вибір розташування вихідного товару пр
 msgid "Allocate Stock"
 msgstr "Резервувати запас"
 
-#: src/forms/BuildForms.tsx:840
+#: src/forms/BuildForms.tsx:837
 #: src/forms/SalesOrderForms.tsx:472
 #: src/forms/TransferOrderForms.tsx:268
 msgid "Stock items allocated"
@@ -6298,25 +6298,25 @@ msgstr "Елементи складу виділені"
 #~ msgid "Stock items scheduled to be consumed"
 #~ msgstr "Stock items scheduled to be consumed"
 
-#: src/forms/BuildForms.tsx:954
-#: src/forms/BuildForms.tsx:1056
+#: src/forms/BuildForms.tsx:951
+#: src/forms/BuildForms.tsx:1053
 #: src/pages/stock/TransferOrderDetailsPanel.tsx:71
 #: src/tables/build/BuildAllocatedStockTable.tsx:263
 #: src/tables/build/BuildAllocatedStockTable.tsx:299
-#: src/tables/build/BuildLineTable.tsx:889
-#: src/tables/build/BuildLineTable.tsx:1020
+#: src/tables/build/BuildLineTable.tsx:917
+#: src/tables/build/BuildLineTable.tsx:1048
 #: src/tables/stock/TransferOrderTable.tsx:57
 msgid "Consume Stock"
 msgstr "Списати запас"
 
-#: src/forms/BuildForms.tsx:992
-#: src/tables/build/BuildLineTable.tsx:603
+#: src/forms/BuildForms.tsx:989
+#: src/tables/build/BuildLineTable.tsx:631
 #: src/tables/part/PartBuildAllocationsTable.tsx:102
 msgid "Fully consumed"
 msgstr "Повністю списано"
 
-#: src/forms/BuildForms.tsx:1037
-#: src/tables/build/BuildLineTable.tsx:258
+#: src/forms/BuildForms.tsx:1034
+#: src/tables/build/BuildLineTable.tsx:259
 #: src/tables/stock/StockItemTable.tsx:276
 msgid "Consumed"
 msgstr "Використано"
@@ -6403,15 +6403,15 @@ msgstr "Підписатися на сповіщення про цю катег�
 #~ msgid "Remove item from list"
 #~ msgstr "Remove item from list"
 
-#: src/forms/PurchaseOrderForms.tsx:543
+#: src/forms/PurchaseOrderForms.tsx:545
 msgid "Choose Location"
 msgstr "Оберіть розташування"
 
-#: src/forms/PurchaseOrderForms.tsx:551
+#: src/forms/PurchaseOrderForms.tsx:553
 msgid "Item Destination selected"
 msgstr "Місце призначення позиції вибрано"
 
-#: src/forms/PurchaseOrderForms.tsx:561
+#: src/forms/PurchaseOrderForms.tsx:563
 msgid "Part category default location selected"
 msgstr "Вибрано місце зберігання за замовчуванням для категорії деталей"
 
@@ -6419,11 +6419,11 @@ msgstr "Вибрано місце зберігання за замовчуван
 #~ msgid "Serial numbers"
 #~ msgstr "Serial numbers"
 
-#: src/forms/PurchaseOrderForms.tsx:571
+#: src/forms/PurchaseOrderForms.tsx:573
 msgid "Received stock location selected"
 msgstr "Вибрано місце зберігання для отриманих позицій"
 
-#: src/forms/PurchaseOrderForms.tsx:579
+#: src/forms/PurchaseOrderForms.tsx:581
 msgid "Default location selected"
 msgstr "Вибрано місце зберігання за замовчуванням"
 
@@ -6431,14 +6431,14 @@ msgstr "Вибрано місце зберігання за замовчуван
 #~ msgid "Store at line item destination"
 #~ msgstr "Store at line item destination"
 
-#: src/forms/PurchaseOrderForms.tsx:626
+#: src/forms/PurchaseOrderForms.tsx:628
 #: src/pages/part/PartDetailsPanel.tsx:280
-#: src/tables/bom/BomTable.tsx:331
-#: src/tables/bom/BomTable.tsx:582
+#: src/tables/bom/BomTable.tsx:332
+#: src/tables/bom/BomTable.tsx:583
 msgid "Virtual Part"
 msgstr "Віртуальна деталь"
 
-#: src/forms/PurchaseOrderForms.tsx:627
+#: src/forms/PurchaseOrderForms.tsx:629
 msgid "This part is virtual, no physical stock will be received."
 msgstr "Ця деталь віртуальна, фізичний запас не надходитиме."
 
@@ -6446,79 +6446,79 @@ msgstr "Ця деталь віртуальна, фізичний запас не
 #~ msgid "Receive line items"
 #~ msgstr "Receive line items"
 
-#: src/forms/PurchaseOrderForms.tsx:661
+#: src/forms/PurchaseOrderForms.tsx:663
 #: src/forms/StockForms.tsx:628
 msgid "Set Location"
 msgstr "Задати місце зберігання"
 
-#: src/forms/PurchaseOrderForms.tsx:670
+#: src/forms/PurchaseOrderForms.tsx:672
 msgid "Assign Batch Code"
 msgstr "Призначити Номер серії збірки"
 
-#: src/forms/PurchaseOrderForms.tsx:680
+#: src/forms/PurchaseOrderForms.tsx:682
 msgid "Assign Serial Numbers"
 msgstr "Призначити серійні номери"
 
-#: src/forms/PurchaseOrderForms.tsx:692
+#: src/forms/PurchaseOrderForms.tsx:694
 msgid "Set Expiry Date"
 msgstr "Встановити термін дії"
 
-#: src/forms/PurchaseOrderForms.tsx:701
+#: src/forms/PurchaseOrderForms.tsx:703
 #: src/forms/StockForms.tsx:1410
 msgid "Adjust Packaging"
 msgstr "Налаштувати упаковку"
 
-#: src/forms/PurchaseOrderForms.tsx:710
+#: src/forms/PurchaseOrderForms.tsx:712
 #: src/forms/StockForms.tsx:636
 #: src/forms/StockForms.tsx:1401
 #: src/hooks/UseStockAdjustActions.tsx:152
 msgid "Change Status"
 msgstr "Змінити статус"
 
-#: src/forms/PurchaseOrderForms.tsx:727
+#: src/forms/PurchaseOrderForms.tsx:729
 msgid "Assign Project Code"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:795
+#: src/forms/PurchaseOrderForms.tsx:797
 msgid "Store at default location"
 msgstr "Зберігати в місці за замовчуванням"
 
-#: src/forms/PurchaseOrderForms.tsx:810
+#: src/forms/PurchaseOrderForms.tsx:812
 msgid "Store at line item destination "
 msgstr "Зберігати в місці призначення позиції "
 
-#: src/forms/PurchaseOrderForms.tsx:826
+#: src/forms/PurchaseOrderForms.tsx:828
 msgid "Store with already received stock"
 msgstr "Зберігати разом із вже отриманим запасом"
 
-#: src/forms/PurchaseOrderForms.tsx:852
+#: src/forms/PurchaseOrderForms.tsx:854
 msgid "Overrides the top-level batch code (\"{topLevelBatchCode}\") for this line item"
 msgstr "Перевизначає код партії верхнього рівня (\"{topLevelBatchCode}\") для цієї позиції"
 
-#: src/forms/PurchaseOrderForms.tsx:853
+#: src/forms/PurchaseOrderForms.tsx:855
 msgid "Enter batch code for received items"
 msgstr "Введіть Номер серії збірки для отриманих елементів"
 
-#: src/forms/PurchaseOrderForms.tsx:869
+#: src/forms/PurchaseOrderForms.tsx:871
 #: src/forms/StockForms.tsx:269
 msgid "Serial Numbers"
 msgstr "Серійні номери"
 
-#: src/forms/PurchaseOrderForms.tsx:870
+#: src/forms/PurchaseOrderForms.tsx:872
 msgid "Enter serial numbers for received items"
 msgstr "Введіть серійні номери для отриманих позицій"
 
-#: src/forms/PurchaseOrderForms.tsx:887
+#: src/forms/PurchaseOrderForms.tsx:889
 #: src/pages/stock/StockDetailsPanel.tsx:337
 #: src/tables/stock/StockItemTable.tsx:205
 msgid "Expiry Date"
 msgstr "Термін дії"
 
-#: src/forms/PurchaseOrderForms.tsx:888
+#: src/forms/PurchaseOrderForms.tsx:890
 msgid "Enter an expiry date for received items"
 msgstr "Введіть термін дії для отриманих позицій"
 
-#: src/forms/PurchaseOrderForms.tsx:902
+#: src/forms/PurchaseOrderForms.tsx:904
 #: src/forms/StockForms.tsx:1456
 #: src/pages/company/SupplierPartDetailsPanel.tsx:126
 #: src/pages/company/SupplierPartDetailsPanel.tsx:184
@@ -6527,17 +6527,17 @@ msgstr "Введіть термін дії для отриманих позиц�
 msgid "Packaging"
 msgstr "Пакування"
 
-#: src/forms/PurchaseOrderForms.tsx:945
+#: src/forms/PurchaseOrderForms.tsx:947
 msgid "Select project code for received items"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:1055
+#: src/forms/PurchaseOrderForms.tsx:1057
 #: src/pages/company/SupplierPartDetailsPanel.tsx:92
 #: src/tables/purchasing/SupplierPriceBreakTable.tsx:58
 msgid "SKU"
 msgstr "Артикул, SKU"
 
-#: src/forms/PurchaseOrderForms.tsx:1056
+#: src/forms/PurchaseOrderForms.tsx:1058
 #: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:295
 #: src/pages/sales/ReturnOrderDetailsPanel.tsx:281
 #: src/tables/part/PartPurchaseOrdersTable.tsx:136
@@ -6547,11 +6547,11 @@ msgstr "Артикул, SKU"
 msgid "Received"
 msgstr "Отримано"
 
-#: src/forms/PurchaseOrderForms.tsx:1096
+#: src/forms/PurchaseOrderForms.tsx:1098
 msgid "Receive Line Items"
 msgstr "Отримати позиції"
 
-#: src/forms/PurchaseOrderForms.tsx:1103
+#: src/forms/PurchaseOrderForms.tsx:1105
 msgid "Items received"
 msgstr "Позиції отримано"
 
@@ -6694,7 +6694,7 @@ msgid "Component"
 msgstr "Компонент"
 
 #: src/forms/StockForms.tsx:959
-#: src/tables/build/BuildLineTable.tsx:470
+#: src/tables/build/BuildLineTable.tsx:498
 msgid "Unit Quantity"
 msgstr "Кількість одиниць"
 
@@ -6705,7 +6705,7 @@ msgstr "Кількість одиниць"
 #: src/pages/part/pricing/PurchaseHistoryPanel.tsx:129
 #: src/pages/part/pricing/SupplierPricingPanel.tsx:67
 #: src/pages/stock/StockDetailsPanel.tsx:344
-#: src/tables/bom/BomTable.tsx:355
+#: src/tables/bom/BomTable.tsx:356
 #: src/tables/general/ExtraLineItemTable.tsx:73
 #: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:270
 #: src/tables/purchasing/SupplierPriceBreakTable.tsx:93
@@ -7992,7 +7992,7 @@ msgstr "Видалити облікові дані WebAuthn"
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:130
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:221
 #: src/tables/build/BuildAllocatedStockTable.tsx:186
-#: src/tables/build/BuildLineTable.tsx:787
+#: src/tables/build/BuildLineTable.tsx:815
 #: src/tables/sales/SalesOrderAllocationTable.tsx:225
 #: src/tables/stock/TransferOrderAllocationTable.tsx:179
 msgid "Confirm Removal"
@@ -8137,8 +8137,8 @@ msgid "Created at"
 msgstr "Дата створення"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:782
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:194
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:352
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:206
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:351
 msgid "Not Configured"
 msgstr "Не налаштовано"
 
@@ -8222,53 +8222,53 @@ msgstr "Мітка часу"
 msgid "Method"
 msgstr "Метод"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:180
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:191
 msgid "Error while updating email"
 msgstr "Помилка під час оновлення електронної пошти"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:197
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:209
 msgid "Currently no email addresses are registered."
 msgstr "Наразі не зареєстровано жодної адреси електронної пошти."
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:205
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:217
 msgid "The following email addresses are associated with your account:"
 msgstr "Наступні електронні адреси пов'язані з вашим обліковим записом:"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:223
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:235
 msgid "Verified"
 msgstr "Підтверджено"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:227
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:239
 msgid "Unverified"
 msgstr "Не підтверджено"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:245
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:257
 msgid "Make Primary"
 msgstr "Зробити основним"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:251
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:263
 msgid "Re-send Verification"
 msgstr "Надіслати підтвердження ще раз"
-
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:265
-msgid "Add Email Address"
-msgstr "Додати адресу електронної пошти"
-
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:267
-msgid "E-Mail"
-msgstr "Електронна пошта"
-
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:268
-msgid "E-Mail address"
-msgstr "Адреса електронної пошти"
 
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:270
 #~ msgid "Provider has not been configured"
 #~ msgstr "Provider has not been configured"
 
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:277
+msgid "Add Email Address"
+msgstr "Додати адресу електронної пошти"
+
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:279
+msgid "E-Mail"
+msgstr "Електронна пошта"
+
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:280
-msgid "Error while adding email"
-msgstr "Помилка при додаванні електронної пошти"
+msgid "E-Mail address"
+msgstr "Адреса електронної пошти"
+
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:280
+#~ msgid "Error while adding email"
+#~ msgstr "Error while adding email"
 
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:280
 #~ msgid "Not configured"
@@ -8278,7 +8278,7 @@ msgstr "Помилка при додаванні електронної пошт
 #~ msgid "There are no social network accounts connected to this account."
 #~ msgstr "There are no social network accounts connected to this account."
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:291
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:290
 msgid "Add Email"
 msgstr "Додати електронну пошту"
 
@@ -8286,15 +8286,15 @@ msgstr "Додати електронну пошту"
 #~ msgid "You can sign in to your account using any of the following third party accounts"
 #~ msgstr "You can sign in to your account using any of the following third party accounts"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:355
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:354
 msgid "There are no providers connected to this account."
 msgstr "До цього облікового запису не підключено жодного провайдера."
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:364
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:363
 msgid "You can sign in to your account using any of the following providers"
 msgstr "Ви можете увійти до свого облікового запису за допомогою будь-якого з наступних провайдерів"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:377
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:376
 msgid "Remove Provider Link"
 msgstr "Видалити посилання на провайдера"
 
@@ -8608,304 +8608,304 @@ msgstr "Поле UID"
 msgid "OIDC claim used as the user's unique identifier"
 msgstr "Заява OIDC, що використовується як унікальний ідентифікатор користувача"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:287
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:289
 msgid "Add SAML SSO Application"
 msgstr "Додати застосунок SAML SSO"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:296
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:298
 msgid "Display name for this SAML identity provider"
 msgstr "Відображуване ім'я цього провайдера ідентифікації SAML"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:300
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:433
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:302
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:437
 msgid "Provider ID"
 msgstr "Ідентифікатор провайдера"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:301
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:303
 msgid "Unique provider identifier, normally the IdP entity ID"
 msgstr "Унікальний ідентифікатор провайдера, зазвичай ID сутності IdP"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:305
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:307
 msgid "Organization Slug"
 msgstr "Слаг організації"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:306
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:308
 msgid "URL-safe identifier used in SAML login and metadata URLs"
 msgstr "URL-безпечний ідентифікатор, що використовується в URL-адресах входу SAML та метаданих"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:310
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:312
 msgid "Identity Provider Settings"
 msgstr "Налаштування провайдера ідентифікації"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:315
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:317
 msgid "IdP Entity ID"
 msgstr "ID сутності IdP"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:316
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:318
 msgid "Entity ID of the SAML identity provider"
 msgstr "ID сутності провайдера ідентифікації SAML"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:320
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:322
 msgid "IdP Metadata URL"
 msgstr "URL метаданих IdP"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:321
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:323
 msgid "Use this or provide the inline IdP settings below"
 msgstr "Використайте це або вкажіть вбудовані налаштування IdP нижче"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:325
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:327
 msgid "IdP SSO URL"
 msgstr "URL SSO IdP"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:326
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:328
 msgid "Inline IdP single sign-on URL"
 msgstr "Вбудована URL-адреса єдиного входу IdP"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:330
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:332
 msgid "IdP SLO URL"
 msgstr "URL SLO IdP"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:331
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:333
 msgid "Inline IdP single logout URL"
 msgstr "Вбудована URL-адреса єдиного виходу IdP"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:335
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:337
 msgid "IdP X.509 Certificate"
 msgstr "Сертифікат IdP X.509"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:336
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:338
 msgid "Inline IdP signing certificate"
 msgstr "Вбудований сертифікат підпису IdP"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:342
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:344
 msgid "Service Provider Settings"
 msgstr "Налаштування постачальника послуг"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:346
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:348
 msgid "SP Entity ID"
 msgstr "ID сутності SP"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:347
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:349
 msgid "Optional service provider entity ID"
 msgstr "Необов'язковий ID сутності постачальника послуг"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:353
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:355
 msgid "Account Mapping"
 msgstr "Зіставлення облікових записів"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:357
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:359
 msgid "Attribute Mapping"
 msgstr "Зіставлення атрибутів"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:358
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:360
 msgid "Map SAML attributes to uid, email, and email_verified"
 msgstr "Зіставити атрибути SAML з uid, email та email_verified"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:362
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:364
 msgid "Use NameID for Email"
 msgstr "Використовувати NameID для електронної пошти"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:363
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:365
 msgid "Use the SAML NameID value as the user's email address"
 msgstr "Використовувати значення SAML NameID як адресу електронної пошти користувача"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:398
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:402
 msgid "Edit SSO Application"
 msgstr "Редагувати застосунок SSO"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:413
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:417
 msgid "Delete SSO Application"
 msgstr "Видалити застосунок SSO"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:427
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:431
 msgid "Provider"
 msgstr "Провайдер"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:439
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:628
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:747
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:443
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:632
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:751
 msgid "Client ID"
 msgstr "ID клієнта"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:472
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:476
 msgid "Add Generic App"
 msgstr "Додати універсальний застосунок"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:479
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:483
 msgid "Add OIDC App"
 msgstr "Додати застосунок OIDC"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:486
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:490
 msgid "Add SAML App"
 msgstr "Додати застосунок SAML"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:495
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:499
 msgid "Frontend Single Sign-On (SSO) is based on django-allauth. By default generic OIDC (client) and SAML providers are enabled.<0/>You can add more specific providers using the `INVENTREE_SOCIAL_BACKENDS` config key. After a restart those providers become available below.<1/>The documentation goes more in depth on SSO setup steps."
 msgstr "Єдиний вхід (SSO) на базі django-allauth. За замовчуванням увімкнено універсальні провайдери OIDC (клієнт) та SAML.<0/>Ви можете додати більш специфічні провайдери за допомогою ключа конфігурації `INVENTREE_SOCIAL_BACKENDS`. Після перезапуску ці провайдери стануть доступні нижче.<1/>Документація докладніше описує кроки налаштування SSO."
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:510
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:514
 msgid "OIDC Callback URL"
 msgstr "URL зворотного виклику OIDC"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:514
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:518
 msgid "Add this callback URL to your OIDC provider."
 msgstr "Додайте цю URL-адресу зворотного виклику до вашого провайдера OIDC."
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:526
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:530
 msgid "SAML Service URLs"
 msgstr "URL-адреси служби SAML"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:530
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:534
 msgid "Register these URLs with your SAML identity provider."
 msgstr "Зареєструйте ці URL-адреси у вашого провайдера ідентифікації SAML."
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:533
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:537
 #: src/tables/settings/BarcodeScanHistoryTable.tsx:85
 msgid "Endpoint"
 msgstr "Кінцева точка"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:533
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:537
 msgid "URL"
 msgstr "URL"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:535
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:539
 msgid "ACS"
 msgstr "ACS"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:536
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:540
 msgid "SLS"
 msgstr "SLS"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:537
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:541
 msgid "Metadata"
 msgstr "Метадані"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:563
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:567
 #: src/pages/Index/Settings/SystemSettings.tsx:96
 msgid "Single Sign-On (SSO) Settings"
 msgstr "Налаштування єдиного входу (SSO)"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:571
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:575
 msgid "More settings can be found in the <0>system settings</0>."
 msgstr "Більше налаштувань можна знайти в <0>налаштуваннях системи</0>."
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:616
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:620
 msgid "Copy these values now. The client secret is only shown once."
 msgstr "Скопіюйте ці значення зараз. Секрет клієнта показується лише один раз."
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:624
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:628
 #: src/tables/general/AuditLogTable.tsx:486
 msgid "Field"
 msgstr "Поле"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:637
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:641
 msgid "Client Secret"
 msgstr "Секрет клієнта"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:662
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:701
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:666
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:705
 msgid "OAuth application created"
 msgstr "Застосунок OAuth створено"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:666
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:805
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:670
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:809
 msgid "Add OAuth Application"
 msgstr "Додати застосунок OAuth"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:671
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:675
 msgid "A human-readable name for the OAuth application"
 msgstr "Зрозуміла назва для застосунку OAuth"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:674
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:753
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:678
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:757
 msgid "Client Type"
 msgstr "Тип клієнта"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:675
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:679
 msgid "The type of OAuth client (confidential or public - prefer public for browser-based applications)"
 msgstr "Тип клієнта OAuth (конфіденційний або публічний — для застосунків у браузері більше підходить публічний)"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:679
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:683
 msgid "Authorization Grant Type"
 msgstr "Тип дозволу авторизації"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:680
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:684
 msgid "The type of OAuth2 grant schema to use - authorization code is recommended for most applications"
 msgstr "Тип гранту OAuth2 для використання — для більшості застосунків рекомендується код авторизації"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:687
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:691
 msgid "Skip Authorization"
 msgstr "Пропустити авторизацію"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:688
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:692
 msgid "If enabled, users will not be prompted to authorize this application when logging in - use with caution!"
 msgstr "Якщо увімкнено, користувачів не запитуватимуть дозволу для цього застосунку під час входу — використовуйте з обережністю!"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:691
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:695
 msgid "Sign Algorithm"
 msgstr "Алгоритм підпису"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:692
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:696
 msgid "The algorithm used to sign the OAuth2 tokens - required for OIDC"
 msgstr "Алгоритм, що використовується для підпису токенів OAuth2 — необхідний для OIDC"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:714
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:718
 msgid "OAuth application secret regenerated"
 msgstr "Секрет застосунку OAuth перегенеровано"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:717
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:721
 msgid "OAuth secret rotated"
 msgstr "Секрет OAuth оновлено"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:718
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:722
 msgid "The new client secret is only shown once"
 msgstr "Новий секрет клієнта показується лише один раз"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:725
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:729
 msgid "Error regenerating OAuth client secret"
 msgstr "Помилка перегенерації секрету клієнта OAuth"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:733
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:737
 msgid "Delete OAuth Application"
 msgstr "Видалити застосунок OAuth"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:759
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:763
 msgid "Grant Type"
 msgstr "Тип гранту"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:765
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:769
 msgid "Redirect URIs"
 msgstr "URI перенаправлення"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:772
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:776
 msgid "Built-in"
 msgstr "Вбудований"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:784
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:788
 msgid "Regenerate Secret"
 msgstr "Перегенерувати секрет"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:850
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:854
 msgid "InvenTree can be integrated with external Identity Providers and act as one."
 msgstr "InvenTree може бути інтегрований з зовнішніми постачальниками ідентифікації і діяти як один з них."
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:851
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:855
 msgid "External Identities can be pushed to InvenTree via Single Sign-On (SSO) and SCIM."
 msgstr "Зовнішні ідентифікації можуть бути передані в InvenTree через Single Sign-On (SSO) та SCIM."
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:852
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:856
 msgid "InvenTree can act as an Identity Provider for external applications via the built-in oAuth2 provider."
 msgstr "InvenTree може діяти як постачальник ідентифікації для зовнішніх застосунків через вбудований провайдер oAuth2."
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:870
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:874
 msgid "SCIM Provisioning"
 msgstr "Провізіонування SCIM"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:878
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:882
 msgid "Single Sign-On (SSO)"
 msgstr "Єдиний вхід (SSO)"
 
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:886
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:890
 msgid "oAuth2 Provider"
 msgstr "oAuth2 провайдер"
 
@@ -9662,8 +9662,8 @@ msgstr "Кількість збірки"
 
 #: src/pages/build/BuildOrderDetailsPanel.tsx:129
 #: src/pages/part/PartDetailsPanel.tsx:236
-#: src/tables/bom/BomTable.tsx:486
-#: src/tables/bom/BomTable.tsx:549
+#: src/tables/bom/BomTable.tsx:487
+#: src/tables/bom/BomTable.tsx:550
 msgid "Can Build"
 msgstr "Можна зібрати"
 
@@ -10137,8 +10137,8 @@ msgstr "Це віртуальна деталь, яка не обліковуєт
 
 #: src/pages/part/PartDetail.tsx:601
 #: src/pages/part/bom/BomCompare.tsx:38
-#: src/tables/bom/BomTable.tsx:617
-#: src/tables/build/BuildLineTable.tsx:268
+#: src/tables/bom/BomTable.tsx:618
+#: src/tables/build/BuildLineTable.tsx:269
 #: src/tables/part/PartTableFilters.tsx:109
 msgid "Consumable"
 msgstr "Розхідний матеріал"
@@ -10170,7 +10170,7 @@ msgstr "Замовлення"
 
 #: src/pages/part/PartDetail.tsx:709
 #: src/pages/stock/StockDetail.tsx:585
-#: src/tables/build/BuildLineTable.tsx:909
+#: src/tables/build/BuildLineTable.tsx:937
 msgid "Order Stock"
 msgstr "Замовити запас"
 
@@ -10221,8 +10221,8 @@ msgid "Keywords"
 msgstr "Ключові слова"
 
 #: src/pages/part/PartDetailsPanel.tsx:180
-#: src/tables/bom/BomTable.tsx:587
-#: src/tables/build/BuildLineTable.tsx:377
+#: src/tables/bom/BomTable.tsx:588
+#: src/tables/build/BuildLineTable.tsx:383
 #: src/tables/part/PartTableFilters.tsx:143
 #: src/tables/sales/SalesOrderLineItemTable.tsx:179
 #: src/tables/stock/TransferOrderLineItemTable.tsx:121
@@ -10261,7 +10261,7 @@ msgid "Template Part"
 msgstr "Шаблон деталі"
 
 #: src/pages/part/PartDetailsPanel.tsx:264
-#: src/tables/bom/BomTable.tsx:577
+#: src/tables/bom/BomTable.tsx:578
 msgid "Assembled Part"
 msgstr "Зібрана деталь"
 
@@ -10270,12 +10270,12 @@ msgid "Component Part"
 msgstr "Деталь-компонент"
 
 #: src/pages/part/PartDetailsPanel.tsx:269
-#: src/tables/bom/BomTable.tsx:562
+#: src/tables/bom/BomTable.tsx:563
 msgid "Testable Part"
 msgstr "Тестована деталь"
 
 #: src/pages/part/PartDetailsPanel.tsx:272
-#: src/tables/bom/BomTable.tsx:567
+#: src/tables/bom/BomTable.tsx:568
 msgid "Trackable Part"
 msgstr "Відстежуваний елемент"
 
@@ -10484,35 +10484,35 @@ msgid "Validated By"
 msgstr "Перевірив"
 
 #: src/pages/part/bom/BomCompare.tsx:35
-#: src/tables/bom/BomTable.tsx:607
+#: src/tables/bom/BomTable.tsx:608
 msgid "Allow Variants"
 msgstr "Дозволити варіанти"
 
 #: src/pages/part/bom/BomCompare.tsx:36
-#: src/tables/bom/BomTable.tsx:602
+#: src/tables/bom/BomTable.tsx:603
 #: src/tables/bom/UsedInTable.tsx:92
 msgid "Inherited"
 msgstr "Успадковано"
 
 #: src/pages/part/bom/BomCompare.tsx:37
-#: src/tables/bom/BomTable.tsx:612
+#: src/tables/bom/BomTable.tsx:613
 #: src/tables/bom/UsedInTable.tsx:102
-#: src/tables/build/BuildLineTable.tsx:273
+#: src/tables/build/BuildLineTable.tsx:274
 msgid "Optional"
 msgstr "Необовʼязково"
 
 #: src/pages/part/bom/BomCompare.tsx:39
-#: src/tables/build/BuildLineTable.tsx:499
+#: src/tables/build/BuildLineTable.tsx:527
 msgid "Setup Quantity"
 msgstr "Кількість на налаштування"
 
 #: src/pages/part/bom/BomCompare.tsx:40
-#: src/tables/build/BuildLineTable.tsx:508
+#: src/tables/build/BuildLineTable.tsx:536
 msgid "Attrition"
 msgstr "Втрати"
 
 #: src/pages/part/bom/BomCompare.tsx:41
-#: src/tables/build/BuildLineTable.tsx:516
+#: src/tables/build/BuildLineTable.tsx:544
 msgid "Rounding Multiple"
 msgstr "Кратність заокруглення"
 
@@ -11653,7 +11653,9 @@ msgstr "Інформація про деталь"
 #~ msgid "Show asssmbled items"
 #~ msgstr "Show asssmbled items"
 
-#: src/tables/bom/BomTable.tsx:317
+#: src/tables/bom/BomTable.tsx:318
+#: src/tables/build/BuildLineTable.tsx:461
+#: src/tables/build/BuildLineTable.tsx:471
 msgid "Substitutes"
 msgstr "Замінники"
 
@@ -11681,178 +11683,188 @@ msgstr "Замінники"
 #~ msgid "Validate BOM line"
 #~ msgstr "Validate BOM line"
 
-#: src/tables/bom/BomTable.tsx:444
-#: src/tables/build/BuildLineTable.tsx:310
+#: src/tables/bom/BomTable.tsx:445
+#: src/tables/build/BuildLineTable.tsx:316
 msgid "Includes substitute stock"
 msgstr "Включає запас замінників"
 
-#: src/tables/bom/BomTable.tsx:462
-#: src/tables/build/BuildLineTable.tsx:338
+#: src/tables/bom/BomTable.tsx:463
+#: src/tables/build/BuildLineTable.tsx:344
 #: src/tables/sales/SalesOrderLineItemTable.tsx:221
 #: src/tables/stock/TransferOrderLineItemTable.tsx:163
 msgid "On order"
 msgstr "У замовленні"
 
-#: src/tables/bom/BomTable.tsx:538
-#: src/tables/build/BuildLineTable.tsx:585
-#: src/tables/build/BuildLineTable.tsx:630
+#: src/tables/bom/BomTable.tsx:539
+#: src/tables/build/BuildLineTable.tsx:613
+#: src/tables/build/BuildLineTable.tsx:658
 msgid "Consumable item"
 msgstr "Витратна позиція"
 
-#: src/tables/bom/BomTable.tsx:541
+#: src/tables/bom/BomTable.tsx:542
 msgid "No available stock"
 msgstr "Немає доступного запасу"
 
-#: src/tables/bom/BomTable.tsx:563
-#: src/tables/build/BuildLineTable.tsx:284
+#: src/tables/bom/BomTable.tsx:564
+#: src/tables/build/BuildLineTable.tsx:285
 msgid "Show testable items"
 msgstr "Показати позиції, що можуть тестуватися"
 
-#: src/tables/bom/BomTable.tsx:568
+#: src/tables/bom/BomTable.tsx:569
 msgid "Show trackable items"
 msgstr "Показати відстежувані позиції"
 
-#: src/tables/bom/BomTable.tsx:572
+#: src/tables/bom/BomTable.tsx:573
 #: src/tables/purchasing/ManufacturerPartParametricTable.tsx:46
 #: src/tables/purchasing/ManufacturerPartTable.tsx:161
 #: src/tables/purchasing/SupplierPartTable.tsx:283
 msgid "Active Part"
 msgstr "Активна деталь"
 
-#: src/tables/bom/BomTable.tsx:573
+#: src/tables/bom/BomTable.tsx:574
 #: src/tables/settings/ProjectCodeTable.tsx:105
 msgid "Show active items"
 msgstr "Показати активні позиції"
 
-#: src/tables/bom/BomTable.tsx:578
-#: src/tables/build/BuildLineTable.tsx:279
+#: src/tables/bom/BomTable.tsx:579
+#: src/tables/build/BuildLineTable.tsx:280
 msgid "Show assembled items"
 msgstr "Показати зібрані позиції"
 
-#: src/tables/bom/BomTable.tsx:583
+#: src/tables/bom/BomTable.tsx:584
 msgid "Show virtual items"
 msgstr "Показати віртуальні позиції"
 
-#: src/tables/bom/BomTable.tsx:588
+#: src/tables/bom/BomTable.tsx:589
 msgid "Show items with available stock"
 msgstr "Показати позиції з доступним запасом"
 
-#: src/tables/bom/BomTable.tsx:593
+#: src/tables/bom/BomTable.tsx:594
 msgid "Show items on order"
 msgstr "Показати позиції у замовленні"
 
-#: src/tables/bom/BomTable.tsx:597
+#: src/tables/bom/BomTable.tsx:598
 msgid "Validated"
 msgstr "Перевірено"
 
-#: src/tables/bom/BomTable.tsx:598
+#: src/tables/bom/BomTable.tsx:599
 msgid "Show validated items"
 msgstr "Показати перевірені позиції"
 
-#: src/tables/bom/BomTable.tsx:603
+#: src/tables/bom/BomTable.tsx:604
 #: src/tables/bom/UsedInTable.tsx:93
 msgid "Show inherited items"
 msgstr "Показати успадковані позиції"
 
-#: src/tables/bom/BomTable.tsx:608
+#: src/tables/bom/BomTable.tsx:609
 msgid "Show items which allow variant substitution"
 msgstr "Показати позиції, для яких дозволена заміна варіантами"
 
-#: src/tables/bom/BomTable.tsx:613
+#: src/tables/bom/BomTable.tsx:614
 #: src/tables/bom/UsedInTable.tsx:103
 msgid "Show optional items"
 msgstr "Показати необовʼязкові позиції"
 
-#: src/tables/bom/BomTable.tsx:618
+#: src/tables/bom/BomTable.tsx:619
 msgid "Show consumable items"
 msgstr "Показати розхідні позиції"
 
-#: src/tables/bom/BomTable.tsx:622
+#: src/tables/bom/BomTable.tsx:623
 #: src/tables/part/PartTableFilters.tsx:137
 msgid "Has Pricing"
 msgstr "Має ціну"
 
-#: src/tables/bom/BomTable.tsx:623
+#: src/tables/bom/BomTable.tsx:624
 msgid "Show items with pricing"
 msgstr "Показати позиції з цінами"
 
-#: src/tables/bom/BomTable.tsx:645
+#: src/tables/bom/BomTable.tsx:628
+#: src/tables/build/BuildLineTable.tsx:294
+msgid "Has Substitutes"
+msgstr ""
+
+#: src/tables/bom/BomTable.tsx:629
+#: src/tables/build/BuildLineTable.tsx:295
+msgid "Show items which have substitute parts"
+msgstr ""
+
+#: src/tables/bom/BomTable.tsx:651
 msgid "Import BOM Data"
 msgstr "Імпорт даних BOM"
 
-#: src/tables/bom/BomTable.tsx:656
-#: src/tables/bom/BomTable.tsx:778
+#: src/tables/bom/BomTable.tsx:662
+#: src/tables/bom/BomTable.tsx:784
 msgid "Add BOM Item"
 msgstr "Додати позицію BOM"
 
-#: src/tables/bom/BomTable.tsx:661
+#: src/tables/bom/BomTable.tsx:667
 msgid "BOM item created"
 msgstr "Позицію BOM створено"
 
-#: src/tables/bom/BomTable.tsx:668
+#: src/tables/bom/BomTable.tsx:674
 #: src/tables/bom/UsedInTable.tsx:123
 msgid "Edit BOM Item"
 msgstr "Редагувати позицію BOM"
 
-#: src/tables/bom/BomTable.tsx:670
+#: src/tables/bom/BomTable.tsx:676
 #: src/tables/bom/UsedInTable.tsx:127
 msgid "BOM item updated"
 msgstr "Позицію BOM оновлено"
 
-#: src/tables/bom/BomTable.tsx:677
+#: src/tables/bom/BomTable.tsx:683
 msgid "Delete BOM Item"
 msgstr "Видалити позицію BOM"
 
-#: src/tables/bom/BomTable.tsx:678
+#: src/tables/bom/BomTable.tsx:684
 msgid "BOM item deleted"
 msgstr "Позицію BOM видалено"
 
-#: src/tables/bom/BomTable.tsx:698
+#: src/tables/bom/BomTable.tsx:704
 msgid "BOM item validated"
 msgstr "Позицію BOM перевірено"
 
-#: src/tables/bom/BomTable.tsx:707
+#: src/tables/bom/BomTable.tsx:713
 msgid "Failed to validate BOM item"
 msgstr "Не вдалося перевірити позицію BOM"
 
-#: src/tables/bom/BomTable.tsx:719
+#: src/tables/bom/BomTable.tsx:725
 msgid "View BOM"
 msgstr "Переглянути BOM"
 
-#: src/tables/bom/BomTable.tsx:730
+#: src/tables/bom/BomTable.tsx:736
 msgid "Validate BOM Line"
 msgstr "Перевірити позицію BOM"
 
-#: src/tables/bom/BomTable.tsx:747
+#: src/tables/bom/BomTable.tsx:753
 msgid "Edit Substitutes"
 msgstr "Редагувати заміни"
 
-#: src/tables/bom/BomTable.tsx:772
+#: src/tables/bom/BomTable.tsx:778
 msgid "Add BOM Items"
 msgstr "Додати позиції BOM"
 
-#: src/tables/bom/BomTable.tsx:780
+#: src/tables/bom/BomTable.tsx:786
 msgid "Add a single BOM item"
 msgstr "Додати одну позицію BOM"
 
-#: src/tables/bom/BomTable.tsx:786
+#: src/tables/bom/BomTable.tsx:792
 msgid "Import BOM items from a file"
 msgstr "Імпорт позицій BOM з файлу"
 
-#: src/tables/bom/BomTable.tsx:794
+#: src/tables/bom/BomTable.tsx:800
 msgid "Edit BOM"
 msgstr "Редагувати специфікацію"
 
-#: src/tables/bom/BomTable.tsx:804
+#: src/tables/bom/BomTable.tsx:810
 msgid "Finish Editing BOM"
 msgstr "Завершити редагування BOM"
 
-#: src/tables/bom/BomTable.tsx:851
+#: src/tables/bom/BomTable.tsx:857
 msgid "Bill of materials cannot be edited, as the part is locked"
 msgstr "Біл матеріалів не можна редагувати, тому що частина заблокована"
 
 #: src/tables/bom/UsedInTable.tsx:47
-#: src/tables/build/BuildLineTable.tsx:278
+#: src/tables/build/BuildLineTable.tsx:279
 #: src/tables/part/PartBuildAllocationsTable.tsx:61
 #: src/tables/part/PartTableFilters.tsx:25
 #: src/tables/stock/StockItemTable.tsx:242
@@ -11936,7 +11948,7 @@ msgstr "Статус замовлення"
 #~ msgstr "Edit Build Item"
 
 #: src/tables/build/BuildAllocatedStockTable.tsx:169
-#: src/tables/build/BuildLineTable.tsx:770
+#: src/tables/build/BuildLineTable.tsx:798
 msgid "Edit Stock Allocation"
 msgstr "Редагувати резервування запасу"
 
@@ -11950,26 +11962,26 @@ msgstr "Редагувати резервування запасу"
 #~ msgstr "Delete Stock Allocation"
 
 #: src/tables/build/BuildAllocatedStockTable.tsx:182
-#: src/tables/build/BuildLineTable.tsx:783
+#: src/tables/build/BuildLineTable.tsx:811
 #: src/tables/sales/SalesOrderAllocationTable.tsx:223
 #: src/tables/stock/TransferOrderAllocationTable.tsx:177
 msgid "Remove Allocated Stock"
 msgstr "Скасувати резервування запасу"
 
 #: src/tables/build/BuildAllocatedStockTable.tsx:187
-#: src/tables/build/BuildLineTable.tsx:788
+#: src/tables/build/BuildLineTable.tsx:816
 #: src/tables/sales/SalesOrderAllocationTable.tsx:226
 #: src/tables/stock/TransferOrderAllocationTable.tsx:180
 msgid "Are you sure you want to remove this allocated stock from the order?"
 msgstr "Ви впевнені, що хочете скасувати резервування цього запасу для замовлення?"
 
 #: src/tables/build/BuildAllocatedStockTable.tsx:202
-#: src/tables/build/BuildLineTable.tsx:803
+#: src/tables/build/BuildLineTable.tsx:831
 msgid "Consuming allocated stock"
 msgstr "Списання зарезервованого запасу"
 
 #: src/tables/build/BuildAllocatedStockTable.tsx:203
-#: src/tables/build/BuildLineTable.tsx:804
+#: src/tables/build/BuildLineTable.tsx:832
 msgid "Stock consumed successfully"
 msgstr "Запас успішно списано"
 
@@ -11978,7 +11990,7 @@ msgid "Consume"
 msgstr "Списати"
 
 #: src/tables/build/BuildAllocatedStockTable.tsx:279
-#: src/tables/build/BuildLineTable.tsx:182
+#: src/tables/build/BuildLineTable.tsx:183
 #: src/tables/sales/SalesOrderAllocationTable.tsx:253
 #: src/tables/stock/TransferOrderAllocationTable.tsx:200
 msgid "Remove allocated stock"
@@ -11988,7 +12000,7 @@ msgstr "Скасувати резервування запасу"
 #~ msgid "Show lines with available stock"
 #~ msgstr "Show lines with available stock"
 
-#: src/tables/build/BuildLineTable.tsx:91
+#: src/tables/build/BuildLineTable.tsx:92
 msgid "Allocated part differs from the BOM part"
 msgstr "Зарезервована деталь відрізняється від деталі у специфікації матеріалів"
 
@@ -11996,63 +12008,63 @@ msgstr "Зарезервована деталь відрізняється ві�
 #~ msgid "Show allocated lines"
 #~ msgstr "Show allocated lines"
 
-#: src/tables/build/BuildLineTable.tsx:191
+#: src/tables/build/BuildLineTable.tsx:192
 msgid "View Stock Item"
 msgstr "Переглянути складську позицію"
 
-#: src/tables/build/BuildLineTable.tsx:254
+#: src/tables/build/BuildLineTable.tsx:255
 msgid "Show fully allocated lines"
 msgstr "Показати повністю зарезервовані позиції"
 
-#: src/tables/build/BuildLineTable.tsx:259
+#: src/tables/build/BuildLineTable.tsx:260
 msgid "Show fully consumed lines"
 msgstr "Показати повністю списані позиції"
 
-#: src/tables/build/BuildLineTable.tsx:264
+#: src/tables/build/BuildLineTable.tsx:265
 msgid "Show items with sufficient available stock"
 msgstr "Показати позиції з достатнім доступним запасом"
 
-#: src/tables/build/BuildLineTable.tsx:269
+#: src/tables/build/BuildLineTable.tsx:270
 msgid "Show consumable lines"
 msgstr "Показати розхідні позиції"
 
-#: src/tables/build/BuildLineTable.tsx:274
+#: src/tables/build/BuildLineTable.tsx:275
 msgid "Show optional lines"
 msgstr "Показати необовʼязкові позиції"
 
-#: src/tables/build/BuildLineTable.tsx:283
+#: src/tables/build/BuildLineTable.tsx:284
 #: src/tables/part/PartTableFilters.tsx:49
 msgid "Testable"
 msgstr "Тестоване"
 
-#: src/tables/build/BuildLineTable.tsx:288
+#: src/tables/build/BuildLineTable.tsx:289
 #: src/tables/stock/StockItemTable.tsx:297
 msgid "Tracked"
 msgstr "З відстеженням"
 
-#: src/tables/build/BuildLineTable.tsx:289
+#: src/tables/build/BuildLineTable.tsx:290
 msgid "Show tracked lines"
 msgstr "Показати позиції з відстеженням"
 
-#: src/tables/build/BuildLineTable.tsx:294
+#: src/tables/build/BuildLineTable.tsx:300
 msgid "Show items with stock on order"
 msgstr "Показати позиції з запасом у замовленні"
 
-#: src/tables/build/BuildLineTable.tsx:329
+#: src/tables/build/BuildLineTable.tsx:335
 #: src/tables/sales/SalesOrderLineItemTable.tsx:213
 #: src/tables/stock/TransferOrderLineItemTable.tsx:155
 msgid "In production"
 msgstr "У виробництві"
 
-#: src/tables/build/BuildLineTable.tsx:357
+#: src/tables/build/BuildLineTable.tsx:363
 msgid "Insufficient stock"
 msgstr "Недостатній запас"
 
-#: src/tables/build/BuildLineTable.tsx:456
+#: src/tables/build/BuildLineTable.tsx:484
 msgid "Gets Inherited"
 msgstr "Успадковується"
 
-#: src/tables/build/BuildLineTable.tsx:525
+#: src/tables/build/BuildLineTable.tsx:553
 msgid "BOM Information"
 msgstr "Інформація про специфікацію"
 
@@ -12064,76 +12076,76 @@ msgstr "Інформація про специфікацію"
 #~ msgid "Automatically allocate stock to this build according to the selected options"
 #~ msgstr "Automatically allocate stock to this build according to the selected options"
 
-#: src/tables/build/BuildLineTable.tsx:604
+#: src/tables/build/BuildLineTable.tsx:632
 #: src/tables/part/PartBuildAllocationsTable.tsx:103
 msgid "Fully allocated"
 msgstr "Повністю зарезервовано"
 
-#: src/tables/build/BuildLineTable.tsx:656
+#: src/tables/build/BuildLineTable.tsx:684
 #: src/tables/sales/SalesOrderLineItemTable.tsx:354
 #: src/tables/stock/TransferOrderLineItemTable.tsx:251
 msgid "Create Build Order"
 msgstr "Створити замовлення на збірку"
 
-#: src/tables/build/BuildLineTable.tsx:671
+#: src/tables/build/BuildLineTable.tsx:699
 #: src/tables/build/BuildOutputTable.tsx:230
 msgid "Allocating stock to build order"
 msgstr "Резервування запасу на замовлення на збірку"
 
-#: src/tables/build/BuildLineTable.tsx:672
+#: src/tables/build/BuildLineTable.tsx:700
 #: src/tables/build/BuildOutputTable.tsx:231
 #: src/tables/sales/SalesOrderLineItemTable.tsx:380
 msgid "Stock allocation complete"
 msgstr "Резервування запасу завершено"
 
-#: src/tables/build/BuildLineTable.tsx:684
+#: src/tables/build/BuildLineTable.tsx:712
 msgid "Auto-allocating stock for"
 msgstr "Автоматичне резервування запасу для"
 
-#: src/tables/build/BuildLineTable.tsx:684
+#: src/tables/build/BuildLineTable.tsx:712
 msgid "selected line item(s)"
 msgstr "вибрана позиція(ї)"
 
-#: src/tables/build/BuildLineTable.tsx:691
+#: src/tables/build/BuildLineTable.tsx:719
 msgid "Automatically allocate untracked BOM items to this build according to the selected options"
 msgstr "Автоматично зарезервувати невідстежувані позиції специфікації для цієї збірки відповідно до вибраних параметрів"
 
-#: src/tables/build/BuildLineTable.tsx:736
-#: src/tables/build/BuildLineTable.tsx:750
-#: src/tables/build/BuildLineTable.tsx:899
-#: src/tables/build/BuildLineTable.tsx:1008
+#: src/tables/build/BuildLineTable.tsx:764
+#: src/tables/build/BuildLineTable.tsx:778
+#: src/tables/build/BuildLineTable.tsx:927
+#: src/tables/build/BuildLineTable.tsx:1036
 #: src/tables/build/BuildOutputTable.tsx:449
 #: src/tables/build/BuildOutputTable.tsx:454
 msgid "Deallocate Stock"
 msgstr "Зняти резервування запасу"
 
-#: src/tables/build/BuildLineTable.tsx:752
+#: src/tables/build/BuildLineTable.tsx:780
 msgid "Deallocate all untracked stock for this build order"
 msgstr "Зняти резервування всього невідстежуваного запасу для цього замовлення на збірку"
 
-#: src/tables/build/BuildLineTable.tsx:754
+#: src/tables/build/BuildLineTable.tsx:782
 msgid "Deallocate stock from the selected line item"
 msgstr "Зняти резервування запасу з вибраної позиції"
 
-#: src/tables/build/BuildLineTable.tsx:758
+#: src/tables/build/BuildLineTable.tsx:786
 msgid "Stock has been deallocated"
 msgstr "Резервування запасу знято"
 
-#: src/tables/build/BuildLineTable.tsx:879
+#: src/tables/build/BuildLineTable.tsx:907
 msgid "Trackable parts must be allocated via the Build Outputs tab"
 msgstr "Відстежувані деталі потрібно резервувати через вкладку Виходи збірки"
 
-#: src/tables/build/BuildLineTable.tsx:919
+#: src/tables/build/BuildLineTable.tsx:947
 msgid "Build Stock"
 msgstr "Зібрати запас"
 
-#: src/tables/build/BuildLineTable.tsx:932
+#: src/tables/build/BuildLineTable.tsx:960
 #: src/tables/sales/SalesOrderLineItemTable.tsx:599
 #: src/tables/stock/TransferOrderLineItemTable.tsx:450
 msgid "View Part"
 msgstr "Переглянути деталь"
 
-#: src/tables/build/BuildLineTable.tsx:953
+#: src/tables/build/BuildLineTable.tsx:981
 msgid "Build order must be issued before stock can be allocated"
 msgstr "Щоб резервувати запас, замовлення на збірку потрібно спочатку видати"
 
