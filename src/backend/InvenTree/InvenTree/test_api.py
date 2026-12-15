@@ -310,6 +310,40 @@ class ApiAccessTests(InvenTreeAPITestCase):
         self.get(url, expected_code=401)
         self.assertIsNone(self.token)
 
+    @override_settings(BASIC_AUTH_ENABLED=False)
+    def test_basic_auth_disabled(self):
+        """Test that basic auth is rejected if it is disabled."""
+        self.basicAuth()
+        response = self.get(reverse('api-token'), expected_code=401)
+        self.assertNotIn('Basic', response.get('WWW-Authenticate', ''))
+        self.get(reverse('api-user-roles'), expected_code=401)
+
+    def test_basic_auth_invalid_credentials(self):
+        """Invalid basic auth credentials are rejected with a 401 (never a server error).
+
+        Regression test: a misconfigured authentication backend (one which accepts any
+        credentials in its signature) caused failed logins to raise a TypeError.
+        """
+        get_user_model().objects.create_user(
+            username='inactive-user', password='inactive-pass', is_active=False
+        )
+
+        for username, password in [
+            (self.username, 'wrong-password'),
+            ('no-such-user', 'any-password'),
+            ('inactive-user', 'inactive-pass'),
+        ]:
+            with self.subTest(username=username):
+                auth = b64encode(f'{username}:{password}'.encode()).decode()
+                self.client.credentials(HTTP_AUTHORIZATION=f'Basic {auth}')
+
+                response = self.get(reverse('api-token'), expected_code=401)
+                self.assertEqual(
+                    str(response.data['detail']), 'Invalid username/password.'
+                )
+
+        self.client.credentials()
+
     def test_token_success(self):
         """Test token auth works."""
         self.tokenAuth()
