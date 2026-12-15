@@ -117,7 +117,10 @@ class MigrationManifestTests(SimpleTestCase):
     def test_repository_manifest_loads(self):
         """The manifest which ships with InvenTree can be loaded."""
         manifest = migration_manifest.load_manifest()
-        self.assertIsNotNone(manifest)
+
+        if manifest is None:
+            self.fail('Migration manifest file not found')
+
         self.assertIn('0001_initial', manifest['part'])
 
 
