@@ -3148,6 +3148,31 @@ class BomItemTest(InvenTreeAPITestCase):
             for key in ['available_stock', 'available_substitute_stock']:
                 self.assertIn(key, el)
 
+    def test_bom_list_has_substitutes(self):
+        """Test the 'has_substitutes' filter for the BomItem list endpoint."""
+        url = reverse('api-bom-list')
+
+        bom_item = BomItem.objects.first()
+        other = Part.objects.exclude(pk=bom_item.sub_part.pk).filter(component=True)
+
+        # Add multiple substitutes, to ensure no duplicate rows are returned
+        for part in other[:2]:
+            BomItemSubstitute.objects.create(bom_item=bom_item, part=part)
+
+        with_subs = set(
+            BomItemSubstitute.objects.values_list('bom_item', flat=True).distinct()
+        )
+
+        response = self.get(url, {'has_substitutes': True})
+        ids = [item['pk'] for item in response.data]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertSetEqual(set(ids), with_subs)
+
+        response = self.get(url, {'has_substitutes': False})
+        ids = {item['pk'] for item in response.data}
+        self.assertEqual(len(ids), BomItem.objects.count() - len(with_subs))
+        self.assertFalse(ids & with_subs)
+
     def test_bom_list_search(self):
         """Test that we can search the BOM list API endpoint."""
         url = reverse('api-bom-list')

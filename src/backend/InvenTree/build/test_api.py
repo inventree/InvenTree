@@ -2322,6 +2322,55 @@ class BuildLineTests(BuildAPITest):
         self.assertSetEqual(false_ids, expected_false)
         self.assertSetEqual(true_ids | false_ids, {line.pk for line in lines})
 
+    def test_substitutes(self):
+        """Test the 'substitutes' field and 'has_substitutes' filter for BuildLine objects."""
+        assembly = Part.objects.create(
+            name='Substitutes Assembly', description='Assembly', assembly=True
+        )
+
+        master_a = Part.objects.create(name='Sub Field Master A', component=True)
+        master_b = Part.objects.create(name='Sub Field Master B', component=True)
+        alt_1 = Part.objects.create(name='Sub Field Alt 1', component=True)
+        alt_2 = Part.objects.create(name='Sub Field Alt 2', component=True)
+
+        bom_a = BomItem.objects.create(part=assembly, sub_part=master_a, quantity=1)
+        bom_b = BomItem.objects.create(part=assembly, sub_part=master_b, quantity=1)
+
+        BomItemSubstitute.objects.create(bom_item=bom_a, part=alt_1)
+        BomItemSubstitute.objects.create(bom_item=bom_a, part=alt_2)
+
+        build = Build.objects.create(
+            part=assembly, reference='BO-0988', quantity=1, title='Substitutes'
+        )
+
+        pk_by_bom = {line.bom_item_id: line.pk for line in build.build_lines.all()}
+
+        url = reverse('api-build-line-list')
+
+        # Substitutes are not included by default
+        response = self.get(url, {'build': build.pk})
+        self.assertEqual(len(response.data), 2)
+        self.assertNotIn('substitutes', response.data[0])
+
+        response = self.get(url, {'build': build.pk, 'substitutes': True})
+        subs = {item['pk']: item['substitutes'] for item in response.data}
+
+        self.assertEqual(len(subs[pk_by_bom[bom_b.pk]]), 0)
+        self.assertSetEqual(
+            {sub['part'] for sub in subs[pk_by_bom[bom_a.pk]]}, {alt_1.pk, alt_2.pk}
+        )
+        self.assertSetEqual(
+            {sub['part_detail']['name'] for sub in subs[pk_by_bom[bom_a.pk]]},
+            {'Sub Field Alt 1', 'Sub Field Alt 2'},
+        )
+
+        # Filter by 'has_substitutes' (no duplicate rows for multiple substitutes)
+        response = self.get(url, {'build': build.pk, 'has_substitutes': True})
+        self.assertEqual([item['pk'] for item in response.data], [pk_by_bom[bom_a.pk]])
+
+        response = self.get(url, {'build': build.pk, 'has_substitutes': False})
+        self.assertEqual([item['pk'] for item in response.data], [pk_by_bom[bom_b.pk]])
+
     def test_filter_consumable_via_part(self):
         """Filter BuildLine objects by 'consumable' status, accounting for the underlying part.
 
