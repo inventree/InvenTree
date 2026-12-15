@@ -32,7 +32,7 @@ from djmoney.money import Money
 from maintenance_mode.core import get_maintenance_mode, set_maintenance_mode
 from PIL import Image
 from rest_framework import serializers
-from sesame.utils import get_user
+from sesame.utils import get_token, get_user
 from stdimage.models import StdImageFieldFile
 
 import InvenTree.conversion
@@ -1939,6 +1939,53 @@ class MagicLoginTest(InvenTreeTestCase):
         resp = magic_login()
         self.assertFalse(resp.wsgi_request.user.is_authenticated)
         self.assertIn(self.client.get(reverse('api-user-me')).status_code, (401, 403))
+
+    def test_failed_password_login(self):
+        """A failed username/password login must not raise an exception."""
+        from django.contrib.auth import authenticate
+        from django.contrib.auth.signals import user_login_failed
+
+        failed = []
+
+        def on_failed(sender, credentials, **kwargs):
+            failed.append(credentials.get('username'))
+
+        user_login_failed.connect(on_failed)
+
+        try:
+            for username, password in [
+                (self.username, 'wrong-password'),
+                ('no-such-user', 'any-password'),
+            ]:
+                with self.subTest(username=username):
+                    self.assertIsNone(
+                        authenticate(None, username=username, password=password)
+                    )
+        finally:
+            user_login_failed.disconnect(on_failed)
+
+        self.assertEqual(failed, [self.username, 'no-such-user'])
+
+        # Correct credentials still authenticate
+        self.assertEqual(
+            authenticate(None, username=self.username, password=self.password),
+            self.user,
+        )
+
+        # A failed login through the client is a normal failure, not an exception
+        self.client.logout()
+        self.assertFalse(
+            self.client.login(username=self.username, password='wrong-password')
+        )
+
+    def test_backend_token_login(self):
+        """The magic login backend still authenticates a valid sesame token."""
+        from django.contrib.auth import authenticate
+
+        token = get_token(self.user)
+
+        self.assertEqual(authenticate(None, sesame=token), self.user)
+        self.assertIsNone(authenticate(None, sesame='not-a-valid-token'))
 
 
 class MaintenanceModeTest(InvenTreeTestCase):
