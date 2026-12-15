@@ -27,11 +27,13 @@ for (const savedFilter of [false, true]) {
       const suffix = generateUUID().slice(0, 8);
       const part = await create('part/', {
         name: `Consumed reference ${suffix}`,
+        description: 'Component part for consumed stock tests',
         component: true
       });
       partId = part.pk;
       const assembly = await create('part/', {
         name: `Consumed reference assembly ${suffix}`,
+        description: 'Assembly part for consumed stock tests',
         assembly: true
       });
       assemblyId = assembly.pk;
