@@ -174,6 +174,10 @@ r:change:part
 r:delete:stock
 ```
 
+#### Media files
+
+Media files (such as images and attachments) are served by the proxy server, which checks each request against the `/auth/` endpoint. An OAuth2 access token which holds the `g:read` scope is accepted for this check, so a client can fetch media files with the same `Authorization: Bearer <token>` header it uses for the API.
+
 The general scopes `g:read` and `g:write` cover endpoints which are not associated with a specific role - `g:read` only grants read access (`GET`, `HEAD`, `OPTIONS`), write operations require `g:write`.
 
 !!! warning "Scopes restrict - they do not grant"

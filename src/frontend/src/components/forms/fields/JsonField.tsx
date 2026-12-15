@@ -55,8 +55,6 @@ function JsonFieldComponent({
     [onChange]
   );
 
-  console.log('error', error, 'definition.error', definition.error);
-
   return (
     <JsonInput
       label={definition.label}

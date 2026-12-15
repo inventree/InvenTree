@@ -1523,7 +1523,7 @@ class BuildLineSerializer(
 ):
     """Serializer for a BuildItem object."""
 
-    export_exclude_fields = ['allocations']
+    export_exclude_fields = ['allocations', 'substitutes']
 
     export_child_fields = [
         'build_detail.reference',
@@ -1569,6 +1569,7 @@ class BuildLineSerializer(
             'external_stock',
             # Related fields
             'allocations',
+            'substitutes',
             # Extra fields only for data export
             'part_category_name',
             # Extra detail (related field) serializers
@@ -1662,6 +1663,24 @@ class BuildLineSerializer(
         },
         default_include=False,
         prefetch_fields=['bom_item'],
+    )
+
+    substitutes = OptionalField(
+        serializer_class=part_serializers.BomItemSubstituteSerializer,
+        serializer_kwargs={
+            'label': _('Substitutes'),
+            'source': 'bom_item.substitutes',
+            'many': True,
+            'read_only': True,
+            'allow_null': True,
+            'required': False,
+        },
+        default_include=False,
+        prefetch_fields=[
+            'bom_item__substitutes',
+            'bom_item__substitutes__part',
+            'bom_item__substitutes__part__pricing_data',
+        ],
     )
 
     assembly_detail = OptionalField(

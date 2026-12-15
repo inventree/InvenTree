@@ -7,6 +7,7 @@ from typing import Optional
 from django.contrib.auth.models import User
 from django.db.models import (
     DecimalField,
+    Exists,
     ExpressionWrapper,
     F,
     OuterRef,
@@ -595,6 +596,21 @@ class BuildLineFilter(FilterSet):
 
         return queryset.filter(quantity__gt=available)
 
+    has_substitutes = rest_filters.BooleanFilter(
+        label=_('Has Substitutes'), method='filter_has_substitutes'
+    )
+
+    def filter_has_substitutes(self, queryset, name, value):
+        """Filter by whether the BOM item for each BuildLine has any substitute parts."""
+        q = Exists(
+            part_models.BomItemSubstitute.objects.filter(bom_item=OuterRef('bom_item'))
+        )
+
+        if str2bool(value):
+            return queryset.filter(q)
+
+        return queryset.exclude(q)
+
     on_order = rest_filters.BooleanFilter(label=_('On Order'), method='filter_on_order')
 
     def filter_on_order(self, queryset, name, value):
@@ -672,6 +688,11 @@ class BuildLineOutputOptions(OutputConfiguration):
         InvenTreeOutputOption(
             'allocations',
             description='Include allocation details showing which stock items are allocated to this build line.',
+            default=False,
+        ),
+        InvenTreeOutputOption(
+            'substitutes',
+            description='Include substitute parts for the BOM item linked to this build line.',
             default=False,
         ),
     ]
