@@ -26,6 +26,7 @@ import {
 import type { DataTableRowExpansionProps } from 'mantine-datatable';
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { RenderPart } from '../../components/render/Part';
 import {
   BooleanColumn,
   CategoryColumn,
@@ -289,6 +290,11 @@ export default function BuildLineTable({
         description: t`Show tracked lines`
       },
       {
+        name: 'has_substitutes',
+        label: t`Has Substitutes`,
+        description: t`Show items which have substitute parts`
+      },
+      {
         name: 'on_order',
         label: t`On Order`,
         description: t`Show items with stock on order`
@@ -450,6 +456,28 @@ export default function BuildLineTable({
         hidden: hasOutput,
         defaultVisible: false
       }),
+      {
+        accessor: 'substitutes',
+        title: t`Substitutes`,
+        hidden: hasOutput,
+        defaultVisible: false,
+        filter: ['has_substitutes'],
+        render: (record: any) => {
+          const substitutes = record.substitutes ?? [];
+
+          return substitutes.length > 0 ? (
+            <TableHoverCard
+              value={<Text>{substitutes.length}</Text>}
+              title={t`Substitutes`}
+              extra={substitutes.map((sub: any) => (
+                <RenderPart key={sub.pk} instance={sub.part_detail} />
+              ))}
+            />
+          ) : (
+            <YesNoButton value={false} />
+          );
+        }
+      },
       BooleanColumn({
         accessor: 'bom_item_detail.inherited',
         ordering: 'inherited',
@@ -1125,7 +1153,8 @@ export default function BuildLineTable({
             bom_item_detail: true,
             category_detail: true,
             part_detail: true,
-            allocations: true
+            allocations: true,
+            substitutes: true
           },
           tableActions: tableActions,
           tableFilters: tableFilters,

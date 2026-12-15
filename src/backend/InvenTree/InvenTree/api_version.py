@@ -1,10 +1,14 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 599
+INVENTREE_API_VERSION = 600
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v600 -> 2026-12-15 : https://github.com/inventree/InvenTree/pull/13538
+    - Adds optional "substitutes" field to the BuildLine API endpoint
+    - Adds "has_substitutes" filter to the BuildLine and BomItem API endpoints
 
 v599 -> 2026-12-13 : https://github.com/inventree/InvenTree/pull/13526
     - more reauth functions provided by allauth
