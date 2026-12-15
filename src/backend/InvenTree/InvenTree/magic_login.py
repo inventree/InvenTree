@@ -8,15 +8,31 @@ from django.utils.translation import gettext_lazy as _
 
 import sesame.utils
 import structlog
+from allauth.mfa.utils import is_mfa_enabled
 from rest_framework import serializers
 from rest_framework.generics import GenericAPIView
 from rest_framework.response import Response
+from sesame.backends import ModelBackend as SesameModelBackend
 
 import InvenTree.version
 from InvenTree.helpers import build_trusted_absolute_uri
 from InvenTree.helpers_email import send_email
 
 logger = structlog.get_logger('inventree')
+
+
+class InvenTreeSesameBackend(SesameModelBackend):
+    """Sesame backend with Inven-Tree-tweaked features."""
+
+    def authenticate(self, *args, **kwargs):
+        """Reject the logins if required settings of conditions are not met."""
+        user = super().authenticate(*args, **kwargs)
+
+        if user is not None and is_mfa_enabled(user):
+            logger.warning('Magic login refused for MFA-enabled user: %s', user.pk)
+            return None
+
+        return user
 
 
 def send_simple_login_email(user, link):
