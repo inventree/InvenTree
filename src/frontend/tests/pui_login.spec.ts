@@ -520,7 +520,7 @@ test('Login - MFA - TOTP', async ({ page }) => {
     await submitButton.click();
   }
 
-  await page.getByText('TOTP token registered successfully').waitFor();
+  await page.getByText('Authenticator app registered successfully').waitFor();
 
   // View recovery codes
   await page.getByRole('button', { name: 'view-recovery-codes' }).click();
@@ -535,7 +535,7 @@ test('Login - MFA - TOTP', async ({ page }) => {
   await page.getByRole('button', { name: 'Remove', exact: true }).click();
   await reauthenticate(page, noaccessuser.testcred ?? '');
 
-  await page.getByText('TOTP token removed successfully').waitFor();
+  await page.getByText('Authenticator app removed successfully').waitFor();
 
   // And, once again there should be no configured tokens
   await page
@@ -607,7 +607,7 @@ async function doMfaLogin(page: Page) {
 
   await submitTotpCode(
     page,
-    page.getByRole('textbox', { name: 'TOTP Code' }),
+    page.getByRole('textbox', { name: 'Authentication Code' }),
     page.getByRole('button', { name: 'Log in' }),
     page.getByRole('button', { name: 'navigation-menu' })
   );
@@ -627,7 +627,7 @@ test('Login - MFA - TOTP Login', async ({ page }) => {
   await page.waitForURL('**/web/mfa');
   await page.getByText('Multi-Factor Authentication').waitFor();
 
-  const codeInput = page.getByRole('textbox', { name: 'TOTP Code' });
+  const codeInput = page.getByRole('textbox', { name: 'Authentication Code' });
   await codeInput.waitFor();
 
   // Enter an incorrect code
@@ -721,7 +721,7 @@ test('Login - MFA - Token Reauthentication', async ({ page }) => {
 
   await submitTotpCode(
     page,
-    reauthModal.getByRole('textbox', { name: 'TOTP Code' }),
+    reauthModal.getByRole('textbox', { name: 'Authentication Code' }),
     reauthModal.getByRole('button', { name: 'Submit', exact: true }),
     page.getByText('You have been reauthenticated successfully')
   );
