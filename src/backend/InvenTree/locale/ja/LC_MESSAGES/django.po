@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: inventree\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 21:19+0000\n"
-"PO-Revision-Date: 2026-12-14 21:23\n"
+"POT-Creation-Date: 2026-12-15 09:18+0000\n"
+"PO-Revision-Date: 2026-12-15 09:22\n"
 "Last-Translator: \n"
 "Language-Team: Japanese\n"
 "Language: ja_JP\n"
@@ -112,7 +112,7 @@ msgid "Invalid decimal value"
 msgstr "小数値が無効です"
 
 #: InvenTree/fields.py:286 audit/models.py:465 build/serializers.py:563
-#: build/serializers.py:767 build/serializers.py:1959 common/models.py:3271
+#: build/serializers.py:767 build/serializers.py:1978 common/models.py:3271
 #: company/models.py:928 order/models.py:2359
 #: report/templates/report/inventree_build_order_report.html:171
 #: stock/models.py:3921 stock/serializers.py:866 stock/serializers.py:1060
@@ -502,11 +502,11 @@ msgstr "子オブジェクトを含める"
 msgid "Include entries for child objects (default = true)"
 msgstr "子オブジェクトの監査ログも含めます（既定値: true）"
 
-#: audit/api.py:109 build/api.py:268 order/api.py:255
+#: audit/api.py:109 build/api.py:269 order/api.py:255
 msgid "Min Date"
 msgstr "最小日付"
 
-#: audit/api.py:113 build/api.py:291 order/api.py:274
+#: audit/api.py:113 build/api.py:292 order/api.py:274
 msgid "Max Date"
 msgstr "最大日付"
 
@@ -612,29 +612,29 @@ msgstr "変更の詳細"
 msgid "Deleted"
 msgstr "削除済み"
 
-#: build/api.py:73 order/api.py:132 order/api.py:301 order/api.py:1547
+#: build/api.py:74 order/api.py:132 order/api.py:301 order/api.py:1547
 #: order/serializers.py:99
 msgid "Order Status"
 msgstr "注文ステータス"
 
-#: build/api.py:99 build/models.py:350
+#: build/api.py:100 build/models.py:350
 msgid "Parent Build"
 msgstr "親製造オーダー"
 
-#: build/api.py:103 build/api.py:1133 order/api.py:556 order/api.py:847
+#: build/api.py:104 build/api.py:1154 order/api.py:556 order/api.py:847
 #: order/api.py:1337 order/api.py:1657 order/api.py:1987 order/api.py:2209
 #: stock/api.py:763
 msgid "Include Variants"
 msgstr "バリアントを含む"
 
-#: build/api.py:119 build/api.py:508 build/api.py:1147 build/models.py:356
-#: build/serializers.py:1412 build/serializers.py:1590
-#: build/serializers.py:1684 company/models.py:1141 company/serializers.py:484
+#: build/api.py:120 build/api.py:509 build/api.py:1168 build/models.py:356
+#: build/serializers.py:1412 build/serializers.py:1591
+#: build/serializers.py:1703 company/models.py:1141 company/serializers.py:484
 #: order/api.py:329 order/api.py:333 order/api.py:1005 order/api.py:1350
 #: order/api.py:1353 order/api.py:2222 order/api.py:2225 order/api.py:2380
 #: order/models.py:2546 order/models.py:2723 order/models.py:2724
 #: order/models.py:4377 order/models.py:4378 part/api.py:1133 part/api.py:1136
-#: part/api.py:1354 part/models.py:551 part/models.py:2683 part/models.py:2740
+#: part/api.py:1367 part/models.py:551 part/models.py:2683 part/models.py:2740
 #: part/models.py:2881 part/models.py:3219 part/models.py:3761
 #: part/serializers.py:1307 part/serializers.py:1790 pricing/models.py:724
 #: pricing/models.py:878 pricing/models.py:905
@@ -659,134 +659,138 @@ msgstr "バリアントを含む"
 msgid "Part"
 msgstr "部品"
 
-#: build/api.py:139 build/api.py:142 build/serializers.py:1698 part/api.py:965
-#: part/api.py:1365 part/models.py:426 part/models.py:1222 part/models.py:2768
+#: build/api.py:140 build/api.py:143 build/serializers.py:1717 part/api.py:965
+#: part/api.py:1378 part/models.py:426 part/models.py:1222 part/models.py:2768
 #: part/serializers.py:1317 part/serializers.py:1556 stock/api.py:1064
 msgid "Category"
 msgstr "カテゴリ"
 
-#: build/api.py:150 build/api.py:154
+#: build/api.py:151 build/api.py:155
 msgid "Ancestor Build"
 msgstr "上位の製造オーダー"
 
-#: build/api.py:171 order/api.py:150
+#: build/api.py:172 order/api.py:150
 msgid "Assigned to me"
 msgstr "自分が担当"
 
-#: build/api.py:186
+#: build/api.py:187
 msgid "Assigned To"
 msgstr "担当者"
 
-#: build/api.py:221 stock/api.py:1107
+#: build/api.py:222 stock/api.py:1107
 msgid "Created before"
 msgstr "作成日が指定日より前"
 
-#: build/api.py:225 stock/api.py:1111
+#: build/api.py:226 stock/api.py:1111
 msgid "Created after"
 msgstr "作成日が指定日より後"
 
-#: build/api.py:229
+#: build/api.py:230
 msgid "Has start date"
 msgstr "開始日あり"
 
-#: build/api.py:237
+#: build/api.py:238
 msgid "Start date before"
 msgstr "開始日が指定日より前"
 
-#: build/api.py:241
+#: build/api.py:242
 msgid "Start date after"
 msgstr "開始日が指定日より後"
 
-#: build/api.py:245
+#: build/api.py:246
 msgid "Has target date"
 msgstr "目標期日あり"
 
-#: build/api.py:253
+#: build/api.py:254
 msgid "Target date before"
 msgstr "目標日が指定日より前"
 
-#: build/api.py:257
+#: build/api.py:258
 msgid "Target date after"
 msgstr "目標日が指定日より後"
 
-#: build/api.py:261
+#: build/api.py:262
 msgid "Completed before"
 msgstr "完了日が指定日より前"
 
-#: build/api.py:265
+#: build/api.py:266
 msgid "Completed after"
 msgstr "完了日が指定日より後"
 
-#: build/api.py:316 build/api.py:319 part/api.py:199
+#: build/api.py:317 build/api.py:320 part/api.py:199
 msgid "Exclude Tree"
 msgstr "ツリーを除く"
 
-#: build/api.py:433
+#: build/api.py:434
 msgid "Build must be cancelled before it can be deleted"
 msgstr "削除するには、製造オーダーをキャンセルする必要があります"
 
-#: build/api.py:478 build/serializers.py:1624 part/models.py:1389
+#: build/api.py:479 build/serializers.py:1625 part/models.py:1389
 #: part/models.py:3261
 msgid "Consumable"
 msgstr "消耗品"
 
-#: build/api.py:494 build/serializers.py:1627 part/models.py:3255
+#: build/api.py:495 build/serializers.py:1628 part/models.py:3255
 msgid "Optional"
 msgstr "オプション"
 
-#: build/api.py:497 build/serializers.py:1670 part/models.py:1337
+#: build/api.py:498 build/serializers.py:1689 part/models.py:1337
 #: part/serializers.py:1502 part/serializers.py:1527 part/system_settings.py:96
 #: stock/api.py:829
 msgid "Assembly"
 msgstr "アセンブリ"
 
-#: build/api.py:500
+#: build/api.py:501
 msgid "Tracked"
 msgstr "追跡"
 
-#: build/api.py:503 build/serializers.py:1630 part/models.py:1355
+#: build/api.py:504 build/serializers.py:1631 part/models.py:1355
 msgid "Testable"
 msgstr "テスト可能"
 
-#: build/api.py:513 order/api.py:1069 order/api.py:1537 order/api.py:2444
+#: build/api.py:514 order/api.py:1069 order/api.py:1537 order/api.py:2444
 msgid "Order Outstanding"
 msgstr "未完了のオーダー"
 
-#: build/api.py:523 build/serializers.py:1727 order/api.py:1028
+#: build/api.py:524 build/serializers.py:1746 order/api.py:1028
 #: order/api.py:2403
 msgid "Allocated"
 msgstr "引当済み"
 
-#: build/api.py:548 build/models.py:2494 build/serializers.py:1644
+#: build/api.py:549 build/models.py:2494 build/serializers.py:1645
 msgid "Consumed"
 msgstr "消費済み"
 
-#: build/api.py:557 company/models.py:983 company/serializers.py:461
+#: build/api.py:558 company/models.py:983 company/serializers.py:461
 #: templates/email/build_order_required_stock.html:19
 #: templates/email/low_stock_notification.html:17
 #: templates/email/part_event_notification.html:18
 msgid "Available"
 msgstr "利用可能"
 
-#: build/api.py:598 build/serializers.py:1729 company/api.py:340
+#: build/api.py:600 part/api.py:1354
+msgid "Has Substitutes"
+msgstr ""
+
+#: build/api.py:614 build/serializers.py:1748 company/api.py:340
 #: company/serializers.py:458 order/serializers.py:1481
 #: order/serializers.py:2834 part/serializers.py:799 part/serializers.py:1168
 #: part/serializers.py:1565 templates/email/low_stock_notification.html:18
 msgid "On Order"
 msgstr "注文中"
 
-#: build/api.py:767
+#: build/api.py:788
 msgid "Build not found"
 msgstr "製造オーダーが見つかりません"
 
-#: build/api.py:1170 build/models.py:182 order/models.py:2579
+#: build/api.py:1191 build/models.py:182 order/models.py:2579
 #: report/templates/report/inventree_build_order_report.html:104
 #: stock/serializers.py:93 templates/email/build_order_completed.html:16
 #: templates/email/overdue_build_order.html:15
 msgid "Build Order"
 msgstr "製造オーダー"
 
-#: build/api.py:1184 build/api.py:1188 build/serializers.py:441
+#: build/api.py:1205 build/api.py:1209 build/serializers.py:441
 #: build/serializers.py:551 build/serializers.py:744 build/serializers.py:1464
 #: build/serializers.py:1470 order/api.py:1397 order/api.py:1402
 #: order/api.py:2261 order/api.py:2266 order/serializers.py:887
@@ -800,11 +804,11 @@ msgstr "製造オーダー"
 msgid "Location"
 msgstr "場所"
 
-#: build/api.py:1196 part/serializers.py:1352
+#: build/api.py:1217 part/serializers.py:1352
 msgid "Output"
 msgstr "製造品"
 
-#: build/api.py:1198
+#: build/api.py:1219
 msgid "Filter by output stock item ID. Use 'null' to find uninstalled build items."
 msgstr "製造品の在庫品IDで絞り込みます。組込先の製造品が未指定の引当を検索するには「null」を指定してください。"
 
@@ -848,7 +852,7 @@ msgstr "目標期日は開始日以降であること"
 msgid "Build Order Reference"
 msgstr "製造オーダー参照番号"
 
-#: build/models.py:332 build/serializers.py:1621 order/models.py:840
+#: build/models.py:332 build/serializers.py:1622 order/models.py:840
 #: order/models.py:1628 order/models.py:2352 order/models.py:3593
 #: order/models.py:4082 part/models.py:3311
 #: report/templates/report/inventree_bill_of_materials_report.html:139
@@ -1055,7 +1059,7 @@ msgstr "製造品はすでに完成処理されています"
 
 #: build/models.py:1427 build/models.py:1613 build/serializers.py:342
 #: build/serializers.py:403 build/serializers.py:1131 build/serializers.py:1313
-#: build/serializers.py:1910 order/models.py:970 order/serializers.py:662
+#: build/serializers.py:1929 order/models.py:970 order/serializers.py:662
 #: order/serializers.py:898 part/models.py:3109
 #: plugin/base/barcodes/serializers.py:259 stock/models.py:1220
 #: stock/models.py:1634 stock/models.py:1718 stock/models.py:2028
@@ -1100,7 +1104,7 @@ msgid "Build object"
 msgstr "この明細が属する製造オーダー"
 
 #: build/models.py:2485 build/models.py:2788 build/serializers.py:328
-#: build/serializers.py:388 build/serializers.py:1642 common/models.py:1465
+#: build/serializers.py:388 build/serializers.py:1643 common/models.py:1465
 #: order/models.py:2315 order/models.py:3484 order/models.py:4531
 #: order/serializers.py:1978 order/serializers.py:2491
 #: order/serializers.py:3082 part/models.py:2697 part/models.py:3249
@@ -1517,7 +1521,7 @@ msgstr "部品表 部品名"
 msgid "Install Into"
 msgstr "組込先"
 
-#: build/serializers.py:1482 build/serializers.py:1712
+#: build/serializers.py:1482 build/serializers.py:1731
 msgid "Build"
 msgstr "製造オーダー"
 
@@ -1531,81 +1535,85 @@ msgstr "サプライヤー"
 msgid "Allocated Quantity"
 msgstr "割当数量"
 
-#: build/serializers.py:1585
+#: build/serializers.py:1586
 msgid "Build Reference"
 msgstr "製造オーダー参照番号"
 
-#: build/serializers.py:1595
+#: build/serializers.py:1596
 msgid "Part Category Name"
 msgstr "部品分類名"
 
-#: build/serializers.py:1633 part/models.py:1349 part/system_settings.py:120
+#: build/serializers.py:1634 part/models.py:1349 part/system_settings.py:120
 msgid "Trackable"
 msgstr "追跡可能"
 
-#: build/serializers.py:1636
+#: build/serializers.py:1637
 msgid "Inherited"
 msgstr "継承"
 
-#: build/serializers.py:1639 part/models.py:3344
+#: build/serializers.py:1640 part/models.py:3344
 msgid "Allow Variants"
 msgstr "バリアントを許可"
 
-#: build/serializers.py:1646 build/serializers.py:1652 part/models.py:2983
+#: build/serializers.py:1647 build/serializers.py:1653 part/models.py:2983
 #: part/models.py:3753 stock/api.py:1077 stock/serializers.py:1152
 msgid "BOM Item"
 msgstr "BOMアイテム"
 
-#: build/serializers.py:1730 order/serializers.py:1482
+#: build/serializers.py:1671
+msgid "Substitutes"
+msgstr ""
+
+#: build/serializers.py:1749 order/serializers.py:1482
 #: order/serializers.py:2835 part/serializers.py:1172 part/serializers.py:1569
 msgid "In Production"
 msgstr "生産中"
 
-#: build/serializers.py:1732 part/serializers.py:790 part/serializers.py:1176
+#: build/serializers.py:1751 part/serializers.py:790 part/serializers.py:1176
 msgid "Scheduled to Build"
 msgstr "製造予定数量"
 
-#: build/serializers.py:1735 part/serializers.py:823
+#: build/serializers.py:1754 part/serializers.py:823
 msgid "External Stock"
 msgstr "外部在庫"
 
-#: build/serializers.py:1736 part/serializers.py:1162 part/serializers.py:1637
+#: build/serializers.py:1755 part/serializers.py:1162 part/serializers.py:1637
 msgid "Available Stock"
 msgstr "使用可能在庫数"
 
-#: build/serializers.py:1738
+#: build/serializers.py:1757
 msgid "Available Substitute Stock"
 msgstr "使用可能な代替部品の在庫数"
 
-#: build/serializers.py:1741
+#: build/serializers.py:1760
 msgid "Available Variant Stock"
 msgstr "使用可能なバリアントの在庫数"
 
-#: build/serializers.py:1923
+#: build/serializers.py:1942
 msgid "Consumed quantity exceeds allocated quantity"
 msgstr "消費量が割り当て量を超過しています"
 
-#: build/serializers.py:1961
+#: build/serializers.py:1980
 msgid "Optional notes for the stock consumption"
 msgstr "在庫消費に関する任意の注記"
 
-#: build/serializers.py:1978
+#: build/serializers.py:1997
 msgid "Build item must point to the correct build order"
 msgstr "在庫品の引当は対象の製造オーダーに紐付いている必要があります。"
 
-#: build/serializers.py:1983
+#: build/serializers.py:2002
 msgid "Duplicate build item allocation"
 msgstr "在庫品の引当が重複しています。"
 
-#: build/serializers.py:2001
+#: build/serializers.py:2020
 msgid "Build line must point to the correct build order"
 msgstr "製造オーダー明細は対象の製造オーダーに紐付いている必要があります。"
 
-#: build/serializers.py:2006
+#: build/serializers.py:2025
 msgid "Duplicate build line allocation"
 msgstr "製造オーダー明細の引当が重複しています。"
 
-#: build/serializers.py:2018
+#: build/serializers.py:2037
 msgid "At least one item or line must be provided"
 msgstr "在庫品の引当または製造オーダー明細を少なくとも1件指定してください"
 
@@ -4732,7 +4740,7 @@ msgstr "指定のIDで該当する記録は見つかりませんでした"
 msgid "Invalid ID format provided"
 msgstr "無効なID形式が指定されました"
 
-#: importer/models.py:1147
+#: importer/models.py:1150
 msgid "ID is required for updating existing records."
 msgstr "既存の記録を更新するにはIDが必要です。"
 
@@ -6427,7 +6435,7 @@ msgstr "コンポーネント部品は仮想的なものです"
 msgid "Has available stock"
 msgstr "引き当て可能在庫あり"
 
-#: part/api.py:1376
+#: part/api.py:1389
 msgid "Uses"
 msgstr "使用部品"
 
