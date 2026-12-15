@@ -25,6 +25,7 @@ from django.utils import timezone
 
 import pint.errors
 import requests_mock
+from allauth.mfa.models import Authenticator
 from djmoney.contrib.exchange.exceptions import MissingRate
 from djmoney.contrib.exchange.models import Rate, convert_money
 from djmoney.money import Money
@@ -1911,6 +1912,31 @@ class MagicLoginTest(InvenTreeTestCase):
                 body = mail.outbox[0].body
                 self.assertIn(site_url + path, body)
                 self.assertNotIn('attacker.example', body)
+
+    @override_settings(MAGIC_LINK_ENABLED=True)
+    def test_mfa_user_rejected(self):
+        """Test that a magic login link is rejected for MFA-enabled users."""
+
+        def magic_login():
+            self.client.logout()
+            mail.outbox.clear()
+            self.client.post(reverse('sesame-generate'), {'email': self.user.email})
+            token = mail.outbox[0].body.split('/')[-1].split('\n')[0][8:]
+            return self.client.get(reverse('sesame-login') + '?sesame=' + token)
+
+        # default works
+        resp = magic_login()
+        self.assertTrue(resp.wsgi_request.user.is_authenticated)
+
+        # now enroll the user in MFA
+        Authenticator.objects.create(
+            user=self.user,
+            type=Authenticator.Type.TOTP,
+            data={'secret': 'JBSWY3DPEHPK3PXP'},
+        )
+        resp = magic_login()
+        self.assertFalse(resp.wsgi_request.user.is_authenticated)
+        self.assertIn(self.client.get(reverse('api-user-me')).status_code, (401, 403))
 
 
 class MaintenanceModeTest(InvenTreeTestCase):
