@@ -13,9 +13,32 @@ The *SettingsMixin* allows the plugin to save and load persistent settings to th
 
 Use the class attribute `SETTINGS` for a dict of settings that should be added as global database settings.
 
-The dict must be formatted similar to the following sample that shows how to use validator choices and default.
+Each key in the dict is the name of a setting (which should be upper case), and each value is a dict of [options](#setting-options) which define that setting. Refer to the [example plugin](#example-plugin) below.
 
-Take a look at the settings defined in `InvenTree.common.models.InvenTreeSetting` for all possible parameters.
+### Setting Options
+
+The following options are available for each setting:
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `name` | Display name of the setting (required) | |
+| `description` | Description of the setting (required) | |
+| `default` | Default value, or a function which returns the default value | *Empty* |
+| `validator` | Validator (or list of validators) for the value. Use `bool`, `int` or `float` to specify the type of the setting | *None* |
+| `choices` | List of `(value, label)` options, or a function which returns a list of options | *None* |
+| `units` | Units to display alongside the value | *None* |
+| `model` | Select an instance of the specified database model, e.g. `part.part` | *None* |
+| `model_filters` | Dict of API filters to apply when selecting a `model` instance | *None* |
+| `required` | The setting must have a value for [`check_settings`](#example-plugin) to pass | `False` |
+| `protected` | Mask the value of the setting in the API and user interface | `False` |
+| `confirm` | Require confirmation before the setting is changed | `False` |
+| `confirm_text` | Custom text to display in the confirmation dialog | *None* |
+| `before_save` | Function to call before the setting is saved | *None* |
+| `after_save` | Function to call after the setting is saved | *None* |
+
+### Override Settings
+
+A system administrator can override (and lock) plugin settings from the server configuration, using the `INVENTREE_PLUGIN_SETTINGS` option. Refer to the [configuration documentation](../../start/config.md#override-plugin-settings) for more information.
 
 ### get_setting
 
