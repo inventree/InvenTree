@@ -1211,7 +1211,8 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
             format='json',
             expected_code=201,
         )
-        self.assertEqual(response.data['rows'], [first_row.pk, second_row.pk])
+        # The repeated row ID is only counted once
+        self.assertEqual(response.data['total'], 2)
 
         # Both distinct rows must import, but the repeated ID must not add stock.
         self.assertEqual(StockItem.objects.count(), initial_count + 2)
@@ -1700,3 +1701,273 @@ class AdminTest(ImporterMixin, AdminTestCase):
         mapping.column = 'Name'
         mapping.full_clean()
         mapping.save()
+
+
+class ImportRowsTaskTest(ImporterMixin, InvenTreeAPITestCase):
+    """Tests for importing rows via the background worker."""
+
+    roles = ['purchase_order.change', 'part.change']
+
+    def helper_session(self, model_type: str, data: str) -> int:
+        """Create an import session, and accept the column mapping."""
+        session_id = self.post(
+            reverse('api-importer-session-list'),
+            {'model_type': model_type, 'data_file': ContentFile(data, 'data.csv')},
+            format='multipart',
+            expected_code=201,
+        ).data['pk']
+
+        self.post(
+            reverse('api-import-session-accept-fields', kwargs={'pk': session_id}),
+            expected_code=200,
+        )
+
+        return session_id
+
+    def helper_rows(self, session_id: int) -> list[int]:
+        """Return the IDs of all rows in the session."""
+        return list(
+            DataImportRow.objects
+            .filter(session_id=session_id)
+            .order_by('row_index')
+            .values_list('pk', flat=True)
+        )
+
+    def helper_companies(self, n: int = 3) -> int:
+        """Create a company import session with n rows."""
+        data = 'name,description\n' + ''.join(
+            f'Task import company {i},Row {i}\n' for i in range(n)
+        )
+        return self.helper_session('company', data)
+
+    def test_accept_rows_offloaded(self):
+        """Accepting rows offloads the import to the background worker."""
+        from common.models import DataOutput
+        from company.models import Company
+        from importer.tasks import import_rows
+
+        session_id = self.helper_companies(3)
+        row_ids = self.helper_rows(session_id)
+
+        with mock.patch('InvenTree.tasks.offload_task') as offload:
+            response = self.post(
+                reverse('api-import-session-accept-rows', kwargs={'pk': session_id}),
+                {'rows': row_ids},
+                format='json',
+                expected_code=201,
+            )
+
+        # The response is a DataOutput object, which is not yet complete
+        data = response.data
+        self.assertEqual(data['output_type'], 'import')
+        self.assertEqual(data['total'], 3)
+        self.assertEqual(data['progress'], 0)
+        self.assertFalse(data['complete'])
+        self.assertEqual(data['user'], self.user.pk)
+
+        # No data has been imported by the request itself
+        self.assertFalse(
+            Company.objects.filter(name__startswith='Task import').exists()
+        )
+
+        offload.assert_called_once()
+        args, kwargs = offload.call_args
+        self.assertEqual(
+            args, (import_rows, session_id, row_ids, data['pk'], self.user.pk)
+        )
+        self.assertEqual(kwargs, {'group': 'importer'})
+
+        # Now run the task (as the background worker would)
+        import_rows(*args[1:])
+
+        output = DataOutput.objects.get(pk=data['pk'])
+        self.assertTrue(output.complete)
+        self.assertEqual(output.progress, 3)
+        self.assertIsNone(output.errors)
+
+        self.assertEqual(
+            Company.objects.filter(name__startswith='Task import').count(), 3
+        )
+
+        # The progress can be monitored via the API
+        detail = self.get(
+            reverse('api-data-output-detail', kwargs={'pk': data['pk']})
+        ).data
+        self.assertTrue(detail['complete'])
+        self.assertEqual(detail['progress'], 3)
+
+    def test_accept_rows_sync(self):
+        """Without a background worker, the task is run within the request."""
+        from company.models import Company
+
+        session_id = self.helper_companies(2)
+
+        response = self.post(
+            reverse('api-import-session-accept-rows', kwargs={'pk': session_id}),
+            {'rows': self.helper_rows(session_id)},
+            format='json',
+            expected_code=201,
+        )
+
+        self.assertTrue(response.data['complete'])
+        self.assertEqual(response.data['progress'], 2)
+        self.assertEqual(
+            Company.objects.filter(name__startswith='Task import').count(), 2
+        )
+
+        # All rows were imported, so the session is complete
+        session = DataImportSession.objects.get(pk=session_id)
+        self.assertEqual(session.status, DataImportStatusCode.COMPLETE.value)
+
+    def test_progress(self):
+        """Progress is updated as each row is imported."""
+        from common.models import DataOutput
+        from importer.tasks import import_rows
+
+        session_id = self.helper_companies(4)
+        row_ids = self.helper_rows(session_id)
+
+        output = DataOutput.objects.create(user=self.user, total=4)
+
+        observed = []
+        original_validate = DataImportRow.validate
+
+        def validate(row, *args, **kwargs):
+            # Note: validate() is also called (without commit) when the row is saved
+            if kwargs.get('commit'):
+                observed.append(DataOutput.objects.get(pk=output.pk).progress)
+            return original_validate(row, *args, **kwargs)
+
+        with mock.patch.object(DataImportRow, 'validate', validate):
+            import_rows(session_id, row_ids, output.pk, self.user.pk)
+
+        self.assertEqual(observed, [0, 1, 2, 3])
+
+        output.refresh_from_db()
+        self.assertTrue(output.complete)
+        self.assertEqual(output.progress, 4)
+
+    def test_repeated_task(self):
+        """Running the task again does not import rows a second time."""
+        from common.models import DataOutput
+        from company.models import Company
+        from importer.tasks import import_rows
+
+        session_id = self.helper_companies(3)
+        row_ids = self.helper_rows(session_id)
+
+        # Import a single row first
+        first = DataOutput.objects.create(user=self.user, total=1)
+        import_rows(session_id, row_ids[:1], first.pk, self.user.pk)
+
+        # A completed task is not run again
+        with mock.patch.object(DataImportRow, 'validate') as validate:
+            import_rows(session_id, row_ids[:1], first.pk, self.user.pk)
+            validate.assert_not_called()
+
+        # A new task (including the already imported row) skips the completed row
+        second = DataOutput.objects.create(user=self.user, total=3)
+        import_rows(session_id, row_ids, second.pk, self.user.pk)
+
+        second.refresh_from_db()
+        self.assertTrue(second.complete)
+        self.assertEqual(second.progress, 3)
+        self.assertEqual(
+            Company.objects.filter(name__startswith='Task import').count(), 3
+        )
+
+    def test_rows_from_other_session(self):
+        """The task only imports rows which belong to the specified session."""
+        from common.models import DataOutput
+        from company.models import Company
+        from importer.tasks import import_rows
+
+        session_id = self.helper_companies(1)
+        other_session_id = self.helper_companies(1)
+
+        output = DataOutput.objects.create(user=self.user, total=1)
+        import_rows(
+            session_id, self.helper_rows(other_session_id), output.pk, self.user.pk
+        )
+
+        self.assertFalse(
+            Company.objects.filter(name__startswith='Task import').exists()
+        )
+
+    def test_task_failure(self):
+        """An unexpected error is logged, and reported via the DataOutput."""
+        from error_report.models import Error
+
+        from common.models import DataOutput
+        from company.models import Company
+        from importer.tasks import import_rows
+
+        session_id = self.helper_companies(3)
+        row_ids = self.helper_rows(session_id)
+
+        output = DataOutput.objects.create(user=self.user, total=3)
+        original_validate = DataImportRow.validate
+
+        def validate(row, *args, **kwargs):
+            if row.pk == row_ids[1]:
+                raise RuntimeError('Something went wrong')
+            return original_validate(row, *args, **kwargs)
+
+        n_errors = Error.objects.count()
+
+        with mock.patch.object(DataImportRow, 'validate', validate):
+            import_rows(session_id, row_ids, output.pk, self.user.pk)
+
+        output.refresh_from_db()
+        self.assertFalse(output.complete)
+        self.assertEqual(output.progress, 1)
+        self.assertEqual(output.errors, {'error': 'Something went wrong'})
+
+        self.assertEqual(Error.objects.count(), n_errors + 1)
+
+        # The first row was imported, the remaining rows were not
+        self.assertEqual(
+            Company.objects.filter(name__startswith='Task import').count(), 1
+        )
+
+    def test_missing_user(self):
+        """The task fails if the requesting user no longer exists."""
+        from common.models import DataOutput
+        from importer.tasks import import_rows
+
+        session_id = self.helper_companies(1)
+
+        output = DataOutput.objects.create(total=1)
+        import_rows(session_id, self.helper_rows(session_id), output.pk, 999999)
+
+        output.refresh_from_db()
+        self.assertFalse(output.complete)
+        self.assertIn('error', output.errors)
+
+    def test_parameter_import_user(self):
+        """The requesting user is available to the serializer in the background task.
+
+        The Parameter serializer requires the request user, which is recorded
+        against each imported parameter.
+        """
+        from common.models import DataOutput, Parameter, ParameterTemplate
+        from importer.tasks import import_rows
+        from part.models import Part
+
+        template = ParameterTemplate.objects.create(name='Task import template')
+        part = Part.objects.create(name='Task import part', description='Part')
+
+        session_id = self.helper_session(
+            'parameter',
+            f'template,model_type,model_id,data\n{template.pk},part,{part.pk},123\n',
+        )
+
+        output = DataOutput.objects.create(user=self.user, total=1)
+        import_rows(session_id, self.helper_rows(session_id), output.pk, self.user.pk)
+
+        output.refresh_from_db()
+        self.assertTrue(output.complete, output.errors)
+
+        parameter = Parameter.objects.get(template=template, model_id=part.pk)
+        self.assertEqual(parameter.data, '123')
+        self.assertEqual(parameter.updated_by, self.user)
