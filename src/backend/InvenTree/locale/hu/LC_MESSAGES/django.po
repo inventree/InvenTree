@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: inventree\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 09:18+0000\n"
-"PO-Revision-Date: 2026-12-15 09:22\n"
+"POT-Creation-Date: 2026-12-16 03:12+0000\n"
+"PO-Revision-Date: 2026-12-16 03:16\n"
 "Last-Translator: \n"
 "Language-Team: Hungarian\n"
 "Language: hu_HU\n"
@@ -86,7 +86,7 @@ msgid "No value provided"
 msgstr "Nincs érték megadva"
 
 #: InvenTree/conversion.py:358 InvenTree/conversion.py:372
-#: InvenTree/helpers.py:733 order/models.py:973 order/models.py:1267
+#: InvenTree/helpers.py:733 order/models.py:973 order/models.py:1278
 #: part/models.py:3125 stock/models.py:2236
 msgid "Invalid quantity provided"
 msgstr "Nem megfelelő mennyiség"
@@ -113,7 +113,7 @@ msgstr "Érvénytelen decimális érték"
 
 #: InvenTree/fields.py:286 audit/models.py:465 build/serializers.py:563
 #: build/serializers.py:767 build/serializers.py:1978 common/models.py:3271
-#: company/models.py:928 order/models.py:2359
+#: company/models.py:928 order/models.py:2370
 #: report/templates/report/inventree_build_order_report.html:171
 #: stock/models.py:3921 stock/serializers.py:866 stock/serializers.py:1060
 #: stock/serializers.py:1253 stock/serializers.py:1431
@@ -198,11 +198,11 @@ msgstr "A kiszolgáló üres választ adott"
 msgid "Supplied URL is not a valid image file"
 msgstr "A megadott URL nem egy érvényes kép fájl"
 
-#: InvenTree/magic_login.py:32
+#: InvenTree/magic_login.py:56
 msgid "Log in to the app"
 msgstr "Bejelentkezés az appba"
 
-#: InvenTree/magic_login.py:42 company/models.py:221 company/models.py:543
+#: InvenTree/magic_login.py:66 company/models.py:221 company/models.py:543
 #: users/serializers.py:244 users/serializers.py:578
 msgid "Email"
 msgstr "Email"
@@ -595,7 +595,7 @@ msgstr "Esemény"
 msgid "Deltas"
 msgstr ""
 
-#: audit/serializers.py:151 common/models.py:3639 order/models.py:2419
+#: audit/serializers.py:151 common/models.py:3639 order/models.py:2430
 #: plugin/serializers.py:93
 msgid "Context"
 msgstr "Kontextus"
@@ -613,7 +613,7 @@ msgid "Deleted"
 msgstr "Törölve"
 
 #: build/api.py:74 order/api.py:132 order/api.py:301 order/api.py:1547
-#: order/serializers.py:99
+#: order/serializers.py:100
 msgid "Order Status"
 msgstr "Rendelés állapota"
 
@@ -632,8 +632,8 @@ msgstr "Változatokkal együtt"
 #: build/serializers.py:1703 company/models.py:1141 company/serializers.py:484
 #: order/api.py:329 order/api.py:333 order/api.py:1005 order/api.py:1350
 #: order/api.py:1353 order/api.py:2222 order/api.py:2225 order/api.py:2380
-#: order/models.py:2546 order/models.py:2723 order/models.py:2724
-#: order/models.py:4377 order/models.py:4378 part/api.py:1133 part/api.py:1136
+#: order/models.py:2557 order/models.py:2762 order/models.py:2763
+#: order/models.py:4416 order/models.py:4417 part/api.py:1133 part/api.py:1136
 #: part/api.py:1367 part/models.py:551 part/models.py:2683 part/models.py:2740
 #: part/models.py:2881 part/models.py:3219 part/models.py:3761
 #: part/serializers.py:1307 part/serializers.py:1790 pricing/models.py:724
@@ -773,8 +773,8 @@ msgid "Has Substitutes"
 msgstr ""
 
 #: build/api.py:614 build/serializers.py:1748 company/api.py:340
-#: company/serializers.py:458 order/serializers.py:1481
-#: order/serializers.py:2834 part/serializers.py:799 part/serializers.py:1168
+#: company/serializers.py:458 order/serializers.py:1519
+#: order/serializers.py:2872 part/serializers.py:799 part/serializers.py:1168
 #: part/serializers.py:1565 templates/email/low_stock_notification.html:18
 msgid "On Order"
 msgstr "Rendelve"
@@ -783,7 +783,7 @@ msgstr "Rendelve"
 msgid "Build not found"
 msgstr "Gyártás nem található"
 
-#: build/api.py:1191 build/models.py:182 order/models.py:2579
+#: build/api.py:1191 build/models.py:182 order/models.py:2590
 #: report/templates/report/inventree_build_order_report.html:104
 #: stock/serializers.py:93 templates/email/build_order_completed.html:16
 #: templates/email/overdue_build_order.html:15
@@ -793,8 +793,8 @@ msgstr "Gyártási utasítás"
 #: build/api.py:1205 build/api.py:1209 build/serializers.py:441
 #: build/serializers.py:551 build/serializers.py:744 build/serializers.py:1464
 #: build/serializers.py:1470 order/api.py:1397 order/api.py:1402
-#: order/api.py:2261 order/api.py:2266 order/serializers.py:887
-#: order/serializers.py:1040 order/serializers.py:2393 part/serializers.py:1327
+#: order/api.py:2261 order/api.py:2266 order/serializers.py:888
+#: order/serializers.py:1041 order/serializers.py:2431 part/serializers.py:1327
 #: stock/api.py:1172 stock/serializers.py:111 stock/serializers.py:716
 #: stock/serializers.py:858 stock/serializers.py:1054 stock/serializers.py:1177
 #: stock/serializers.py:1245 stock/serializers.py:1824
@@ -853,8 +853,8 @@ msgid "Build Order Reference"
 msgstr "Gyártási utasítás azonosító"
 
 #: build/models.py:332 build/serializers.py:1622 order/models.py:840
-#: order/models.py:1628 order/models.py:2352 order/models.py:3593
-#: order/models.py:4082 part/models.py:3311
+#: order/models.py:1639 order/models.py:2363 order/models.py:3632
+#: order/models.py:4121 part/models.py:3311
 #: report/templates/report/inventree_bill_of_materials_report.html:139
 #: report/templates/report/inventree_purchase_order_report.html:34
 #: report/templates/report/inventree_return_order_report.html:25
@@ -866,7 +866,7 @@ msgstr "Azonosító"
 #: build/models.py:338 common/models.py:197 common/models.py:2585
 #: common/models.py:2726 common/models.py:2912 common/models.py:3539
 #: company/models.py:648 company/models.py:919
-#: generic/models/modelmixins.py:1022 order/models.py:596 order/models.py:2412
+#: generic/models/modelmixins.py:1022 order/models.py:596 order/models.py:2423
 #: part/models.py:1204 report/models.py:240 report/models.py:990
 #: report/models.py:1017
 #: report/templates/report/inventree_build_order_report.html:116
@@ -894,8 +894,8 @@ msgstr "Vevői rendelés azonosító"
 msgid "Sales Order to which this build is allocated"
 msgstr "Vevői rendelés, amelyhez ez a gyártás tartozik"
 
-#: build/models.py:375 build/serializers.py:606 order/models.py:4102
-#: order/serializers.py:2127
+#: build/models.py:375 build/serializers.py:606 order/models.py:4141
+#: order/serializers.py:2165
 msgid "Source Location"
 msgstr "Forrás hely"
 
@@ -911,7 +911,7 @@ msgstr "Külső gyártás"
 msgid "This build order is fulfilled externally"
 msgstr "Ez a gyártási rendelés külsőleg teljesül"
 
-#: build/models.py:393 order/models.py:4112
+#: build/models.py:393 order/models.py:4151
 msgid "Destination Location"
 msgstr "Cél hely"
 
@@ -943,8 +943,8 @@ msgstr "Gyártási állapot"
 msgid "Build status code"
 msgstr "Gyártás státusz kód"
 
-#: build/models.py:429 build/serializers.py:428 order/serializers.py:904
-#: order/serializers.py:1046 stock/models.py:1380 stock/serializers.py:85
+#: build/models.py:429 build/serializers.py:428 order/serializers.py:905
+#: order/serializers.py:1047 stock/models.py:1380 stock/serializers.py:85
 #: stock/serializers.py:2076
 msgid "Batch Code"
 msgstr "Batch kód"
@@ -953,7 +953,7 @@ msgstr "Batch kód"
 msgid "Batch code for this build output"
 msgstr "Batch kód a gyártás kimenetéhez"
 
-#: build/models.py:437 order/models.py:633 order/serializers.py:166
+#: build/models.py:437 order/models.py:633 order/serializers.py:167
 #: part/models.py:1424 stock/models.py:1461
 msgid "Creation Date"
 msgstr "Létrehozás dátuma"
@@ -974,8 +974,8 @@ msgstr "Befejezés cél dátuma"
 msgid "Target date for build completion. Build will be overdue after this date."
 msgstr "Cél dátum a gyártás befejezéséhez. Ez után késettnek számít majd."
 
-#: build/models.py:457 order/models.py:898 order/models.py:3632
-#: order/models.py:4131
+#: build/models.py:457 order/models.py:898 order/models.py:3671
+#: order/models.py:4170
 msgid "Completion Date"
 msgstr "Befejezés dátuma"
 
@@ -1019,8 +1019,8 @@ msgid "Priority of this build order"
 msgstr "Gyártási utasítás priorítása"
 
 #: build/models.py:516 common/models.py:172 common/models.py:190
-#: order/api.py:186 order/models.py:605 order/models.py:2384
-#: order/serializers.py:952 order/serializers.py:1060 stock/api.py:749
+#: order/api.py:186 order/models.py:605 order/models.py:2395
+#: order/serializers.py:953 order/serializers.py:1061 stock/api.py:749
 #: stock/models.py:1507
 msgid "Project Code"
 msgstr "Projektszám"
@@ -1059,8 +1059,8 @@ msgstr ""
 
 #: build/models.py:1427 build/models.py:1613 build/serializers.py:342
 #: build/serializers.py:403 build/serializers.py:1131 build/serializers.py:1313
-#: build/serializers.py:1929 order/models.py:970 order/serializers.py:662
-#: order/serializers.py:898 part/models.py:3109
+#: build/serializers.py:1929 order/models.py:970 order/serializers.py:663
+#: order/serializers.py:899 part/models.py:3109
 #: plugin/base/barcodes/serializers.py:259 stock/models.py:1220
 #: stock/models.py:1634 stock/models.py:1718 stock/models.py:2028
 #: stock/models.py:2239 stock/models.py:2612 stock/serializers.py:836
@@ -1089,8 +1089,8 @@ msgstr "A lefoglalt készletelemek még gyártás alatt vannak"
 msgid "Cannot partially complete a build output with allocated items"
 msgstr "Nem lehet részben befejezni egy építési kimenetet lefoglalt tételekkel"
 
-#: build/models.py:1794 order/models.py:4564 order/serializers.py:2091
-#: order/serializers.py:2955 stock/models.py:1624 stock/models.py:2020
+#: build/models.py:1794 order/models.py:4603 order/serializers.py:2129
+#: order/serializers.py:2993 stock/models.py:1624 stock/models.py:2020
 #: stock/models.py:2243 stock/models.py:2616 stock/models.py:2893
 msgid "Stock item no longer exists"
 msgstr ""
@@ -1105,9 +1105,9 @@ msgstr "Gyártás objektum"
 
 #: build/models.py:2485 build/models.py:2788 build/serializers.py:328
 #: build/serializers.py:388 build/serializers.py:1643 common/models.py:1465
-#: order/models.py:2315 order/models.py:3484 order/models.py:4531
-#: order/serializers.py:1978 order/serializers.py:2491
-#: order/serializers.py:3082 part/models.py:2697 part/models.py:3249
+#: order/models.py:2326 order/models.py:3523 order/models.py:4570
+#: order/serializers.py:2016 order/serializers.py:2529
+#: order/serializers.py:3120 part/models.py:2697 part/models.py:3249
 #: report/templates/report/inventree_bill_of_materials_report.html:138
 #: report/templates/report/inventree_build_order_report.html:112
 #: report/templates/report/inventree_purchase_order_report.html:35
@@ -1156,13 +1156,13 @@ msgstr "A lefoglalt mennyiségnek nullánál nagyobbnak kell lennie"
 msgid "Quantity must be 1 for serialized stock"
 msgstr "Egyedi követésre kötelezett tételeknél a menyiség 1 kell legyen"
 
-#: build/models.py:2734 order/models.py:3433 order/models.py:4495
+#: build/models.py:2734 order/models.py:3472 order/models.py:4534
 msgid "Stock item is over-allocated"
 msgstr "Készlet túlfoglalva"
 
 #: build/models.py:2778 build/serializers.py:1111 build/serializers.py:1429
-#: order/serializers.py:1805 order/serializers.py:1826
-#: order/serializers.py:2857 order/serializers.py:2878
+#: order/serializers.py:1843 order/serializers.py:1864
+#: order/serializers.py:2895 order/serializers.py:2916
 #: report/templates/report/inventree_sales_order_shipment_report.html:28
 #: stock/api.py:1635 stock/models.py:498 stock/serializers.py:102
 #: stock/serializers.py:960 stock/serializers.py:1675 stock/serializers.py:1792
@@ -1221,8 +1221,8 @@ msgstr "Egész számú mennyiség szükséges az egyedi követésre kötelezett 
 msgid "Integer quantity required, as the bill of materials contains trackable parts"
 msgstr "Egész számú mennyiség szükséges, mivel az alkatrészjegyzék egyedi követésre kötelezett alkatrészeket tartalmaz"
 
-#: build/serializers.py:435 order/serializers.py:920 order/serializers.py:1982
-#: order/serializers.py:3086 stock/serializers.py:847
+#: build/serializers.py:435 order/serializers.py:921 order/serializers.py:2020
+#: order/serializers.py:3124 stock/serializers.py:847
 msgid "Serial Numbers"
 msgstr "Sorozatszámok"
 
@@ -1242,7 +1242,7 @@ msgstr "Sorozatszámok automatikus hozzárendelése"
 msgid "Automatically allocate required items with matching serial numbers"
 msgstr "Szükséges tételek automatikus hozzárendelése a megfelelő sorozatszámokkal"
 
-#: build/serializers.py:485 order/serializers.py:1018 stock/api.py:1378
+#: build/serializers.py:485 order/serializers.py:1019 stock/api.py:1378
 #: stock/models.py:831 stock/models.py:2639
 msgid "The following serial numbers already exist or are invalid"
 msgstr "A következő sorozatszámok már léteznek vagy nem megfelelőek"
@@ -1271,7 +1271,7 @@ msgstr "Selejtezés oka"
 msgid "Stock location where parts are to be sourced (leave blank to take from any location)"
 msgstr "Készlet hely ahonnan az alkatrészek származnak (hagyd üresen ha bárhonnan)"
 
-#: build/serializers.py:617 order/serializers.py:2138
+#: build/serializers.py:617 order/serializers.py:2176
 msgid "Exclude Location"
 msgstr "Hely kizárása"
 
@@ -1279,7 +1279,7 @@ msgstr "Hely kizárása"
 msgid "Exclude stock items from this selected location"
 msgstr "Készlet tételek kizárása erről a kiválasztott helyről"
 
-#: build/serializers.py:623 order/serializers.py:2153
+#: build/serializers.py:623 order/serializers.py:2191
 msgid "Interchangeable Stock"
 msgstr "Felcserélhető készlet"
 
@@ -1303,11 +1303,11 @@ msgstr "Opcionális tételek"
 msgid "Allocate optional BOM items to build order"
 msgstr "Opcionális tételek lefoglalása a gyártáshoz"
 
-#: build/serializers.py:642 order/serializers.py:2162
+#: build/serializers.py:642 order/serializers.py:2200
 msgid "Stock Priority"
 msgstr ""
 
-#: build/serializers.py:643 order/serializers.py:2163
+#: build/serializers.py:643 order/serializers.py:2201
 msgid "Preferred order in which matching stock items are consumed"
 msgstr ""
 
@@ -1328,7 +1328,7 @@ msgstr "A kész gyártási kimenetek helye"
 msgid "Structural locations cannot be assigned stock items"
 msgstr ""
 
-#: build/serializers.py:762 order/serializers.py:2668
+#: build/serializers.py:762 order/serializers.py:2706
 msgid "Accept Incomplete Allocation"
 msgstr "Hiányos foglalás elfogadása"
 
@@ -1405,7 +1405,7 @@ msgstr "Fogadd el hogy a készlet tételek nincsenek teljesen lefoglalva ehhez a
 msgid "Required stock has not been fully allocated"
 msgstr "A szükséges készlet nem lett teljesen lefoglalva"
 
-#: build/serializers.py:960 order/serializers.py:556 order/serializers.py:1883
+#: build/serializers.py:960 order/serializers.py:557 order/serializers.py:1921
 msgid "Accept Incomplete"
 msgstr "Befejezetlenek elfogadása"
 
@@ -1465,8 +1465,8 @@ msgstr "Gyártási kimenetet meg kell adni a követésre kötelezett alkatrésze
 msgid "Build output cannot be specified for allocation of untracked parts"
 msgstr "Gyártási kimenetet nem lehet megadni a követésre kötelezett alkatrészek lefoglalásához"
 
-#: build/serializers.py:1248 order/serializers.py:2071
-#: order/serializers.py:2936
+#: build/serializers.py:1248 order/serializers.py:2109
+#: order/serializers.py:2974
 msgid "Allocation items must be provided"
 msgstr "A lefoglalandó tételeket meg kell adni"
 
@@ -1527,7 +1527,7 @@ msgid "Build"
 msgstr "Gyártás"
 
 #: build/serializers.py:1502 company/models.py:737 order/api.py:342
-#: order/api.py:347 order/api.py:552 order/serializers.py:654
+#: order/api.py:347 order/api.py:552 order/serializers.py:655
 #: stock/models.py:1316 stock/serializers.py:683
 msgid "Supplier Part"
 msgstr "Beszállítói alkatrész"
@@ -1565,8 +1565,8 @@ msgstr "Alkatrészjegyzék tétel"
 msgid "Substitutes"
 msgstr ""
 
-#: build/serializers.py:1749 order/serializers.py:1482
-#: order/serializers.py:2835 part/serializers.py:1172 part/serializers.py:1569
+#: build/serializers.py:1749 order/serializers.py:1520
+#: order/serializers.py:2873 part/serializers.py:1172 part/serializers.py:1569
 msgid "In Production"
 msgstr "Gyártásban"
 
@@ -2048,8 +2048,8 @@ msgstr "Felhasználó"
 msgid "Price break quantity"
 msgstr "Ársáv mennyiség"
 
-#: common/models.py:1473 company/serializers.py:361 order/models.py:2429
-#: order/models.py:3967
+#: common/models.py:1473 company/serializers.py:361 order/models.py:2440
+#: order/models.py:4006
 msgid "Price"
 msgstr "Ár"
 
@@ -2147,7 +2147,7 @@ msgstr "Cím"
 
 #: common/models.py:1866 common/models.py:2260 company/models.py:234
 #: company/models.py:564 company/models.py:639 company/models.py:910
-#: order/models.py:611 order/models.py:2365 order/models.py:2991
+#: order/models.py:611 order/models.py:2376 order/models.py:3030
 #: part/models.py:1255
 #: report/templates/report/inventree_build_order_report.html:163
 msgid "Link"
@@ -2632,7 +2632,7 @@ msgid "Parameter Value"
 msgstr "Paraméter értéke"
 
 #: common/models.py:3232 common/models.py:3270 company/models.py:927
-#: order/serializers.py:940 order/serializers.py:2399 part/models.py:3319
+#: order/serializers.py:941 order/serializers.py:2437 part/models.py:3319
 #: part/models.py:3793
 #: report/templates/report/inventree_bill_of_materials_report.html:140
 #: report/templates/report/inventree_purchase_order_report.html:38
@@ -4142,7 +4142,7 @@ msgid "Contact email address"
 msgstr "Kapcsolattartó email címe"
 
 #: company/models.py:227 company/models.py:370 order/models.py:674
-#: order/models.py:2936 users/models.py:827
+#: order/models.py:2975 users/models.py:827
 msgid "Contact"
 msgstr "Névjegy"
 
@@ -4202,7 +4202,7 @@ msgstr "Adószám"
 msgid "Company Tax ID"
 msgstr "Céges adószám"
 
-#: company/models.py:418 order/models.py:684 order/models.py:2926
+#: company/models.py:418 order/models.py:684 order/models.py:2965
 msgid "Address"
 msgstr "Cím"
 
@@ -4320,7 +4320,7 @@ msgstr "Válassz alkatrészt"
 msgid "Select manufacturer"
 msgstr "Gyártó kiválasztása"
 
-#: company/models.py:632 company/serializers.py:549 order/serializers.py:783
+#: company/models.py:632 company/serializers.py:549 order/serializers.py:784
 #: part/serializers.py:434
 msgid "MPN"
 msgstr "MPN (Gyártói cikkszám)"
@@ -4393,7 +4393,7 @@ msgstr "alap költség"
 msgid "Minimum charge (e.g. stocking fee)"
 msgstr "Minimális díj (pl. tárolási díj)"
 
-#: company/models.py:944 order/serializers.py:931 stock/models.py:1336
+#: company/models.py:944 order/serializers.py:932 stock/models.py:1336
 #: stock/serializers.py:2088
 msgid "Packaging"
 msgstr "Csomagolás"
@@ -4487,7 +4487,7 @@ msgstr "Érvénytelen választás"
 msgid "{n} item(s) cannot be deleted"
 msgstr ""
 
-#: generic/models/modelmixins.py:72
+#: generic/models/modelmixins.py:72 order/models.py:2646
 msgid "Error running plugin validation"
 msgstr "Hiba a plugin validálása közben"
 
@@ -5074,9 +5074,9 @@ msgid "Purchase order not found"
 msgstr ""
 
 #: order/api.py:535 order/api.py:990 order/api.py:1333 order/api.py:2205
-#: order/api.py:2365 order/models.py:2527 order/models.py:2655
-#: order/models.py:2714 order/models.py:2917 order/models.py:3352
-#: order/models.py:3923 order/models.py:3991 order/models.py:4368
+#: order/api.py:2365 order/models.py:2538 order/models.py:2694
+#: order/models.py:2753 order/models.py:2956 order/models.py:3391
+#: order/models.py:3962 order/models.py:4030 order/models.py:4407
 msgid "Order"
 msgstr "Rendelés"
 
@@ -5084,7 +5084,7 @@ msgstr "Rendelés"
 msgid "Order Complete"
 msgstr "A rendelés teljesítve"
 
-#: order/api.py:571 order/api.py:575 order/serializers.py:794
+#: order/api.py:571 order/api.py:575 order/serializers.py:795
 msgid "Internal Part"
 msgstr "Belső alkatrész"
 
@@ -5120,15 +5120,15 @@ msgstr ""
 msgid "Transfer order not found"
 msgstr ""
 
-#: order/api.py:2623 order/models.py:748 order/models.py:2528
-#: order/models.py:2656
+#: order/api.py:2623 order/models.py:748 order/models.py:2539
+#: order/models.py:2695
 #: report/templates/report/inventree_purchase_order_report.html:13
 #: stock/serializers.py:129 templates/email/overdue_purchase_order.html:15
 msgid "Purchase Order"
 msgstr "Beszerzési rendelés"
 
-#: order/api.py:2625 order/models.py:1565 order/models.py:2715
-#: order/models.py:2918 order/models.py:3353
+#: order/api.py:2625 order/models.py:1576 order/models.py:2754
+#: order/models.py:2957 order/models.py:3392
 #: report/templates/report/inventree_build_order_report.html:134
 #: report/templates/report/inventree_sales_order_report.html:13
 #: report/templates/report/inventree_sales_order_shipment_report.html:14
@@ -5136,14 +5136,14 @@ msgstr "Beszerzési rendelés"
 msgid "Sales Order"
 msgstr "Vevői rendelés"
 
-#: order/api.py:2627 order/models.py:3527 order/models.py:3924
-#: order/models.py:3992
+#: order/api.py:2627 order/models.py:3566 order/models.py:3963
+#: order/models.py:4031
 #: report/templates/report/inventree_return_order_report.html:12
 #: templates/email/overdue_return_order.html:15
 msgid "Return Order"
 msgstr "Visszavétel"
 
-#: order/api.py:2629 order/models.py:4014 order/models.py:4369
+#: order/api.py:2629 order/models.py:4053 order/models.py:4408
 #: report/templates/report/inventree_transfer_order_report.html:11
 msgid "Transfer Order"
 msgstr ""
@@ -5158,11 +5158,11 @@ msgstr "Teljes ár"
 msgid "Total price for this order"
 msgstr "A rendelés teljes ára"
 
-#: order/models.py:196 order/serializers.py:71
+#: order/models.py:196 order/serializers.py:72
 msgid "Order Currency"
 msgstr "Rendelés pénzneme"
 
-#: order/models.py:199 order/serializers.py:72
+#: order/models.py:199 order/serializers.py:73
 msgid "Currency for this order (leave blank to use company default)"
 msgstr "Megrendeléshez használt pénznem (hagyd üresen a cégnél alapértelmezetthez)"
 
@@ -5186,11 +5186,11 @@ msgstr "A cím nem egyezik a kiválasztott vállalattal"
 msgid "Order description (optional)"
 msgstr "Rendelés leírása (opcionális)"
 
-#: order/models.py:606 order/models.py:2385
+#: order/models.py:606 order/models.py:2396
 msgid "Select project code for this order"
 msgstr "Válassz projektszámot ehhez a rendeléshez"
 
-#: order/models.py:612 order/models.py:2366 order/models.py:2992
+#: order/models.py:612 order/models.py:2377 order/models.py:3031
 msgid "Link to external page"
 msgstr "Link külső weboldalra"
 
@@ -5202,7 +5202,7 @@ msgstr "Kezdés dátuma"
 msgid "Scheduled start date for this order"
 msgstr "A tervezett kezdeti dátum ehhez a gyártáshoz"
 
-#: order/models.py:626 order/models.py:2373 order/serializers.py:318
+#: order/models.py:626 order/models.py:2384 order/serializers.py:319
 #: report/templates/report/inventree_build_order_report.html:124
 msgid "Target Date"
 msgstr "Cél dátum"
@@ -5247,16 +5247,16 @@ msgstr ""
 msgid "Delivery address does not match selected receiving company"
 msgstr ""
 
-#: order/models.py:834 order/models.py:1622 order/models.py:4075
+#: order/models.py:834 order/models.py:1633 order/models.py:4114
 msgid "deleted"
 msgstr "törölt"
 
-#: order/models.py:841 order/models.py:1629
+#: order/models.py:841 order/models.py:1640
 msgid "Order reference"
 msgstr "Rendelés azonosító"
 
-#: order/models.py:850 order/models.py:1653 order/models.py:3618
-#: order/models.py:4091 stock/serializers.py:1114 users/models.py:808
+#: order/models.py:850 order/models.py:1664 order/models.py:3657
+#: order/models.py:4130 stock/serializers.py:1114 users/models.py:808
 msgid "Status"
 msgstr "Állapot"
 
@@ -5288,15 +5288,15 @@ msgstr "Beszállítói rendelés azonosító kód"
 msgid "received by"
 msgstr "érkeztette"
 
-#: order/models.py:899 order/models.py:3633 order/models.py:4132
+#: order/models.py:899 order/models.py:3672 order/models.py:4171
 msgid "Date order was completed"
 msgstr "Rendelés teljesítési dátuma"
 
-#: order/models.py:908 order/models.py:2586
+#: order/models.py:908 order/models.py:2597
 msgid "Destination"
 msgstr "Cél"
 
-#: order/models.py:909 order/models.py:2590
+#: order/models.py:909 order/models.py:2601
 msgid "Destination for received items"
 msgstr "Beérkezett tételek tárolója"
 
@@ -5320,509 +5320,509 @@ msgstr ""
 msgid "Part supplier must match PO supplier"
 msgstr "Az alkatrész beszállítója meg kell egyezzen a beszerzési rendelés beszállítójával"
 
-#: order/models.py:1245
+#: order/models.py:1248
 msgid "Line item does not match purchase order"
 msgstr "Sortétel nem egyezik a beszerzési megrendeléssel"
 
-#: order/models.py:1248
+#: order/models.py:1251
 msgid "Line item is missing a linked part"
 msgstr "Sortételen hiányzik a kapcsolódó alkatrész"
 
-#: order/models.py:1263
+#: order/models.py:1274
 msgid "Quantity must be a positive number"
 msgstr "Mennyiség pozitív kell legyen"
 
-#: order/models.py:1304
+#: order/models.py:1315
 msgid "Serial numbers cannot be assigned to virtual parts"
 msgstr ""
 
-#: order/models.py:1546
+#: order/models.py:1557
 msgid "Allow any stock (serialized or unserialized)"
 msgstr ""
 
-#: order/models.py:1547
+#: order/models.py:1558
 msgid "Serialized stock only"
 msgstr ""
 
-#: order/models.py:1548
+#: order/models.py:1559
 msgid "Unserialized stock only"
 msgstr ""
 
-#: order/models.py:1640 order/models.py:3605 stock/models.py:1358
+#: order/models.py:1651 order/models.py:3644 stock/models.py:1358
 #: stock/models.py:1359 stock/serializers.py:1727
 #: templates/email/overdue_return_order.html:16
 #: templates/email/overdue_sales_order.html:16
 msgid "Customer"
 msgstr "Vevő"
 
-#: order/models.py:1641
+#: order/models.py:1652
 msgid "Company to which the items are being sold"
 msgstr "Cég akinek a tételek értékesítésre kerülnek"
 
-#: order/models.py:1654
+#: order/models.py:1665
 msgid "Sales order status"
 msgstr "Értékesítési rendelés állapot"
 
-#: order/models.py:1660 order/models.py:3625
+#: order/models.py:1671 order/models.py:3664
 msgid "Customer Reference "
 msgstr "Vevői azonosító "
 
-#: order/models.py:1661 order/models.py:3626
+#: order/models.py:1672 order/models.py:3665
 msgid "Customer order reference code"
 msgstr "Megrendelés azonosító kódja a vevőnél"
 
-#: order/models.py:1665 order/models.py:2944
+#: order/models.py:1676 order/models.py:2983
 msgid "Shipment Date"
 msgstr "Kiszállítás dátuma"
 
-#: order/models.py:1674
+#: order/models.py:1685
 msgid "shipped by"
 msgstr "szállította"
 
-#: order/models.py:1857 order/serializers.py:1817 order/serializers.py:1973
-#: order/serializers.py:2869 order/serializers.py:3077
+#: order/models.py:1868 order/serializers.py:1855 order/serializers.py:2011
+#: order/serializers.py:2907 order/serializers.py:3115
 msgid "Line item is not associated with this order"
 msgstr "Sortétel nincs hozzárendelve ehhez a rendeléshez"
 
-#: order/models.py:1920 order/serializers.py:3171
+#: order/models.py:1931 order/serializers.py:3209
 msgid "No match found for the following serial numbers"
 msgstr "Nincs találat a következő sorozatszámokra"
 
-#: order/models.py:1927 order/serializers.py:3178
+#: order/models.py:1938 order/serializers.py:3216
 msgid "The following serial numbers are unavailable"
 msgstr "Az alábbi sorozatszámok nem elérhetők"
 
-#: order/models.py:1967 order/models.py:4176
+#: order/models.py:1978 order/models.py:4215
 msgid "Order is already complete"
 msgstr "Rendelés már teljesítve"
 
-#: order/models.py:1970 order/models.py:4179
+#: order/models.py:1981 order/models.py:4218
 msgid "Order is already cancelled"
 msgstr "Rendelés már visszavonva"
 
-#: order/models.py:1974
+#: order/models.py:1985
 msgid "Only an open order can be marked as complete"
 msgstr "Csak nyitott rendelés jelölhető késznek"
 
-#: order/models.py:1978
+#: order/models.py:1989
 msgid "Order cannot be completed as there are incomplete shipments"
 msgstr "A rendelés nem jelölhető késznek mivel függő szállítmányok vannak"
 
-#: order/models.py:1983
+#: order/models.py:1994
 msgid "Order cannot be completed as there are incomplete allocations"
 msgstr "A rendelést nem lehet befejezni mert hiányos foglalások vannak"
 
-#: order/models.py:1992
+#: order/models.py:2003
 msgid "Order cannot be completed as there are incomplete line items"
 msgstr "A rendelés nem jelölhető késznek mivel nem teljesített sortételek vannak"
 
-#: order/models.py:2283 order/models.py:2308
+#: order/models.py:2294 order/models.py:2319
 msgid "The order is locked and cannot be modified"
 msgstr "A rendelés le van zárva és nem lehet módosítani"
 
-#: order/models.py:2316
+#: order/models.py:2327
 msgid "Item quantity"
 msgstr "Tétel mennyiség"
 
-#: order/models.py:2324
+#: order/models.py:2335
 msgid "Discount"
 msgstr "Kedvezmény"
 
-#: order/models.py:2325
+#: order/models.py:2336
 msgid "Discount percentage applied to this line item (0-100)"
 msgstr ""
 
-#: order/models.py:2343
+#: order/models.py:2354
 msgid "Line Number"
 msgstr ""
 
-#: order/models.py:2344
+#: order/models.py:2355
 msgid "Line number for this item (optional)"
 msgstr ""
 
-#: order/models.py:2353
+#: order/models.py:2364
 msgid "Line item reference"
 msgstr "Sortétel azonosító"
 
-#: order/models.py:2360
+#: order/models.py:2371
 msgid "Line item notes"
 msgstr "Sortétel megjegyzései"
 
-#: order/models.py:2375
+#: order/models.py:2386
 msgid "Target date for this line item (leave blank to use the target date from the order)"
 msgstr "Cél dátuma ennek a sortételnek (hagyd üresen a rendelés céldátum használatához)"
 
-#: order/models.py:2405
+#: order/models.py:2416
 msgid "Extra line"
 msgstr ""
 
-#: order/models.py:2413
+#: order/models.py:2424
 msgid "Line item description (optional)"
 msgstr "Sortétel leírása (opcionális)"
 
-#: order/models.py:2420
+#: order/models.py:2431
 msgid "Additional context for this line"
 msgstr "További kontextus ehhez a sorhoz"
 
-#: order/models.py:2430
+#: order/models.py:2441
 msgid "Unit price"
 msgstr "Egységár"
 
-#: order/models.py:2451
+#: order/models.py:2462
 msgid "Purchase Order Line Item"
 msgstr "Vevői Rendelés Sortétel"
 
-#: order/models.py:2480
+#: order/models.py:2491
 msgid "Supplier part must match supplier"
 msgstr "Beszállítói alkatrésznek egyeznie kell a beszállítóval"
 
-#: order/models.py:2488
+#: order/models.py:2499
 msgid "Build order must be marked as external"
 msgstr "Gyártási rendelést külsőnek kell jelölni"
 
-#: order/models.py:2495
+#: order/models.py:2506
 msgid "Build orders can only be linked to assembly parts"
 msgstr "Gyártási rendeléseket csak összeszerelhető alkatrészekhez lehet kapcsolni"
 
-#: order/models.py:2501
+#: order/models.py:2512
 msgid "Build order part must match line item part"
 msgstr "Gyártási rendelés alkatrészének meg kell egyeznie a sortétel alkatrésszel"
 
-#: order/models.py:2511
+#: order/models.py:2522
 msgid "An external build order is required for assembly parts"
 msgstr ""
 
-#: order/models.py:2547
+#: order/models.py:2558
 msgid "Supplier part"
 msgstr "Beszállítói alkatrész"
 
-#: order/models.py:2554
+#: order/models.py:2565
 msgid "Received"
 msgstr "Beérkezett"
 
-#: order/models.py:2555
+#: order/models.py:2566
 msgid "Number of items received"
 msgstr "Érkezett tételek száma"
 
-#: order/models.py:2563 stock/models.py:1488 stock/serializers.py:769
+#: order/models.py:2574 stock/models.py:1488 stock/serializers.py:769
 #: stock/serializers.py:1186
 msgid "Purchase Price"
 msgstr "Beszerzési ár"
 
-#: order/models.py:2564
+#: order/models.py:2575
 msgid "Unit purchase price"
 msgstr "Beszerzési egységár"
 
-#: order/models.py:2580
+#: order/models.py:2591
 msgid "External Build Order to be fulfilled by this line item"
 msgstr "Külső gyártási rendelés amit ez a sortétel teljesít"
 
-#: order/models.py:2644
+#: order/models.py:2683
 msgid "Purchase Order Extra Line"
 msgstr "Vevői Rendelés Extra Sor"
 
-#: order/models.py:2673
+#: order/models.py:2712
 msgid "Sales Order Line Item"
 msgstr "Vevői Rendelés Sortétel"
 
-#: order/models.py:2699
+#: order/models.py:2738
 msgid "Only salable parts can be assigned to a sales order"
 msgstr "Csak értékesíthető alkatrészeket lehet vevői rendeléshez adni"
 
-#: order/models.py:2706 order/models.py:4360
+#: order/models.py:2745 order/models.py:4399
 msgid "Unknown part"
 msgstr ""
 
-#: order/models.py:2733
+#: order/models.py:2772
 msgid "Sale Price"
 msgstr "Eladási ár"
 
-#: order/models.py:2734
+#: order/models.py:2773
 msgid "Unit sale price"
 msgstr "Eladási egységár"
 
-#: order/models.py:2743 order/status_codes.py:66
+#: order/models.py:2782 order/status_codes.py:66
 msgid "Shipped"
 msgstr "Kiszállítva"
 
-#: order/models.py:2744
+#: order/models.py:2783
 msgid "Shipped quantity"
 msgstr "Szállított mennyiség"
 
-#: order/models.py:2866
+#: order/models.py:2905
 msgid "Sales Order Shipment"
 msgstr "Vevői Rendelés Szállítása"
 
-#: order/models.py:2879
+#: order/models.py:2918
 msgid "Shipment address must match the customer"
 msgstr "A szállítási címnek egyeznie kell az ügyféllel"
 
-#: order/models.py:2885
+#: order/models.py:2924
 msgid "Contact does not match the customer"
 msgstr ""
 
-#: order/models.py:2908 order/models.py:2968 order/models.py:3461
-#: order/serializers.py:1993 order/serializers.py:2046
-#: order/serializers.py:2147
+#: order/models.py:2947 order/models.py:3007 order/models.py:3500
+#: order/serializers.py:2031 order/serializers.py:2084
+#: order/serializers.py:2185
 #: report/templates/report/inventree_sales_order_shipment_report.html:13
 msgid "Shipment"
 msgstr "Szállítmány"
 
-#: order/models.py:2927
+#: order/models.py:2966
 msgid "Shipping address for this shipment"
 msgstr "Szállítási cím ehhez a szállítmányhoz"
 
-#: order/models.py:2937
+#: order/models.py:2976
 msgid "Point of contact for this shipment"
 msgstr ""
 
-#: order/models.py:2945
+#: order/models.py:2984
 msgid "Date of shipment"
 msgstr "Szállítás dátuma"
 
-#: order/models.py:2951
+#: order/models.py:2990
 msgid "Delivery Date"
 msgstr "Szállítási dátum"
 
-#: order/models.py:2952
+#: order/models.py:2991
 msgid "Date of delivery of shipment"
 msgstr "Kézbesítés dátuma"
 
-#: order/models.py:2960
+#: order/models.py:2999
 msgid "Checked By"
 msgstr "Ellenőrizte"
 
-#: order/models.py:2961
+#: order/models.py:3000
 msgid "User who checked this shipment"
 msgstr "Felhasználó aki ellenőrizte ezt a szállítmányt"
 
-#: order/models.py:2969
+#: order/models.py:3008
 msgid "Shipment number"
 msgstr "Szállítmány száma"
 
-#: order/models.py:2977
+#: order/models.py:3016
 msgid "Tracking Number"
 msgstr "Nyomkövetési szám"
 
-#: order/models.py:2978
+#: order/models.py:3017
 msgid "Shipment tracking information"
 msgstr "Szállítmány nyomkövetési információ"
 
-#: order/models.py:2985
+#: order/models.py:3024
 msgid "Invoice Number"
 msgstr "Számlaszám"
 
-#: order/models.py:2986
+#: order/models.py:3025
 msgid "Reference number for associated invoice"
 msgstr "Hozzátartozó számla referencia száma"
 
-#: order/models.py:3032
+#: order/models.py:3071
 msgid "Shipment has already been sent"
 msgstr "Szállítmány már elküldve"
 
-#: order/models.py:3035
+#: order/models.py:3074
 msgid "Shipment has no allocated stock items"
 msgstr "Szállítmány nem tartalmaz foglalt készlet tételeket"
 
-#: order/models.py:3042
+#: order/models.py:3081
 msgid "Shipment must be checked before it can be completed"
 msgstr "A szállítmányt ellenőrizni kell, mielőtt befejezhetné"
 
-#: order/models.py:3341
+#: order/models.py:3380
 msgid "Sales Order Extra Line"
 msgstr "Vevői Rendelés Extra Sor"
 
-#: order/models.py:3370
+#: order/models.py:3409
 msgid "Sales Order Allocation"
 msgstr "Vevői rendeléshez foglalások"
 
-#: order/models.py:3393 order/models.py:3395 order/models.py:4461
-#: order/models.py:4463
+#: order/models.py:3432 order/models.py:3434 order/models.py:4500
+#: order/models.py:4502
 msgid "Stock item has not been assigned"
 msgstr "Készlet tétel nincs hozzárendelve"
 
-#: order/models.py:3402 order/models.py:4470
+#: order/models.py:3441 order/models.py:4509
 msgid "Cannot allocate stock item to a line with a different part"
 msgstr "Nem foglalható készlet egy másik fajta alkatrész sortételéhez"
 
-#: order/models.py:3405 order/models.py:4473
+#: order/models.py:3444 order/models.py:4512
 msgid "Cannot allocate stock to a line without a part"
 msgstr "Nem foglalható készlet egy olyan sorhoz amiben nincs alkatrész"
 
-#: order/models.py:3408 order/models.py:4476
+#: order/models.py:3447 order/models.py:4515
 msgid "Allocation quantity cannot exceed stock quantity"
 msgstr "A lefoglalandó mennyiség nem haladhatja meg a készlet mennyiségét"
 
-#: order/models.py:3436 order/models.py:4498
+#: order/models.py:3475 order/models.py:4537
 msgid "Allocation quantity must be greater than zero"
 msgstr "Lefoglalt mennyiségnek nullánál többnek kell lennie"
 
-#: order/models.py:3439 order/models.py:4501 order/serializers.py:1860
-#: order/serializers.py:2905
+#: order/models.py:3478 order/models.py:4540 order/serializers.py:1898
+#: order/serializers.py:2943
 msgid "Quantity must be 1 for serialized stock item"
 msgstr "Egyedi követésre kötelezett tételeknél a menyiség 1 kell legyen"
 
-#: order/models.py:3442
+#: order/models.py:3481
 msgid "Sales order does not match shipment"
 msgstr "Vevői rendelés nem egyezik a szállítmánnyal"
 
-#: order/models.py:3443 plugin/base/barcodes/api.py:765
+#: order/models.py:3482 plugin/base/barcodes/api.py:765
 msgid "Shipment does not match sales order"
 msgstr "Szállítmány nem egyezik a vevői rendeléssel"
 
-#: order/models.py:3451 order/models.py:4509
+#: order/models.py:3490 order/models.py:4548
 msgid "Line"
 msgstr "Sor"
 
-#: order/models.py:3462
+#: order/models.py:3501
 msgid "Sales order shipment reference"
 msgstr "Vevői rendelés szállítmány azonosító"
 
-#: order/models.py:3475 order/models.py:3931 order/models.py:4522
+#: order/models.py:3514 order/models.py:3970 order/models.py:4561
 msgid "Item"
 msgstr "Tétel"
 
-#: order/models.py:3476 order/models.py:4523
+#: order/models.py:3515 order/models.py:4562
 msgid "Select stock item to allocate"
 msgstr "Válaszd ki a foglalásra szánt készlet tételt"
 
-#: order/models.py:3485 order/models.py:4532
+#: order/models.py:3524 order/models.py:4571
 msgid "Enter stock allocation quantity"
 msgstr "Készlet foglalási mennyiség megadása"
 
-#: order/models.py:3587
+#: order/models.py:3626
 msgid "no customer"
 msgstr ""
 
-#: order/models.py:3594
+#: order/models.py:3633
 msgid "Return Order reference"
 msgstr "Visszavétel azonosító"
 
-#: order/models.py:3606
+#: order/models.py:3645
 msgid "Company from which items are being returned"
 msgstr "Cég akitől a tételek visszavételre kerülnek"
 
-#: order/models.py:3619
+#: order/models.py:3658
 msgid "Return order status"
 msgstr "Visszavétel állapota"
 
-#: order/models.py:3777 order/serializers.py:2365
+#: order/models.py:3816 order/serializers.py:2403
 msgid "Line item does not match return order"
 msgstr "Sortétel nem egyezik a visszavétellel"
 
-#: order/models.py:3855
+#: order/models.py:3894
 msgid "Return Order Line Item"
 msgstr "Visszavétel sortétel"
 
-#: order/models.py:3868
+#: order/models.py:3907
 msgid "Stock item must be specified"
 msgstr "Készlettételt meg kell adni"
 
-#: order/models.py:3872
+#: order/models.py:3911
 msgid "Return quantity exceeds stock quantity"
 msgstr "Visszavétel mennyisége meghaladja a készletet"
 
-#: order/models.py:3877
+#: order/models.py:3916
 msgid "Return quantity must be greater than zero"
 msgstr "Visszavétel mennyisége nullánál nagyobb kell, hogy legyen"
 
-#: order/models.py:3882
+#: order/models.py:3921
 msgid "Invalid quantity for serialized stock item"
 msgstr "Érvénytelen mennyiség szerializált készlettételnél"
 
-#: order/models.py:3910 order/serializers.py:2372
+#: order/models.py:3949 order/serializers.py:2410
 msgid "Stock item is not assigned to the return order customer"
 msgstr ""
 
-#: order/models.py:3916
+#: order/models.py:3955
 msgid "Unknown item"
 msgstr ""
 
-#: order/models.py:3932
+#: order/models.py:3971
 msgid "Select item to return from customer"
 msgstr "Válaszd ki a vevőtől visszavenni kívánt tételt"
 
-#: order/models.py:3947
+#: order/models.py:3986
 msgid "Received Date"
 msgstr "Visszavétel dátuma"
 
-#: order/models.py:3948
+#: order/models.py:3987
 msgid "The date this return item was received"
 msgstr ""
 
-#: order/models.py:3960
+#: order/models.py:3999
 msgid "Outcome"
 msgstr "Kimenetel"
 
-#: order/models.py:3961
+#: order/models.py:4000
 msgid "Outcome for this line item"
 msgstr "Sortétel végső kimenetele"
 
-#: order/models.py:3968
+#: order/models.py:4007
 msgid "Cost associated with return or repair for this line item"
 msgstr "Sortétel visszaküldésének vagy javításának költsége"
 
-#: order/models.py:3980
+#: order/models.py:4019
 msgid "Return Order Extra Line"
 msgstr "Visszavétel extra tétel"
 
-#: order/models.py:4081
+#: order/models.py:4120
 msgid "Transfer Order Reference"
 msgstr ""
 
-#: order/models.py:4092
+#: order/models.py:4131
 msgid "Transfer order status"
 msgstr ""
 
-#: order/models.py:4107
+#: order/models.py:4146
 msgid "Source for transferred items"
 msgstr ""
 
-#: order/models.py:4117
+#: order/models.py:4156
 msgid "Destination for transferred items"
 msgstr ""
 
-#: order/models.py:4122
+#: order/models.py:4161
 msgid "Consume Stock"
 msgstr ""
 
-#: order/models.py:4124
+#: order/models.py:4163
 msgid "Rather than transfer the stock to the destination, \"consume\" it, by removing transferred quantity from the allocated stock item"
 msgstr ""
 
-#: order/models.py:4183
+#: order/models.py:4222
 msgid "Order cannot be completed until a destination location is set"
 msgstr ""
 
-#: order/models.py:4188
+#: order/models.py:4227
 msgid "Order cannot be completed until it is fully allocated"
 msgstr ""
 
-#: order/models.py:4342
+#: order/models.py:4381
 msgid "Transfer Order Line Item"
 msgstr ""
 
-#: order/models.py:4383
+#: order/models.py:4422
 msgid "transferred"
 msgstr ""
 
-#: order/models.py:4384
+#: order/models.py:4423
 msgid "transferred quantity"
 msgstr ""
 
-#: order/models.py:4438
+#: order/models.py:4477
 msgid "Transfer Order Allocation"
 msgstr ""
 
-#: order/models.py:4591
+#: order/models.py:4630
 msgid "Failed to consume stock item against transfer order"
 msgstr ""
 
-#: order/models.py:4603 order/models.py:4615
+#: order/models.py:4642 order/models.py:4654
 msgid "Failed to transfer stock item against transfer order"
 msgstr ""
 
-#: order/serializers.py:90 order/serializers.py:2180
+#: order/serializers.py:91 order/serializers.py:2218
 #: report/templates/report/inventree_purchase_order_report.html:28
 #: report/templates/report/inventree_return_order_report.html:18
 #: report/templates/report/inventree_sales_order_report.html:21
@@ -5830,276 +5830,276 @@ msgstr ""
 msgid "Line Items"
 msgstr "Sortételek"
 
-#: order/serializers.py:95
+#: order/serializers.py:96
 msgid "Completed Lines"
 msgstr "Kész sorok"
 
-#: order/serializers.py:103
+#: order/serializers.py:104
 msgid "Custom Status Key"
 msgstr ""
 
-#: order/serializers.py:104
+#: order/serializers.py:105
 msgid "Update order status to a custom value for this logical value"
 msgstr ""
 
-#: order/serializers.py:190
+#: order/serializers.py:191
 msgid "Custom status key must be an integer"
 msgstr ""
 
-#: order/serializers.py:197
+#: order/serializers.py:198
 msgid "Invalid custom status key"
 msgstr ""
 
-#: order/serializers.py:200
+#: order/serializers.py:201
 msgid "Invalid custom status key for this order status"
 msgstr ""
 
-#: order/serializers.py:489
+#: order/serializers.py:490
 msgid "Supplier Name"
 msgstr "Beszállító neve"
 
-#: order/serializers.py:557 order/serializers.py:1884
+#: order/serializers.py:558 order/serializers.py:1922
 msgid "Allow order to be closed with incomplete line items"
 msgstr "Rendelés lezárása teljesítetlen sortételek esetén is"
 
-#: order/serializers.py:567 order/serializers.py:1894
+#: order/serializers.py:568 order/serializers.py:1932
 msgid "Order has incomplete line items"
 msgstr "A rendelésben teljesítetlen sortételek vannak"
 
-#: order/serializers.py:669
+#: order/serializers.py:670
 msgid "Order is not open"
 msgstr "A rendelés nem nyitott"
 
-#: order/serializers.py:709
+#: order/serializers.py:710
 msgid "Auto Pricing"
 msgstr "Automata árazás"
 
-#: order/serializers.py:711
+#: order/serializers.py:712
 msgid "Automatically calculate purchase price based on supplier part data"
 msgstr "Beszerzési ár automatikus számítása a beszállítói alkatrész adatai alapján"
 
-#: order/serializers.py:728 stock/serializers.py:1196
+#: order/serializers.py:729 stock/serializers.py:1196
 msgid "Purchase price currency"
 msgstr "Beszérzési ár pénzneme"
 
-#: order/serializers.py:759
+#: order/serializers.py:760
 msgid "Merge Items"
 msgstr "Elemek összevonása"
 
-#: order/serializers.py:761
+#: order/serializers.py:762
 msgid "Merge items with the same part, destination and target date into one line item"
 msgstr "Azonos forrás és cél dátumú Alkatrész tételeinek összevonása egy tételre"
 
-#: order/serializers.py:776 part/serializers.py:418
+#: order/serializers.py:777 part/serializers.py:418
 msgid "SKU"
 msgstr "SKU (leltári azonosító)"
 
-#: order/serializers.py:790 part/models.py:1231 part/serializers.py:336
+#: order/serializers.py:791 part/models.py:1231 part/serializers.py:336
 msgid "Internal Part Number"
 msgstr "Belső cikkszám"
 
-#: order/serializers.py:798
+#: order/serializers.py:799
 msgid "Internal Part Name"
 msgstr "Belső cikkszám"
 
-#: order/serializers.py:814
+#: order/serializers.py:815
 msgid "Supplier part must be specified"
 msgstr "Beszállítói alkatrészt meg kell adni"
 
-#: order/serializers.py:817
+#: order/serializers.py:818
 msgid "Purchase order must be specified"
 msgstr "Beszerzési rendelést meg kell adni"
 
-#: order/serializers.py:825
+#: order/serializers.py:826
 msgid "Supplier must match purchase order"
 msgstr "A beszállítónak egyeznie kell a beszerzési rendelésben lévővel"
 
-#: order/serializers.py:826
+#: order/serializers.py:827
 msgid "Purchase order must match supplier"
 msgstr "A beszerzési rendelésnek egyeznie kell a beszállítóval"
 
-#: order/serializers.py:879 order/serializers.py:1964 order/serializers.py:3068
+#: order/serializers.py:880 order/serializers.py:2002 order/serializers.py:3106
 msgid "Line Item"
 msgstr "Sortétel"
 
-#: order/serializers.py:888 order/serializers.py:1041 order/serializers.py:2394
+#: order/serializers.py:889 order/serializers.py:1042 order/serializers.py:2432
 msgid "Select destination location for received items"
 msgstr "Válassz cél helyet a beérkezett tételeknek"
 
-#: order/serializers.py:905
+#: order/serializers.py:906
 msgid "Enter batch code for incoming stock items"
 msgstr "Írd be a batch kódját a beérkezett tételeknek"
 
-#: order/serializers.py:912 stock/models.py:1440
+#: order/serializers.py:913 stock/models.py:1440
 #: templates/email/api_token_issued.html:18
 #: templates/email/stale_stock_notification.html:22 users/models.py:267
 msgid "Expiry Date"
 msgstr "Lejárati dátum"
 
-#: order/serializers.py:913
+#: order/serializers.py:914
 msgid "Enter expiry date for incoming stock items"
 msgstr "Írd be a beérkező készlet tételek lejárati dátumát"
 
-#: order/serializers.py:921
+#: order/serializers.py:922
 msgid "Enter serial numbers for incoming stock items"
 msgstr "Írd be a sorozatszámokat a beérkezett tételekhez"
 
-#: order/serializers.py:932
+#: order/serializers.py:933
 msgid "Override packaging information for incoming stock items"
 msgstr "Bejövő készlettételek csomagolási információjának felülbírálata"
 
-#: order/serializers.py:941 order/serializers.py:2400
+#: order/serializers.py:942 order/serializers.py:2438
 msgid "Additional note for incoming stock items"
 msgstr "Kiegészítő megjegyzés beérkező készlettételekhez"
 
-#: order/serializers.py:953
+#: order/serializers.py:954
 msgid "Select project code for incoming stock items"
 msgstr ""
 
-#: order/serializers.py:958
+#: order/serializers.py:959
 msgid "Barcode"
 msgstr "Vonalkód"
 
-#: order/serializers.py:959
+#: order/serializers.py:960
 msgid "Scanned barcode"
 msgstr "Beolvasott vonalkód"
 
-#: order/serializers.py:975
+#: order/serializers.py:976
 msgid "Barcode is already in use"
 msgstr "Ez a vonalkód már használva van"
 
-#: order/serializers.py:1048
+#: order/serializers.py:1049
 msgid "Enter batch code for incoming stock items - applied to any line item which does not specify its own batch code"
 msgstr ""
 
-#: order/serializers.py:1062
+#: order/serializers.py:1063
 msgid "Select project code for incoming stock items - applied to any line item which does not specify its own project code"
 msgstr ""
 
-#: order/serializers.py:1083 order/serializers.py:2419
+#: order/serializers.py:1084 order/serializers.py:2457
 #: stock/serializers.py:1288
 msgid "Line items must be provided"
 msgstr "Sortételt meg kell adni"
 
-#: order/serializers.py:1109
+#: order/serializers.py:1110
 msgid "Destination location must be specified"
 msgstr "A cél helyet kötelező megadni"
 
-#: order/serializers.py:1130
+#: order/serializers.py:1131
 msgid "Supplied barcode values must be unique"
 msgstr "Megadott vonalkódoknak egyedieknek kel lenniük"
 
-#: order/serializers.py:1147
+#: order/serializers.py:1148
 msgid "Supplied serial numbers must be unique"
 msgstr ""
 
-#: order/serializers.py:1289
+#: order/serializers.py:1327
 msgid "Shipments"
 msgstr "Szállítások"
 
-#: order/serializers.py:1293
+#: order/serializers.py:1331
 msgid "Completed Shipments"
 msgstr "Kész szállítmányok"
 
-#: order/serializers.py:1297
+#: order/serializers.py:1335
 msgid "Allocated Lines"
 msgstr "Lefoglalt sorok"
 
-#: order/serializers.py:1493
+#: order/serializers.py:1531
 msgid "Sale price currency"
 msgstr "Eladási ár pénzneme"
 
-#: order/serializers.py:1548
+#: order/serializers.py:1586
 msgid "Allocated Items"
 msgstr "Foglalt tételek"
 
-#: order/serializers.py:1785
+#: order/serializers.py:1823
 msgid "No shipment details provided"
 msgstr "Nincsenek szállítmány részletek megadva"
 
-#: order/serializers.py:1836 order/serializers.py:2888
+#: order/serializers.py:1874 order/serializers.py:2926
 msgid "Quantity must be positive"
 msgstr "Mennyiség pozitív kell legyen"
 
-#: order/serializers.py:1855
+#: order/serializers.py:1893
 msgid "Stock item has not passed all required tests"
 msgstr ""
 
-#: order/serializers.py:1983 order/serializers.py:3087
+#: order/serializers.py:2021 order/serializers.py:3125
 msgid "Enter serial numbers to allocate"
 msgstr "Írd be a sorozatszámokat a kiosztáshoz"
 
-#: order/serializers.py:2005 order/serializers.py:2054
-#: order/serializers.py:2194
+#: order/serializers.py:2043 order/serializers.py:2092
+#: order/serializers.py:2232
 msgid "Shipment has already been shipped"
 msgstr "Szállítmány kiszállítva"
 
-#: order/serializers.py:2008 order/serializers.py:2057
-#: order/serializers.py:2197
+#: order/serializers.py:2046 order/serializers.py:2095
+#: order/serializers.py:2235
 msgid "Shipment is not associated with this order"
 msgstr "Szállítmány nincs hozzárendelve ehhez a rendeléshez"
 
-#: order/serializers.py:2129
+#: order/serializers.py:2167
 msgid "Stock location where items are sourced (leave blank to use any location)"
 msgstr ""
 
-#: order/serializers.py:2139
+#: order/serializers.py:2177
 msgid "Exclude stock items from this location"
 msgstr ""
 
-#: order/serializers.py:2148
+#: order/serializers.py:2186
 msgid "Assign allocations to this shipment"
 msgstr ""
 
-#: order/serializers.py:2155
+#: order/serializers.py:2193
 msgid "Allow stock to be taken from multiple locations to fulfil a single line item"
 msgstr ""
 
-#: order/serializers.py:2169
+#: order/serializers.py:2207
 msgid "Serialized Stock"
 msgstr ""
 
-#: order/serializers.py:2171
+#: order/serializers.py:2209
 msgid "Control whether serialized stock items are included in auto-allocation"
 msgstr ""
 
-#: order/serializers.py:2182
+#: order/serializers.py:2220
 msgid "Limit allocation to these line items (leave blank to allocate all lines)"
 msgstr ""
 
-#: order/serializers.py:2208
+#: order/serializers.py:2246
 msgid "Line item does not belong to this order"
 msgstr ""
 
-#: order/serializers.py:2355
+#: order/serializers.py:2393
 msgid "Return order line item"
 msgstr "Visszavétel sortétel"
 
-#: order/serializers.py:2368
+#: order/serializers.py:2406
 msgid "Line item has already been received"
 msgstr "A sortétel már beérkezett"
 
-#: order/serializers.py:2411
+#: order/serializers.py:2449
 msgid "Items can only be received against orders which are in progress"
 msgstr "Csak folyamatban lévő megrendelés tételeit lehet bevételezni"
 
-#: order/serializers.py:2491
+#: order/serializers.py:2529
 msgid "Quantity to return"
 msgstr "Visszaküldési mennyiség"
 
-#: order/serializers.py:2516
+#: order/serializers.py:2554
 msgid "Line price currency"
 msgstr "Sortétel pénzneme"
 
-#: order/serializers.py:2654
+#: order/serializers.py:2692
 msgid "Order cannot be cancelled"
 msgstr "A rendelést nem lehet törölni"
 
-#: order/serializers.py:2669
+#: order/serializers.py:2707
 msgid "Allow order to complete with incomplete allocations"
 msgstr ""
 
-#: order/serializers.py:2679
+#: order/serializers.py:2717
 msgid "Order has incomplete allocations"
 msgstr ""
 
@@ -7809,7 +7809,7 @@ msgstr "A tétel bevételezéséhez további információ szükséges"
 msgid "Received purchase order line item"
 msgstr "Beszerzési rendelés tétele bevételezve"
 
-#: plugin/base/barcodes/mixins.py:463
+#: plugin/base/barcodes/mixins.py:469
 msgid "Failed to receive line item"
 msgstr "Nem sikerült a sortételt érkeztetni"
 
@@ -7956,7 +7956,7 @@ msgstr "Alapvető vonalkód támogatást ad"
 #: plugin/builtin/integration/core_notifications.py:30
 #: plugin/builtin/integration/core_notifications.py:85
 #: plugin/builtin/integration/core_notifications.py:160
-#: plugin/builtin/integration/core_wellknown.py:23
+#: plugin/builtin/integration/core_wellknown.py:25
 #: plugin/builtin/integration/currency_exchange.py:21
 #: plugin/builtin/integration/machine_types.py:18
 #: plugin/builtin/integration/part_notifications.py:21
@@ -8287,11 +8287,11 @@ msgstr "URL az üzenetek küldéséhez egy a slack channel-re"
 msgid "Open link"
 msgstr "Link megnyitása"
 
-#: plugin/builtin/integration/core_wellknown.py:21
+#: plugin/builtin/integration/core_wellknown.py:23
 msgid "InvenTree Well-Known URLs"
 msgstr ""
 
-#: plugin/builtin/integration/core_wellknown.py:22
+#: plugin/builtin/integration/core_wellknown.py:24
 msgid "Built-in well-known URLs for InvenTree"
 msgstr ""
 
@@ -8753,6 +8753,14 @@ msgstr ""
 #: plugin/serializers.py:312
 msgid "The user for which this setting applies"
 msgstr "Melyik felhasználóra érvényes ez a beállítás"
+
+#: plugin/urls.py:38
+msgid "Plugin URL not found"
+msgstr ""
+
+#: plugin/urls.py:40
+msgid "Plugin URL not found - custom plugin URLs are not enabled"
+msgstr ""
 
 #: pricing/models.py:86
 #, python-brace-format
