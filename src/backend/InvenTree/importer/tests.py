@@ -720,6 +720,147 @@ class ImporterTest(ImporterMixin, InvenTreeTestCase):
             quantity_mapping.save()
 
 
+class DuplicateImportTest(ImporterMixin, InvenTreeTestCase):
+    """Tests ensuring that data rows are not duplicated by repeated imports."""
+
+    def helper_session(self) -> DataImportSession:
+        """Create a company import session, ready for column mapping."""
+        session = DataImportSession.objects.create(
+            data_file=self.helper_file('companies.csv'), model_type='company'
+        )
+        self.assertEqual(session.status, DataImportStatusCode.MAPPING.value)
+        return session
+
+    def assertNoDuplicateRows(self, session, expected: int):
+        """Check that the session has the expected number of unique rows."""
+        indices = list(session.rows.values_list('row_index', flat=True))
+        self.assertEqual(len(indices), expected)
+        self.assertEqual(len(set(indices)), expected)
+
+    def test_accept_mapping_twice(self):
+        """The column mapping can only be accepted once."""
+        from django.core.exceptions import ValidationError
+
+        session = self.helper_session()
+
+        # Note: The background worker is not running, so the import runs synchronously
+        session.accept_mapping()
+        session.refresh_from_db()
+        self.assertEqual(session.status, DataImportStatusCode.PROCESSING.value)
+        self.assertNoDuplicateRows(session, 12)
+
+        pks = set(session.rows.values_list('pk', flat=True))
+
+        # A repeated request (e.g. a double-click) is rejected
+        with self.assertRaises(ValidationError):
+            session.accept_mapping()
+
+        # A stale session instance (loaded before the import started) is also rejected
+        stale = DataImportSession.objects.get(pk=session.pk)
+        stale.status = DataImportStatusCode.MAPPING.value
+
+        with self.assertRaises(ValidationError):
+            stale.trigger_data_import()
+
+        # The original rows are untouched
+        self.assertEqual(set(session.rows.values_list('pk', flat=True)), pks)
+
+    def test_import_data_repeated(self):
+        """Running the import task again (e.g. a duplicated task) is a no-op."""
+        session = self.helper_session()
+
+        session.import_data()
+        self.assertEqual(session.status, DataImportStatusCode.PROCESSING.value)
+        self.assertNoDuplicateRows(session, 12)
+        pks = set(session.rows.values_list('pk', flat=True))
+
+        DataImportSession.objects.get(pk=session.pk).import_data()
+
+        self.assertNoDuplicateRows(session, 12)
+        self.assertEqual(set(session.rows.values_list('pk', flat=True)), pks)
+
+    def test_import_data_overlapping(self):
+        """Two overlapping import tasks for the same session do not duplicate rows.
+
+        The second task starts (and completes) while the first task is still
+        extracting row data - before the first task has written any rows.
+        """
+        session = self.helper_session()
+
+        original_extract = DataImportRow.extract_data
+        nested = []
+
+        def extract_and_start_another_import(row, *args, **kwargs):
+            if not nested:
+                nested.append(True)
+                # Run a complete, separate import while this one is in progress
+                DataImportSession.objects.get(pk=session.pk).import_data()
+            return original_extract(row, *args, **kwargs)
+
+        with mock.patch.object(
+            DataImportRow, 'extract_data', extract_and_start_another_import
+        ):
+            session.import_data()
+
+        self.assertTrue(nested)
+        session.refresh_from_db()
+        self.assertEqual(session.status, DataImportStatusCode.PROCESSING.value)
+        self.assertNoDuplicateRows(session, 12)
+
+
+@skipUnlessDBFeature('has_select_for_update')
+class AcceptMappingConcurrencyTest(ImporterMixin, TransactionTestCase):
+    """Concurrent requests to accept the column mapping start only one import."""
+
+    def test_concurrent_accept_mapping(self):
+        """Two concurrent requests: only one triggers the data import."""
+        from django.core.exceptions import ValidationError
+
+        session = DataImportSession.objects.create(
+            data_file=self.helper_file('companies.csv'), model_type='company'
+        )
+
+        # Ensure both threads have passed the initial status check before
+        # either one attempts to trigger the import
+        barrier = threading.Barrier(2, timeout=5)
+        original_required_fields = DataImportSession.required_fields
+
+        def synced_required_fields(instance):
+            barrier.wait(timeout=5)
+            return original_required_fields(instance)
+
+        results = []
+
+        def accept():
+            try:
+                DataImportSession.objects.get(pk=session.pk).accept_mapping()
+                results.append('ok')
+            except ValidationError:
+                results.append('rejected')
+            except Exception as exc:  # pragma: no cover - surfaced via results
+                results.append(exc)
+            finally:
+                connection.close()
+
+        with mock.patch.object(
+            DataImportSession, 'required_fields', synced_required_fields
+        ):
+            threads = [threading.Thread(target=accept) for _ in range(2)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=30)
+
+        self.assertEqual(sorted(results, key=str), ['ok', 'rejected'])
+
+        session.refresh_from_db()
+        self.assertEqual(session.status, DataImportStatusCode.PROCESSING.value)
+
+        indices = list(session.rows.values_list('row_index', flat=True))
+        self.assertEqual(len(indices), 12)
+        self.assertEqual(len(set(indices)), 12)
+
+
 @skipUnlessDBFeature('has_select_for_update')
 class DataImportRowConcurrencyTest(ImporterMixin, TransactionTestCase):
     """Genuine cross-transaction regression test for row locking during a data-import update.
@@ -1224,6 +1365,26 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
             ),
             [5, 7],
         )
+
+    def test_accept_fields_twice(self):
+        """A repeated request to accept the field mapping is rejected."""
+        self.assignRole('purchase_order.change')
+
+        session_id = self.post(
+            reverse('api-importer-session-list'),
+            {'model_type': 'company', 'data_file': self.helper_file('companies.csv')},
+            format='multipart',
+            expected_code=201,
+        ).data['pk']
+
+        url = reverse('api-import-session-accept-fields', kwargs={'pk': session_id})
+
+        self.post(url, expected_code=200)
+
+        response = self.post(url, expected_code=400)
+        self.assertIn('already been started', str(response.data['error']))
+
+        self.assertEqual(DataImportRow.objects.filter(session=session_id).count(), 12)
 
     def test_session_list(self):
         """Test API endpoint which details the list of import sessions."""
