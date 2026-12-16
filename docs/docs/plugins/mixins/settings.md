@@ -92,6 +92,7 @@ class PluginWithSettings(SettingsMixin, InvenTreePlugin):
             'description': 'Security key for accessing remote API',
             'default': '',
             'required': True,
+            'protected': True,
         },
         'API_URL': {
             'name': _('API URL'),
@@ -141,6 +142,9 @@ class PluginWithSettings(SettingsMixin, InvenTreePlugin):
 
 !!! tip "Hidden Settings"
     Plugin settings can be hidden from the settings page by marking them as 'hidden'
+
+!!! tip "Protected Settings"
+    Mark sensitive settings (such as API keys) as 'protected' to mask their value in the API. If a plugin is inactive or not installed, *all* of its stored settings are masked.
 
 This mixin defines the helper functions `plugin.get_setting`, `plugin.set_setting` and `plugin.check_settings` to access all plugin specific settings. The `plugin.check_settings` function can be used to check if all settings marked with `'required': True` are defined and not equal to `''`. Note that these methods cannot be used in the `__init__` function of your plugin.
 
