@@ -132,6 +132,10 @@ class SettingsSerializer(InvenTreeModelSerializer):
 
     typ = serializers.CharField(read_only=True)
 
+    protected = serializers.BooleanField(
+        read_only=True, help_text=_('Indicates if the value of this setting is hidden')
+    )
+
     confirm = serializers.BooleanField(
         read_only=True,
         help_text=_('Indicates if changing this setting requires confirmation'),
@@ -190,6 +194,7 @@ class GlobalSettingsSerializer(SettingsSerializer):
             'api_url',
             'typ',
             'read_only',
+            'protected',
             'confirm',
             'confirm_text',
             'flags',
@@ -237,6 +242,7 @@ class UserSettingsSerializer(SettingsSerializer):
             'model_filters',
             'api_url',
             'typ',
+            'protected',
             'confirm',
             'confirm_text',
             'flags',
@@ -288,6 +294,7 @@ class GenericReferencedSettingSerializer(SettingsSerializer):
                 'typ',
                 'units',
                 'required',
+                'protected',
                 'confirm',
                 'confirm_text',
                 'flags',

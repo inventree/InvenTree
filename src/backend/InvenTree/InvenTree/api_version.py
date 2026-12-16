@@ -1,10 +1,13 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 600
+INVENTREE_API_VERSION = 601
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v601 -> 2026-12-16 : https://github.com/inventree/InvenTree/pull/13562
+    - Adds read-only "protected" field to the settings API endpoints, indicating that the value of the setting is hidden
 
 v600 -> 2026-12-15 : https://github.com/inventree/InvenTree/pull/13538
     - Adds optional "substitutes" field to the BuildLine API endpoint
