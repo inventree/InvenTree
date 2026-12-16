@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: inventree\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 09:18+0000\n"
-"PO-Revision-Date: 2026-12-15 09:22\n"
+"POT-Creation-Date: 2026-12-16 03:12+0000\n"
+"PO-Revision-Date: 2026-12-16 03:16\n"
 "Last-Translator: \n"
 "Language-Team: Russian\n"
 "Language: ru_RU\n"
@@ -86,7 +86,7 @@ msgid "No value provided"
 msgstr "Значение не указано"
 
 #: InvenTree/conversion.py:358 InvenTree/conversion.py:372
-#: InvenTree/helpers.py:733 order/models.py:973 order/models.py:1267
+#: InvenTree/helpers.py:733 order/models.py:973 order/models.py:1278
 #: part/models.py:3125 stock/models.py:2236
 msgid "Invalid quantity provided"
 msgstr "недопустимое количество"
@@ -113,7 +113,7 @@ msgstr "Не верное десятичное значение"
 
 #: InvenTree/fields.py:286 audit/models.py:465 build/serializers.py:563
 #: build/serializers.py:767 build/serializers.py:1978 common/models.py:3271
-#: company/models.py:928 order/models.py:2359
+#: company/models.py:928 order/models.py:2370
 #: report/templates/report/inventree_build_order_report.html:171
 #: stock/models.py:3921 stock/serializers.py:866 stock/serializers.py:1060
 #: stock/serializers.py:1253 stock/serializers.py:1431
@@ -198,11 +198,11 @@ msgstr "Удаленный сервер вернул пустой ответ"
 msgid "Supplied URL is not a valid image file"
 msgstr "Предоставленный URL не является допустимым файлом изображения"
 
-#: InvenTree/magic_login.py:32
+#: InvenTree/magic_login.py:56
 msgid "Log in to the app"
 msgstr "Войти в приложение"
 
-#: InvenTree/magic_login.py:42 company/models.py:221 company/models.py:543
+#: InvenTree/magic_login.py:66 company/models.py:221 company/models.py:543
 #: users/serializers.py:244 users/serializers.py:578
 msgid "Email"
 msgstr "Электронная почта"
@@ -595,7 +595,7 @@ msgstr ""
 msgid "Deltas"
 msgstr ""
 
-#: audit/serializers.py:151 common/models.py:3639 order/models.py:2419
+#: audit/serializers.py:151 common/models.py:3639 order/models.py:2430
 #: plugin/serializers.py:93
 msgid "Context"
 msgstr "Контекст"
@@ -613,7 +613,7 @@ msgid "Deleted"
 msgstr ""
 
 #: build/api.py:74 order/api.py:132 order/api.py:301 order/api.py:1547
-#: order/serializers.py:99
+#: order/serializers.py:100
 msgid "Order Status"
 msgstr "Статус заказа"
 
@@ -632,8 +632,8 @@ msgstr "Включая варианты"
 #: build/serializers.py:1703 company/models.py:1141 company/serializers.py:484
 #: order/api.py:329 order/api.py:333 order/api.py:1005 order/api.py:1350
 #: order/api.py:1353 order/api.py:2222 order/api.py:2225 order/api.py:2380
-#: order/models.py:2546 order/models.py:2723 order/models.py:2724
-#: order/models.py:4377 order/models.py:4378 part/api.py:1133 part/api.py:1136
+#: order/models.py:2557 order/models.py:2762 order/models.py:2763
+#: order/models.py:4416 order/models.py:4417 part/api.py:1133 part/api.py:1136
 #: part/api.py:1367 part/models.py:551 part/models.py:2683 part/models.py:2740
 #: part/models.py:2881 part/models.py:3219 part/models.py:3761
 #: part/serializers.py:1307 part/serializers.py:1790 pricing/models.py:724
@@ -773,8 +773,8 @@ msgid "Has Substitutes"
 msgstr ""
 
 #: build/api.py:614 build/serializers.py:1748 company/api.py:340
-#: company/serializers.py:458 order/serializers.py:1481
-#: order/serializers.py:2834 part/serializers.py:799 part/serializers.py:1168
+#: company/serializers.py:458 order/serializers.py:1519
+#: order/serializers.py:2872 part/serializers.py:799 part/serializers.py:1168
 #: part/serializers.py:1565 templates/email/low_stock_notification.html:18
 msgid "On Order"
 msgstr "В заказе"
@@ -783,7 +783,7 @@ msgstr "В заказе"
 msgid "Build not found"
 msgstr "Сборка не найдена"
 
-#: build/api.py:1191 build/models.py:182 order/models.py:2579
+#: build/api.py:1191 build/models.py:182 order/models.py:2590
 #: report/templates/report/inventree_build_order_report.html:104
 #: stock/serializers.py:93 templates/email/build_order_completed.html:16
 #: templates/email/overdue_build_order.html:15
@@ -793,8 +793,8 @@ msgstr "Заказ на производство"
 #: build/api.py:1205 build/api.py:1209 build/serializers.py:441
 #: build/serializers.py:551 build/serializers.py:744 build/serializers.py:1464
 #: build/serializers.py:1470 order/api.py:1397 order/api.py:1402
-#: order/api.py:2261 order/api.py:2266 order/serializers.py:887
-#: order/serializers.py:1040 order/serializers.py:2393 part/serializers.py:1327
+#: order/api.py:2261 order/api.py:2266 order/serializers.py:888
+#: order/serializers.py:1041 order/serializers.py:2431 part/serializers.py:1327
 #: stock/api.py:1172 stock/serializers.py:111 stock/serializers.py:716
 #: stock/serializers.py:858 stock/serializers.py:1054 stock/serializers.py:1177
 #: stock/serializers.py:1245 stock/serializers.py:1824
@@ -853,8 +853,8 @@ msgid "Build Order Reference"
 msgstr "Ссылка на заказ на производство"
 
 #: build/models.py:332 build/serializers.py:1622 order/models.py:840
-#: order/models.py:1628 order/models.py:2352 order/models.py:3593
-#: order/models.py:4082 part/models.py:3311
+#: order/models.py:1639 order/models.py:2363 order/models.py:3632
+#: order/models.py:4121 part/models.py:3311
 #: report/templates/report/inventree_bill_of_materials_report.html:139
 #: report/templates/report/inventree_purchase_order_report.html:34
 #: report/templates/report/inventree_return_order_report.html:25
@@ -866,7 +866,7 @@ msgstr "Номер"
 #: build/models.py:338 common/models.py:197 common/models.py:2585
 #: common/models.py:2726 common/models.py:2912 common/models.py:3539
 #: company/models.py:648 company/models.py:919
-#: generic/models/modelmixins.py:1022 order/models.py:596 order/models.py:2412
+#: generic/models/modelmixins.py:1022 order/models.py:596 order/models.py:2423
 #: part/models.py:1204 report/models.py:240 report/models.py:990
 #: report/models.py:1017
 #: report/templates/report/inventree_build_order_report.html:116
@@ -894,8 +894,8 @@ msgstr "Ссылка на заказ"
 msgid "Sales Order to which this build is allocated"
 msgstr "Заказ на продажу, которому принадлежит этот заказ на производство"
 
-#: build/models.py:375 build/serializers.py:606 order/models.py:4102
-#: order/serializers.py:2127
+#: build/models.py:375 build/serializers.py:606 order/models.py:4141
+#: order/serializers.py:2165
 msgid "Source Location"
 msgstr "Место хранения комплектующих"
 
@@ -911,7 +911,7 @@ msgstr "Сторонняя сборка"
 msgid "This build order is fulfilled externally"
 msgstr "Этот заказ на сборку выполнен сторонней компанией"
 
-#: build/models.py:393 order/models.py:4112
+#: build/models.py:393 order/models.py:4151
 msgid "Destination Location"
 msgstr "Место хранения результата"
 
@@ -943,8 +943,8 @@ msgstr "Статус заказа на производство"
 msgid "Build status code"
 msgstr "Код статуса заказа на производство"
 
-#: build/models.py:429 build/serializers.py:428 order/serializers.py:904
-#: order/serializers.py:1046 stock/models.py:1380 stock/serializers.py:85
+#: build/models.py:429 build/serializers.py:428 order/serializers.py:905
+#: order/serializers.py:1047 stock/models.py:1380 stock/serializers.py:85
 #: stock/serializers.py:2076
 msgid "Batch Code"
 msgstr "Код партии"
@@ -953,7 +953,7 @@ msgstr "Код партии"
 msgid "Batch code for this build output"
 msgstr "Код партии для продукции"
 
-#: build/models.py:437 order/models.py:633 order/serializers.py:166
+#: build/models.py:437 order/models.py:633 order/serializers.py:167
 #: part/models.py:1424 stock/models.py:1461
 msgid "Creation Date"
 msgstr "Дата создания"
@@ -974,8 +974,8 @@ msgstr "Целевая дата завершения"
 msgid "Target date for build completion. Build will be overdue after this date."
 msgstr "Целевая дата для заказа на производства. Заказ будет просрочен после этой даты."
 
-#: build/models.py:457 order/models.py:898 order/models.py:3632
-#: order/models.py:4131
+#: build/models.py:457 order/models.py:898 order/models.py:3671
+#: order/models.py:4170
 msgid "Completion Date"
 msgstr "Дата завершения"
 
@@ -1019,8 +1019,8 @@ msgid "Priority of this build order"
 msgstr "Приоритет этого заказа на производство"
 
 #: build/models.py:516 common/models.py:172 common/models.py:190
-#: order/api.py:186 order/models.py:605 order/models.py:2384
-#: order/serializers.py:952 order/serializers.py:1060 stock/api.py:749
+#: order/api.py:186 order/models.py:605 order/models.py:2395
+#: order/serializers.py:953 order/serializers.py:1061 stock/api.py:749
 #: stock/models.py:1507
 msgid "Project Code"
 msgstr "Код проекта"
@@ -1059,8 +1059,8 @@ msgstr ""
 
 #: build/models.py:1427 build/models.py:1613 build/serializers.py:342
 #: build/serializers.py:403 build/serializers.py:1131 build/serializers.py:1313
-#: build/serializers.py:1929 order/models.py:970 order/serializers.py:662
-#: order/serializers.py:898 part/models.py:3109
+#: build/serializers.py:1929 order/models.py:970 order/serializers.py:663
+#: order/serializers.py:899 part/models.py:3109
 #: plugin/base/barcodes/serializers.py:259 stock/models.py:1220
 #: stock/models.py:1634 stock/models.py:1718 stock/models.py:2028
 #: stock/models.py:2239 stock/models.py:2612 stock/serializers.py:836
@@ -1089,8 +1089,8 @@ msgstr "Выделенные на складе товары все еще нах
 msgid "Cannot partially complete a build output with allocated items"
 msgstr "Невозможно частично завершить выход сборки с распределёнными элементами"
 
-#: build/models.py:1794 order/models.py:4564 order/serializers.py:2091
-#: order/serializers.py:2955 stock/models.py:1624 stock/models.py:2020
+#: build/models.py:1794 order/models.py:4603 order/serializers.py:2129
+#: order/serializers.py:2993 stock/models.py:1624 stock/models.py:2020
 #: stock/models.py:2243 stock/models.py:2616 stock/models.py:2893
 msgid "Stock item no longer exists"
 msgstr ""
@@ -1105,9 +1105,9 @@ msgstr "Объект производства"
 
 #: build/models.py:2485 build/models.py:2788 build/serializers.py:328
 #: build/serializers.py:388 build/serializers.py:1643 common/models.py:1465
-#: order/models.py:2315 order/models.py:3484 order/models.py:4531
-#: order/serializers.py:1978 order/serializers.py:2491
-#: order/serializers.py:3082 part/models.py:2697 part/models.py:3249
+#: order/models.py:2326 order/models.py:3523 order/models.py:4570
+#: order/serializers.py:2016 order/serializers.py:2529
+#: order/serializers.py:3120 part/models.py:2697 part/models.py:3249
 #: report/templates/report/inventree_bill_of_materials_report.html:138
 #: report/templates/report/inventree_build_order_report.html:112
 #: report/templates/report/inventree_purchase_order_report.html:35
@@ -1156,13 +1156,13 @@ msgstr "Резервируемое количество должно быть б
 msgid "Quantity must be 1 for serialized stock"
 msgstr "Количество должно быть 1 для сериализованных запасов"
 
-#: build/models.py:2734 order/models.py:3433 order/models.py:4495
+#: build/models.py:2734 order/models.py:3472 order/models.py:4534
 msgid "Stock item is over-allocated"
 msgstr "Складская позиция перераспределена"
 
 #: build/models.py:2778 build/serializers.py:1111 build/serializers.py:1429
-#: order/serializers.py:1805 order/serializers.py:1826
-#: order/serializers.py:2857 order/serializers.py:2878
+#: order/serializers.py:1843 order/serializers.py:1864
+#: order/serializers.py:2895 order/serializers.py:2916
 #: report/templates/report/inventree_sales_order_shipment_report.html:28
 #: stock/api.py:1635 stock/models.py:498 stock/serializers.py:102
 #: stock/serializers.py:960 stock/serializers.py:1675 stock/serializers.py:1792
@@ -1221,8 +1221,8 @@ msgstr "Для отслеживаемых деталей должно быть �
 msgid "Integer quantity required, as the bill of materials contains trackable parts"
 msgstr "Требуется целое количество, так как материал содержит отслеживаемые детали"
 
-#: build/serializers.py:435 order/serializers.py:920 order/serializers.py:1982
-#: order/serializers.py:3086 stock/serializers.py:847
+#: build/serializers.py:435 order/serializers.py:921 order/serializers.py:2020
+#: order/serializers.py:3124 stock/serializers.py:847
 msgid "Serial Numbers"
 msgstr "Серийные номера"
 
@@ -1242,7 +1242,7 @@ msgstr "Автоматически выделить серийные номер�
 msgid "Automatically allocate required items with matching serial numbers"
 msgstr "Автоматически зарезервировать необходимые элементы с соответствующими серийными номерами"
 
-#: build/serializers.py:485 order/serializers.py:1018 stock/api.py:1378
+#: build/serializers.py:485 order/serializers.py:1019 stock/api.py:1378
 #: stock/models.py:831 stock/models.py:2639
 msgid "The following serial numbers already exist or are invalid"
 msgstr "Следующие серийные номера уже существуют или недействительны"
@@ -1271,7 +1271,7 @@ msgstr "Причина списания продукции"
 msgid "Stock location where parts are to be sourced (leave blank to take from any location)"
 msgstr "Место хранения, где будут зарезервированы детали (оставьте пустым, чтобы забрать их из любого места)"
 
-#: build/serializers.py:617 order/serializers.py:2138
+#: build/serializers.py:617 order/serializers.py:2176
 msgid "Exclude Location"
 msgstr "Исключить место хранения"
 
@@ -1279,7 +1279,7 @@ msgstr "Исключить место хранения"
 msgid "Exclude stock items from this selected location"
 msgstr "Исключить складские позиции из этого выбранного места хранения"
 
-#: build/serializers.py:623 order/serializers.py:2153
+#: build/serializers.py:623 order/serializers.py:2191
 msgid "Interchangeable Stock"
 msgstr "Обменный остаток"
 
@@ -1303,11 +1303,11 @@ msgstr "Необязательные элементы"
 msgid "Allocate optional BOM items to build order"
 msgstr "Зарезервировать необязательные позиции BOM для заказа на производство"
 
-#: build/serializers.py:642 order/serializers.py:2162
+#: build/serializers.py:642 order/serializers.py:2200
 msgid "Stock Priority"
 msgstr "Приоритет запасов"
 
-#: build/serializers.py:643 order/serializers.py:2163
+#: build/serializers.py:643 order/serializers.py:2201
 msgid "Preferred order in which matching stock items are consumed"
 msgstr "Предпочтительный порядок списания подходящих складских позиций"
 
@@ -1328,7 +1328,7 @@ msgstr "Место хранения для завершенной продукц
 msgid "Structural locations cannot be assigned stock items"
 msgstr "Складские позиции нельзя назначать структурным местам хранения"
 
-#: build/serializers.py:762 order/serializers.py:2668
+#: build/serializers.py:762 order/serializers.py:2706
 msgid "Accept Incomplete Allocation"
 msgstr "Разрешить неполное резервирование"
 
@@ -1404,7 +1404,7 @@ msgstr "Подтвердите, что складские позиции не б
 msgid "Required stock has not been fully allocated"
 msgstr "Необходимые запасы не были полностью зарезервированы"
 
-#: build/serializers.py:960 order/serializers.py:556 order/serializers.py:1883
+#: build/serializers.py:960 order/serializers.py:557 order/serializers.py:1921
 msgid "Accept Incomplete"
 msgstr "Разрешить незавершенные производимые детали"
 
@@ -1464,8 +1464,8 @@ msgstr "Продукция должна быть указан для резер�
 msgid "Build output cannot be specified for allocation of untracked parts"
 msgstr "Продукция не может быть указана для резервирования не отслеживаемых частей"
 
-#: build/serializers.py:1248 order/serializers.py:2071
-#: order/serializers.py:2936
+#: build/serializers.py:1248 order/serializers.py:2109
+#: order/serializers.py:2974
 msgid "Allocation items must be provided"
 msgstr "Необходимо указать резервируемые элементы"
 
@@ -1526,7 +1526,7 @@ msgid "Build"
 msgstr "Сборка"
 
 #: build/serializers.py:1502 company/models.py:737 order/api.py:342
-#: order/api.py:347 order/api.py:552 order/serializers.py:654
+#: order/api.py:347 order/api.py:552 order/serializers.py:655
 #: stock/models.py:1316 stock/serializers.py:683
 msgid "Supplier Part"
 msgstr "Деталь поставщика"
@@ -1564,8 +1564,8 @@ msgstr "Позиция BOM"
 msgid "Substitutes"
 msgstr ""
 
-#: build/serializers.py:1749 order/serializers.py:1482
-#: order/serializers.py:2835 part/serializers.py:1172 part/serializers.py:1569
+#: build/serializers.py:1749 order/serializers.py:1520
+#: order/serializers.py:2873 part/serializers.py:1172 part/serializers.py:1569
 msgid "In Production"
 msgstr "В производстве"
 
@@ -2047,8 +2047,8 @@ msgstr "Пользователь"
 msgid "Price break quantity"
 msgstr "Скидка распространяется на заданное количество"
 
-#: common/models.py:1473 company/serializers.py:361 order/models.py:2429
-#: order/models.py:3967
+#: common/models.py:1473 company/serializers.py:361 order/models.py:2440
+#: order/models.py:4006
 msgid "Price"
 msgstr "Цена"
 
@@ -2146,7 +2146,7 @@ msgstr "Заголовок"
 
 #: common/models.py:1866 common/models.py:2260 company/models.py:234
 #: company/models.py:564 company/models.py:639 company/models.py:910
-#: order/models.py:611 order/models.py:2365 order/models.py:2991
+#: order/models.py:611 order/models.py:2376 order/models.py:3030
 #: part/models.py:1255
 #: report/templates/report/inventree_build_order_report.html:163
 msgid "Link"
@@ -2631,7 +2631,7 @@ msgid "Parameter Value"
 msgstr "Значение параметра"
 
 #: common/models.py:3232 common/models.py:3270 company/models.py:927
-#: order/serializers.py:940 order/serializers.py:2399 part/models.py:3319
+#: order/serializers.py:941 order/serializers.py:2437 part/models.py:3319
 #: part/models.py:3793
 #: report/templates/report/inventree_bill_of_materials_report.html:140
 #: report/templates/report/inventree_purchase_order_report.html:38
@@ -4141,7 +4141,7 @@ msgid "Contact email address"
 msgstr "Электронная почта контакта"
 
 #: company/models.py:227 company/models.py:370 order/models.py:674
-#: order/models.py:2936 users/models.py:827
+#: order/models.py:2975 users/models.py:827
 msgid "Contact"
 msgstr "Контакт"
 
@@ -4201,7 +4201,7 @@ msgstr "Налоговый идентификатор"
 msgid "Company Tax ID"
 msgstr "Налоговый идентификатор компании"
 
-#: company/models.py:418 order/models.py:684 order/models.py:2926
+#: company/models.py:418 order/models.py:684 order/models.py:2965
 msgid "Address"
 msgstr "Адрес"
 
@@ -4319,7 +4319,7 @@ msgstr "Выберите деталь"
 msgid "Select manufacturer"
 msgstr "Выберите производителя"
 
-#: company/models.py:632 company/serializers.py:549 order/serializers.py:783
+#: company/models.py:632 company/serializers.py:549 order/serializers.py:784
 #: part/serializers.py:434
 msgid "MPN"
 msgstr "Артикул производителя"
@@ -4392,7 +4392,7 @@ msgstr "базовая стоимость"
 msgid "Minimum charge (e.g. stocking fee)"
 msgstr "Минимальная плата (например, складская)"
 
-#: company/models.py:944 order/serializers.py:931 stock/models.py:1336
+#: company/models.py:944 order/serializers.py:932 stock/models.py:1336
 #: stock/serializers.py:2088
 msgid "Packaging"
 msgstr "Упаковка"
@@ -4486,7 +4486,7 @@ msgstr "Неверный выбор"
 msgid "{n} item(s) cannot be deleted"
 msgstr ""
 
-#: generic/models/modelmixins.py:72
+#: generic/models/modelmixins.py:72 order/models.py:2646
 msgid "Error running plugin validation"
 msgstr "Ошибка запуска проверки плагина"
 
@@ -5073,9 +5073,9 @@ msgid "Purchase order not found"
 msgstr ""
 
 #: order/api.py:535 order/api.py:990 order/api.py:1333 order/api.py:2205
-#: order/api.py:2365 order/models.py:2527 order/models.py:2655
-#: order/models.py:2714 order/models.py:2917 order/models.py:3352
-#: order/models.py:3923 order/models.py:3991 order/models.py:4368
+#: order/api.py:2365 order/models.py:2538 order/models.py:2694
+#: order/models.py:2753 order/models.py:2956 order/models.py:3391
+#: order/models.py:3962 order/models.py:4030 order/models.py:4407
 msgid "Order"
 msgstr "Заказ"
 
@@ -5083,7 +5083,7 @@ msgstr "Заказ"
 msgid "Order Complete"
 msgstr "Заказ выполнен"
 
-#: order/api.py:571 order/api.py:575 order/serializers.py:794
+#: order/api.py:571 order/api.py:575 order/serializers.py:795
 msgid "Internal Part"
 msgstr "Внутренняя деталь"
 
@@ -5119,15 +5119,15 @@ msgstr ""
 msgid "Transfer order not found"
 msgstr ""
 
-#: order/api.py:2623 order/models.py:748 order/models.py:2528
-#: order/models.py:2656
+#: order/api.py:2623 order/models.py:748 order/models.py:2539
+#: order/models.py:2695
 #: report/templates/report/inventree_purchase_order_report.html:13
 #: stock/serializers.py:129 templates/email/overdue_purchase_order.html:15
 msgid "Purchase Order"
 msgstr "Заказ на закупку"
 
-#: order/api.py:2625 order/models.py:1565 order/models.py:2715
-#: order/models.py:2918 order/models.py:3353
+#: order/api.py:2625 order/models.py:1576 order/models.py:2754
+#: order/models.py:2957 order/models.py:3392
 #: report/templates/report/inventree_build_order_report.html:134
 #: report/templates/report/inventree_sales_order_report.html:13
 #: report/templates/report/inventree_sales_order_shipment_report.html:14
@@ -5135,14 +5135,14 @@ msgstr "Заказ на закупку"
 msgid "Sales Order"
 msgstr "Заказ на продажу"
 
-#: order/api.py:2627 order/models.py:3527 order/models.py:3924
-#: order/models.py:3992
+#: order/api.py:2627 order/models.py:3566 order/models.py:3963
+#: order/models.py:4031
 #: report/templates/report/inventree_return_order_report.html:12
 #: templates/email/overdue_return_order.html:15
 msgid "Return Order"
 msgstr "Заказ на возврат"
 
-#: order/api.py:2629 order/models.py:4014 order/models.py:4369
+#: order/api.py:2629 order/models.py:4053 order/models.py:4408
 #: report/templates/report/inventree_transfer_order_report.html:11
 msgid "Transfer Order"
 msgstr "Заказ на перемещение"
@@ -5157,11 +5157,11 @@ msgstr "Общая стоимость"
 msgid "Total price for this order"
 msgstr "Общая стоимость этого заказа"
 
-#: order/models.py:196 order/serializers.py:71
+#: order/models.py:196 order/serializers.py:72
 msgid "Order Currency"
 msgstr "Валюта заказа"
 
-#: order/models.py:199 order/serializers.py:72
+#: order/models.py:199 order/serializers.py:73
 msgid "Currency for this order (leave blank to use company default)"
 msgstr "Валюта заказа (оставьте пустым для использования валюты по умолчанию для компании)"
 
@@ -5185,11 +5185,11 @@ msgstr "Адрес не соответствует выбранной компа
 msgid "Order description (optional)"
 msgstr "Описание заказа (дополнительно)"
 
-#: order/models.py:606 order/models.py:2385
+#: order/models.py:606 order/models.py:2396
 msgid "Select project code for this order"
 msgstr "Выберите код проекта для этого заказа"
 
-#: order/models.py:612 order/models.py:2366 order/models.py:2992
+#: order/models.py:612 order/models.py:2377 order/models.py:3031
 msgid "Link to external page"
 msgstr "Ссылка на внешнюю страницу"
 
@@ -5201,7 +5201,7 @@ msgstr "Начальная дата"
 msgid "Scheduled start date for this order"
 msgstr "Запланированная начальная дата этого заказа"
 
-#: order/models.py:626 order/models.py:2373 order/serializers.py:318
+#: order/models.py:626 order/models.py:2384 order/serializers.py:319
 #: report/templates/report/inventree_build_order_report.html:124
 msgid "Target Date"
 msgstr "Целевая дата"
@@ -5246,16 +5246,16 @@ msgstr ""
 msgid "Delivery address does not match selected receiving company"
 msgstr ""
 
-#: order/models.py:834 order/models.py:1622 order/models.py:4075
+#: order/models.py:834 order/models.py:1633 order/models.py:4114
 msgid "deleted"
 msgstr ""
 
-#: order/models.py:841 order/models.py:1629
+#: order/models.py:841 order/models.py:1640
 msgid "Order reference"
 msgstr "Ссылка на заказ"
 
-#: order/models.py:850 order/models.py:1653 order/models.py:3618
-#: order/models.py:4091 stock/serializers.py:1114 users/models.py:808
+#: order/models.py:850 order/models.py:1664 order/models.py:3657
+#: order/models.py:4130 stock/serializers.py:1114 users/models.py:808
 msgid "Status"
 msgstr "Статус"
 
@@ -5287,15 +5287,15 @@ msgstr "Номер заказа у поставщика"
 msgid "received by"
 msgstr "получил"
 
-#: order/models.py:899 order/models.py:3633 order/models.py:4132
+#: order/models.py:899 order/models.py:3672 order/models.py:4171
 msgid "Date order was completed"
 msgstr "Дата завершения заказа"
 
-#: order/models.py:908 order/models.py:2586
+#: order/models.py:908 order/models.py:2597
 msgid "Destination"
 msgstr "Место хранения"
 
-#: order/models.py:909 order/models.py:2590
+#: order/models.py:909 order/models.py:2601
 msgid "Destination for received items"
 msgstr "Место хранения для полученных позиций"
 
@@ -5319,509 +5319,509 @@ msgstr ""
 msgid "Part supplier must match PO supplier"
 msgstr "Поставщик детали должен совпадать с поставщиком заказа на закупку"
 
-#: order/models.py:1245
+#: order/models.py:1248
 msgid "Line item does not match purchase order"
 msgstr "Позиция не соответствует заказу на закупку"
 
-#: order/models.py:1248
+#: order/models.py:1251
 msgid "Line item is missing a linked part"
 msgstr "В позиции отсутствует связанная деталь"
 
-#: order/models.py:1263
+#: order/models.py:1274
 msgid "Quantity must be a positive number"
 msgstr "Количество должно быть положительным числом"
 
-#: order/models.py:1304
+#: order/models.py:1315
 msgid "Serial numbers cannot be assigned to virtual parts"
 msgstr "Серийные номера нельзя назначать виртуальным деталям"
 
-#: order/models.py:1546
+#: order/models.py:1557
 msgid "Allow any stock (serialized or unserialized)"
 msgstr "Разрешить любой запас (с серийными номерами или без них)"
 
-#: order/models.py:1547
+#: order/models.py:1558
 msgid "Serialized stock only"
 msgstr "Только запас с серийными номерами"
 
-#: order/models.py:1548
+#: order/models.py:1559
 msgid "Unserialized stock only"
 msgstr "Только запас без серийных номеров"
 
-#: order/models.py:1640 order/models.py:3605 stock/models.py:1358
+#: order/models.py:1651 order/models.py:3644 stock/models.py:1358
 #: stock/models.py:1359 stock/serializers.py:1727
 #: templates/email/overdue_return_order.html:16
 #: templates/email/overdue_sales_order.html:16
 msgid "Customer"
 msgstr "Покупатель"
 
-#: order/models.py:1641
+#: order/models.py:1652
 msgid "Company to which the items are being sold"
 msgstr "Компания, которой детали продаются"
 
-#: order/models.py:1654
+#: order/models.py:1665
 msgid "Sales order status"
 msgstr "Статус заказа на продажу"
 
-#: order/models.py:1660 order/models.py:3625
+#: order/models.py:1671 order/models.py:3664
 msgid "Customer Reference "
 msgstr "Ссылка клиента"
 
-#: order/models.py:1661 order/models.py:3626
+#: order/models.py:1672 order/models.py:3665
 msgid "Customer order reference code"
 msgstr "Код ссылки на заказ клиента"
 
-#: order/models.py:1665 order/models.py:2944
+#: order/models.py:1676 order/models.py:2983
 msgid "Shipment Date"
 msgstr "Дата отгрузки"
 
-#: order/models.py:1674
+#: order/models.py:1685
 msgid "shipped by"
 msgstr "Отправлено"
 
-#: order/models.py:1857 order/serializers.py:1817 order/serializers.py:1973
-#: order/serializers.py:2869 order/serializers.py:3077
+#: order/models.py:1868 order/serializers.py:1855 order/serializers.py:2011
+#: order/serializers.py:2907 order/serializers.py:3115
 msgid "Line item is not associated with this order"
 msgstr "Позиция не связана с этим заказом"
 
-#: order/models.py:1920 order/serializers.py:3171
+#: order/models.py:1931 order/serializers.py:3209
 msgid "No match found for the following serial numbers"
 msgstr "Совпадений для следующих серийных номеров не найдено"
 
-#: order/models.py:1927 order/serializers.py:3178
+#: order/models.py:1938 order/serializers.py:3216
 msgid "The following serial numbers are unavailable"
 msgstr "Следующие серийные номера недоступны"
 
-#: order/models.py:1967 order/models.py:4176
+#: order/models.py:1978 order/models.py:4215
 msgid "Order is already complete"
 msgstr "Заказ уже выполнен"
 
-#: order/models.py:1970 order/models.py:4179
+#: order/models.py:1981 order/models.py:4218
 msgid "Order is already cancelled"
 msgstr "Заказ уже отменен"
 
-#: order/models.py:1974
+#: order/models.py:1985
 msgid "Only an open order can be marked as complete"
 msgstr "Только открытый заказ может быть отмечен как завершённый"
 
-#: order/models.py:1978
+#: order/models.py:1989
 msgid "Order cannot be completed as there are incomplete shipments"
 msgstr "Заказ не может быть завершён, так как есть незавершённые отгрузки"
 
-#: order/models.py:1983
+#: order/models.py:1994
 msgid "Order cannot be completed as there are incomplete allocations"
 msgstr "Заказ не может быть завершён, так как есть незавершённые распределения"
 
-#: order/models.py:1992
+#: order/models.py:2003
 msgid "Order cannot be completed as there are incomplete line items"
 msgstr "Заказ не может быть завершён, так как есть незавершённые позиции"
 
-#: order/models.py:2283 order/models.py:2308
+#: order/models.py:2294 order/models.py:2319
 msgid "The order is locked and cannot be modified"
 msgstr "Заказ заблокирован и не может быть изменён"
 
-#: order/models.py:2316
+#: order/models.py:2327
 msgid "Item quantity"
 msgstr "Количество"
 
-#: order/models.py:2324
+#: order/models.py:2335
 msgid "Discount"
 msgstr ""
 
-#: order/models.py:2325
+#: order/models.py:2336
 msgid "Discount percentage applied to this line item (0-100)"
 msgstr ""
 
-#: order/models.py:2343
+#: order/models.py:2354
 msgid "Line Number"
 msgstr "Номер строки"
 
-#: order/models.py:2344
+#: order/models.py:2355
 msgid "Line number for this item (optional)"
 msgstr "Номер строки для этой позиции (необязательно)"
 
-#: order/models.py:2353
+#: order/models.py:2364
 msgid "Line item reference"
 msgstr "Номер позиции"
 
-#: order/models.py:2360
+#: order/models.py:2371
 msgid "Line item notes"
 msgstr "Записи о позиции"
 
-#: order/models.py:2375
+#: order/models.py:2386
 msgid "Target date for this line item (leave blank to use the target date from the order)"
 msgstr "Целевая дата этой позиции (оставьте пустой, чтобы использовать целевую дату заказа)"
 
-#: order/models.py:2405
+#: order/models.py:2416
 msgid "Extra line"
 msgstr ""
 
-#: order/models.py:2413
+#: order/models.py:2424
 msgid "Line item description (optional)"
 msgstr "Описание позиции (необязательно)"
 
-#: order/models.py:2420
+#: order/models.py:2431
 msgid "Additional context for this line"
 msgstr "Дополнительный контекст для этой строки"
 
-#: order/models.py:2430
+#: order/models.py:2441
 msgid "Unit price"
 msgstr "Цена за единицу"
 
-#: order/models.py:2451
+#: order/models.py:2462
 msgid "Purchase Order Line Item"
 msgstr "Позиция заказа на закупку"
 
-#: order/models.py:2480
+#: order/models.py:2491
 msgid "Supplier part must match supplier"
 msgstr "Поставляемая деталь должна соответствовать поставщику"
 
-#: order/models.py:2488
+#: order/models.py:2499
 msgid "Build order must be marked as external"
 msgstr "Заказ на сборку должен быть отмечен как внешний"
 
-#: order/models.py:2495
+#: order/models.py:2506
 msgid "Build orders can only be linked to assembly parts"
 msgstr "Заказы на сборку могут быть связаны только со сборочными деталями"
 
-#: order/models.py:2501
+#: order/models.py:2512
 msgid "Build order part must match line item part"
 msgstr "Деталь заказа на сборку должна соответствовать детали позиции"
 
-#: order/models.py:2511
+#: order/models.py:2522
 msgid "An external build order is required for assembly parts"
 msgstr "Для сборочных деталей требуется внешний производственный заказ"
 
-#: order/models.py:2547
+#: order/models.py:2558
 msgid "Supplier part"
 msgstr "Деталь поставщика"
 
-#: order/models.py:2554
+#: order/models.py:2565
 msgid "Received"
 msgstr "Получено"
 
-#: order/models.py:2555
+#: order/models.py:2566
 msgid "Number of items received"
 msgstr "Количество полученных предметов"
 
-#: order/models.py:2563 stock/models.py:1488 stock/serializers.py:769
+#: order/models.py:2574 stock/models.py:1488 stock/serializers.py:769
 #: stock/serializers.py:1186
 msgid "Purchase Price"
 msgstr "Закупочная цена"
 
-#: order/models.py:2564
+#: order/models.py:2575
 msgid "Unit purchase price"
 msgstr "Закупочная цена"
 
-#: order/models.py:2580
+#: order/models.py:2591
 msgid "External Build Order to be fulfilled by this line item"
 msgstr "Внешний заказ на сборку, который будет выполнен этой позицией"
 
-#: order/models.py:2644
+#: order/models.py:2683
 msgid "Purchase Order Extra Line"
 msgstr "Дополнительная позиция заказа на закупку"
 
-#: order/models.py:2673
+#: order/models.py:2712
 msgid "Sales Order Line Item"
 msgstr "Позиция заказа на продажу"
 
-#: order/models.py:2699
+#: order/models.py:2738
 msgid "Only salable parts can be assigned to a sales order"
 msgstr "Только продаваемые детали могут быть назначены заказу на продажу"
 
-#: order/models.py:2706 order/models.py:4360
+#: order/models.py:2745 order/models.py:4399
 msgid "Unknown part"
 msgstr ""
 
-#: order/models.py:2733
+#: order/models.py:2772
 msgid "Sale Price"
 msgstr "Цена продажи"
 
-#: order/models.py:2734
+#: order/models.py:2773
 msgid "Unit sale price"
 msgstr "Цена последней продажи"
 
-#: order/models.py:2743 order/status_codes.py:66
+#: order/models.py:2782 order/status_codes.py:66
 msgid "Shipped"
 msgstr "Доставлен"
 
-#: order/models.py:2744
+#: order/models.py:2783
 msgid "Shipped quantity"
 msgstr "Отгруженное кол-во"
 
-#: order/models.py:2866
+#: order/models.py:2905
 msgid "Sales Order Shipment"
 msgstr "Отгрузка заказа на продажу"
 
-#: order/models.py:2879
+#: order/models.py:2918
 msgid "Shipment address must match the customer"
 msgstr "Адрес отгрузки должен соответствовать клиенту"
 
-#: order/models.py:2885
+#: order/models.py:2924
 msgid "Contact does not match the customer"
 msgstr ""
 
-#: order/models.py:2908 order/models.py:2968 order/models.py:3461
-#: order/serializers.py:1993 order/serializers.py:2046
-#: order/serializers.py:2147
+#: order/models.py:2947 order/models.py:3007 order/models.py:3500
+#: order/serializers.py:2031 order/serializers.py:2084
+#: order/serializers.py:2185
 #: report/templates/report/inventree_sales_order_shipment_report.html:13
 msgid "Shipment"
 msgstr "Отправление"
 
-#: order/models.py:2927
+#: order/models.py:2966
 msgid "Shipping address for this shipment"
 msgstr "Адрес доставки для этой отгрузки"
 
-#: order/models.py:2937
+#: order/models.py:2976
 msgid "Point of contact for this shipment"
 msgstr ""
 
-#: order/models.py:2945
+#: order/models.py:2984
 msgid "Date of shipment"
 msgstr "Дата отправления"
 
-#: order/models.py:2951
+#: order/models.py:2990
 msgid "Delivery Date"
 msgstr "Дата доставки"
 
-#: order/models.py:2952
+#: order/models.py:2991
 msgid "Date of delivery of shipment"
 msgstr "Дата доставки отгрузки"
 
-#: order/models.py:2960
+#: order/models.py:2999
 msgid "Checked By"
 msgstr "Проверн"
 
-#: order/models.py:2961
+#: order/models.py:3000
 msgid "User who checked this shipment"
 msgstr "Пользователь, проверивший эту отгрузку"
 
-#: order/models.py:2969
+#: order/models.py:3008
 msgid "Shipment number"
 msgstr "Номер отправления"
 
-#: order/models.py:2977
+#: order/models.py:3016
 msgid "Tracking Number"
 msgstr "Номер отслеживания"
 
-#: order/models.py:2978
+#: order/models.py:3017
 msgid "Shipment tracking information"
 msgstr "Информация об отслеживании доставки"
 
-#: order/models.py:2985
+#: order/models.py:3024
 msgid "Invoice Number"
 msgstr "Номер счета"
 
-#: order/models.py:2986
+#: order/models.py:3025
 msgid "Reference number for associated invoice"
 msgstr "Номер ссылки на связанную накладную"
 
-#: order/models.py:3032
+#: order/models.py:3071
 msgid "Shipment has already been sent"
 msgstr "Отгрузка уже отправлена"
 
-#: order/models.py:3035
+#: order/models.py:3074
 msgid "Shipment has no allocated stock items"
 msgstr "Отправка не имеет зарезервированных складских позиций"
 
-#: order/models.py:3042
+#: order/models.py:3081
 msgid "Shipment must be checked before it can be completed"
 msgstr "Отгрузка должна быть проверена, прежде чем её можно завершить"
 
-#: order/models.py:3341
+#: order/models.py:3380
 msgid "Sales Order Extra Line"
 msgstr "Дополнительная позиция заказа на продажу"
 
-#: order/models.py:3370
+#: order/models.py:3409
 msgid "Sales Order Allocation"
 msgstr "Распределение заказа на продажу"
 
-#: order/models.py:3393 order/models.py:3395 order/models.py:4461
-#: order/models.py:4463
+#: order/models.py:3432 order/models.py:3434 order/models.py:4500
+#: order/models.py:4502
 msgid "Stock item has not been assigned"
 msgstr "Складская позиция не была назначена"
 
-#: order/models.py:3402 order/models.py:4470
+#: order/models.py:3441 order/models.py:4509
 msgid "Cannot allocate stock item to a line with a different part"
 msgstr "Невозможно зарезервировать складскую позицию в позицию другой детали"
 
-#: order/models.py:3405 order/models.py:4473
+#: order/models.py:3444 order/models.py:4512
 msgid "Cannot allocate stock to a line without a part"
 msgstr "Невозможно распределить запас к позиции без детали"
 
-#: order/models.py:3408 order/models.py:4476
+#: order/models.py:3447 order/models.py:4515
 msgid "Allocation quantity cannot exceed stock quantity"
 msgstr "Количество распределения не может превышать количество на складе"
 
-#: order/models.py:3436 order/models.py:4498
+#: order/models.py:3475 order/models.py:4537
 msgid "Allocation quantity must be greater than zero"
 msgstr "Резервируемое количество должно быть больше нуля"
 
-#: order/models.py:3439 order/models.py:4501 order/serializers.py:1860
-#: order/serializers.py:2905
+#: order/models.py:3478 order/models.py:4540 order/serializers.py:1898
+#: order/serializers.py:2943
 msgid "Quantity must be 1 for serialized stock item"
 msgstr "Количество должно быть 1 для сериализированных складских позиций"
 
-#: order/models.py:3442
+#: order/models.py:3481
 msgid "Sales order does not match shipment"
 msgstr "Заказ на продажу не соответствует отгрузке"
 
-#: order/models.py:3443 plugin/base/barcodes/api.py:765
+#: order/models.py:3482 plugin/base/barcodes/api.py:765
 msgid "Shipment does not match sales order"
 msgstr "Отгрузка не соответствует заказу на продажу"
 
-#: order/models.py:3451 order/models.py:4509
+#: order/models.py:3490 order/models.py:4548
 msgid "Line"
 msgstr "Строка"
 
-#: order/models.py:3462
+#: order/models.py:3501
 msgid "Sales order shipment reference"
 msgstr "Ссылка на отгрузку заказа на продажу"
 
-#: order/models.py:3475 order/models.py:3931 order/models.py:4522
+#: order/models.py:3514 order/models.py:3970 order/models.py:4561
 msgid "Item"
 msgstr "Элемент"
 
-#: order/models.py:3476 order/models.py:4523
+#: order/models.py:3515 order/models.py:4562
 msgid "Select stock item to allocate"
 msgstr "Выберите складскую позицию для резервирования"
 
-#: order/models.py:3485 order/models.py:4532
+#: order/models.py:3524 order/models.py:4571
 msgid "Enter stock allocation quantity"
 msgstr "Укажите резервируемое количество"
 
-#: order/models.py:3587
+#: order/models.py:3626
 msgid "no customer"
 msgstr ""
 
-#: order/models.py:3594
+#: order/models.py:3633
 msgid "Return Order reference"
 msgstr "Ссылка на заказ на возврат"
 
-#: order/models.py:3606
+#: order/models.py:3645
 msgid "Company from which items are being returned"
 msgstr "Компания, из которой возвращаются товары"
 
-#: order/models.py:3619
+#: order/models.py:3658
 msgid "Return order status"
 msgstr "Статус заказа на возврат"
 
-#: order/models.py:3777 order/serializers.py:2365
+#: order/models.py:3816 order/serializers.py:2403
 msgid "Line item does not match return order"
 msgstr "Позиция не соответствует заказу на возврат"
 
-#: order/models.py:3855
+#: order/models.py:3894
 msgid "Return Order Line Item"
 msgstr "Позиция заказа на возврат"
 
-#: order/models.py:3868
+#: order/models.py:3907
 msgid "Stock item must be specified"
 msgstr "Необходимо указать складской элемент"
 
-#: order/models.py:3872
+#: order/models.py:3911
 msgid "Return quantity exceeds stock quantity"
 msgstr "Количество возврата превышает количество на складе"
 
-#: order/models.py:3877
+#: order/models.py:3916
 msgid "Return quantity must be greater than zero"
 msgstr "Количество возврата должно быть больше нуля"
 
-#: order/models.py:3882
+#: order/models.py:3921
 msgid "Invalid quantity for serialized stock item"
 msgstr "Недопустимое количество для серийного складского элемента"
 
-#: order/models.py:3910 order/serializers.py:2372
+#: order/models.py:3949 order/serializers.py:2410
 msgid "Stock item is not assigned to the return order customer"
 msgstr ""
 
-#: order/models.py:3916
+#: order/models.py:3955
 msgid "Unknown item"
 msgstr ""
 
-#: order/models.py:3932
+#: order/models.py:3971
 msgid "Select item to return from customer"
 msgstr "Выберите позицию, возвращаемую от клиента"
 
-#: order/models.py:3947
+#: order/models.py:3986
 msgid "Received Date"
 msgstr "Дата получения"
 
-#: order/models.py:3948
+#: order/models.py:3987
 msgid "The date this return item was received"
 msgstr "Дата возврата"
 
-#: order/models.py:3960
+#: order/models.py:3999
 msgid "Outcome"
 msgstr "Результат"
 
-#: order/models.py:3961
+#: order/models.py:4000
 msgid "Outcome for this line item"
 msgstr "Результат для этой позиции"
 
-#: order/models.py:3968
+#: order/models.py:4007
 msgid "Cost associated with return or repair for this line item"
 msgstr "Стоимость, связанная с возвратом или ремонтом этой позиции"
 
-#: order/models.py:3980
+#: order/models.py:4019
 msgid "Return Order Extra Line"
 msgstr "Дополнительная позиция заказа на возврат"
 
-#: order/models.py:4081
+#: order/models.py:4120
 msgid "Transfer Order Reference"
 msgstr "Номер заказа на перемещение"
 
-#: order/models.py:4092
+#: order/models.py:4131
 msgid "Transfer order status"
 msgstr "Статус заказа на перемещение"
 
-#: order/models.py:4107
+#: order/models.py:4146
 msgid "Source for transferred items"
 msgstr "Источник перемещаемых позиций"
 
-#: order/models.py:4117
+#: order/models.py:4156
 msgid "Destination for transferred items"
 msgstr "Назначение перемещаемых позиций"
 
-#: order/models.py:4122
+#: order/models.py:4161
 msgid "Consume Stock"
 msgstr "Списать запас"
 
-#: order/models.py:4124
+#: order/models.py:4163
 msgid "Rather than transfer the stock to the destination, \"consume\" it, by removing transferred quantity from the allocated stock item"
 msgstr "Вместо перемещения запаса в место назначения списать его, удалив перемещаемое количество из зарезервированной складской позиции"
 
-#: order/models.py:4183
+#: order/models.py:4222
 msgid "Order cannot be completed until a destination location is set"
 msgstr "Заказ нельзя завершить, пока не указано место назначения"
 
-#: order/models.py:4188
+#: order/models.py:4227
 msgid "Order cannot be completed until it is fully allocated"
 msgstr "Заказ нельзя завершить, пока он не будет полностью зарезервирован"
 
-#: order/models.py:4342
+#: order/models.py:4381
 msgid "Transfer Order Line Item"
 msgstr "Позиция заказа на перемещение"
 
-#: order/models.py:4383
+#: order/models.py:4422
 msgid "transferred"
 msgstr "Перемещено"
 
-#: order/models.py:4384
+#: order/models.py:4423
 msgid "transferred quantity"
 msgstr "перемещённое количество"
 
-#: order/models.py:4438
+#: order/models.py:4477
 msgid "Transfer Order Allocation"
 msgstr "Резервирование заказа на перемещение"
 
-#: order/models.py:4591
+#: order/models.py:4630
 msgid "Failed to consume stock item against transfer order"
 msgstr ""
 
-#: order/models.py:4603 order/models.py:4615
+#: order/models.py:4642 order/models.py:4654
 msgid "Failed to transfer stock item against transfer order"
 msgstr ""
 
-#: order/serializers.py:90 order/serializers.py:2180
+#: order/serializers.py:91 order/serializers.py:2218
 #: report/templates/report/inventree_purchase_order_report.html:28
 #: report/templates/report/inventree_return_order_report.html:18
 #: report/templates/report/inventree_sales_order_report.html:21
@@ -5829,276 +5829,276 @@ msgstr ""
 msgid "Line Items"
 msgstr "Позиции"
 
-#: order/serializers.py:95
+#: order/serializers.py:96
 msgid "Completed Lines"
 msgstr "Завершённые позиции"
 
-#: order/serializers.py:103
+#: order/serializers.py:104
 msgid "Custom Status Key"
 msgstr "Пользовательский ключ статуса"
 
-#: order/serializers.py:104
+#: order/serializers.py:105
 msgid "Update order status to a custom value for this logical value"
 msgstr "Обновить статус заказа до пользовательского значения для этого логического значения"
 
-#: order/serializers.py:190
+#: order/serializers.py:191
 msgid "Custom status key must be an integer"
 msgstr "Пользовательский ключ статуса должен быть целым числом"
 
-#: order/serializers.py:197
+#: order/serializers.py:198
 msgid "Invalid custom status key"
 msgstr "Недопустимый пользовательский ключ статуса"
 
-#: order/serializers.py:200
+#: order/serializers.py:201
 msgid "Invalid custom status key for this order status"
 msgstr "Недопустимый пользовательский ключ статуса для этого статуса заказа"
 
-#: order/serializers.py:489
+#: order/serializers.py:490
 msgid "Supplier Name"
 msgstr "Имя поставщика"
 
-#: order/serializers.py:557 order/serializers.py:1884
+#: order/serializers.py:558 order/serializers.py:1922
 msgid "Allow order to be closed with incomplete line items"
 msgstr "Разрешить закрывать заказ с незавершёнными позициями"
 
-#: order/serializers.py:567 order/serializers.py:1894
+#: order/serializers.py:568 order/serializers.py:1932
 msgid "Order has incomplete line items"
 msgstr "В заказе есть незавершённые позиции"
 
-#: order/serializers.py:669
+#: order/serializers.py:670
 msgid "Order is not open"
 msgstr "Заказ не открыт"
 
-#: order/serializers.py:709
+#: order/serializers.py:710
 msgid "Auto Pricing"
 msgstr "Автоматическая цена"
 
-#: order/serializers.py:711
+#: order/serializers.py:712
 msgid "Automatically calculate purchase price based on supplier part data"
 msgstr "Автоматически рассчитывать закупочную цену на основе данных детали поставщика"
 
-#: order/serializers.py:728 stock/serializers.py:1196
+#: order/serializers.py:729 stock/serializers.py:1196
 msgid "Purchase price currency"
 msgstr "Валюта заказа на закупку"
 
-#: order/serializers.py:759
+#: order/serializers.py:760
 msgid "Merge Items"
 msgstr "Объединять элементы"
 
-#: order/serializers.py:761
+#: order/serializers.py:762
 msgid "Merge items with the same part, destination and target date into one line item"
 msgstr "Объединять в одну позицию элементы, у которых одинаковая деталь, место хранения и целевая дата"
 
-#: order/serializers.py:776 part/serializers.py:418
+#: order/serializers.py:777 part/serializers.py:418
 msgid "SKU"
 msgstr "Артикул"
 
-#: order/serializers.py:790 part/models.py:1231 part/serializers.py:336
+#: order/serializers.py:791 part/models.py:1231 part/serializers.py:336
 msgid "Internal Part Number"
 msgstr "Внутренний артикул детали"
 
-#: order/serializers.py:798
+#: order/serializers.py:799
 msgid "Internal Part Name"
 msgstr "Внутреннее название детали"
 
-#: order/serializers.py:814
+#: order/serializers.py:815
 msgid "Supplier part must be specified"
 msgstr "Необходимо указать поставляемую деталь"
 
-#: order/serializers.py:817
+#: order/serializers.py:818
 msgid "Purchase order must be specified"
 msgstr "Необходимо указать заказ на закупку"
 
-#: order/serializers.py:825
+#: order/serializers.py:826
 msgid "Supplier must match purchase order"
 msgstr "Поставщик должен соответствовать заказу на закупку"
 
-#: order/serializers.py:826
+#: order/serializers.py:827
 msgid "Purchase order must match supplier"
 msgstr "Заказ на закупку должен соответствовать поставщику"
 
-#: order/serializers.py:879 order/serializers.py:1964 order/serializers.py:3068
+#: order/serializers.py:880 order/serializers.py:2002 order/serializers.py:3106
 msgid "Line Item"
 msgstr "Позиция"
 
-#: order/serializers.py:888 order/serializers.py:1041 order/serializers.py:2394
+#: order/serializers.py:889 order/serializers.py:1042 order/serializers.py:2432
 msgid "Select destination location for received items"
 msgstr "Выберите место назначения для полученных элементов"
 
-#: order/serializers.py:905
+#: order/serializers.py:906
 msgid "Enter batch code for incoming stock items"
 msgstr "Введите код партии для поступающих складских позиций"
 
-#: order/serializers.py:912 stock/models.py:1440
+#: order/serializers.py:913 stock/models.py:1440
 #: templates/email/api_token_issued.html:18
 #: templates/email/stale_stock_notification.html:22 users/models.py:267
 msgid "Expiry Date"
 msgstr "Истекает"
 
-#: order/serializers.py:913
+#: order/serializers.py:914
 msgid "Enter expiry date for incoming stock items"
 msgstr "Введите дату истечения срока годности для поступающих складских единиц"
 
-#: order/serializers.py:921
+#: order/serializers.py:922
 msgid "Enter serial numbers for incoming stock items"
 msgstr "Введите серийные номера для входящих складских позиций"
 
-#: order/serializers.py:932
+#: order/serializers.py:933
 msgid "Override packaging information for incoming stock items"
 msgstr "Переопределить информацию об упаковке для поступающих складских единиц"
 
-#: order/serializers.py:941 order/serializers.py:2400
+#: order/serializers.py:942 order/serializers.py:2438
 msgid "Additional note for incoming stock items"
 msgstr "Дополнительная заметка для поступающих складских единиц"
 
-#: order/serializers.py:953
+#: order/serializers.py:954
 msgid "Select project code for incoming stock items"
 msgstr ""
 
-#: order/serializers.py:958
+#: order/serializers.py:959
 msgid "Barcode"
 msgstr "Штрих-код"
 
-#: order/serializers.py:959
+#: order/serializers.py:960
 msgid "Scanned barcode"
 msgstr "Сканированный штрих-код"
 
-#: order/serializers.py:975
+#: order/serializers.py:976
 msgid "Barcode is already in use"
 msgstr "Штрихкод уже используется"
 
-#: order/serializers.py:1048
+#: order/serializers.py:1049
 msgid "Enter batch code for incoming stock items - applied to any line item which does not specify its own batch code"
 msgstr ""
 
-#: order/serializers.py:1062
+#: order/serializers.py:1063
 msgid "Select project code for incoming stock items - applied to any line item which does not specify its own project code"
 msgstr ""
 
-#: order/serializers.py:1083 order/serializers.py:2419
+#: order/serializers.py:1084 order/serializers.py:2457
 #: stock/serializers.py:1288
 msgid "Line items must be provided"
 msgstr "Необходимо предоставить позиции"
 
-#: order/serializers.py:1109
+#: order/serializers.py:1110
 msgid "Destination location must be specified"
 msgstr "Необходимо указать место назначения"
 
-#: order/serializers.py:1130
+#: order/serializers.py:1131
 msgid "Supplied barcode values must be unique"
 msgstr "Предоставленные значения штрихкодов должны быть уникальными"
 
-#: order/serializers.py:1147
+#: order/serializers.py:1148
 msgid "Supplied serial numbers must be unique"
 msgstr ""
 
-#: order/serializers.py:1289
+#: order/serializers.py:1327
 msgid "Shipments"
 msgstr "Отгрузки"
 
-#: order/serializers.py:1293
+#: order/serializers.py:1331
 msgid "Completed Shipments"
 msgstr "Выполненные отгрузки"
 
-#: order/serializers.py:1297
+#: order/serializers.py:1335
 msgid "Allocated Lines"
 msgstr "Зарезервированные позиции"
 
-#: order/serializers.py:1493
+#: order/serializers.py:1531
 msgid "Sale price currency"
 msgstr "Валюта цены продажи"
 
-#: order/serializers.py:1548
+#: order/serializers.py:1586
 msgid "Allocated Items"
 msgstr "Выделенные элементы"
 
-#: order/serializers.py:1785
+#: order/serializers.py:1823
 msgid "No shipment details provided"
 msgstr "Информация об отгрузке не предоставлена"
 
-#: order/serializers.py:1836 order/serializers.py:2888
+#: order/serializers.py:1874 order/serializers.py:2926
 msgid "Quantity must be positive"
 msgstr "Количество должно быть положительным"
 
-#: order/serializers.py:1855
+#: order/serializers.py:1893
 msgid "Stock item has not passed all required tests"
 msgstr "Складская позиция не прошла все обязательные тесты"
 
-#: order/serializers.py:1983 order/serializers.py:3087
+#: order/serializers.py:2021 order/serializers.py:3125
 msgid "Enter serial numbers to allocate"
 msgstr "Введите серийные номера для резервирования"
 
-#: order/serializers.py:2005 order/serializers.py:2054
-#: order/serializers.py:2194
+#: order/serializers.py:2043 order/serializers.py:2092
+#: order/serializers.py:2232
 msgid "Shipment has already been shipped"
 msgstr "Отгрузка уже отправлена"
 
-#: order/serializers.py:2008 order/serializers.py:2057
-#: order/serializers.py:2197
+#: order/serializers.py:2046 order/serializers.py:2095
+#: order/serializers.py:2235
 msgid "Shipment is not associated with this order"
 msgstr "Отгрузка не связана с этим заказом"
 
-#: order/serializers.py:2129
+#: order/serializers.py:2167
 msgid "Stock location where items are sourced (leave blank to use any location)"
 msgstr "Место хранения, откуда берутся позиции (оставьте пустым, чтобы использовать любое место)"
 
-#: order/serializers.py:2139
+#: order/serializers.py:2177
 msgid "Exclude stock items from this location"
 msgstr "Исключить складские позиции из этого места хранения"
 
-#: order/serializers.py:2148
+#: order/serializers.py:2186
 msgid "Assign allocations to this shipment"
 msgstr "Назначить резервирования этой отгрузке"
 
-#: order/serializers.py:2155
+#: order/serializers.py:2193
 msgid "Allow stock to be taken from multiple locations to fulfil a single line item"
 msgstr "Разрешить брать запас из нескольких мест хранения для выполнения одной позиции заказа"
 
-#: order/serializers.py:2169
+#: order/serializers.py:2207
 msgid "Serialized Stock"
 msgstr "Запас с серийными номерами"
 
-#: order/serializers.py:2171
+#: order/serializers.py:2209
 msgid "Control whether serialized stock items are included in auto-allocation"
 msgstr "Управляет включением складских позиций с серийными номерами в автоматическое резервирование"
 
-#: order/serializers.py:2182
+#: order/serializers.py:2220
 msgid "Limit allocation to these line items (leave blank to allocate all lines)"
 msgstr "Ограничить резервирование этими позициями заказа (оставьте пустым, чтобы резервировать все строки)"
 
-#: order/serializers.py:2208
+#: order/serializers.py:2246
 msgid "Line item does not belong to this order"
 msgstr "Позиция заказа не относится к этому заказу"
 
-#: order/serializers.py:2355
+#: order/serializers.py:2393
 msgid "Return order line item"
 msgstr "Позиция заказа на возврат"
 
-#: order/serializers.py:2368
+#: order/serializers.py:2406
 msgid "Line item has already been received"
 msgstr "Позиция уже получена"
 
-#: order/serializers.py:2411
+#: order/serializers.py:2449
 msgid "Items can only be received against orders which are in progress"
 msgstr "Предметы могут быть получены только по заказам, которые находятся в процессе выполнения"
 
-#: order/serializers.py:2491
+#: order/serializers.py:2529
 msgid "Quantity to return"
 msgstr "Количество для возврата"
 
-#: order/serializers.py:2516
+#: order/serializers.py:2554
 msgid "Line price currency"
 msgstr "Валюта цены позиции"
 
-#: order/serializers.py:2654
+#: order/serializers.py:2692
 msgid "Order cannot be cancelled"
 msgstr "Заказ не может быть отменён"
 
-#: order/serializers.py:2669
+#: order/serializers.py:2707
 msgid "Allow order to complete with incomplete allocations"
 msgstr "Разрешить завершение заказа с неполными резервированиями"
 
-#: order/serializers.py:2679
+#: order/serializers.py:2717
 msgid "Order has incomplete allocations"
 msgstr "В заказе есть неполные резервирования"
 
@@ -7808,7 +7808,7 @@ msgstr "Для получения позиции требуется дополн
 msgid "Received purchase order line item"
 msgstr "Полученная позиция заказа на закупку"
 
-#: plugin/base/barcodes/mixins.py:463
+#: plugin/base/barcodes/mixins.py:469
 msgid "Failed to receive line item"
 msgstr "Не удалось получить позицию"
 
@@ -7955,7 +7955,7 @@ msgstr "Предоставляет встроенную поддержку шт�
 #: plugin/builtin/integration/core_notifications.py:30
 #: plugin/builtin/integration/core_notifications.py:85
 #: plugin/builtin/integration/core_notifications.py:160
-#: plugin/builtin/integration/core_wellknown.py:23
+#: plugin/builtin/integration/core_wellknown.py:25
 #: plugin/builtin/integration/currency_exchange.py:21
 #: plugin/builtin/integration/machine_types.py:18
 #: plugin/builtin/integration/part_notifications.py:21
@@ -8286,11 +8286,11 @@ msgstr "URL, используемый для отправки сообщений
 msgid "Open link"
 msgstr "Открыть ссылку"
 
-#: plugin/builtin/integration/core_wellknown.py:21
+#: plugin/builtin/integration/core_wellknown.py:23
 msgid "InvenTree Well-Known URLs"
 msgstr ""
 
-#: plugin/builtin/integration/core_wellknown.py:22
+#: plugin/builtin/integration/core_wellknown.py:24
 msgid "Built-in well-known URLs for InvenTree"
 msgstr ""
 
@@ -8752,6 +8752,14 @@ msgstr "Показывает, переопределена ли настройк
 #: plugin/serializers.py:312
 msgid "The user for which this setting applies"
 msgstr "Пользователь, для которого применяется эта настройка"
+
+#: plugin/urls.py:38
+msgid "Plugin URL not found"
+msgstr ""
+
+#: plugin/urls.py:40
+msgid "Plugin URL not found - custom plugin URLs are not enabled"
+msgstr ""
 
 #: pricing/models.py:86
 #, python-brace-format
