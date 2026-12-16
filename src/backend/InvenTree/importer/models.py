@@ -5,6 +5,7 @@ from collections import OrderedDict
 from datetime import date, datetime
 from typing import Optional
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.exceptions import FieldDoesNotExist, FieldError
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -17,12 +18,14 @@ from django.utils.translation import gettext_lazy as _
 import structlog
 from auditlog.context import disable_auditlog
 from rest_framework.exceptions import ValidationError as DRFValidationError
+from rest_framework.serializers import as_serializer_error
 
 import common.validators
 import importer.operations
 import importer.registry
 import importer.tasks
 import importer.validators
+import InvenTree.exceptions
 import InvenTree.helpers
 from common.models import RenderChoices
 from importer.status_codes import DataImportStatusCode
@@ -333,6 +336,11 @@ class DataImportSession(models.Model):
         - Validate that the current column mapping is correct
         - Trigger the data import process
         """
+        if self.status != DataImportStatusCode.MAPPING.value:
+            raise DjangoValidationError({
+                'error': _('Data import has already been started for this session')
+            })
+
         # First, we need to ensure that all the *required* columns have been mapped
         required_fields = self.required_fields()
 
@@ -373,17 +381,34 @@ class DataImportSession(models.Model):
         """
         from InvenTree.tasks import offload_task
 
-        # Mark the import task status as "IMPORTING"
+        # Atomically transition the session status from "MAPPING" to "IMPORTING".
+        # The conditional UPDATE ensures that only one request can trigger the
+        # data import - concurrent (or repeated) requests would otherwise each
+        # start an import, resulting in duplicated data rows.
+        updated = DataImportSession.objects.filter(
+            pk=self.pk, status=DataImportStatusCode.MAPPING.value
+        ).update(status=DataImportStatusCode.IMPORTING.value)
+
+        if not updated:
+            raise DjangoValidationError({
+                'error': _('Data import has already been started for this session')
+            })
+
         self.status = DataImportStatusCode.IMPORTING.value
-        self.save()
 
         offload_task(importer.tasks.import_data, self.pk, group='importer')
 
     def import_data(self) -> None:
-        """Perform the data import process for this session."""
-        # Clear any existing data rows
-        self.rows.all().delete()
+        """Perform the data import process for this session.
 
+        The (potentially slow) data extraction and validation is performed
+        without holding any database locks. The resulting rows are then written
+        in a single transaction, with the session row locked, and only if the
+        session has not already been imported.
+
+        This ensures that if multiple import tasks are run for the same session
+        (e.g. a duplicated or retried task), the rows are only created once.
+        """
         df = importer.operations.load_data_file(self.data_file)
 
         if df is None:
@@ -417,12 +442,39 @@ class DataImportSession(models.Model):
             row.valid = row.validate(commit=False)
             imported_rows.append(row)
 
-        # Perform database writes as a single operation
-        DataImportRow.objects.bulk_create(imported_rows, batch_size=250)
+        # Statuses from which the data rows can be (re)created
+        importable = [
+            DataImportStatusCode.MAPPING.value,
+            DataImportStatusCode.IMPORTING.value,
+        ]
 
-        # Mark the import task as "PROCESSING"
-        self.status = DataImportStatusCode.PROCESSING.value
-        self.save()
+        with transaction.atomic():
+            # Lock the session, so that concurrent imports are serialized
+            status = (
+                DataImportSession.objects
+                .select_for_update()
+                .values_list('status', flat=True)
+                .get(pk=self.pk)
+            )
+
+            if status not in importable:
+                # Another import task has already completed for this session
+                logger.warning(
+                    "Data import session '%s' has already been imported - skipping",
+                    self.pk,
+                )
+                self.status = status
+                return
+
+            # Clear any existing data rows, and write the new rows
+            self.rows.all().delete()
+            DataImportRow.objects.bulk_create(imported_rows, batch_size=250)
+
+            # Mark the import task as "PROCESSING"
+            DataImportSession.objects.filter(pk=self.pk).update(
+                status=DataImportStatusCode.PROCESSING.value
+            )
+            self.status = DataImportStatusCode.PROCESSING.value
 
     def check_complete(self) -> bool:
         """Check if the import session is complete.
@@ -1094,20 +1146,36 @@ class DataImportRow(models.Model):
         try:
             result = serializer.is_valid(raise_exception=True)
         except (DjangoValidationError, DRFValidationError) as e:
-            self.errors = e.detail
+            self.errors = as_serializer_error(e)
+        except Exception as e:
+            self._handle_unexpected_error(e, serializer)
 
         if result:
             self.errors = None
 
             if commit:
                 try:
+                    # Use a savepoint, so that a failure part-way through save()
+                    # does not leave partial data behind for this row.
                     # Data imports are not recorded in the audit log
-                    with disable_auditlog():
+                    with transaction.atomic(), disable_auditlog():
                         serializer.save()
                     self.complete = True
 
-                except ValueError as e:  # Exception as e:
-                    self.errors = {'non_field_errors': str(e)}
+                except (DjangoValidationError, DRFValidationError) as e:
+                    # Some model checks only run in save() (not in is_valid()),
+                    # e.g. "cannot modify parameters of a locked item".
+                    # Record the error against this row, rather than aborting
+                    # the processing of all remaining rows.
+                    self.errors = as_serializer_error(e)
+                    result = False
+
+                except Exception as e:
+                    # Any other error is recorded against this row (and logged),
+                    # so that the remaining rows can still be processed.
+                    # The savepoint above has been rolled back, so the enclosing
+                    # transaction (if any) remains usable.
+                    self._handle_unexpected_error(e, serializer)
                     result = False
 
         if commit:
@@ -1116,6 +1184,38 @@ class DataImportRow(models.Model):
             self.session.check_complete()
 
         return result
+
+    def _handle_unexpected_error(self, exc: Exception, serializer) -> None:
+        """Record an unexpected (non-validation) error against this row.
+
+        - The error is logged to the database via log_error
+        - A validation error is recorded against the row
+
+        Note: This must be called from within an 'except' block,
+        as log_error() extracts the traceback from sys.exc_info()
+
+        The exception message is only exposed in DEBUG mode, as unexpected
+        errors may contain internal details (e.g. database errors).
+        """
+        request = serializer.context.get('request') if serializer else None
+        user = getattr(request, 'user', None)
+
+        InvenTree.exceptions.log_error(
+            f'importer.session.{self.session_id}.row.{self.row_index}',
+            scope='importer',
+            user_id=getattr(user, 'pk', None),
+        )
+
+        if settings.DEBUG:
+            detail = str(exc)
+        else:
+            detail = _('Error details can be found in the admin panel')
+
+        self.errors = {
+            'non_field_errors': [
+                _('Error importing row') + f' ({type(exc).__name__}): {detail}'
+            ]
+        }
 
     def validate(self, commit=False, request=None) -> bool:
         """Validate the data in this row against the linked serializer.

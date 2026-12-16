@@ -675,6 +675,30 @@ test('Parts - Locking', async ({ browser }) => {
   // Check the "parameters" tab also
   await loadTab(page, 'Parameters');
   await page.getByText('This item is locked').waitFor();
+
+  // Toggle the lock state via the lock icon (regression test)
+  await loadTab(page, 'Bill of Materials');
+  const lockIcon = page.getByLabel('part-lock-icon');
+
+  try {
+    // Unlock the part
+    await lockIcon.click();
+    await page.getByText('Part unlocked').waitFor();
+    await expect(
+      page.getByText('Part is Locked', { exact: true })
+    ).not.toBeVisible();
+
+    // Re-lock the part
+    await expect(lockIcon).toBeEnabled();
+    await lockIcon.click();
+    await page.getByText('Part locked').waitFor();
+    await page.getByText('Part is Locked', { exact: true }).waitFor();
+  } finally {
+    // Ensure the part is left locked, even if the test fails part-way
+    const api = await createApi({});
+    await api.patch('part/100/', { data: { locked: true } });
+    await api.dispose();
+  }
 });
 
 test('Parts - Details', async ({ browser }) => {
