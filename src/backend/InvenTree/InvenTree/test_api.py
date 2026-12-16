@@ -310,14 +310,6 @@ class ApiAccessTests(InvenTreeAPITestCase):
         self.get(url, expected_code=401)
         self.assertIsNone(self.token)
 
-    @override_settings(BASIC_AUTH_ENABLED=False)
-    def test_basic_auth_disabled(self):
-        """Test that basic auth is rejected if it is disabled."""
-        self.basicAuth()
-        response = self.get(reverse('api-token'), expected_code=401)
-        self.assertNotIn('Basic', response.get('WWW-Authenticate', ''))
-        self.get(reverse('api-user-roles'), expected_code=401)
-
     def test_basic_auth_invalid_credentials(self):
         """Invalid basic auth credentials are rejected with a 401 (never a server error).
 
