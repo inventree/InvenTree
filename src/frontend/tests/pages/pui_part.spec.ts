@@ -1399,6 +1399,15 @@ test('Parts - Revisions', async ({ browser }) => {
   await page.waitForURL('**/web/part/920/**');
   await page.getByText('Part: ENCAB | Encabulator | C4').first().waitFor();
   await page.getByRole('link', { name: 'ENCAB | Encabulator | C' }).waitFor();
+
+  // Select the immediate parent revision
+  await page.getByLabel('part-revision-select').click();
+  await page
+    .getByRole('option', {
+      name: /ENCAB \| Encabulator \| C(?:\s|$)/
+    })
+    .click();
+  await page.waitForURL('**/web/part/917/**');
 });
 
 test('Parts - Bulk Edit', async ({ browser }) => {
