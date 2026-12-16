@@ -7,7 +7,8 @@ from rest_framework.exceptions import NotFound
 
 from InvenTree.unit_test import InvenTreeAPITestCase, PluginMixin
 from plugin.api import check_plugin
-from plugin.models import PluginConfig, PluginSetting
+from plugin.models import PluginConfig, PluginSetting, PluginUserSetting
+from plugin.serializers import PluginUserSettingSerializer
 
 
 class PluginDetailAPITest(PluginMixin, InvenTreeAPITestCase):
@@ -881,3 +882,84 @@ class PluginUnauthenticatedAccessTest(PluginMixin, InvenTreeAPITestCase):
             kwargs={'plugin': self.PLUGIN_SLUG, 'key': self.SETTING_KEY},
         )
         self.get(url, expected_code=401)
+
+
+class PluginProtectedSettingsTest(PluginMixin, InvenTreeAPITestCase):
+    """Ensure that protected plugin settings are masked when the plugin is not loaded.
+
+    Setting definitions are only registered for active plugins, but the stored values
+    persist when a plugin is deactivated (or is no longer installed).
+    """
+
+    # The settings list is available to any authenticated user
+    superuser = False
+    is_staff = False
+    roles = []
+
+    PLUGIN_SLUG = 'sample'
+    SECRET = 'my-secret-value'
+
+    def get_setting_values(self, plugin_key: str) -> dict:
+        """Return the settings for the given plugin, via the 'list' API endpoint."""
+        response = self.get(
+            reverse('api-plugin-setting-list'), {'plugin__key': plugin_key}
+        )
+        self.assertNotContains(response, self.SECRET)
+
+        return {item['key']: item['value'] for item in response.data}
+
+    # PLUGIN_TESTING=True would keep the plugin loaded, even when it is inactive
+    @override_settings(PLUGIN_TESTING=False)
+    def test_inactive_plugin(self):
+        """Protected values must remain masked when the plugin is deactivated."""
+        from plugin import registry
+
+        self.addCleanup(registry.reload_plugins, full_reload=True, collect=True)
+
+        registry.set_plugin_state(self.PLUGIN_SLUG, True)
+        cfg = PluginConfig.objects.get(key=self.PLUGIN_SLUG)
+
+        PluginSetting.set_setting('PROTECTED_SETTING', self.SECRET, None, plugin=cfg)
+        PluginSetting.set_setting('NUMERICAL_SETTING', 456, None, plugin=cfg)
+
+        values = self.get_setting_values(self.PLUGIN_SLUG)
+        self.assertEqual(values['PROTECTED_SETTING'], '***')
+        self.assertEqual(values['NUMERICAL_SETTING'], 456)
+
+        registry.set_plugin_state(self.PLUGIN_SLUG, False)
+        self.assertNotIn(self.PLUGIN_SLUG, registry.mixins_settings)
+
+        # Without a definition, we cannot tell which values are sensitive
+        values = self.get_setting_values(self.PLUGIN_SLUG)
+        self.assertEqual(values['PROTECTED_SETTING'], '***')
+        self.assertEqual(values['NUMERICAL_SETTING'], '***')
+
+        # The stored values are retained, and available again on activation
+        registry.set_plugin_state(self.PLUGIN_SLUG, True)
+
+        values = self.get_setting_values(self.PLUGIN_SLUG)
+        self.assertEqual(values['PROTECTED_SETTING'], '***')
+        self.assertEqual(values['NUMERICAL_SETTING'], 456)
+
+        cfg = PluginConfig.objects.get(key=self.PLUGIN_SLUG)
+        self.assertEqual(
+            PluginSetting.get_setting('PROTECTED_SETTING', plugin=cfg), self.SECRET
+        )
+
+    def test_missing_plugin(self):
+        """Values must be masked if the plugin is no longer installed."""
+        cfg = PluginConfig.objects.create(key='missing-plugin', name='Missing')
+        PluginSetting.objects.create(plugin=cfg, key='API_KEY', value=self.SECRET)
+
+        values = self.get_setting_values('missing-plugin')
+        self.assertEqual(values, {'API_KEY': '***'})
+
+    def test_missing_plugin_user_setting(self):
+        """User settings without a definition must also be masked."""
+        cfg = PluginConfig.objects.create(key='missing-plugin', name='Missing')
+        setting = PluginUserSetting.objects.create(
+            plugin=cfg, user=self.user, key='API_KEY', value=self.SECRET
+        )
+
+        self.assertTrue(setting.protected)
+        self.assertEqual(PluginUserSettingSerializer(setting).data['value'], '***')
