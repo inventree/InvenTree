@@ -4,6 +4,7 @@ from django.conf import settings
 from django.http import JsonResponse
 from django.urls import include, path, re_path
 from django.urls.exceptions import Resolver404
+from django.utils.translation import gettext_lazy as _
 from django.views.decorators.csrf import csrf_exempt
 from django.views.generic.base import RedirectView
 
@@ -14,6 +15,13 @@ from plugin import PluginMixinEnum
 PLUGIN_BASE = 'plugin'  # Constant for links
 
 
+def plugin_urls_enabled() -> bool:
+    """Return True if custom plugin URLs are enabled."""
+    return bool(
+        settings.PLUGIN_TESTING_SETUP or get_global_setting('ENABLE_PLUGINS_URL', False)
+    )
+
+
 @csrf_exempt
 def plugin_url_not_found(request, *args, **kwargs):
     """Catch-all view for any URL under /plugin/ which does not match a plugin route.
@@ -21,8 +29,15 @@ def plugin_url_not_found(request, *args, **kwargs):
     This view is exempt from CSRF checks: otherwise a non-GET request (e.g. a
     token-authenticated POST from an API client) to an unmatched plugin URL
     is rejected with a misleading 403 CSRF failure, instead of a 404.
+
+    If custom plugin URLs are disabled, the error message informs the user of this.
     """
-    return JsonResponse({'detail': 'Plugin URL not found'}, status=404)
+    if plugin_urls_enabled():
+        detail = _('Plugin URL not found')
+    else:
+        detail = _('Plugin URL not found - custom plugin URLs are not enabled')
+
+    return JsonResponse({'detail': str(detail)}, status=404)
 
 
 def get_plugin_urls():
@@ -31,9 +46,7 @@ def get_plugin_urls():
 
     urls = []
 
-    if registry.is_ready and (
-        settings.PLUGIN_TESTING_SETUP or get_global_setting('ENABLE_PLUGINS_URL', False)
-    ):
+    if registry.is_ready and plugin_urls_enabled():
         for plugin in registry.with_mixin(PluginMixinEnum.URLS):
             try:
                 if plugin_urls := plugin.urlpatterns:
