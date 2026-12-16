@@ -1,10 +1,15 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 600
+INVENTREE_API_VERSION = 601
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v601 -> 2026-12-16 : https://github.com/inventree/InvenTree/pull/13564
+    - The "accept_rows" endpoint for a data import session now offloads the import to the background worker
+    - The "accept_rows" endpoint now returns a DataOutput object, which can be used to monitor import progress
+    - Adds "import" to the DataOutput output types
 
 v600 -> 2026-12-15 : https://github.com/inventree/InvenTree/pull/13538
     - Adds optional "substitutes" field to the BuildLine API endpoint
