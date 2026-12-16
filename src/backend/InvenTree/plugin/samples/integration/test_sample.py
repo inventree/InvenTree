@@ -29,6 +29,10 @@ class SampleIntegrationPluginTests(InvenTreeTestCase):
         # URL is not mounted, so the plugin catch-all returns 404
         response = self.client.get(url)
         self.assertEqual(response.status_code, 404)
+        self.assertEqual(
+            response.json()['detail'],
+            'Plugin URL not found - custom plugin URLs are not enabled',
+        )
 
         # Now, check with custom URLs enabled
         InvenTreeSetting.set_setting('ENABLE_PLUGINS_URL', True, None)
@@ -60,29 +64,31 @@ class SampleIntegrationPluginTests(InvenTreeTestCase):
         client = Client(enforce_csrf_checks=True)
         auth = {'HTTP_AUTHORIZATION': f'Token {token}'}
 
-        def check(url):
+        def check(url, detail):
             for method in ['get', 'post', 'put', 'patch', 'delete']:
                 response = getattr(client, method)(
                     url, data={}, content_type='application/json', **auth
                 )
                 self.assertEqual(response.status_code, 404, f'{method} {url}')
-                self.assertEqual(response.json()['detail'], 'Plugin URL not found')
+                self.assertEqual(response.json()['detail'], detail)
 
         # Plugin URLs disabled: a real plugin route is not mounted
         InvenTreeSetting.set_setting('ENABLE_PLUGINS_URL', False, None)
         registry.reload_plugins()
 
-        check('/plugin/sample/ho/he/')
-        check('/plugin/does-not-exist/')
-        check('/plugin/')
+        disabled_msg = 'Plugin URL not found - custom plugin URLs are not enabled'
+
+        check('/plugin/sample/ho/he/', disabled_msg)
+        check('/plugin/does-not-exist/', disabled_msg)
+        check('/plugin/', disabled_msg)
 
         # Plugin URLs enabled: unknown paths (inside and outside a plugin) are still 404
         InvenTreeSetting.set_setting('ENABLE_PLUGINS_URL', True, None)
         registry.reload_plugins()
         registry.set_plugin_state('sample', True)
 
-        check('/plugin/sample/not-a-route/')
-        check('/plugin/does-not-exist/')
+        check('/plugin/sample/not-a-route/', 'Plugin URL not found')
+        check('/plugin/does-not-exist/', 'Plugin URL not found')
 
         # A mounted plugin route is still served
         response = client.get('/plugin/sample/ho/he/', **auth)
