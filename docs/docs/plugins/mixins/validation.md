@@ -335,6 +335,67 @@ def increment_serial_number(self, serial: str):
     return val
 ```
 
+## Purchase Order Receive
+
+When line items are [received against a purchase order](../../purchasing/purchase_order.md#receive-line-items), each line item is passed to the `validate_purchase_order_receive` method *before* any stock items are created. A plugin can implement this method to reject the receipt of a particular line item - for example, to require that a batch code is supplied for certain parts.
+
+::: plugin.base.integration.ValidationMixin.ValidationMixin.validate_purchase_order_receive
+    options:
+      show_bases: False
+      show_root_heading: False
+      show_root_toc_entry: False
+      extra:
+        show_source: True
+      summary: False
+      members: []
+
+This method is called for line items received via the API (including the user interface), and when receiving items by [scanning a barcode](../../barcodes/index.md). If any line item is rejected, *no* items are received - the entire receive operation is cancelled.
+
+### Error Messages
+
+Errors raised by this method are reported back to the user against the line item which was rejected. To associate the error with a particular input field in the receive form, raise the error as a dict, using one of the following keys:
+
+| Key | Field |
+| --- | --- |
+| `quantity` | Quantity |
+| `location` | Destination location |
+| `batch_code` | Batch code |
+| `serial_numbers` | Serial numbers |
+| `expiry_date` | Expiry date |
+| `packaging` | Packaging |
+| `status` | Stock status |
+| `note` | Note |
+| `project_code` | Project code |
+
+An error raised as a plain string (or list of strings) is reported against the line item as a whole.
+
+!!! warning "Plugin Errors"
+    If the method raises any exception *other than* a `ValidationError`, the error is logged and the receive operation is rejected. A broken plugin cannot be used to bypass the validation check.
+
+### Example
+
+The following example requires a batch code to be supplied when receiving any part which is marked as [trackable](../../part/trackable.md):
+
+```python
+from plugin import InvenTreePlugin
+from plugin.mixins import ValidationMixin
+
+
+class RequireBatchCodePlugin(ValidationMixin, InvenTreePlugin):
+    """Require a batch code when receiving trackable parts."""
+
+    NAME = "RequireBatchCode"
+
+    def validate_purchase_order_receive(self, line_item, data):
+        """Reject receipt of a trackable part without a batch code."""
+        part = line_item.part.part
+
+        if part.trackable and not data.get("batch_code"):
+            self.raise_error({
+                "batch_code": f"A batch code is required to receive '{part.name}'"
+            })
+```
+
 ## Sample Plugin
 
 A sample plugin which implements custom validation routines is provided in the InvenTree source code:

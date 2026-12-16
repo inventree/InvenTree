@@ -1162,7 +1162,7 @@ class PurchaseOrder(
 
     @transaction.atomic
     def receive_line_items(
-        self, location, items: list, user: User, **kwargs
+        self, location, items: list, user: User, validate_plugins: bool = True, **kwargs
     ) -> QuerySet:
         """Receive multiple line items against this PurchaseOrder.
 
@@ -1170,6 +1170,9 @@ class PurchaseOrder(
             location: The StockLocation to receive the items into
             items: A list of line item IDs and quantities to receive
             user: The User performing the action
+            validate_plugins: If True, run plugin validation against each line item
+                (via PurchaseOrderLineItem.validate_receive). Callers which have already
+                performed this validation (e.g. the API serializer) may skip it.
 
         Returns:
             A QuerySet of the newly created StockItem objects
@@ -1252,6 +1255,14 @@ class PurchaseOrder(
             line_item_id = item['line_item'].pk
 
             line = line_item_map[line_item_id]
+
+            # Allow plugins to reject the receipt of this line item
+            if validate_plugins:
+                line.validate_receive({
+                    **item,
+                    'location': item.get('location', location)
+                    or line.get_destination(),
+                })
 
             quantity = item['quantity']
             barcode = item.get('barcode', '')
@@ -2605,6 +2616,34 @@ class PurchaseOrderLineItem(
 
         if self.part and self.part.part and self.part.part.default_location:
             return self.part.part.default_location
+
+    def validate_receive(self, data: dict) -> None:
+        """Run plugin validation against a proposed receipt of this line item.
+
+        Each active ValidationMixin plugin is offered the chance to reject
+        the receipt via its 'validate_purchase_order_receive' method.
+
+        Arguments:
+            data: The proposed receipt data (quantity, location, batch_code, serials, etc)
+
+        Raises:
+            ValidationError: If any plugin rejects the receipt, or a plugin fails unexpectedly
+        """
+        from plugin import PluginMixinEnum, registry
+
+        if InvenTree.ready.isReadOnlyCommand():
+            return
+
+        for plugin in registry.with_mixin(PluginMixinEnum.VALIDATION):
+            try:
+                if plugin.validate_purchase_order_receive(self, data) is True:
+                    return
+            except ValidationError:
+                raise
+            except Exception:
+                # Fail closed - a broken plugin must not silently bypass validation
+                log_error('validate_purchase_order_receive', plugin=plugin.slug)
+                raise ValidationError(_('Error running plugin validation'))
 
     def remaining(self):
         """Calculate the number of items remaining to be received."""
