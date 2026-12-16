@@ -7,7 +7,14 @@ import {
   IconCircleDashedCheck,
   IconExclamationCircle
 } from '@tabler/icons-react';
-import { type ReactNode, useCallback, useMemo, useState } from 'react';
+import {
+  type ReactNode,
+  memo,
+  useCallback,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 
 import { ActionButton } from '@lib/components/ActionButton';
 import { ProgressBar } from '@lib/components/ProgressBar';
@@ -35,28 +42,32 @@ import type { ImportSessionState } from '../../hooks/UseImportSession';
 import { RenderRemoteInstance } from '../render/Instance';
 import { InvenTreeTable } from '../tables/InvenTreeTable';
 
-function ImporterDataCell({
-  session,
+/**
+ * Render a single cell of imported data.
+ *
+ * Memoized, as the table may contain a large number of cells,
+ * which would otherwise all be re-rendered when the row selection changes.
+ */
+const ImporterDataCell = memo(function ImporterDataCell({
   column,
   fieldDef,
   row,
   onEdit
 }: Readonly<{
-  session: ImportSessionState;
   fieldDef: any;
   column: any;
   row: any;
-  onEdit?: () => void;
+  onEdit?: (row: any, column: any) => void;
 }>) {
   const onRowEdit = useCallback(
     (event: any) => {
       cancelEvent(event);
 
       if (!row.complete) {
-        onEdit?.();
+        onEdit?.(row, column);
       }
     },
-    [onEdit, row]
+    [onEdit, row, column]
   );
 
   const cellErrors: string[] = useMemo(() => {
@@ -67,8 +78,6 @@ function ImporterDataCell({
   }, [row.errors, column.field]);
 
   const cellValue: ReactNode = useMemo(() => {
-    // const field_def = session.availableFields[column.field];
-
     if (!row?.data) {
       return '-';
     }
@@ -109,24 +118,28 @@ function ImporterDataCell({
     }
 
     return value;
-  }, [fieldDef, row.data, column.field, session.availableFields]);
+  }, [fieldDef, row.data, column.field]);
 
-  const cellValid: boolean = useMemo(
-    () => cellErrors.length == 0,
-    [cellErrors]
+  const cellValid: boolean = cellErrors.length == 0;
+
+  const cellContent: ReactNode = (
+    <Group grow justify='apart' onClick={onRowEdit}>
+      <Group grow style={{ flex: 1 }}>
+        <Text size='xs' c={cellValid ? undefined : 'red'}>
+          {cellValue}
+        </Text>
+      </Group>
+    </Group>
   );
 
+  // Only construct a HoverCard (which is relatively expensive) if there are errors to display
+  if (cellValid) {
+    return cellContent;
+  }
+
   return (
-    <HoverCard disabled={cellValid} openDelay={100} closeDelay={100}>
-      <HoverCard.Target>
-        <Group grow justify='apart' onClick={onRowEdit}>
-          <Group grow style={{ flex: 1 }}>
-            <Text size='xs' c={cellValid ? undefined : 'red'}>
-              {cellValue}
-            </Text>
-          </Group>
-        </Group>
-      </HoverCard.Target>
+    <HoverCard openDelay={100} closeDelay={100}>
+      <HoverCard.Target>{cellContent}</HoverCard.Target>
       <HoverCard.Dropdown>
         <Stack gap='xs'>
           {cellErrors.map((error: string) => (
@@ -138,7 +151,7 @@ function ImporterDataCell({
       </HoverCard.Dropdown>
     </HoverCard>
   );
-}
+});
 
 export default function ImporterDataSelector({
   session,
@@ -279,6 +292,14 @@ export default function ImporterDataSelector({
     [session, editRow]
   );
 
+  // Stable callback for editing a cell, so that memoized cells are not re-rendered
+  const editCellRef = useRef(editCell);
+  editCellRef.current = editCell;
+
+  const onEditCell = useCallback((row: any, column: any) => {
+    editCellRef.current(row, column);
+  }, []);
+
   const deleteRow = useDeleteApiFormModal({
     url: ApiEndpoints.import_session_row_list,
     pk: selectedRow.pk,
@@ -349,6 +370,12 @@ export default function ImporterDataSelector({
         }
       },
       ...session.mappedFields.map((column: any) => {
+        // Construct the field definition once per column (not once per cell)
+        const fieldDef = {
+          ...session.availableFields[column.field],
+          ...customFields?.[column.field]
+        };
+
         return {
           accessor: column.field,
           title: column.label ?? column.column,
@@ -357,14 +384,10 @@ export default function ImporterDataSelector({
           render: (row: any) => {
             return (
               <ImporterDataCell
-                session={session}
                 column={column}
                 row={row}
-                onEdit={() => editCell(row, column)}
-                fieldDef={{
-                  ...session.availableFields[column.field],
-                  ...customFields?.[column.field]
-                }}
+                onEdit={onEditCell}
+                fieldDef={fieldDef}
               />
             );
           }
@@ -373,7 +396,7 @@ export default function ImporterDataSelector({
     ];
 
     return columns;
-  }, [session, customFields]);
+  }, [session.mappedFields, session.availableFields, customFields, onEditCell]);
 
   const rowActions = useCallback(
     (record: any): RowAction[] => {
