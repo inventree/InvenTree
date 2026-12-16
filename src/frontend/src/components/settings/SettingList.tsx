@@ -94,7 +94,9 @@ export function SettingList({
         api_url: setting?.api_url ?? '',
         model: (setting?.model_name?.split('.')[1] as ModelType) ?? null,
         filters: setting?.model_filters || undefined,
-        choices: setting?.choices ?? undefined
+        choices: setting?.choices ?? undefined,
+        // The API only returns a placeholder for protected settings
+        hideInitialValue: setting?.protected ?? false
       }
     },
     successMessage: t`Setting ${key} updated successfully`,
