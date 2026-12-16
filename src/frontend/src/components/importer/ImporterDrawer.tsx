@@ -10,7 +10,11 @@ import {
   Stack,
   Stepper
 } from '@mantine/core';
-import { IconCheck, IconExclamationCircle } from '@tabler/icons-react';
+import {
+  IconCheck,
+  IconExclamationCircle,
+  IconFileSpreadsheet
+} from '@tabler/icons-react';
 import { type ReactNode, useMemo } from 'react';
 
 import { StylishText } from '@lib/components/StylishText';
@@ -95,6 +99,15 @@ export default function ImporterDrawer({
     }
 
     switch (session.status) {
+      case importSessionStatus.IMPORTING:
+        return (
+          <ImporterStatus
+            session={session}
+            title={t`Importing Data`}
+            description={t`Loading data from the provided file`}
+            icon={<IconFileSpreadsheet />}
+          />
+        );
       case importSessionStatus.MAPPING:
         return (
           <ImporterColumnSelector

@@ -25,6 +25,8 @@ import type { TableFilter } from '@lib/types/Filters';
 import type { ApiFormFieldSet } from '@lib/types/Forms';
 import type { TableColumn } from '@lib/types/Tables';
 import { useApi } from '../../contexts/ApiContext';
+import { extractErrorMessage } from '../../functions/api';
+import useDataOutput from '../../hooks/UseDataOutput';
 import {
   useDeleteApiFormModal,
   useEditApiFormModal
@@ -191,17 +193,29 @@ export default function ImporterDataSelector({
     session.fieldFilters
   ]);
 
+  // ID of the DataOutput object which tracks the progress of the import task
+  const [importOutputId, setImportOutputId] = useState<number | undefined>(
+    undefined
+  );
+
+  // Refresh the displayed data once the background import task has finished
+  const onImportFinished = useCallback(() => {
+    setImportOutputId(undefined);
+    table.clearSelectedRecords();
+    table.refreshTable();
+    session.refreshSession();
+  }, [table.clearSelectedRecords, table.refreshTable, session.refreshSession]);
+
+  useDataOutput({
+    title: t`Importing Rows`,
+    id: importOutputId,
+    onComplete: onImportFinished,
+    onFailure: onImportFinished
+  });
+
   const importData = useCallback(
     (rows: number[]) => {
-      notifications.show({
-        title: t`Importing Rows`,
-        message: t`Please wait while the data is imported`,
-        autoClose: false,
-        color: 'blue',
-        id: 'importing-rows',
-        icon: <IconArrowRight />
-      });
-
+      // The selected rows are imported by the background worker
       api
         .post(
           apiUrl(ApiEndpoints.import_session_accept_rows, session.sessionId),
@@ -209,23 +223,26 @@ export default function ImporterDataSelector({
             rows: rows
           }
         )
-        .catch(() => {
+        .then((response) => {
+          setImportOutputId(response.data?.pk);
+        })
+        .catch((error) => {
           notifications.show({
             title: t`Error`,
-            message: t`An error occurred while importing data`,
+            message: extractErrorMessage({
+              error: error,
+              field: 'rows',
+              defaultMessage: t`An error occurred while importing data`
+            }),
             color: 'red',
             autoClose: true
           });
-        })
-        .finally(() => {
-          table.clearSelectedRecords();
-          notifications.hide('importing-rows');
-          table.refreshTable();
 
+          table.refreshTable();
           session.refreshSession();
         });
     },
-    [session.sessionId, table.refreshTable]
+    [session.sessionId, table.refreshTable, session.refreshSession]
   );
 
   const [selectedRow, setSelectedRow] = useState<any>({});
@@ -410,7 +427,9 @@ export default function ImporterDataSelector({
 
   const tableActions = useMemo(() => {
     // Can only "import" valid (and incomplete) rows
+    // Cannot start another import while an import task is running
     const canImport: boolean =
+      !importOutputId &&
       table.hasSelectedRecords &&
       table.selectedRecords.every((row: any) => row.valid && !row.complete);
 
@@ -426,7 +445,7 @@ export default function ImporterDataSelector({
         }}
       />
     ];
-  }, [table.hasSelectedRecords, table.selectedRecords]);
+  }, [importOutputId, table.hasSelectedRecords, table.selectedRecords]);
 
   return (
     <>
