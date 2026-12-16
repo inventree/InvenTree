@@ -754,8 +754,15 @@ class PluginLockedSettingsTest(PluginMixin, InvenTreeAPITestCase):
     def test_locked_setting_returns_override_value(self):
         """GET on a locked setting must return the configured override value."""
         with self.settings(PLUGIN_SETTING_OVERRIDES=self._overrides()):
+            response = self.get(
+                self._setting_url(self.LOCKED_NUMERIC_KEY), expected_code=200
+            )
+            self.assertEqual(response.data['value'], self.LOCKED_NUMERIC_VALUE)
+
+            # The value of a protected setting is masked, even if it is overridden
             response = self.get(self._setting_url(self.LOCKED_KEY), expected_code=200)
-            self.assertEqual(response.data['value'], self.LOCKED_VALUE)
+            self.assertTrue(response.data['protected'])
+            self.assertEqual(response.data['value'], '***')
 
     def test_locked_setting_model_get(self):
         """PluginSetting.get_setting() must return the override value directly."""
@@ -776,12 +783,12 @@ class PluginLockedSettingsTest(PluginMixin, InvenTreeAPITestCase):
                 {'value': 'attacker-supplied-value'},
                 expected_code=200,
             )
-            # The response value must reflect the override, not the submitted value
-            self.assertEqual(response.data['value'], self.LOCKED_VALUE)
+            # The value is protected, so it is not returned by the API
+            self.assertEqual(response.data['value'], '***')
 
-            # Confirm persistence: a subsequent GET also returns the locked value
-            response = self.get(self._setting_url(self.LOCKED_KEY), expected_code=200)
-            self.assertEqual(response.data['value'], self.LOCKED_VALUE)
+            # The stored value must reflect the override, not the submitted value
+            setting = PluginSetting.objects.get(plugin=self.cfg, key=self.LOCKED_KEY)
+            self.assertEqual(setting.value, self.LOCKED_VALUE)
 
     def test_locked_numeric_setting_patch_ignored(self):
         """PATCH to a locked numeric setting must not change the value."""
