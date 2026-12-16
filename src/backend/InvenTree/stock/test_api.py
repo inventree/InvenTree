@@ -3936,6 +3936,64 @@ class StocktakeTest(StockAPITestCase):
             self.assertEqual(response.data['items'][0]['pk'], 1234)
             self.assertEqual(response.data['items'][0]['quantity'], target[endpoint])
 
+            if endpoint == 'api-stock-remove':
+                self.assertEqual(
+                    response.data['items'][0]['removed_quantity'], '10.00000'
+                )
+            else:
+                self.assertNotIn('removed_quantity', response.data['items'][0])
+
+    def test_removed_quantity(self):
+        """Report each actual removal, preserving the requested quantity."""
+        item = StockItem.objects.create(
+            part=Part.objects.create(name='Removal test'),
+            quantity=3,
+            delete_on_deplete=False,
+        )
+        response = self.post(
+            reverse('api-stock-remove'),
+            {
+                'items': [
+                    {'pk': item.pk, 'quantity': '0.125', 'removed_quantity': 99},
+                    {'pk': item.pk, 'quantity': 8},
+                    {'pk': item.pk, 'quantity': 1},
+                    {'pk': item.pk, 'quantity': 0},
+                ]
+            },
+            expected_code=201,
+            format='json',
+        )
+        self.assertEqual(
+            [
+                (row['quantity'], row['removed_quantity'])
+                for row in response.data['items']
+            ],
+            [
+                ('0.12500', '0.12500'),
+                ('8.00000', '2.87500'),
+                ('1.00000', '0.00000'),
+                ('0.00000', '0.00000'),
+            ],
+        )
+        item.refresh_from_db()
+        self.assertEqual(item.quantity, 0)
+
+    def test_removed_quantity_on_depletion(self):
+        """Return the actual removal even when the depleted item is deleted."""
+        item = StockItem.objects.create(
+            part=Part.objects.create(name='Depletion test'),
+            quantity=3,
+            delete_on_deplete=True,
+        )
+        response = self.post(
+            reverse('api-stock-remove'),
+            {'items': [{'pk': item.pk, 'quantity': 8}]},
+            expected_code=201,
+        )
+        self.assertEqual(response.data['items'][0]['quantity'], '8.00000')
+        self.assertEqual(response.data['items'][0]['removed_quantity'], '3.00000')
+        self.assertFalse(StockItem.objects.filter(pk=item.pk).exists())
+
     def test_notes_max_length(self):
         """Test that overly long notes are rejected with a validation error."""
         max_length = StockItem.TRACKING_NOTES_MAX_LENGTH
