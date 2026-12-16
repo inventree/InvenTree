@@ -28,9 +28,7 @@ export type ExcludedItems = {
 
 /**
  * Split a list of selected items into those which are valid for a form,
- * and a summary of those which are not.
- *
- * Each excluded item is only counted against the first rule which it matches.
+ * and a summary of those which are not valid.
  */
 export function excludeItems(
   items: any[],
@@ -57,7 +55,6 @@ export function excludeItems(
 
 /**
  * Notify the user that some of the selected items are not included in the form.
- * Renders nothing if no items have been excluded.
  */
 export function ExcludedItemsAlert({
   excluded
@@ -74,7 +71,7 @@ export function ExcludedItemsAlert({
       <List size='sm'>
         {excluded.map(({ reason, count }) => (
           <List.Item key={reason}>
-            {reason}: {count}
+            {reason} ({count})
           </List.Item>
         ))}
       </List>
