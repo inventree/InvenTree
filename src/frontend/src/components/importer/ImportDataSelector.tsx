@@ -1,5 +1,27 @@
+import { ProgressBar } from '@lib/components/ProgressBar';
+import {
+  type RowAction,
+  RowDeleteAction,
+  RowEditAction
+} from '@lib/components/RowActions';
+import { YesNoButton } from '@lib/components/YesNoButton';
+import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
+import { apiUrl } from '@lib/functions/Api';
+import { cancelEvent } from '@lib/functions/Events';
+import useTable from '@lib/hooks/UseTable';
+import type { TableFilter } from '@lib/types/Filters';
+import type { ApiFormFieldSet } from '@lib/types/Forms';
+import type { TableColumn } from '@lib/types/Tables';
 import { t } from '@lingui/core/macro';
-import { Group, HoverCard, Paper, Space, Stack, Text } from '@mantine/core';
+import {
+  Button,
+  Group,
+  HoverCard,
+  Paper,
+  Space,
+  Stack,
+  Text
+} from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import {
   IconArrowRight,
@@ -15,22 +37,6 @@ import {
   useRef,
   useState
 } from 'react';
-
-import { ActionButton } from '@lib/components/ActionButton';
-import { ProgressBar } from '@lib/components/ProgressBar';
-import {
-  type RowAction,
-  RowDeleteAction,
-  RowEditAction
-} from '@lib/components/RowActions';
-import { YesNoButton } from '@lib/components/YesNoButton';
-import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
-import { apiUrl } from '@lib/functions/Api';
-import { cancelEvent } from '@lib/functions/Events';
-import useTable from '@lib/hooks/UseTable';
-import type { TableFilter } from '@lib/types/Filters';
-import type { ApiFormFieldSet } from '@lib/types/Forms';
-import type { TableColumn } from '@lib/types/Tables';
 import { useApi } from '../../contexts/ApiContext';
 import { extractErrorMessage } from '../../functions/api';
 import useDataOutput from '../../hooks/UseDataOutput';
@@ -457,16 +463,17 @@ export default function ImporterDataSelector({
       table.selectedRecords.every((row: any) => row.valid && !row.complete);
 
     return [
-      <ActionButton
+      <Button
         key='import-selected-rows'
         disabled={!canImport}
-        icon={<IconArrowRight />}
+        leftSection={<IconArrowRight />}
         color='green'
-        tooltip={t`Import selected rows`}
         onClick={() => {
           importData(table.selectedRecords.map((row: any) => row.pk));
         }}
-      />
+      >
+        {t`Import Selected Rows`}
+      </Button>
     ];
   }, [importOutputId, table.hasSelectedRecords, table.selectedRecords]);
 
