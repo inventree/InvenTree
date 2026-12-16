@@ -92,6 +92,9 @@ After line items have been created, the following actions are available for each
 * **Build stock**: create a build order for that part, to cover the quantity of the transfer order (assembly parts only)
 * **Order stock**: order the part from a supplier (purchaseable parts only)
 
+!!! info "Fully Allocated Lines"
+    When allocating stock against multiple selected lines, any lines which are already fully allocated are displayed with an initial quantity of zero. Enter a quantity to allocate additional stock - lines with a quantity of zero are skipped when the form is submitted.
+
 Stock allocated against the order is displayed in the *Allocated Stock* panel.
 
 ### Issue Order
