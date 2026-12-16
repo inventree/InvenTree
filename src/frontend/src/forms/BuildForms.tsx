@@ -633,6 +633,21 @@ export function useCancelBuildOutputsForm({
   });
 }
 
+/**
+ * Return the quantity still to be allocated against a build line.
+ *
+ * Note: The 'consumed' quantity applies to the build order as a whole,
+ * so it is ignored when allocating against a particular build output.
+ */
+function remainingToAllocate(record: any, outputId?: number | null): number {
+  const consumed = outputId ? 0 : (record.consumed ?? 0);
+  const remaining =
+    record.requiredQuantity - record.allocatedQuantity - consumed;
+
+  // Round to the precision supported by the server, to discard floating point error
+  return Math.max(0, Number(remaining.toFixed(5)));
+}
+
 // Construct a single row in the 'allocate stock to build' table
 function BuildAllocateLineRow({
   props,
@@ -683,6 +698,14 @@ function BuildAllocateLineRow({
     };
   }, [record, props]);
 
+  // Total quantity which must be allocated (excluding any consumed stock)
+  const required: number = Math.max(
+    0,
+    record.requiredQuantity - (output?.pk ? 0 : (record.consumed ?? 0))
+  );
+
+  const fullyAllocated: boolean = remainingToAllocate(record, output?.pk) <= 0;
+
   return (
     <Table.Tr key={`table-row-${record.pk}`}>
       <Table.Td>
@@ -692,12 +715,24 @@ function BuildAllocateLineRow({
         <Text size='sm'>{record.part_detail?.IPN}</Text>
       </Table.Td>
       <Table.Td>
-        <ProgressBar
-          value={record.allocatedQuantity}
-          maximum={record.requiredQuantity - record.consumed}
-          progressLabel
-          units={record.part_detail?.units}
-        />
+        <Stack gap={4}>
+          {(required > 0 || record.allocatedQuantity > 0) && (
+            <ProgressBar
+              value={record.allocatedQuantity}
+              maximum={required}
+              progressLabel
+              units={record.part_detail?.units}
+            />
+          )}
+          {fullyAllocated && (
+            <Group gap='xs' wrap='nowrap'>
+              <IconCircleCheck size={16} color='green' />
+              <Text size='sm' style={{ fontStyle: 'italic' }}>
+                {required > 0 ? t`Fully allocated` : t`Fully consumed`}
+              </Text>
+            </Group>
+          )}
+        </Stack>
       </Table.Td>
       <Table.Td>
         <StandaloneField
@@ -768,6 +803,9 @@ export function useAllocateStockToBuildForm({
           { title: t`Quantity`, style: { minWidth: '175px' } },
           { title: '', style: { width: '50px' } }
         ],
+        // Do not submit rows which have no quantity to allocate
+        skipRow: (row: any) =>
+          typeof row.quantity === 'number' && row.quantity <= 0,
         modelRenderer: (row: TableFieldRowProps) => {
           // Find the matching record from the passed 'lineItems'
           const record =
@@ -808,6 +846,12 @@ export function useAllocateStockToBuildForm({
     };
   }, [build?.take_from]);
 
+  // Are any of the selected lines already fully allocated?
+  const hasFullyAllocated: boolean = useMemo(
+    () => lineItems.some((item) => remainingToAllocate(item, outputId) <= 0),
+    [lineItems, outputId]
+  );
+
   const preFormContent = useMemo(() => {
     return (
       <Stack gap='xs'>
@@ -823,10 +867,19 @@ export function useAllocateStockToBuildForm({
             <Divider />
           </Stack>
         )}
+        {hasFullyAllocated && (
+          <Alert
+            color='green'
+            icon={<IconCircleCheck />}
+            title={t`Fully Allocated Lines`}
+          >
+            {t`Some of the selected lines do not require any further allocation. Lines with a quantity of zero will be skipped - enter a quantity to allocate additional stock.`}
+          </Alert>
+        )}
         <StandaloneField fieldDefinition={sourceLocationField} />
       </Stack>
     );
-  }, [output, sourceLocationField]);
+  }, [output, sourceLocationField, hasFullyAllocated]);
 
   return useCreateApiFormModal({
     url: ApiEndpoints.build_order_allocate,
@@ -838,29 +891,15 @@ export function useAllocateStockToBuildForm({
     onFormSuccess: onFormSuccess,
     keepOpenOption: true,
     initialData: {
-      items: lineItems
-        .filter((item) => {
-          if (outputId) {
-            // Do not filter items for tracked outputs
-            return true;
-          } else {
-            return (
-              item.requiredQuantity > item.allocatedQuantity + item.consumed
-            );
-          }
-        })
-        .map((item) => {
-          return {
-            id: item.pk,
-            build_line: item.pk,
-            stock_item: undefined,
-            quantity: Math.max(
-              0,
-              item.requiredQuantity - item.allocatedQuantity - item.consumed
-            ),
-            output: outputId
-          };
-        })
+      items: lineItems.map((item) => {
+        return {
+          id: item.pk,
+          build_line: item.pk,
+          stock_item: undefined,
+          quantity: remainingToAllocate(item, outputId),
+          output: outputId
+        };
+      })
     },
     size: '80%'
   });

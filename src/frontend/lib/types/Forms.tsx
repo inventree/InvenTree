@@ -74,6 +74,7 @@ export type ApiFormFieldHeader = {
  * @param adjustFilters : Callback function to adjust the filters for a related field before a query is made
  * @param addRow : Callback function to add a new row to a table field
  * @param headers : Optional definitions of table headers (for table fields)
+ * @param skipRow : Optional function to determine if a row should be omitted from the submitted data (for table fields)
  * @param singleFetchFunction : Optional function to fetch a single value for this field (used for fetching the initial value when editing an existing object)
  * @param fetchParams : Optional query parameters required on the initial data request to populate this field (e.g. optional serializer fields such as 'tags')
  */
@@ -137,6 +138,7 @@ export type ApiFormFieldType = {
   adjustFilters?: (value: ApiFormAdjustFilterType) => any;
   addRow?: () => any;
   headers?: ApiFormFieldHeader[];
+  skipRow?: (row: any) => boolean;
   depends_on?: string[];
   singleFetchFunction?: (value: any) => Promise<any> | null;
   fetchParams?: Record<string, string>;

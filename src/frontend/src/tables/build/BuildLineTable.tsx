@@ -1016,9 +1016,8 @@ export default function BuildLineTable({
         disabled={!table.hasSelectedRecords}
         color='green'
         onClick={() => {
-          let rows = table.selectedRecords
-            .filter((r) => r.allocatedQuantity < r.requiredQuantity)
-            .filter((r) => !isLineConsumable(r));
+          // Note: Fully allocated lines are retained, and marked as such in the form
+          let rows = table.selectedRecords.filter((r) => !isLineConsumable(r));
 
           if (hasOutput) {
             rows = rows.filter((r) => r.trackable);
