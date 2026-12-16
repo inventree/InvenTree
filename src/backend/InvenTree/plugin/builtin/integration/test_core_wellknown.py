@@ -87,11 +87,14 @@ class InvenTreeWellKnownNoPluginUrlsTest(InvenTreeAPITestCase):
             self.assertEqual(response.status_code, 200, url)
             self.assertIn('enroll', response.json())
 
-        # Change password redirect
-        response = self.client.get('/.well-known/change-password')
-        self.assertEqual(response.status_code, 302)
-        self.assertIn('change-password', response.url)
+        # Change password redirect (HEAD is commonly used by password managers)
+        for method in [self.client.get, self.client.head]:
+            response = method('/.well-known/change-password')
+            self.assertEqual(response.status_code, 302)
+            self.assertIn('change-password', response.url)
 
         # Dead URL must return 404 (not 500)
-        response = self.client.get('/.well-known/resource-that-should-not-exist')
+        response = self.client.get(
+            '/.well-known/resource-that-should-not-exist-whose-status-code-should-not-be-200'
+        )
         self.assertEqual(response.status_code, 404)
