@@ -264,7 +264,8 @@ class DataImportSession(models.Model):
 
         matched_columns = set()
 
-        self.field_defaults = self.field_defaults or {}
+        field_defaults = self.field_defaults or {}
+        self.field_defaults = field_defaults
         field_overrides = self.field_overrides or {}
 
         # Create a default mapping for each available field in the database
@@ -281,7 +282,7 @@ class DataImportSession(models.Model):
             # for fields the user hasn't chosen to map or default
             if (
                 not self.update_records
-                and field not in self.field_defaults
+                and field not in field_defaults
                 and 'default' in field_def
             ):
                 self.field_defaults[field] = field_def['default']
@@ -294,7 +295,7 @@ class DataImportSession(models.Model):
             ]
             column_name = ''
 
-            for column in self.columns:
+            for column in self.columns or []:
                 # No title provided for the column
                 if not column:
                     continue
@@ -583,7 +584,7 @@ class DataImportColumnMap(models.Model):
                 'session': _('Column mapping must be linked to a valid import session')
             })
 
-        if self.column and self.column not in self.session.columns:
+        if self.column and self.column not in (self.session.columns or []):
             raise DjangoValidationError({
                 'column': _('Column does not exist in the data file')
             })
@@ -792,7 +793,7 @@ class DataImportRow(models.Model):
                 data[field] = default_values[field]
 
             # If this field is *not* mapped to any column, skip
-            if not col or col not in self.row_data:
+            if not col or col not in (self.row_data or {}):
                 continue
 
             # Extract field type

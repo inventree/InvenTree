@@ -3530,7 +3530,9 @@ class BomItem(InvenTreeAuditMixin, InvenTreeMetadataModel):
             Returns 0 if the available stock is insufficient.
         """
         # Account for setup quantity
-        available_stock = Decimal(max(0, available_stock - self.setup_quantity))
+        available_stock = max(
+            Decimal(0), Decimal(str(available_stock)) - self.setup_quantity
+        )
         quantity_decimal = self.unit_quantity
         attrition_decimal = Decimal(self.attrition) / 100
         n = quantity_decimal * (1 + attrition_decimal)

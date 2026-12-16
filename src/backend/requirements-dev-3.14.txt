@@ -536,9 +536,9 @@ django-slowtests==1.1.1 \
     # via
     #   -c src/backend/requirements-dev.txt
     #   -r src/backend/requirements-dev.in
-django-stubs==6.1.2 \
-    --hash=sha256:d62b15fa5cbae79b1922d015e1454d299959d230221dadb23f65c749480b97ec \
-    --hash=sha256:ffb6e74f54b8c1f9b2f3bc4852c5abbaa2324b2a7cb1c51854c5f95abe67165c
+django-stubs==6.1.3 \
+    --hash=sha256:e23bc1b9e700817d1f369bfea62016c55c1d9ad7bc9ba73d3a21fc2008797816 \
+    --hash=sha256:ee74a2ac567dcfb99a135cc5d9f092ce9a56266b8b58431e608be1211a42f7a3
     # via
     #   -c src/backend/requirements-dev.txt
     #   -r src/backend/requirements-dev.in
@@ -556,9 +556,9 @@ django-test-migrations==1.7.0 \
     # via
     #   -c src/backend/requirements-dev.txt
     #   -r src/backend/requirements-dev.in
-django-types==0.24.0 \
-    --hash=sha256:af903de8b9ee963b7594459a7a20cb8eaaab176ae2b3244ecaa089e0c570b0d1 \
-    --hash=sha256:ddb478ca733e0dde5475118dd59ab340156980f9659fd92de2083326ae96100a
+django-types==0.25.0 \
+    --hash=sha256:903de19214f34e2cfa206ef65e3e33b930bb96d5cd12b7fed1ec9760939749d1 \
+    --hash=sha256:d29e6e8c5e56e2a0708f7dea17707c59c465132e080e94e0ddd80a3f0ed09912
     # via
     #   -c src/backend/requirements-dev.txt
     #   -r src/backend/requirements-dev.in
@@ -996,37 +996,31 @@ sqlparse==0.6.1 \
     #   -c src/backend/requirements.txt
     #   django
     #   django-silk
-ty==1.1.0 \
-    --hash=sha256:07d7c93a1fce0bca9c83017ffd008b79ef00be3671c089c25d14c1b114230b86 \
-    --hash=sha256:40ff1867ec66b6bf2b1480f28b58b3f2b5bcb26307aefe21c02a7c5d0bcdaf02 \
-    --hash=sha256:4ddf3c706271348da3422cb2c32596a4d776a2926a0958fe3b03b5eaf7d461a4 \
-    --hash=sha256:542afc2c72f7c0ff5659779014a4bbfea6462a99277174296a88a0cb6fd87c07 \
-    --hash=sha256:54f6951191b1018af35638a774b1ebdc508136b5fe921c4d4806a3f5b511e320 \
-    --hash=sha256:5620a101862a790f2c1812a2ab708c5cc360a48d73abbbf34c7b4f5f386aef47 \
-    --hash=sha256:614dbd92f4c454adbe4783e3704db209d5045661f2b0fc270a7b023a574ecfef \
-    --hash=sha256:7c177659c005d07c48d6042009adebc9c6caa0534d1728513e4681c2d7bb3a78 \
-    --hash=sha256:935e91411be9fa3fac2fa2918b4717cc381d524d7a7a000a5b85f553155f990a \
-    --hash=sha256:a55dd2a3707bba996a3e9390b9476e490503bef5a9673c3f5ceadfe08e5c3e58 \
-    --hash=sha256:a6bc9dc190d60e50a92e5b16ba130202afb0ed86f6876ed71c3364360dfc96ee \
-    --hash=sha256:c417b4847e459848a0120d643beaba8f131e186981567ede656ee767d88f1350 \
-    --hash=sha256:c6e0858d96add9057b2509d445d2514fa80f085e5263e97ac47f8c2f374d2169 \
-    --hash=sha256:cf23b8cad2bf184cedfac0f945077956fc36c7797bca8f560bf8251c36319ac6 \
-    --hash=sha256:d40e412870628ed0c30db26730a35e0034df10cae6e57a91b955fd431217aead \
-    --hash=sha256:dc2238632a36f3abe65195aeb239befc9fad393c90598e667cb99b9ae64d1634 \
-    --hash=sha256:e1f1ca57e35925fb8effb412f474d8142e37374b88e8960c33c45a08e33428f1 \
-    --hash=sha256:e9b831eabc4d48ae5c2dcd0e4a74adb90c09238978bb4caaa7a76bc7836cad74
+ty==1.4.0 \
+    --hash=sha256:059a248d203490e50cd75ab7753ae475d7b68b8aa0503c4c716b96e6416b4e55 \
+    --hash=sha256:0789d2ebe355d6f999a067e338aca65ca848d8b2949564d58382ebefd7cd4a92 \
+    --hash=sha256:091f464d2d37fcfc33cf54a9517048a54f1253f61eaf28ff8ecba01143a4c93d \
+    --hash=sha256:114b67441480bd11679f90418ae4770064c0df210ad6f6068c2c8744738677e4 \
+    --hash=sha256:21dff15538c9f3728e8f862daeeaa1d7cb3b4b0ab5b0f7514bbd6310bb71c9d4 \
+    --hash=sha256:4be6c21963b38e69fe8b666b65e7283c277ecb81283175e5fa749c1d3bcdb332 \
+    --hash=sha256:549a23a7d8cb51d2fb373f620b1b12ac0233553b087e1edd346e43aae614cc1c \
+    --hash=sha256:5d014d593b227b1e9885e67350bbe8ea07ff88efa131e41d834ebf88c1def869 \
+    --hash=sha256:66f4ecfe735ff078a49de0afc06736b9329e363ba7ae32d6b3e38c4de0eb437a \
+    --hash=sha256:70feebddb9b674d079cea35487502f763b479d0726d3a6dde5024b7c1ece5115 \
+    --hash=sha256:7420368c994fc20352eae0e3c6418d783361894385d1ab698b3ce8afcff43cc5 \
+    --hash=sha256:793fe60125f2d2a34a9d5025754707ec60a3aac157f25b8675bcdbe2a042ff0a \
+    --hash=sha256:7e738ecdbb2de185d18b42d3ee615d8d9d3b2df321d2339d6f701516cc593731 \
+    --hash=sha256:960eb952b55262b5f203c6703f1aaa929c7765cbab9e7d537aeb3da449c50cc2 \
+    --hash=sha256:9b76220237baf5e2b34034488838e41be98a8d4adce0471307aa891a9105fc57 \
+    --hash=sha256:bc24f3b492c864c1e65550e975145ce9d0a7c1cb6a171a79cefdbb9539b1fd48 \
+    --hash=sha256:d5db51b0ca23f689e58617cdbe1fda5676208eb974f329f6bdc19e3a4fce9bef \
+    --hash=sha256:e5425d9fbe91924ad26e54269abc999dc0d5845261eeeba55f2bccaa1a7817b1
     # via
     #   -c src/backend/requirements-dev.txt
     #   -r src/backend/requirements-dev.in
-types-psycopg2==2.9.21.20261204 \
-    --hash=sha256:311fc063394d988539d6149b0ae431ca36f583ceed00aec0c197a6bb7b093fe2 \
-    --hash=sha256:c5706c9ea0e8615e59d45ac7c80351c501ea239cb291bcdf269757af7e2a5cd6
-    # via
-    #   -c src/backend/requirements-dev.txt
-    #   django-types
-types-pyyaml==6.0.12.20261122 \
-    --hash=sha256:689fbbe883b60471166dede9dba6ac0dbdbcf0ea98062d7ec195430f5bbdb009 \
-    --hash=sha256:7fa577c893a1db255cbb02320884ffcb97b7a219fe515bec6c5f15d5d3af41ed
+types-pyyaml==6.0.12.20261216 \
+    --hash=sha256:722ce6fa4aa260a83686b8071a4d9e1c89706ce90da1a181eaa2b06ae39fa0e3 \
+    --hash=sha256:9dc2c77adbb9268dbb62426a930665ac390cddc3d9934eb4a6a36598beb845e6
     # via
     #   -c src/backend/requirements-dev.txt
     #   django-stubs

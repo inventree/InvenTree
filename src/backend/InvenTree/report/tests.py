@@ -745,6 +745,7 @@ class LabelTest(InvenTreeAPITestCase):
 
                     if isinstance(error, ValidationError):
                         self.assertIs(raised.exception, error)
+                        assert output.errors is not None
                         self.assertEqual(
                             output.errors['error'], ', '.join(error.messages)
                         )
@@ -753,6 +754,7 @@ class LabelTest(InvenTreeAPITestCase):
                             raised.exception.messages,
                             ['Error printing labels', 'printer unavailable'],
                         )
+                        assert output.errors is not None
                         self.assertEqual(
                             output.errors['error'],
                             'Error printing labels: printer unavailable',
