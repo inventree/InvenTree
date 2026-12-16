@@ -43,3 +43,55 @@ class InvenTreeWellKnownTest(InvenTreeAPITestCase):
         data = response.json()
         self.assertIn('enroll', data)
         self.assertIn('manage', data)
+
+
+class InvenTreeWellKnownNoPluginUrlsTest(InvenTreeAPITestCase):
+    """Tests for built-in well-known URLs when custom plugin URLs are disabled.
+
+    The built-in well-known entries must not depend on plugin URLs being mounted.
+    """
+
+    def setUp(self):
+        """Disable custom plugin URLs."""
+        InvenTreeSetting.set_setting('ENABLE_PLUGINS_URL', False, None)
+        registry.reload_plugins()
+
+    def tearDown(self):
+        """Re-enable custom plugin URLs."""
+        InvenTreeSetting.set_setting('ENABLE_PLUGINS_URL', True, None)
+        registry.reload_plugins()
+        super().tearDown()
+
+    @override_settings(
+        PLUGIN_TESTING_SETUP=False,
+        SITE_URL='http://testserver',
+        CSRF_TRUSTED_ORIGINS=['http://testserver'],
+    )
+    def test_builtin_entries(self):
+        """Test that the built-in well-known entries resolve correctly."""
+        registry.reload_plugins(full_reload=True)
+
+        # Index lists the built-in entries
+        data = self.client.get(reverse('well-known:index')).json()['well_known_urls']
+
+        self.assertEqual(
+            data['passkey-endpoints'], 'http://testserver/.well-known/passkey-endpoints'
+        )
+
+        # Passkey endpoint
+        for url in [
+            '/.well-known/passkey-endpoints',
+            '/.well-known/passkey-endpoints/',
+        ]:
+            response = self.client.get(url, accept='application/json')
+            self.assertEqual(response.status_code, 200, url)
+            self.assertIn('enroll', response.json())
+
+        # Change password redirect
+        response = self.client.get('/.well-known/change-password')
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('change-password', response.url)
+
+        # Dead URL must return 404 (not 500)
+        response = self.client.get('/.well-known/resource-that-should-not-exist')
+        self.assertEqual(response.status_code, 404)
