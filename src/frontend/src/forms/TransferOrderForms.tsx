@@ -1,10 +1,17 @@
 import { ApiEndpoints, ModelType, ProgressBar, apiUrl } from '@lib/index';
 import type { ApiFormFieldSet, ApiFormFieldType } from '@lib/types/Forms';
 import { t } from '@lingui/core/macro';
-import { Table } from '@mantine/core';
+import { Stack, Table } from '@mantine/core';
 import { IconCalendar, IconUsers } from '@tabler/icons-react';
 import { useMemo, useState } from 'react';
 import RemoveRowButton from '../components/buttons/RemoveRowButton';
+import {
+  ExcludedItemsAlert,
+  FullyAllocatedAlert,
+  LineCompleteLabel,
+  excludeItems,
+  hasZeroQuantity
+} from '../components/forms/SelectedItems';
 import { StandaloneField } from '../components/forms/StandaloneField';
 import {
   TableFieldQuantityInput,
@@ -160,11 +167,16 @@ function TransferOrderAllocateLineRow({
         <RenderPartColumn part={record.part_detail} />
       </Table.Td>
       <Table.Td>
-        <ProgressBar
-          value={record.allocated}
-          maximum={record.quantity}
-          progressLabel
-        />
+        <Stack gap={4}>
+          <ProgressBar
+            value={record.allocated}
+            maximum={record.quantity}
+            progressLabel
+          />
+          {record.allocated >= record.quantity && (
+            <LineCompleteLabel label={t`Fully allocated`} />
+          )}
+        </Stack>
       </Table.Td>
       <Table.Td>
         <StandaloneField
@@ -206,15 +218,27 @@ export function useAllocateToTransferOrderForm({
     sourceLocationId || null
   );
 
+  // Exclude any lines which cannot be allocated
+  const { validItems, excluded } = useMemo(
+    () =>
+      excludeItems(lineItems, [
+        {
+          reason: t`Virtual parts`,
+          exclude: (item) => !!item.part_detail?.virtual
+        }
+      ]),
+    [lineItems]
+  );
+
   // Memoize the line items to prevent re-rendering
   const lines = useMemo(() => {
-    return lineItems.map((item) => {
+    return validItems.map((item) => {
       return {
         id: item.pk,
         ...item
       };
     });
-  }, [lineItems]);
+  }, [validItems]);
 
   const fields: ApiFormFieldSet = useMemo(() => {
     return {
@@ -242,6 +266,8 @@ export function useAllocateToTransferOrderForm({
           { title: t`Quantity`, style: { minWidth: '200px' } },
           { title: '', style: { width: '50px' } }
         ],
+        // Do not submit rows which have no quantity to allocate
+        skipRow: hasZeroQuantity,
         modelRenderer: (row: TableFieldRowProps) => {
           const record =
             lines.find((item) => item.pk == row.item.line_item) ?? {};
@@ -257,18 +283,26 @@ export function useAllocateToTransferOrderForm({
         }
       }
     };
-  }, [orderId, lineItems, sourceLocation]);
+  }, [orderId, lines, sourceLocation]);
 
   return useCreateApiFormModal({
     title: t`Allocate Stock`,
     url: ApiEndpoints.transfer_order_allocate,
     pk: orderId,
     fields: fields,
+    preFormContent: (
+      <Stack gap='xs'>
+        {validItems.some((item) => item.allocated >= item.quantity) && (
+          <FullyAllocatedAlert />
+        )}
+        <ExcludedItemsAlert excluded={excluded} />
+      </Stack>
+    ),
     onFormSuccess: onFormSuccess,
     successMessage: t`Stock items allocated`,
     size: '80%',
     initialData: {
-      items: lineItems.map((item) => {
+      items: validItems.map((item) => {
         return {
           id: item.pk,
           line_item: item.pk,
