@@ -5,6 +5,7 @@ from collections import OrderedDict
 from datetime import date, datetime
 from typing import Optional
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.exceptions import FieldDoesNotExist, FieldError
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -17,12 +18,14 @@ from django.utils.translation import gettext_lazy as _
 import structlog
 from auditlog.context import disable_auditlog
 from rest_framework.exceptions import ValidationError as DRFValidationError
+from rest_framework.serializers import as_serializer_error
 
 import common.validators
 import importer.operations
 import importer.registry
 import importer.tasks
 import importer.validators
+import InvenTree.exceptions
 import InvenTree.helpers
 from common.models import RenderChoices
 from importer.status_codes import DataImportStatusCode
@@ -1094,20 +1097,36 @@ class DataImportRow(models.Model):
         try:
             result = serializer.is_valid(raise_exception=True)
         except (DjangoValidationError, DRFValidationError) as e:
-            self.errors = e.detail
+            self.errors = as_serializer_error(e)
+        except Exception as e:
+            self._handle_unexpected_error(e, serializer)
 
         if result:
             self.errors = None
 
             if commit:
                 try:
+                    # Use a savepoint, so that a failure part-way through save()
+                    # does not leave partial data behind for this row.
                     # Data imports are not recorded in the audit log
-                    with disable_auditlog():
+                    with transaction.atomic(), disable_auditlog():
                         serializer.save()
                     self.complete = True
 
-                except ValueError as e:  # Exception as e:
-                    self.errors = {'non_field_errors': str(e)}
+                except (DjangoValidationError, DRFValidationError) as e:
+                    # Some model checks only run in save() (not in is_valid()),
+                    # e.g. "cannot modify parameters of a locked item".
+                    # Record the error against this row, rather than aborting
+                    # the processing of all remaining rows.
+                    self.errors = as_serializer_error(e)
+                    result = False
+
+                except Exception as e:
+                    # Any other error is recorded against this row (and logged),
+                    # so that the remaining rows can still be processed.
+                    # The savepoint above has been rolled back, so the enclosing
+                    # transaction (if any) remains usable.
+                    self._handle_unexpected_error(e, serializer)
                     result = False
 
         if commit:
@@ -1116,6 +1135,38 @@ class DataImportRow(models.Model):
             self.session.check_complete()
 
         return result
+
+    def _handle_unexpected_error(self, exc: Exception, serializer) -> None:
+        """Record an unexpected (non-validation) error against this row.
+
+        - The error is logged to the database via log_error
+        - A validation error is recorded against the row
+
+        Note: This must be called from within an 'except' block,
+        as log_error() extracts the traceback from sys.exc_info()
+
+        The exception message is only exposed in DEBUG mode, as unexpected
+        errors may contain internal details (e.g. database errors).
+        """
+        request = serializer.context.get('request') if serializer else None
+        user = getattr(request, 'user', None)
+
+        InvenTree.exceptions.log_error(
+            f'importer.session.{self.session_id}.row.{self.row_index}',
+            scope='importer',
+            user_id=getattr(user, 'pk', None),
+        )
+
+        if settings.DEBUG:
+            detail = str(exc)
+        else:
+            detail = _('Error details can be found in the admin panel')
+
+        self.errors = {
+            'non_field_errors': [
+                _('Error importing row') + f' ({type(exc).__name__}): {detail}'
+            ]
+        }
 
     def validate(self, commit=False, request=None) -> bool:
         """Validate the data in this row against the linked serializer.

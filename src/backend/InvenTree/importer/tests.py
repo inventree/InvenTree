@@ -1052,6 +1052,167 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         self.assertFalse(detail['complete'])
         self.assertTrue(detail['errors']['non_field_errors'])
 
+    def test_accept_rows_save_error_recorded_against_row(self):
+        """An error raised during save() is recorded against the failing row.
+
+        Parameters cannot be saved against a locked part, but this check is only
+        performed in Parameter.save() (not during serializer validation).
+        The error must be logged against the individual row, and the remaining
+        rows must still be imported.
+        """
+        from common.models import InvenTreeSetting, Parameter, ParameterTemplate
+        from part.models import Part
+
+        InvenTreeSetting.set_setting('PART_ENABLE_LOCKING', True)
+
+        template = ParameterTemplate.objects.create(name='Locked import test')
+        locked_part = Part.objects.create(
+            name='Locked import part', description='Locked', locked=True
+        )
+        unlocked_part = Part.objects.create(
+            name='Unlocked import part', description='Unlocked'
+        )
+
+        self.assignRole('part.change')
+
+        session_data = self.post(
+            reverse('api-importer-session-list'),
+            {
+                'model_type': 'parameter',
+                'data_file': ContentFile(
+                    'template,model_type,model_id,data\n'
+                    f'{template.pk},part,{locked_part.pk},1\n'
+                    f'{template.pk},part,{unlocked_part.pk},2\n',
+                    'locked_parameters.csv',
+                ),
+            },
+            format='multipart',
+            expected_code=201,
+        ).data
+        session_id = session_data['pk']
+
+        self.post(
+            reverse('api-import-session-accept-fields', kwargs={'pk': session_id}),
+            expected_code=200,
+        )
+
+        locked_row, unlocked_row = DataImportRow.objects.filter(
+            session_id=session_id
+        ).order_by('row_index')
+
+        # Both rows pass serializer validation - the lock is only checked on save
+        for row in [locked_row, unlocked_row]:
+            self.assertTrue(row.valid, row.errors)
+            self.assertFalse(row.complete)
+
+        # The locked row is first, so the second row must still be processed
+        self.post(
+            reverse('api-import-session-accept-rows', kwargs={'pk': session_id}),
+            {'rows': [locked_row.pk, unlocked_row.pk]},
+            format='json',
+            expected_code=201,
+        )
+
+        locked_row.refresh_from_db()
+        unlocked_row.refresh_from_db()
+
+        self.assertFalse(locked_row.complete)
+        self.assertFalse(locked_row.valid)
+        self.assertIn('non_field_errors', locked_row.errors)
+        self.assertIn('locked', str(locked_row.errors['non_field_errors']))
+
+        self.assertTrue(unlocked_row.complete)
+        self.assertFalse(unlocked_row.errors)
+
+        self.assertFalse(
+            Parameter.objects.filter(
+                template=template, model_id=locked_part.pk
+            ).exists()
+        )
+        self.assertTrue(
+            Parameter.objects.filter(
+                template=template, model_id=unlocked_part.pk
+            ).exists()
+        )
+
+    def test_accept_rows_unexpected_error_recorded_against_row(self):
+        """An unexpected error during save() is logged, and recorded against the row.
+
+        The remaining rows must still be imported.
+        """
+        from error_report.models import Error
+
+        from company.models import Company
+        from company.serializers import CompanySerializer
+
+        self.assignRole('purchase_order.change')
+
+        session_data = self.post(
+            reverse('api-importer-session-list'),
+            {
+                'model_type': 'company',
+                'data_file': ContentFile(
+                    'name,description\n'
+                    'Unexpected error company,First row\n'
+                    'Imported company,Second row\n',
+                    'unexpected_error.csv',
+                ),
+            },
+            format='multipart',
+            expected_code=201,
+        ).data
+        session_id = session_data['pk']
+
+        self.post(
+            reverse('api-import-session-accept-fields', kwargs={'pk': session_id}),
+            expected_code=200,
+        )
+
+        bad_row, good_row = DataImportRow.objects.filter(
+            session_id=session_id
+        ).order_by('row_index')
+
+        original_save = CompanySerializer.save
+
+        def flaky_save(serializer, **kwargs):
+            if serializer.validated_data.get('name') == 'Unexpected error company':
+                raise RuntimeError('Something unexpected happened')
+            return original_save(serializer, **kwargs)
+
+        n_errors = Error.objects.count()
+
+        with mock.patch.object(CompanySerializer, 'save', flaky_save):
+            self.post(
+                reverse('api-import-session-accept-rows', kwargs={'pk': session_id}),
+                {'rows': [bad_row.pk, good_row.pk]},
+                format='json',
+                expected_code=201,
+            )
+
+        bad_row.refresh_from_db()
+        good_row.refresh_from_db()
+
+        # The error is recorded against the failing row
+        self.assertFalse(bad_row.complete)
+        self.assertFalse(bad_row.valid)
+        msg = str(bad_row.errors['non_field_errors'])
+        self.assertIn('RuntimeError', msg)
+        # Exception details are not exposed outside of DEBUG mode
+        self.assertNotIn('Something unexpected happened', msg)
+
+        # The error is logged to the database
+        self.assertEqual(Error.objects.count(), n_errors + 1)
+        error = Error.objects.order_by('-pk').first()
+        self.assertTrue(error.path.startswith('importer:'))
+        self.assertIn('Something unexpected happened', error.info)
+
+        # The remaining row is still imported
+        self.assertTrue(good_row.complete)
+        self.assertFalse(
+            Company.objects.filter(name='Unexpected error company').exists()
+        )
+        self.assertTrue(Company.objects.filter(name='Imported company').exists())
+
     def test_column_mapping_lookup_field(self):
         """Test that the 'lookup_field' option can be specified via the column-mapping API."""
         f = self.helper_file('companies.csv')
