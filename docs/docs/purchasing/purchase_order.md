@@ -136,6 +136,12 @@ If the part being received is [trackable](../part/trackable.md), serial numbers 
 
 Serial numbers are *not* required to receive a trackable part - if left blank, a single (non-serialized) stock item is created for the received quantity. This is useful, for example, when receiving a batch of units against an [external build order](../manufacturing/external.md) which will be [serialized later](../part/trackable.md#build-outputs-without-serial-numbers) in the manufacturing process.
 
+### Custom Validation
+
+Additional rules for receiving line items can be enforced by a [validation plugin](../plugins/mixins/validation.md#purchase-order-receive).
+
+If a plugin rejects a line item, the error message is displayed against that line item in the receive form, and no items are received until the problem is corrected.
+
 ### Item Value Currency
 
 The unit cost of the purchase order line item is transferred across to the created stock item. By default, the same currency is used for the stock item as was used for the purchase order line item.

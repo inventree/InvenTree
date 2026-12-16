@@ -20,7 +20,11 @@ import {
   waitForDataOutput
 } from '../helpers.ts';
 import { doCachedLogin } from '../login.ts';
-import { overrideGlobalSetting, setSettingState } from '../settings.ts';
+import {
+  overrideGlobalSetting,
+  setPluginState,
+  setSettingState
+} from '../settings.ts';
 
 test('Purchasing - Index', async ({ browser }) => {
   const page = await doCachedLogin(browser, { url: 'purchasing/index/' });
@@ -1066,6 +1070,81 @@ test('Purchase Orders - Receive Project Code', async ({ browser }) => {
     if (pcPoId) {
       await expect.soft(await api.delete(`project-code/${pcPoId}/`)).toBeOK();
     }
+    await api.dispose();
+  }
+});
+
+test('Purchase Orders - Receive Plugin Validation', async ({ browser }) => {
+  // The SampleValidatorPlugin (when its RECEIVE_REQUIRE_BATCH_CODE setting is enabled)
+  // rejects receipt of trackable parts without a batch code.
+  // PO0016 has a single line item for "Widget Board (assembled)" (a trackable part).
+  // Note: the plugin is enabled server-wide, so it is only active for the
+  // minimum required time.
+  const api = await createApi({});
+  const partName = 'Widget Board (assembled)';
+
+  // Record the received quantity before the test
+  const lineResp = await api.get('order/po-line/', {
+    params: { order: 16 }
+  });
+  await expect(lineResp).toBeOK();
+  const lineData = await lineResp.json();
+  const lines = lineData.results ?? lineData;
+  expect(lines.length).toBe(1);
+  const received = lines[0].received;
+
+  try {
+    // Enable the sample validation plugin, and the "require batch code" rule
+    await setPluginState({ plugin: 'validator', state: true });
+    await setSettingState({
+      plugin: 'validator',
+      setting: 'RECEIVE_REQUIRE_BATCH_CODE',
+      value: true,
+      type: 'plugin'
+    });
+
+    const page = await doCachedLogin(browser, {
+      url: 'purchasing/purchase-order/16/line-items'
+    });
+
+    // Open the "receive items" form for the line item
+    const lineItems = page.getByRole('region', {
+      name: 'Line Items',
+      exact: true
+    });
+    await lineItems.getByRole('cell', { name: partName }).first().waitFor();
+    await lineItems.getByLabel('Select all records').click();
+    await page
+      .getByRole('button', { name: 'action-button-receive-items' })
+      .click();
+
+    // PO0016 has no destination, so a location must be selected
+    await page.getByLabel('tree-field-location').fill('factory');
+    await page.getByText('Factory', { exact: true }).click();
+
+    // Submit without a batch code - the plugin should reject the line item
+    await page.getByRole('button', { name: 'Submit' }).click();
+
+    await page
+      .getByText(`A batch code is required to receive '${partName}'`)
+      .first()
+      .waitFor();
+
+    // The form remains open, and nothing has been received
+    await expect(page.getByRole('button', { name: 'Submit' })).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+
+    const afterResp = await api.get(`order/po-line/${lines[0].pk}/`);
+    await expect(afterResp).toBeOK();
+    expect((await afterResp.json()).received).toBe(received);
+  } finally {
+    await setSettingState({
+      plugin: 'validator',
+      setting: 'RECEIVE_REQUIRE_BATCH_CODE',
+      value: false,
+      type: 'plugin'
+    });
+    await setPluginState({ plugin: 'validator', state: false });
     await api.dispose();
   }
 });

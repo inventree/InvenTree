@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#13420](https://github.com/inventree/InvenTree/pull/13420) Anymail backends from other packages (subclasses of `AnymailBaseBackend`) now get the same handling as the built-in ones, and the `ANYMAIL` settings are read for every backend.
 - [#13509](https://github.com/inventree/InvenTree/pull/13509) Adds an optional "build quantity" to build order auto-allocation (`quantity` field of the auto-allocate API endpoint), to allocate untracked stock for a number of additional build outputs rather than the entire build. Leaving it blank fully allocates the build, as before. When a build quantity is specified, the BOM setup quantity is ignored.
 - [#13509](https://github.com/inventree/InvenTree/pull/13509) Adds an option to automatically allocate untracked stock when completing build outputs (`auto_allocate_stock` and nested `allocation_options` fields of the build output complete API endpoint). Stock is allocated for the completed quantity, in addition to any existing allocations. Disabled by default. The `allow_over_allocation` option allows the allocated stock to exceed the quantity required for the build order.
+- [#13535](https://github.com/inventree/InvenTree/pull/13535) enables plugins to validate receipt of purchase order line items, and optionally prevent receipt with an error message.
 
 ### Changed
 
