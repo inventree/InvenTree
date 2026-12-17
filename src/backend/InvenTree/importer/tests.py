@@ -693,6 +693,20 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
 
         url = reverse('api-importer-session-list')
 
+        # Initially the user does not have the right permissions
+        self.post(
+            url,
+            {
+                'model_type': 'partcategory',
+                'data_file': self.helper_file('part_categories.csv'),
+            },
+            format='multipart',
+            expected_code=403,
+        )
+
+        # Assign correct permission to user
+        self.assignRole('part_category.add')
+
         # Load data file
         data_file = self.helper_file('part_categories.csv')
 
@@ -700,6 +714,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
             url,
             {'model_type': 'partcategory', 'data_file': data_file},
             format='multipart',
+            expected_code=201,
         ).data
 
         self.assertFalse(data['update_records'])
@@ -722,12 +737,6 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
 
         # Accept the field mappings
         url = reverse('api-import-session-accept-fields', kwargs={'pk': session_id})
-
-        # Initially the user does not have the right permissions
-        self.post(url, expected_code=403)
-
-        # Assign correct permission to user
-        self.assignRole('part_category.add')
 
         self.post(url, expected_code=200)
 
@@ -790,7 +799,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
             data_file=f, model_type='stockitem', user=self.user
         )
 
-        self.assignRole('stock.change')
+        self.assignRole('stock.add')
 
         # available_fields should expose the valid lookup field options for the 'part' FK field
         session_detail = self.get(
@@ -886,7 +895,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         # Company is part of the purchase_order ruleset
         self.user.is_staff = True
         self.user.save()
-        self.assignRole('purchase_order.change')
+        self.assignRole('purchase_order.add')
         self.post(url, expected_code=200)
 
     def test_staff_only_models(self):
@@ -983,6 +992,8 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         """Test that the API rejects field filters which traverse related models."""
         import json
 
+        self.assignRole('purchase_order.add')
+
         url = reverse('api-importer-session-list')
 
         for filters in [
@@ -1018,8 +1029,6 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         )
 
         # Filters cannot be modified to traverse related models after creation
-        self.assignRole('purchase_order.change')
-
         self.patch(
             reverse('api-import-session-detail', kwargs={'pk': data['pk']}),
             {'field_filters': {'part': {'supplier__name': 'abc'}}},
@@ -1042,7 +1051,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         )
 
         # 'company' is part of the 'purchase_order' ruleset
-        self.assignRole('purchase_order.change')
+        self.assignRole('purchase_order.add')
 
         url = reverse('api-import-session-detail', kwargs={'pk': session.pk})
 
@@ -1074,7 +1083,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         )
 
         # Grant permission for 'company' (via the 'purchase_order' ruleset) only
-        self.assignRole('purchase_order.change')
+        self.assignRole('purchase_order.add')
 
         # Sanity check: the user has no part_category permissions
         self.assertFalse(check_user_permission(self.user, PartCategory, 'change'))
@@ -1114,11 +1123,13 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         # Company is part of the purchase_order ruleset
         self.user.is_staff = True
         self.user.save()
-        self.assignRole('purchase_order.change')
+        self.assignRole('purchase_order.add')
         self.post(url, {'rows': []}, expected_code=400)
 
     def test_session_cleanup_on_complete(self):
         """Test that a completed import session deletes itself and all associated data."""
+        self.assignRole('part_category.add')
+
         url = reverse('api-importer-session-list')
         data_file = self.helper_file('part_categories.csv')
 
@@ -1131,7 +1142,6 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         session_id = data['pk']
         session_pk = session_id
 
-        self.assignRole('part_category.add')
         self.post(
             reverse('api-import-session-accept-fields', kwargs={'pk': session_id}),
             expected_code=200,
