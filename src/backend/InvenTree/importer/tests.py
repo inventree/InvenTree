@@ -971,6 +971,20 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
 
         url = reverse('api-importer-session-list')
 
+        # Initially the user does not have the right permissions
+        self.post(
+            url,
+            {
+                'model_type': 'partcategory',
+                'data_file': self.helper_file('part_categories.csv'),
+            },
+            format='multipart',
+            expected_code=403,
+        )
+
+        # Assign correct permission to user
+        self.assignRole('part_category.add')
+
         # Load data file
         data_file = self.helper_file('part_categories.csv')
 
@@ -978,6 +992,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
             url,
             {'model_type': 'partcategory', 'data_file': data_file},
             format='multipart',
+            expected_code=201,
         ).data
 
         self.assertFalse(data['update_records'])
@@ -1000,12 +1015,6 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
 
         # Accept the field mappings
         url = reverse('api-import-session-accept-fields', kwargs={'pk': session_id})
-
-        # Initially the user does not have the right permissions
-        self.post(url, expected_code=403)
-
-        # Assign correct permission to user
-        self.assignRole('part_category.add')
 
         self.post(url, expected_code=200)
 
@@ -1070,7 +1079,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
             description='Target part for a corrected import row',
         )
         initial_count = StockItem.objects.count()
-        self.assignRole('stock.change')
+        self.assignRole('stock.add')
 
         # Upload a row containing an invalid part reference.
         session_data = self.post(
@@ -1138,7 +1147,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         from company.models import Company
 
         initial_count = Company.objects.count()
-        self.assignRole('purchase_order.change')
+        self.assignRole('purchase_order.add')
 
         session_data = self.post(
             reverse('api-importer-session-list'),
@@ -1286,7 +1295,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         from company.models import Company
         from company.serializers import CompanySerializer
 
-        self.assignRole('purchase_order.change')
+        self.assignRole('purchase_order.add')
 
         session_data = self.post(
             reverse('api-importer-session-list'),
@@ -1362,7 +1371,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
             data_file=f, model_type='stockitem', user=self.user
         )
 
-        self.assignRole('stock.change')
+        self.assignRole('stock.add')
 
         # available_fields should expose the valid lookup field options for the 'part' FK field
         session_detail = self.get(
@@ -1416,7 +1425,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
             description='Valid part in a rejected import batch',
         )
         initial_count = StockItem.objects.count()
-        self.assignRole('stock.change')
+        self.assignRole('stock.add')
 
         session_data = self.post(
             reverse('api-importer-session-list'),
@@ -1476,7 +1485,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
             description='Part shared by distinct import rows',
         )
         initial_count = StockItem.objects.count()
-        self.assignRole('stock.change')
+        self.assignRole('stock.add')
 
         session_data = self.post(
             reverse('api-importer-session-list'),
@@ -1529,7 +1538,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
 
     def test_accept_fields_twice(self):
         """A repeated request to accept the field mapping is rejected."""
-        self.assignRole('purchase_order.change')
+        self.assignRole('purchase_order.add')
 
         session_id = self.post(
             reverse('api-importer-session-list'),
@@ -1599,7 +1608,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         # Company is part of the purchase_order ruleset
         self.user.is_staff = True
         self.user.save()
-        self.assignRole('purchase_order.change')
+        self.assignRole('purchase_order.add')
         self.post(url, expected_code=200)
 
     def test_staff_only_models(self):
@@ -1696,6 +1705,8 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         """Test that the API rejects field filters which traverse related models."""
         import json
 
+        self.assignRole('purchase_order.add')
+
         url = reverse('api-importer-session-list')
 
         for filters in [
@@ -1731,8 +1742,6 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         )
 
         # Filters cannot be modified to traverse related models after creation
-        self.assignRole('purchase_order.change')
-
         self.patch(
             reverse('api-import-session-detail', kwargs={'pk': data['pk']}),
             {'field_filters': {'part': {'supplier__name': 'abc'}}},
@@ -1755,7 +1764,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         )
 
         # 'company' is part of the 'purchase_order' ruleset
-        self.assignRole('purchase_order.change')
+        self.assignRole('purchase_order.add')
 
         url = reverse('api-import-session-detail', kwargs={'pk': session.pk})
 
@@ -1787,7 +1796,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         )
 
         # Grant permission for 'company' (via the 'purchase_order' ruleset) only
-        self.assignRole('purchase_order.change')
+        self.assignRole('purchase_order.add')
 
         # Sanity check: the user has no part_category permissions
         self.assertFalse(check_user_permission(self.user, PartCategory, 'change'))
@@ -1827,11 +1836,13 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         # Company is part of the purchase_order ruleset
         self.user.is_staff = True
         self.user.save()
-        self.assignRole('purchase_order.change')
+        self.assignRole('purchase_order.add')
         self.post(url, {'rows': []}, expected_code=400)
 
     def test_session_cleanup_on_complete(self):
         """Test that a completed import session deletes itself and all associated data."""
+        self.assignRole('part_category.add')
+
         url = reverse('api-importer-session-list')
         data_file = self.helper_file('part_categories.csv')
 
@@ -1844,7 +1855,6 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         session_id = data['pk']
         session_pk = session_id
 
-        self.assignRole('part_category.add')
         self.post(
             reverse('api-import-session-accept-fields', kwargs={'pk': session_id}),
             expected_code=200,
@@ -2022,3 +2032,122 @@ class AdminTest(ImporterMixin, AdminTestCase):
         mapping.column = 'Name'
         mapping.full_clean()
         mapping.save()
+
+
+class ImportPermissionTest(ImporterMixin, InvenTreeAPITestCase):
+    """Tests for the permissions required to import data.
+
+    - Importing new records requires 'add' permission for the target model
+    - Updating existing records requires 'change' permission for the target model
+    """
+
+    def create_session(self, update_records: bool = False, expected_code=201):
+        """Create a company import session via the API."""
+        return self.post(
+            reverse('api-importer-session-list'),
+            {
+                'model_type': 'company',
+                'data_file': self.helper_file('companies.csv'),
+                'update_records': update_records,
+            },
+            format='multipart',
+            expected_code=expected_code,
+        )
+
+    def accept_fields(self, session_id: int, expected_code=200):
+        """Accept the field mapping for an import session."""
+        return self.post(
+            reverse('api-import-session-accept-fields', kwargs={'pk': session_id}),
+            expected_code=expected_code,
+        )
+
+    def test_create_requires_add(self):
+        """A user with only 'change' permission cannot import new records."""
+        from company.models import Company
+
+        self.assignRole('purchase_order.change')
+
+        response = self.create_session(expected_code=403)
+        self.assertIn('permission', str(response.data))
+
+        # An existing session (e.g. created before the permission was removed)
+        # cannot be processed either
+        session = DataImportSession.objects.create(
+            data_file=self.helper_file('companies.csv'),
+            model_type='company',
+            user=self.user,
+        )
+
+        self.assertFalse(session.check_import_permission(self.user))
+        self.accept_fields(session.pk, expected_code=403)
+
+        # Stage the rows directly, and attempt to accept them
+        session.import_data()
+        row_ids = list(session.rows.values_list('pk', flat=True))
+        self.assertGreater(len(row_ids), 0)
+
+        n = Company.objects.count()
+
+        self.post(
+            reverse('api-import-session-accept-rows', kwargs={'pk': session.pk}),
+            {'rows': row_ids},
+            format='json',
+            expected_code=403,
+        )
+
+        self.assertEqual(Company.objects.count(), n)
+
+        # With 'add' permission, the import can proceed
+        self.assignRole('purchase_order.add')
+        self.assertTrue(session.check_import_permission(self.user))
+        self.create_session(expected_code=201)
+
+    def test_update_requires_change(self):
+        """Updating existing records only requires 'change' permission.
+
+        Note: 'add' permission always implies 'change' (see RuleSet.save),
+        so there is no "add only" case to test here.
+        """
+        self.assignRole('purchase_order.change')
+
+        session_id = self.create_session(update_records=True).data['pk']
+        self.accept_fields(session_id)
+
+    def test_update_records_switch(self):
+        """Switching a session from 'update' to 'create' requires 'add' access."""
+        from company.models import Company
+
+        self.assignRole('purchase_order.change')
+
+        session_id = self.create_session(update_records=True).data['pk']
+
+        url = reverse('api-import-session-detail', kwargs={'pk': session_id})
+
+        # Switching to create new records is denied
+        self.patch(url, {'update_records': False}, expected_code=403)
+
+        session = DataImportSession.objects.get(pk=session_id)
+        self.assertTrue(session.update_records)
+
+        # Other changes to the session are still allowed
+        self.patch(url, {'field_defaults': {'description': 'abc'}}, expected_code=200)
+
+        # Even if the session is switched to 'create' mode outside the API,
+        # rows cannot be imported without 'add' permission
+        session.update_records = False
+        session.save()
+        session.import_data()
+
+        row_ids = list(session.rows.values_list('pk', flat=True))
+        self.assertGreater(len(row_ids), 0)
+
+        n = Company.objects.count()
+
+        self.post(
+            reverse('api-import-session-accept-rows', kwargs={'pk': session_id}),
+            {'rows': row_ids},
+            format='json',
+            expected_code=403,
+        )
+
+        self.assertEqual(Company.objects.count(), n)
