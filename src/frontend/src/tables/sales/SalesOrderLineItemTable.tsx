@@ -363,9 +363,7 @@ export default function SalesOrderLineItemTable({
 
   const allocateStock = useAllocateToSalesOrderForm({
     orderId: orderId,
-    lineItems: selectedItems.filter(
-      (item) => item.part_detail?.virtual !== true
-    ),
+    lineItems: selectedItems,
     onFormSuccess: () => {
       table.refreshTable();
       table.clearSelectedRecords();
@@ -474,9 +472,7 @@ export default function SalesOrderLineItemTable({
         disabled={!table.hasSelectedRecords}
         color='green'
         onClick={() => {
-          setSelectedItems(
-            table.selectedRecords.filter((r) => r.allocated < r.quantity)
-          );
+          setSelectedItems([...table.selectedRecords]);
           allocateStock.open();
         }}
       />,

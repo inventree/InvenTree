@@ -46,6 +46,7 @@ import RowExpansionIcon from '../../components/tables/RowExpansionIcon';
 import { TableHoverCard } from '../../components/tables/TableHoverCard';
 import OrderPartsWizard from '../../components/wizards/OrderPartsWizard';
 import {
+  isLineConsumable,
   useAllocateStockToBuildForm,
   useBuildAutoAllocateFields,
   useBuildOrderFields,
@@ -59,16 +60,6 @@ import {
 } from '../../hooks/UseForm';
 import useStatusCodes from '../../hooks/UseStatusCodes';
 import { useUserState } from '../../states/UserState';
-
-/**
- * Return true if the given build line record is "effectively consumable" -
- * i.e. either the BOM line itself, or the underlying part, is marked as consumable.
- */
-function isLineConsumable(record: any): boolean {
-  return (
-    !!record?.bom_item_detail?.consumable || !!record?.part_detail?.consumable
-  );
-}
 
 /**
  * Return the quantity of a BOM item required for a single assembly,
@@ -998,13 +989,7 @@ export default function BuildLineTable({
         color='blue'
         tooltip={t`Order Parts`}
         onClick={() => {
-          setPartsToOrder(
-            table.selectedRecords
-              .filter(
-                (r) => r.part_detail?.purchaseable && r.part_detail?.active
-              )
-              .map((r) => r.part_detail)
-          );
+          setPartsToOrder(table.selectedRecords.map((r) => r.part_detail));
           orderPartsWizard.openWizard();
         }}
       />,
@@ -1016,17 +1001,7 @@ export default function BuildLineTable({
         disabled={!table.hasSelectedRecords}
         color='green'
         onClick={() => {
-          let rows = table.selectedRecords
-            .filter((r) => r.allocatedQuantity < r.requiredQuantity)
-            .filter((r) => !isLineConsumable(r));
-
-          if (hasOutput) {
-            rows = rows.filter((r) => r.trackable);
-          } else {
-            rows = rows.filter((r) => !r.trackable);
-          }
-
-          setSelectedRows(rows);
+          setSelectedRows(table.selectedRecords);
           allocateStock.open();
         }}
       />,

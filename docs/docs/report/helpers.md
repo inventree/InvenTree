@@ -219,7 +219,11 @@ The `filter_db_model` function allows for filtering of a database model based on
         show_source: False
 
 !!! warning "Restricted Data"
-    While a template renders, tables holding sensitive information - such as user sessions, API tokens, outbound emails, plugin settings and social / OAuth / MFA data - are blocked. Access raises a permission error. This is defence-in-depth only: it works on whole tables, and templates remain [trusted](../concepts/threat_model.md).
+    While a template renders, tables holding sensitive information - such as user sessions, API tokens, outbound emails and social / OAuth / MFA / OTP data - are blocked. Access raises a permission error.
+
+    Additionally, user accounts and global, user and plugin settings cannot be queried with `filter_db_model`. These tables are still required for normal rendering, so they remain reachable via relations (e.g. `order.created_by`).
+
+    This is defence-in-depth only: it works on whole tables, and templates remain [trusted](../concepts/threat_model.md).
 
 #### Example
 

@@ -255,9 +255,7 @@ export default function ReturnOrderLineItemTable({
           !user.hasChangeRole(UserRoles.return_order)
         }
         onClick={() => {
-          setSelectedItems(
-            table.selectedRecords.filter((record: any) => !record.received_date)
-          );
+          setSelectedItems(table.selectedRecords);
           receiveLineItems.open();
         }}
         disabled={table.selectedRecords.length == 0}

@@ -290,7 +290,7 @@ export function ApiForm({
     const res: NestedDict = {};
 
     for (const [k, field] of Object.entries(fields)) {
-      const dataValue = data[k];
+      const dataValue = field.hideInitialValue ? undefined : data[k];
 
       if (
         field.field_type === 'nested object' &&
@@ -456,6 +456,10 @@ export function ApiForm({
     let jsonData = { ...data };
     const formData = new FormData();
 
+    // For table fields which skip rows on submission,
+    // map each submitted row index back to the displayed row index
+    const submittedRows: Record<string, number[]> = {};
+
     Object.keys(data).forEach((key: string) => {
       let value: any = data[key];
       const field: ApiFormFieldType = fields[key] ?? {};
@@ -468,6 +472,19 @@ export function ApiForm({
 
       // Special consideration for various field types
       switch (field_type) {
+        case 'table':
+          // Omit any rows which should not be submitted
+          if (field.skipRow && Array.isArray(value)) {
+            const rows: any[] = value;
+            const indices = rows
+              .map((_row, idx) => idx)
+              .filter((idx) => !field.skipRow?.(rows[idx]));
+
+            submittedRows[key] = indices;
+            value = indices.map((idx) => rows[idx]);
+            jsonData[key] = value;
+          }
+          break;
         case 'boolean':
           // Ensure boolean values are actually boolean
           value = isTrue(value) || false;
@@ -694,7 +711,10 @@ export function ApiForm({
                       ? v.map((item: any, idx: number) => [`${idx}`, item])
                       : Object.entries(v);
 
-                    rows.forEach(([idx, item]) => {
+                    rows.forEach(([rowIdx, item]) => {
+                      // Account for any rows which were skipped on submission
+                      const idx = submittedRows[k]?.[Number(rowIdx)] ?? rowIdx;
+
                       // Row-level error (not associated with a particular column)
                       if (
                         typeof item !== 'object' ||
