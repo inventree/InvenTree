@@ -331,6 +331,10 @@ class DataImportAcceptRowSerializer(serializers.Serializer):
             output=None,
         )
 
+        for row in rows:
+            # Check for session completion once, after all rows are processed
+            row.validate(commit=True, request=request, check_complete=False)
+
         offload_task(
             import_rows,
             session.pk,

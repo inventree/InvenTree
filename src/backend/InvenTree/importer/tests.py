@@ -1475,6 +1475,75 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         self.assertFalse(valid_row.complete)
         self.assertFalse(invalid_row.complete)
 
+    def test_accept_rows_checks_complete_once(self):
+        """Accepting a batch of rows checks for session completion once, not per row.
+
+        Each row is also only validated (serializer constructed) once.
+        """
+        from part.models import Part
+        from stock.models import StockItem
+
+        part = Part.objects.create(
+            name='Batch import part', description='Part for batch row import'
+        )
+        initial_count = StockItem.objects.count()
+        self.assignRole('stock.add')
+
+        n_rows = 10
+        data = 'Part,Quantity\n' + ''.join(
+            f'{part.pk},{idx + 1}\n' for idx in range(n_rows)
+        )
+
+        session_id = self.post(
+            reverse('api-importer-session-list'),
+            {
+                'model_type': 'stockitem',
+                'data_file': ContentFile(data, 'batch_rows.csv'),
+            },
+            format='multipart',
+            expected_code=201,
+        ).data['pk']
+
+        self.post(
+            reverse('api-import-session-accept-fields', kwargs={'pk': session_id}),
+            expected_code=200,
+        )
+
+        rows = list(DataImportRow.objects.filter(session_id=session_id))
+        self.assertEqual(len(rows), n_rows)
+
+        url = reverse('api-import-session-accept-rows', kwargs={'pk': session_id})
+
+        with (
+            mock.patch.object(
+                DataImportSession,
+                'check_complete',
+                autospec=True,
+                side_effect=DataImportSession.check_complete,
+            ) as check_complete,
+            mock.patch.object(
+                DataImportRow,
+                'construct_serializer',
+                autospec=True,
+                side_effect=DataImportRow.construct_serializer,
+            ) as construct_serializer,
+        ):
+            self.post(
+                url,
+                {'rows': [row.pk for row in rows]},
+                format='json',
+                expected_code=201,
+            )
+
+        self.assertEqual(check_complete.call_count, 1)
+        self.assertEqual(construct_serializer.call_count, n_rows)
+
+        # All rows were imported, and the session is complete
+        self.assertEqual(StockItem.objects.count(), initial_count + n_rows)
+
+        session = DataImportSession.objects.get(pk=session_id)
+        self.assertEqual(session.status, DataImportStatusCode.COMPLETE.value)
+
     def test_accept_rows_imports_duplicate_row_ids_once(self):
         """Import each selected row once even when its ID appears repeatedly."""
         from part.models import Part
@@ -2422,6 +2491,153 @@ class ImportPermissionTest(ImporterMixin, InvenTreeAPITestCase):
         )
 
         self.assertEqual(Company.objects.count(), n)
+
+
+class ImportLookupCacheTest(ImporterMixin, InvenTreeTestCase):
+    """Tests for caching of related field lookups while loading a data file."""
+
+    def helper_session(self, rows: list[str]) -> DataImportSession:
+        """Create a part import session from the provided CSV rows, ready to load."""
+        data = '\n'.join(['Name,Description,Category', *rows])
+
+        session = DataImportSession.objects.create(
+            data_file=ContentFile(data, 'parts.csv'), model_type='part'
+        )
+
+        self.assertEqual(session.field_mapping['category'], 'Category')
+
+        DataImportSession.objects.filter(pk=session.pk).update(
+            status=DataImportStatusCode.IMPORTING.value
+        )
+        session.refresh_from_db()
+
+        return session
+
+    def test_lookup_cached_per_value(self):
+        """Each distinct related value is only looked up once per load."""
+        from part.models import PartCategory
+
+        widgets = PartCategory.objects.create(name='Widgets')
+        gadgets = PartCategory.objects.create(name='Gadgets')
+
+        session = self.helper_session([
+            *[f'Widget {idx},A widget,Widgets' for idx in range(20)],
+            *[f'Gadget {idx},A gadget,Gadgets' for idx in range(10)],
+        ])
+
+        with mock.patch.object(
+            DataImportRow,
+            '_lookup_related_field',
+            autospec=True,
+            side_effect=DataImportRow._lookup_related_field,
+        ) as lookup:
+            session.import_data()
+
+        self.assertEqual(session.status, DataImportStatusCode.PROCESSING.value)
+
+        # One lookup for each distinct category name
+        self.assertEqual(lookup.call_count, 2)
+
+        rows = list(session.rows.order_by('row_index'))
+        self.assertEqual(len(rows), 30)
+
+        for row in rows[:20]:
+            self.assertEqual(row.data['category'], widgets.pk)
+            self.assertTrue(row.valid)
+
+        for row in rows[20:]:
+            self.assertEqual(row.data['category'], gadgets.pk)
+            self.assertTrue(row.valid)
+
+        # The lookup cache only exists for the duration of the load
+        self.assertIsNone(session._lookup_cache)
+
+    def test_lookup_cached_error(self):
+        """A lookup error is cached, and recorded against every row which uses that value."""
+        from part.models import PartCategory
+
+        # Two categories which match the same value, via different ID fields:
+        # one by primary key, and the other by name
+        other = PartCategory.objects.create(name='Other')
+        ambiguous_value = str(other.pk)
+        PartCategory.objects.create(name=ambiguous_value)
+
+        session = self.helper_session([
+            f'Part {idx},A part,{ambiguous_value}' for idx in range(5)
+        ])
+
+        with mock.patch.object(
+            DataImportRow,
+            '_lookup_related_field',
+            autospec=True,
+            side_effect=DataImportRow._lookup_related_field,
+        ) as lookup:
+            session.import_data()
+
+        self.assertEqual(lookup.call_count, 1)
+
+        rows = list(session.rows.all())
+        self.assertEqual(len(rows), 5)
+
+        for row in rows:
+            self.assertFalse(row.valid)
+            self.assertIn('Multiple matches found', row.errors['category'])
+
+    def test_lookup_not_cached_outside_load(self):
+        """Lookups outside of a data load (e.g. a single row) are not cached."""
+        from part.models import PartCategory
+
+        category = PartCategory.objects.create(name='Widgets')
+
+        session = self.helper_session(['Widget,A widget,Widgets'])
+
+        row = DataImportRow(session=session)
+        row.related_field_map = {}
+
+        self.assertEqual(row.lookup_related_field('category', 'Widgets'), category.pk)
+
+        # The category is renamed - a fresh lookup sees the change
+        category.name = 'Renamed'
+        category.save()
+
+        self.assertEqual(row.lookup_related_field('category', 'Widgets'), 'Widgets')
+
+    def test_temporary_session_cache(self):
+        """Values are cached within a temporary session cache, which is removed on exit."""
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        from InvenTree.cache import (
+            create_session_cache,
+            delete_session_cache,
+            get_cached_content_types,
+            get_session_cache,
+            set_session_cache,
+            temporary_session_cache,
+        )
+
+        with temporary_session_cache():
+            with CaptureQueriesContext(connection) as ctx:
+                for _ in range(5):
+                    get_cached_content_types()
+
+            self.assertEqual(len(ctx.captured_queries), 1)
+
+        # The cache is removed on exit
+        self.assertIsNone(get_session_cache('all_content_types'))
+
+        # An existing (request) session cache is reused, and not removed on exit
+        create_session_cache(None)
+
+        try:
+            set_session_cache('test_key', 'value')
+
+            with temporary_session_cache():
+                self.assertEqual(get_session_cache('test_key'), 'value')
+
+            self.assertEqual(get_session_cache('test_key'), 'value')
+        finally:
+            delete_session_cache()
 
 
 class ImportFailureTest(ImporterMixin, InvenTreeAPITestCase):
