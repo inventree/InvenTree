@@ -107,6 +107,9 @@ const formRow = (page: Page, name: string) =>
 const quantityInput = (page: Page, name: string) =>
   formRow(page, name).getByLabel('number-field-quantity');
 
+const removeRow = (page: Page, name: string) =>
+  formRow(page, name).getByLabel('action-button-remove-this-row').click();
+
 const submitForm = (page: Page) =>
   page.getByRole('dialog').getByRole('button', { name: 'Submit' }).click();
 
@@ -276,6 +279,138 @@ test('Selected Items - Receive Purchase Order', async ({ browser }) => {
   expect(submissions[1].items).toHaveLength(1);
   expect(submissions[1].items[0].line_item).toBe(991921);
   expect(submissions[1].items[0].quantity).toBe(3);
+});
+
+// Changing another field must not restore removed rows, or discard row edits
+test('Selected Items - Removed Rows (Purchase Order)', async ({ browser }) => {
+  const page = await doCachedLogin(browser);
+
+  const pks = [991971, 991972, 991973, 991974];
+
+  await mockSecondaryLists(page);
+  await mockDetail(page, `/api/order/po/${ORDER_ID}/`, {
+    pk: ORDER_ID,
+    reference: 'MOCK-ORDER',
+    description: 'Mock order',
+    status: 20,
+    line_items: pks.length,
+    completed_lines: 0
+  });
+  await mockList(
+    page,
+    '/api/order/po-line/',
+    pks.map((pk) => ({
+      pk,
+      order: ORDER_ID,
+      part: pk,
+      part_detail: mockPart(pk, `Mock Part ${pk}`),
+      supplier_part_detail: { pk, part: pk, SKU: `SKU-${pk}` },
+      quantity: 10,
+      received: 0,
+      destination: null
+    }))
+  );
+  await page.route('**/api/generate/batch-code/', (route) =>
+    route.fulfill({ status: 201, json: { batch_code: 'MOCK-BATCH' } })
+  );
+  const submissions = await mockSubmit(
+    page,
+    `/api/order/po/${ORDER_ID}/receive/`
+  );
+
+  await navigate(page, `purchasing/purchase-order/${ORDER_ID}/line-items`);
+  await page.getByText('Mock Part 991971', { exact: true }).waitFor();
+  await selectAll(page);
+  await page.getByLabel('action-button-receive-items').click();
+
+  const rows = page.getByRole('dialog').getByLabel('number-field-quantity');
+  await expect(rows).toHaveCount(4);
+
+  await removeRow(page, 'Mock Part 991971');
+  await removeRow(page, 'Mock Part 991973');
+  await expect(rows).toHaveCount(2);
+  await quantityInput(page, 'Mock Part 991972').fill('3');
+
+  // Accept the suggested batch code
+  await page.getByLabel('field-batch_code-accept-placeholder').click();
+  await expect(page.getByLabel('text-field-batch_code')).toHaveValue(
+    'MOCK-BATCH'
+  );
+
+  await expect(rows).toHaveCount(2);
+  await expect(quantityInput(page, 'Mock Part 991972')).toHaveValue('3');
+
+  // Manually adjust the batch code
+  await page.getByLabel('text-field-batch_code').fill('MY-BATCH');
+  await expect(rows).toHaveCount(2);
+
+  await submitForm(page);
+  await page.getByText('Items received').waitFor();
+
+  expect(submissions[0].batch_code).toBe('MY-BATCH');
+  expect(
+    submissions[0].items.map((item: any) => [item.line_item, item.quantity])
+  ).toEqual([
+    [991972, 3],
+    [991974, 10]
+  ]);
+});
+
+test('Selected Items - Removed Rows (Sales Order)', async ({ browser }) => {
+  const page = await doCachedLogin(browser);
+
+  const pks = [991981, 991982, 991983];
+
+  await mockSecondaryLists(page);
+  await mockDetail(page, `/api/order/so/${ORDER_ID}/`, {
+    pk: ORDER_ID,
+    reference: 'MOCK-ORDER',
+    description: 'Mock order',
+    status: 15,
+    line_items: pks.length,
+    completed_lines: 0
+  });
+  await mockList(
+    page,
+    '/api/order/so-line/',
+    pks.map((pk) => ({
+      pk,
+      order: ORDER_ID,
+      part: pk,
+      part_detail: mockPart(pk, `Mock Part ${pk}`),
+      quantity: 10,
+      allocated: 0,
+      shipped: 0,
+      available_stock: 100,
+      available_variant_stock: 0
+    }))
+  );
+  await mockList(page, '/api/stock/', []);
+
+  await navigate(page, `sales/sales-order/${ORDER_ID}/line-items`);
+  await page.getByText('Mock Part 991981', { exact: true }).waitFor();
+  await selectAll(page);
+  await page
+    .getByRole('button', { name: 'action-button-allocate-stock' })
+    .click();
+
+  const dialog = page.getByRole('dialog');
+  const rows = dialog.getByLabel('number-field-quantity');
+  await expect(rows).toHaveCount(3);
+
+  await removeRow(page, 'Mock Part 991981');
+  await expect(rows).toHaveCount(2);
+  await quantityInput(page, 'Mock Part 991982').fill('3');
+
+  // Change the source location
+  await dialog.getByLabel('tree-field-source_location').fill('production');
+  await page.getByText('Electronics production facility').click();
+  await expect(dialog.getByLabel('tree-field-source_location')).not.toHaveValue(
+    ''
+  );
+
+  await expect(rows).toHaveCount(2);
+  await expect(quantityInput(page, 'Mock Part 991982')).toHaveValue('3');
 });
 
 test('Selected Items - Stock Actions', async ({ browser }) => {
