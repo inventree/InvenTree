@@ -2038,7 +2038,7 @@ class AdminTest(ImporterMixin, AdminTestCase):
 class ImportRowsTaskTest(ImporterMixin, InvenTreeAPITestCase):
     """Tests for importing rows via the background worker."""
 
-    roles = ['purchase_order.change', 'part.change']
+    roles = ['purchase_order.add', 'part.add']
 
     def helper_session(self, model_type: str, data: str) -> int:
         """Create an import session, and accept the column mapping."""
