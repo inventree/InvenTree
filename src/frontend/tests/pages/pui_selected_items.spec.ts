@@ -80,6 +80,24 @@ async function mockSubmit(page: Page, path: string): Promise<any[]> {
   return submissions;
 }
 
+/**
+ * Mock the secondary API endpoints which are queried by the order and build pages.
+ *
+ * The mocked orders do not exist on the server, so these requests would be rejected -
+ * and a table which fails to load (after multiple retries) crashes the entire panel.
+ */
+async function mockSecondaryLists(page: Page) {
+  for (const path of [
+    '/api/order/po-extra-line/',
+    '/api/order/so-extra-line/',
+    '/api/order/ro-extra-line/',
+    '/api/order/so/shipment/',
+    '/api/build/'
+  ]) {
+    await mockList(page, path, []);
+  }
+}
+
 const selectAll = (page: Page) =>
   page.getByRole('checkbox', { name: 'Select all records' }).first().check();
 
@@ -130,6 +148,7 @@ for (const order of [
       available_variant_stock: 0
     });
 
+    await mockSecondaryLists(page);
     await mockDetail(page, `${order.api}${ORDER_ID}/`, {
       pk: ORDER_ID,
       reference: 'MOCK-ORDER',
@@ -177,7 +196,7 @@ for (const order of [
     await expect(quantityInput(page, 'Mock Partial Part')).toHaveValue('6');
 
     // Virtual parts cannot be allocated
-    await dialog.getByText('Virtual parts: 1').waitFor();
+    await dialog.getByText('Virtual parts (1)').waitFor();
     await expect(formRow(page, 'Mock Virtual Part')).toHaveCount(0);
 
     // Only the partially allocated line is submitted
@@ -204,6 +223,7 @@ test('Selected Items - Receive Purchase Order', async ({ browser }) => {
     destination: null
   });
 
+  await mockSecondaryLists(page);
   await mockDetail(page, `/api/order/po/${ORDER_ID}/`, {
     pk: ORDER_ID,
     reference: 'MOCK-ORDER',
@@ -316,33 +336,35 @@ test('Selected Items - Stock Actions', async ({ browser }) => {
   await selectAll(page);
 
   await openAction('add-stock');
-  await dialog.getByText('Serialized stock items: 1').waitFor();
+  await dialog.getByText('Serialized stock items (1)').waitFor();
   await expect(formRow(page, 'Mock Serial Part')).toHaveCount(0);
   await closeForm();
 
   await openAction('remove-stock');
-  await dialog.getByText('Serialized stock items: 1').waitFor();
-  await dialog.getByText('Stock items with no remaining quantity: 1').waitFor();
+  await dialog.getByText('Serialized stock items (1)').waitFor();
+  await dialog
+    .getByText('Stock items with no remaining quantity (1)')
+    .waitFor();
   await closeForm();
 
   await openAction('merge-stock');
-  await dialog.getByText('Serialized stock items: 1').waitFor();
+  await dialog.getByText('Serialized stock items (1)').waitFor();
   await closeForm();
 
   await openAction('assign-stock');
-  await dialog.getByText('Parts which are not salable: 1').waitFor();
+  await dialog.getByText('Parts which are not salable (1)').waitFor();
   await closeForm();
 
   // Items which are already in stock cannot be returned
   await openAction('return-stock');
-  await dialog.getByText('Items which are already in stock: 4').waitFor();
+  await dialog.getByText('Items which are already in stock (4)').waitFor();
   await formRow(page, 'Mock Customer Part').waitFor();
   await expect(dialog.getByText('Loading...')).toHaveCount(0);
   await closeForm();
 
   // Order parts wizard
   await page.getByRole('button', { name: 'action-button-order-items' }).click();
-  await page.getByText('Parts which are not purchaseable: 1').waitFor();
+  await page.getByText('Parts which are not purchaseable (1)').waitFor();
 });
 
 test('Selected Items - Receive Return Order', async ({ browser }) => {
@@ -359,6 +381,7 @@ test('Selected Items - Receive Return Order', async ({ browser }) => {
     received_date
   });
 
+  await mockSecondaryLists(page);
   await mockDetail(page, `/api/order/ro/${ORDER_ID}/`, {
     pk: ORDER_ID,
     reference: 'MOCK-ORDER',
@@ -379,7 +402,7 @@ test('Selected Items - Receive Return Order', async ({ browser }) => {
 
   await page
     .getByRole('dialog')
-    .getByText('Items which have already been received: 1')
+    .getByText('Items which have already been received (1)')
     .waitFor();
   await formRow(page, 'Mock Pending Part').waitFor();
   await expect(formRow(page, 'Mock Received Part')).toHaveCount(0);
@@ -414,6 +437,7 @@ test('Selected Items - Build Order', async ({ browser }) => {
     stock_item_detail: { pk, part: pk, quantity: 1, status: 10 }
   });
 
+  await mockSecondaryLists(page);
   await mockDetail(page, `/api/build/${ORDER_ID}/`, {
     pk: ORDER_ID,
     reference: 'MOCK-BUILD',
@@ -424,6 +448,7 @@ test('Selected Items - Build Order', async ({ browser }) => {
     completed: 0,
     status: 20
   });
+  await mockList(page, '/api/stock/', []);
   await mockList(page, '/api/build/line/', [
     line(991951, 'Mock Standard Part'),
     line(991952, 'Mock Tracked Part', { trackable: true }),
@@ -447,8 +472,8 @@ test('Selected Items - Build Order', async ({ browser }) => {
   await page
     .getByRole('button', { name: 'action-button-allocate-stock' })
     .click();
-  await dialog.getByText('Consumable items: 1').waitFor();
-  await dialog.getByText(/^Tracked parts, .*: 1$/).waitFor();
+  await dialog.getByText('Consumable items (1)').waitFor();
+  await dialog.getByText(/^Tracked parts, .* \(1\)$/).waitFor();
   await formRow(page, 'Mock Standard Part').waitFor();
   await expect(formRow(page, 'Mock Tracked Part')).toHaveCount(0);
   await expect(formRow(page, 'Mock Consumable Part')).toHaveCount(0);
@@ -458,7 +483,7 @@ test('Selected Items - Build Order', async ({ browser }) => {
   await page
     .getByRole('button', { name: 'action-button-consume-stock' })
     .click();
-  await dialog.getByText(/^Tracked parts, .*: 1$/).waitFor();
+  await dialog.getByText(/^Tracked parts, .* \(1\)$/).waitFor();
   await expect(formRow(page, 'Mock Tracked Part')).toHaveCount(0);
   await closeForm();
 
@@ -469,7 +494,7 @@ test('Selected Items - Build Order', async ({ browser }) => {
   await page
     .getByRole('button', { name: 'action-button-consume-stock' })
     .click();
-  await dialog.getByText(/^Tracked parts, .*: 1$/).waitFor();
+  await dialog.getByText(/^Tracked parts, .* \(1\)$/).waitFor();
   await formRow(page, 'Mock Untracked Item').waitFor();
   await expect(formRow(page, 'Mock Tracked Item')).toHaveCount(0);
 });
@@ -509,5 +534,5 @@ test('Selected Items - Assign to Shipment', async ({ browser }) => {
   await page.getByText('Mock Pending Part', { exact: true }).waitFor();
   await selectAll(page);
   await page.getByLabel('action-button-assign-to-shipment').click();
-  await dialog.getByText('Items which have already been shipped: 1').waitFor();
+  await dialog.getByText('Items which have already been shipped (1)').waitFor();
 });

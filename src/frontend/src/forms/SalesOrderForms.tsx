@@ -353,17 +353,12 @@ function SalesOrderAllocateLineRow({
           q = Math.min(q, available);
 
           if (q != props.item?.quantity) {
-            setQuantity(q);
             props.changeFn(props.rowId, 'quantity', q);
           }
         }
       }
     };
   }, [sourceLocation, record, props]);
-
-  const [quantity, setQuantity] = useState<number | ''>(
-    props.item?.quantity ?? ''
-  );
 
   return (
     <Table.Tr key={`table-row-${props.rowId}-${record.pk}`}>
@@ -392,9 +387,8 @@ function SalesOrderAllocateLineRow({
       <Table.Td>
         <TableFieldQuantityInput
           min={0}
-          value={quantity}
+          value={props.item.quantity ?? ''}
           onChange={(value) => {
-            setQuantity(value);
             props.changeFn(props.rowId, 'quantity', value);
           }}
           error={props.rowErrors?.quantity?.message}

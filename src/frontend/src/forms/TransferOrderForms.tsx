@@ -120,10 +120,6 @@ function TransferOrderAllocateLineRow({
   record: any;
   sourceLocation?: number | null;
 }>) {
-  const [quantity, setQuantity] = useState<number | ''>(
-    props.item?.quantity ?? ''
-  );
-
   // Statically defined field for selecting the stock item
   const stockItemField: ApiFormFieldType = useMemo(() => {
     return {
@@ -154,12 +150,11 @@ function TransferOrderAllocateLineRow({
           q = Math.max(q, required);
           q = Math.min(q, available);
 
-          setQuantity(q);
           props.changeFn(props.rowId, 'quantity', q);
         }
       }
     };
-  }, [sourceLocation, record, quantity, props.changeFn]);
+  }, [sourceLocation, record, props]);
 
   return (
     <Table.Tr key={`table-row-${props.rowId}`}>
@@ -188,9 +183,8 @@ function TransferOrderAllocateLineRow({
       <Table.Td>
         <TableFieldQuantityInput
           min={0}
-          value={quantity}
+          value={props.item.quantity ?? ''}
           onChange={(value) => {
-            setQuantity(value === '' ? 0 : value);
             props.changeFn(props.rowId, 'quantity', value);
           }}
           error={props.rowErrors?.quantity?.message}
