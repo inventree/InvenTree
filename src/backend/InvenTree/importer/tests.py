@@ -2151,3 +2151,112 @@ class ImportPermissionTest(ImporterMixin, InvenTreeAPITestCase):
         )
 
         self.assertEqual(Company.objects.count(), n)
+
+
+class ImportFailureTest(ImporterMixin, InvenTreeAPITestCase):
+    """Tests ensuring that a failed data import does not leave the session stuck."""
+
+    def helper_session(self) -> DataImportSession:
+        """Create a company import session, ready for column mapping."""
+        session = DataImportSession.objects.create(
+            data_file=self.helper_file('companies.csv'),
+            model_type='company',
+            user=self.user,
+        )
+        self.assertEqual(session.status, DataImportStatusCode.MAPPING.value)
+        return session
+
+    def test_load_failure_reverts_status(self):
+        """A failure while loading the data file returns the session to MAPPING."""
+        from error_report.models import Error
+
+        session = self.helper_session()
+
+        # Simulate the session having been handed to the background worker
+        DataImportSession.objects.filter(pk=session.pk).update(
+            status=DataImportStatusCode.IMPORTING.value
+        )
+        session.refresh_from_db()
+
+        n_errors = Error.objects.count()
+
+        with mock.patch(
+            'importer.operations.load_data_file', side_effect=OSError('File missing')
+        ):
+            session.import_data()
+
+        self.assertEqual(session.status, DataImportStatusCode.MAPPING.value)
+        session.refresh_from_db()
+        self.assertEqual(session.status, DataImportStatusCode.MAPPING.value)
+        self.assertEqual(session.rows.count(), 0)
+
+        # The error has been logged
+        self.assertEqual(Error.objects.count(), n_errors + 1)
+        self.assertIn(
+            f'importer.session.{session.pk}.import_data', Error.objects.last().path
+        )
+
+    def test_extract_failure_creates_no_rows(self):
+        """A failure partway through extracting rows does not leave partial rows."""
+        session = self.helper_session()
+
+        DataImportSession.objects.filter(pk=session.pk).update(
+            status=DataImportStatusCode.IMPORTING.value
+        )
+
+        original_extract = DataImportRow.extract_data
+        calls = []
+
+        def extract_then_fail(row, *args, **kwargs):
+            calls.append(row)
+            if len(calls) > 5:
+                raise RuntimeError('Unexpected error')
+            return original_extract(row, *args, **kwargs)
+
+        with mock.patch.object(DataImportRow, 'extract_data', extract_then_fail):
+            session.import_data()
+
+        session.refresh_from_db()
+        self.assertEqual(session.status, DataImportStatusCode.MAPPING.value)
+        self.assertEqual(session.rows.count(), 0)
+
+    def test_failure_does_not_revert_completed_import(self):
+        """A failing (e.g. duplicated) task does not revert an already imported session."""
+        session = self.helper_session()
+        session.accept_mapping()
+        session.refresh_from_db()
+        self.assertEqual(session.status, DataImportStatusCode.PROCESSING.value)
+
+        with mock.patch(
+            'importer.operations.load_data_file', side_effect=OSError('File missing')
+        ):
+            DataImportSession.objects.get(pk=session.pk).import_data()
+
+        session.refresh_from_db()
+        self.assertEqual(session.status, DataImportStatusCode.PROCESSING.value)
+        self.assertEqual(session.rows.count(), 12)
+
+    def test_accept_fields_failure_reported(self):
+        """A synchronous import failure is reported to the user, who can retry."""
+        self.assignRole('purchase_order.add')
+
+        session = self.helper_session()
+        url = reverse('api-import-session-accept-fields', kwargs={'pk': session.pk})
+
+        # Note: The background worker is not running, so the import runs synchronously
+        with mock.patch(
+            'importer.operations.load_data_file', side_effect=OSError('File missing')
+        ):
+            response = self.post(url, expected_code=400)
+
+        self.assertIn('Failed to import data', str(response.data['error']))
+
+        session.refresh_from_db()
+        self.assertEqual(session.status, DataImportStatusCode.MAPPING.value)
+
+        # Once the problem is resolved, the import can be attempted again
+        self.post(url, expected_code=200)
+
+        session.refresh_from_db()
+        self.assertEqual(session.status, DataImportStatusCode.PROCESSING.value)
+        self.assertEqual(session.rows.count(), 12)
