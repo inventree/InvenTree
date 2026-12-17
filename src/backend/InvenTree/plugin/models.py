@@ -308,15 +308,24 @@ class PluginConfig(InvenTreeMetadataMixin, models.Model):
 
         trigger_event(PluginEvents.PLUGIN_ACTIVATED, slug=self.key, active=active)
 
-        if active:
-            offload_task(check_for_migrations)
-            offload_task(
-                plugin.staticfiles.copy_plugin_static_files, self.key, group='plugin'
-            )
-        else:
-            offload_task(
-                plugin.staticfiles.clear_plugin_static_files, self.key, group='plugin'
-            )
+        def offload_updates():
+            if active:
+                offload_task(check_for_migrations)
+                offload_task(
+                    plugin.staticfiles.copy_plugin_static_files,
+                    self.key,
+                    group='plugin',
+                )
+            else:
+                offload_task(
+                    plugin.staticfiles.clear_plugin_static_files,
+                    self.key,
+                    group='plugin',
+                )
+
+        # These tasks require the updated registry, so they must run after the reload
+        # (which is also deferred until commit - callbacks run in registration order)
+        transaction.on_commit(offload_updates)
 
 
 class PluginSetting(common.models.BaseInvenTreeSetting):

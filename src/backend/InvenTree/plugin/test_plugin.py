@@ -1352,6 +1352,51 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
                 )
                 reload_plugins.reset_mock()
 
+    def test_activate_static_files(self):
+        """Static files are collected after the registry has been reloaded.
+
+        Otherwise the plugin is not yet available in the registry,
+        and the static files are (silently) not copied.
+        """
+        self.ensurePluginsLoaded()
+
+        cfg = registry.get_plugin_config('sample')
+        self.assertIsNotNone(cfg)
+
+        initial = cfg.active
+        calls = []
+
+        with (
+            patch.object(
+                registry,
+                'reload_plugins',
+                side_effect=lambda **kwargs: calls.append('reload'),
+            ),
+            patch(
+                'InvenTree.tasks.offload_task',
+                side_effect=lambda func, *args, **kwargs: calls.append(func.__name__),
+            ),
+        ):
+            # Toggle the plugin state, and then restore it
+            for state in [not initial, initial]:
+                calls.clear()
+
+                with self.captureOnCommitCallbacks(execute=True):
+                    cfg.activate(state)
+
+                    for name in [
+                        'copy_plugin_static_files',
+                        'clear_plugin_static_files',
+                    ]:
+                        self.assertNotIn(name, calls)
+
+                expected = (
+                    ['reload', 'check_for_migrations', 'copy_plugin_static_files']
+                    if state
+                    else ['reload', 'clear_plugin_static_files']
+                )
+                self.assertEqual([c for c in calls if c in expected], expected)
+
 
 class InstallerTests(TestCase):
     """Tests for the plugin installer code."""
