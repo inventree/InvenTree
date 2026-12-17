@@ -15,6 +15,7 @@ This file contains historical changelog information for the InvenTree UI compone
 - Adds `layout.renderDetails` to the plugin context, allowing plugins to render item details in the standard "details" format (see the `InvenTreeLayoutContext` and `DetailsRenderProps` types)
 - Adds `skipRow` to the `ApiFormFieldType` type, allowing table fields to omit particular rows when the form is submitted
 - Adds `TableSearchField` type, and caches the searchable fields for each table in `useStoredTableState` ([#13346](https://github.com/inventree/InvenTree/pull/13346))
+- Adds optional `onComplete` and `onFailure` callbacks to `useMonitorDataOutput` (see the `MonitorDataOutputProps` type)
 
 ### 1.7.0 - November 2026
 

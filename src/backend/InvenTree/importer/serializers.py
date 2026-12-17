@@ -308,18 +308,39 @@ class DataImportAcceptRowSerializer(serializers.Serializer):
         return rows
 
     def save(self):
-        """Complete the provided rows."""
+        """Offload the import of the provided rows to the background worker.
+
+        Returns:
+            DataOutput: An object which tracks the progress of the import task
+        """
+        from common.models import DataOutput
+        from importer.tasks import import_rows
+        from InvenTree.tasks import offload_task
+
         rows = self.validated_data['rows']
-
+        session = self.context.get('session', None)
         request = self.context.get('request', None)
+        user = getattr(request, 'user', None)
 
-        for row in rows:
-            # Check for session completion once, after all rows are processed
-            row.validate(commit=True, request=request, check_complete=False)
+        output = DataOutput.objects.create(
+            user=user if user and user.is_authenticated else None,
+            total=len(rows),
+            progress=0,
+            complete=False,
+            output_type=DataOutput.DataOutputTypes.IMPORT,
+            output=None,
+        )
 
-        if session := self.context.get('session', None):
-            # ensure current state is available
-            session.refresh_from_db()
-            session.check_complete()
+        offload_task(
+            import_rows,
+            session.pk,
+            [row.pk for row in rows],
+            output.pk,
+            user.pk if user else None,
+            group='importer',
+        )
 
-        return rows
+        # The task may have been run synchronously (e.g. no background worker)
+        output.refresh_from_db()
+
+        return output
