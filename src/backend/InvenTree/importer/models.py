@@ -421,6 +421,8 @@ class DataImportSession(models.Model):
         This ensures that if multiple import tasks are run for the same session
         (e.g. a duplicated or retried task), the rows are only created once.
         """
+        from InvenTree.cache import temporary_session_cache
+
         df = importer.operations.load_data_file(self.data_file)
 
         if df is None:
@@ -432,27 +434,41 @@ class DataImportSession(models.Model):
 
         imported_rows = []
 
+        # These values are the same for every row, so compute them once
         field_mapping = self.field_mapping
+        field_lookup_mapping = self.field_lookup_mapping
         available_fields = self.available_fields()
 
-        # Iterate through each "row" in the data file, and create a new DataImportRow object
-        for idx, row in enumerate(df):
-            row_data = dict(zip(headers, row, strict=False))
+        # Cache related field lookups for the duration of the load:
+        # the same value (e.g. a part name) is often repeated on many rows
+        self._lookup_cache = {}
 
-            # Skip completely empty rows
-            if not any(row_data.values()):
-                continue
+        try:
+            # Outside of a request (i.e. in the background worker), provide a
+            # session cache, so that values cached during serializer construction
+            # and validation (e.g. content types) are not re-queried for every row
+            with temporary_session_cache():
+                # Iterate through each "row" in the data file, and create a new DataImportRow object
+                for idx, row in enumerate(df):
+                    row_data = dict(zip(headers, row, strict=False))
 
-            row = DataImportRow(session=self, row_data=row_data, row_index=idx)
+                    # Skip completely empty rows
+                    if not any(row_data.values()):
+                        continue
 
-            row.extract_data(
-                field_mapping=field_mapping,
-                available_fields=available_fields,
-                commit=False,
-            )
+                    row = DataImportRow(session=self, row_data=row_data, row_index=idx)
 
-            row.valid = row.validate(commit=False)
-            imported_rows.append(row)
+                    row.extract_data(
+                        field_mapping=field_mapping,
+                        available_fields=available_fields,
+                        field_lookup_mapping=field_lookup_mapping,
+                        commit=False,
+                    )
+
+                    row.valid = row.validate(commit=False)
+                    imported_rows.append(row)
+        finally:
+            self._lookup_cache = None
 
         # Statuses from which the data rows can be (re)created
         importable = [
@@ -825,9 +841,17 @@ class DataImportRow(models.Model):
         self,
         available_fields: Optional[dict] = None,
         field_mapping: Optional[dict] = None,
+        field_lookup_mapping: Optional[dict] = None,
         commit=True,
     ):
-        """Extract row data from the provided data dictionary."""
+        """Extract row data from the provided data dictionary.
+
+        Arguments:
+            available_fields: Field definitions for the session (computed if not provided)
+            field_mapping: Field -> column mapping for the session (computed if not provided)
+            field_lookup_mapping: Field -> lookup field mapping for the session (computed if not provided)
+            commit: If True, save the row after extracting the data
+        """
         if not field_mapping:
             field_mapping = self.session.field_mapping
 
@@ -842,7 +866,8 @@ class DataImportRow(models.Model):
 
         self.related_field_map = {}
 
-        field_lookup_mapping = self.session.field_lookup_mapping
+        if field_lookup_mapping is None:
+            field_lookup_mapping = self.session.field_lookup_mapping
 
         # We have mapped column (file) to field (serializer) already
         for field, col in field_mapping.items():
@@ -1007,6 +1032,38 @@ class DataImportRow(models.Model):
         if field_name is None or field_name == '':
             return value
 
+        # Use the session lookup cache, if one is active (see DataImportSession.import_data)
+        cache = getattr(self.session, '_lookup_cache', None)
+
+        try:
+            cache_key = (field_name, lookup_field, value)
+            hash(cache_key)
+        except TypeError:
+            cache = None
+
+        if cache is None:
+            return self._lookup_related_field(field_name, value, lookup_field)
+
+        if cache_key not in cache:
+            try:
+                cache[cache_key] = (
+                    self._lookup_related_field(field_name, value, lookup_field),
+                    None,
+                )
+            except DjangoValidationError as exc:
+                cache[cache_key] = (None, exc.messages)
+
+        result, error = cache[cache_key]
+
+        if error is not None:
+            raise DjangoValidationError(error)
+
+        return result
+
+    def _lookup_related_field(
+        self, field_name: str, value: str, lookup_field: Optional[str] = None
+    ) -> Optional[int]:
+        """Perform the related field lookup - see lookup_related_field()."""
         if field_name in self.related_field_map:
             model = self.related_field_map[field_name]
         else:
