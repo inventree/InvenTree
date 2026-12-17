@@ -403,18 +403,8 @@ class Order(
         - Ensures the object is not locked
         - Ensures that the reference field is rebuilt whenever the instance is saved.
         """
-        # check if we are updating the model, not adding it
-        update = self.pk is not None
-
         # Locking
-        if update and self.check_locked(True):
-            # Ensure that order status can be changed still
-            if self.get_db_instance().status != self.status:
-                pass
-            else:
-                raise ValidationError({
-                    'reference': _('This order is locked and cannot be modified')
-                })
+        self.validate_not_locked()
 
         # Reference calculations
         self.reference_int = self.rebuild_reference_field(self.reference)
@@ -424,6 +414,20 @@ class Order(
         self.updated_at = InvenTree.helpers.current_time()
 
         super().save(*args, **kwargs)
+
+    def validate_not_locked(self):
+        """Raise a ValidationError if this order is locked.
+
+        Only applies when updating an existing order.
+        Changing the status of a locked order is still allowed.
+        """
+        if self.pk is None or not self.check_locked(True):
+            return
+
+        if self.get_db_instance().status == self.status:
+            raise ValidationError({
+                'reference': _('This order is locked and cannot be modified')
+            })
 
     def check_locked(self, db: bool = False) -> bool:
         """Check if this order is 'locked'.
@@ -454,6 +458,9 @@ class Order(
     def clean(self):
         """Custom clean method for the generic order class."""
         super().clean()
+
+        # Report a locked order as a validation error (e.g. in the admin interface)
+        self.validate_not_locked()
 
         # Check if a responsible owner is required for this order type
         if self.REQUIRE_RESPONSIBLE_SETTING:

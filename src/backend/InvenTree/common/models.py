@@ -224,11 +224,15 @@ class BaseInvenTreeSetting(UpdatedUserMixin, models.Model):
     Attributes:
         SETTINGS: definition of all available settings
         extra_unique_fields: List of extra fields used to be unique, e.g. for PluginConfig -> plugin
+        PROTECT_UNDEFINED: If True, mask the value of any setting which has no definition
     """
 
     SETTINGS: dict[str, SettingsKeyType] = {}
 
     CHECK_SETTING_KEY = False
+
+    # Treat the value as protected if the setting has no definition
+    PROTECT_UNDEFINED = False
 
     objects = SettingsManager()
 
@@ -1256,8 +1260,15 @@ class BaseInvenTreeSetting(UpdatedUserMixin, models.Model):
 
     @classmethod
     def is_protected(cls, key, **kwargs):
-        """Check if the setting value is protected."""
+        """Check if the setting value is protected.
+
+        If the setting has no definition, we cannot know whether the value is sensitive,
+        so the result is determined by the PROTECT_UNDEFINED class attribute.
+        """
         setting = cls.get_setting_definition(key, **cls.get_filters(**kwargs))
+
+        if not setting:
+            return cls.PROTECT_UNDEFINED
 
         return setting.get('protected', False)
 

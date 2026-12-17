@@ -285,6 +285,9 @@ class PluginSetting(common.models.BaseInvenTreeSetting):
     typ = 'plugin'
     extra_unique_fields = ['plugin']
 
+    # Definitions are only available while the plugin is active
+    PROTECT_UNDEFINED = True
+
     class Meta:
         """Meta for PluginSetting."""
 
@@ -371,6 +374,9 @@ class PluginUserSetting(common.models.BaseInvenTreeSetting):
 
     typ = 'plugin_user'
     extra_unique_fields = ['plugin', 'user']
+
+    # Definitions are only available while the plugin is active
+    PROTECT_UNDEFINED = True
 
     class Meta:
         """Meta for PluginUserSetting."""
