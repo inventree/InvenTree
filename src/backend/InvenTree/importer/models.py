@@ -410,6 +410,16 @@ class DataImportSession(models.Model):
 
         offload_task(importer.tasks.import_data, self.pk, group='importer')
 
+        # If the import ran synchronously (no background worker) and failed,
+        # the session will have been returned to the "MAPPING" state.
+        # Report the failure back to the user, rather than silently returning.
+        self.refresh_from_db(fields=['status'])
+
+        if self.status == DataImportStatusCode.MAPPING.value:
+            raise DjangoValidationError({
+                'error': _('Failed to import data from the provided file')
+            })
+
     def import_data(self) -> None:
         """Perform the data import process for this session.
 
@@ -420,13 +430,34 @@ class DataImportSession(models.Model):
 
         This ensures that if multiple import tasks are run for the same session
         (e.g. a duplicated or retried task), the rows are only created once.
+
+        If any error occurs while loading the data, the error is logged and the
+        session is returned to the "MAPPING" state, so that it does not remain
+        stuck in the "IMPORTING" state, and the user can try again.
+        """
+        try:
+            self._import_data()
+        except Exception:
+            InvenTree.exceptions.log_error(
+                f'importer.session.{self.pk}.import_data',
+                scope='importer',
+                user_id=self.user_id,
+            )
+            logger.exception("Failed to import data for session '%s'", self.pk)
+
+            # Only revert a session which is still being imported
+            DataImportSession.objects.filter(
+                pk=self.pk, status=DataImportStatusCode.IMPORTING.value
+            ).update(status=DataImportStatusCode.MAPPING.value)
+
+            self.refresh_from_db(fields=['status'])
+
+    def _import_data(self) -> None:
+        """Load the data file and create the DataImportRow objects.
+
+        Called by import_data(), which handles any errors raised here.
         """
         df = importer.operations.load_data_file(self.data_file)
-
-        if df is None:
-            # TODO: Log an error message against the import session
-            logger.error('Failed to load data file')
-            return
 
         headers = importer.operations.normalize_headers(df.headers)
 
