@@ -13,6 +13,7 @@ from django.utils.translation import gettext_lazy as _
 
 from common.admin_shared import NoEditAdminMixin
 from users.models import ApiToken, Owner, RuleSet, TipResult
+from users.permissions import can_modify_user
 from users.ruleset import RULESET_CHOICES
 
 User = get_user_model()
@@ -161,6 +162,23 @@ class InvenTreeUserAdmin(UserAdmin):
             fields += ('is_staff', 'is_superuser')
 
         return fields
+
+    def has_change_permission(self, request, obj=None):
+        """Only a superuser can modify a superuser account.
+
+        This also covers the admin "change password" form for the user.
+        """
+        if obj is not None and not can_modify_user(request.user, obj):
+            return False
+
+        return super().has_change_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        """Only a superuser can delete a superuser account."""
+        if obj is not None and not can_modify_user(request.user, obj):
+            return False
+
+        return super().has_delete_permission(request, obj)
 
 
 @admin.register(Owner)

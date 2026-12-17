@@ -16,7 +16,7 @@ class SampleValidatorPlugin(SettingsMixin, ValidationMixin, InvenTreePlugin):
     SLUG = 'validator'
     TITLE = 'Sample Validator Plugin'
     DESCRIPTION = 'A sample plugin for demonstrating custom validation functionality'
-    VERSION = '0.4.0'
+    VERSION = '0.5.0'
 
     SETTINGS = {
         'ILLEGAL_PART_CHARS': {
@@ -56,6 +56,12 @@ class SampleValidatorPlugin(SettingsMixin, ValidationMixin, InvenTreePlugin):
         'IPN_CHANGE_STAFF_ONLY': {
             'name': 'Staff IPN Changes',
             'description': 'Only staff users can change the IPN of an existing part',
+            'default': False,
+            'validator': bool,
+        },
+        'RECEIVE_REQUIRE_BATCH_CODE': {
+            'name': 'Require Batch Code on Receive',
+            'description': 'Trackable parts cannot be received against a purchase order without a batch code',
             'default': False,
             'validator': bool,
         },
@@ -188,6 +194,21 @@ class SampleValidatorPlugin(SettingsMixin, ValidationMixin, InvenTreePlugin):
 
         if len(batch_code) > 0 and prefix and not batch_code.startswith(prefix):
             self.raise_error(f"Batch code must start with '{prefix}'")
+
+    def validate_purchase_order_receive(self, line_item, data: dict):
+        """Validate the receipt of a purchase order line item.
+
+        If enabled, trackable parts cannot be received without a batch code.
+        """
+        if not self.get_setting('RECEIVE_REQUIRE_BATCH_CODE'):
+            return
+
+        part = line_item.part.part
+
+        if part.trackable and not data.get('batch_code'):
+            self.raise_error({
+                'batch_code': f"A batch code is required to receive '{part.name}'"
+            })
 
     def generate_batch_code(self, **kwargs):
         """Generate a new batch code."""

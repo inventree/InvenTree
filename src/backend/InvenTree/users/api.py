@@ -19,12 +19,13 @@ from allauth.account.internal.flows.reauthentication import (
 from allauth.mfa.utils import is_mfa_enabled
 from django_filters.rest_framework.filterset import FilterSet
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
-from rest_framework import exceptions, status
+from rest_framework import exceptions, permissions, status
 from rest_framework.generics import DestroyAPIView, GenericAPIView
 from rest_framework.response import Response
 
 import InvenTree.helpers
 import InvenTree.permissions
+import users.permissions
 from InvenTree.fields import InvenTreeOutputOption, OutputConfiguration
 from InvenTree.filters import SEARCH_ORDER_FILTER
 from InvenTree.mixins import (
@@ -196,6 +197,23 @@ class UserDetail(RetrieveUpdateDestroyAPI):
     queryset = User.objects.all()
     serializer_class = ExtendedUserSerializer
     permission_classes = [InvenTree.permissions.StaffRolePermissionOrReadOnly]
+
+    def check_object_permissions(self, request, obj):
+        """Prevent non-superuser accounts from modifying a superuser account.
+
+        A staff user with the 'admin' role may edit other users, but must not be
+        able to change (e.g. the email address), deactivate or delete a superuser.
+        Otherwise they could take over the superuser account.
+        """
+        super().check_object_permissions(request, obj)
+
+        if request.method in permissions.SAFE_METHODS:
+            return
+
+        if not users.permissions.can_modify_user(request.user, obj):
+            raise exceptions.PermissionDenied(
+                _('Only a superuser can modify a superuser account')
+            )
 
     def perform_destroy(self, instance):
         """Override destroy method to ensure sessions are deleted first."""

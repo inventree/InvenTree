@@ -428,6 +428,8 @@ class InvenTreeAuditMixin(ModelFeatureMixin):
             (for models whose access is determined by the linked object, e.g. attachments)
         AUDIT_EVENT_TYPES: Enumeration of named event types which can be recorded against this model
             (e.g. StockHistoryCode) - see audit.helpers.audit_event
+        AUDIT_CONTEXT_FIELDS: Fields whose current values are captured as a point-in-time snapshot
+            in every audit entry (stored under additional_data['context'] and exposed as entry.context)
     """
 
     MODEL_FEATURE = 'org.inventree.i.modelfeatures.history'
@@ -440,6 +442,27 @@ class InvenTreeAuditMixin(ModelFeatureMixin):
     AUDIT_VIEW_RESTRICTION: Optional[str] = None
     AUDIT_REQUIRE_PARENT_PERMISSION: bool = False
     AUDIT_EVENT_TYPES: Optional[type] = None
+    AUDIT_CONTEXT_FIELDS: tuple[str, ...] = ()
+
+    def get_audit_context(self, action, changes: dict) -> dict:
+        """Return a dict of point-in-time field values to record alongside an audit entry.
+
+        By default, captures the current value of every field listed in AUDIT_CONTEXT_FIELDS
+        on every audit entry (CREATE, UPDATE, DELETE), regardless of whether the field itself
+        changed. Subclasses may override this to capture conditional or computed context.
+        """
+        if not self.AUDIT_CONTEXT_FIELDS:
+            return {}
+
+        context = {}
+
+        for field_name in self.AUDIT_CONTEXT_FIELDS:
+            value = getattr(self, field_name, None)
+
+            if not hasattr(value, 'resolve_expression'):
+                context[field_name] = value
+
+        return context
 
     def get_audit_parent(self):
         """Return the "parent" object for audit log entries against this instance.

@@ -60,6 +60,8 @@ Users and groups are managed from the *Users / Access* panel of the [Admin Cente
 !!! info "Required Permissions"
     Creating and editing users and groups requires the *staff* flag **and** the relevant permissions for the *Admin* role. Users without these permissions can view the users and groups, but cannot make any changes.
 
+    Superuser accounts can only be edited or deleted by another superuser.
+
 ### Users
 
 The *Users* table lists all user accounts, along with the number of groups each user belongs to and their *Administrator*, *Superuser* and *Active* flags. Use the {{ icon("plus", color="green") }} button to create a new user.

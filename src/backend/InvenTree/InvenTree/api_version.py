@@ -1,10 +1,32 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 596
+INVENTREE_API_VERSION = 602
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v602 -> 2026-12-17 : https://github.com/inventree/InvenTree/pull/13564
+    - The "accept_rows" endpoint for a data import session now offloads the import to the background worker
+    - The "accept_rows" endpoint now returns a DataOutput object, which can be used to monitor import progress
+    - Adds "import" to the DataOutput output types
+
+v601 -> 2026-12-16 : https://github.com/inventree/InvenTree/pull/13562
+    - Adds read-only "protected" field to the settings API endpoints, indicating that the value of the setting is hidden
+
+v600 -> 2026-12-15 : https://github.com/inventree/InvenTree/pull/13538
+    - Adds optional "substitutes" field to the BuildLine API endpoint
+    - Adds "has_substitutes" filter to the BuildLine and BomItem API endpoints
+
+v599 -> 2026-12-13 : https://github.com/inventree/InvenTree/pull/13526
+    - more reauth functions provided by allauth
+
+v598 -> 2026-12-13
+    - Adds "context" field to AuditLogEntry API responses for point-in-time field snapshots (e.g. StockItem quantity)
+    - Merges custom status changes into a single "status" change detail row with "status_class" and display labels
+
+v597 -> 2026-12-10 : https://github.com/inventree/InvenTree/pull/13511
+    - Adds role and settings maps for feature toggles
 
 v596 -> 2026-12-09 : https://github.com/inventree/InvenTree/pull/13509
     - Adds optional "quantity" field to the BuildOrder auto-allocate API endpoint, to allocate untracked stock for a number of additional build outputs

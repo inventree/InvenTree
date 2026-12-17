@@ -57,6 +57,21 @@ test('Plugins - Settings', async ({ browser }) => {
   await page.getByLabel('number-field-value').fill(originalValue);
   await page.getByRole('button', { name: 'Submit' }).click();
 
+  // Protected settings should display an empty dialog, rather than the masked value
+  await expect(page.getByLabel('edit-setting-PROTECTED_SETTING')).toHaveText(
+    '***'
+  );
+  await page.getByLabel('edit-setting-PROTECTED_SETTING').click();
+  await expect(page.getByLabel('text-field-value')).toHaveValue('');
+
+  // An unmodified value cannot be submitted
+  await expect(page.getByRole('button', { name: 'Submit' })).toBeDisabled();
+  await page.getByLabel('text-field-value').fill('my-secret-value');
+  await page.getByRole('button', { name: 'Submit' }).click();
+  await page
+    .getByText('Setting PROTECTED_SETTING updated successfully')
+    .waitFor();
+
   // Select supplier
   await page.getByLabel('edit-setting-SELECT_COMPANY').click();
   await page.getByLabel('related-field-value').fill('mouser');

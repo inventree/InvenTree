@@ -191,10 +191,6 @@ export default function BuildAllocatedStockTable({
 
   const [selectedItems, setSelectedItems] = useState<any[]>([]);
 
-  const itemsToConsume = useMemo(() => {
-    return selectedItems.filter((item) => !item.part_detail?.trackable);
-  }, [selectedItems]);
-
   const [consumeTaskId, setConsumeTaskId] = useState<string>('');
 
   useBackgroundTask({
@@ -208,7 +204,7 @@ export default function BuildAllocatedStockTable({
 
   const consumeStock = useConsumeBuildItemsForm({
     buildId: buildId ?? 0,
-    allocatedItems: itemsToConsume,
+    allocatedItems: selectedItems,
     onFormSuccess: (response: any) => {
       table.clearSelectedRecords();
 

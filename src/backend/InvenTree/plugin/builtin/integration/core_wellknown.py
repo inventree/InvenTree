@@ -1,8 +1,10 @@
 """Base plugin which defines the built-in well-known entries."""
 
+from typing import Any
+
 from django.http import HttpRequest, JsonResponse
 from django.shortcuts import redirect
-from django.urls import path, reverse_lazy
+from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
 
 from flags.state import flag_enabled
@@ -10,10 +12,10 @@ from flags.state import flag_enabled
 import InvenTree.helpers
 from InvenTree.permissions import auth_exempt
 from plugin import InvenTreePlugin
-from plugin.mixins import UrlsMixin, WellKnownMixin
+from plugin.mixins import WellKnownMixin
 
 
-class InvenTreeWellKnown(WellKnownMixin, UrlsMixin, InvenTreePlugin):
+class InvenTreeWellKnown(WellKnownMixin, InvenTreePlugin):
     """Plugin which provides built-in well-known URLs."""
 
     NAME = 'InvenTreeWellKnown'
@@ -25,12 +27,17 @@ class InvenTreeWellKnown(WellKnownMixin, UrlsMixin, InvenTreePlugin):
 
     def get_well_known_urls(
         self, request: 'HttpRequest | None' = None
-    ) -> list[tuple[str, str]]:
-        """Return all built-in well-known entries."""
+    ) -> list[tuple[str, Any]]:
+        """Return all built-in well-known entries.
+
+        The built-in entries are provided as views (served directly under /.well-known/),
+        rather than as redirects to plugin URLs. This ensures they work regardless of
+        whether plugin support (or custom plugin URLs) are enabled.
+        """
         data = []
 
         # See https://www.w3.org/TR/passkey-endpoints/
-        data.append(('passkey-endpoints', reverse_lazy(f'plugin:{self.slug}:passkey')))
+        data.append(('passkey-endpoints', self.view_passkey))
 
         # Check if OIDC is enabled, and if so, add the relevant entries
         try:
@@ -44,14 +51,11 @@ class InvenTreeWellKnown(WellKnownMixin, UrlsMixin, InvenTreePlugin):
             pass
 
         # change password to help pwd managers - see https://adamj.eu/tech/2026/09/16/django-change-password-url/
-        data.append((
-            'change-password',
-            reverse_lazy(f'plugin:{self.slug}:change-password'),
-        ))
+        data.append(('change-password', self.view_change_password))
         # dead url (for change-password)
         data.append((
             'resource-that-should-not-exist-whose-status-code-should-not-be-200',
-            reverse_lazy(f'plugin:{self.slug}:dead'),
+            self.view_dead,
         ))
 
         return data
@@ -75,11 +79,3 @@ class InvenTreeWellKnown(WellKnownMixin, UrlsMixin, InvenTreePlugin):
     def view_dead(self, request, *args, **kwargs):
         """Return a 404 for the dead well-known entry."""
         return JsonResponse({'error': 'Not found'}, status=404)
-
-    def setup_urls(self):
-        """Urls that are exposed by this plugin."""
-        return [
-            path('passkey/', self.view_passkey, name='passkey'),
-            path('change-password', self.view_change_password, name='change-password'),
-            path('dead', self.view_dead, name='dead'),
-        ]

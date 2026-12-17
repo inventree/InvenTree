@@ -91,6 +91,27 @@ export const clickOnRowMenu = async (cell) => {
   await row.getByLabel(/row-action-menu-/i).click();
 };
 
+/**
+ * Open the row menu for the given cell, and click on the specified menu item.
+ *
+ * If the table is refreshed while the menu is open, the row is re-rendered and
+ * the menu is closed - so both steps are retried together.
+ */
+export const clickOnRowMenuItem = async (
+  page: Page,
+  cell: Locator,
+  name: string
+) => {
+  await expect(async () => {
+    // Close any menu which is still open from a previous attempt
+    await page.keyboard.press('Escape');
+    await clickOnRowMenu(cell);
+    await page
+      .getByRole('menuitem', { name: name, exact: true })
+      .click({ timeout: 2500 });
+  }).toPass({ timeout: 30000 });
+};
+
 interface NavigateOptions {
   waitUntil?: 'load' | 'domcontentloaded' | 'networkidle';
   baseUrl?: string;

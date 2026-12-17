@@ -7,6 +7,7 @@ from django.db.utils import OperationalError, ProgrammingError
 import structlog
 
 from InvenTree.exceptions import log_error
+from InvenTree.helpers import str2bool
 from plugin import PluginMixinEnum
 
 logger = structlog.get_logger('inventree')
@@ -180,31 +181,62 @@ class SettingsMixin:
             settings_definition=self.settings, plugin=self.plugin_config()
         )
 
-    def get_settings_dict(self) -> dict:
+    def get_settings_dict(self, include_protected: bool = False) -> dict:
         """Return a dictionary of all settings for this plugin.
 
         - For each setting, return <key>: <value> pair.
+        - Values are converted to the native type of the setting (e.g. bool / int / float).
         - If the setting is not defined, return the default value (if defined).
+        - Any values which are overridden by the server configuration are respected.
+
+        Arguments:
+            include_protected: If True, include the (unmasked) values of protected settings.
+                Do not enable this if the result is made available to users, e.g. as context data for a UI feature.
 
         Returns:
             dict: Dictionary of all settings for this plugin
         """
+        from common.settings import plugin_setting_overrides
         from plugin.models import PluginSetting
 
-        keys = self.settings.keys()
+        config = self.plugin_config()
+        overrides = plugin_setting_overrides(config.key) if config else {}
 
-        settings = PluginSetting.objects.filter(
-            plugin=self.plugin_config(), key__in=keys
+        stored_values = dict(
+            PluginSetting.objects.filter(plugin=config).values_list('key', 'value')
         )
 
         settings_dict = {}
 
-        for setting in settings:
-            settings_dict[setting.key] = setting.value
+        for key, definition in self.settings.items():
+            if definition.get('protected', False) and not include_protected:
+                continue
 
-        # Add any missing settings
-        for key in keys:
-            if key not in settings_dict:
-                settings_dict[key] = self.settings[key].get('default')
+            default = definition.get('default')
+
+            if callable(default):
+                default = default()
+
+            value = overrides.get(key, stored_values.get(key.upper(), default))
+            validator = definition.get('validator')
+
+            if value is None:
+                pass
+            elif PluginSetting.validator_is_bool(validator):
+                value = str2bool(value)
+            elif PluginSetting.validator_is_int(validator):
+                value = self._cast_setting(value, int, default)
+            elif PluginSetting.validator_is_float(validator):
+                value = self._cast_setting(value, float, default)
+
+            settings_dict[key] = value
 
         return settings_dict
+
+    @staticmethod
+    def _cast_setting(value: Any, cast: type, default: Any) -> Any:
+        """Cast a setting value to the specified type, or return the default value."""
+        try:
+            return cast(value)
+        except (ValueError, TypeError):
+            return default
