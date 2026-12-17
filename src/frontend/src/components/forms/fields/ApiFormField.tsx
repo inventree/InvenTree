@@ -94,6 +94,7 @@ export function ApiFormField({
       placeholderWarningCompare: undefined,
       singleFetchFunction: undefined,
       fetchParams: undefined,
+      hideInitialValue: undefined,
       autoFillFilters: undefined,
       onValueChange: undefined,
       adjustFilters: undefined,

@@ -290,7 +290,7 @@ export function ApiForm({
     const res: NestedDict = {};
 
     for (const [k, field] of Object.entries(fields)) {
-      const dataValue = data[k];
+      const dataValue = field.hideInitialValue ? undefined : data[k];
 
       if (
         field.field_type === 'nested object' &&

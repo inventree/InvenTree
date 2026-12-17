@@ -77,6 +77,7 @@ export type ApiFormFieldHeader = {
  * @param skipRow : Optional function to determine if a row should be omitted from the submitted data (for table fields)
  * @param singleFetchFunction : Optional function to fetch a single value for this field (used for fetching the initial value when editing an existing object)
  * @param fetchParams : Optional query parameters required on the initial data request to populate this field (e.g. optional serializer fields such as 'tags')
+ * @param hideInitialValue : Display an empty field, rather than the value fetched from the server (e.g. for masked values)
  */
 export type ApiFormFieldType = {
   label?: string;
@@ -142,6 +143,7 @@ export type ApiFormFieldType = {
   depends_on?: string[];
   singleFetchFunction?: (value: any) => Promise<any> | null;
   fetchParams?: Record<string, string>;
+  hideInitialValue?: boolean;
 };
 
 export type ApiFormFieldSet = Record<string, ApiFormFieldType>;
