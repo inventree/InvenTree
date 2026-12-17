@@ -7288,6 +7288,36 @@ class OrderAllocationValidationTest(InvenTreeAPITestCase):
         with self.assertRaises(ValidationError):
             alloc_invalid.full_clean()
 
+        # Allocating more than available stock quantity should fail
+        alloc_exceeds = models.SalesOrderAllocation(
+            line=line, item=variant_stock, quantity=11, shipment=shipment
+        )
+        with self.assertRaises(ValidationError):
+            alloc_exceeds.full_clean()
+
+        # Creating a new allocation with non-positive quantity should fail
+        alloc_zero = models.SalesOrderAllocation(
+            line=line, item=variant_stock, quantity=0, shipment=shipment
+        )
+        with self.assertRaises(ValidationError):
+            alloc_zero.full_clean()
+
+        # Serialized stock must have quantity == 1
+        trackable_part = Part.objects.create(
+            name='Serialized Widget', salable=True, trackable=True, description=''
+        )
+        serial_stock = StockItem.objects.create(
+            part=trackable_part, quantity=1, serial='SO-SER-1', location=self.location
+        )
+        serial_line = models.SalesOrderLineItem.objects.create(
+            order=order, part=trackable_part, quantity=2
+        )
+        alloc_serial = models.SalesOrderAllocation(
+            line=serial_line, item=serial_stock, quantity=0.5, shipment=shipment
+        )
+        with self.assertRaises(ValidationError):
+            alloc_serial.full_clean()
+
     def test_transfer_order_allocation_validation(self):
         """Test validation when allocating stock to a TransferOrder."""
         dest_loc = StockLocation.objects.create(name='Dest Location')
@@ -7318,3 +7348,46 @@ class OrderAllocationValidationTest(InvenTreeAPITestCase):
         )
         with self.assertRaises(ValidationError):
             alloc_invalid.full_clean()
+
+        # Allocating more than available stock quantity should fail
+        alloc_exceeds = models.TransferOrderAllocation(
+            line=line, item=variant_stock, quantity=11
+        )
+        with self.assertRaises(ValidationError):
+            alloc_exceeds.full_clean()
+
+        # Over-allocating across multiple allocations should fail
+        line_2 = models.TransferOrderLineItem.objects.create(
+            order=order, part=self.base_part, quantity=10
+        )
+        alloc_over = models.TransferOrderAllocation(
+            line=line_2, item=variant_stock, quantity=6
+        )
+        with self.assertRaises(ValidationError):
+            alloc_over.full_clean()
+
+        # Creating a new allocation with non-positive quantity should fail
+        alloc_zero = models.TransferOrderAllocation(
+            line=line_2, item=variant_stock, quantity=0
+        )
+        with self.assertRaises(ValidationError):
+            alloc_zero.full_clean()
+
+        # Serialized stock must have quantity == 1
+        trackable_part = Part.objects.create(
+            name='Serialized Transfer Widget',
+            salable=True,
+            trackable=True,
+            description='',
+        )
+        serial_stock = StockItem.objects.create(
+            part=trackable_part, quantity=1, serial='TO-SER-1', location=self.location
+        )
+        serial_line = models.TransferOrderLineItem.objects.create(
+            order=order, part=trackable_part, quantity=2
+        )
+        alloc_serial = models.TransferOrderAllocation(
+            line=serial_line, item=serial_stock, quantity=0.5
+        )
+        with self.assertRaises(ValidationError):
+            alloc_serial.full_clean()

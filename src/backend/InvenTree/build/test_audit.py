@@ -696,10 +696,16 @@ class BuildStockAuditTest(BuildTestBase):
 
     def test_allocation_audit_disabled_and_edge_cases(self):
         """Allocation audit helpers handle disabled auditlog and edge cases cleanly."""
+        from django.db.models.signals import post_save
+
         from auditlog.context import disable_auditlog
 
-        from build.models import BuildItem
-        from stock.allocations import record_allocations_edited
+        from build.models import BuildItem, BuildLine
+        from stock.allocations import (
+            record_allocations_created,
+            record_allocations_edited,
+        )
+        from stock.models import StockItem
         from stock.status_codes import StockHistoryCode
 
         n = len(self.stock_entries(self.stock_1_2))
@@ -708,6 +714,8 @@ class BuildStockAuditTest(BuildTestBase):
             allocation = BuildItem.objects.create(
                 build_line=self.line_1, stock_item=self.stock_1_2, quantity=5
             )
+            record_allocations_created([allocation])
+            record_allocations_edited([(allocation, 3)])
             allocation.quantity = 8
             allocation.save()
             allocation.delete()
@@ -722,7 +730,16 @@ class BuildStockAuditTest(BuildTestBase):
         record_allocations_edited([(allocation, 5)])
         self.assertEqual(self.stock_entries(self.stock_1_2, n), [])
 
-        # Missing previous DB row on update is a no-op
+        # Missing stock_item on bulk creation is safely ignored
+        record_allocations_created([
+            BuildItem(build_line=self.line_1, stock_item=None, quantity=1)
+        ])
+
+        # post_save with created=False and no pre_save snapshot is a no-op
+        post_save.send(sender=BuildItem, instance=allocation, created=False)
+        self.assertEqual(self.stock_entries(self.stock_1_2, n), [])
+
+        # Missing previous DB row on update re-inserts cleanly without an edit entry
         allocation.quantity = 6
         BuildItem.objects.filter(pk=allocation.pk).delete()
         allocation.save()
@@ -734,3 +751,109 @@ class BuildStockAuditTest(BuildTestBase):
             ],
             [],
         )
+
+        # Stale BuildItem whose StockItem was deleted in DB is safely ignored on delete
+        temp_stock = StockItem.objects.create(part=self.sub_part_1, quantity=5)
+        temp_alloc = BuildItem.objects.create(
+            build_line=self.line_1, stock_item=temp_stock, quantity=2
+        )
+        stale_alloc = BuildItem.objects.get(pk=temp_alloc.pk)
+        StockItem.objects.filter(pk=temp_stock.pk).delete()
+        stale_alloc.delete()
+
+        # Stale BuildItem whose BuildLine was deleted in DB still records against StockItem
+        temp_build = Build.objects.create(
+            part=self.assembly, quantity=1, reference='BO-9998'
+        )
+        temp_line = temp_build.build_lines.get(bom_item=self.bom_item_1)
+        line_alloc = BuildItem.objects.create(
+            build_line=temp_line, stock_item=self.stock_1_2, quantity=3
+        )
+        stale_line_alloc = BuildItem.objects.get(pk=line_alloc.pk)
+        BuildLine.objects.filter(pk=temp_line.pk).delete()
+        n = len(self.stock_entries(self.stock_1_2))
+        record_allocations_created([stale_line_alloc])
+        [entry] = self.stock_entries(self.stock_1_2, n)
+        self.assertEqual(entry.event_type, StockHistoryCode.STOCK_ALLOCATED)
+        self.assertNotIn('buildorder', entry.additional_data['deltas'])
+
+        # Clearing and re-setting install_into records previous / new build_output deltas
+        tracked_alloc = BuildItem.objects.create(
+            build_line=self.line_1,
+            stock_item=self.stock_1_2,
+            quantity=1,
+            install_into=self.output_1,
+        )
+        n_comp = len(self.stock_entries(self.stock_1_2))
+        tracked_alloc.install_into = None
+        tracked_alloc.save()
+        tracked_alloc.install_into = self.output_2
+        tracked_alloc.save()
+
+        cleared, reassigned = self.stock_entries(self.stock_1_2, n_comp)
+        self.assertEqual(
+            cleared.additional_data['deltas']['previous_build_output']['pk'],
+            self.output_1.pk,
+        )
+        self.assertNotIn('build_output', cleared.additional_data['deltas'])
+        self.assertNotIn('previous_build_output', reassigned.additional_data['deltas'])
+        self.assertEqual(
+            reassigned.additional_data['deltas']['build_output']['pk'], self.output_2.pk
+        )
+
+    def test_create_serialized_outputs_auto_allocate(self):
+        """Creating serialized outputs with auto_allocate=True records STOCK_ALLOCATED events."""
+        from stock.models import StockItem
+        from stock.status_codes import StockHistoryCode
+
+        self.build.part.trackable = True
+        self.build.part.save()
+
+        component = StockItem.objects.create(
+            part=self.sub_part_3, quantity=1, serial='AUTO-TRK-1'
+        )
+        n = len(self.stock_entries(component))
+
+        outputs = self.build.create_build_output(
+            1, serials=['AUTO-TRK-1'], auto_allocate=True, user=self.user
+        )
+        output = outputs.get()
+
+        [entry] = self.stock_entries(component, n)
+        self.assertEqual(entry.event_type, StockHistoryCode.STOCK_ALLOCATED)
+        self.assertEqual(entry.actor, self.user)
+        self.assertEqual(
+            entry.additional_data['deltas']['buildorder']['pk'], self.build.pk
+        )
+        self.assertEqual(
+            entry.additional_data['deltas']['build_output']['pk'], output.pk
+        )
+        self.assertEqual(entry.additional_data['deltas']['quantity'], 1.0)
+
+    def test_auto_allocate_tracked_stock(self):
+        """Auto-allocating tracked stock against existing serialized outputs records STOCK_ALLOCATED."""
+        from stock.models import StockItem
+        from stock.status_codes import StockHistoryCode
+
+        self.build.part.trackable = True
+        self.build.part.save()
+
+        output = self.build.create_build_output(
+            1, serials=['AUTO-TRK-2'], auto_allocate=False, user=self.user
+        ).get()
+        component = StockItem.objects.create(
+            part=self.sub_part_3, quantity=1, serial='AUTO-TRK-2'
+        )
+        n = len(self.stock_entries(component))
+
+        self.build.auto_allocate_stock(item_type=Build.BuildItemTypes.TRACKED)
+
+        [entry] = self.stock_entries(component, n)
+        self.assertEqual(entry.event_type, StockHistoryCode.STOCK_ALLOCATED)
+        self.assertEqual(
+            entry.additional_data['deltas']['buildorder']['pk'], self.build.pk
+        )
+        self.assertEqual(
+            entry.additional_data['deltas']['build_output']['pk'], output.pk
+        )
+        self.assertEqual(entry.additional_data['deltas']['quantity'], 1.0)

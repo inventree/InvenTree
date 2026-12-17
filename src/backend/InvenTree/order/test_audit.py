@@ -660,6 +660,90 @@ class SalesOrderAuditTest(OrderAuditTestBase):
             models.SalesOrderAllocation.objects.filter(pk=shipped_alloc.pk).exists()
         )
 
+    def test_allocate_serial_numbers(self):
+        """Allocating serialized stock via allocate_serial_numbers records STOCK_ALLOCATED events."""
+        from part.models import Part
+        from stock.models import StockItem
+        from stock.status_codes import StockHistoryCode
+
+        trackable = Part.objects.create(
+            name='Serialized Audit Widget',
+            description='Trackable widget',
+            salable=True,
+            trackable=True,
+        )
+        item_1 = StockItem.objects.create(part=trackable, quantity=1, serial='SO-S-1')
+        item_2 = StockItem.objects.create(part=trackable, quantity=1, serial='SO-S-2')
+
+        order = models.SalesOrder.objects.create(
+            customer=self.customer, reference='SO-SER-1'
+        )
+        line = models.SalesOrderLineItem.objects.create(
+            order=order, part=trackable, quantity=2
+        )
+
+        order.allocate_serial_numbers(line, 2, 'SO-S-1,SO-S-2')
+
+        for item in (item_1, item_2):
+            [entry] = list(
+                self.entries(
+                    StockItem, item.pk, event_type=StockHistoryCode.STOCK_ALLOCATED
+                ).order_by('pk')
+            )
+            self.assertEqual(
+                entry.additional_data['deltas']['salesorder']['pk'], order.pk
+            )
+            self.assertEqual(entry.additional_data['deltas']['quantity'], 1.0)
+
+    def test_allocation_edge_cases(self):
+        """Sales order allocation audit handles stale deletions and inactive reassignments."""
+        from stock.models import StockItem
+        from stock.status_codes import StockHistoryCode
+
+        order = models.SalesOrder.objects.create(
+            customer=self.customer, reference='SO-EDGE-1'
+        )
+        line = models.SalesOrderLineItem.objects.create(
+            order=order, part=self.part, quantity=10
+        )
+        shipment = models.SalesOrderShipment.objects.create(
+            order=order, reference='SHIP-EDGE'
+        )
+        alloc = models.SalesOrderAllocation.objects.create(
+            line=line, shipment=shipment, item=self.stock, quantity=2
+        )
+
+        # Deleting a stale allocation whose shipment was deleted in DB is a safe no-op
+        stale_alloc = models.SalesOrderAllocation.objects.get(pk=alloc.pk)
+        models.SalesOrderShipment.objects.filter(pk=shipment.pk).delete()
+        n = self.entries(StockItem, self.stock.pk).count()
+        stale_alloc.delete()
+        self.assertEqual(self.entries(StockItem, self.stock.pk).count(), n)
+
+        # Reassigning item on an already-shipped allocation does not log STOCK_DEALLOCATED
+        shipped_shipment = models.SalesOrderShipment.objects.create(
+            order=order, reference='SHIP-DONE'
+        )
+        order.issue_order()
+        other_stock = StockItem.objects.create(part=self.part, quantity=10)
+        shipped_alloc = models.SalesOrderAllocation.objects.create(
+            line=line, shipment=shipped_shipment, item=self.stock, quantity=2
+        )
+        shipped_shipment.complete_shipment(self.user)
+
+        n_old = self.entries(StockItem, self.stock.pk).count()
+        n_new = self.entries(StockItem, other_stock.pk).count()
+        shipped_alloc.item = other_stock
+        shipped_alloc.save()
+
+        self.assertEqual(
+            list(self.entries(StockItem, self.stock.pk).order_by('pk')[n_old:]), []
+        )
+        [new_entry] = list(
+            self.entries(StockItem, other_stock.pk).order_by('pk')[n_new:]
+        )
+        self.assertEqual(new_entry.event_type, StockHistoryCode.STOCK_ALLOCATED)
+
 
 class ReturnOrderAuditTest(OrderAuditTestBase):
     """Audit tests for ReturnOrder, line items and extra lines."""
@@ -977,3 +1061,45 @@ class TransferOrderAuditTest(OrderAuditTestBase):
                 pk=completed_alloc.pk
             ).exists()
         )
+
+    def test_allocate_serial_numbers_api(self):
+        """Allocating serialized stock to a TransferOrder via API records STOCK_ALLOCATED events."""
+        from part.models import Part
+        from stock.models import StockItem
+        from stock.status_codes import StockHistoryCode
+
+        trackable = Part.objects.create(
+            name='Serialized Transfer Audit Widget',
+            description='Trackable widget',
+            trackable=True,
+        )
+        item_1 = StockItem.objects.create(
+            part=trackable, quantity=1, serial='TO-S-1', location=self.source
+        )
+        item_2 = StockItem.objects.create(
+            part=trackable, quantity=1, serial='TO-S-2', location=self.source
+        )
+
+        order = models.TransferOrder.objects.create(
+            reference='TO-SER-1', take_from=self.source, destination=self.target
+        )
+        line = models.TransferOrderLineItem.objects.create(
+            order=order, part=trackable, quantity=2
+        )
+
+        self.post(
+            reverse('api-transfer-order-allocate-serials', kwargs={'pk': order.pk}),
+            {'line_item': line.pk, 'quantity': 2, 'serial_numbers': 'TO-S-1,TO-S-2'},
+            expected_code=201,
+        )
+
+        for item in (item_1, item_2):
+            [entry] = list(
+                self.entries(
+                    StockItem, item.pk, event_type=StockHistoryCode.STOCK_ALLOCATED
+                ).order_by('pk')
+            )
+            self.assertEqual(
+                entry.additional_data['deltas']['transferorder']['pk'], order.pk
+            )
+            self.assertEqual(entry.additional_data['deltas']['quantity'], 1.0)

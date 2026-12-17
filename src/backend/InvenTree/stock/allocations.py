@@ -130,11 +130,6 @@ def _build_deltas(
 
 def _log_allocation(instance, event_type: int, *, actor=None, **delta_kwargs) -> None:
     """Record an allocation event against the allocation's StockItem."""
-    from stock.models import StockItem
-
-    if not is_audited(StockItem):
-        return
-
     spec = _allocation_specs()[type(instance)]
 
     if (stock_item := _get_related(instance, spec.stock_field)) is None:
