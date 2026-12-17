@@ -314,7 +314,8 @@ class DataImportAcceptRowSerializer(serializers.Serializer):
         request = self.context.get('request', None)
 
         for row in rows:
-            row.validate(commit=True, request=request)
+            # Check for session completion once, after all rows are processed
+            row.validate(commit=True, request=request, check_complete=False)
 
         if session := self.context.get('session', None):
             # ensure current state is available
