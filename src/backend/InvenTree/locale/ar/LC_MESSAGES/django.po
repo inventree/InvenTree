@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: inventree\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 09:18+0000\n"
-"PO-Revision-Date: 2026-12-15 09:22\n"
+"POT-Creation-Date: 2026-12-16 03:12+0000\n"
+"PO-Revision-Date: 2026-12-16 03:16\n"
 "Last-Translator: \n"
 "Language-Team: Arabic\n"
 "Language: ar_SA\n"
@@ -86,7 +86,7 @@ msgid "No value provided"
 msgstr "لم يتم تقديم قيمة"
 
 #: InvenTree/conversion.py:358 InvenTree/conversion.py:372
-#: InvenTree/helpers.py:733 order/models.py:973 order/models.py:1267
+#: InvenTree/helpers.py:733 order/models.py:973 order/models.py:1278
 #: part/models.py:3125 stock/models.py:2236
 msgid "Invalid quantity provided"
 msgstr "الكمية المقدمة غير صحيحة"
@@ -113,7 +113,7 @@ msgstr "غير صالح عشري قيمة"
 
 #: InvenTree/fields.py:286 audit/models.py:465 build/serializers.py:563
 #: build/serializers.py:767 build/serializers.py:1978 common/models.py:3271
-#: company/models.py:928 order/models.py:2359
+#: company/models.py:928 order/models.py:2370
 #: report/templates/report/inventree_build_order_report.html:171
 #: stock/models.py:3921 stock/serializers.py:866 stock/serializers.py:1060
 #: stock/serializers.py:1253 stock/serializers.py:1431
@@ -198,11 +198,11 @@ msgstr "بعيد خادم مرتجع فارغ استجابة"
 msgid "Supplied URL is not a valid image file"
 msgstr "مورد URL هو غير صالح صورة ملف"
 
-#: InvenTree/magic_login.py:32
+#: InvenTree/magic_login.py:56
 msgid "Log in to the app"
 msgstr "سجل في إلى ال تطبيق"
 
-#: InvenTree/magic_login.py:42 company/models.py:221 company/models.py:543
+#: InvenTree/magic_login.py:66 company/models.py:221 company/models.py:543
 #: users/serializers.py:244 users/serializers.py:578
 msgid "Email"
 msgstr "البريد الإلكتروني"
@@ -595,7 +595,7 @@ msgstr ""
 msgid "Deltas"
 msgstr ""
 
-#: audit/serializers.py:151 common/models.py:3639 order/models.py:2419
+#: audit/serializers.py:151 common/models.py:3639 order/models.py:2430
 #: plugin/serializers.py:93
 msgid "Context"
 msgstr "سياق"
@@ -613,7 +613,7 @@ msgid "Deleted"
 msgstr ""
 
 #: build/api.py:74 order/api.py:132 order/api.py:301 order/api.py:1547
-#: order/serializers.py:99
+#: order/serializers.py:100
 msgid "Order Status"
 msgstr "حالة الطلب"
 
@@ -632,8 +632,8 @@ msgstr "تضمين متغيرات"
 #: build/serializers.py:1703 company/models.py:1141 company/serializers.py:484
 #: order/api.py:329 order/api.py:333 order/api.py:1005 order/api.py:1350
 #: order/api.py:1353 order/api.py:2222 order/api.py:2225 order/api.py:2380
-#: order/models.py:2546 order/models.py:2723 order/models.py:2724
-#: order/models.py:4377 order/models.py:4378 part/api.py:1133 part/api.py:1136
+#: order/models.py:2557 order/models.py:2762 order/models.py:2763
+#: order/models.py:4416 order/models.py:4417 part/api.py:1133 part/api.py:1136
 #: part/api.py:1367 part/models.py:551 part/models.py:2683 part/models.py:2740
 #: part/models.py:2881 part/models.py:3219 part/models.py:3761
 #: part/serializers.py:1307 part/serializers.py:1790 pricing/models.py:724
@@ -773,8 +773,8 @@ msgid "Has Substitutes"
 msgstr ""
 
 #: build/api.py:614 build/serializers.py:1748 company/api.py:340
-#: company/serializers.py:458 order/serializers.py:1481
-#: order/serializers.py:2834 part/serializers.py:799 part/serializers.py:1168
+#: company/serializers.py:458 order/serializers.py:1519
+#: order/serializers.py:2872 part/serializers.py:799 part/serializers.py:1168
 #: part/serializers.py:1565 templates/email/low_stock_notification.html:18
 msgid "On Order"
 msgstr "قيد الطلب"
@@ -783,7 +783,7 @@ msgstr "قيد الطلب"
 msgid "Build not found"
 msgstr "إنتاج غير تم العثور"
 
-#: build/api.py:1191 build/models.py:182 order/models.py:2579
+#: build/api.py:1191 build/models.py:182 order/models.py:2590
 #: report/templates/report/inventree_build_order_report.html:104
 #: stock/serializers.py:93 templates/email/build_order_completed.html:16
 #: templates/email/overdue_build_order.html:15
@@ -793,8 +793,8 @@ msgstr "أمر إنتاج"
 #: build/api.py:1205 build/api.py:1209 build/serializers.py:441
 #: build/serializers.py:551 build/serializers.py:744 build/serializers.py:1464
 #: build/serializers.py:1470 order/api.py:1397 order/api.py:1402
-#: order/api.py:2261 order/api.py:2266 order/serializers.py:887
-#: order/serializers.py:1040 order/serializers.py:2393 part/serializers.py:1327
+#: order/api.py:2261 order/api.py:2266 order/serializers.py:888
+#: order/serializers.py:1041 order/serializers.py:2431 part/serializers.py:1327
 #: stock/api.py:1172 stock/serializers.py:111 stock/serializers.py:716
 #: stock/serializers.py:858 stock/serializers.py:1054 stock/serializers.py:1177
 #: stock/serializers.py:1245 stock/serializers.py:1824
@@ -853,8 +853,8 @@ msgid "Build Order Reference"
 msgstr "أمر الإنتاج مرجع"
 
 #: build/models.py:332 build/serializers.py:1622 order/models.py:840
-#: order/models.py:1628 order/models.py:2352 order/models.py:3593
-#: order/models.py:4082 part/models.py:3311
+#: order/models.py:1639 order/models.py:2363 order/models.py:3632
+#: order/models.py:4121 part/models.py:3311
 #: report/templates/report/inventree_bill_of_materials_report.html:139
 #: report/templates/report/inventree_purchase_order_report.html:34
 #: report/templates/report/inventree_return_order_report.html:25
@@ -866,7 +866,7 @@ msgstr "المرجع"
 #: build/models.py:338 common/models.py:197 common/models.py:2585
 #: common/models.py:2726 common/models.py:2912 common/models.py:3539
 #: company/models.py:648 company/models.py:919
-#: generic/models/modelmixins.py:1022 order/models.py:596 order/models.py:2412
+#: generic/models/modelmixins.py:1022 order/models.py:596 order/models.py:2423
 #: part/models.py:1204 report/models.py:240 report/models.py:990
 #: report/models.py:1017
 #: report/templates/report/inventree_build_order_report.html:116
@@ -894,8 +894,8 @@ msgstr "طلب البيع مرجع"
 msgid "Sales Order to which this build is allocated"
 msgstr "طلب البيع إلى الذي هذا إنتاج هو مخصص"
 
-#: build/models.py:375 build/serializers.py:606 order/models.py:4102
-#: order/serializers.py:2127
+#: build/models.py:375 build/serializers.py:606 order/models.py:4141
+#: order/serializers.py:2165
 msgid "Source Location"
 msgstr "المصدر موقع"
 
@@ -911,7 +911,7 @@ msgstr "خارجي إنتاج"
 msgid "This build order is fulfilled externally"
 msgstr "هذا أمر الإنتاج هو fulfilled externally"
 
-#: build/models.py:393 order/models.py:4112
+#: build/models.py:393 order/models.py:4151
 msgid "Destination Location"
 msgstr "الوجهة موقع"
 
@@ -943,8 +943,8 @@ msgstr "حالة إنتاج"
 msgid "Build status code"
 msgstr "إنتاج حالة رمز"
 
-#: build/models.py:429 build/serializers.py:428 order/serializers.py:904
-#: order/serializers.py:1046 stock/models.py:1380 stock/serializers.py:85
+#: build/models.py:429 build/serializers.py:428 order/serializers.py:905
+#: order/serializers.py:1047 stock/models.py:1380 stock/serializers.py:85
 #: stock/serializers.py:2076
 msgid "Batch Code"
 msgstr "رمز الدفعة"
@@ -953,7 +953,7 @@ msgstr "رمز الدفعة"
 msgid "Batch code for this build output"
 msgstr "رمز الدفعة لـ هذا مخرجات الإنتاج"
 
-#: build/models.py:437 order/models.py:633 order/serializers.py:166
+#: build/models.py:437 order/models.py:633 order/serializers.py:167
 #: part/models.py:1424 stock/models.py:1461
 msgid "Creation Date"
 msgstr "تاريخ الإنشاء"
@@ -974,8 +974,8 @@ msgstr "تاريخ هدف إكمال"
 msgid "Target date for build completion. Build will be overdue after this date."
 msgstr "التاريخ المستهدف لـ إنتاج إكمال. إنتاج سوف يكون متأخر بعد هذا تاريخ."
 
-#: build/models.py:457 order/models.py:898 order/models.py:3632
-#: order/models.py:4131
+#: build/models.py:457 order/models.py:898 order/models.py:3671
+#: order/models.py:4170
 msgid "Completion Date"
 msgstr "تاريخ الإكمال"
 
@@ -1019,8 +1019,8 @@ msgid "Priority of this build order"
 msgstr "Priority لـ هذا أمر الإنتاج"
 
 #: build/models.py:516 common/models.py:172 common/models.py:190
-#: order/api.py:186 order/models.py:605 order/models.py:2384
-#: order/serializers.py:952 order/serializers.py:1060 stock/api.py:749
+#: order/api.py:186 order/models.py:605 order/models.py:2395
+#: order/serializers.py:953 order/serializers.py:1061 stock/api.py:749
 #: stock/models.py:1507
 msgid "Project Code"
 msgstr "مشروع رمز"
@@ -1059,8 +1059,8 @@ msgstr ""
 
 #: build/models.py:1427 build/models.py:1613 build/serializers.py:342
 #: build/serializers.py:403 build/serializers.py:1131 build/serializers.py:1313
-#: build/serializers.py:1929 order/models.py:970 order/serializers.py:662
-#: order/serializers.py:898 part/models.py:3109
+#: build/serializers.py:1929 order/models.py:970 order/serializers.py:663
+#: order/serializers.py:899 part/models.py:3109
 #: plugin/base/barcodes/serializers.py:259 stock/models.py:1220
 #: stock/models.py:1634 stock/models.py:1718 stock/models.py:2028
 #: stock/models.py:2239 stock/models.py:2612 stock/serializers.py:836
@@ -1089,8 +1089,8 @@ msgstr "مخصص عناصر المخزون هي ما زال في الإنتاج"
 msgid "Cannot partially complete a build output with allocated items"
 msgstr "لا يمكن partially مكتمل مخرجات الإنتاج مع مخصص عناصر"
 
-#: build/models.py:1794 order/models.py:4564 order/serializers.py:2091
-#: order/serializers.py:2955 stock/models.py:1624 stock/models.py:2020
+#: build/models.py:1794 order/models.py:4603 order/serializers.py:2129
+#: order/serializers.py:2993 stock/models.py:1624 stock/models.py:2020
 #: stock/models.py:2243 stock/models.py:2616 stock/models.py:2893
 msgid "Stock item no longer exists"
 msgstr ""
@@ -1105,9 +1105,9 @@ msgstr "إنتاج كائن"
 
 #: build/models.py:2485 build/models.py:2788 build/serializers.py:328
 #: build/serializers.py:388 build/serializers.py:1643 common/models.py:1465
-#: order/models.py:2315 order/models.py:3484 order/models.py:4531
-#: order/serializers.py:1978 order/serializers.py:2491
-#: order/serializers.py:3082 part/models.py:2697 part/models.py:3249
+#: order/models.py:2326 order/models.py:3523 order/models.py:4570
+#: order/serializers.py:2016 order/serializers.py:2529
+#: order/serializers.py:3120 part/models.py:2697 part/models.py:3249
 #: report/templates/report/inventree_bill_of_materials_report.html:138
 #: report/templates/report/inventree_build_order_report.html:112
 #: report/templates/report/inventree_purchase_order_report.html:35
@@ -1156,13 +1156,13 @@ msgstr "يجب أن يكون كمية مخصص أكبر من صفر"
 msgid "Quantity must be 1 for serialized stock"
 msgstr "يجب أن يكون الكمية 1 لـ مسلسل مخزون"
 
-#: build/models.py:2734 order/models.py:3433 order/models.py:4495
+#: build/models.py:2734 order/models.py:3472 order/models.py:4534
 msgid "Stock item is over-allocated"
 msgstr "عنصر المخزون هو over-allocated"
 
 #: build/models.py:2778 build/serializers.py:1111 build/serializers.py:1429
-#: order/serializers.py:1805 order/serializers.py:1826
-#: order/serializers.py:2857 order/serializers.py:2878
+#: order/serializers.py:1843 order/serializers.py:1864
+#: order/serializers.py:2895 order/serializers.py:2916
 #: report/templates/report/inventree_sales_order_shipment_report.html:28
 #: stock/api.py:1635 stock/models.py:498 stock/serializers.py:102
 #: stock/serializers.py:960 stock/serializers.py:1675 stock/serializers.py:1792
@@ -1221,8 +1221,8 @@ msgstr "عدد صحيح كمية مطلوب لـ قابل للتتبع أصنا�
 msgid "Integer quantity required, as the bill of materials contains trackable parts"
 msgstr "عدد صحيح كمية مطلوب، بصفته ال قائمة المواد يحتوي قابل للتتبع أصناف"
 
-#: build/serializers.py:435 order/serializers.py:920 order/serializers.py:1982
-#: order/serializers.py:3086 stock/serializers.py:847
+#: build/serializers.py:435 order/serializers.py:921 order/serializers.py:2020
+#: order/serializers.py:3124 stock/serializers.py:847
 msgid "Serial Numbers"
 msgstr "الأرقام التسلسلية"
 
@@ -1242,7 +1242,7 @@ msgstr "تلقائي تخصيص الأرقام التسلسلية"
 msgid "Automatically allocate required items with matching serial numbers"
 msgstr "تلقائيًا تخصيص مطلوب عناصر مع مطابق الأرقام التسلسلية"
 
-#: build/serializers.py:485 order/serializers.py:1018 stock/api.py:1378
+#: build/serializers.py:485 order/serializers.py:1019 stock/api.py:1378
 #: stock/models.py:831 stock/models.py:2639
 msgid "The following serial numbers already exist or are invalid"
 msgstr "ال التالي الأرقام التسلسلية بالفعل موجود أو هي غير صالح"
@@ -1271,7 +1271,7 @@ msgstr "Reason لـ scrapping مخرجات الإنتاج(s)"
 msgid "Stock location where parts are to be sourced (leave blank to take from any location)"
 msgstr "موقع المخزون حيث أصناف هي إلى يكون sourced (ترك فارغ إلى take من أي موقع)"
 
-#: build/serializers.py:617 order/serializers.py:2138
+#: build/serializers.py:617 order/serializers.py:2176
 msgid "Exclude Location"
 msgstr "استبعاد موقع"
 
@@ -1279,7 +1279,7 @@ msgstr "استبعاد موقع"
 msgid "Exclude stock items from this selected location"
 msgstr "استبعاد عناصر المخزون من هذا محدد موقع"
 
-#: build/serializers.py:623 order/serializers.py:2153
+#: build/serializers.py:623 order/serializers.py:2191
 msgid "Interchangeable Stock"
 msgstr "Interchangeable مخزون"
 
@@ -1303,11 +1303,11 @@ msgstr "اختياري عناصر"
 msgid "Allocate optional BOM items to build order"
 msgstr "تخصيص اختياري BOM عناصر إلى أمر الإنتاج"
 
-#: build/serializers.py:642 order/serializers.py:2162
+#: build/serializers.py:642 order/serializers.py:2200
 msgid "Stock Priority"
 msgstr "مخزون Priority"
 
-#: build/serializers.py:643 order/serializers.py:2163
+#: build/serializers.py:643 order/serializers.py:2201
 msgid "Preferred order in which matching stock items are consumed"
 msgstr "Preferred طلب في الذي مطابق عناصر المخزون هي مستهلك"
 
@@ -1328,7 +1328,7 @@ msgstr "موقع لـ مكتمل إنتاج مخرجات"
 msgid "Structural locations cannot be assigned stock items"
 msgstr "هيكلي مواقع لا يمكن يكون مسند عناصر المخزون"
 
-#: build/serializers.py:762 order/serializers.py:2668
+#: build/serializers.py:762 order/serializers.py:2706
 msgid "Accept Incomplete Allocation"
 msgstr "قبول غير مكتمل تخصيص"
 
@@ -1404,7 +1404,7 @@ msgstr "قبول ذلك عناصر المخزون لديه غير تم بالك�
 msgid "Required stock has not been fully allocated"
 msgstr "مطلوب مخزون لديه غير تم بالكامل مخصص"
 
-#: build/serializers.py:960 order/serializers.py:556 order/serializers.py:1883
+#: build/serializers.py:960 order/serializers.py:557 order/serializers.py:1921
 msgid "Accept Incomplete"
 msgstr "قبول غير مكتمل"
 
@@ -1464,8 +1464,8 @@ msgstr "يجب أن يكون مخرجات الإنتاج محدد لـ تخصي�
 msgid "Build output cannot be specified for allocation of untracked parts"
 msgstr "مخرجات الإنتاج لا يمكن يكون محدد لـ تخصيص لـ untracked أصناف"
 
-#: build/serializers.py:1248 order/serializers.py:2071
-#: order/serializers.py:2936
+#: build/serializers.py:1248 order/serializers.py:2109
+#: order/serializers.py:2974
 msgid "Allocation items must be provided"
 msgstr "يجب أن يكون تخصيص عناصر مقدم"
 
@@ -1526,7 +1526,7 @@ msgid "Build"
 msgstr "إنتاج"
 
 #: build/serializers.py:1502 company/models.py:737 order/api.py:342
-#: order/api.py:347 order/api.py:552 order/serializers.py:654
+#: order/api.py:347 order/api.py:552 order/serializers.py:655
 #: stock/models.py:1316 stock/serializers.py:683
 msgid "Supplier Part"
 msgstr "صنف المورد"
@@ -1564,8 +1564,8 @@ msgstr "عنصر قائمة المواد"
 msgid "Substitutes"
 msgstr ""
 
-#: build/serializers.py:1749 order/serializers.py:1482
-#: order/serializers.py:2835 part/serializers.py:1172 part/serializers.py:1569
+#: build/serializers.py:1749 order/serializers.py:1520
+#: order/serializers.py:2873 part/serializers.py:1172 part/serializers.py:1569
 msgid "In Production"
 msgstr "قيد الإنتاج"
 
@@ -2047,8 +2047,8 @@ msgstr "المستخدم"
 msgid "Price break quantity"
 msgstr "كمية سعر فاصل"
 
-#: common/models.py:1473 company/serializers.py:361 order/models.py:2429
-#: order/models.py:3967
+#: common/models.py:1473 company/serializers.py:361 order/models.py:2440
+#: order/models.py:4006
 msgid "Price"
 msgstr "السعر"
 
@@ -2146,7 +2146,7 @@ msgstr "عنوان"
 
 #: common/models.py:1866 common/models.py:2260 company/models.py:234
 #: company/models.py:564 company/models.py:639 company/models.py:910
-#: order/models.py:611 order/models.py:2365 order/models.py:2991
+#: order/models.py:611 order/models.py:2376 order/models.py:3030
 #: part/models.py:1255
 #: report/templates/report/inventree_build_order_report.html:163
 msgid "Link"
@@ -2631,7 +2631,7 @@ msgid "Parameter Value"
 msgstr "معلمة قيمة"
 
 #: common/models.py:3232 common/models.py:3270 company/models.py:927
-#: order/serializers.py:940 order/serializers.py:2399 part/models.py:3319
+#: order/serializers.py:941 order/serializers.py:2437 part/models.py:3319
 #: part/models.py:3793
 #: report/templates/report/inventree_bill_of_materials_report.html:140
 #: report/templates/report/inventree_purchase_order_report.html:38
@@ -4141,7 +4141,7 @@ msgid "Contact email address"
 msgstr "جهة اتصال بريد إلكتروني عنوان"
 
 #: company/models.py:227 company/models.py:370 order/models.py:674
-#: order/models.py:2936 users/models.py:827
+#: order/models.py:2975 users/models.py:827
 msgid "Contact"
 msgstr "جهة الاتصال"
 
@@ -4201,7 +4201,7 @@ msgstr ""
 msgid "Company Tax ID"
 msgstr "شركة Tax ID"
 
-#: company/models.py:418 order/models.py:684 order/models.py:2926
+#: company/models.py:418 order/models.py:684 order/models.py:2965
 msgid "Address"
 msgstr "العنوان"
 
@@ -4319,7 +4319,7 @@ msgstr "تحديد صنف"
 msgid "Select manufacturer"
 msgstr "تحديد شركة مصنعة"
 
-#: company/models.py:632 company/serializers.py:549 order/serializers.py:783
+#: company/models.py:632 company/serializers.py:549 order/serializers.py:784
 #: part/serializers.py:434
 msgid "MPN"
 msgstr ""
@@ -4392,7 +4392,7 @@ msgstr "أساس تكلفة"
 msgid "Minimum charge (e.g. stocking fee)"
 msgstr "أدنى charge (e.g. stocking fee)"
 
-#: company/models.py:944 order/serializers.py:931 stock/models.py:1336
+#: company/models.py:944 order/serializers.py:932 stock/models.py:1336
 #: stock/serializers.py:2088
 msgid "Packaging"
 msgstr "تعبئة"
@@ -4486,7 +4486,7 @@ msgstr "غير صالح choice"
 msgid "{n} item(s) cannot be deleted"
 msgstr ""
 
-#: generic/models/modelmixins.py:72
+#: generic/models/modelmixins.py:72 order/models.py:2646
 msgid "Error running plugin validation"
 msgstr "خطأ في تشغيل التحقق من صحة الإضافات"
 
@@ -5073,9 +5073,9 @@ msgid "Purchase order not found"
 msgstr ""
 
 #: order/api.py:535 order/api.py:990 order/api.py:1333 order/api.py:2205
-#: order/api.py:2365 order/models.py:2527 order/models.py:2655
-#: order/models.py:2714 order/models.py:2917 order/models.py:3352
-#: order/models.py:3923 order/models.py:3991 order/models.py:4368
+#: order/api.py:2365 order/models.py:2538 order/models.py:2694
+#: order/models.py:2753 order/models.py:2956 order/models.py:3391
+#: order/models.py:3962 order/models.py:4030 order/models.py:4407
 msgid "Order"
 msgstr "الطلب"
 
@@ -5083,7 +5083,7 @@ msgstr "الطلب"
 msgid "Order Complete"
 msgstr "طلب مكتمل"
 
-#: order/api.py:571 order/api.py:575 order/serializers.py:794
+#: order/api.py:571 order/api.py:575 order/serializers.py:795
 msgid "Internal Part"
 msgstr "داخلي صنف"
 
@@ -5119,15 +5119,15 @@ msgstr ""
 msgid "Transfer order not found"
 msgstr ""
 
-#: order/api.py:2623 order/models.py:748 order/models.py:2528
-#: order/models.py:2656
+#: order/api.py:2623 order/models.py:748 order/models.py:2539
+#: order/models.py:2695
 #: report/templates/report/inventree_purchase_order_report.html:13
 #: stock/serializers.py:129 templates/email/overdue_purchase_order.html:15
 msgid "Purchase Order"
 msgstr "طلب شراء"
 
-#: order/api.py:2625 order/models.py:1565 order/models.py:2715
-#: order/models.py:2918 order/models.py:3353
+#: order/api.py:2625 order/models.py:1576 order/models.py:2754
+#: order/models.py:2957 order/models.py:3392
 #: report/templates/report/inventree_build_order_report.html:134
 #: report/templates/report/inventree_sales_order_report.html:13
 #: report/templates/report/inventree_sales_order_shipment_report.html:14
@@ -5135,14 +5135,14 @@ msgstr "طلب شراء"
 msgid "Sales Order"
 msgstr "طلب بيع"
 
-#: order/api.py:2627 order/models.py:3527 order/models.py:3924
-#: order/models.py:3992
+#: order/api.py:2627 order/models.py:3566 order/models.py:3963
+#: order/models.py:4031
 #: report/templates/report/inventree_return_order_report.html:12
 #: templates/email/overdue_return_order.html:15
 msgid "Return Order"
 msgstr "طلب إرجاع"
 
-#: order/api.py:2629 order/models.py:4014 order/models.py:4369
+#: order/api.py:2629 order/models.py:4053 order/models.py:4408
 #: report/templates/report/inventree_transfer_order_report.html:11
 msgid "Transfer Order"
 msgstr "طلب تحويل"
@@ -5157,11 +5157,11 @@ msgstr "إجمالي سعر"
 msgid "Total price for this order"
 msgstr "إجمالي سعر لـ هذا طلب"
 
-#: order/models.py:196 order/serializers.py:71
+#: order/models.py:196 order/serializers.py:72
 msgid "Order Currency"
 msgstr "طلب عملة"
 
-#: order/models.py:199 order/serializers.py:72
+#: order/models.py:199 order/serializers.py:73
 msgid "Currency for this order (leave blank to use company default)"
 msgstr "عملة لـ هذا طلب (ترك فارغ إلى استخدام شركة افتراضي)"
 
@@ -5185,11 +5185,11 @@ msgstr "عنوان يقوم غير مطابقة محدد شركة"
 msgid "Order description (optional)"
 msgstr "طلب وصف (اختياري)"
 
-#: order/models.py:606 order/models.py:2385
+#: order/models.py:606 order/models.py:2396
 msgid "Select project code for this order"
 msgstr "تحديد مشروع رمز لـ هذا طلب"
 
-#: order/models.py:612 order/models.py:2366 order/models.py:2992
+#: order/models.py:612 order/models.py:2377 order/models.py:3031
 msgid "Link to external page"
 msgstr "رابط إلى خارجي صفحة"
 
@@ -5201,7 +5201,7 @@ msgstr "تاريخ بدء"
 msgid "Scheduled start date for this order"
 msgstr "مجدول بدء تاريخ لـ هذا طلب"
 
-#: order/models.py:626 order/models.py:2373 order/serializers.py:318
+#: order/models.py:626 order/models.py:2384 order/serializers.py:319
 #: report/templates/report/inventree_build_order_report.html:124
 msgid "Target Date"
 msgstr "التاريخ المستهدف"
@@ -5246,16 +5246,16 @@ msgstr ""
 msgid "Delivery address does not match selected receiving company"
 msgstr ""
 
-#: order/models.py:834 order/models.py:1622 order/models.py:4075
+#: order/models.py:834 order/models.py:1633 order/models.py:4114
 msgid "deleted"
 msgstr ""
 
-#: order/models.py:841 order/models.py:1629
+#: order/models.py:841 order/models.py:1640
 msgid "Order reference"
 msgstr "طلب مرجع"
 
-#: order/models.py:850 order/models.py:1653 order/models.py:3618
-#: order/models.py:4091 stock/serializers.py:1114 users/models.py:808
+#: order/models.py:850 order/models.py:1664 order/models.py:3657
+#: order/models.py:4130 stock/serializers.py:1114 users/models.py:808
 msgid "Status"
 msgstr "الحالة"
 
@@ -5287,15 +5287,15 @@ msgstr "مورد طلب مرجع رمز"
 msgid "received by"
 msgstr "مستلم حسب"
 
-#: order/models.py:899 order/models.py:3633 order/models.py:4132
+#: order/models.py:899 order/models.py:3672 order/models.py:4171
 msgid "Date order was completed"
 msgstr "تاريخ طلب كان مكتمل"
 
-#: order/models.py:908 order/models.py:2586
+#: order/models.py:908 order/models.py:2597
 msgid "Destination"
 msgstr "الوجهة"
 
-#: order/models.py:909 order/models.py:2590
+#: order/models.py:909 order/models.py:2601
 msgid "Destination for received items"
 msgstr "الوجهة لـ مستلم عناصر"
 
@@ -5319,509 +5319,509 @@ msgstr ""
 msgid "Part supplier must match PO supplier"
 msgstr "صنف مورد يجب مطابقة PO مورد"
 
-#: order/models.py:1245
+#: order/models.py:1248
 msgid "Line item does not match purchase order"
 msgstr "بند يقوم غير مطابقة طلب الشراء"
 
-#: order/models.py:1248
+#: order/models.py:1251
 msgid "Line item is missing a linked part"
 msgstr "بند هو مفقود مرتبط صنف"
 
-#: order/models.py:1263
+#: order/models.py:1274
 msgid "Quantity must be a positive number"
 msgstr "يجب أن يكون الكمية موجب رقم"
 
-#: order/models.py:1304
+#: order/models.py:1315
 msgid "Serial numbers cannot be assigned to virtual parts"
 msgstr "الأرقام التسلسلية لا يمكن يكون مسند إلى افتراضي أصناف"
 
-#: order/models.py:1546
+#: order/models.py:1557
 msgid "Allow any stock (serialized or unserialized)"
 msgstr "السماح أي مخزون (مسلسل أو unserialized)"
 
-#: order/models.py:1547
+#: order/models.py:1558
 msgid "Serialized stock only"
 msgstr "مسلسل مخزون فقط"
 
-#: order/models.py:1548
+#: order/models.py:1559
 msgid "Unserialized stock only"
 msgstr "Unserialized مخزون فقط"
 
-#: order/models.py:1640 order/models.py:3605 stock/models.py:1358
+#: order/models.py:1651 order/models.py:3644 stock/models.py:1358
 #: stock/models.py:1359 stock/serializers.py:1727
 #: templates/email/overdue_return_order.html:16
 #: templates/email/overdue_sales_order.html:16
 msgid "Customer"
 msgstr "العميل"
 
-#: order/models.py:1641
+#: order/models.py:1652
 msgid "Company to which the items are being sold"
 msgstr "شركة إلى الذي ال عناصر هي being sold"
 
-#: order/models.py:1654
+#: order/models.py:1665
 msgid "Sales order status"
 msgstr "حالة طلب البيع"
 
-#: order/models.py:1660 order/models.py:3625
+#: order/models.py:1671 order/models.py:3664
 msgid "Customer Reference "
 msgstr "عميل مرجع"
 
-#: order/models.py:1661 order/models.py:3626
+#: order/models.py:1672 order/models.py:3665
 msgid "Customer order reference code"
 msgstr "عميل طلب مرجع رمز"
 
-#: order/models.py:1665 order/models.py:2944
+#: order/models.py:1676 order/models.py:2983
 msgid "Shipment Date"
 msgstr "تاريخ شحنة"
 
-#: order/models.py:1674
+#: order/models.py:1685
 msgid "shipped by"
 msgstr "مشحون حسب"
 
-#: order/models.py:1857 order/serializers.py:1817 order/serializers.py:1973
-#: order/serializers.py:2869 order/serializers.py:3077
+#: order/models.py:1868 order/serializers.py:1855 order/serializers.py:2011
+#: order/serializers.py:2907 order/serializers.py:3115
 msgid "Line item is not associated with this order"
 msgstr "بند هو غير مرتبط مع هذا طلب"
 
-#: order/models.py:1920 order/serializers.py:3171
+#: order/models.py:1931 order/serializers.py:3209
 msgid "No match found for the following serial numbers"
 msgstr "لا مطابقة تم العثور لـ ال التالي الأرقام التسلسلية"
 
-#: order/models.py:1927 order/serializers.py:3178
+#: order/models.py:1938 order/serializers.py:3216
 msgid "The following serial numbers are unavailable"
 msgstr "ال التالي الأرقام التسلسلية هي غير متاح"
 
-#: order/models.py:1967 order/models.py:4176
+#: order/models.py:1978 order/models.py:4215
 msgid "Order is already complete"
 msgstr "طلب هو بالفعل مكتمل"
 
-#: order/models.py:1970 order/models.py:4179
+#: order/models.py:1981 order/models.py:4218
 msgid "Order is already cancelled"
 msgstr "طلب هو بالفعل ملغى"
 
-#: order/models.py:1974
+#: order/models.py:1985
 msgid "Only an open order can be marked as complete"
 msgstr "فقط فتح طلب يمكن يكون معلّم بصفته مكتمل"
 
-#: order/models.py:1978
+#: order/models.py:1989
 msgid "Order cannot be completed as there are incomplete shipments"
 msgstr "طلب لا يمكن يكون مكتمل بصفته هناك هي غير مكتمل شحنات"
 
-#: order/models.py:1983
+#: order/models.py:1994
 msgid "Order cannot be completed as there are incomplete allocations"
 msgstr "طلب لا يمكن يكون مكتمل بصفته هناك هي غير مكتمل تخصيصات"
 
-#: order/models.py:1992
+#: order/models.py:2003
 msgid "Order cannot be completed as there are incomplete line items"
 msgstr "طلب لا يمكن يكون مكتمل بصفته هناك هي غير مكتمل البنود"
 
-#: order/models.py:2283 order/models.py:2308
+#: order/models.py:2294 order/models.py:2319
 msgid "The order is locked and cannot be modified"
 msgstr "ال طلب هو مقفل و لا يمكن يكون modified"
 
-#: order/models.py:2316
+#: order/models.py:2327
 msgid "Item quantity"
 msgstr "كمية عنصر"
 
-#: order/models.py:2324
+#: order/models.py:2335
 msgid "Discount"
 msgstr ""
 
-#: order/models.py:2325
+#: order/models.py:2336
 msgid "Discount percentage applied to this line item (0-100)"
 msgstr ""
 
-#: order/models.py:2343
+#: order/models.py:2354
 msgid "Line Number"
 msgstr "سطر رقم"
 
-#: order/models.py:2344
+#: order/models.py:2355
 msgid "Line number for this item (optional)"
 msgstr "سطر رقم لـ هذا عنصر (اختياري)"
 
-#: order/models.py:2353
+#: order/models.py:2364
 msgid "Line item reference"
 msgstr "بند مرجع"
 
-#: order/models.py:2360
+#: order/models.py:2371
 msgid "Line item notes"
 msgstr "بند ملاحظات"
 
-#: order/models.py:2375
+#: order/models.py:2386
 msgid "Target date for this line item (leave blank to use the target date from the order)"
 msgstr "التاريخ المستهدف لـ هذا بند (ترك فارغ إلى استخدام ال التاريخ المستهدف من ال طلب)"
 
-#: order/models.py:2405
+#: order/models.py:2416
 msgid "Extra line"
 msgstr ""
 
-#: order/models.py:2413
+#: order/models.py:2424
 msgid "Line item description (optional)"
 msgstr "بند وصف (اختياري)"
 
-#: order/models.py:2420
+#: order/models.py:2431
 msgid "Additional context for this line"
 msgstr "Additional سياق لـ هذا سطر"
 
-#: order/models.py:2430
+#: order/models.py:2441
 msgid "Unit price"
 msgstr "سعر الوحدة"
 
-#: order/models.py:2451
+#: order/models.py:2462
 msgid "Purchase Order Line Item"
 msgstr "طلب الشراء بند"
 
-#: order/models.py:2480
+#: order/models.py:2491
 msgid "Supplier part must match supplier"
 msgstr "صنف المورد يجب مطابقة مورد"
 
-#: order/models.py:2488
+#: order/models.py:2499
 msgid "Build order must be marked as external"
 msgstr "يجب أن يكون أمر الإنتاج معلّم بصفته خارجي"
 
-#: order/models.py:2495
+#: order/models.py:2506
 msgid "Build orders can only be linked to assembly parts"
 msgstr "أوامر الإنتاج يمكن فقط يكون مرتبط إلى تجميع أصناف"
 
-#: order/models.py:2501
+#: order/models.py:2512
 msgid "Build order part must match line item part"
 msgstr "أمر الإنتاج صنف يجب مطابقة بند صنف"
 
-#: order/models.py:2511
+#: order/models.py:2522
 msgid "An external build order is required for assembly parts"
 msgstr "خارجي أمر الإنتاج هو مطلوب لـ تجميع أصناف"
 
-#: order/models.py:2547
+#: order/models.py:2558
 msgid "Supplier part"
 msgstr "صنف المورد"
 
-#: order/models.py:2554
+#: order/models.py:2565
 msgid "Received"
 msgstr "مستلم"
 
-#: order/models.py:2555
+#: order/models.py:2566
 msgid "Number of items received"
 msgstr "عدد عناصر مستلم"
 
-#: order/models.py:2563 stock/models.py:1488 stock/serializers.py:769
+#: order/models.py:2574 stock/models.py:1488 stock/serializers.py:769
 #: stock/serializers.py:1186
 msgid "Purchase Price"
 msgstr "سعر الشراء"
 
-#: order/models.py:2564
+#: order/models.py:2575
 msgid "Unit purchase price"
 msgstr "وحدة سعر الشراء"
 
-#: order/models.py:2580
+#: order/models.py:2591
 msgid "External Build Order to be fulfilled by this line item"
 msgstr "خارجي أمر الإنتاج إلى يكون fulfilled حسب هذا بند"
 
-#: order/models.py:2644
+#: order/models.py:2683
 msgid "Purchase Order Extra Line"
 msgstr "طلب الشراء إضافي سطر"
 
-#: order/models.py:2673
+#: order/models.py:2712
 msgid "Sales Order Line Item"
 msgstr "طلب البيع بند"
 
-#: order/models.py:2699
+#: order/models.py:2738
 msgid "Only salable parts can be assigned to a sales order"
 msgstr "فقط قابل للبيع أصناف يمكن يكون مسند إلى طلب البيع"
 
-#: order/models.py:2706 order/models.py:4360
+#: order/models.py:2745 order/models.py:4399
 msgid "Unknown part"
 msgstr ""
 
-#: order/models.py:2733
+#: order/models.py:2772
 msgid "Sale Price"
 msgstr "سعر البيع"
 
-#: order/models.py:2734
+#: order/models.py:2773
 msgid "Unit sale price"
 msgstr "وحدة سعر البيع"
 
-#: order/models.py:2743 order/status_codes.py:66
+#: order/models.py:2782 order/status_codes.py:66
 msgid "Shipped"
 msgstr "مشحون"
 
-#: order/models.py:2744
+#: order/models.py:2783
 msgid "Shipped quantity"
 msgstr "كمية مشحون"
 
-#: order/models.py:2866
+#: order/models.py:2905
 msgid "Sales Order Shipment"
 msgstr "طلب البيع شحنة"
 
-#: order/models.py:2879
+#: order/models.py:2918
 msgid "Shipment address must match the customer"
 msgstr "شحنة عنوان يجب مطابقة ال عميل"
 
-#: order/models.py:2885
+#: order/models.py:2924
 msgid "Contact does not match the customer"
 msgstr ""
 
-#: order/models.py:2908 order/models.py:2968 order/models.py:3461
-#: order/serializers.py:1993 order/serializers.py:2046
-#: order/serializers.py:2147
+#: order/models.py:2947 order/models.py:3007 order/models.py:3500
+#: order/serializers.py:2031 order/serializers.py:2084
+#: order/serializers.py:2185
 #: report/templates/report/inventree_sales_order_shipment_report.html:13
 msgid "Shipment"
 msgstr "شحنة"
 
-#: order/models.py:2927
+#: order/models.py:2966
 msgid "Shipping address for this shipment"
 msgstr "شحن عنوان لـ هذا شحنة"
 
-#: order/models.py:2937
+#: order/models.py:2976
 msgid "Point of contact for this shipment"
 msgstr ""
 
-#: order/models.py:2945
+#: order/models.py:2984
 msgid "Date of shipment"
 msgstr "تاريخ لـ شحنة"
 
-#: order/models.py:2951
+#: order/models.py:2990
 msgid "Delivery Date"
 msgstr "تاريخ تسليم"
 
-#: order/models.py:2952
+#: order/models.py:2991
 msgid "Date of delivery of shipment"
 msgstr "تاريخ لـ تسليم لـ شحنة"
 
-#: order/models.py:2960
+#: order/models.py:2999
 msgid "Checked By"
 msgstr "محدد حسب"
 
-#: order/models.py:2961
+#: order/models.py:3000
 msgid "User who checked this shipment"
 msgstr "مستخدم من محدد هذا شحنة"
 
-#: order/models.py:2969
+#: order/models.py:3008
 msgid "Shipment number"
 msgstr "شحنة رقم"
 
-#: order/models.py:2977
+#: order/models.py:3016
 msgid "Tracking Number"
 msgstr "تتبع رقم"
 
-#: order/models.py:2978
+#: order/models.py:3017
 msgid "Shipment tracking information"
 msgstr "شحنة تتبع معلومات"
 
-#: order/models.py:2985
+#: order/models.py:3024
 msgid "Invoice Number"
 msgstr "Invoice رقم"
 
-#: order/models.py:2986
+#: order/models.py:3025
 msgid "Reference number for associated invoice"
 msgstr "مرجع رقم لـ مرتبط invoice"
 
-#: order/models.py:3032
+#: order/models.py:3071
 msgid "Shipment has already been sent"
 msgstr "شحنة لديه بالفعل تم تم الإرسال"
 
-#: order/models.py:3035
+#: order/models.py:3074
 msgid "Shipment has no allocated stock items"
 msgstr "شحنة لديه لا مخصص عناصر المخزون"
 
-#: order/models.py:3042
+#: order/models.py:3081
 msgid "Shipment must be checked before it can be completed"
 msgstr "يجب أن يكون شحنة محدد قبل هو يمكن يكون مكتمل"
 
-#: order/models.py:3341
+#: order/models.py:3380
 msgid "Sales Order Extra Line"
 msgstr "طلب البيع إضافي سطر"
 
-#: order/models.py:3370
+#: order/models.py:3409
 msgid "Sales Order Allocation"
 msgstr "طلب البيع تخصيص"
 
-#: order/models.py:3393 order/models.py:3395 order/models.py:4461
-#: order/models.py:4463
+#: order/models.py:3432 order/models.py:3434 order/models.py:4500
+#: order/models.py:4502
 msgid "Stock item has not been assigned"
 msgstr "عنصر المخزون لديه غير تم مسند"
 
-#: order/models.py:3402 order/models.py:4470
+#: order/models.py:3441 order/models.py:4509
 msgid "Cannot allocate stock item to a line with a different part"
 msgstr "لا يمكن تخصيص عنصر المخزون إلى سطر مع مختلف صنف"
 
-#: order/models.py:3405 order/models.py:4473
+#: order/models.py:3444 order/models.py:4512
 msgid "Cannot allocate stock to a line without a part"
 msgstr "لا يمكن تخصيص مخزون إلى سطر بدون صنف"
 
-#: order/models.py:3408 order/models.py:4476
+#: order/models.py:3447 order/models.py:4515
 msgid "Allocation quantity cannot exceed stock quantity"
 msgstr "كمية تخصيص كمية لا يمكن تجاوز مخزون"
 
-#: order/models.py:3436 order/models.py:4498
+#: order/models.py:3475 order/models.py:4537
 msgid "Allocation quantity must be greater than zero"
 msgstr "يجب أن يكون كمية تخصيص أكبر من صفر"
 
-#: order/models.py:3439 order/models.py:4501 order/serializers.py:1860
-#: order/serializers.py:2905
+#: order/models.py:3478 order/models.py:4540 order/serializers.py:1898
+#: order/serializers.py:2943
 msgid "Quantity must be 1 for serialized stock item"
 msgstr "يجب أن يكون الكمية 1 لـ مسلسل عنصر المخزون"
 
-#: order/models.py:3442
+#: order/models.py:3481
 msgid "Sales order does not match shipment"
 msgstr "طلب البيع يقوم غير مطابقة شحنة"
 
-#: order/models.py:3443 plugin/base/barcodes/api.py:765
+#: order/models.py:3482 plugin/base/barcodes/api.py:765
 msgid "Shipment does not match sales order"
 msgstr "شحنة يقوم غير مطابقة طلب البيع"
 
-#: order/models.py:3451 order/models.py:4509
+#: order/models.py:3490 order/models.py:4548
 msgid "Line"
 msgstr "سطر"
 
-#: order/models.py:3462
+#: order/models.py:3501
 msgid "Sales order shipment reference"
 msgstr "طلب البيع شحنة مرجع"
 
-#: order/models.py:3475 order/models.py:3931 order/models.py:4522
+#: order/models.py:3514 order/models.py:3970 order/models.py:4561
 msgid "Item"
 msgstr "عنصر"
 
-#: order/models.py:3476 order/models.py:4523
+#: order/models.py:3515 order/models.py:4562
 msgid "Select stock item to allocate"
 msgstr "تحديد عنصر المخزون إلى تخصيص"
 
-#: order/models.py:3485 order/models.py:4532
+#: order/models.py:3524 order/models.py:4571
 msgid "Enter stock allocation quantity"
 msgstr "كمية إدخال مخزون تخصيص"
 
-#: order/models.py:3587
+#: order/models.py:3626
 msgid "no customer"
 msgstr ""
 
-#: order/models.py:3594
+#: order/models.py:3633
 msgid "Return Order reference"
 msgstr "طلب الإرجاع مرجع"
 
-#: order/models.py:3606
+#: order/models.py:3645
 msgid "Company from which items are being returned"
 msgstr "شركة من الذي عناصر هي being مرتجع"
 
-#: order/models.py:3619
+#: order/models.py:3658
 msgid "Return order status"
 msgstr "حالة طلب الإرجاع"
 
-#: order/models.py:3777 order/serializers.py:2365
+#: order/models.py:3816 order/serializers.py:2403
 msgid "Line item does not match return order"
 msgstr "بند يقوم غير مطابقة طلب الإرجاع"
 
-#: order/models.py:3855
+#: order/models.py:3894
 msgid "Return Order Line Item"
 msgstr "طلب الإرجاع بند"
 
-#: order/models.py:3868
+#: order/models.py:3907
 msgid "Stock item must be specified"
 msgstr "يجب أن يكون عنصر المخزون محدد"
 
-#: order/models.py:3872
+#: order/models.py:3911
 msgid "Return quantity exceeds stock quantity"
 msgstr "كمية إرجاع كمية يتجاوز مخزون"
 
-#: order/models.py:3877
+#: order/models.py:3916
 msgid "Return quantity must be greater than zero"
 msgstr "يجب أن يكون كمية إرجاع أكبر من صفر"
 
-#: order/models.py:3882
+#: order/models.py:3921
 msgid "Invalid quantity for serialized stock item"
 msgstr "غير صالح كمية لـ مسلسل عنصر المخزون"
 
-#: order/models.py:3910 order/serializers.py:2372
+#: order/models.py:3949 order/serializers.py:2410
 msgid "Stock item is not assigned to the return order customer"
 msgstr ""
 
-#: order/models.py:3916
+#: order/models.py:3955
 msgid "Unknown item"
 msgstr ""
 
-#: order/models.py:3932
+#: order/models.py:3971
 msgid "Select item to return from customer"
 msgstr "تحديد عنصر إلى إرجاع من عميل"
 
-#: order/models.py:3947
+#: order/models.py:3986
 msgid "Received Date"
 msgstr "تاريخ مستلم"
 
-#: order/models.py:3948
+#: order/models.py:3987
 msgid "The date this return item was received"
 msgstr "ال تاريخ هذا إرجاع عنصر كان مستلم"
 
-#: order/models.py:3960
+#: order/models.py:3999
 msgid "Outcome"
 msgstr ""
 
-#: order/models.py:3961
+#: order/models.py:4000
 msgid "Outcome for this line item"
 msgstr "Outcome لـ هذا بند"
 
-#: order/models.py:3968
+#: order/models.py:4007
 msgid "Cost associated with return or repair for this line item"
 msgstr "تكلفة مرتبط مع إرجاع أو repair لـ هذا بند"
 
-#: order/models.py:3980
+#: order/models.py:4019
 msgid "Return Order Extra Line"
 msgstr "طلب الإرجاع إضافي سطر"
 
-#: order/models.py:4081
+#: order/models.py:4120
 msgid "Transfer Order Reference"
 msgstr "طلب التحويل مرجع"
 
-#: order/models.py:4092
+#: order/models.py:4131
 msgid "Transfer order status"
 msgstr "حالة طلب التحويل"
 
-#: order/models.py:4107
+#: order/models.py:4146
 msgid "Source for transferred items"
 msgstr "المصدر لـ منقول عناصر"
 
-#: order/models.py:4117
+#: order/models.py:4156
 msgid "Destination for transferred items"
 msgstr "الوجهة لـ منقول عناصر"
 
-#: order/models.py:4122
+#: order/models.py:4161
 msgid "Consume Stock"
 msgstr "استهلاك مخزون"
 
-#: order/models.py:4124
+#: order/models.py:4163
 msgid "Rather than transfer the stock to the destination, \"consume\" it, by removing transferred quantity from the allocated stock item"
 msgstr "Rather من تحويل ال مخزون إلى ال الوجهة، \"consume\" هو، حسب removing منقول كمية من ال مخصص عنصر المخزون"
 
-#: order/models.py:4183
+#: order/models.py:4222
 msgid "Order cannot be completed until a destination location is set"
 msgstr "طلب لا يمكن يكون مكتمل حتى الوجهة موقع هو تعيين"
 
-#: order/models.py:4188
+#: order/models.py:4227
 msgid "Order cannot be completed until it is fully allocated"
 msgstr "طلب لا يمكن يكون مكتمل حتى هو هو بالكامل مخصص"
 
-#: order/models.py:4342
+#: order/models.py:4381
 msgid "Transfer Order Line Item"
 msgstr "طلب التحويل بند"
 
-#: order/models.py:4383
+#: order/models.py:4422
 msgid "transferred"
 msgstr "منقول"
 
-#: order/models.py:4384
+#: order/models.py:4423
 msgid "transferred quantity"
 msgstr "كمية منقول"
 
-#: order/models.py:4438
+#: order/models.py:4477
 msgid "Transfer Order Allocation"
 msgstr "طلب التحويل تخصيص"
 
-#: order/models.py:4591
+#: order/models.py:4630
 msgid "Failed to consume stock item against transfer order"
 msgstr ""
 
-#: order/models.py:4603 order/models.py:4615
+#: order/models.py:4642 order/models.py:4654
 msgid "Failed to transfer stock item against transfer order"
 msgstr ""
 
-#: order/serializers.py:90 order/serializers.py:2180
+#: order/serializers.py:91 order/serializers.py:2218
 #: report/templates/report/inventree_purchase_order_report.html:28
 #: report/templates/report/inventree_return_order_report.html:18
 #: report/templates/report/inventree_sales_order_report.html:21
@@ -5829,276 +5829,276 @@ msgstr ""
 msgid "Line Items"
 msgstr "بنود"
 
-#: order/serializers.py:95
+#: order/serializers.py:96
 msgid "Completed Lines"
 msgstr "مكتمل سطور"
 
-#: order/serializers.py:103
+#: order/serializers.py:104
 msgid "Custom Status Key"
 msgstr "مخصص حالة مفتاح"
 
-#: order/serializers.py:104
+#: order/serializers.py:105
 msgid "Update order status to a custom value for this logical value"
 msgstr "تحديث طلب حالة إلى مخصص قيمة لـ هذا منطقي قيمة"
 
-#: order/serializers.py:190
+#: order/serializers.py:191
 msgid "Custom status key must be an integer"
 msgstr "يجب أن يكون مخصص حالة مفتاح عدد صحيح"
 
-#: order/serializers.py:197
+#: order/serializers.py:198
 msgid "Invalid custom status key"
 msgstr "غير صالح مخصص حالة مفتاح"
 
-#: order/serializers.py:200
+#: order/serializers.py:201
 msgid "Invalid custom status key for this order status"
 msgstr "حالة غير صالح مخصص حالة مفتاح لـ هذا طلب"
 
-#: order/serializers.py:489
+#: order/serializers.py:490
 msgid "Supplier Name"
 msgstr "مورد اسم"
 
-#: order/serializers.py:557 order/serializers.py:1884
+#: order/serializers.py:558 order/serializers.py:1922
 msgid "Allow order to be closed with incomplete line items"
 msgstr "السماح طلب إلى يكون closed مع غير مكتمل البنود"
 
-#: order/serializers.py:567 order/serializers.py:1894
+#: order/serializers.py:568 order/serializers.py:1932
 msgid "Order has incomplete line items"
 msgstr "طلب لديه غير مكتمل البنود"
 
-#: order/serializers.py:669
+#: order/serializers.py:670
 msgid "Order is not open"
 msgstr "طلب هو غير فتح"
 
-#: order/serializers.py:709
+#: order/serializers.py:710
 msgid "Auto Pricing"
 msgstr "تلقائي التسعير"
 
-#: order/serializers.py:711
+#: order/serializers.py:712
 msgid "Automatically calculate purchase price based on supplier part data"
 msgstr "تلقائيًا calculate سعر الشراء استنادًا إلى على صنف المورد بيانات"
 
-#: order/serializers.py:728 stock/serializers.py:1196
+#: order/serializers.py:729 stock/serializers.py:1196
 msgid "Purchase price currency"
 msgstr "سعر الشراء عملة"
 
-#: order/serializers.py:759
+#: order/serializers.py:760
 msgid "Merge Items"
 msgstr "دمج عناصر"
 
-#: order/serializers.py:761
+#: order/serializers.py:762
 msgid "Merge items with the same part, destination and target date into one line item"
 msgstr "دمج عناصر مع ال نفس صنف، الوجهة و التاريخ المستهدف إلى واحد بند"
 
-#: order/serializers.py:776 part/serializers.py:418
+#: order/serializers.py:777 part/serializers.py:418
 msgid "SKU"
 msgstr ""
 
-#: order/serializers.py:790 part/models.py:1231 part/serializers.py:336
+#: order/serializers.py:791 part/models.py:1231 part/serializers.py:336
 msgid "Internal Part Number"
 msgstr "داخلي صنف رقم"
 
-#: order/serializers.py:798
+#: order/serializers.py:799
 msgid "Internal Part Name"
 msgstr "داخلي صنف اسم"
 
-#: order/serializers.py:814
+#: order/serializers.py:815
 msgid "Supplier part must be specified"
 msgstr "يجب أن يكون صنف المورد محدد"
 
-#: order/serializers.py:817
+#: order/serializers.py:818
 msgid "Purchase order must be specified"
 msgstr "يجب أن يكون طلب الشراء محدد"
 
-#: order/serializers.py:825
+#: order/serializers.py:826
 msgid "Supplier must match purchase order"
 msgstr "مورد يجب مطابقة طلب الشراء"
 
-#: order/serializers.py:826
+#: order/serializers.py:827
 msgid "Purchase order must match supplier"
 msgstr "طلب الشراء يجب مطابقة مورد"
 
-#: order/serializers.py:879 order/serializers.py:1964 order/serializers.py:3068
+#: order/serializers.py:880 order/serializers.py:2002 order/serializers.py:3106
 msgid "Line Item"
 msgstr "بند"
 
-#: order/serializers.py:888 order/serializers.py:1041 order/serializers.py:2394
+#: order/serializers.py:889 order/serializers.py:1042 order/serializers.py:2432
 msgid "Select destination location for received items"
 msgstr "تحديد الوجهة موقع لـ مستلم عناصر"
 
-#: order/serializers.py:905
+#: order/serializers.py:906
 msgid "Enter batch code for incoming stock items"
 msgstr "إدخال رمز الدفعة لـ وارد عناصر المخزون"
 
-#: order/serializers.py:912 stock/models.py:1440
+#: order/serializers.py:913 stock/models.py:1440
 #: templates/email/api_token_issued.html:18
 #: templates/email/stale_stock_notification.html:22 users/models.py:267
 msgid "Expiry Date"
 msgstr "تاريخ الانتهاء"
 
-#: order/serializers.py:913
+#: order/serializers.py:914
 msgid "Enter expiry date for incoming stock items"
 msgstr "إدخال انتهاء تاريخ لـ وارد عناصر المخزون"
 
-#: order/serializers.py:921
+#: order/serializers.py:922
 msgid "Enter serial numbers for incoming stock items"
 msgstr "إدخال الأرقام التسلسلية لـ وارد عناصر المخزون"
 
-#: order/serializers.py:932
+#: order/serializers.py:933
 msgid "Override packaging information for incoming stock items"
 msgstr "تجاوز تعبئة معلومات لـ وارد عناصر المخزون"
 
-#: order/serializers.py:941 order/serializers.py:2400
+#: order/serializers.py:942 order/serializers.py:2438
 msgid "Additional note for incoming stock items"
 msgstr "Additional ملاحظة لـ وارد عناصر المخزون"
 
-#: order/serializers.py:953
+#: order/serializers.py:954
 msgid "Select project code for incoming stock items"
 msgstr ""
 
-#: order/serializers.py:958
+#: order/serializers.py:959
 msgid "Barcode"
 msgstr "الباركود"
 
-#: order/serializers.py:959
+#: order/serializers.py:960
 msgid "Scanned barcode"
 msgstr "تم المسح باركود"
 
-#: order/serializers.py:975
+#: order/serializers.py:976
 msgid "Barcode is already in use"
 msgstr "باركود هو بالفعل في استخدام"
 
-#: order/serializers.py:1048
+#: order/serializers.py:1049
 msgid "Enter batch code for incoming stock items - applied to any line item which does not specify its own batch code"
 msgstr ""
 
-#: order/serializers.py:1062
+#: order/serializers.py:1063
 msgid "Select project code for incoming stock items - applied to any line item which does not specify its own project code"
 msgstr ""
 
-#: order/serializers.py:1083 order/serializers.py:2419
+#: order/serializers.py:1084 order/serializers.py:2457
 #: stock/serializers.py:1288
 msgid "Line items must be provided"
 msgstr "يجب أن يكون البنود مقدم"
 
-#: order/serializers.py:1109
+#: order/serializers.py:1110
 msgid "Destination location must be specified"
 msgstr "يجب أن يكون الوجهة موقع محدد"
 
-#: order/serializers.py:1130
+#: order/serializers.py:1131
 msgid "Supplied barcode values must be unique"
 msgstr "يجب أن يكون مورد باركود قيم فريد"
 
-#: order/serializers.py:1147
+#: order/serializers.py:1148
 msgid "Supplied serial numbers must be unique"
 msgstr ""
 
-#: order/serializers.py:1289
+#: order/serializers.py:1327
 msgid "Shipments"
 msgstr "شحنات"
 
-#: order/serializers.py:1293
+#: order/serializers.py:1331
 msgid "Completed Shipments"
 msgstr "مكتمل شحنات"
 
-#: order/serializers.py:1297
+#: order/serializers.py:1335
 msgid "Allocated Lines"
 msgstr "مخصص سطور"
 
-#: order/serializers.py:1493
+#: order/serializers.py:1531
 msgid "Sale price currency"
 msgstr "سعر البيع عملة"
 
-#: order/serializers.py:1548
+#: order/serializers.py:1586
 msgid "Allocated Items"
 msgstr "مخصص عناصر"
 
-#: order/serializers.py:1785
+#: order/serializers.py:1823
 msgid "No shipment details provided"
 msgstr "لا شحنة تفاصيل مقدم"
 
-#: order/serializers.py:1836 order/serializers.py:2888
+#: order/serializers.py:1874 order/serializers.py:2926
 msgid "Quantity must be positive"
 msgstr "يجب أن يكون الكمية موجب"
 
-#: order/serializers.py:1855
+#: order/serializers.py:1893
 msgid "Stock item has not passed all required tests"
 msgstr "عنصر المخزون لديه غير نجح الكل مطلوب اختبارات"
 
-#: order/serializers.py:1983 order/serializers.py:3087
+#: order/serializers.py:2021 order/serializers.py:3125
 msgid "Enter serial numbers to allocate"
 msgstr "إدخال الأرقام التسلسلية إلى تخصيص"
 
-#: order/serializers.py:2005 order/serializers.py:2054
-#: order/serializers.py:2194
+#: order/serializers.py:2043 order/serializers.py:2092
+#: order/serializers.py:2232
 msgid "Shipment has already been shipped"
 msgstr "شحنة لديه بالفعل تم مشحون"
 
-#: order/serializers.py:2008 order/serializers.py:2057
-#: order/serializers.py:2197
+#: order/serializers.py:2046 order/serializers.py:2095
+#: order/serializers.py:2235
 msgid "Shipment is not associated with this order"
 msgstr "شحنة هو غير مرتبط مع هذا طلب"
 
-#: order/serializers.py:2129
+#: order/serializers.py:2167
 msgid "Stock location where items are sourced (leave blank to use any location)"
 msgstr "موقع المخزون حيث عناصر هي sourced (ترك فارغ إلى استخدام أي موقع)"
 
-#: order/serializers.py:2139
+#: order/serializers.py:2177
 msgid "Exclude stock items from this location"
 msgstr "استبعاد عناصر المخزون من هذا موقع"
 
-#: order/serializers.py:2148
+#: order/serializers.py:2186
 msgid "Assign allocations to this shipment"
 msgstr "إسناد تخصيصات إلى هذا شحنة"
 
-#: order/serializers.py:2155
+#: order/serializers.py:2193
 msgid "Allow stock to be taken from multiple locations to fulfil a single line item"
 msgstr "السماح مخزون إلى يكون taken من متعدد مواقع إلى fulfil مفرد بند"
 
-#: order/serializers.py:2169
+#: order/serializers.py:2207
 msgid "Serialized Stock"
 msgstr "مسلسل مخزون"
 
-#: order/serializers.py:2171
+#: order/serializers.py:2209
 msgid "Control whether serialized stock items are included in auto-allocation"
 msgstr "Control whether مسلسل عناصر المخزون هي included في auto-allocation"
 
-#: order/serializers.py:2182
+#: order/serializers.py:2220
 msgid "Limit allocation to these line items (leave blank to allocate all lines)"
 msgstr "حد تخصيص إلى هذه البنود (ترك فارغ إلى تخصيص الكل سطور)"
 
-#: order/serializers.py:2208
+#: order/serializers.py:2246
 msgid "Line item does not belong to this order"
 msgstr "بند يقوم غير belong إلى هذا طلب"
 
-#: order/serializers.py:2355
+#: order/serializers.py:2393
 msgid "Return order line item"
 msgstr "طلب الإرجاع بند"
 
-#: order/serializers.py:2368
+#: order/serializers.py:2406
 msgid "Line item has already been received"
 msgstr "بند لديه بالفعل تم مستلم"
 
-#: order/serializers.py:2411
+#: order/serializers.py:2449
 msgid "Items can only be received against orders which are in progress"
 msgstr "عناصر يمكن فقط يكون مستلم مقابل طلبات الذي هي في progress"
 
-#: order/serializers.py:2491
+#: order/serializers.py:2529
 msgid "Quantity to return"
 msgstr "كمية إلى إرجاع"
 
-#: order/serializers.py:2516
+#: order/serializers.py:2554
 msgid "Line price currency"
 msgstr "سطر سعر عملة"
 
-#: order/serializers.py:2654
+#: order/serializers.py:2692
 msgid "Order cannot be cancelled"
 msgstr "طلب لا يمكن يكون ملغى"
 
-#: order/serializers.py:2669
+#: order/serializers.py:2707
 msgid "Allow order to complete with incomplete allocations"
 msgstr "السماح طلب إلى مكتمل مع غير مكتمل تخصيصات"
 
-#: order/serializers.py:2679
+#: order/serializers.py:2717
 msgid "Order has incomplete allocations"
 msgstr "طلب لديه غير مكتمل تخصيصات"
 
@@ -7808,7 +7808,7 @@ msgstr "Further معلومات مطلوب إلى استلام بند"
 msgid "Received purchase order line item"
 msgstr "مستلم طلب الشراء بند"
 
-#: plugin/base/barcodes/mixins.py:463
+#: plugin/base/barcodes/mixins.py:469
 msgid "Failed to receive line item"
 msgstr "فشل في استلام بند"
 
@@ -7955,7 +7955,7 @@ msgstr "يوفر native الدعم لـ باركودات"
 #: plugin/builtin/integration/core_notifications.py:30
 #: plugin/builtin/integration/core_notifications.py:85
 #: plugin/builtin/integration/core_notifications.py:160
-#: plugin/builtin/integration/core_wellknown.py:23
+#: plugin/builtin/integration/core_wellknown.py:25
 #: plugin/builtin/integration/currency_exchange.py:21
 #: plugin/builtin/integration/machine_types.py:18
 #: plugin/builtin/integration/part_notifications.py:21
@@ -8286,11 +8286,11 @@ msgstr "URL ذلك هو مستخدم إلى إرسال messages إلى slack cha
 msgid "Open link"
 msgstr "فتح رابط"
 
-#: plugin/builtin/integration/core_wellknown.py:21
+#: plugin/builtin/integration/core_wellknown.py:23
 msgid "InvenTree Well-Known URLs"
 msgstr ""
 
-#: plugin/builtin/integration/core_wellknown.py:22
+#: plugin/builtin/integration/core_wellknown.py:24
 msgid "Built-in well-known URLs for InvenTree"
 msgstr ""
 
@@ -8752,6 +8752,14 @@ msgstr "يشير إذا ال إعداد هو overridden حسب تهيئة"
 #: plugin/serializers.py:312
 msgid "The user for which this setting applies"
 msgstr "ال مستخدم لـ الذي هذا إعداد applies"
+
+#: plugin/urls.py:38
+msgid "Plugin URL not found"
+msgstr ""
+
+#: plugin/urls.py:40
+msgid "Plugin URL not found - custom plugin URLs are not enabled"
+msgstr ""
 
 #: pricing/models.py:86
 #, python-brace-format

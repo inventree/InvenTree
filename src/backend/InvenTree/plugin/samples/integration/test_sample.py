@@ -105,6 +105,43 @@ class SampleIntegrationPluginTests(InvenTreeTestCase):
         plugin.set_setting('API_KEY', 'dsfiodsfjsfdjsf')
         self.assertEqual(plugin.check_settings(), (True, []))
 
+    @override_settings(PLUGIN_SETTING_OVERRIDES={})
+    def test_settings_dict(self):
+        """Check the SettingsMixin.get_settings_dict function."""
+        registry.set_plugin_state('sample', True)
+        plugin = registry.get_plugin('sample')
+        self.assertIsNotNone(plugin)
+
+        plugin.set_setting('API_KEY', 'my-secret-key')
+        plugin.set_setting('PO_FUNCTION_ENABLE', False)
+        plugin.set_setting('NUMERICAL_SETTING', 456)
+
+        # Values are returned as native types
+        settings = plugin.get_settings_dict()
+        self.assertFalse(settings['PO_FUNCTION_ENABLE'])
+        self.assertEqual(settings['NUMERICAL_SETTING'], 456)
+        self.assertEqual(settings['CHOICE_SETTING'], 'A')
+
+        # Protected settings are not included by default
+        self.assertNotIn('API_KEY', settings)
+        self.assertNotIn('PROTECTED_SETTING', settings)
+
+        # Protected settings must be explicitly requested
+        settings = plugin.get_settings_dict(include_protected=True)
+        self.assertEqual(settings['API_KEY'], 'my-secret-key')
+        self.assertEqual(settings['PROTECTED_SETTING'], 'ABC-123')
+        self.assertEqual(set(settings.keys()), set(plugin.settings.keys()))
+
+        # Override values take priority over stored values
+        with self.settings(
+            PLUGIN_SETTING_OVERRIDES={
+                'sample': {'PO_FUNCTION_ENABLE': 'True', 'NUMERICAL_SETTING': '99'}
+            }
+        ):
+            settings = plugin.get_settings_dict()
+            self.assertTrue(settings['PO_FUNCTION_ENABLE'])
+            self.assertEqual(settings['NUMERICAL_SETTING'], 99)
+
         # validator
 
     def test_settings_validator(self):

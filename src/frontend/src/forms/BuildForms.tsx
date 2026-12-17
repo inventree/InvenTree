@@ -1,8 +1,7 @@
 import { t } from '@lingui/core/macro';
-import { Alert, Divider, Group, List, Stack, Table, Text } from '@mantine/core';
+import { Alert, Divider, List, Stack, Table, Text } from '@mantine/core';
 import {
   IconCalendar,
-  IconCircleCheck,
   IconInfoCircle,
   IconLink,
   IconSitemap,
@@ -14,6 +13,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelType } from '@lib/enums/ModelType';
 import RemoveRowButton from '../components/buttons/RemoveRowButton';
+import {
+  ExcludedItemsAlert,
+  FullyAllocatedAlert,
+  type ItemExclusionRule,
+  LineCompleteLabel,
+  excludeItems,
+  hasZeroQuantity
+} from '../components/forms/SelectedItems';
 import { StandaloneField } from '../components/forms/StandaloneField';
 
 import { ProgressBar } from '@lib/components/ProgressBar';
@@ -633,6 +640,31 @@ export function useCancelBuildOutputsForm({
   });
 }
 
+/**
+ * Return true if the given build line record is "effectively consumable" -
+ * i.e. either the BOM line itself, or the underlying part, is marked as consumable.
+ */
+export function isLineConsumable(record: any): boolean {
+  return (
+    !!record?.bom_item_detail?.consumable || !!record?.part_detail?.consumable
+  );
+}
+
+/**
+ * Return the quantity still to be allocated against a build line.
+ *
+ * Note: The 'consumed' quantity applies to the build order as a whole,
+ * so it is ignored when allocating against a particular build output.
+ */
+function remainingToAllocate(record: any, outputId?: number | null): number {
+  const consumed = outputId ? 0 : (record.consumed ?? 0);
+  const remaining =
+    record.requiredQuantity - record.allocatedQuantity - consumed;
+
+  // Round to the precision supported by the server, to discard floating point error
+  return Math.max(0, Number(remaining.toFixed(5)));
+}
+
 // Construct a single row in the 'allocate stock to build' table
 function BuildAllocateLineRow({
   props,
@@ -683,6 +715,14 @@ function BuildAllocateLineRow({
     };
   }, [record, props]);
 
+  // Total quantity which must be allocated (excluding any consumed stock)
+  const required: number = Math.max(
+    0,
+    record.requiredQuantity - (output?.pk ? 0 : (record.consumed ?? 0))
+  );
+
+  const fullyAllocated: boolean = remainingToAllocate(record, output?.pk) <= 0;
+
   return (
     <Table.Tr key={`table-row-${record.pk}`}>
       <Table.Td>
@@ -692,12 +732,21 @@ function BuildAllocateLineRow({
         <Text size='sm'>{record.part_detail?.IPN}</Text>
       </Table.Td>
       <Table.Td>
-        <ProgressBar
-          value={record.allocatedQuantity}
-          maximum={record.requiredQuantity - record.consumed}
-          progressLabel
-          units={record.part_detail?.units}
-        />
+        <Stack gap={4}>
+          {(required > 0 || record.allocatedQuantity > 0) && (
+            <ProgressBar
+              value={record.allocatedQuantity}
+              maximum={required}
+              progressLabel
+              units={record.part_detail?.units}
+            />
+          )}
+          {fullyAllocated && (
+            <LineCompleteLabel
+              label={required > 0 ? t`Fully allocated` : t`Fully consumed`}
+            />
+          )}
+        </Stack>
       </Table.Td>
       <Table.Td>
         <StandaloneField
@@ -745,15 +794,33 @@ export function useAllocateStockToBuildForm({
     undefined
   );
 
+  // Exclude any lines which cannot be allocated
+  const { validItems, excluded } = useMemo(
+    () =>
+      excludeItems(lineItems, [
+        { reason: t`Consumable items`, exclude: isLineConsumable },
+        outputId
+          ? {
+              reason: t`Untracked parts, which are allocated against the build order`,
+              exclude: (item) => !item.trackable
+            }
+          : {
+              reason: t`Tracked parts, which are allocated against individual build outputs`,
+              exclude: (item) => item.trackable
+            }
+      ]),
+    [lineItems, outputId]
+  );
+
   // Memoize the line items once to avoid re-rendering
   const buildLines = useMemo(() => {
-    return lineItems.map((item) => {
+    return validItems.map((item) => {
       return {
         id: item.pk,
         ...item
       };
     });
-  }, [lineItems]);
+  }, [validItems]);
 
   const buildAllocateFields: ApiFormFieldSet = useMemo(() => {
     const fields: ApiFormFieldSet = {
@@ -768,6 +835,8 @@ export function useAllocateStockToBuildForm({
           { title: t`Quantity`, style: { minWidth: '175px' } },
           { title: '', style: { width: '50px' } }
         ],
+        // Do not submit rows which have no quantity to allocate
+        skipRow: hasZeroQuantity,
         modelRenderer: (row: TableFieldRowProps) => {
           // Find the matching record from the passed 'lineItems'
           const record =
@@ -786,7 +855,7 @@ export function useAllocateStockToBuildForm({
     };
 
     return fields;
-  }, [output, lineItems, sourceLocation]);
+  }, [output, buildLines, sourceLocation]);
 
   useEffect(() => {
     setSourceLocation(build?.take_from);
@@ -808,6 +877,12 @@ export function useAllocateStockToBuildForm({
     };
   }, [build?.take_from]);
 
+  // Are any of the selected lines already fully allocated?
+  const hasFullyAllocated: boolean = useMemo(
+    () => validItems.some((item) => remainingToAllocate(item, outputId) <= 0),
+    [validItems, outputId]
+  );
+
   const preFormContent = useMemo(() => {
     return (
       <Stack gap='xs'>
@@ -823,10 +898,12 @@ export function useAllocateStockToBuildForm({
             <Divider />
           </Stack>
         )}
+        {hasFullyAllocated && <FullyAllocatedAlert />}
+        <ExcludedItemsAlert excluded={excluded} />
         <StandaloneField fieldDefinition={sourceLocationField} />
       </Stack>
     );
-  }, [output, sourceLocationField]);
+  }, [output, sourceLocationField, hasFullyAllocated, excluded]);
 
   return useCreateApiFormModal({
     url: ApiEndpoints.build_order_allocate,
@@ -838,32 +915,26 @@ export function useAllocateStockToBuildForm({
     onFormSuccess: onFormSuccess,
     keepOpenOption: true,
     initialData: {
-      items: lineItems
-        .filter((item) => {
-          if (outputId) {
-            // Do not filter items for tracked outputs
-            return true;
-          } else {
-            return (
-              item.requiredQuantity > item.allocatedQuantity + item.consumed
-            );
-          }
-        })
-        .map((item) => {
-          return {
-            id: item.pk,
-            build_line: item.pk,
-            stock_item: undefined,
-            quantity: Math.max(
-              0,
-              item.requiredQuantity - item.allocatedQuantity - item.consumed
-            ),
-            output: outputId
-          };
-        })
+      items: validItems.map((item) => {
+        return {
+          id: item.pk,
+          build_line: item.pk,
+          stock_item: undefined,
+          quantity: remainingToAllocate(item, outputId),
+          output: outputId
+        };
+      })
     },
     size: '80%'
   });
+}
+
+// Tracked parts cannot be consumed directly against a build order
+function trackedPartRule(): ItemExclusionRule {
+  return {
+    reason: t`Tracked parts, which are consumed when build outputs are completed`,
+    exclude: (item) => !!item.part_detail?.trackable
+  };
 }
 
 function BuildConsumeItemRow({
@@ -919,6 +990,12 @@ export function useConsumeBuildItemsForm({
   allocatedItems: any[];
   onFormSuccess: (response: any) => void;
 }) {
+  // Tracked items are consumed when the associated build output is completed
+  const { validItems, excluded } = useMemo(
+    () => excludeItems(allocatedItems, [trackedPartRule()]),
+    [allocatedItems]
+  );
+
   const consumeFields: ApiFormFieldSet = useMemo(() => {
     return {
       items: {
@@ -932,7 +1009,7 @@ export function useConsumeBuildItemsForm({
           { title: t`Quantity` }
         ],
         modelRenderer: (row: TableFieldRowProps) => {
-          const record = allocatedItems.find(
+          const record = validItems.find(
             (item) => item.pk == row.item.build_item
           );
 
@@ -943,7 +1020,7 @@ export function useConsumeBuildItemsForm({
       },
       notes: {}
     };
-  }, [allocatedItems]);
+  }, [validItems]);
 
   return useCreateApiFormModal({
     url: ApiEndpoints.build_order_consume,
@@ -952,9 +1029,10 @@ export function useConsumeBuildItemsForm({
     successMessage: null,
     onFormSuccess: onFormSuccess,
     size: '80%',
+    preFormContent: <ExcludedItemsAlert excluded={excluded} />,
     fields: consumeFields,
     initialData: {
-      items: allocatedItems.map((item) => {
+      items: validItems.map((item) => {
         return {
           id: item.pk,
           build_item: item.pk,
@@ -983,12 +1061,7 @@ function BuildConsumeLineRow({
       </Table.Td>
       <Table.Td>
         {remaining <= 0 ? (
-          <Group gap='xs'>
-            <IconCircleCheck size={16} color='green' />
-            <Text size='sm' style={{ fontStyle: 'italic' }}>
-              {t`Fully consumed`}
-            </Text>
-          </Group>
+          <LineCompleteLabel label={t`Fully consumed`} />
         ) : (
           <ProgressBar value={allocated} maximum={remaining} progressLabel />
         )}
@@ -1019,9 +1092,11 @@ export function useConsumeBuildLinesForm({
   buildLines: any[];
   onFormSuccess: (response: any) => void;
 }) {
-  const filteredLines = useMemo(() => {
-    return buildLines.filter((line) => !line.part_detail?.trackable);
-  }, [buildLines]);
+  // Tracked items are consumed when the associated build output is completed
+  const { validItems: filteredLines, excluded } = useMemo(
+    () => excludeItems(buildLines, [trackedPartRule()]),
+    [buildLines]
+  );
 
   const consumeFields: ApiFormFieldSet = useMemo(() => {
     return {
@@ -1053,6 +1128,7 @@ export function useConsumeBuildLinesForm({
     title: t`Consume Stock`,
     successMessage: null,
     onFormSuccess: onFormSuccess,
+    preFormContent: <ExcludedItemsAlert excluded={excluded} />,
     fields: consumeFields,
     size: '80%',
     initialData: {

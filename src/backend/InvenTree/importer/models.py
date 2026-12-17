@@ -5,6 +5,7 @@ from collections import OrderedDict
 from datetime import date, datetime
 from typing import Optional
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.exceptions import FieldDoesNotExist, FieldError
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -17,12 +18,14 @@ from django.utils.translation import gettext_lazy as _
 import structlog
 from auditlog.context import disable_auditlog
 from rest_framework.exceptions import ValidationError as DRFValidationError
+from rest_framework.serializers import as_serializer_error
 
 import common.validators
 import importer.operations
 import importer.registry
 import importer.tasks
 import importer.validators
+import InvenTree.exceptions
 import InvenTree.helpers
 from common.models import RenderChoices
 from importer.status_codes import DataImportStatusCode
@@ -171,12 +174,24 @@ class DataImportSession(models.Model):
 
         return supported_models().get(self.model_type, None)
 
+    @property
+    def required_import_permission(self) -> str:
+        """Return the permission required to import data for this session.
+
+        - Importing new records requires 'add' permission for the target model
+        - Updating existing records requires 'change' permission for the target model
+
+        This matches the permissions required for the same operations via the API.
+        """
+        return 'change' if self.update_records else 'add'
+
     def check_import_permission(self, user) -> bool:
         """Check if the provided user is allowed to import data into the target model.
 
         - Models marked with IMPORT_REQUIRES_STAFF require the user to be staff,
           matching the API write permissions for that model.
-        - The user must also have 'change' permission for the target model.
+        - The user must also have the required permission for the target model,
+          which depends on whether records are being created or updated.
         """
         from users.permissions import check_user_permission
 
@@ -190,7 +205,7 @@ class DataImportSession(models.Model):
         ):
             return False
 
-        return check_user_permission(user, model_class, 'change')
+        return check_user_permission(user, model_class, self.required_import_permission)
 
     def get_lookup_fields_for_field(self, field_name: str) -> list:
         """Return the valid lookup fields for a given related (FK) field.
@@ -333,6 +348,11 @@ class DataImportSession(models.Model):
         - Validate that the current column mapping is correct
         - Trigger the data import process
         """
+        if self.status != DataImportStatusCode.MAPPING.value:
+            raise DjangoValidationError({
+                'error': _('Data import has already been started for this session')
+            })
+
         # First, we need to ensure that all the *required* columns have been mapped
         required_fields = self.required_fields()
 
@@ -373,56 +393,147 @@ class DataImportSession(models.Model):
         """
         from InvenTree.tasks import offload_task
 
-        # Mark the import task status as "IMPORTING"
+        # Atomically transition the session status from "MAPPING" to "IMPORTING".
+        # The conditional UPDATE ensures that only one request can trigger the
+        # data import - concurrent (or repeated) requests would otherwise each
+        # start an import, resulting in duplicated data rows.
+        updated = DataImportSession.objects.filter(
+            pk=self.pk, status=DataImportStatusCode.MAPPING.value
+        ).update(status=DataImportStatusCode.IMPORTING.value)
+
+        if not updated:
+            raise DjangoValidationError({
+                'error': _('Data import has already been started for this session')
+            })
+
         self.status = DataImportStatusCode.IMPORTING.value
-        self.save()
 
         offload_task(importer.tasks.import_data, self.pk, group='importer')
 
+        # If the import ran synchronously (no background worker) and failed,
+        # the session will have been returned to the "MAPPING" state.
+        # Report the failure back to the user, rather than silently returning.
+        self.refresh_from_db(fields=['status'])
+
+        if self.status == DataImportStatusCode.MAPPING.value:
+            raise DjangoValidationError({
+                'error': _('Failed to import data from the provided file')
+            })
+
     def import_data(self) -> None:
-        """Perform the data import process for this session."""
-        # Clear any existing data rows
-        self.rows.all().delete()
+        """Perform the data import process for this session.
+
+        The (potentially slow) data extraction and validation is performed
+        without holding any database locks. The resulting rows are then written
+        in a single transaction, with the session row locked, and only if the
+        session has not already been imported.
+
+        This ensures that if multiple import tasks are run for the same session
+        (e.g. a duplicated or retried task), the rows are only created once.
+
+        If any error occurs while loading the data, the error is logged and the
+        session is returned to the "MAPPING" state, so that it does not remain
+        stuck in the "IMPORTING" state, and the user can try again.
+        """
+        try:
+            self._import_data()
+        except Exception:
+            InvenTree.exceptions.log_error(
+                f'importer.session.{self.pk}.import_data',
+                scope='importer',
+                user_id=self.user_id,
+            )
+            logger.exception("Failed to import data for session '%s'", self.pk)
+
+            # Only revert a session which is still being imported
+            DataImportSession.objects.filter(
+                pk=self.pk, status=DataImportStatusCode.IMPORTING.value
+            ).update(status=DataImportStatusCode.MAPPING.value)
+
+            self.refresh_from_db(fields=['status'])
+
+    def _import_data(self) -> None:
+        """Load the data file and create the DataImportRow objects.
+
+        Called by import_data(), which handles any errors raised here.
+        """
+        from InvenTree.cache import temporary_session_cache
 
         df = importer.operations.load_data_file(self.data_file)
-
-        if df is None:
-            # TODO: Log an error message against the import session
-            logger.error('Failed to load data file')
-            return
 
         headers = importer.operations.normalize_headers(df.headers)
 
         imported_rows = []
 
+        # These values are the same for every row, so compute them once
         field_mapping = self.field_mapping
+        field_lookup_mapping = self.field_lookup_mapping
         available_fields = self.available_fields()
 
-        # Iterate through each "row" in the data file, and create a new DataImportRow object
-        for idx, row in enumerate(df):
-            row_data = dict(zip(headers, row, strict=False))
+        # Cache related field lookups for the duration of the load:
+        # the same value (e.g. a part name) is often repeated on many rows
+        self._lookup_cache = {}
 
-            # Skip completely empty rows
-            if not any(row_data.values()):
-                continue
+        try:
+            # Outside of a request (i.e. in the background worker), provide a
+            # session cache, so that values cached during serializer construction
+            # and validation (e.g. content types) are not re-queried for every row
+            with temporary_session_cache():
+                # Iterate through each "row" in the data file, and create a new DataImportRow object
+                for idx, row in enumerate(df):
+                    row_data = dict(zip(headers, row, strict=False))
 
-            row = DataImportRow(session=self, row_data=row_data, row_index=idx)
+                    # Skip completely empty rows
+                    if not any(row_data.values()):
+                        continue
 
-            row.extract_data(
-                field_mapping=field_mapping,
-                available_fields=available_fields,
-                commit=False,
+                    row = DataImportRow(session=self, row_data=row_data, row_index=idx)
+
+                    row.extract_data(
+                        field_mapping=field_mapping,
+                        available_fields=available_fields,
+                        field_lookup_mapping=field_lookup_mapping,
+                        commit=False,
+                    )
+
+                    row.valid = row.validate(commit=False)
+                    imported_rows.append(row)
+        finally:
+            self._lookup_cache = None
+
+        # Statuses from which the data rows can be (re)created
+        importable = [
+            DataImportStatusCode.MAPPING.value,
+            DataImportStatusCode.IMPORTING.value,
+        ]
+
+        with transaction.atomic():
+            # Lock the session, so that concurrent imports are serialized
+            status = (
+                DataImportSession.objects
+                .select_for_update()
+                .values_list('status', flat=True)
+                .get(pk=self.pk)
             )
 
-            row.valid = row.validate(commit=False)
-            imported_rows.append(row)
+            if status not in importable:
+                # Another import task has already completed for this session
+                logger.warning(
+                    "Data import session '%s' has already been imported - skipping",
+                    self.pk,
+                )
+                self.status = status
+                return
 
-        # Perform database writes as a single operation
-        DataImportRow.objects.bulk_create(imported_rows, batch_size=250)
+            # Clear any existing data rows, and write the new rows
+            self.rows.all().delete()
+            DataImportRow.objects.bulk_create(imported_rows, batch_size=250)
 
-        # Mark the import task as "PROCESSING"
-        self.status = DataImportStatusCode.PROCESSING.value
-        self.save()
+            # Mark the import task as "PROCESSING"
+            DataImportSession.objects.filter(pk=self.pk).update(
+                status=DataImportStatusCode.PROCESSING.value
+            )
+            self.status = DataImportStatusCode.PROCESSING.value
 
     def check_complete(self) -> bool:
         """Check if the import session is complete.
@@ -761,9 +872,17 @@ class DataImportRow(models.Model):
         self,
         available_fields: Optional[dict] = None,
         field_mapping: Optional[dict] = None,
+        field_lookup_mapping: Optional[dict] = None,
         commit=True,
     ):
-        """Extract row data from the provided data dictionary."""
+        """Extract row data from the provided data dictionary.
+
+        Arguments:
+            available_fields: Field definitions for the session (computed if not provided)
+            field_mapping: Field -> column mapping for the session (computed if not provided)
+            field_lookup_mapping: Field -> lookup field mapping for the session (computed if not provided)
+            commit: If True, save the row after extracting the data
+        """
         if not field_mapping:
             field_mapping = self.session.field_mapping
 
@@ -778,7 +897,8 @@ class DataImportRow(models.Model):
 
         self.related_field_map = {}
 
-        field_lookup_mapping = self.session.field_lookup_mapping
+        if field_lookup_mapping is None:
+            field_lookup_mapping = self.session.field_lookup_mapping
 
         # We have mapped column (file) to field (serializer) already
         for field, col in field_mapping.items():
@@ -943,6 +1063,38 @@ class DataImportRow(models.Model):
         if field_name is None or field_name == '':
             return value
 
+        # Use the session lookup cache, if one is active (see DataImportSession.import_data)
+        cache = getattr(self.session, '_lookup_cache', None)
+
+        try:
+            cache_key = (field_name, lookup_field, value)
+            hash(cache_key)
+        except TypeError:
+            cache = None
+
+        if cache is None:
+            return self._lookup_related_field(field_name, value, lookup_field)
+
+        if cache_key not in cache:
+            try:
+                cache[cache_key] = (
+                    self._lookup_related_field(field_name, value, lookup_field),
+                    None,
+                )
+            except DjangoValidationError as exc:
+                cache[cache_key] = (None, exc.messages)
+
+        result, error = cache[cache_key]
+
+        if error is not None:
+            raise DjangoValidationError(error)
+
+        return result
+
+    def _lookup_related_field(
+        self, field_name: str, value: str, lookup_field: Optional[str] = None
+    ) -> Optional[int]:
+        """Perform the related field lookup - see lookup_related_field()."""
         if field_name in self.related_field_map:
             model = self.related_field_map[field_name]
         else:
@@ -1081,8 +1233,16 @@ class DataImportRow(models.Model):
 
         return None
 
-    def _process_serializer(self, serializer, commit) -> bool:
-        """Run is_valid() against the provided serializer, and save it if requested."""
+    def _process_serializer(
+        self, serializer, commit, check_complete: bool = True
+    ) -> bool:
+        """Run is_valid() against the provided serializer, and save it if requested.
+
+        Arguments:
+            serializer: The serializer to validate (and save)
+            commit: If True, save the serializer data to the database
+            check_complete: If True (and commit is True), check whether the session is complete
+        """
         if not serializer:
             self.errors = {
                 'non_field_errors': 'No serializer class linked to this import session'
@@ -1094,35 +1254,88 @@ class DataImportRow(models.Model):
         try:
             result = serializer.is_valid(raise_exception=True)
         except (DjangoValidationError, DRFValidationError) as e:
-            self.errors = e.detail
+            self.errors = as_serializer_error(e)
+        except Exception as e:
+            self._handle_unexpected_error(e, serializer)
 
         if result:
             self.errors = None
 
             if commit:
                 try:
+                    # Use a savepoint, so that a failure part-way through save()
+                    # does not leave partial data behind for this row.
                     # Data imports are not recorded in the audit log
-                    with disable_auditlog():
+                    with transaction.atomic(), disable_auditlog():
                         serializer.save()
                     self.complete = True
 
-                except ValueError as e:  # Exception as e:
-                    self.errors = {'non_field_errors': str(e)}
+                except (DjangoValidationError, DRFValidationError) as e:
+                    # Some model checks only run in save() (not in is_valid()),
+                    # e.g. "cannot modify parameters of a locked item".
+                    # Record the error against this row, rather than aborting
+                    # the processing of all remaining rows.
+                    self.errors = as_serializer_error(e)
+                    result = False
+
+                except Exception as e:
+                    # Any other error is recorded against this row (and logged),
+                    # so that the remaining rows can still be processed.
+                    # The savepoint above has been rolled back, so the enclosing
+                    # transaction (if any) remains usable.
+                    self._handle_unexpected_error(e, serializer)
                     result = False
 
         if commit:
             # Persist errors discovered when revalidating against newly imported rows.
             self.save()
-            self.session.check_complete()
+
+            if check_complete:
+                self.session.check_complete()
 
         return result
 
-    def validate(self, commit=False, request=None) -> bool:
+    def _handle_unexpected_error(self, exc: Exception, serializer) -> None:
+        """Record an unexpected (non-validation) error against this row.
+
+        - The error is logged to the database via log_error
+        - A validation error is recorded against the row
+
+        Note: This must be called from within an 'except' block,
+        as log_error() extracts the traceback from sys.exc_info()
+
+        The exception message is only exposed in DEBUG mode, as unexpected
+        errors may contain internal details (e.g. database errors).
+        """
+        request = serializer.context.get('request') if serializer else None
+        user = getattr(request, 'user', None)
+
+        InvenTree.exceptions.log_error(
+            f'importer.session.{self.session_id}.row.{self.row_index}',
+            scope='importer',
+            user_id=getattr(user, 'pk', None),
+        )
+
+        if settings.DEBUG:
+            detail = str(exc)
+        else:
+            detail = _('Error details can be found in the admin panel')
+
+        self.errors = {
+            'non_field_errors': [
+                _('Error importing row') + f' ({type(exc).__name__}): {detail}'
+            ]
+        }
+
+    def validate(self, commit=False, request=None, check_complete=True) -> bool:
         """Validate the data in this row against the linked serializer.
 
         Arguments:
             commit: If True, the data is saved to the database (if validation passes)
             request: The request object (if available) for extracting user information
+            check_complete: If True (and commit is True), check whether the session is
+                complete once this row is saved. When committing a batch of rows,
+                pass False and call session.check_complete() once after the batch.
 
         Returns:
             True if the data is valid, False otherwise
@@ -1174,7 +1387,9 @@ class DataImportRow(models.Model):
                     serializer = self.construct_serializer(
                         instance=instance, request=request
                     )
-                    return self._process_serializer(serializer, commit)
+                    return self._process_serializer(
+                        serializer, commit, check_complete=check_complete
+                    )
 
             instance = self._get_update_instance(instance_id, queryset)
 
@@ -1186,4 +1401,6 @@ class DataImportRow(models.Model):
         else:
             serializer = self.construct_serializer(request=request)
 
-        return self._process_serializer(serializer, commit)
+        return self._process_serializer(
+            serializer, commit, check_complete=check_complete
+        )

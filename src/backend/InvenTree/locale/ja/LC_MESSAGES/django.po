@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: inventree\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 09:18+0000\n"
-"PO-Revision-Date: 2026-12-15 09:22\n"
+"POT-Creation-Date: 2026-12-16 03:12+0000\n"
+"PO-Revision-Date: 2026-12-16 03:16\n"
 "Last-Translator: \n"
 "Language-Team: Japanese\n"
 "Language: ja_JP\n"
@@ -86,7 +86,7 @@ msgid "No value provided"
 msgstr "値が指定されていません"
 
 #: InvenTree/conversion.py:358 InvenTree/conversion.py:372
-#: InvenTree/helpers.py:733 order/models.py:973 order/models.py:1267
+#: InvenTree/helpers.py:733 order/models.py:973 order/models.py:1278
 #: part/models.py:3125 stock/models.py:2236
 msgid "Invalid quantity provided"
 msgstr "指定された数量が無効です。"
@@ -113,7 +113,7 @@ msgstr "小数値が無効です"
 
 #: InvenTree/fields.py:286 audit/models.py:465 build/serializers.py:563
 #: build/serializers.py:767 build/serializers.py:1978 common/models.py:3271
-#: company/models.py:928 order/models.py:2359
+#: company/models.py:928 order/models.py:2370
 #: report/templates/report/inventree_build_order_report.html:171
 #: stock/models.py:3921 stock/serializers.py:866 stock/serializers.py:1060
 #: stock/serializers.py:1253 stock/serializers.py:1431
@@ -198,11 +198,11 @@ msgstr "リモートサーバーが空のレスポンスを返しました"
 msgid "Supplied URL is not a valid image file"
 msgstr "指定されたURLは有効な画像ファイルではありません"
 
-#: InvenTree/magic_login.py:32
+#: InvenTree/magic_login.py:56
 msgid "Log in to the app"
 msgstr "アプリにログイン"
 
-#: InvenTree/magic_login.py:42 company/models.py:221 company/models.py:543
+#: InvenTree/magic_login.py:66 company/models.py:221 company/models.py:543
 #: users/serializers.py:244 users/serializers.py:578
 msgid "Email"
 msgstr "メールアドレス"
@@ -595,7 +595,7 @@ msgstr "イベント"
 msgid "Deltas"
 msgstr "変更差分"
 
-#: audit/serializers.py:151 common/models.py:3639 order/models.py:2419
+#: audit/serializers.py:151 common/models.py:3639 order/models.py:2430
 #: plugin/serializers.py:93
 msgid "Context"
 msgstr "コンテキスト"
@@ -613,7 +613,7 @@ msgid "Deleted"
 msgstr "削除済み"
 
 #: build/api.py:74 order/api.py:132 order/api.py:301 order/api.py:1547
-#: order/serializers.py:99
+#: order/serializers.py:100
 msgid "Order Status"
 msgstr "注文ステータス"
 
@@ -632,8 +632,8 @@ msgstr "バリアントを含む"
 #: build/serializers.py:1703 company/models.py:1141 company/serializers.py:484
 #: order/api.py:329 order/api.py:333 order/api.py:1005 order/api.py:1350
 #: order/api.py:1353 order/api.py:2222 order/api.py:2225 order/api.py:2380
-#: order/models.py:2546 order/models.py:2723 order/models.py:2724
-#: order/models.py:4377 order/models.py:4378 part/api.py:1133 part/api.py:1136
+#: order/models.py:2557 order/models.py:2762 order/models.py:2763
+#: order/models.py:4416 order/models.py:4417 part/api.py:1133 part/api.py:1136
 #: part/api.py:1367 part/models.py:551 part/models.py:2683 part/models.py:2740
 #: part/models.py:2881 part/models.py:3219 part/models.py:3761
 #: part/serializers.py:1307 part/serializers.py:1790 pricing/models.py:724
@@ -773,8 +773,8 @@ msgid "Has Substitutes"
 msgstr ""
 
 #: build/api.py:614 build/serializers.py:1748 company/api.py:340
-#: company/serializers.py:458 order/serializers.py:1481
-#: order/serializers.py:2834 part/serializers.py:799 part/serializers.py:1168
+#: company/serializers.py:458 order/serializers.py:1519
+#: order/serializers.py:2872 part/serializers.py:799 part/serializers.py:1168
 #: part/serializers.py:1565 templates/email/low_stock_notification.html:18
 msgid "On Order"
 msgstr "注文中"
@@ -783,7 +783,7 @@ msgstr "注文中"
 msgid "Build not found"
 msgstr "製造オーダーが見つかりません"
 
-#: build/api.py:1191 build/models.py:182 order/models.py:2579
+#: build/api.py:1191 build/models.py:182 order/models.py:2590
 #: report/templates/report/inventree_build_order_report.html:104
 #: stock/serializers.py:93 templates/email/build_order_completed.html:16
 #: templates/email/overdue_build_order.html:15
@@ -793,8 +793,8 @@ msgstr "製造オーダー"
 #: build/api.py:1205 build/api.py:1209 build/serializers.py:441
 #: build/serializers.py:551 build/serializers.py:744 build/serializers.py:1464
 #: build/serializers.py:1470 order/api.py:1397 order/api.py:1402
-#: order/api.py:2261 order/api.py:2266 order/serializers.py:887
-#: order/serializers.py:1040 order/serializers.py:2393 part/serializers.py:1327
+#: order/api.py:2261 order/api.py:2266 order/serializers.py:888
+#: order/serializers.py:1041 order/serializers.py:2431 part/serializers.py:1327
 #: stock/api.py:1172 stock/serializers.py:111 stock/serializers.py:716
 #: stock/serializers.py:858 stock/serializers.py:1054 stock/serializers.py:1177
 #: stock/serializers.py:1245 stock/serializers.py:1824
@@ -853,8 +853,8 @@ msgid "Build Order Reference"
 msgstr "製造オーダー参照番号"
 
 #: build/models.py:332 build/serializers.py:1622 order/models.py:840
-#: order/models.py:1628 order/models.py:2352 order/models.py:3593
-#: order/models.py:4082 part/models.py:3311
+#: order/models.py:1639 order/models.py:2363 order/models.py:3632
+#: order/models.py:4121 part/models.py:3311
 #: report/templates/report/inventree_bill_of_materials_report.html:139
 #: report/templates/report/inventree_purchase_order_report.html:34
 #: report/templates/report/inventree_return_order_report.html:25
@@ -866,7 +866,7 @@ msgstr "参照"
 #: build/models.py:338 common/models.py:197 common/models.py:2585
 #: common/models.py:2726 common/models.py:2912 common/models.py:3539
 #: company/models.py:648 company/models.py:919
-#: generic/models/modelmixins.py:1022 order/models.py:596 order/models.py:2412
+#: generic/models/modelmixins.py:1022 order/models.py:596 order/models.py:2423
 #: part/models.py:1204 report/models.py:240 report/models.py:990
 #: report/models.py:1017
 #: report/templates/report/inventree_build_order_report.html:116
@@ -894,8 +894,8 @@ msgstr "受注参照番号"
 msgid "Sales Order to which this build is allocated"
 msgstr "この製造オーダーで対応する受注"
 
-#: build/models.py:375 build/serializers.py:606 order/models.py:4102
-#: order/serializers.py:2127
+#: build/models.py:375 build/serializers.py:606 order/models.py:4141
+#: order/serializers.py:2165
 msgid "Source Location"
 msgstr "供給元の保管場所"
 
@@ -911,7 +911,7 @@ msgstr "外部委託製造"
 msgid "This build order is fulfilled externally"
 msgstr "この製造オーダーは外部委託されます"
 
-#: build/models.py:393 order/models.py:4112
+#: build/models.py:393 order/models.py:4151
 msgid "Destination Location"
 msgstr "入庫先の保管場所"
 
@@ -943,8 +943,8 @@ msgstr "製造オーダーのステータス"
 msgid "Build status code"
 msgstr "製造オーダーのステータスコード"
 
-#: build/models.py:429 build/serializers.py:428 order/serializers.py:904
-#: order/serializers.py:1046 stock/models.py:1380 stock/serializers.py:85
+#: build/models.py:429 build/serializers.py:428 order/serializers.py:905
+#: order/serializers.py:1047 stock/models.py:1380 stock/serializers.py:85
 #: stock/serializers.py:2076
 msgid "Batch Code"
 msgstr "バッチコード"
@@ -953,7 +953,7 @@ msgstr "バッチコード"
 msgid "Batch code for this build output"
 msgstr "この製造品のバッチコード"
 
-#: build/models.py:437 order/models.py:633 order/serializers.py:166
+#: build/models.py:437 order/models.py:633 order/serializers.py:167
 #: part/models.py:1424 stock/models.py:1461
 msgid "Creation Date"
 msgstr "作成日時"
@@ -974,8 +974,8 @@ msgstr "完成目標日"
 msgid "Target date for build completion. Build will be overdue after this date."
 msgstr "製造オーダーの完了目標日。この日付を過ぎると期限超過になります。"
 
-#: build/models.py:457 order/models.py:898 order/models.py:3632
-#: order/models.py:4131
+#: build/models.py:457 order/models.py:898 order/models.py:3671
+#: order/models.py:4170
 msgid "Completion Date"
 msgstr "完了日"
 
@@ -1019,8 +1019,8 @@ msgid "Priority of this build order"
 msgstr "この製造オーダーの優先度"
 
 #: build/models.py:516 common/models.py:172 common/models.py:190
-#: order/api.py:186 order/models.py:605 order/models.py:2384
-#: order/serializers.py:952 order/serializers.py:1060 stock/api.py:749
+#: order/api.py:186 order/models.py:605 order/models.py:2395
+#: order/serializers.py:953 order/serializers.py:1061 stock/api.py:749
 #: stock/models.py:1507
 msgid "Project Code"
 msgstr "プロジェクトコード"
@@ -1059,8 +1059,8 @@ msgstr "製造品はすでに完成処理されています"
 
 #: build/models.py:1427 build/models.py:1613 build/serializers.py:342
 #: build/serializers.py:403 build/serializers.py:1131 build/serializers.py:1313
-#: build/serializers.py:1929 order/models.py:970 order/serializers.py:662
-#: order/serializers.py:898 part/models.py:3109
+#: build/serializers.py:1929 order/models.py:970 order/serializers.py:663
+#: order/serializers.py:899 part/models.py:3109
 #: plugin/base/barcodes/serializers.py:259 stock/models.py:1220
 #: stock/models.py:1634 stock/models.py:1718 stock/models.py:2028
 #: stock/models.py:2239 stock/models.py:2612 stock/serializers.py:836
@@ -1089,8 +1089,8 @@ msgstr "引当済みの在庫品がまだ製造中のため、完成処理でき
 msgid "Cannot partially complete a build output with allocated items"
 msgstr "部品が引き当てられている製造品は、登録数量の一部だけを完成処理することはできません"
 
-#: build/models.py:1794 order/models.py:4564 order/serializers.py:2091
-#: order/serializers.py:2955 stock/models.py:1624 stock/models.py:2020
+#: build/models.py:1794 order/models.py:4603 order/serializers.py:2129
+#: order/serializers.py:2993 stock/models.py:1624 stock/models.py:2020
 #: stock/models.py:2243 stock/models.py:2616 stock/models.py:2893
 msgid "Stock item no longer exists"
 msgstr "在庫アイテムはもう存在しません"
@@ -1105,9 +1105,9 @@ msgstr "この明細が属する製造オーダー"
 
 #: build/models.py:2485 build/models.py:2788 build/serializers.py:328
 #: build/serializers.py:388 build/serializers.py:1643 common/models.py:1465
-#: order/models.py:2315 order/models.py:3484 order/models.py:4531
-#: order/serializers.py:1978 order/serializers.py:2491
-#: order/serializers.py:3082 part/models.py:2697 part/models.py:3249
+#: order/models.py:2326 order/models.py:3523 order/models.py:4570
+#: order/serializers.py:2016 order/serializers.py:2529
+#: order/serializers.py:3120 part/models.py:2697 part/models.py:3249
 #: report/templates/report/inventree_bill_of_materials_report.html:138
 #: report/templates/report/inventree_build_order_report.html:112
 #: report/templates/report/inventree_purchase_order_report.html:35
@@ -1156,13 +1156,13 @@ msgstr "引き当て数はゼロより大きくなければなりません"
 msgid "Quantity must be 1 for serialized stock"
 msgstr "シリアル在庫の場合、数量は1でなければなりません。"
 
-#: build/models.py:2734 order/models.py:3433 order/models.py:4495
+#: build/models.py:2734 order/models.py:3472 order/models.py:4534
 msgid "Stock item is over-allocated"
 msgstr "在庫品の数量を超えて引き当てられています"
 
 #: build/models.py:2778 build/serializers.py:1111 build/serializers.py:1429
-#: order/serializers.py:1805 order/serializers.py:1826
-#: order/serializers.py:2857 order/serializers.py:2878
+#: order/serializers.py:1843 order/serializers.py:1864
+#: order/serializers.py:2895 order/serializers.py:2916
 #: report/templates/report/inventree_sales_order_shipment_report.html:28
 #: stock/api.py:1635 stock/models.py:498 stock/serializers.py:102
 #: stock/serializers.py:960 stock/serializers.py:1675 stock/serializers.py:1792
@@ -1221,8 +1221,8 @@ msgstr "追跡対象部品の数量は整数で指定してください"
 msgid "Integer quantity required, as the bill of materials contains trackable parts"
 msgstr "部品表に追跡対象部品が含まれるため、数量は整数で指定してください"
 
-#: build/serializers.py:435 order/serializers.py:920 order/serializers.py:1982
-#: order/serializers.py:3086 stock/serializers.py:847
+#: build/serializers.py:435 order/serializers.py:921 order/serializers.py:2020
+#: order/serializers.py:3124 stock/serializers.py:847
 msgid "Serial Numbers"
 msgstr "シリアル番号"
 
@@ -1242,7 +1242,7 @@ msgstr "シリアル番号が一致する部品を自動引当"
 msgid "Automatically allocate required items with matching serial numbers"
 msgstr "製造品とシリアル番号が一致する必要部品の在庫を自動的に引き当てます"
 
-#: build/serializers.py:485 order/serializers.py:1018 stock/api.py:1378
+#: build/serializers.py:485 order/serializers.py:1019 stock/api.py:1378
 #: stock/models.py:831 stock/models.py:2639
 msgid "The following serial numbers already exist or are invalid"
 msgstr "以下のシリアル番号は既に存在するか、無効です。"
@@ -1271,7 +1271,7 @@ msgstr "製造品を廃棄する理由"
 msgid "Stock location where parts are to be sourced (leave blank to take from any location)"
 msgstr "部品を調達する在庫場所（任意の場所から調達する場合は空白にしてください。）"
 
-#: build/serializers.py:617 order/serializers.py:2138
+#: build/serializers.py:617 order/serializers.py:2176
 msgid "Exclude Location"
 msgstr "場所を除く"
 
@@ -1279,7 +1279,7 @@ msgstr "場所を除く"
 msgid "Exclude stock items from this selected location"
 msgstr "選択した場所にある在庫品を引当対象から除外します"
 
-#: build/serializers.py:623 order/serializers.py:2153
+#: build/serializers.py:623 order/serializers.py:2191
 msgid "Interchangeable Stock"
 msgstr "複数の在庫品から自動引当"
 
@@ -1303,11 +1303,11 @@ msgstr "オプション"
 msgid "Allocate optional BOM items to build order"
 msgstr "オプションのBOMアイテムを製造オーダーに割り当てます。"
 
-#: build/serializers.py:642 order/serializers.py:2162
+#: build/serializers.py:642 order/serializers.py:2200
 msgid "Stock Priority"
 msgstr "在庫優先度"
 
-#: build/serializers.py:643 order/serializers.py:2163
+#: build/serializers.py:643 order/serializers.py:2201
 msgid "Preferred order in which matching stock items are consumed"
 msgstr "一致する在庫アイテムが消費される優先順位"
 
@@ -1328,7 +1328,7 @@ msgstr "完成した製造品の保管場所"
 msgid "Structural locations cannot be assigned stock items"
 msgstr "構造ロケーションには在庫アイテムを割り当てられません"
 
-#: build/serializers.py:762 order/serializers.py:2668
+#: build/serializers.py:762 order/serializers.py:2706
 msgid "Accept Incomplete Allocation"
 msgstr "引当不足でも完了"
 
@@ -1404,7 +1404,7 @@ msgstr "部品表で必要な在庫品がすべて引き当てられていなく
 msgid "Required stock has not been fully allocated"
 msgstr "部品表で必要な部品がすべて引き当てられていません。"
 
-#: build/serializers.py:960 order/serializers.py:556 order/serializers.py:1883
+#: build/serializers.py:960 order/serializers.py:557 order/serializers.py:1921
 msgid "Accept Incomplete"
 msgstr "未完了分があっても完了"
 
@@ -1464,8 +1464,8 @@ msgstr "追跡対象部品の引当には、組込先の製造品を指定する
 msgid "Build output cannot be specified for allocation of untracked parts"
 msgstr "追跡対象でない部品の引当には、組込先の製造品を指定できません。"
 
-#: build/serializers.py:1248 order/serializers.py:2071
-#: order/serializers.py:2936
+#: build/serializers.py:1248 order/serializers.py:2109
+#: order/serializers.py:2974
 msgid "Allocation items must be provided"
 msgstr "引当対象の項目を指定してください。"
 
@@ -1526,7 +1526,7 @@ msgid "Build"
 msgstr "製造オーダー"
 
 #: build/serializers.py:1502 company/models.py:737 order/api.py:342
-#: order/api.py:347 order/api.py:552 order/serializers.py:654
+#: order/api.py:347 order/api.py:552 order/serializers.py:655
 #: stock/models.py:1316 stock/serializers.py:683
 msgid "Supplier Part"
 msgstr "サプライヤー"
@@ -1564,8 +1564,8 @@ msgstr "BOMアイテム"
 msgid "Substitutes"
 msgstr ""
 
-#: build/serializers.py:1749 order/serializers.py:1482
-#: order/serializers.py:2835 part/serializers.py:1172 part/serializers.py:1569
+#: build/serializers.py:1749 order/serializers.py:1520
+#: order/serializers.py:2873 part/serializers.py:1172 part/serializers.py:1569
 msgid "In Production"
 msgstr "生産中"
 
@@ -2047,8 +2047,8 @@ msgstr "ユーザー"
 msgid "Price break quantity"
 msgstr "価格破壊数量"
 
-#: common/models.py:1473 company/serializers.py:361 order/models.py:2429
-#: order/models.py:3967
+#: common/models.py:1473 company/serializers.py:361 order/models.py:2440
+#: order/models.py:4006
 msgid "Price"
 msgstr "価格"
 
@@ -2146,7 +2146,7 @@ msgstr "タイトル"
 
 #: common/models.py:1866 common/models.py:2260 company/models.py:234
 #: company/models.py:564 company/models.py:639 company/models.py:910
-#: order/models.py:611 order/models.py:2365 order/models.py:2991
+#: order/models.py:611 order/models.py:2376 order/models.py:3030
 #: part/models.py:1255
 #: report/templates/report/inventree_build_order_report.html:163
 msgid "Link"
@@ -2631,7 +2631,7 @@ msgid "Parameter Value"
 msgstr "パラメータ値"
 
 #: common/models.py:3232 common/models.py:3270 company/models.py:927
-#: order/serializers.py:940 order/serializers.py:2399 part/models.py:3319
+#: order/serializers.py:941 order/serializers.py:2437 part/models.py:3319
 #: part/models.py:3793
 #: report/templates/report/inventree_bill_of_materials_report.html:140
 #: report/templates/report/inventree_purchase_order_report.html:38
@@ -4141,7 +4141,7 @@ msgid "Contact email address"
 msgstr "連絡先メールアドレス"
 
 #: company/models.py:227 company/models.py:370 order/models.py:674
-#: order/models.py:2936 users/models.py:827
+#: order/models.py:2975 users/models.py:827
 msgid "Contact"
 msgstr "連絡先"
 
@@ -4201,7 +4201,7 @@ msgstr "納税者番号"
 msgid "Company Tax ID"
 msgstr "会社の納税者番号"
 
-#: company/models.py:418 order/models.py:684 order/models.py:2926
+#: company/models.py:418 order/models.py:684 order/models.py:2965
 msgid "Address"
 msgstr "住所"
 
@@ -4319,7 +4319,7 @@ msgstr "部品を選択"
 msgid "Select manufacturer"
 msgstr "メーカー選択"
 
-#: company/models.py:632 company/serializers.py:549 order/serializers.py:783
+#: company/models.py:632 company/serializers.py:549 order/serializers.py:784
 #: part/serializers.py:434
 msgid "MPN"
 msgstr "MPN"
@@ -4392,7 +4392,7 @@ msgstr "基本料金"
 msgid "Minimum charge (e.g. stocking fee)"
 msgstr "ミニマムチャージ（例：仕入れ手数料）"
 
-#: company/models.py:944 order/serializers.py:931 stock/models.py:1336
+#: company/models.py:944 order/serializers.py:932 stock/models.py:1336
 #: stock/serializers.py:2088
 msgid "Packaging"
 msgstr "パッケージング"
@@ -4486,7 +4486,7 @@ msgstr "無効な選択です"
 msgid "{n} item(s) cannot be deleted"
 msgstr ""
 
-#: generic/models/modelmixins.py:72
+#: generic/models/modelmixins.py:72 order/models.py:2646
 msgid "Error running plugin validation"
 msgstr "プラグイン検証の実行エラー"
 
@@ -5073,9 +5073,9 @@ msgid "Purchase order not found"
 msgstr "発注が見つかりません"
 
 #: order/api.py:535 order/api.py:990 order/api.py:1333 order/api.py:2205
-#: order/api.py:2365 order/models.py:2527 order/models.py:2655
-#: order/models.py:2714 order/models.py:2917 order/models.py:3352
-#: order/models.py:3923 order/models.py:3991 order/models.py:4368
+#: order/api.py:2365 order/models.py:2538 order/models.py:2694
+#: order/models.py:2753 order/models.py:2956 order/models.py:3391
+#: order/models.py:3962 order/models.py:4030 order/models.py:4407
 msgid "Order"
 msgstr "注文"
 
@@ -5083,7 +5083,7 @@ msgstr "注文"
 msgid "Order Complete"
 msgstr "注文完了"
 
-#: order/api.py:571 order/api.py:575 order/serializers.py:794
+#: order/api.py:571 order/api.py:575 order/serializers.py:795
 msgid "Internal Part"
 msgstr "社内部品"
 
@@ -5119,15 +5119,15 @@ msgstr "返品オーダーが見つかりません"
 msgid "Transfer order not found"
 msgstr "移動オーダーが見つかりません"
 
-#: order/api.py:2623 order/models.py:748 order/models.py:2528
-#: order/models.py:2656
+#: order/api.py:2623 order/models.py:748 order/models.py:2539
+#: order/models.py:2695
 #: report/templates/report/inventree_purchase_order_report.html:13
 #: stock/serializers.py:129 templates/email/overdue_purchase_order.html:15
 msgid "Purchase Order"
 msgstr "発注"
 
-#: order/api.py:2625 order/models.py:1565 order/models.py:2715
-#: order/models.py:2918 order/models.py:3353
+#: order/api.py:2625 order/models.py:1576 order/models.py:2754
+#: order/models.py:2957 order/models.py:3392
 #: report/templates/report/inventree_build_order_report.html:134
 #: report/templates/report/inventree_sales_order_report.html:13
 #: report/templates/report/inventree_sales_order_shipment_report.html:14
@@ -5135,14 +5135,14 @@ msgstr "発注"
 msgid "Sales Order"
 msgstr "受注"
 
-#: order/api.py:2627 order/models.py:3527 order/models.py:3924
-#: order/models.py:3992
+#: order/api.py:2627 order/models.py:3566 order/models.py:3963
+#: order/models.py:4031
 #: report/templates/report/inventree_return_order_report.html:12
 #: templates/email/overdue_return_order.html:15
 msgid "Return Order"
 msgstr "返品オーダー"
 
-#: order/api.py:2629 order/models.py:4014 order/models.py:4369
+#: order/api.py:2629 order/models.py:4053 order/models.py:4408
 #: report/templates/report/inventree_transfer_order_report.html:11
 msgid "Transfer Order"
 msgstr "在庫移動指示"
@@ -5157,11 +5157,11 @@ msgstr "合計金額"
 msgid "Total price for this order"
 msgstr "この注文の合計金額"
 
-#: order/models.py:196 order/serializers.py:71
+#: order/models.py:196 order/serializers.py:72
 msgid "Order Currency"
 msgstr "注文通貨"
 
-#: order/models.py:199 order/serializers.py:72
+#: order/models.py:199 order/serializers.py:73
 msgid "Currency for this order (leave blank to use company default)"
 msgstr "この注文の通貨（会社のデフォルトを使用する場合は空白のままにしてください。）"
 
@@ -5185,11 +5185,11 @@ msgstr "指定の会社と住所が一致しません"
 msgid "Order description (optional)"
 msgstr "ご注文内容（任意）"
 
-#: order/models.py:606 order/models.py:2385
+#: order/models.py:606 order/models.py:2396
 msgid "Select project code for this order"
 msgstr "この注文のプロジェクトコードを選択してください。"
 
-#: order/models.py:612 order/models.py:2366 order/models.py:2992
+#: order/models.py:612 order/models.py:2377 order/models.py:3031
 msgid "Link to external page"
 msgstr "外部ページへのリンク"
 
@@ -5201,7 +5201,7 @@ msgstr "開始日"
 msgid "Scheduled start date for this order"
 msgstr "本注文の開始予定日"
 
-#: order/models.py:626 order/models.py:2373 order/serializers.py:318
+#: order/models.py:626 order/models.py:2384 order/serializers.py:319
 #: report/templates/report/inventree_build_order_report.html:124
 msgid "Target Date"
 msgstr "目標日"
@@ -5246,16 +5246,16 @@ msgstr "配送先住所を指定する場合は、受領先会社も指定して
 msgid "Delivery address does not match selected receiving company"
 msgstr "配送先住所が選択した受領先会社と一致しません"
 
-#: order/models.py:834 order/models.py:1622 order/models.py:4075
+#: order/models.py:834 order/models.py:1633 order/models.py:4114
 msgid "deleted"
 msgstr ""
 
-#: order/models.py:841 order/models.py:1629
+#: order/models.py:841 order/models.py:1640
 msgid "Order reference"
 msgstr "注文参照番号"
 
-#: order/models.py:850 order/models.py:1653 order/models.py:3618
-#: order/models.py:4091 stock/serializers.py:1114 users/models.py:808
+#: order/models.py:850 order/models.py:1664 order/models.py:3657
+#: order/models.py:4130 stock/serializers.py:1114 users/models.py:808
 msgid "Status"
 msgstr "ステータス"
 
@@ -5287,15 +5287,15 @@ msgstr "仕入先の注文参照番号"
 msgid "received by"
 msgstr "受領者"
 
-#: order/models.py:899 order/models.py:3633 order/models.py:4132
+#: order/models.py:899 order/models.py:3672 order/models.py:4171
 msgid "Date order was completed"
 msgstr "注文完了日"
 
-#: order/models.py:908 order/models.py:2586
+#: order/models.py:908 order/models.py:2597
 msgid "Destination"
 msgstr "入庫先"
 
-#: order/models.py:909 order/models.py:2590
+#: order/models.py:909 order/models.py:2601
 msgid "Destination for received items"
 msgstr "受領品の入庫先"
 
@@ -5319,509 +5319,509 @@ msgstr "この注文の配送先住所"
 msgid "Part supplier must match PO supplier"
 msgstr "部品の仕入先は発注書の仕入先と一致する必要があります。"
 
-#: order/models.py:1245
+#: order/models.py:1248
 msgid "Line item does not match purchase order"
 msgstr "明細が発注書と一致しません。"
 
-#: order/models.py:1248
+#: order/models.py:1251
 msgid "Line item is missing a linked part"
 msgstr "明細に部品が紐付けられていません。"
 
-#: order/models.py:1263
+#: order/models.py:1274
 msgid "Quantity must be a positive number"
 msgstr "数量は正の数でなければなりません。"
 
-#: order/models.py:1304
+#: order/models.py:1315
 msgid "Serial numbers cannot be assigned to virtual parts"
 msgstr "仮想部品にはシリアル番号を割り当てることはできません"
 
-#: order/models.py:1546
+#: order/models.py:1557
 msgid "Allow any stock (serialized or unserialized)"
 msgstr "任意の在庫を許可 (シリアルまたは非シリアル)"
 
-#: order/models.py:1547
+#: order/models.py:1558
 msgid "Serialized stock only"
 msgstr "シリアル在庫のみ"
 
-#: order/models.py:1548
+#: order/models.py:1559
 msgid "Unserialized stock only"
 msgstr "非シリアル在庫のみ"
 
-#: order/models.py:1640 order/models.py:3605 stock/models.py:1358
+#: order/models.py:1651 order/models.py:3644 stock/models.py:1358
 #: stock/models.py:1359 stock/serializers.py:1727
 #: templates/email/overdue_return_order.html:16
 #: templates/email/overdue_sales_order.html:16
 msgid "Customer"
 msgstr "顧客"
 
-#: order/models.py:1641
+#: order/models.py:1652
 msgid "Company to which the items are being sold"
 msgstr "販売先"
 
-#: order/models.py:1654
+#: order/models.py:1665
 msgid "Sales order status"
 msgstr "受注の状態"
 
-#: order/models.py:1660 order/models.py:3625
+#: order/models.py:1671 order/models.py:3664
 msgid "Customer Reference "
 msgstr "お客様リファレンス"
 
-#: order/models.py:1661 order/models.py:3626
+#: order/models.py:1672 order/models.py:3665
 msgid "Customer order reference code"
 msgstr "顧客注文参照コード"
 
-#: order/models.py:1665 order/models.py:2944
+#: order/models.py:1676 order/models.py:2983
 msgid "Shipment Date"
 msgstr "出荷日"
 
-#: order/models.py:1674
+#: order/models.py:1685
 msgid "shipped by"
 msgstr "出荷担当者"
 
-#: order/models.py:1857 order/serializers.py:1817 order/serializers.py:1973
-#: order/serializers.py:2869 order/serializers.py:3077
+#: order/models.py:1868 order/serializers.py:1855 order/serializers.py:2011
+#: order/serializers.py:2907 order/serializers.py:3115
 msgid "Line item is not associated with this order"
 msgstr "明細がこのオーダーに紐付いていません。"
 
-#: order/models.py:1920 order/serializers.py:3171
+#: order/models.py:1931 order/serializers.py:3209
 msgid "No match found for the following serial numbers"
 msgstr "以下のシリアル番号に該当するものは見つかりませんでした。"
 
-#: order/models.py:1927 order/serializers.py:3178
+#: order/models.py:1938 order/serializers.py:3216
 msgid "The following serial numbers are unavailable"
 msgstr "以下のシリアル番号はご利用いただけません。"
 
-#: order/models.py:1967 order/models.py:4176
+#: order/models.py:1978 order/models.py:4215
 msgid "Order is already complete"
 msgstr "注文はすでに完了しています。"
 
-#: order/models.py:1970 order/models.py:4179
+#: order/models.py:1981 order/models.py:4218
 msgid "Order is already cancelled"
 msgstr "注文はすでにキャンセルされました"
 
-#: order/models.py:1974
+#: order/models.py:1985
 msgid "Only an open order can be marked as complete"
 msgstr "未完了の注文にのみ完了マークを付けることができます。"
 
-#: order/models.py:1978
+#: order/models.py:1989
 msgid "Order cannot be completed as there are incomplete shipments"
 msgstr "未完了の出荷があるため、受注を完了できません。"
 
-#: order/models.py:1983
+#: order/models.py:1994
 msgid "Order cannot be completed as there are incomplete allocations"
 msgstr "引当が完了していないため、受注を完了できません。"
 
-#: order/models.py:1992
+#: order/models.py:2003
 msgid "Order cannot be completed as there are incomplete line items"
 msgstr "未完了の明細があるため、受注を完了できません。"
 
-#: order/models.py:2283 order/models.py:2308
+#: order/models.py:2294 order/models.py:2319
 msgid "The order is locked and cannot be modified"
 msgstr "注文はロックされ、変更できません。"
 
-#: order/models.py:2316
+#: order/models.py:2327
 msgid "Item quantity"
 msgstr "品目数量"
 
-#: order/models.py:2324
+#: order/models.py:2335
 msgid "Discount"
 msgstr "割引"
 
-#: order/models.py:2325
+#: order/models.py:2336
 msgid "Discount percentage applied to this line item (0-100)"
 msgstr "この明細に適用する割引率(0-100)"
 
-#: order/models.py:2343
+#: order/models.py:2354
 msgid "Line Number"
 msgstr "項番"
 
-#: order/models.py:2344
+#: order/models.py:2355
 msgid "Line number for this item (optional)"
 msgstr "この明細の番号（任意）"
 
-#: order/models.py:2353
+#: order/models.py:2364
 msgid "Line item reference"
 msgstr "明細参照番号"
 
-#: order/models.py:2360
+#: order/models.py:2371
 msgid "Line item notes"
 msgstr "明細メモ"
 
-#: order/models.py:2375
+#: order/models.py:2386
 msgid "Target date for this line item (leave blank to use the target date from the order)"
 msgstr "この明細の目標日（注文の目標日を使う場合は空欄のままにしてください）"
 
-#: order/models.py:2405
+#: order/models.py:2416
 msgid "Extra line"
 msgstr "追加明細"
 
-#: order/models.py:2413
+#: order/models.py:2424
 msgid "Line item description (optional)"
 msgstr "明細の説明（任意）"
 
-#: order/models.py:2420
+#: order/models.py:2431
 msgid "Additional context for this line"
 msgstr "この行の補足説明"
 
-#: order/models.py:2430
+#: order/models.py:2441
 msgid "Unit price"
 msgstr "単価"
 
-#: order/models.py:2451
+#: order/models.py:2462
 msgid "Purchase Order Line Item"
 msgstr "発注明細"
 
-#: order/models.py:2480
+#: order/models.py:2491
 msgid "Supplier part must match supplier"
 msgstr "仕入先部品の仕入先は発注書の仕入先と一致する必要があります。"
 
-#: order/models.py:2488
+#: order/models.py:2499
 msgid "Build order must be marked as external"
 msgstr "製造オーダーを外部委託に設定してください"
 
-#: order/models.py:2495
+#: order/models.py:2506
 msgid "Build orders can only be linked to assembly parts"
 msgstr "製造オーダーはアセンブリ部品にのみリンクできます"
 
-#: order/models.py:2501
+#: order/models.py:2512
 msgid "Build order part must match line item part"
 msgstr "製造オーダーの部品は、ラインアイテムの部品と一致する必要があります。"
 
-#: order/models.py:2511
+#: order/models.py:2522
 msgid "An external build order is required for assembly parts"
 msgstr "組立部品には、外部製造オーダーが必要です"
 
-#: order/models.py:2547
+#: order/models.py:2558
 msgid "Supplier part"
 msgstr "仕入先部品"
 
-#: order/models.py:2554
+#: order/models.py:2565
 msgid "Received"
 msgstr "受領数量"
 
-#: order/models.py:2555
+#: order/models.py:2566
 msgid "Number of items received"
 msgstr "受領した数量"
 
-#: order/models.py:2563 stock/models.py:1488 stock/serializers.py:769
+#: order/models.py:2574 stock/models.py:1488 stock/serializers.py:769
 #: stock/serializers.py:1186
 msgid "Purchase Price"
 msgstr "仕入価格"
 
-#: order/models.py:2564
+#: order/models.py:2575
 msgid "Unit purchase price"
 msgstr "購入単価"
 
-#: order/models.py:2580
+#: order/models.py:2591
 msgid "External Build Order to be fulfilled by this line item"
 msgstr "この発注明細で対応する外部製造オーダー"
 
-#: order/models.py:2644
+#: order/models.py:2683
 msgid "Purchase Order Extra Line"
 msgstr "発注の追加明細"
 
-#: order/models.py:2673
+#: order/models.py:2712
 msgid "Sales Order Line Item"
 msgstr "受注明細"
 
-#: order/models.py:2699
+#: order/models.py:2738
 msgid "Only salable parts can be assigned to a sales order"
 msgstr "販売可能な部品のみを販売オーダーに割り当てることができます。"
 
-#: order/models.py:2706 order/models.py:4360
+#: order/models.py:2745 order/models.py:4399
 msgid "Unknown part"
 msgstr "部品が見つかりません。"
 
-#: order/models.py:2733
+#: order/models.py:2772
 msgid "Sale Price"
 msgstr "販売価格"
 
-#: order/models.py:2734
+#: order/models.py:2773
 msgid "Unit sale price"
 msgstr "販売単価"
 
-#: order/models.py:2743 order/status_codes.py:66
+#: order/models.py:2782 order/status_codes.py:66
 msgid "Shipped"
 msgstr "発送済み"
 
-#: order/models.py:2744
+#: order/models.py:2783
 msgid "Shipped quantity"
 msgstr "出荷数量"
 
-#: order/models.py:2866
+#: order/models.py:2905
 msgid "Sales Order Shipment"
 msgstr "受注出荷"
 
-#: order/models.py:2879
+#: order/models.py:2918
 msgid "Shipment address must match the customer"
 msgstr "出荷先住所は顧客に登録された住所と一致している必要があります。"
 
-#: order/models.py:2885
+#: order/models.py:2924
 msgid "Contact does not match the customer"
 msgstr "連絡先が顧客に紐付いていません。"
 
-#: order/models.py:2908 order/models.py:2968 order/models.py:3461
-#: order/serializers.py:1993 order/serializers.py:2046
-#: order/serializers.py:2147
+#: order/models.py:2947 order/models.py:3007 order/models.py:3500
+#: order/serializers.py:2031 order/serializers.py:2084
+#: order/serializers.py:2185
 #: report/templates/report/inventree_sales_order_shipment_report.html:13
 msgid "Shipment"
 msgstr "出荷"
 
-#: order/models.py:2927
+#: order/models.py:2966
 msgid "Shipping address for this shipment"
 msgstr "この出荷の配送先住所"
 
-#: order/models.py:2937
+#: order/models.py:2976
 msgid "Point of contact for this shipment"
 msgstr "この出荷の連絡先"
 
-#: order/models.py:2945
+#: order/models.py:2984
 msgid "Date of shipment"
 msgstr "出荷日"
 
-#: order/models.py:2951
+#: order/models.py:2990
 msgid "Delivery Date"
 msgstr "配達日"
 
-#: order/models.py:2952
+#: order/models.py:2991
 msgid "Date of delivery of shipment"
 msgstr "貨物の引渡日"
 
-#: order/models.py:2960
+#: order/models.py:2999
 msgid "Checked By"
 msgstr "確認者"
 
-#: order/models.py:2961
+#: order/models.py:3000
 msgid "User who checked this shipment"
 msgstr "この出荷を確認したユーザー"
 
-#: order/models.py:2969
+#: order/models.py:3008
 msgid "Shipment number"
 msgstr "出荷番号"
 
-#: order/models.py:2977
+#: order/models.py:3016
 msgid "Tracking Number"
 msgstr "追跡番号"
 
-#: order/models.py:2978
+#: order/models.py:3017
 msgid "Shipment tracking information"
 msgstr "貨物追跡情報"
 
-#: order/models.py:2985
+#: order/models.py:3024
 msgid "Invoice Number"
 msgstr "請求書番号"
 
-#: order/models.py:2986
+#: order/models.py:3025
 msgid "Reference number for associated invoice"
 msgstr "関連する請求書の参照番号"
 
-#: order/models.py:3032
+#: order/models.py:3071
 msgid "Shipment has already been sent"
 msgstr "この出荷はすでに発送されています。"
 
-#: order/models.py:3035
+#: order/models.py:3074
 msgid "Shipment has no allocated stock items"
 msgstr "この出荷に割り当てられた在庫品がありません。"
 
-#: order/models.py:3042
+#: order/models.py:3081
 msgid "Shipment must be checked before it can be completed"
 msgstr "出荷を完了する前に内容を確認してください。"
 
-#: order/models.py:3341
+#: order/models.py:3380
 msgid "Sales Order Extra Line"
 msgstr "受注の追加明細"
 
-#: order/models.py:3370
+#: order/models.py:3409
 msgid "Sales Order Allocation"
 msgstr "受注明細の引当"
 
-#: order/models.py:3393 order/models.py:3395 order/models.py:4461
-#: order/models.py:4463
+#: order/models.py:3432 order/models.py:3434 order/models.py:4500
+#: order/models.py:4502
 msgid "Stock item has not been assigned"
 msgstr "在庫品が割り当てられていません。"
 
-#: order/models.py:3402 order/models.py:4470
+#: order/models.py:3441 order/models.py:4509
 msgid "Cannot allocate stock item to a line with a different part"
 msgstr "異なる部品の明細に在庫品を引き当てることはできません。"
 
-#: order/models.py:3405 order/models.py:4473
+#: order/models.py:3444 order/models.py:4512
 msgid "Cannot allocate stock to a line without a part"
 msgstr "部品が設定されていない明細に在庫を引き当てることはできません。"
 
-#: order/models.py:3408 order/models.py:4476
+#: order/models.py:3447 order/models.py:4515
 msgid "Allocation quantity cannot exceed stock quantity"
 msgstr "引当数量は在庫数量を超えられません。"
 
-#: order/models.py:3436 order/models.py:4498
+#: order/models.py:3475 order/models.py:4537
 msgid "Allocation quantity must be greater than zero"
 msgstr "割当数量はゼロより大きくなければなりません"
 
-#: order/models.py:3439 order/models.py:4501 order/serializers.py:1860
-#: order/serializers.py:2905
+#: order/models.py:3478 order/models.py:4540 order/serializers.py:1898
+#: order/serializers.py:2943
 msgid "Quantity must be 1 for serialized stock item"
 msgstr "シリアル番号付き在庫品の数量は1でなければなりません。"
 
-#: order/models.py:3442
+#: order/models.py:3481
 msgid "Sales order does not match shipment"
 msgstr "受注と出荷が一致しません。"
 
-#: order/models.py:3443 plugin/base/barcodes/api.py:765
+#: order/models.py:3482 plugin/base/barcodes/api.py:765
 msgid "Shipment does not match sales order"
 msgstr "出荷が受注と一致しません。"
 
-#: order/models.py:3451 order/models.py:4509
+#: order/models.py:3490 order/models.py:4548
 msgid "Line"
 msgstr "明細"
 
-#: order/models.py:3462
+#: order/models.py:3501
 msgid "Sales order shipment reference"
 msgstr "受注出荷の参照番号"
 
-#: order/models.py:3475 order/models.py:3931 order/models.py:4522
+#: order/models.py:3514 order/models.py:3970 order/models.py:4561
 msgid "Item"
 msgstr "アイテム"
 
-#: order/models.py:3476 order/models.py:4523
+#: order/models.py:3515 order/models.py:4562
 msgid "Select stock item to allocate"
 msgstr "割り当てるストックアイテムを選択"
 
-#: order/models.py:3485 order/models.py:4532
+#: order/models.py:3524 order/models.py:4571
 msgid "Enter stock allocation quantity"
 msgstr "在庫割当数量の入力"
 
-#: order/models.py:3587
+#: order/models.py:3626
 msgid "no customer"
 msgstr ""
 
-#: order/models.py:3594
+#: order/models.py:3633
 msgid "Return Order reference"
 msgstr "返品オーダー参照番号"
 
-#: order/models.py:3606
+#: order/models.py:3645
 msgid "Company from which items are being returned"
 msgstr "返品元の会社"
 
-#: order/models.py:3619
+#: order/models.py:3658
 msgid "Return order status"
 msgstr "返品状況"
 
-#: order/models.py:3777 order/serializers.py:2365
+#: order/models.py:3816 order/serializers.py:2403
 msgid "Line item does not match return order"
 msgstr "ラインアイテムが返品オーダーと一致しません"
 
-#: order/models.py:3855
+#: order/models.py:3894
 msgid "Return Order Line Item"
 msgstr "返品明細"
 
-#: order/models.py:3868
+#: order/models.py:3907
 msgid "Stock item must be specified"
 msgstr "在庫品の指定が必要です。"
 
-#: order/models.py:3872
+#: order/models.py:3911
 msgid "Return quantity exceeds stock quantity"
 msgstr "返品数量が在庫数量を超えています。"
 
-#: order/models.py:3877
+#: order/models.py:3916
 msgid "Return quantity must be greater than zero"
 msgstr "返品数量はゼロより大きくなければなりません。"
 
-#: order/models.py:3882
+#: order/models.py:3921
 msgid "Invalid quantity for serialized stock item"
 msgstr "シリアル番号付き在庫品の数量が無効です。"
 
-#: order/models.py:3910 order/serializers.py:2372
+#: order/models.py:3949 order/serializers.py:2410
 msgid "Stock item is not assigned to the return order customer"
 msgstr ""
 
-#: order/models.py:3916
+#: order/models.py:3955
 msgid "Unknown item"
 msgstr "項目が見つかりません。"
 
-#: order/models.py:3932
+#: order/models.py:3971
 msgid "Select item to return from customer"
 msgstr "顧客から返品を受け付ける在庫品を選択してください。"
 
-#: order/models.py:3947
+#: order/models.py:3986
 msgid "Received Date"
 msgstr "受領日"
 
-#: order/models.py:3948
+#: order/models.py:3987
 msgid "The date this return item was received"
 msgstr "この返品商品が到着した日付"
 
-#: order/models.py:3960
+#: order/models.py:3999
 msgid "Outcome"
 msgstr "処理結果"
 
-#: order/models.py:3961
+#: order/models.py:4000
 msgid "Outcome for this line item"
 msgstr "この明細の処理結果"
 
-#: order/models.py:3968
+#: order/models.py:4007
 msgid "Cost associated with return or repair for this line item"
 msgstr "この品目の返品または修理に関連する費用"
 
-#: order/models.py:3980
+#: order/models.py:4019
 msgid "Return Order Extra Line"
 msgstr "返品オーダーの追加明細"
 
-#: order/models.py:4081
+#: order/models.py:4120
 msgid "Transfer Order Reference"
 msgstr "在庫移動指示コード"
 
-#: order/models.py:4092
+#: order/models.py:4131
 msgid "Transfer order status"
 msgstr "在庫移動指示の状態"
 
-#: order/models.py:4107
+#: order/models.py:4146
 msgid "Source for transferred items"
 msgstr "在庫品の移動元の保管場所"
 
-#: order/models.py:4117
+#: order/models.py:4156
 msgid "Destination for transferred items"
 msgstr "在庫品の移動先の保管場所"
 
-#: order/models.py:4122
+#: order/models.py:4161
 msgid "Consume Stock"
 msgstr "在庫を消費する"
 
-#: order/models.py:4124
+#: order/models.py:4163
 msgid "Rather than transfer the stock to the destination, \"consume\" it, by removing transferred quantity from the allocated stock item"
 msgstr "在庫を移動するのではなく、割り当てられた在庫品から移動数量を差し引くことで、それを「消費」します"
 
-#: order/models.py:4183
+#: order/models.py:4222
 msgid "Order cannot be completed until a destination location is set"
 msgstr "移動先が設定されるまで、指示を完了することはできません"
 
-#: order/models.py:4188
+#: order/models.py:4227
 msgid "Order cannot be completed until it is fully allocated"
 msgstr "必要数量の在庫をすべて引き当てるまで、在庫移動指示を完了できません"
 
-#: order/models.py:4342
+#: order/models.py:4381
 msgid "Transfer Order Line Item"
 msgstr "在庫移動指示明細"
 
-#: order/models.py:4383
+#: order/models.py:4422
 msgid "transferred"
 msgstr "移動されました"
 
-#: order/models.py:4384
+#: order/models.py:4423
 msgid "transferred quantity"
 msgstr "移動数"
 
-#: order/models.py:4438
+#: order/models.py:4477
 msgid "Transfer Order Allocation"
 msgstr "在庫移動指示の引き当て"
 
-#: order/models.py:4591
+#: order/models.py:4630
 msgid "Failed to consume stock item against transfer order"
 msgstr "移動オーダーに対する在庫アイテムの消費に失敗しました"
 
-#: order/models.py:4603 order/models.py:4615
+#: order/models.py:4642 order/models.py:4654
 msgid "Failed to transfer stock item against transfer order"
 msgstr "移動オーダーに対する在庫アイテムの移動に失敗しました"
 
-#: order/serializers.py:90 order/serializers.py:2180
+#: order/serializers.py:91 order/serializers.py:2218
 #: report/templates/report/inventree_purchase_order_report.html:28
 #: report/templates/report/inventree_return_order_report.html:18
 #: report/templates/report/inventree_sales_order_report.html:21
@@ -5829,276 +5829,276 @@ msgstr "移動オーダーに対する在庫アイテムの移動に失敗しま
 msgid "Line Items"
 msgstr "明細"
 
-#: order/serializers.py:95
+#: order/serializers.py:96
 msgid "Completed Lines"
 msgstr "完了した明細"
 
-#: order/serializers.py:103
+#: order/serializers.py:104
 msgid "Custom Status Key"
 msgstr "カスタムステータスキー"
 
-#: order/serializers.py:104
+#: order/serializers.py:105
 msgid "Update order status to a custom value for this logical value"
 msgstr "この論理値の注文ステータスをカスタム値に更新"
 
-#: order/serializers.py:190
+#: order/serializers.py:191
 msgid "Custom status key must be an integer"
 msgstr "カスタムステータスキーは整数でなければなりません"
 
-#: order/serializers.py:197
+#: order/serializers.py:198
 msgid "Invalid custom status key"
 msgstr "無効なカスタムステータスキーです"
 
-#: order/serializers.py:200
+#: order/serializers.py:201
 msgid "Invalid custom status key for this order status"
 msgstr "この注文ステータスには無効なカスタムステータスキーです"
 
-#: order/serializers.py:489
+#: order/serializers.py:490
 msgid "Supplier Name"
 msgstr "サプライヤー名"
 
-#: order/serializers.py:557 order/serializers.py:1884
+#: order/serializers.py:558 order/serializers.py:1922
 msgid "Allow order to be closed with incomplete line items"
 msgstr "未完了の明細があっても注文を完了できるようにします。"
 
-#: order/serializers.py:567 order/serializers.py:1894
+#: order/serializers.py:568 order/serializers.py:1932
 msgid "Order has incomplete line items"
 msgstr "注文に未完了の明細があります。"
 
-#: order/serializers.py:669
+#: order/serializers.py:670
 msgid "Order is not open"
 msgstr "注文はオープン状態ではありません。"
 
-#: order/serializers.py:709
+#: order/serializers.py:710
 msgid "Auto Pricing"
 msgstr "価格の自動計算"
 
-#: order/serializers.py:711
+#: order/serializers.py:712
 msgid "Automatically calculate purchase price based on supplier part data"
 msgstr "サプライヤーの部品データに基づいて購入価格を自動計算"
 
-#: order/serializers.py:728 stock/serializers.py:1196
+#: order/serializers.py:729 stock/serializers.py:1196
 msgid "Purchase price currency"
 msgstr "購入価格通貨"
 
-#: order/serializers.py:759
+#: order/serializers.py:760
 msgid "Merge Items"
 msgstr "アイテムのマージ"
 
-#: order/serializers.py:761
+#: order/serializers.py:762
 msgid "Merge items with the same part, destination and target date into one line item"
 msgstr "部品・入庫先・目標日が同じ項目を1つの明細に統合します。"
 
-#: order/serializers.py:776 part/serializers.py:418
+#: order/serializers.py:777 part/serializers.py:418
 msgid "SKU"
 msgstr "SKU"
 
-#: order/serializers.py:790 part/models.py:1231 part/serializers.py:336
+#: order/serializers.py:791 part/models.py:1231 part/serializers.py:336
 msgid "Internal Part Number"
 msgstr "内部部品番号"
 
-#: order/serializers.py:798
+#: order/serializers.py:799
 msgid "Internal Part Name"
 msgstr "内部部品名"
 
-#: order/serializers.py:814
+#: order/serializers.py:815
 msgid "Supplier part must be specified"
 msgstr "サプライヤー部品の指定が必要"
 
-#: order/serializers.py:817
+#: order/serializers.py:818
 msgid "Purchase order must be specified"
 msgstr "注文書の指定が必要"
 
-#: order/serializers.py:825
+#: order/serializers.py:826
 msgid "Supplier must match purchase order"
 msgstr "サプライヤーは発注書と一致しなければなりません。"
 
-#: order/serializers.py:826
+#: order/serializers.py:827
 msgid "Purchase order must match supplier"
 msgstr "発注書はサプライヤーと一致している必要があります。"
 
-#: order/serializers.py:879 order/serializers.py:1964 order/serializers.py:3068
+#: order/serializers.py:880 order/serializers.py:2002 order/serializers.py:3106
 msgid "Line Item"
 msgstr "明細"
 
-#: order/serializers.py:888 order/serializers.py:1041 order/serializers.py:2394
+#: order/serializers.py:889 order/serializers.py:1042 order/serializers.py:2432
 msgid "Select destination location for received items"
 msgstr "受領する在庫品の入庫先を選択してください"
 
-#: order/serializers.py:905
+#: order/serializers.py:906
 msgid "Enter batch code for incoming stock items"
 msgstr "入荷在庫品のバッチコード入力"
 
-#: order/serializers.py:912 stock/models.py:1440
+#: order/serializers.py:913 stock/models.py:1440
 #: templates/email/api_token_issued.html:18
 #: templates/email/stale_stock_notification.html:22 users/models.py:267
 msgid "Expiry Date"
 msgstr "有効期限"
 
-#: order/serializers.py:913
+#: order/serializers.py:914
 msgid "Enter expiry date for incoming stock items"
 msgstr "入荷在庫の有効期限の入力"
 
-#: order/serializers.py:921
+#: order/serializers.py:922
 msgid "Enter serial numbers for incoming stock items"
 msgstr "入荷した在庫品のシリアル番号の入力"
 
-#: order/serializers.py:932
+#: order/serializers.py:933
 msgid "Override packaging information for incoming stock items"
 msgstr "入荷在庫品の包装情報の上書き"
 
-#: order/serializers.py:941 order/serializers.py:2400
+#: order/serializers.py:942 order/serializers.py:2438
 msgid "Additional note for incoming stock items"
 msgstr "在庫品の入荷に関する注意事項"
 
-#: order/serializers.py:953
+#: order/serializers.py:954
 msgid "Select project code for incoming stock items"
 msgstr ""
 
-#: order/serializers.py:958
+#: order/serializers.py:959
 msgid "Barcode"
 msgstr "バーコード"
 
-#: order/serializers.py:959
+#: order/serializers.py:960
 msgid "Scanned barcode"
 msgstr "スキャンされたバーコード"
 
-#: order/serializers.py:975
+#: order/serializers.py:976
 msgid "Barcode is already in use"
 msgstr "バーコードはすでに使用されています"
 
-#: order/serializers.py:1048
+#: order/serializers.py:1049
 msgid "Enter batch code for incoming stock items - applied to any line item which does not specify its own batch code"
 msgstr "入荷する在庫アイテムのバッチコードを入力 - 個別のバッチコードが指定されていない明細に適用されます"
 
-#: order/serializers.py:1062
+#: order/serializers.py:1063
 msgid "Select project code for incoming stock items - applied to any line item which does not specify its own project code"
 msgstr ""
 
-#: order/serializers.py:1083 order/serializers.py:2419
+#: order/serializers.py:1084 order/serializers.py:2457
 #: stock/serializers.py:1288
 msgid "Line items must be provided"
 msgstr "明細を指定してください。"
 
-#: order/serializers.py:1109
+#: order/serializers.py:1110
 msgid "Destination location must be specified"
 msgstr "移動先の保管場所を指定してください。"
 
-#: order/serializers.py:1130
+#: order/serializers.py:1131
 msgid "Supplied barcode values must be unique"
 msgstr "バーコードの値は一意でなければなりません。"
 
-#: order/serializers.py:1147
+#: order/serializers.py:1148
 msgid "Supplied serial numbers must be unique"
 msgstr "指定されたシリアル番号は一意である必要があります"
 
-#: order/serializers.py:1289
+#: order/serializers.py:1327
 msgid "Shipments"
 msgstr "発送"
 
-#: order/serializers.py:1293
+#: order/serializers.py:1331
 msgid "Completed Shipments"
 msgstr "完了した出荷"
 
-#: order/serializers.py:1297
+#: order/serializers.py:1335
 msgid "Allocated Lines"
 msgstr "引き当て済み明細"
 
-#: order/serializers.py:1493
+#: order/serializers.py:1531
 msgid "Sale price currency"
 msgstr "販売価格通貨"
 
-#: order/serializers.py:1548
+#: order/serializers.py:1586
 msgid "Allocated Items"
 msgstr "割当項目"
 
-#: order/serializers.py:1785
+#: order/serializers.py:1823
 msgid "No shipment details provided"
 msgstr "出荷の詳細は記載されていません"
 
-#: order/serializers.py:1836 order/serializers.py:2888
+#: order/serializers.py:1874 order/serializers.py:2926
 msgid "Quantity must be positive"
 msgstr "数量は正数でなければなりません。"
 
-#: order/serializers.py:1855
+#: order/serializers.py:1893
 msgid "Stock item has not passed all required tests"
 msgstr "この在庫品には未合格の必須テストがあります"
 
-#: order/serializers.py:1983 order/serializers.py:3087
+#: order/serializers.py:2021 order/serializers.py:3125
 msgid "Enter serial numbers to allocate"
 msgstr "割り当てるシリアル番号を入力"
 
-#: order/serializers.py:2005 order/serializers.py:2054
-#: order/serializers.py:2194
+#: order/serializers.py:2043 order/serializers.py:2092
+#: order/serializers.py:2232
 msgid "Shipment has already been shipped"
 msgstr "出荷済み"
 
-#: order/serializers.py:2008 order/serializers.py:2057
-#: order/serializers.py:2197
+#: order/serializers.py:2046 order/serializers.py:2095
+#: order/serializers.py:2235
 msgid "Shipment is not associated with this order"
 msgstr "この注文には出荷が関連付けられていません"
 
-#: order/serializers.py:2129
+#: order/serializers.py:2167
 msgid "Stock location where items are sourced (leave blank to use any location)"
 msgstr "部品の供給元となる在庫場所（任意の場所を使用するには空白のままにしてください）"
 
-#: order/serializers.py:2139
+#: order/serializers.py:2177
 msgid "Exclude stock items from this location"
 msgstr "この場所から在庫アイテムを除外"
 
-#: order/serializers.py:2148
+#: order/serializers.py:2186
 msgid "Assign allocations to this shipment"
 msgstr "この配送に割り当てます"
 
-#: order/serializers.py:2155
+#: order/serializers.py:2193
 msgid "Allow stock to be taken from multiple locations to fulfil a single line item"
 msgstr "１明細を満たすために複数の場所から在庫を使用することを許可する"
 
-#: order/serializers.py:2169
+#: order/serializers.py:2207
 msgid "Serialized Stock"
 msgstr "シリアル在庫"
 
-#: order/serializers.py:2171
+#: order/serializers.py:2209
 msgid "Control whether serialized stock items are included in auto-allocation"
 msgstr "シリアル在庫品を自動割当に含めるかどうかを制御します"
 
-#: order/serializers.py:2182
+#: order/serializers.py:2220
 msgid "Limit allocation to these line items (leave blank to allocate all lines)"
 msgstr "これらの明細行に割り当てを制限します（すべての行を割り当てるには空白のままにしてください）"
 
-#: order/serializers.py:2208
+#: order/serializers.py:2246
 msgid "Line item does not belong to this order"
 msgstr "明細行はこの注文に属していません"
 
-#: order/serializers.py:2355
+#: order/serializers.py:2393
 msgid "Return order line item"
 msgstr "返品オーダー明細"
 
-#: order/serializers.py:2368
+#: order/serializers.py:2406
 msgid "Line item has already been received"
 msgstr "ラインアイテムはすでに受領済み"
 
-#: order/serializers.py:2411
+#: order/serializers.py:2449
 msgid "Items can only be received against orders which are in progress"
 msgstr "商品の受け取りは、進行中の注文に対してのみ可能です。"
 
-#: order/serializers.py:2491
+#: order/serializers.py:2529
 msgid "Quantity to return"
 msgstr "返品数量"
 
-#: order/serializers.py:2516
+#: order/serializers.py:2554
 msgid "Line price currency"
 msgstr "明細価格の通貨"
 
-#: order/serializers.py:2654
+#: order/serializers.py:2692
 msgid "Order cannot be cancelled"
 msgstr "ご注文のキャンセルはできません。"
 
-#: order/serializers.py:2669
+#: order/serializers.py:2707
 msgid "Allow order to complete with incomplete allocations"
 msgstr "引当が未完了でも在庫移動指示を完了できるようにします"
 
-#: order/serializers.py:2679
+#: order/serializers.py:2717
 msgid "Order has incomplete allocations"
 msgstr "指示に未完了の引き当てがあります"
 
@@ -7808,7 +7808,7 @@ msgstr "明細を受領するには追加情報が必要です。"
 msgid "Received purchase order line item"
 msgstr "発注明細を受領しました。"
 
-#: plugin/base/barcodes/mixins.py:463
+#: plugin/base/barcodes/mixins.py:469
 msgid "Failed to receive line item"
 msgstr "明細を受領できませんでした。"
 
@@ -7955,7 +7955,7 @@ msgstr "バーコードのネイティブサポートを提供"
 #: plugin/builtin/integration/core_notifications.py:30
 #: plugin/builtin/integration/core_notifications.py:85
 #: plugin/builtin/integration/core_notifications.py:160
-#: plugin/builtin/integration/core_wellknown.py:23
+#: plugin/builtin/integration/core_wellknown.py:25
 #: plugin/builtin/integration/currency_exchange.py:21
 #: plugin/builtin/integration/machine_types.py:18
 #: plugin/builtin/integration/part_notifications.py:21
@@ -8286,11 +8286,11 @@ msgstr "slack チャンネルにメッセージを送信する際に使用する
 msgid "Open link"
 msgstr "リンクを開く"
 
-#: plugin/builtin/integration/core_wellknown.py:21
+#: plugin/builtin/integration/core_wellknown.py:23
 msgid "InvenTree Well-Known URLs"
 msgstr "InvenTree Well-Known URL"
 
-#: plugin/builtin/integration/core_wellknown.py:22
+#: plugin/builtin/integration/core_wellknown.py:24
 msgid "Built-in well-known URLs for InvenTree"
 msgstr "InvenTreeの組み込みWell-Known URL"
 
@@ -8752,6 +8752,14 @@ msgstr "この設定が設定ファイルによって上書きされているか
 #: plugin/serializers.py:312
 msgid "The user for which this setting applies"
 msgstr "この設定が適用されるユーザー"
+
+#: plugin/urls.py:38
+msgid "Plugin URL not found"
+msgstr ""
+
+#: plugin/urls.py:40
+msgid "Plugin URL not found - custom plugin URLs are not enabled"
+msgstr ""
 
 #: pricing/models.py:86
 #, python-brace-format
