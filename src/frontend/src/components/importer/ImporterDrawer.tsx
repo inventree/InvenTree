@@ -10,6 +10,7 @@ import {
   Stack,
   Stepper
 } from '@mantine/core';
+import { IconFileSpreadsheet } from '@tabler/icons-react';
 import { IconCheck, IconExclamationCircle } from '@tabler/icons-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -118,6 +119,15 @@ export default function ImporterDrawer({
     }
 
     switch (session.status) {
+      case importSessionStatus.IMPORTING:
+        return (
+          <ImporterStatus
+            session={session}
+            title={t`Importing Data`}
+            description={t`Loading data from the provided file`}
+            icon={<IconFileSpreadsheet />}
+          />
+        );
       case importSessionStatus.MAPPING:
         return (
           <Stack gap='xs'>

@@ -3693,6 +3693,8 @@ class DataOutput(models.Model):
         LABEL = 'label'
         REPORT = 'report'
         EXPORT = 'export'
+        IMPORT = 'import'
+        PLUGIN = 'plugin'
 
     created = models.DateField(auto_now_add=True, editable=False)
 
