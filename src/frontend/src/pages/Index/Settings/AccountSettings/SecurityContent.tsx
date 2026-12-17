@@ -87,7 +87,7 @@ export function SecurityContent() {
           <Accordion.Control>
             <SectionTitle
               title={t`Single Sign On`}
-              description={t`Single sign-on (SSO) lets you log in to InvenTree with an account from an external provider, such as your organization's identity service, instead of a separate InvenTree password. Connect a provider to use it for future logins, or remove one you no longer use.`}
+              description={t`Single sign-on (SSO) lets you log in using an account from an external provider, such as your organization's identity service.`}
             />
           </Accordion.Control>
           <Accordion.Panel>
@@ -108,7 +108,7 @@ export function SecurityContent() {
           <Accordion.Control>
             <SectionTitle
               title={t`Multi-Factor Authentication`}
-              description={t`Multi-factor authentication (MFA) protects your account by asking for a second proof of identity after your password, such as a code from an authenticator app or a security key. Register at least two methods, or keep your recovery codes, so you can still log in if you lose a device.`}
+              description={t`Multi-factor authentication (MFA) protects your account by asking for a second proof of identity after your password, such as a code from an authenticator app or a security key.`}
             />
           </Accordion.Control>
           <Accordion.Panel>
@@ -119,7 +119,7 @@ export function SecurityContent() {
           <Accordion.Control>
             <SectionTitle
               title={t`Access Tokens`}
-              description={t`Access tokens let scripts, integrations and apps connect to the InvenTree API on your behalf, with the same permissions as your account. A token is not asked for a second factor when used, so treat it like a password: give each token a clear name, and revoke any token that is no longer needed or may have been exposed.`}
+              description={t`Access tokens let external apps connect to the InvenTree API on your behalf, with the same permissions as your account.`}
             />
           </Accordion.Control>
           <Accordion.Panel>
