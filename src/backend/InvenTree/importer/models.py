@@ -1202,8 +1202,16 @@ class DataImportRow(models.Model):
 
         return None
 
-    def _process_serializer(self, serializer, commit) -> bool:
-        """Run is_valid() against the provided serializer, and save it if requested."""
+    def _process_serializer(
+        self, serializer, commit, check_complete: bool = True
+    ) -> bool:
+        """Run is_valid() against the provided serializer, and save it if requested.
+
+        Arguments:
+            serializer: The serializer to validate (and save)
+            commit: If True, save the serializer data to the database
+            check_complete: If True (and commit is True), check whether the session is complete
+        """
         if not serializer:
             self.errors = {
                 'non_field_errors': 'No serializer class linked to this import session'
@@ -1250,7 +1258,9 @@ class DataImportRow(models.Model):
         if commit:
             # Persist errors discovered when revalidating against newly imported rows.
             self.save()
-            self.session.check_complete()
+
+            if check_complete:
+                self.session.check_complete()
 
         return result
 
@@ -1286,12 +1296,15 @@ class DataImportRow(models.Model):
             ]
         }
 
-    def validate(self, commit=False, request=None) -> bool:
+    def validate(self, commit=False, request=None, check_complete=True) -> bool:
         """Validate the data in this row against the linked serializer.
 
         Arguments:
             commit: If True, the data is saved to the database (if validation passes)
             request: The request object (if available) for extracting user information
+            check_complete: If True (and commit is True), check whether the session is
+                complete once this row is saved. When committing a batch of rows,
+                pass False and call session.check_complete() once after the batch.
 
         Returns:
             True if the data is valid, False otherwise
@@ -1343,7 +1356,9 @@ class DataImportRow(models.Model):
                     serializer = self.construct_serializer(
                         instance=instance, request=request
                     )
-                    return self._process_serializer(serializer, commit)
+                    return self._process_serializer(
+                        serializer, commit, check_complete=check_complete
+                    )
 
             instance = self._get_update_instance(instance_id, queryset)
 
@@ -1355,4 +1370,6 @@ class DataImportRow(models.Model):
         else:
             serializer = self.construct_serializer(request=request)
 
-        return self._process_serializer(serializer, commit)
+        return self._process_serializer(
+            serializer, commit, check_complete=check_complete
+        )

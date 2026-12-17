@@ -1475,6 +1475,75 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         self.assertFalse(valid_row.complete)
         self.assertFalse(invalid_row.complete)
 
+    def test_accept_rows_checks_complete_once(self):
+        """Accepting a batch of rows checks for session completion once, not per row.
+
+        Each row is also only validated (serializer constructed) once.
+        """
+        from part.models import Part
+        from stock.models import StockItem
+
+        part = Part.objects.create(
+            name='Batch import part', description='Part for batch row import'
+        )
+        initial_count = StockItem.objects.count()
+        self.assignRole('stock.add')
+
+        n_rows = 10
+        data = 'Part,Quantity\n' + ''.join(
+            f'{part.pk},{idx + 1}\n' for idx in range(n_rows)
+        )
+
+        session_id = self.post(
+            reverse('api-importer-session-list'),
+            {
+                'model_type': 'stockitem',
+                'data_file': ContentFile(data, 'batch_rows.csv'),
+            },
+            format='multipart',
+            expected_code=201,
+        ).data['pk']
+
+        self.post(
+            reverse('api-import-session-accept-fields', kwargs={'pk': session_id}),
+            expected_code=200,
+        )
+
+        rows = list(DataImportRow.objects.filter(session_id=session_id))
+        self.assertEqual(len(rows), n_rows)
+
+        url = reverse('api-import-session-accept-rows', kwargs={'pk': session_id})
+
+        with (
+            mock.patch.object(
+                DataImportSession,
+                'check_complete',
+                autospec=True,
+                side_effect=DataImportSession.check_complete,
+            ) as check_complete,
+            mock.patch.object(
+                DataImportRow,
+                'construct_serializer',
+                autospec=True,
+                side_effect=DataImportRow.construct_serializer,
+            ) as construct_serializer,
+        ):
+            self.post(
+                url,
+                {'rows': [row.pk for row in rows]},
+                format='json',
+                expected_code=201,
+            )
+
+        self.assertEqual(check_complete.call_count, 1)
+        self.assertEqual(construct_serializer.call_count, n_rows)
+
+        # All rows were imported, and the session is complete
+        self.assertEqual(StockItem.objects.count(), initial_count + n_rows)
+
+        session = DataImportSession.objects.get(pk=session_id)
+        self.assertEqual(session.status, DataImportStatusCode.COMPLETE.value)
+
     def test_accept_rows_imports_duplicate_row_ids_once(self):
         """Import each selected row once even when its ID appears repeatedly."""
         from part.models import Part
