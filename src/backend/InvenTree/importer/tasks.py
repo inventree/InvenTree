@@ -172,7 +172,7 @@ def import_rows(session_id: int, row_ids: list[int], output_id: int, user_id: in
 
                 # Rows may have already been imported (or removed) in the meantime
                 if row is not None and row.valid and not row.complete:
-                    row.validate(commit=True, request=request)
+                    row.validate(commit=True, request=request, check_complete=False)
 
             DataOutput.objects.filter(pk=output.pk).update(progress=idx + 1)
 
