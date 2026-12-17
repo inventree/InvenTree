@@ -1349,6 +1349,124 @@ class SelectionListSerializer(FilterableSerializerMixin, InvenTreeModelSerialize
         return ret
 
 
+class ReferenceSourceSerializer(InvenTreeModelSerializer):
+    """Serializer for the ReferenceSource model."""
+
+    pk = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        """Meta options for ReferenceSourceSerializer."""
+
+        model = common_models.ReferenceSource
+        fields = '__all__'
+
+    def validate(self, attrs):
+        """Ensure that the reference source is not locked."""
+        ret = super().validate(attrs)
+        if self.instance and self.instance.locked:
+            raise serializers.ValidationError(
+                {'locked': _('Reference source is locked')}
+            )
+        return ret
+
+
+def check_reference_target(user, content_type):
+    """Only attach references to records the staff user may maintain."""
+    from users.permissions import check_user_permission
+
+    model = content_type.model_class() if content_type else None
+    if model is common_models.ReferenceSource and user.is_staff:
+        return
+    if not model or not check_user_permission(user, model, 'change'):
+        raise PermissionDenied(_('Cannot modify references for this target.'))
+
+
+class ReferenceSerializer(InvenTreeModelSerializer):
+    """Serializer for the Reference model."""
+
+    class Meta:
+        """Meta options for ReferenceSerializer."""
+
+        model = common_models.Reference
+        fields = [
+            'pk',
+            'value',
+            'source',
+            'target',
+            'target_content_type',
+            'target_object_id',
+            'locked',
+            'created',
+            'last_updated',
+            'checked',
+            'last_checked',
+        ]
+
+    source = serializers.PrimaryKeyRelatedField(
+        queryset=common_models.ReferenceSource.objects.all(), many=False
+    )
+
+    target_content_type = ContentTypeField(
+        label=_('Target Content Type'),
+        help_text=_('Content type of the target object'),
+        write_only=True,
+    )
+
+    target_object_id = serializers.IntegerField(
+        label=_('Target Object ID'),
+        help_text=_('ID of the target object'),
+        write_only=True,
+    )
+
+    target = serializers.SerializerMethodField(read_only=True)
+
+    def get_target(self, obj) -> dict:
+        """Function to resolve generic object reference to target."""
+        item = obj.target
+        if item is None:
+            return None
+        result = {
+            'name': str(item),
+            'model_name': str(item._meta.verbose_name),
+            'model_type': item._meta.model_name,
+            'model_id': item.pk,
+        }
+        if url := getattr(item, 'get_absolute_url', None):
+            result['link'] = url()
+        return result
+
+    def validate(self, data):
+        """Ensure the referenced target object actually exists."""
+        data = super().validate(data)
+
+        content_type = data.get('target_content_type') or getattr(
+            self.instance, 'target_content_type', None
+        )
+        object_id = data.get('target_object_id') or getattr(
+            self.instance, 'target_object_id', None
+        )
+
+        user = self.context['request'].user
+        if self.instance:
+            if self.instance.locked:
+                raise serializers.ValidationError({'locked': _('Reference is locked.')})
+            check_reference_target(user, self.instance.target_content_type)
+        check_reference_target(user, content_type)
+        source = data.get('source') or getattr(self.instance, 'source', None)
+        if source and not source.active:
+            raise serializers.ValidationError(
+                {'source': _('Reference source is inactive.')}
+            )
+        model_class = content_type.model_class() if content_type else None
+
+        if not model_class or not model_class.objects.filter(pk=object_id).exists():
+            raise serializers.ValidationError(
+                {'target_object_id': _('Target object does not exist')}
+            )
+
+        return data
+
+
 class DataOutputSerializer(InvenTreeModelSerializer):
     """Serializer for the DataOutput model."""
 

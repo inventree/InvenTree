@@ -9,6 +9,7 @@ from datetime import timedelta
 from http import HTTPStatus
 from unittest import mock
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.contrib.contenttypes.models import ContentType
@@ -18,7 +19,7 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import transaction
-from django.test import Client, TestCase
+from django.test import Client, TestCase, TransactionTestCase, skipUnlessDBFeature
 from django.test.utils import override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -52,6 +53,8 @@ from .models import (
     NotificationMessage,
     ParameterTemplate,
     ProjectCode,
+    Reference,
+    ReferenceSource,
     SelectionList,
     SelectionListEntry,
     WebhookEndpoint,
@@ -1692,7 +1695,7 @@ class CommonTest(InvenTreeAPITestCase):
         """Test flag URLs."""
         # Not superuser
         response = self.get(reverse('api-flag-list'), expected_code=200)
-        self.assertEqual(len(response.data), 3)
+        self.assertEqual(len(response.data), len(settings.FLAGS))
         self.assertEqual(response.data[0]['key'], 'EXPERIMENTAL')
 
         # Turn into superuser
@@ -1701,7 +1704,7 @@ class CommonTest(InvenTreeAPITestCase):
 
         # Successful checks
         response = self.get(reverse('api-flag-list'), expected_code=200)
-        self.assertEqual(len(response.data), 3)
+        self.assertEqual(len(response.data), len(settings.FLAGS))
         self.assertEqual(response.data[0]['key'], 'EXPERIMENTAL')
         self.assertTrue(response.data[0]['conditions'])
 
@@ -2764,6 +2767,290 @@ class SelectionListTest(InvenTreeAPITestCase):
             expected_code=201,
         )
         self.assertEqual(response.data['data'], self.entry1.value)
+
+
+@override_settings(
+    FLAGS={'REFERENCE_SOURCES': [{'condition': 'boolean', 'value': True}]}
+)
+class ReferenceStuffTest(InvenTreeAPITestCase):
+    """Test Reference and ReferenceSource things."""
+
+    def setUp(self):
+        """Setup for all tests."""
+        self.source1 = ReferenceSource.objects.create(name='Test Source')
+        return super().setUp()
+
+    @override_settings(
+        FLAGS={'REFERENCE_SOURCES': [{'condition': 'boolean', 'value': False}]}
+    )
+    def test_disabled(self):
+        """Hide both endpoints when the feature is disabled."""
+        for name in ('api-reference-source-list', 'api-reference-list'):
+            self.get(reverse(name), expected_code=404)
+
+    def test_policy_switch(self):
+        """Never leave a source half converted when duplicates exist."""
+        args = {'value': 'A', 'source': self.source1, 'target': self.source1}
+        a = Reference.objects.create(**args)
+        b = Reference.objects.create(**args)
+        self.source1.reference_is_unique_global = True
+        with self.assertRaises(ValidationError):
+            self.source1.save()
+        self.source1.refresh_from_db()
+        self.assertFalse(self.source1.reference_is_unique_global)
+        b.delete()
+        self.source1.reference_is_unique_global = True
+        self.source1.save()
+        a.refresh_from_db()
+        self.assertTrue(a.unique_guard)
+        with self.assertRaises(ValidationError):
+            Reference.objects.create(**args)
+        self.source1.reference_is_unique_global = False
+        self.source1.save()
+        Reference.objects.create(**args)
+
+    def test_unique_update(self):
+        """Editing a reference must not count that same row as a duplicate."""
+        self.source1.reference_is_unique_global = True
+        self.source1.save()
+        ref = Reference.objects.create(
+            source=self.source1, target=self.source1, value='C1'
+        )
+        ref.checked = True
+        ref.full_clean()
+        ref.save()
+        with self.assertRaises(ValidationError):
+            Reference.objects.create(
+                source=self.source1, target=self.source1, value='C1'
+            )
+        Reference.objects.create(source=self.source1, target=self.source1, value='C2')
+        self.assertEqual(Reference.objects.count(), 2)
+
+    def test_index_enforcement(self):
+        """Exercise the database constraint independently of form validation."""
+        from django.db import IntegrityError
+
+        self.source1.reference_is_unique_global = True
+        self.source1.save()
+        args = {'source': self.source1, 'value': 'K', 'target': self.source1}
+        Reference.objects.create(**args)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Reference.objects.bulk_create([Reference(**args)])
+
+    def test_ReferenceSource_lock_api(self):
+        """Test that the reference source can be locked."""
+        self.assertEqual(self.source1.name, str(self.source1))
+
+        url = reverse('api-reference-source-detail', kwargs={'pk': self.source1.pk})
+        response = self.patch(url, {'locked': True, 'active': False}, expected_code=200)
+        self.assertTrue(response.data['locked'])
+        self.source1.refresh_from_db()
+        self.assertEqual(self.source1.name + ' (Inactive)', str(self.source1))
+
+        # Should not be able to edit
+        response = self.patch(url, {'name': 'New Name'}, expected_code=400)
+        self.assertIn('Reference source is locked', response.data['locked'])
+
+        # Unlock
+        response = self.patch(url, {'locked': False}, expected_code=400)
+        self.assertIn('Reference source is locked', response.data['locked'])
+        self.source1.locked = False
+        self.source1.save()
+
+        # Should be able to edit
+        response = self.patch(
+            url, {'name': 'New Name', 'active': False}, expected_code=200
+        )
+        self.assertEqual(response.data['name'], 'New Name')
+
+    def test_ReferenceSource_api(self):
+        """Test the ReferenceSource API."""
+        url = reverse('api-reference-source-list')
+        response = self.get(url, expected_code=200)
+        self.assertEqual(len(response.data), 1)
+
+        url = reverse('api-reference-source-detail', kwargs={'pk': self.source1.pk})
+        response = self.get(url, expected_code=200)
+        self.assertEqual(response.data['name'], 'Test Source')
+        self.assertEqual(response.data['pk'], self.source1.pk)
+
+    def test_Reference_api(self):
+        """Test the Reference API."""
+        url = reverse('api-reference-list')
+        response = self.get(url, expected_code=200)
+        self.assertEqual(len(response.data), 0)
+
+        # Add reference
+        response = self.post(
+            url,
+            {
+                'source': self.source1.pk,
+                'value': 'Test Reference',
+                'target_content_type': 'referencesource',
+                'target_object_id': self.source1.pk,
+            },
+            expected_code=201,
+        )
+        self.assertEqual(response.data['value'], 'Test Reference')
+        self.assertEqual(response.data['source'], self.source1.pk)
+
+        # Edit reference
+        url = reverse('api-reference-detail', kwargs={'pk': response.data['pk']})
+        response = self.patch(url, {'value': 'New Reference'}, expected_code=200)
+        self.assertEqual(response.data['value'], 'New Reference')
+
+    def test_reference_lifecycle(self):
+        """Prevent editing a locked link or deleting an in-use source."""
+        ref = Reference.objects.create(
+            source=self.source1, target=self.source1, value='C1', locked=True
+        )
+        source = reverse('api-reference-source-detail', kwargs={'pk': self.source1.pk})
+        url = reverse('api-reference-detail', kwargs={'pk': ref.pk})
+        self.delete(source, expected_code=400)
+        self.patch(url, {'value': 'C2'}, expected_code=400)
+        self.delete(url, expected_code=400)
+        ref.locked = False
+        ref.save()
+        self.source1.active = False
+        self.source1.save()
+        self.patch(url, {'value': 'C2'}, expected_code=400)
+        self.delete(url, expected_code=204)
+        self.delete(source, expected_code=204)
+
+    def test_target_filter(self):
+        """Return references to one specific target only."""
+        Reference.objects.create(source=self.source1, target=self.source1, value='C1')
+        url = reverse('api-reference-list')
+        query = f'{url}?target_model=common.referencesource&target_id='
+        result = self.get(query + str(self.source1.pk), expected_code=200)
+        self.assertEqual(len(result.data), 1)
+        self.assertEqual(self.get(query + '999999', expected_code=200).data, [])
+        self.get(url + '?target_id=1', expected_code=400)
+
+    def test_page_search(self):
+        """Filter before paginating and preserve target details."""
+        for value in ('A1', 'A2', 'B1'):
+            Reference.objects.create(
+                source=self.source1, target=self.source1, value=value
+            )
+        result = self.get(
+            reverse('api-reference-list') + '?search=A&ordering=pk&limit=1&offset=1',
+            expected_code=200,
+        ).data
+        self.assertEqual(result['count'], 2)
+        self.assertEqual(result['results'][0]['value'], 'A2')
+        self.assertEqual(result['results'][0]['target']['model_id'], self.source1.pk)
+
+    def test_Reference_validation(self):
+        """Test the Reference validation."""
+        url = reverse('api-reference-list')
+        # Default target, used for the remaining sub-tests
+        dflt_args = {
+            'source': self.source1.pk,
+            'target_content_type': 'referencesource',
+            'target_object_id': self.source1.pk,
+        }
+
+        # Valid reference
+        response = self.post(
+            url, {'value': 'Test Reference', **dflt_args}, expected_code=201
+        )
+        self.assertEqual(response.data['value'], 'Test Reference')
+        ref = Reference.objects.get(pk=response.data['pk'])
+        self.assertEqual(ref.value, 'Test Reference')
+        self.assertTrue(str(ref))
+
+        # No empty value
+        response = self.post(url, {'value': '', **dflt_args}, expected_code=400)
+        self.assertIn('This field may not be blank.', response.data['value'])
+
+        # Test max_length
+        self.source1.max_length = 10
+        self.source1.save()
+        response = self.post(url, {'value': 'a' * 100, **dflt_args}, expected_code=400)
+        self.assertIn(
+            'Ensure this field has no more than 10 characters.', response.data['value']
+        )
+        self.source1.max_length = 100
+
+        # Test validation_pattern
+        self.source1.validation_pattern = '[0-9]+'
+        self.source1.save()
+        response = self.post(url, {'value': 'abc', **dflt_args}, expected_code=400)
+        self.assertIn(
+            'Value does not match validation pattern.', response.data['value']
+        )
+        # Broken validation pattern
+        with self.assertRaises(ValidationError):
+            self.source1.validation_pattern = '['
+            self.source1.full_clean()
+        self.source1.validation_pattern = ''
+
+        # Test reference_is_link
+        self.source1.reference_is_link = True
+        self.source1.save()
+        response = self.post(url, {'value': 'abc', **dflt_args}, expected_code=400)
+        self.assertIn('Value is not a valid URL.', response.data['value'])
+        # Test valid URL
+        response = self.post(
+            url, {'value': 'https://www.example.com', **dflt_args}, expected_code=201
+        )
+        self.assertEqual(response.data['value'], 'https://www.example.com')
+        self.source1.reference_is_link = False
+
+        # Test reference_is_unique_global
+        self.source1.reference_is_unique_global = True
+        self.source1.save()
+        response = self.post(
+            url, {'value': 'Test Reference', **dflt_args}, expected_code=400
+        )
+        self.assertIn(
+            'Value and Source are not unique globally.', response.data['value']
+        )
+
+        # Wrong target reference
+        response = self.post(
+            url,
+            {'value': 'Test Reference', **dflt_args, 'target_object_id': 999999},
+            expected_code=400,
+        )
+        self.assertIn('Target object does not exist', response.data['target_object_id'])
+
+
+class ReferenceConcurrencyTest(TransactionTestCase):
+    """Use independent database sessions to exercise simultaneous saves."""
+
+    @skipUnlessDBFeature('has_select_for_update')
+    def test_same_key(self):
+        """Only one writer can claim a unique identifier on a source."""
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+
+        from django.db import connections
+
+        source = ReferenceSource.objects.create(
+            name='Example library', reference_is_unique_global=True
+        )
+        barrier = Barrier(2)
+
+        def write():
+            try:
+                instance = Reference(source=source, value='C1', target=source)
+                instance.full_clean()
+                barrier.wait(timeout=15)
+                try:
+                    instance.save()
+                except ValidationError as error:
+                    self.assertIn('value', error.message_dict)
+                    return False
+                return True
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            tasks = [pool.submit(write) for _ in range(2)]
+            self.assertEqual(sum(task.result(timeout=30) for task in tasks), 1)
+        self.assertEqual(Reference.objects.filter(source=source, value='C1').count(), 1)
 
 
 class AdminTest(AdminTestCase):
