@@ -1401,10 +1401,11 @@ test('Parts - Revisions', async ({ browser }) => {
   await page.getByRole('link', { name: 'ENCAB | Encabulator | C' }).waitFor();
 
   // Select the immediate parent revision
-  await page.getByLabel('part-revision-select').click();
+  await page.getByText('ENCAB | Encabulator | C4No').click();
   await page
     .getByRole('option', {
-      name: /ENCAB \| Encabulator \| C(?:\s|$)/
+      name: 'Thumbnail ENCAB | Encabulator | C No stock',
+      exact: true
     })
     .click();
   await page.waitForURL('**/web/part/917/**');
