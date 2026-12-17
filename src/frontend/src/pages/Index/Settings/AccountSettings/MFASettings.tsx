@@ -774,15 +774,6 @@ export default function MFASettings() {
         onSuccess={refetch}
       />
       {reauthModals}
-      <Text size='sm' c='dimmed' pb='sm'>
-        <Trans>
-          Multi-factor authentication (MFA) protects your account by asking for
-          a second proof of identity after your password, such as a code from an
-          authenticator app or a security key. Register at least two methods, or
-          keep your recovery codes, so you can still log in if you lose a
-          device.
-        </Trans>
-      </Text>
       <SimpleGrid cols={{ xs: 1, md: 2 }} spacing='sm'>
         {mfaRows.length > 0 ? (
           <Table stickyHeader striped highlightOnHover withTableBorder>
@@ -805,13 +796,15 @@ export default function MFASettings() {
             <Table.Tbody>{mfaRows}</Table.Tbody>
           </Table>
         ) : (
-          <Alert
-            title={t`Not Configured`}
-            icon={<IconAlertCircle size='1rem' />}
-            color='yellow'
-          >
-            <Trans>No multi-factor tokens configured for this account</Trans>
-          </Alert>
+          <Stack>
+            <Alert
+              title={t`Not Configured`}
+              icon={<IconAlertCircle size='1rem' />}
+              color='yellow'
+            >
+              <Trans>No multi-factor tokens configured for this account</Trans>
+            </Alert>
+          </Stack>
         )}
         {possibleFactors.length > 0 ? (
           <Stack>
