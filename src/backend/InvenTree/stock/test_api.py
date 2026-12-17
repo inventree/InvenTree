@@ -2926,6 +2926,52 @@ class StockItemTest(StockAPITestCase):
         self.assertIn('part', response.data)
         self.assertNotIn('part_detail', response.data)
 
+    def test_serial_numbers_permissions(self):
+        """Nested 'next' / 'previous' stock items must respect part and pricing roles.
+
+        These are declared directly as nested serializer fields,
+        and so do not receive the request at construction time.
+        """
+        trackable = Part.objects.create(
+            name='Serial permission part', description='Hidden', trackable=True
+        )
+
+        items = [
+            StockItem.objects.create(part=trackable, quantity=1, serial=str(sn))
+            for sn in range(1, 4)
+        ]
+
+        url = reverse('api-stock-item-serial-numbers', kwargs={'pk': items[1].pk})
+
+        def check(part_detail: bool, pricing: bool):
+            data = self.get(url, expected_code=200).data
+
+            self.assertEqual(data['previous']['pk'], items[0].pk)
+            self.assertEqual(data['next']['pk'], items[2].pk)
+
+            for key in ['previous', 'next']:
+                item = data[key]
+                self.assertEqual(item['part'], trackable.pk)
+                self.assertEqual('part_detail' in item, part_detail)
+
+                if part_detail:
+                    self.assertEqual(item['part_detail']['pk'], trackable.pk)
+                    self.assertEqual('pricing_min' in item['part_detail'], pricing)
+                    self.assertEqual('pricing_max' in item['part_detail'], pricing)
+
+        # Stock view only: no part data at all
+        self.clearRoles()
+        self.assignRole('stock.view')
+        check(part_detail=False, pricing=False)
+
+        # Part view, but no pricing view: part data without pricing
+        self.assignRole('part.view')
+        check(part_detail=True, pricing=False)
+
+        # Pricing view: full part data
+        self.assignRole('pricing.view')
+        check(part_detail=True, pricing=True)
+
     def test_note_max_length(self):
         """Test that overly long transaction notes are rejected with a validation error."""
         max_length = StockItem.TRACKING_NOTES_MAX_LENGTH
