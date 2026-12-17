@@ -10,12 +10,9 @@ import {
   Stack,
   Stepper
 } from '@mantine/core';
-import {
-  IconCheck,
-  IconExclamationCircle,
-  IconFileSpreadsheet
-} from '@tabler/icons-react';
-import { type ReactNode, useMemo } from 'react';
+import { IconFileSpreadsheet } from '@tabler/icons-react';
+import { IconCheck, IconExclamationCircle } from '@tabler/icons-react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
 import { StylishText } from '@lib/components/StylishText';
 import { ModelType } from '@lib/enums/ModelType';
@@ -71,6 +68,29 @@ export default function ImporterDrawer({
     modelType: ModelType.importsession
   });
 
+  // Detect when a (background) data import fails,
+  // and the session is returned to the column mapping step
+  const previousStatus = useRef<number>(session.status);
+  const [importFailed, setImportFailed] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (
+      previousStatus.current == importSessionStatus.IMPORTING &&
+      session.status == importSessionStatus.MAPPING
+    ) {
+      setImportFailed(true);
+    } else if (session.status != importSessionStatus.MAPPING) {
+      setImportFailed(false);
+    }
+
+    previousStatus.current = session.status;
+  }, [session.status]);
+
+  // Reset the failure state when the session changes
+  useEffect(() => {
+    setImportFailed(false);
+  }, [sessionId]);
+
   // Map from import steps to stepper steps
   const currentStep = useMemo(() => {
     switch (session.status) {
@@ -110,10 +130,23 @@ export default function ImporterDrawer({
         );
       case importSessionStatus.MAPPING:
         return (
-          <ImporterColumnSelector
-            session={session}
-            customFields={customFields}
-          />
+          <Stack gap='xs'>
+            {importFailed && (
+              <Alert
+                color='red'
+                title={t`Import Failed`}
+                icon={<IconExclamationCircle />}
+                withCloseButton
+                onClose={() => setImportFailed(false)}
+              >
+                {t`Failed to import data from the provided file. Check the error log for details, or try again.`}
+              </Alert>
+            )}
+            <ImporterColumnSelector
+              session={session}
+              customFields={customFields}
+            />
+          </Stack>
         );
       case importSessionStatus.PROCESSING:
         return (
@@ -135,7 +168,7 @@ export default function ImporterDrawer({
       default:
         return <ImporterStatus session={session} />;
     }
-  }, [session.status, session.sessionQuery]);
+  }, [session.status, session.sessionQuery, importFailed]);
 
   const title: ReactNode = useMemo(() => {
     return (
