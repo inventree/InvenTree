@@ -465,6 +465,7 @@ export default function ImporterDataSelector({
     return [
       <Button
         key='import-selected-rows'
+        aria-label='action-button-import-selected-rows'
         disabled={!canImport}
         leftSection={<IconArrowRight />}
         color='green'
