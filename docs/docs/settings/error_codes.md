@@ -57,7 +57,7 @@ The settings must be adjusted.
 **Email log deletion is protected - Backend**
 
 The email log is protected from deletion by a setting. This was set by an administrator to prevent accidental deletion of emails.
-If you want to delete the email log, you need to get the [`INVENTREE_PROTECT_EMAIL_LOG`](../settings/global.md#server-settings) setting set to `False`.
+If you want to delete the email log, you need to get the [`INVENTREE_PROTECT_EMAIL_LOG`](../settings/global.md#scheduled-tasks) setting set to `False`.
 
 #### INVE-E9
 **Transition handler error - Backend**
