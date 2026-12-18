@@ -3,10 +3,7 @@
 These models are 'generic' and do not fit a particular business logic object.
 """
 
-import base64
 import copy
-import hashlib
-import hmac
 import json
 import math
 import os
@@ -15,10 +12,9 @@ import uuid
 from collections import OrderedDict
 from datetime import timedelta, timezone
 from email.utils import make_msgid
-from enum import Enum
 from io import BytesIO
 from pathlib import Path
-from secrets import compare_digest
+from secrets import token_urlsafe
 from typing import Any, Optional
 
 from django.apps import apps
@@ -52,7 +48,6 @@ from djmoney.contrib.exchange.exceptions import MissingRate
 from djmoney.contrib.exchange.models import convert_money
 from opentelemetry import trace
 from PIL import Image
-from rest_framework.exceptions import PermissionDenied
 
 import common.validators
 import InvenTree.conversion
@@ -1514,45 +1509,53 @@ class PriceBreak(MetaMixin):
         return converted.amount
 
 
-class VerificationMethod(Enum):
-    """Class to hold method references."""
-
-    NONE = 0
-    TOKEN = 1
-    HMAC = 2
+def generate_webhook_endpoint_id() -> str:
+    """Generate a random, unguessable endpoint identifier for a webhook URL."""
+    return str(uuid.uuid4())
 
 
 class WebhookEndpoint(models.Model):
-    """Defines a Webhook endpoint.
+    """An endpoint at which a plugin receives webhooks from an external service.
+
+    Endpoints are declared by plugins (see plugin.base.webhook.mixins.WebhookMixin),
+    and are created and kept in sync by the plugin registry. Each endpoint receives
+    requests at /api/webhook/<endpoint_id>/.
 
     Attributes:
-        endpoint_id: Path to the webhook,
-        name: Name of the webhook,
-        active: Is this webhook active?,
-        user: User associated with webhook,
-        token: Token for sending a webhook,
-        secret: Shared secret for HMAC verification,
+        endpoint_id: Random identifier which forms the URL of the endpoint
+        name: Human readable name of the endpoint
+        active: Is this endpoint accepting messages?
+        plugin: Slug of the plugin which declared this endpoint
+        key: Key of the webhook within the plugin's WEBHOOKS declaration
+        secrets: Shared secrets used to verify incoming messages (any one may match)
+        user: Optional user which processing of messages is attributed to
+        created: Date and time the endpoint was created
+        last_received: Date and time the last message was accepted
     """
 
-    # Token
-    TOKEN_NAME = 'Token'
-    VERIFICATION_METHOD = VerificationMethod.NONE
+    class Meta:
+        """Metaclass options for WebhookEndpoint."""
 
-    MESSAGE_OK = 'Message was received.'
-    MESSAGE_TOKEN_ERROR = 'Incorrect token in header.'
+        verbose_name = _('Webhook Endpoint')
+        verbose_name_plural = _('Webhook Endpoints')
+        constraints = [
+            models.UniqueConstraint(
+                fields=['plugin', 'key'], name='unique_webhook_plugin_key'
+            )
+        ]
 
     endpoint_id = models.CharField(
-        max_length=255,
+        max_length=64,
+        unique=True,
         verbose_name=_('Endpoint'),
         help_text=_('Endpoint at which this webhook is received'),
-        default=uuid.uuid4,
+        default=generate_webhook_endpoint_id,
         editable=False,
     )
 
     name = models.CharField(
         max_length=255,
         blank=True,
-        null=True,
         verbose_name=_('Name'),
         help_text=_('Name for this webhook'),
     )
@@ -1561,135 +1564,169 @@ class WebhookEndpoint(models.Model):
         default=True, verbose_name=_('Active'), help_text=_('Is this webhook active')
     )
 
+    plugin = models.CharField(
+        max_length=255,
+        db_index=True,
+        editable=False,
+        verbose_name=_('Plugin'),
+        help_text=_('Plugin which receives messages for this webhook'),
+    )
+
+    key = models.CharField(
+        max_length=100,
+        editable=False,
+        verbose_name=_('Key'),
+        help_text=_('Key of this webhook within the plugin'),
+    )
+
+    secrets = models.JSONField(
+        default=list,
+        blank=True,
+        verbose_name=_('Secrets'),
+        help_text=_('Shared secrets used to verify incoming messages'),
+    )
+
     user = models.ForeignKey(
         User,
         on_delete=models.SET_NULL,
         blank=True,
         null=True,
+        related_name='+',
         verbose_name=_('User'),
-        help_text=_('User'),
+        help_text=_('User which processing of messages is attributed to'),
     )
 
-    token = models.CharField(
-        max_length=255,
-        blank=True,
+    created = models.DateTimeField(
+        auto_now_add=True, verbose_name=_('Created'), editable=False
+    )
+
+    last_received = models.DateTimeField(
         null=True,
-        verbose_name=_('Token'),
-        help_text=_('Token for access'),
-        default=uuid.uuid4,
-    )
-
-    secret = models.CharField(
-        max_length=255,
         blank=True,
-        null=True,
-        verbose_name=_('Secret'),
-        help_text=_('Shared secret for HMAC'),
+        editable=False,
+        verbose_name=_('Last Received'),
+        help_text=_('Date and time the last message was received'),
     )
 
-    # To be overridden
+    def __str__(self) -> str:
+        """String representation of the endpoint."""
+        return f'{self.plugin}:{self.key}'
 
-    def init(self, request, *args, **kwargs):
-        """Set verification method.
+    @property
+    def url(self) -> str:
+        """Return the absolute URL of this endpoint.
 
-        Args:
-            request: Original request object.
+        The URL is constructed from the configured site URL,
+        never from the host header of the current request.
         """
-        self.verify = self.VERIFICATION_METHOD
+        import InvenTree.helpers_model
 
-    def process_webhook(self):
-        """Process the webhook incoming.
-
-        This does not deal with the data itself - that happens in process_payload.
-        Do not touch or pickle data here - it was not verified to be safe.
-        """
-        if self.token:
-            self.verify = VerificationMethod.TOKEN
-        if self.secret:
-            self.verify = VerificationMethod.HMAC
-        return True
-
-    def validate_token(self, payload, headers, request):
-        """Make sure that the provided token (if any) confirms to the setting for this endpoint.
-
-        This can be overridden to create your own token validation method.
-        """
-        token = headers.get(self.TOKEN_NAME, '')
-
-        # no token
-        if self.verify == VerificationMethod.NONE:
-            # do nothing as no method was chosen
-            pass
-
-        # static token
-        elif self.verify == VerificationMethod.TOKEN:
-            if not compare_digest(token, self.token):
-                raise PermissionDenied(self.MESSAGE_TOKEN_ERROR)
-
-        # hmac token
-        elif self.verify == VerificationMethod.HMAC:
-            digest = hmac.new(
-                self.secret.encode('utf-8'), request.body, hashlib.sha256
-            ).digest()
-            computed_hmac = base64.b64encode(digest)
-            if not hmac.compare_digest(computed_hmac, token.encode('utf-8')):
-                raise PermissionDenied(self.MESSAGE_TOKEN_ERROR)
-
-        return True
-
-    def save_data(self, payload=None, headers=None, request=None):
-        """Safes payload to database.
-
-        Args:
-            payload  (optional): Payload that was send along. Defaults to None.
-            headers (optional): Headers that were send along. Defaults to None.
-            request (optional): Original request object. Defaults to None.
-        """
-        return WebhookMessage.objects.create(
-            host=request.get_host() if request else '',
-            header=json.dumps(dict(headers.items())) if headers else None,
-            body=payload,
-            endpoint=self,
+        return InvenTree.helpers_model.construct_absolute_url(
+            reverse('api-webhook', kwargs={'endpoint': self.endpoint_id})
         )
 
-    def process_payload(self, message, payload=None, headers=None) -> bool:
-        """Process a payload.
+    def get_plugin(self):
+        """Return the active plugin which owns this endpoint, or None."""
+        from plugin import PluginMixinEnum, registry
 
-        Args:
-            message: DB entry for this message mm
-            payload (optional): Payload that was send along. Defaults to None.
-            headers (optional): Headers that were included. Defaults to None.
+        if not self.plugin:
+            return None
+
+        return registry.get_plugin(
+            self.plugin, active=True, with_mixin=PluginMixinEnum.WEBHOOK
+        )
+
+    def get_webhook(self):
+        """Return the Webhook declaration for this endpoint, or None.
+
+        Returns None if the owning plugin is not active, or no longer declares this key.
+        """
+        plugin = self.get_plugin()
+
+        if plugin is None:
+            return None
+
+        return plugin.get_webhooks().get(self.key)
+
+    @staticmethod
+    def generate_secret() -> str:
+        """Generate a new random secret."""
+        return token_urlsafe(32)
+
+    def add_secret(self, secret: Optional[str] = None, save: bool = True) -> str:
+        """Add a secret to this endpoint, keeping any existing secrets valid.
+
+        Arguments:
+            secret: The secret to add (a random secret is generated if not provided)
+            save: Save the endpoint after adding the secret
 
         Returns:
-            bool: Was the message processed
+            The secret which was added
         """
-        return True
+        secret = secret or self.generate_secret()
 
-    def get_return(self, payload=None, headers=None, request=None) -> str:
-        """Returns the message that should be returned to the endpoint caller.
+        current = list(self.secrets or [])
 
-        Args:
-            payload  (optional): Payload that was send along. Defaults to None.
-            headers (optional): Headers that were send along. Defaults to None.
-            request (optional): Original request object. Defaults to None.
+        if secret not in current:
+            current.append(secret)
 
-        Returns:
-            str: Message for caller.
-        """
-        return self.MESSAGE_OK
+        self.secrets = current
+
+        if save:
+            self.save()
+
+        return secret
+
+    def set_secret(self, secret: str, save: bool = True) -> None:
+        """Replace all secrets on this endpoint with the provided secret."""
+        self.secrets = [secret] if secret else []
+
+        if save:
+            self.save()
 
 
 class WebhookMessage(models.Model):
-    """Defines a webhook message.
+    """A message received at a WebhookEndpoint.
+
+    Messages are only stored once they have passed signature verification.
 
     Attributes:
-        message_id: Unique identifier for this message,
-        host: Host from which this message was received,
-        header: Header of this message,
-        body: Body of this message,
-        endpoint: Endpoint on which this message was received,
-        worked_on: Was the work on this message finished?
+        message_id: Unique identifier for this message
+        endpoint: Endpoint on which this message was received
+        delivery_id: Unique delivery identifier provided by the sender (if any)
+        method: HTTP method of the request
+        content_type: Content type of the request
+        host: Host header of the request (informational only)
+        headers: Request headers (signature and authentication headers are masked)
+        raw_body: The request body, exactly as received
+        body: Parsed request body (for JSON requests)
+        status: Processing status of this message
+        attempts: Number of processing attempts
+        error: Error message from the last failed processing attempt
+        received_at: Date and time the message was received
+        processed_at: Date and time the message was last processed
+        next_attempt_at: Date and time of the next processing attempt (for failed messages)
     """
+
+    class Status(models.TextChoices):
+        """Processing status of a webhook message."""
+
+        RECEIVED = 'received', _('Received')
+        PROCESSING = 'processing', _('Processing')
+        DONE = 'done', _('Done')
+        IGNORED = 'ignored', _('Ignored')
+        FAILED = 'failed', _('Failed')
+
+    class Meta:
+        """Metaclass options for WebhookMessage."""
+
+        verbose_name = _('Webhook Message')
+        verbose_name_plural = _('Webhook Messages')
+        constraints = [
+            models.UniqueConstraint(
+                fields=['endpoint', 'delivery_id'], name='unique_webhook_delivery'
+            )
+        ]
 
     message_id = InvenTree.fields.InvenTreeUUIDField(
         verbose_name=_('Message ID'),
@@ -1699,19 +1736,52 @@ class WebhookMessage(models.Model):
         editable=False,
     )
 
+    endpoint = models.ForeignKey(
+        WebhookEndpoint,
+        on_delete=models.CASCADE,
+        related_name='messages',
+        verbose_name=_('Endpoint'),
+        help_text=_('Endpoint on which this message was received'),
+    )
+
+    delivery_id = models.CharField(
+        max_length=255,
+        blank=True,
+        null=True,
+        editable=False,
+        verbose_name=_('Delivery ID'),
+        help_text=_('Unique delivery identifier provided by the sender'),
+    )
+
+    method = models.CharField(
+        max_length=10, default='POST', editable=False, verbose_name=_('Method')
+    )
+
+    content_type = models.CharField(
+        max_length=255, blank=True, editable=False, verbose_name=_('Content Type')
+    )
+
     host = models.CharField(
         max_length=255,
+        blank=True,
         verbose_name=_('Host'),
         help_text=_('Host from which this message was received'),
         editable=False,
     )
 
-    header = models.CharField(
-        max_length=255,
+    headers = models.JSONField(
+        default=dict,
         blank=True,
-        null=True,
-        verbose_name=_('Header'),
-        help_text=_('Header of this message'),
+        verbose_name=_('Headers'),
+        help_text=_('Headers of this message'),
+        editable=False,
+    )
+
+    raw_body = models.BinaryField(
+        blank=True,
+        default=b'',
+        verbose_name=_('Raw Body'),
+        help_text=_('Body of this message, exactly as received'),
         editable=False,
     )
 
@@ -1719,24 +1789,67 @@ class WebhookMessage(models.Model):
         blank=True,
         null=True,
         verbose_name=_('Body'),
-        help_text=_('Body of this message'),
+        help_text=_('Parsed body of this message'),
         editable=False,
     )
 
-    endpoint = models.ForeignKey(
-        WebhookEndpoint,
-        on_delete=models.SET_NULL,
-        blank=True,
-        null=True,
-        verbose_name=_('Endpoint'),
-        help_text=_('Endpoint on which this message was received'),
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.RECEIVED,
+        db_index=True,
+        verbose_name=_('Status'),
+        help_text=_('Processing status of this message'),
     )
 
-    worked_on = models.BooleanField(
-        default=False,
-        verbose_name=_('Worked on'),
-        help_text=_('Was the work on this message finished?'),
+    attempts = models.PositiveIntegerField(
+        default=0,
+        verbose_name=_('Attempts'),
+        help_text=_('Number of processing attempts'),
     )
+
+    error = models.TextField(
+        blank=True,
+        verbose_name=_('Error'),
+        help_text=_('Error from the last failed processing attempt'),
+    )
+
+    received_at = models.DateTimeField(
+        default=now, db_index=True, verbose_name=_('Received')
+    )
+
+    processed_at = models.DateTimeField(
+        null=True, blank=True, verbose_name=_('Processed')
+    )
+
+    next_attempt_at = models.DateTimeField(
+        null=True, blank=True, db_index=True, verbose_name=_('Next Attempt')
+    )
+
+    def __str__(self) -> str:
+        """String representation of the message."""
+        return f'{self.endpoint} - {self.message_id}'
+
+    @property
+    def user(self):
+        """Return the user which processing of this message is attributed to."""
+        return self.endpoint.user if self.endpoint else None
+
+    @property
+    def text(self) -> str:
+        """Return the raw body of the message, decoded as text."""
+        return bytes(self.raw_body or b'').decode('utf-8', errors='replace')
+
+    def json(self) -> Any:
+        """Return the body of the message, parsed as JSON.
+
+        Raises:
+            ValueError: If the body is not valid JSON
+        """
+        if self.body is not None:
+            return self.body
+
+        return json.loads(self.text)
 
 
 class NotificationEntry(MetaMixin):
