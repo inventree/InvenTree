@@ -1,10 +1,15 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 603
+INVENTREE_API_VERSION = 604
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v604 -> 2026-12-19 : https://github.com/inventree/InvenTree/pull/xxxxx
+    - Webhook support reworked into the WebhookMixin plugin mixin; existing webhook endpoints are removed
+    - The /api/webhook/<endpoint>/ receiver now verifies, stores and queues messages for the owning plugin
+    - Adds /api/webhooks/endpoints/ and /api/webhooks/messages/ management endpoints
 
 v603 -> 2026-12-18 : https://github.com/inventree/InvenTree/pull/13573
     - Enforce user permission checks automatically for nested fields
