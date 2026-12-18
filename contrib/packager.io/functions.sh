@@ -329,24 +329,15 @@ function update_or_install() {
   # Set permissions so app user can write there
   chown ${APP_USER}:${APP_GROUP} ${APP_HOME} -R
 
-  # Allow app user to create missing config files (secret key, plugins.txt, ...) during the update
-  chown root:${APP_GROUP} ${CONF_DIR}
-  chmod 0770 ${CONF_DIR}
-
   # Run update as app user
   echo "# POI12| Updating InvenTree"
   sudo -u ${APP_USER} --preserve-env=$SETUP_ENVS bash -c "cd ${APP_HOME} && pip install wheel python-dotenv"
-  sudo -u ${APP_USER} --preserve-env=$SETUP_ENVS bash -c "cd ${APP_HOME} && set -eo pipefail && invoke update | sed -e 's/^/# POI12| u | /;'"
+  sudo -u ${APP_USER} --preserve-env=$SETUP_ENVS bash -c "cd ${APP_HOME} && set -e && invoke update | sed -e 's/^/# POI12| u | /;'"
 
   # Make sure permissions are correct again
   echo "# POI12| Set permissions for data dir and media: ${DATA_DIR}"
   chown ${APP_USER}:${APP_GROUP} ${DATA_DIR} -R
-  # Config dir: owned by root, readable by app; plugins.txt stays writable for plugin installs at runtime
-  chown root:${APP_GROUP} ${CONF_DIR} -R
-  chmod 0750 ${CONF_DIR}
-  find ${CONF_DIR} -maxdepth 1 -type f -exec chmod 0640 {} +
-  if [[ -f "${INVENTREE_PLUGIN_FILE}" ]]; then chmod 0660 ${INVENTREE_PLUGIN_FILE}; fi
-  if [[ -f "${SETUP_ADMIN_PASSWORD_FILE}" ]]; then chown root:root ${SETUP_ADMIN_PASSWORD_FILE} && chmod 0600 ${SETUP_ADMIN_PASSWORD_FILE}; fi
+  chown ${APP_USER}:${APP_GROUP} ${CONF_DIR} -R
 }
 
 function set_env() {
@@ -387,7 +378,7 @@ function set_env() {
   sed -i s=#\ port:\ Database\ host\ port\ \(if\ required\)=port:\ ${INVENTREE_DB_PORT}=g ${INVENTREE_CONFIG_FILE}
 
   # Fixing the permissions
-  chown ${APP_USER}:${APP_GROUP} ${DATA_DIR}
+  chown ${APP_USER}:${APP_GROUP} ${DATA_DIR} ${INVENTREE_CONFIG_FILE}
 
   echo "# POI13| Done setting up InvenTree config values"
 }
