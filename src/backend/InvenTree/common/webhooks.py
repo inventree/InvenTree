@@ -116,7 +116,9 @@ class WebhookView(APIView):
         request=None,
         responses={
             200: OpenApiResponse(description='The message was received'),
-            401: OpenApiResponse(description='The message signature is invalid'),
+            401: OpenApiResponse(
+                description='The message signature is invalid, or no secret is configured'
+            ),
             404: OpenApiResponse(description='No active webhook at this endpoint'),
         },
     )
@@ -233,7 +235,9 @@ class WebhookView(APIView):
             logger.warning(
                 "Webhook '%s' rejected a message: no secret is configured", endpoint
             )
-            return JsonResponse({'detail': 'Invalid signature.'}, status=401)
+            return JsonResponse(
+                {'detail': 'No secret is configured for this webhook.'}, status=401
+            )
 
         try:
             verified = webhook.verify.verify(request, secrets)
