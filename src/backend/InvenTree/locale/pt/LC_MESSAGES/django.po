@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: inventree\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 08:31+0000\n"
-"PO-Revision-Date: 2026-12-17 08:35\n"
+"POT-Creation-Date: 2026-12-18 21:32+0000\n"
+"PO-Revision-Date: 2026-12-18 21:36\n"
 "Last-Translator: \n"
 "Language-Team: Portuguese\n"
 "Language: pt_PT\n"
@@ -118,7 +118,7 @@ msgstr ""
 #: stock/models.py:3921 stock/serializers.py:866 stock/serializers.py:1060
 #: stock/serializers.py:1253 stock/serializers.py:1431
 #: stock/serializers.py:1742 stock/serializers.py:1832
-#: stock/serializers.py:2116
+#: stock/serializers.py:2121
 msgid "Notes"
 msgstr "Anotações"
 
@@ -198,11 +198,11 @@ msgstr "O servidor remoto retornou resposta vazia"
 msgid "Supplied URL is not a valid image file"
 msgstr "A URL fornecida não é um arquivo de imagem válido"
 
-#: InvenTree/magic_login.py:56
+#: InvenTree/magic_login.py:60
 msgid "Log in to the app"
 msgstr ""
 
-#: InvenTree/magic_login.py:66 company/models.py:221 company/models.py:543
+#: InvenTree/magic_login.py:70 company/models.py:221 company/models.py:543
 #: users/serializers.py:244 users/serializers.py:578
 msgid "Email"
 msgstr "Email"
@@ -223,83 +223,83 @@ msgstr "Erro de servidor"
 msgid "An error has been logged by the server."
 msgstr "Log de erro salvo pelo servidor."
 
-#: InvenTree/serializers.py:699
+#: InvenTree/serializers.py:764
 msgid "Must be a valid number"
 msgstr "Preicsa ser um numero valido"
 
-#: InvenTree/serializers.py:741 company/models.py:269 pricing/models.py:713
+#: InvenTree/serializers.py:806 company/models.py:269 pricing/models.py:713
 msgid "Currency"
 msgstr "Moeda"
 
-#: InvenTree/serializers.py:744
+#: InvenTree/serializers.py:809
 msgid "Select currency from available options"
 msgstr "Selecione a Moeda nas opções disponíveis"
 
-#: InvenTree/serializers.py:1112
+#: InvenTree/serializers.py:1177
 msgid "This field may not be null."
 msgstr ""
 
-#: InvenTree/serializers.py:1118
+#: InvenTree/serializers.py:1183
 msgid "Invalid value"
 msgstr "Valor inválido"
 
-#: InvenTree/serializers.py:1249
+#: InvenTree/serializers.py:1314
 msgid "Invalid content type format"
 msgstr ""
 
-#: InvenTree/serializers.py:1252
+#: InvenTree/serializers.py:1317
 msgid "Content type not found"
 msgstr ""
 
-#: InvenTree/serializers.py:1258
+#: InvenTree/serializers.py:1323
 msgid "Content type does not match required mixin class"
 msgstr ""
 
-#: InvenTree/serializers.py:1275
+#: InvenTree/serializers.py:1340
 msgid "Copy Parameters"
 msgstr "Copiar Parâmetros"
 
-#: InvenTree/serializers.py:1276
+#: InvenTree/serializers.py:1341
 msgid "Copy parameters from the original item"
 msgstr ""
 
-#: InvenTree/serializers.py:1278 part/serializers.py:932
+#: InvenTree/serializers.py:1343 part/serializers.py:932
 msgid "Copy Notes"
 msgstr "Copiar Notas"
 
-#: InvenTree/serializers.py:1278
+#: InvenTree/serializers.py:1343
 msgid "Copy notes from the original item"
 msgstr ""
 
-#: InvenTree/serializers.py:1279
+#: InvenTree/serializers.py:1344
 msgid "Copy Lines"
 msgstr ""
 
-#: InvenTree/serializers.py:1279
+#: InvenTree/serializers.py:1344
 msgid "Copy line items from the original order"
 msgstr ""
 
-#: InvenTree/serializers.py:1282
+#: InvenTree/serializers.py:1347
 msgid "Copy Extra Lines"
 msgstr ""
 
-#: InvenTree/serializers.py:1283
+#: InvenTree/serializers.py:1348
 msgid "Copy extra line items from the original order"
 msgstr ""
 
-#: InvenTree/serializers.py:1306
+#: InvenTree/serializers.py:1371
 msgid "Duplication Options"
 msgstr ""
 
-#: InvenTree/serializers.py:1308
+#: InvenTree/serializers.py:1373
 msgid "Specify options for duplicating this item"
 msgstr ""
 
-#: InvenTree/serializers.py:1346
+#: InvenTree/serializers.py:1411
 msgid "Original"
 msgstr ""
 
-#: InvenTree/serializers.py:1347
+#: InvenTree/serializers.py:1412
 msgid "Select instance to duplicate"
 msgstr ""
 
@@ -798,8 +798,8 @@ msgstr "Ordem de Produção"
 #: stock/api.py:1172 stock/serializers.py:111 stock/serializers.py:716
 #: stock/serializers.py:858 stock/serializers.py:1054 stock/serializers.py:1177
 #: stock/serializers.py:1245 stock/serializers.py:1824
-#: stock/serializers.py:2180 stock/serializers.py:2325
-#: stock/serializers.py:2450 templates/email/purchase_order_received.html:17
+#: stock/serializers.py:2185 stock/serializers.py:2347
+#: stock/serializers.py:2472 templates/email/purchase_order_received.html:17
 #: templates/email/stale_stock_notification.html:18 users/models.py:815
 msgid "Location"
 msgstr "Local"
@@ -945,7 +945,7 @@ msgstr "Código de situação da produção"
 
 #: build/models.py:429 build/serializers.py:428 order/serializers.py:905
 #: order/serializers.py:1047 stock/models.py:1380 stock/serializers.py:85
-#: stock/serializers.py:2076
+#: stock/serializers.py:2081
 msgid "Batch Code"
 msgstr "Código de Lote"
 
@@ -1065,7 +1065,7 @@ msgstr ""
 #: stock/models.py:1634 stock/models.py:1718 stock/models.py:2028
 #: stock/models.py:2239 stock/models.py:2612 stock/serializers.py:836
 #: stock/serializers.py:1168 stock/serializers.py:1230
-#: stock/serializers.py:2065
+#: stock/serializers.py:2070
 msgid "Quantity must be greater than zero"
 msgstr "Quantidade deve ser maior que zero"
 
@@ -1323,8 +1323,8 @@ msgstr ""
 msgid "Location for completed build outputs"
 msgstr "Local para saídas de produção concluídas"
 
-#: build/serializers.py:752 stock/serializers.py:1070 stock/serializers.py:2188
-#: stock/serializers.py:2333 stock/serializers.py:2458
+#: build/serializers.py:752 stock/serializers.py:1070 stock/serializers.py:2193
+#: stock/serializers.py:2355 stock/serializers.py:2480
 msgid "Structural locations cannot be assigned stock items"
 msgstr ""
 
@@ -2037,7 +2037,7 @@ msgstr "A frase senha deve ser diferenciada"
 #: common/models.py:1570 common/models.py:1817 common/models.py:1818
 #: common/models.py:2288 common/models.py:2289 common/models.py:3630
 #: importer/models.py:120 part/models.py:2747 part/models.py:2775
-#: plugin/models.py:438 plugin/models.py:439
+#: plugin/models.py:447 plugin/models.py:448
 #: report/templates/report/inventree_test_report.html:105 users/models.py:254
 #: users/models.py:748 users/models.py:892
 msgid "User"
@@ -3120,560 +3120,560 @@ msgid "Use the instance name in the title-bar"
 msgstr "Usar o nome da instância na barra de título"
 
 #: common/setting/system.py:227
-msgid "Restrict showing `about`"
+msgid "Restrict version display"
 msgstr ""
 
-#: common/setting/system.py:228
-msgid "Show the `about` modal only to superusers"
+#: common/setting/system.py:229
+msgid "Show the system version information modal only to superusers"
 msgstr ""
 
-#: common/setting/system.py:233
+#: common/setting/system.py:235
 msgid "Show superuser banner"
 msgstr ""
 
-#: common/setting/system.py:234
+#: common/setting/system.py:236
 msgid "Show a warning banner in the UI when logged in as superuser"
 msgstr ""
 
-#: common/setting/system.py:240
+#: common/setting/system.py:242
 msgid "Show admin banner"
 msgstr ""
 
-#: common/setting/system.py:241
+#: common/setting/system.py:243
 msgid "Show a warning banner in the UI when logged in as admin"
 msgstr ""
 
-#: common/setting/system.py:246 company/models.py:193 company/models.py:194
+#: common/setting/system.py:248 company/models.py:193 company/models.py:194
 msgid "Company name"
 msgstr "Nome da empresa"
 
-#: common/setting/system.py:247
+#: common/setting/system.py:249
 msgid "Internal company name"
 msgstr "Nome interno da Empresa"
 
-#: common/setting/system.py:251
+#: common/setting/system.py:253
 msgid "Default internal company"
 msgstr ""
 
-#: common/setting/system.py:252
+#: common/setting/system.py:254
 msgid "Internal company which represents this organization"
 msgstr ""
 
-#: common/setting/system.py:259
+#: common/setting/system.py:261
 msgid "Base URL"
 msgstr "URL de Base"
 
-#: common/setting/system.py:260
+#: common/setting/system.py:262
 msgid "Base URL for server instance"
 msgstr "URL Base da instância do servidor"
 
-#: common/setting/system.py:266 users/models.py:771
+#: common/setting/system.py:268 users/models.py:771
 msgid "Regional Locale"
 msgstr ""
 
-#: common/setting/system.py:268
+#: common/setting/system.py:270
 msgid "Locale for dates, numbers and currency, e.g. en-NL. Leave blank to use the server language."
 msgstr ""
 
-#: common/setting/system.py:275
+#: common/setting/system.py:277
 msgid "Default Currency"
 msgstr "Moeda Padrão"
 
-#: common/setting/system.py:276
+#: common/setting/system.py:278
 msgid "Select base currency for pricing calculations"
 msgstr "Selecione a moeda base para cálculos de preços"
 
-#: common/setting/system.py:282
+#: common/setting/system.py:284
 msgid "Supported Currencies"
 msgstr "Moedas suportadas"
 
-#: common/setting/system.py:283
+#: common/setting/system.py:285
 msgid "List of supported currency codes"
 msgstr "Lista de códigos de moeda suportados"
 
-#: common/setting/system.py:289
+#: common/setting/system.py:291
 msgid "Currency Update Interval"
 msgstr "Intervalo de Atualização da Moeda"
 
-#: common/setting/system.py:290
+#: common/setting/system.py:292
 msgid "How often to update exchange rates (set to zero to disable)"
 msgstr "Com que frequência atualizar as taxas de câmbio (defina como zero para desativar)"
 
-#: common/setting/system.py:292 common/setting/system.py:321
-#: common/setting/system.py:334 common/setting/system.py:342
-#: common/setting/system.py:349 common/setting/system.py:358
-#: common/setting/system.py:367 common/setting/system.py:655
+#: common/setting/system.py:294 common/setting/system.py:323
+#: common/setting/system.py:336 common/setting/system.py:344
+#: common/setting/system.py:351 common/setting/system.py:360
+#: common/setting/system.py:369 common/setting/system.py:657
 #: part/system_settings.py:205 part/system_settings.py:221
 #: pricing/system_settings.py:66 pricing/system_settings.py:94
 #: stock/system_settings.py:56
 msgid "days"
 msgstr "dias"
 
-#: common/setting/system.py:296
+#: common/setting/system.py:298
 msgid "Currency Update Plugin"
 msgstr "Extensão de Atualização de Moeda"
 
-#: common/setting/system.py:297
+#: common/setting/system.py:299
 msgid "Currency update plugin to use"
 msgstr "Extensão de Atualização de Moeda a utilizar"
 
-#: common/setting/system.py:302
+#: common/setting/system.py:304
 msgid "Upload Size Limit"
 msgstr ""
 
-#: common/setting/system.py:303
+#: common/setting/system.py:305
 msgid "Maximum allowable upload size for images and files"
 msgstr ""
 
-#: common/setting/system.py:310
+#: common/setting/system.py:312
 msgid "Strict URL Validation"
 msgstr "Validação rigorosa de URL"
 
-#: common/setting/system.py:311
+#: common/setting/system.py:313
 msgid "Require schema specification when validating URLs"
 msgstr "Exigir especificação de esquema ao validar URLs"
 
-#: common/setting/system.py:317
+#: common/setting/system.py:319
 msgid "Update Check Interval"
 msgstr "Atualizar Intervalo de Verificação"
 
-#: common/setting/system.py:318
+#: common/setting/system.py:320
 msgid "How often to check for updates (set to zero to disable)"
 msgstr "Frequência para verificar atualizações (defina como zero para desativar)"
 
-#: common/setting/system.py:324
+#: common/setting/system.py:326
 msgid "Automatic Backup"
 msgstr "Cópia de Segurança Automática"
 
-#: common/setting/system.py:325
+#: common/setting/system.py:327
 msgid "Enable automatic backup of database and media files"
 msgstr "Ativar cópia de segurança automática do banco de dados e arquivos de mídia"
 
-#: common/setting/system.py:330
+#: common/setting/system.py:332
 msgid "Auto Backup Interval"
 msgstr "Intervalo de Backup Automático"
 
-#: common/setting/system.py:331
+#: common/setting/system.py:333
 msgid "Specify number of days between automated backup events"
 msgstr "Especificar o número de dia entre as cópias de segurança"
 
-#: common/setting/system.py:337
+#: common/setting/system.py:339
 msgid "Task Deletion Interval"
 msgstr "Intervalo para Excluir da Tarefa"
 
-#: common/setting/system.py:339
+#: common/setting/system.py:341
 msgid "Background task results will be deleted after specified number of days"
 msgstr "Os resultados da tarefa no plano de fundo serão excluídos após um número especificado de dias"
 
-#: common/setting/system.py:346
+#: common/setting/system.py:348
 msgid "Error Log Deletion Interval"
 msgstr "Intervalo para Excluir do Registro de Erro"
 
-#: common/setting/system.py:347
+#: common/setting/system.py:349
 msgid "Error logs will be deleted after specified number of days"
 msgstr "Registros de erros serão excluídos após um número especificado de dias"
 
-#: common/setting/system.py:353
+#: common/setting/system.py:355
 msgid "Notification Deletion Interval"
 msgstr "Intervalo para Excluir de Notificação"
 
-#: common/setting/system.py:355
+#: common/setting/system.py:357
 msgid "User notifications will be deleted after specified number of days"
 msgstr "Notificações de usuários será excluído após um número especificado de dias"
 
-#: common/setting/system.py:362
+#: common/setting/system.py:364
 msgid "Email Deletion Interval"
 msgstr ""
 
-#: common/setting/system.py:364
+#: common/setting/system.py:366
 msgid "Email messages will be deleted after specified number of days"
 msgstr ""
 
-#: common/setting/system.py:371
+#: common/setting/system.py:373
 msgid "Protect Email Log"
 msgstr ""
 
-#: common/setting/system.py:372
+#: common/setting/system.py:374
 msgid "Prevent deletion of email log entries"
 msgstr ""
 
-#: common/setting/system.py:377
+#: common/setting/system.py:379
 msgid "Barcode Support"
 msgstr "Suporte aos códigos de barras"
 
-#: common/setting/system.py:378
+#: common/setting/system.py:380
 msgid "Enable barcode scanner support in the web interface"
 msgstr "Ativar suporte a leitor de código de barras na interface web"
 
-#: common/setting/system.py:384
+#: common/setting/system.py:386
 msgid "Store Barcode Results"
 msgstr ""
 
-#: common/setting/system.py:385
+#: common/setting/system.py:387
 msgid "Store barcode scan results in the database"
 msgstr ""
 
-#: common/setting/system.py:391
+#: common/setting/system.py:393
 msgid "Barcode Scans Maximum Count"
 msgstr ""
 
-#: common/setting/system.py:392
+#: common/setting/system.py:394
 msgid "Maximum number of barcode scan results to store"
 msgstr ""
 
-#: common/setting/system.py:397
+#: common/setting/system.py:399
 msgid "Barcode Webcam Support"
 msgstr "Suporte a código de barras via Câmera"
 
-#: common/setting/system.py:398
+#: common/setting/system.py:400
 msgid "Allow barcode scanning via webcam in browser"
 msgstr "Permitir escanear código de barras por câmera pelo navegador"
 
-#: common/setting/system.py:404
+#: common/setting/system.py:406
 msgid "Barcode Show Data"
 msgstr ""
 
-#: common/setting/system.py:405
+#: common/setting/system.py:407
 msgid "Display barcode data in browser as text"
 msgstr ""
 
-#: common/setting/system.py:411
+#: common/setting/system.py:413
 msgid "Barcode Generation Plugin"
 msgstr ""
 
-#: common/setting/system.py:412
+#: common/setting/system.py:414
 msgid "Plugin to use for internal barcode data generation"
 msgstr ""
 
-#: common/setting/system.py:417
+#: common/setting/system.py:419
 msgid "Enforce Parameter Units"
 msgstr "Forçar Unidades de Parâmetro"
 
-#: common/setting/system.py:419
+#: common/setting/system.py:421
 msgid "If units are provided, parameter values must match the specified units"
 msgstr "Se as unidades são fornecidas, os valores do parâmetro devem corresponder às unidades especificadas"
 
-#: common/setting/system.py:425
+#: common/setting/system.py:427
 msgid "Globally Unique Serials"
 msgstr "Seriais Únicos Globais"
 
-#: common/setting/system.py:426
+#: common/setting/system.py:428
 msgid "Serial numbers for stock items must be globally unique"
 msgstr "Números de série para itens de estoque devem ser globalmente únicos"
 
-#: common/setting/system.py:432
+#: common/setting/system.py:434
 msgid "Enable password forgot"
 msgstr "Habitar esquecer senha"
 
-#: common/setting/system.py:433
+#: common/setting/system.py:435
 msgid "Enable password forgot function on the login pages"
 msgstr "Habilitar a função \"Esqueci minha senha\" nas páginas de acesso"
 
-#: common/setting/system.py:439
+#: common/setting/system.py:441
 msgid "Enable registration"
 msgstr "Habilitar cadastro"
 
-#: common/setting/system.py:440
+#: common/setting/system.py:442
 msgid "Enable self-registration for users on the login pages"
 msgstr "Ativar auto-registro para usuários na página de entrada"
 
-#: common/setting/system.py:446
+#: common/setting/system.py:448
 msgid "Enable SSO"
 msgstr "Ativar SSO"
 
-#: common/setting/system.py:447
+#: common/setting/system.py:449
 msgid "Enable SSO on the login pages"
 msgstr "Ativar SSO na página de acesso"
 
-#: common/setting/system.py:453
+#: common/setting/system.py:455
 msgid "Enable SSO registration"
 msgstr "Ativar registro SSO"
 
-#: common/setting/system.py:455
+#: common/setting/system.py:457
 msgid "Enable self-registration via SSO for users on the login pages"
 msgstr "Ativar auto-registro por SSO para usuários na página de entrada"
 
-#: common/setting/system.py:462
+#: common/setting/system.py:464
 msgid "Enable SSO group sync"
 msgstr ""
 
-#: common/setting/system.py:464
+#: common/setting/system.py:466
 msgid "Enable synchronizing InvenTree groups with groups provided by the IdP"
 msgstr ""
 
-#: common/setting/system.py:471
+#: common/setting/system.py:473
 msgid "SSO group key"
 msgstr ""
 
-#: common/setting/system.py:472
+#: common/setting/system.py:474
 msgid "The name of the groups claim attribute provided by the IdP"
 msgstr ""
 
-#: common/setting/system.py:478
+#: common/setting/system.py:480
 msgid "SSO group map"
 msgstr ""
 
-#: common/setting/system.py:480
+#: common/setting/system.py:482
 msgid "A mapping from SSO groups to local InvenTree groups. If the local group does not exist, it will be created."
 msgstr ""
 
-#: common/setting/system.py:487
+#: common/setting/system.py:489
 msgid "Remove groups outside of SSO"
 msgstr ""
 
-#: common/setting/system.py:489
+#: common/setting/system.py:491
 msgid "Whether groups assigned to the user should be removed if they are not backend by the IdP. Disabling this setting might cause security issues"
 msgstr ""
 
-#: common/setting/system.py:495
+#: common/setting/system.py:497
 msgid "Disabling this setting will stop cleaning up groups that external users no longer belong to. This might cause security issues."
 msgstr ""
 
-#: common/setting/system.py:500
+#: common/setting/system.py:502
 msgid "Email required"
 msgstr "Email obrigatório"
 
-#: common/setting/system.py:501
+#: common/setting/system.py:503
 msgid "Require user to supply mail on signup"
 msgstr "Exigir do usuário o e-mail no cadastro"
 
-#: common/setting/system.py:506
+#: common/setting/system.py:508
 msgid "Auto-fill SSO users"
 msgstr "Auto-preencher usuários SSO"
 
-#: common/setting/system.py:507
+#: common/setting/system.py:509
 msgid "Automatically fill out user-details from SSO account-data"
 msgstr "Preencher automaticamente os detalhes do usuário a partir de dados da conta SSO"
 
-#: common/setting/system.py:512
+#: common/setting/system.py:514
 msgid "Mail twice"
 msgstr "Enviar email duplo"
 
-#: common/setting/system.py:513
+#: common/setting/system.py:515
 msgid "On signup ask users twice for their mail"
 msgstr "No registro pedir aos usuários duas vezes pelo email"
 
-#: common/setting/system.py:518
+#: common/setting/system.py:520
 msgid "Password twice"
 msgstr "Senha duas vezes"
 
-#: common/setting/system.py:519
+#: common/setting/system.py:521
 msgid "On signup ask users twice for their password"
 msgstr "No registro pedir aos usuários duas vezes pela senha"
 
-#: common/setting/system.py:524
+#: common/setting/system.py:526
 msgid "Allowed domains"
 msgstr "Domínios permitidos"
 
-#: common/setting/system.py:526
+#: common/setting/system.py:528
 msgid "Restrict signup to certain domains (comma-separated, starting with @)"
 msgstr "Restringir registros a certos domínios (separados por vírgula, começando com @)"
 
-#: common/setting/system.py:533
+#: common/setting/system.py:535
 msgid "Group on signup"
 msgstr "Grupo no cadastro"
 
-#: common/setting/system.py:535
+#: common/setting/system.py:537
 msgid "Group to which new users are assigned on registration. If SSO group sync is enabled, this group is only set if no group can be assigned from the IdP."
 msgstr ""
 
-#: common/setting/system.py:542
+#: common/setting/system.py:544
 msgid "Enforce MFA"
 msgstr "Forçar AMF"
 
-#: common/setting/system.py:543
+#: common/setting/system.py:545
 msgid "Users must use multifactor security."
 msgstr "Os usuários devem usar uma segurança multifator."
 
-#: common/setting/system.py:548
+#: common/setting/system.py:550
 msgid "Enabling this setting will require all users to set up multifactor authentication. All sessions will be disconnected immediately, and API tokens of users without multifactor authentication will stop working."
 msgstr ""
 
-#: common/setting/system.py:554
+#: common/setting/system.py:556
 msgid "Check plugins on startup"
 msgstr "Checar extensões no início"
 
-#: common/setting/system.py:556
+#: common/setting/system.py:558
 msgid "Check that all plugins are installed on startup - enable in container environments"
 msgstr "Checar que todas as extensões instaladas no início — ativar em ambientes de contêineres"
 
-#: common/setting/system.py:564
+#: common/setting/system.py:566
 msgid "Enable URL integration"
 msgstr "Ativar integração URL"
 
-#: common/setting/system.py:565
+#: common/setting/system.py:567
 msgid "Enable plugins to add URL routes"
 msgstr "Ativar extensão para adicionar rotas URL"
 
-#: common/setting/system.py:572
+#: common/setting/system.py:574
 msgid "Enable app integration"
 msgstr "Ativa integração com aplicativo"
 
-#: common/setting/system.py:573
+#: common/setting/system.py:575
 msgid "Enable plugins to add apps"
 msgstr "Ativar extensões para adicionar aplicativos"
 
-#: common/setting/system.py:580
+#: common/setting/system.py:582
 msgid "Enable schedule integration"
 msgstr "Ativar integração do calendário"
 
-#: common/setting/system.py:581
+#: common/setting/system.py:583
 msgid "Enable plugins to run scheduled tasks"
 msgstr "Ativar extensões para executar tarefas agendadas"
 
-#: common/setting/system.py:588
+#: common/setting/system.py:590
 msgid "Enable event integration"
 msgstr "Ativar integração de eventos"
 
-#: common/setting/system.py:589
+#: common/setting/system.py:591
 msgid "Enable plugins to respond to internal events"
 msgstr "Ativar extensões para responder a eventos internos"
 
-#: common/setting/system.py:596
+#: common/setting/system.py:598
 msgid "Enable interface integration"
 msgstr ""
 
-#: common/setting/system.py:597
+#: common/setting/system.py:599
 msgid "Enable plugins to integrate into the user interface"
 msgstr ""
 
-#: common/setting/system.py:604
+#: common/setting/system.py:606
 msgid "Enable mail integration"
 msgstr ""
 
-#: common/setting/system.py:605
+#: common/setting/system.py:607
 msgid "Enable plugins to process outgoing/incoming mails"
 msgstr ""
 
-#: common/setting/system.py:612
+#: common/setting/system.py:614
 msgid "Enable project codes"
 msgstr ""
 
-#: common/setting/system.py:613
+#: common/setting/system.py:615
 msgid "Enable project codes for tracking projects"
 msgstr ""
 
-#: common/setting/system.py:619
+#: common/setting/system.py:621
 msgid "Enable Audit Log"
 msgstr ""
 
-#: common/setting/system.py:620
+#: common/setting/system.py:622
 msgid "Record a history of changes made to supported models"
 msgstr ""
 
-#: common/setting/system.py:625
+#: common/setting/system.py:627
 msgid "Enable Audit Log Events"
 msgstr ""
 
-#: common/setting/system.py:627
+#: common/setting/system.py:629
 msgid "Trigger plugin events when audit log entries are created, updated or deleted"
 msgstr ""
 
-#: common/setting/system.py:634
+#: common/setting/system.py:636
 msgid "Delete Old Audit Log Entries"
 msgstr ""
 
-#: common/setting/system.py:636
+#: common/setting/system.py:638
 msgid "Delete audit log entries older than the specified number of days"
 msgstr ""
 
-#: common/setting/system.py:642
+#: common/setting/system.py:644
 msgid "Retain Audit Log Summary"
 msgstr ""
 
-#: common/setting/system.py:644
+#: common/setting/system.py:646
 msgid "When deleting old audit log entries, always keep the creation entry and the most recent entry for each item"
 msgstr ""
 
-#: common/setting/system.py:650
+#: common/setting/system.py:652
 msgid "Audit Log Deletion Interval"
 msgstr ""
 
-#: common/setting/system.py:652
+#: common/setting/system.py:654
 msgid "Audit log entries will be deleted after specified number of days"
 msgstr ""
 
-#: common/setting/system.py:659
+#: common/setting/system.py:661
 msgid "Display Users full names"
 msgstr "Mostrar nomes completos dos usuários"
 
-#: common/setting/system.py:660
+#: common/setting/system.py:662
 msgid "Display Users full names instead of usernames"
 msgstr "Mostrar Nomes Completos em vez de Nomes de Usuário"
 
-#: common/setting/system.py:665
+#: common/setting/system.py:667
 msgid "Display User Profiles"
 msgstr ""
 
-#: common/setting/system.py:666
+#: common/setting/system.py:668
 msgid "Display Users Profiles on their profile page"
 msgstr ""
 
-#: common/setting/system.py:671
+#: common/setting/system.py:673
 msgid "Week Starts On"
 msgstr ""
 
-#: common/setting/system.py:672
+#: common/setting/system.py:674
 msgid "Starting day of the week, for display in calendar views"
 msgstr ""
 
-#: common/setting/system.py:675 common/setting/user.py:215
+#: common/setting/system.py:677 common/setting/user.py:215
 msgid "Use regional locale"
 msgstr ""
 
-#: common/setting/system.py:676
+#: common/setting/system.py:678
 msgid "Sunday"
 msgstr ""
 
-#: common/setting/system.py:677
+#: common/setting/system.py:679
 msgid "Monday"
 msgstr ""
 
-#: common/setting/system.py:678
+#: common/setting/system.py:680
 msgid "Tuesday"
 msgstr ""
 
-#: common/setting/system.py:679
+#: common/setting/system.py:681
 msgid "Wednesday"
 msgstr ""
 
-#: common/setting/system.py:680
+#: common/setting/system.py:682
 msgid "Thursday"
 msgstr ""
 
-#: common/setting/system.py:681
+#: common/setting/system.py:683
 msgid "Friday"
 msgstr ""
 
-#: common/setting/system.py:682
+#: common/setting/system.py:684
 msgid "Saturday"
 msgstr ""
 
-#: common/setting/system.py:686
+#: common/setting/system.py:688
 msgid "Calendar Horizon"
 msgstr ""
 
-#: common/setting/system.py:688
+#: common/setting/system.py:690
 msgid "Number of months into the future to display in calendar views"
 msgstr ""
 
-#: common/setting/system.py:692
+#: common/setting/system.py:694
 msgid "months"
 msgstr ""
 
-#: common/setting/system.py:695
+#: common/setting/system.py:697
 msgid "Enable Test Station Data"
 msgstr ""
 
-#: common/setting/system.py:696
+#: common/setting/system.py:698
 msgid "Enable test station data collection for test results"
 msgstr ""
 
-#: common/setting/system.py:702
+#: common/setting/system.py:704
 msgid "Enable Machine Ping"
 msgstr ""
 
-#: common/setting/system.py:704
+#: common/setting/system.py:706
 msgid "Enable periodic ping task of registered machines to check their status"
 msgstr ""
 
@@ -4397,7 +4397,7 @@ msgid "Minimum charge (e.g. stocking fee)"
 msgstr "Taxa mínima (ex.: taxa de estoque)"
 
 #: company/models.py:944 order/serializers.py:932 stock/models.py:1336
-#: stock/serializers.py:2088
+#: stock/serializers.py:2093
 msgid "Packaging"
 msgstr "Embalagem"
 
@@ -8541,7 +8541,7 @@ msgstr ""
 msgid "Package Plugin"
 msgstr ""
 
-#: plugin/models.py:344 plugin/models.py:430
+#: plugin/models.py:353 plugin/models.py:439
 msgid "Plugin"
 msgstr "Extensões"
 
@@ -9865,7 +9865,7 @@ msgstr "Selecione uma peça do fornecedor correspondente para este item de estoq
 msgid "Where is this stock item located?"
 msgstr "Onde está localizado este item de estoque?"
 
-#: stock/models.py:1337 stock/serializers.py:2089
+#: stock/models.py:1337 stock/serializers.py:2094
 msgid "Packaging this stock item is stored in"
 msgstr "Embalagem deste item de estoque está armazenado em"
 
@@ -9881,7 +9881,7 @@ msgstr "Este item está instalado em outro item?"
 msgid "Serial number for this item"
 msgstr "Número de série para este item"
 
-#: stock/models.py:1384 stock/serializers.py:2077
+#: stock/models.py:1384 stock/serializers.py:2082
 msgid "Batch code for this stock item"
 msgstr "Código do lote para este item de estoque"
 
@@ -10255,8 +10255,8 @@ msgstr "Insira o número de itens de estoque para serializar"
 msgid "No stock item provided"
 msgstr ""
 
-#: stock/serializers.py:859 stock/serializers.py:1825 stock/serializers.py:2326
-#: stock/serializers.py:2451
+#: stock/serializers.py:859 stock/serializers.py:1825 stock/serializers.py:2348
+#: stock/serializers.py:2473
 msgid "Destination stock location"
 msgstr "Local de destino do estoque"
 
@@ -10428,7 +10428,7 @@ msgstr "A empresa selecionada não é um cliente"
 msgid "Stock assignment notes"
 msgstr "Nodas atribuídas a estoque"
 
-#: stock/serializers.py:1753 stock/serializers.py:2158
+#: stock/serializers.py:1753 stock/serializers.py:2163
 msgid "A list of stock items must be provided"
 msgstr "Uma lista de item de estoque deve ser providenciada"
 
@@ -10466,47 +10466,47 @@ msgstr ""
 msgid "Stock item is allocated: quantity must not exceed the unallocated quantity ({unallocated})"
 msgstr ""
 
-#: stock/serializers.py:2039
+#: stock/serializers.py:2044
 msgid "StockItem primary key value"
 msgstr "Valor da chave primária do Item Estoque"
 
-#: stock/serializers.py:2052
+#: stock/serializers.py:2057
 msgid "Stock item is not in stock"
 msgstr ""
 
-#: stock/serializers.py:2054
+#: stock/serializers.py:2059
 msgid "Stock item is already in stock"
 msgstr ""
 
-#: stock/serializers.py:2068
+#: stock/serializers.py:2073
 msgid "Quantity must not be negative"
 msgstr ""
 
-#: stock/serializers.py:2095 stock/serializers.py:2466
+#: stock/serializers.py:2100 stock/serializers.py:2488
 msgid "Merge into existing stock"
 msgstr ""
 
-#: stock/serializers.py:2097
+#: stock/serializers.py:2102
 msgid "Merge this item into existing stock at the destination if possible"
 msgstr ""
 
-#: stock/serializers.py:2117
+#: stock/serializers.py:2122
 msgid "Stock transaction notes"
 msgstr "Notas da transação de estoque"
 
-#: stock/serializers.py:2181
+#: stock/serializers.py:2186
 msgid "Set stock location for counted items (optional)"
 msgstr ""
 
-#: stock/serializers.py:2467
+#: stock/serializers.py:2489
 msgid "Merge returned items into existing stock items if possible"
 msgstr ""
 
-#: stock/serializers.py:2510
+#: stock/serializers.py:2532
 msgid "Next Serial Number"
 msgstr ""
 
-#: stock/serializers.py:2516
+#: stock/serializers.py:2538
 msgid "Previous Serial Number"
 msgstr ""
 
@@ -10905,23 +10905,23 @@ msgstr ""
 msgid "You are receiving this email because you are subscribed to notifications for these parts"
 msgstr ""
 
-#: users/admin.py:114
+#: users/admin.py:212
 msgid "Users"
 msgstr "Usuários"
 
-#: users/admin.py:115
+#: users/admin.py:213
 msgid "Select which users are assigned to this group"
 msgstr "Selecione quais usuários estão atribuídos a este grupo"
 
-#: users/admin.py:149
+#: users/admin.py:247
 msgid "Personal info"
 msgstr "Informações pessoais"
 
-#: users/admin.py:151
+#: users/admin.py:249
 msgid "Permissions"
 msgstr "Permissões"
 
-#: users/admin.py:154
+#: users/admin.py:252
 msgid "Important dates"
 msgstr "Datas importantes"
 
