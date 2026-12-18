@@ -2033,9 +2033,10 @@ class ExperimentalReferenceViewSet(CleanModelViewSet):
 
     def initial(self, request, *args, **kwargs):
         """Apply the same gate for collection and detail views."""
+        # Enforce authentication and OAuth scopes before checking feature availability.
+        super().initial(request, *args, **kwargs)
         if not flag_enabled('REFERENCE_SOURCES', request=request):
             raise NotFound()
-        super().initial(request, *args, **kwargs)
 
 
 class ReferenceSourceViewSet(ExperimentalReferenceViewSet):

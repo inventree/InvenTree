@@ -53,7 +53,7 @@ async function rows<T>(
 }
 
 /** With a part ID, edit its links. Otherwise manage sources in Admin Center. */
-export function ReferencePanel({ part }: { part?: number }) {
+export function ReferencePanel({ part }: Readonly<{ part?: number }>) {
   const staff = useUserState().isStaff();
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);

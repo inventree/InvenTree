@@ -2788,6 +2788,21 @@ class ReferenceStuffTest(InvenTreeAPITestCase):
         for name in ('api-reference-source-list', 'api-reference-list'):
             self.get(reverse(name), expected_code=404)
 
+    def test_generic_metadata_access(self):
+        """The generic endpoint must not bypass reference access controls."""
+        link = Reference.objects.create(
+            source=self.source1, value='example', target=self.source1
+        )
+        self.user.is_staff = True
+        self.user.save()
+        for obj in (self.source1, link):
+            url = reverse(
+                'api-generic-metadata',
+                kwargs={'model': obj._meta.model_name, 'pk': obj.pk},
+            )
+            self.get(url, expected_code=403)
+            self.patch(url, {'metadata': {'x': 1}}, expected_code=403)
+
     def test_policy_switch(self):
         """Never leave a source half converted when duplicates exist."""
         args = {'value': 'A', 'source': self.source1, 'target': self.source1}

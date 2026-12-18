@@ -2779,6 +2779,10 @@ class ReferenceSource(InvenTreeMetadataModel):
         verbose_name = _('Reference Source')
         verbose_name_plural = _('Reference Sources')
 
+    def check_permission(self, permission, user):
+        """Prevent generic metadata access outside the feature-gated source API."""
+        return False
+
     name = models.CharField(
         max_length=100,
         verbose_name=_('Name'),
@@ -2885,13 +2889,11 @@ class ReferenceSource(InvenTreeMetadataModel):
                         unique_guard=True if self.reference_is_unique_global else None
                     )
             except IntegrityError as error:
-                raise ValidationError(
-                    {
-                        'reference_is_unique_global': _(
-                            'Resolve existing duplicate identifiers before enabling uniqueness.'
-                        )
-                    }
-                ) from error
+                raise ValidationError({
+                    'reference_is_unique_global': _(
+                        'Resolve existing duplicate identifiers before enabling uniqueness.'
+                    )
+                }) from error
 
     def clean(self):
         """Ensure that the reference source is valid before saving."""
@@ -2917,6 +2919,10 @@ class Reference(InvenTreeMetadataModel):
     - checked: Was this reference checked to be valid?
     - last_checked: The date/time that the reference was last checked
     """
+
+    def check_permission(self, permission, user):
+        """Generic metadata access cannot enforce the feature gate and target checks."""
+        return False
 
     source = models.ForeignKey(
         ReferenceSource,
@@ -3000,17 +3006,12 @@ class Reference(InvenTreeMetadataModel):
         if connection.vendor in ('postgresql', 'mysql'):
             # Read the policy under a shared lock to avoid stale cached sources.
             # Other links can be saved concurrently while policy changes must wait.
-            table = connection.ops.quote_name(ReferenceSource._meta.db_table)
-            lock = (
-                'FOR SHARE'
+            query = (
+                'SELECT * FROM common_referencesource WHERE id = %s FOR SHARE'
                 if connection.vendor == 'postgresql'
-                else 'LOCK IN SHARE MODE'
+                else 'SELECT * FROM common_referencesource WHERE id = %s LOCK IN SHARE MODE'
             )
-            sources = list(
-                ReferenceSource.objects.raw(
-                    f'SELECT * FROM {table} WHERE id = %s {lock}', [self.source_id]
-                )
-            )
+            sources = list(ReferenceSource.objects.raw(query, [self.source_id]))
             if not sources:
                 raise ValidationError({'source': _('Reference source does not exist.')})
             self.source = sources[0]
@@ -3026,13 +3027,14 @@ class Reference(InvenTreeMetadataModel):
         except IntegrityError as error:
             if (
                 self.unique_guard
-                and Reference.objects.filter(source_id=self.source_id, value=self.value)
+                and Reference.objects
+                .filter(source_id=self.source_id, value=self.value)
                 .exclude(pk=self.pk)
                 .exists()
             ):
-                raise ValidationError(
-                    {'value': _('Value and Source are not unique globally.')}
-                ) from error
+                raise ValidationError({
+                    'value': _('Value and Source are not unique globally.')
+                }) from error
             raise
 
     def clean(self, *args, **kwargs):
@@ -3042,20 +3044,18 @@ class Reference(InvenTreeMetadataModel):
         self.unique_guard = True if source.reference_is_unique_global else None
 
         if source.max_length and len(reference) > source.max_length:
-            raise ValidationError(
-                {
-                    'value': _(
-                        f'Ensure this field has no more than {source.max_length} characters.'
-                    )
-                }
-            )
+            raise ValidationError({
+                'value': _(
+                    f'Ensure this field has no more than {source.max_length} characters.'
+                )
+            })
 
         if source.validation_pattern:
             comp = re.compile(source.validation_pattern)
             if not comp.fullmatch(reference):
-                raise ValidationError(
-                    {'value': _('Value does not match validation pattern.')}
-                )
+                raise ValidationError({
+                    'value': _('Value does not match validation pattern.')
+                })
 
         if source.reference_is_link:
             validator = URLValidator()
@@ -3064,15 +3064,16 @@ class Reference(InvenTreeMetadataModel):
             except ValidationError:
                 raise ValidationError({'value': _('Value is not a valid URL.')})
 
-        if source.reference_is_unique_global:
-            if (
-                Reference.objects.filter(source=source, value=reference)
-                .exclude(pk=self.pk)
-                .exists()
-            ):
-                raise ValidationError(
-                    {'value': _('Value and Source are not unique globally.')}
-                )
+        if (
+            source.reference_is_unique_global
+            and Reference.objects
+            .filter(source=source, value=reference)
+            .exclude(pk=self.pk)
+            .exists()
+        ):
+            raise ValidationError({
+                'value': _('Value and Source are not unique globally.')
+            })
 
         return super().clean(*args, **kwargs)
 

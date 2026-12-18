@@ -1364,9 +1364,9 @@ class ReferenceSourceSerializer(InvenTreeModelSerializer):
         """Ensure that the reference source is not locked."""
         ret = super().validate(attrs)
         if self.instance and self.instance.locked:
-            raise serializers.ValidationError(
-                {'locked': _('Reference source is locked')}
-            )
+            raise serializers.ValidationError({
+                'locked': _('Reference source is locked')
+            })
         return ret
 
 
@@ -1420,7 +1420,7 @@ class ReferenceSerializer(InvenTreeModelSerializer):
 
     target = serializers.SerializerMethodField(read_only=True)
 
-    def get_target(self, obj) -> dict:
+    def get_target(self, obj) -> dict | None:
         """Function to resolve generic object reference to target."""
         item = obj.target
         if item is None:
@@ -1454,15 +1454,15 @@ class ReferenceSerializer(InvenTreeModelSerializer):
         check_reference_target(user, content_type)
         source = data.get('source') or getattr(self.instance, 'source', None)
         if source and not source.active:
-            raise serializers.ValidationError(
-                {'source': _('Reference source is inactive.')}
-            )
+            raise serializers.ValidationError({
+                'source': _('Reference source is inactive.')
+            })
         model_class = content_type.model_class() if content_type else None
 
         if not model_class or not model_class.objects.filter(pk=object_id).exists():
-            raise serializers.ValidationError(
-                {'target_object_id': _('Target object does not exist')}
-            )
+            raise serializers.ValidationError({
+                'target_object_id': _('Target object does not exist')
+            })
 
         return data
 
