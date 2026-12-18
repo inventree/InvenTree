@@ -1536,7 +1536,11 @@ class SuperuserTargetTests(InvenTreeAPITestCase):
 
         self.patch(self.target_url(), {'email': self.ATTACKER_EMAIL}, expected_code=403)
 
-        with self.settings(EMAIL_HOST='localhost', TESTING_BYPASS_MAILCHECK=True):
+        with self.settings(
+            EMAIL_HOST='localhost',
+            TESTING_BYPASS_MAILCHECK=True,
+            MAGIC_LINK_ENABLED=True,
+        ):
             mail.outbox = []
             self.post(
                 reverse('sesame-generate'),
