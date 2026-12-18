@@ -308,6 +308,7 @@ export function BomTable({
       {
         accessor: 'substitutes',
         defaultVisible: false,
+        filter: ['has_substitutes'],
         render: (row: any) => {
           const substitutes = row.substitutes ?? [];
 
@@ -316,7 +317,12 @@ export function BomTable({
               value={<Text>{substitutes.length}</Text>}
               title={t`Substitutes`}
               extra={substitutes.map((sub: any) => (
-                <RenderPart instance={sub.part_detail} />
+                <RenderPart
+                  key={sub.pk ?? sub.part}
+                  instance={sub.part_detail}
+                  link
+                  navigate={navigate}
+                />
               ))}
             />
           ) : (
@@ -621,6 +627,11 @@ export function BomTable({
         name: 'has_pricing',
         label: t`Has Pricing`,
         description: t`Show items with pricing`
+      },
+      {
+        name: 'has_substitutes',
+        label: t`Has Substitutes`,
+        description: t`Show items which have substitute parts`
       },
       PartCategoryFilter()
     ];

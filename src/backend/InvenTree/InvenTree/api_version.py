@@ -1,10 +1,25 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 599
+INVENTREE_API_VERSION = 603
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v603 -> 2026-12-18 : https://github.com/inventree/InvenTree/pull/13573
+    - Enforce user permission checks automatically for nested fields
+
+v602 -> 2026-12-17 : https://github.com/inventree/InvenTree/pull/13564
+    - The "accept_rows" endpoint for a data import session now offloads the import to the background worker
+    - The "accept_rows" endpoint now returns a DataOutput object, which can be used to monitor import progress
+    - Adds "import" to the DataOutput output types
+
+v601 -> 2026-12-16 : https://github.com/inventree/InvenTree/pull/13562
+    - Adds read-only "protected" field to the settings API endpoints, indicating that the value of the setting is hidden
+
+v600 -> 2026-12-15 : https://github.com/inventree/InvenTree/pull/13538
+    - Adds optional "substitutes" field to the BuildLine API endpoint
+    - Adds "has_substitutes" filter to the BuildLine and BomItem API endpoints
 
 v599 -> 2026-12-13 : https://github.com/inventree/InvenTree/pull/13526
     - more reauth functions provided by allauth

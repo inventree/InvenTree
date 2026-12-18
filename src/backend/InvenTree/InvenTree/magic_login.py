@@ -8,6 +8,7 @@ from django.utils.translation import gettext_lazy as _
 
 import sesame.utils
 import structlog
+from allauth.mfa.utils import is_mfa_enabled
 from rest_framework import serializers
 from rest_framework.generics import GenericAPIView
 from rest_framework.response import Response
@@ -23,13 +24,25 @@ logger = structlog.get_logger('inventree')
 class InvenTreeSesameBackend(SesameModelBackend):
     """Sesame backend with Inven-Tree-tweaked features."""
 
-    def authenticate(self, *args, **kwargs):
-        """Reject the logins if required settings of conditions are not met."""
+    def authenticate(self, request, sesame, scope='', max_age=None):
+        """Reject the logins if required settings of conditions are not met.
+
+        Note: This signature must match the parent class exactly (do not use *args / **kwargs).
+        django.contrib.auth.authenticate() inspects it to decide which backends accept the
+        provided credentials - a catch-all signature means this backend is also called for
+        username/password logins, which then raise a TypeError instead of failing cleanly.
+        """
         if not settings.MAGIC_LINK_ENABLED:
             logger.warning('Magic login attempted while disabled')
             return None
 
-        user = super().authenticate(*args, **kwargs)
+        user = super().authenticate(
+            request, sesame=sesame, scope=scope, max_age=max_age
+        )
+
+        if user is not None and is_mfa_enabled(user):
+            logger.warning('Magic login refused for MFA-enabled user: %s', user.pk)
+            return None
 
         return user
 

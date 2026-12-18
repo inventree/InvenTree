@@ -8,6 +8,7 @@ import {
   Group,
   HoverCard,
   Modal,
+  Stack,
   Table,
   TextInput
 } from '@mantine/core';
@@ -17,6 +18,7 @@ import {
   IconBuildingSkyscraper,
   IconCalendar,
   IconCalendarExclamation,
+  IconCircleCheck,
   IconCoins,
   IconCurrencyDollar,
   IconHash,
@@ -35,6 +37,10 @@ import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelType } from '@lib/enums/ModelType';
 import dayjs from 'dayjs';
 import RemoveRowButton from '../components/buttons/RemoveRowButton';
+import {
+  LineCompleteLabel,
+  hasZeroQuantity
+} from '../components/forms/SelectedItems';
 import { StandaloneField } from '../components/forms/StandaloneField';
 
 import { ProgressBar } from '@lib/components/ProgressBar';
@@ -539,6 +545,8 @@ function LineItemFormRow({
   }, [barcodeInput]);
 
   // Info string with details about certain selected locations
+  const location = props.item.location ?? null;
+
   const locationDescription = useMemo(() => {
     const text = t`Choose Location`;
 
@@ -580,7 +588,7 @@ function LineItemFormRow({
     }
 
     return text;
-  }, [location]);
+  }, [location, record]);
 
   // Handle virtual parts
   const virtual = useMemo(
@@ -633,11 +641,16 @@ function LineItemFormRow({
         </Table.Td>
         <Table.Td>{record.supplier_part_detail.SKU}</Table.Td>
         <Table.Td>
-          <ProgressBar
-            value={record.received}
-            maximum={record.quantity}
-            progressLabel
-          />
+          <Stack gap={4}>
+            <ProgressBar
+              value={record.received}
+              maximum={record.quantity}
+              progressLabel
+            />
+            {record.received >= record.quantity && (
+              <LineCompleteLabel label={t`Fully received`} />
+            )}
+          </Stack>
         </Table.Td>
         <Table.Td style={{ whiteSpace: 'nowrap' }}>
           <TableFieldQuantityInput
@@ -992,17 +1005,6 @@ export function useReceiveLineItems(props: LineItemsForm) {
     initialQuery: { purchase_order: props.orderPk }
   });
 
-  const filteredItems = useMemo(() => {
-    return props.items
-      .filter((elem) => elem.quantity !== elem.received)
-      .map((elem) => {
-        return {
-          id: elem.pk,
-          ...elem
-        };
-      });
-  }, [props.items]);
-
   const fields: ApiFormFieldSet = useMemo(() => {
     const formFields: ApiFormFieldSet = {
       id: {
@@ -1011,7 +1013,7 @@ export function useReceiveLineItems(props: LineItemsForm) {
       },
       items: {
         field_type: 'table',
-        value: filteredItems.map((elem) => {
+        value: props.items.map((elem) => {
           return {
             id: elem.pk,
             line_item: elem.pk,
@@ -1033,6 +1035,8 @@ export function useReceiveLineItems(props: LineItemsForm) {
             barcode: null
           };
         }),
+        // Do not submit rows which have no quantity to receive
+        skipRow: hasZeroQuantity,
         modelRenderer: (row: TableFieldRowProps) => {
           const record = records[row.item.line_item];
 
@@ -1080,7 +1084,7 @@ export function useReceiveLineItems(props: LineItemsForm) {
 
     return formFields;
   }, [
-    filteredItems,
+    props.items,
     records,
     props.orderPk,
     stockStatusCodes,
@@ -1095,6 +1099,17 @@ export function useReceiveLineItems(props: LineItemsForm) {
     url: apiUrl(ApiEndpoints.purchase_order_receive, props.orderPk),
     title: t`Receive Line Items`,
     fields: fields,
+    preFormContent: props.items.some(
+      (item) => item.received >= item.quantity
+    ) ? (
+      <Alert
+        color='green'
+        icon={<IconCircleCheck />}
+        title={t`Fully Received Lines`}
+      >
+        {t`Some of the selected lines have already been fully received. Lines with a quantity of zero will be skipped - enter a quantity to receive additional stock.`}
+      </Alert>
+    ) : undefined,
     initialData: {
       location: props.destinationPk,
       ...(projectCodesEnabled ? { project_code: props.projectCodePk } : {})

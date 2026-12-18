@@ -62,6 +62,8 @@ Users and groups are managed from the *Users / Access* panel of the [Admin Cente
 
     Superuser accounts can only be edited or deleted by another superuser.
 
+    This also applies to credentials and identity records which belong to a superuser account (such as API tokens, OAuth2 tokens, email addresses, MFA devices and linked social accounts). In the [Database Admin interface](./db_admin.md), a user without the *superuser* flag cannot view, create, change or delete these records for a superuser account.
+
 ### Users
 
 The *Users* table lists all user accounts, along with the number of groups each user belongs to and their *Administrator*, *Superuser* and *Active* flags. Use the {{ icon("plus", color="green") }} button to create a new user.

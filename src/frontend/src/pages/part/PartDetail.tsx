@@ -152,6 +152,7 @@ export default function PartDetail() {
   const user = useUserState();
 
   const [treeOpen, setTreeOpen] = useState(false);
+  const [lockUpdating, setLockUpdating] = useState<boolean>(false);
 
   const globalSettings = useGlobalSettingsState();
   const userSettings = useUserSettingsState();
@@ -167,6 +168,7 @@ export default function PartDetail() {
   const {
     instance: part,
     refreshInstance,
+    refreshInstancePromise,
     instanceQuery
   } = useInstance({
     endpoint: ApiEndpoints.part_list,
@@ -178,7 +180,7 @@ export default function PartDetail() {
     refetchOnMount: true
   });
 
-  const { instanceInfo } = useInstanceInfo({
+  const { instanceInfo, instanceInfoQuery } = useInstanceInfo({
     modelType: ModelType.part,
     modelId: part?.pk
   });
@@ -219,7 +221,7 @@ export default function PartDetail() {
         .then(async (response) => {
           let data = response.data;
 
-          // If the part is also a revision, fetch upstream revision information too
+          // If the part is a revision, fetch its siblings and parent
           if (!!part.revision_of) {
             await api
               .get(apiUrl(ApiEndpoints.part_list), {
@@ -230,6 +232,13 @@ export default function PartDetail() {
               .then((response) => {
                 data = [...data, ...response.data];
               });
+
+            const parent = await api.get(
+              apiUrl(ApiEndpoints.part_list, part.revision_of)
+            );
+            data = [...data, parent.data];
+          } else {
+            data = [...data, part];
           }
           return data;
         })
@@ -778,9 +787,15 @@ export default function PartDetail() {
                     <ActionIcon
                       aria-label='part-lock-icon'
                       variant='transparent'
-                      disabled={!user.hasChangeRole(UserRoles.part)}
+                      disabled={
+                        lockUpdating || !user.hasChangeRole(UserRoles.part)
+                      }
                       onClick={() => {
-                        const locking = instanceInfo.locked;
+                        if (lockUpdating) {
+                          return;
+                        }
+                        setLockUpdating(true);
+                        const locking = !part.locked;
                         api
                           .patch(apiUrl(ApiEndpoints.part_list, part.pk), {
                             locked: locking
@@ -799,7 +814,12 @@ export default function PartDetail() {
                                 <IconLockOpen size='1rem' />
                               )
                             });
-                            refreshInstance();
+                            instanceInfoQuery.refetch();
+                            // Keep the button disabled until the part data reflects the new state
+                            return refreshInstancePromise();
+                          })
+                          .finally(() => {
+                            setLockUpdating(false);
                           });
                       }}
                     >

@@ -6,6 +6,7 @@ import {
   clearTableFilters,
   clickOnParamFilter,
   clickOnRowMenu,
+  clickOnRowMenuItem,
   deletePart,
   expectTableColumnCount,
   getRowFromCell,
@@ -253,13 +254,31 @@ test('Parts - BOM', async ({ browser }) => {
   // Let's try a BOM which has a "raw amount" which considers the units of the underlying part
   await navigate(page, 'part/109/bom');
 
-  await page.getByRole('button', { name: 'action-button-edit-bom' }).click();
+  // Wait for the BOM table to load before entering edit mode
+  const paintCell = page
+    .getByRole('cell', {
+      name: 'Thumbnail Green Paint'
+    })
+    .first();
+  await paintCell.waitFor();
+  await page.waitForLoadState('networkidle');
 
-  const paintCell = await page.getByRole('cell', {
-    name: 'Thumbnail Green Paint'
-  });
-  await clickOnRowMenu(paintCell);
-  await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
+  // Enter BOM edit mode - retry if the click is lost while the page is still loading
+  await expect(async () => {
+    const editButton = page.getByRole('button', {
+      name: 'action-button-edit-bom'
+    });
+
+    if (await editButton.isVisible()) {
+      await editButton.click();
+    }
+
+    await page
+      .getByRole('button', { name: 'action-button-finish-editing-' })
+      .waitFor({ timeout: 2500 });
+  }).toPass({ timeout: 20000 });
+
+  await clickOnRowMenuItem(page, paintCell, 'Edit');
   await expect(
     page.getByRole('textbox', { name: 'text-field-raw_amount' })
   ).toHaveValue(/quart/);
@@ -675,6 +694,30 @@ test('Parts - Locking', async ({ browser }) => {
   // Check the "parameters" tab also
   await loadTab(page, 'Parameters');
   await page.getByText('This item is locked').waitFor();
+
+  // Toggle the lock state via the lock icon (regression test)
+  await loadTab(page, 'Bill of Materials');
+  const lockIcon = page.getByLabel('part-lock-icon');
+
+  try {
+    // Unlock the part
+    await lockIcon.click();
+    await page.getByText('Part unlocked').waitFor();
+    await expect(
+      page.getByText('Part is Locked', { exact: true })
+    ).not.toBeVisible();
+
+    // Re-lock the part
+    await expect(lockIcon).toBeEnabled();
+    await lockIcon.click();
+    await page.getByText('Part locked').waitFor();
+    await page.getByText('Part is Locked', { exact: true }).waitFor();
+  } finally {
+    // Ensure the part is left locked, even if the test fails part-way
+    const api = await createApi({});
+    await api.patch('part/100/', { data: { locked: true } });
+    await api.dispose();
+  }
 });
 
 test('Parts - Details', async ({ browser }) => {
@@ -1375,6 +1418,16 @@ test('Parts - Revisions', async ({ browser }) => {
   await page.waitForURL('**/web/part/920/**');
   await page.getByText('Part: ENCAB | Encabulator | C4').first().waitFor();
   await page.getByRole('link', { name: 'ENCAB | Encabulator | C' }).waitFor();
+
+  // Select the immediate parent revision
+  await page.getByText('ENCAB | Encabulator | C4No').click();
+  await page
+    .getByRole('option', {
+      name: 'Thumbnail ENCAB | Encabulator | C No stock',
+      exact: true
+    })
+    .click();
+  await page.waitForURL('**/web/part/917/**');
 });
 
 test('Parts - Bulk Edit', async ({ browser }) => {

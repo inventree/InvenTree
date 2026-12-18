@@ -78,6 +78,7 @@ class SampleIntegrationPlugin(
             'name': _('API Key'),
             'description': _('Key required for accessing external API'),
             'required': True,
+            'protected': True,
         },
         'NUMERICAL_SETTING': {
             'name': _('Numerical'),

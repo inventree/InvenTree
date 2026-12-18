@@ -70,6 +70,12 @@ Selecting *Allocate Stock* opens a dialog window which displays the stock items 
 Note here that there are two parts in the BOM which can be automatically allocated, as they only have a single corresponding StockItem available.
 However the other BOM line item exists in multiple locations, and thus cannot be automatically allocated. These will need to be manually selected by the user.
 
+#### Fully Allocated Lines
+
+Any selected lines which do not require further allocation are still displayed in the dialog, marked as *Fully allocated* (or *Fully consumed*), with an initial quantity of zero. To allocate more stock than is required for the build, enter a quantity against the line.
+
+Any lines with a quantity of zero are skipped when the form is submitted.
+
 ### Row Allocation
 
 Stock can be manually allocated to the build as required, using the *Allocate stock* button available in each row of the allocation table
