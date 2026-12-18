@@ -359,6 +359,17 @@ def process_message(message_id) -> Optional[str]:
             # The plugin is not active - the message is processed once it is
             return None
 
+        if (
+            message.status == Message.Status.FAILED
+            and message.attempts >= webhook.max_attempts
+        ):
+            # No attempts left (e.g. the last attempt was lost when a worker stopped):
+            # the message stays failed, until it is replayed
+            if message.next_attempt_at is not None:
+                message.next_attempt_at = None
+                message.save(update_fields=['next_attempt_at'])
+            return None
+
         user = endpoint.user if webhook.run_as_user != 'none' else None
 
         if webhook.run_as_user == 'required' and user is None:
@@ -400,6 +411,8 @@ def process_message(message_id) -> Optional[str]:
             return None
 
         message = locked
+        # The user which processing is attributed to (respects run_as_user='none')
+        message.run_as_user = user
         status = Message.Status.DONE
         error = ''
 

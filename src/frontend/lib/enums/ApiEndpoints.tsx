@@ -258,6 +258,7 @@ export enum ApiEndpoints {
   webhook_endpoint_reveal_secret = 'webhooks/endpoints/:id/reveal-secret/',
   webhook_endpoint_rotate_secret = 'webhooks/endpoints/:id/rotate-secret/',
   webhook_endpoint_set_secret = 'webhooks/endpoints/:id/set-secret/',
+  webhook_endpoint_remove_secret = 'webhooks/endpoints/:id/remove-secret/',
   webhook_message_list = 'webhooks/messages/',
   webhook_message_replay = 'webhooks/messages/:id/replay/',
   project_code_list = 'project-code/',

@@ -105,6 +105,36 @@ test('Webhooks - Admin Center', async ({ browser }) => {
   );
   await page.keyboard.press('Escape');
 
+  // Rotate the secret, then remove the old one from the UI
+  const rotated = await (
+    await api.post(`webhooks/endpoints/${endpoint.pk}/rotate-secret/`)
+  ).json();
+  const newSecret = rotated.secrets[0];
+
+  await clickOnRowMenuItem(
+    page,
+    page.getByRole('cell', { name: endpoint.url }),
+    'Reveal Secret'
+  );
+
+  const dialog = page.getByTestId('webhook-secrets');
+  await expect(dialog).toContainText(newSecret);
+  await expect(dialog.getByLabel('remove-secret')).toHaveCount(2);
+
+  // Remove the first (old) secret
+  await dialog.getByLabel('remove-secret').first().click();
+  await page.getByRole('button', { name: 'Remove' }).click();
+  await page.getByText('Secret removed').waitFor();
+
+  // A single secret cannot be removed
+  await expect(dialog.getByLabel('remove-secret')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  const remaining = await (
+    await api.post(`webhooks/endpoints/${endpoint.pk}/reveal-secret/`)
+  ).json();
+  expect(remaining.secrets).toEqual([newSecret]);
+
   // The failed message is listed, and can be replayed
   await page.getByRole('button', { name: 'Webhook Messages' }).click();
 

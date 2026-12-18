@@ -1830,10 +1830,30 @@ class WebhookMessage(models.Model):
         """String representation of the message."""
         return f'{self.endpoint} - {self.message_id}'
 
+    # Set while the message is processed: the user which processing is attributed to
+    run_as_user = None
+
     @property
     def user(self):
-        """Return the user which processing of this message is attributed to."""
-        return self.endpoint.user if self.endpoint else None
+        """Return the user which processing of this message is attributed to.
+
+        This is the run-as user of the endpoint, unless the webhook does not allow
+        a run-as user (run_as_user='none').
+        """
+        if self.run_as_user is not None:
+            return self.run_as_user
+
+        endpoint = self.endpoint
+
+        if endpoint is None or endpoint.user is None:
+            return None
+
+        webhook = endpoint.get_webhook()
+
+        if webhook is not None and webhook.run_as_user == 'none':
+            return None
+
+        return endpoint.user
 
     @property
     def text(self) -> str:

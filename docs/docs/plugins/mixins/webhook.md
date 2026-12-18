@@ -170,7 +170,7 @@ Secrets are stored on the endpoint, so the plugin does not have to manage them:
 - With `secret='generate'`, a random secret is created with the endpoint. An administrator copies it (together with the URL) into the sending service.
 - With `secret='external'`, the sending service issues the secret, which an administrator enters in the user interface. A plugin can also store it with `self.set_webhook_secret(key, secret)`, for example after registering the webhook through the service's API.
 
-Secrets can be rotated without downtime: *Rotate Secret* adds a new secret, and the endpoint accepts both the old and the new secret until the old one is removed. Once the sender uses the new secret, remove the old one through the API (`POST /api/webhooks/endpoints/<id>/remove-secret/` with the old `secret`). The last secret of an endpoint cannot be removed.
+Secrets can be rotated without downtime: *Rotate Secret* adds a new secret, and the endpoint accepts both the old and the new secret until the old one is removed. Once the sender uses the new secret, remove the old one: *Reveal Secret* lists all secrets of the endpoint, each with a remove button (or use `POST /api/webhooks/endpoints/<id>/remove-secret/` with the old `secret`). The last secret of an endpoint cannot be removed.
 
 Only staff users can reveal, rotate, set or remove secrets. Secrets are only returned by the reveal and rotate actions: they are never included in the endpoint list or detail, or the admin interface, and endpoints are excluded from data exports unless tokens are exported too.
 
@@ -198,7 +198,7 @@ With `run_as_user='required'`, messages are stored but not processed until a use
 
 Endpoints and messages are managed in the *Webhooks* panel of the [Admin Center](../../settings/admin.md#admin-center), and in the *Webhooks* section of the detail view of each active plugin. Administrators can:
 
-- Copy the URL of each endpoint, and reveal, rotate or set its secret
+- Copy the URL of each endpoint, and reveal, rotate, set or remove its secrets
 - Rename, deactivate or reactivate an endpoint, and set its run-as user
 - Inspect received messages, with their headers, body, status and errors
 - Replay or delete messages

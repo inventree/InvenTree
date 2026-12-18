@@ -1,6 +1,7 @@
 """Tests for plugin webhooks: verifiers, the receiver, processing, retention and the management API."""
 
 import base64
+import dataclasses
 import hashlib
 import hmac
 import json
@@ -783,6 +784,66 @@ class WebhookProcessingTests(WebhookTestMixin, TestCase):
         queued_ids = {str(call.args[0]) for call in queued.call_args_list}
         self.assertIn(str(failed.pk), queued_ids)
         self.assertNotIn(str(fresh.pk), queued_ids)
+
+    def test_lost_last_attempt(self):
+        """A message whose last attempt was lost is not retried again - but can be replayed."""
+        from common.webhooks import replay_message
+
+        max_attempts = self.plugin.get_webhooks()['github'].max_attempts
+
+        message = self.receive({'value': 1}, 'd-lost')
+        WebhookMessage.objects.filter(pk=message.pk).update(
+            status=WebhookMessage.Status.PROCESSING,
+            attempts=max_attempts,
+            next_attempt_at=now() - timedelta(minutes=1),
+        )
+
+        # The lost attempt is marked as failed, and the message is not processed again
+        retry_messages()
+
+        message.refresh_from_db()
+        self.assertEqual(message.status, WebhookMessage.Status.FAILED)
+        self.assertEqual(message.attempts, max_attempts)
+        self.assertIsNone(message.next_attempt_at)
+        self.assertEqual(self.plugin.processed, [])
+
+        # ... and is not queued again
+        with mock.patch('common.webhooks.queue_message') as queued:
+            retry_messages()
+
+        queued.assert_not_called()
+
+        # A replay still processes it
+        with self.captureOnCommitCallbacks(execute=True):
+            replay_message(message)
+
+        message.refresh_from_db()
+        self.assertEqual(message.status, WebhookMessage.Status.DONE)
+        self.assertEqual(message.attempts, max_attempts + 1)
+
+    def test_no_run_as_user(self):
+        """With run_as_user='none', the endpoint user is never used."""
+        user = get_user_model().objects.create_user(username='hook-none')
+        github = self.endpoints['github']
+        WebhookEndpoint.objects.filter(pk=github.pk).update(user=user)
+
+        declared = self.plugin.get_webhooks()['github']
+        no_user = dataclasses.replace(declared, run_as_user='none')
+
+        message = self.receive({'value': 1}, 'd-none')
+
+        # Declared with a user: the user is attributed
+        self.assertEqual(message.user, user)
+
+        with mock.patch.object(
+            self.plugin, 'get_webhooks', return_value={'github': no_user}
+        ):
+            message = WebhookMessage.objects.get(pk=message.pk)
+            self.assertIsNone(message.user)
+
+            self.assertEqual(process_message(message.pk), WebhookMessage.Status.DONE)
+
+        self.assertIsNone(self.plugin.processed[-1]['user'])
 
     def test_replay(self):
         """Replay queues a message again, whatever its status."""

@@ -1,6 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import {
+  ActionIcon,
   Alert,
   Badge,
   Code,
@@ -12,11 +13,13 @@ import {
 } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { modals } from '@mantine/modals';
+import { notifications } from '@mantine/notifications';
 import {
   IconAlertTriangle,
   IconEye,
   IconKey,
-  IconRefresh
+  IconRefresh,
+  IconTrash
 } from '@tabler/icons-react';
 import { useCallback, useMemo, useState } from 'react';
 
@@ -61,13 +64,16 @@ export default function WebhookEndpointTable({
   const [selected, setSelected] = useState<any>({});
   const [secrets, setSecrets] = useState<string[]>([]);
   const [secretsTitle, setSecretsTitle] = useState<string>('');
+  // Endpoint whose secrets are shown (set when all of its secrets are shown, so they can be removed)
+  const [secretsEndpoint, setSecretsEndpoint] = useState<number | null>(null);
   const [secretsOpened, { open: openSecrets, close: closeSecrets }] =
     useDisclosure(false);
 
   const showSecrets = useCallback(
-    (title: string, values: string[]) => {
+    (title: string, values: string[], endpoint: number | null = null) => {
       setSecretsTitle(title);
       setSecrets(values);
+      setSecretsEndpoint(endpoint);
       openSecrets();
     },
     [openSecrets]
@@ -78,7 +84,11 @@ export default function WebhookEndpointTable({
       api
         .post(apiUrl(ApiEndpoints.webhook_endpoint_reveal_secret, record.pk))
         .then((response) => {
-          showSecrets(t`Webhook Secrets`, response.data.secrets ?? []);
+          showSecrets(
+            t`Webhook Secrets`,
+            response.data.secrets ?? [],
+            record.pk
+          );
         })
         .catch((error) => {
           showApiErrorMessage({ error, title: t`Error revealing secret` });
@@ -116,6 +126,54 @@ export default function WebhookEndpointTable({
       });
     },
     [showSecrets, table]
+  );
+
+  const removeSecret = useCallback(
+    (secret: string) => {
+      if (secretsEndpoint === null) {
+        return;
+      }
+
+      modals.openConfirmModal({
+        title: <StylishText size='lg'>{t`Remove Secret`}</StylishText>,
+        children: (
+          <Stack gap='xs'>
+            <Text>
+              <Trans>
+                Messages signed with this secret will be rejected. Only remove
+                it once the sending service uses another secret.
+              </Trans>
+            </Text>
+            <Code style={{ wordBreak: 'break-all' }}>{secret}</Code>
+          </Stack>
+        ),
+        labels: { confirm: t`Remove`, cancel: t`Cancel` },
+        confirmProps: { color: 'red' },
+        onConfirm: () => {
+          api
+            .post(
+              apiUrl(
+                ApiEndpoints.webhook_endpoint_remove_secret,
+                secretsEndpoint
+              ),
+              { secret: secret }
+            )
+            .then(() => {
+              setSecrets((current) => current.filter((s) => s !== secret));
+              table.refreshTable();
+              notifications.show({
+                title: t`Secret removed`,
+                message: t`The secret is no longer accepted`,
+                color: 'green'
+              });
+            })
+            .catch((error) => {
+              showApiErrorMessage({ error, title: t`Error removing secret` });
+            });
+        }
+      });
+    },
+    [secretsEndpoint, table]
   );
 
   const editEndpoint = useEditApiFormModal({
@@ -320,6 +378,7 @@ export default function WebhookEndpointTable({
         opened={secretsOpened}
         onClose={() => {
           setSecrets([]);
+          setSecretsEndpoint(null);
           closeSecrets();
         }}
         title={<StylishText size='lg'>{secretsTitle}</StylishText>}
@@ -335,8 +394,25 @@ export default function WebhookEndpointTable({
             <Group key={secret} gap='xs' wrap='nowrap'>
               <Code style={{ wordBreak: 'break-all' }}>{secret}</Code>
               <CopyButton value={secret} size='sm' />
+              {secretsEndpoint !== null && secrets.length > 1 && (
+                <Tooltip label={t`Remove secret`}>
+                  <ActionIcon
+                    color='red'
+                    variant='transparent'
+                    aria-label='remove-secret'
+                    onClick={() => removeSecret(secret)}
+                  >
+                    <IconTrash />
+                  </ActionIcon>
+                </Tooltip>
+              )}
             </Group>
           ))}
+          {secretsEndpoint !== null && secrets.length > 1 && (
+            <Text size='sm' c='dimmed'>
+              {t`All of these secrets are accepted. Once the sending service uses the newest secret, remove the old one.`}
+            </Text>
+          )}
         </Stack>
       </Modal>
       <InvenTreeTable
