@@ -98,10 +98,13 @@ repos:
     hooks:
     -   id: gitleaks
         language_version: 1.25.4
-#-   repo: https://github.com/jumanjihouse/pre-commit-hooks
-#    rev: 3.0.0
-#    hooks:
-#    -   id: shellcheck
+-   repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.12.0.1
+    hooks:
+    -   id: shellcheck
+        # Installer scripts only, errors only for now - the existing scripts have warnings to clean up first
+        files: ^contrib/packager\.io/
+        args: [--severity=error]
 -   repo: https://github.com/isidentical/teyit
     rev: 0.4.3
     hooks:

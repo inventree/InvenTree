@@ -160,12 +160,16 @@ function detect_envs() {
     export INVENTREE_PLUGIN_FILE=$(jq -r '.[].plugin_file' <<< ${INVENTREE_CONF_DATA})
     export INVENTREE_SECRET_KEY_FILE=$(jq -r '.[].secret_key_file' <<< ${INVENTREE_CONF_DATA})
 
-    export INVENTREE_DB_ENGINE=$(jq -r '.[].database.ENGINE' <<< ${INVENTREE_CONF_DATA})
-    export INVENTREE_DB_NAME=$(jq -r '.[].database.NAME' <<< ${INVENTREE_CONF_DATA})
-    export INVENTREE_DB_USER=$(jq -r '.[].database.USER' <<< ${INVENTREE_CONF_DATA})
-    export INVENTREE_DB_PASSWORD=$(jq -r '.[].database.PASSWORD' <<< ${INVENTREE_CONF_DATA})
-    export INVENTREE_DB_HOST=$(jq -r '.[].database.HOST' <<< ${INVENTREE_CONF_DATA})
-    export INVENTREE_DB_PORT=$(jq -r '.[].database.PORT' <<< ${INVENTREE_CONF_DATA})
+    # Database keys are lowercase since 1.4.0 - fall back to the legacy UPPERCASE keys like the backend does.
+    # Unset missing keys instead of exporting 'null', as the env would override the config file
+    for key in ENGINE NAME USER PASSWORD HOST PORT; do
+      value=$(jq -r --arg l "${key,,}" --arg u "${key}" '.[].database | (.[$l] // .[$u]) // empty' <<< ${INVENTREE_CONF_DATA})
+      if [[ -n "${value}" ]]; then
+        export "INVENTREE_DB_${key}=${value}"
+      else
+        unset "INVENTREE_DB_${key}"
+      fi
+    done
 
     # Parse site URL if not already set
     if [[ -z "${INVENTREE_SITE_URL}" ]]; then

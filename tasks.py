@@ -2295,7 +2295,8 @@ def version(c):
 
     platform = NOT_SPECIFIED
 
-    if is_pkg_installer():
+    # Packages mark themselves in the VERSION file, not the environment
+    if is_pkg_installer() or is_pkg_installer(load_content=True):
         platform = 'Package Installer'
     elif is_docker_environment():
         platform = 'Docker'
