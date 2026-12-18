@@ -478,9 +478,7 @@ test('Login - MFA - TOTP', async ({ page }) => {
 
   // Ensure the user starts without any codes
   await page
-    .getByText(
-      'No multi-factor authentication methods are registered for this account'
-    )
+    .getByText('No multi-factor tokens configured for this account')
     .waitFor();
 
   // Try to submit with an empty code
@@ -542,9 +540,7 @@ test('Login - MFA - TOTP', async ({ page }) => {
 
   // And, once again there should be no configured tokens
   await page
-    .getByText(
-      'No multi-factor authentication methods are registered for this account'
-    )
+    .getByText('No multi-factor tokens configured for this accountt')
     .waitFor();
 });
 

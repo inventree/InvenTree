@@ -22,8 +22,8 @@ export function QrRegistrationForm({
       <Divider />
       <Text size='sm'>
         <Trans>
-          Scan this QR code with an authenticator app (on your phone or in your
-          password manager), or enter the secret below manually.
+          Scan this QR code with an authenticator app, or enter the secret below
+          manually.
         </Trans>
       </Text>
       <QRCode data={url} />
@@ -44,7 +44,7 @@ export function QrRegistrationForm({
         required
         aria-label={'text-input-otp-code'}
         label={t`Authentication Code`}
-        description={t`Enter the code shown in your authenticator app to confirm it registered correctly`}
+        description={t`Enter the TOTP code to ensure it registered correctly`}
         value={value}
         onChange={(event) => setValue(event.currentTarget.value)}
         error={error}

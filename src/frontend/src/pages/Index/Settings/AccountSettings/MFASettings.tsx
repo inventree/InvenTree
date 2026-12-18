@@ -87,8 +87,8 @@ function RemoveWebauthnModal({
     )
       .then((response) => {
         showNotification({
-          title: t`Security Key or Passkey Removed`,
-          message: t`Security key or passkey removed successfully.`,
+          title: t`WebAuthn Credential Removed`,
+          message: t`WebAuthn credential removed successfully.`,
           color: 'green',
           icon: <IconCircleCheck />
         });
@@ -97,7 +97,7 @@ function RemoveWebauthnModal({
       })
       .catch((error) => {
         setError(
-          extractErrorMessage(error, t`Error removing security key or passkey`)
+          extractErrorMessage(error, t`Error removing WebAuthn credential`)
         );
 
         // A 401 error indicates that re-authentication is required
@@ -118,7 +118,7 @@ function RemoveWebauthnModal({
       opened={opened}
       onClose={() => setOpen(false)}
       title={
-        <StylishText size='lg'>{t`Remove Security Key or Passkey`}</StylishText>
+        <StylishText size='lg'>{t`Remove WebAuthn Credential`}</StylishText>
       }
     >
       <Stack>
@@ -180,8 +180,8 @@ function RemoveTOTPModal({
       })
       .then((response) => {
         showNotification({
-          title: t`Authenticator App Removed`,
-          message: t`Authenticator app removed successfully.`,
+          title: t`TOTP Removed`,
+          message: t`TOTP token removed successfully.`,
           color: 'green',
           icon: <IconCircleCheck />
         });
@@ -191,9 +191,7 @@ function RemoveTOTPModal({
         return response.data;
       })
       .catch((error) => {
-        setError(
-          extractErrorMessage(error, t`Error removing authenticator app`)
-        );
+        setError(extractErrorMessage(error, t`Error removing TOTP token`));
 
         // A 401 error indicates that re-authentication is required
         if (error.status === 401) {
@@ -792,14 +790,14 @@ export default function MFASettings() {
       {
         type: 'totp',
         name: t`Authenticator App`,
-        description: t`Enter a six-digit code from an authenticator app on your phone or in your password manager (TOTP)`,
+        description: t`Enter a six-digit code from an authenticator app (TOTP)`,
         function: () => setRegisterTOTPModalOpen(true),
         used: usedFactors?.includes('totp')
       },
       {
         type: 'recovery_codes',
         name: t`Recovery Codes`,
-        description: t`Single-use backup codes for when your other methods are unavailable. Store them somewhere safe.`,
+        description: t`Single-use backup codes for when your other methods are unavailable.`,
         function: registerRecoveryCodes,
         used: usedFactors?.includes('recovery_codes')
       },

@@ -122,9 +122,7 @@ test('Login - MFA - WebAuthn', async ({ page, browserName }) => {
     if (await reauthenticate(page, password)) {
       await page.getByRole('button', { name: 'Remove', exact: true }).click();
     }
-    await page
-      .getByText('Security key or passkey removed successfully')
-      .waitFor();
+    await page.getByText('WebAuthn credential removed successfully').waitFor();
   } finally {
     const api = await createApi({});
     await api.delete(`user/${userId}/`);
