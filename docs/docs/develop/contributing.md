@@ -186,7 +186,11 @@ django-upgrade --target-version {{ config.extra.django_version }} `find . -name 
 
 Any required migration files **must** be included in the commit, or the pull-request will be rejected. If you change the underlying database schema, make sure you run `invoke migrate --detect` and commit the migration files before submitting the PR.
 
-*Note: A github action checks for unstaged migration files and will reject the PR if it finds any!*
+`invoke migrate --detect` also updates the migration manifest (`src/backend/InvenTree/InvenTree/migration_manifest.json`), which lists the migration files that ship with InvenTree. InvenTree uses this manifest to detect unexpected migration files on an installation, and refuses to run migrations if the files do not match (see [INVE-E22](../settings/error_codes.md#inve-e22)). The updated manifest must be committed along with the migration files. If you create, rename or remove migration files in any other way (e.g. with `manage.py makemigrations`, or when renumbering migrations to resolve a conflict with the master branch), run `invoke migrate --detect` afterwards to update the manifest.
+
+Conflicting migrations must be resolved by renumbering your migration files, not by adding a merge migration.
+
+*Note: A github action checks for unstaged migration files, and for an out-of-date migration manifest, and will reject the PR if it finds either!*
 
 ## Unit Testing
 
