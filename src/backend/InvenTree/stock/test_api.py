@@ -4635,17 +4635,62 @@ class StockAdjustmentCustomStatusTest(StockAPITestCase):
             line=line, shipment=shipment, item=item, quantity=10
         )
 
-        self.post(
+        other = StockItem.objects.create(
+            part=self.part, location=self.source, quantity=10
+        )
+
+        response = self.post(
             reverse('api-stock-remove'),
             {
-                'items': [{'pk': item.pk, 'quantity': 2}],
+                'items': [
+                    {'pk': other.pk, 'quantity': 1},
+                    {'pk': item.pk, 'quantity': 2},
+                ],
                 'notes': 'Remove allocated stock',
             },
             expected_code=400,
         )
 
+        # The error is reported against the offending row
+        errors = response.data['items']
+        self.assertNotIn(0, errors)
+        self.assertIn('unallocated quantity (0)', str(errors[1]['quantity']))
+
         item.refresh_from_db()
+        other.refresh_from_db()
         self.assertEqual(item.quantity, 10)
+        self.assertEqual(other.quantity, 10)
+
+        # Partially allocated: repeated rows which cumulatively cross the boundary
+        partial = StockItem.objects.create(
+            part=self.part, location=self.source, quantity=10
+        )
+        order.models.SalesOrderAllocation.objects.create(
+            line=line, shipment=shipment, item=partial, quantity=4
+        )
+
+        response = self.post(
+            reverse('api-stock-remove'),
+            {
+                'items': [
+                    {'pk': partial.pk, 'quantity': 4},
+                    {'pk': partial.pk, 'quantity': 3},
+                ]
+            },
+            expected_code=400,
+        )
+        self.assertIn(
+            'unallocated quantity (2)', str(response.data['items'][1]['quantity'])
+        )
+
+        # Removing up to the unallocated quantity is permitted
+        self.post(
+            reverse('api-stock-remove'),
+            {'items': [{'pk': partial.pk, 'quantity': 6}]},
+            expected_code=201,
+        )
+        partial.refresh_from_db()
+        self.assertEqual(partial.quantity, 4)
 
 
 class StockTransferMergeTest(StockAPITestCase):
