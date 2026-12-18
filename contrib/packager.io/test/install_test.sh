@@ -22,6 +22,7 @@
 #   UPGRADE_CHANNEL  packager.io channel to install that release from (default: stable)
 #   LOG_DIR          directory logs from the container are collected into (default: ./installer-logs)
 #   KEEP_CONTAINER   set to true to keep the container (for 'validate', or for debugging)
+#   INSTALL_TIMEOUT  seconds a single apt install may take before it is stopped (default: 1800)
 
 set -euo pipefail
 
@@ -43,8 +44,14 @@ function in_ct() {
 }
 
 function apt_install() {
-  # SETUP_NO_CALLS stops the postinstall script from calling out to a web service for the public IP
-  incus exec "${CT}" --env DEBIAN_FRONTEND=noninteractive --env SETUP_NO_CALLS=true -- \
+  # Run apt through systemd-run so it descends from PID 1, like an install from an ssh session or console.
+  # Under a plain 'incus exec' the process tree ends at PID 0, which sends get_env in functions.sh
+  # (walks up the parent processes until PID 1) into an endless loop.
+  # RuntimeMaxSec stops a hanging install. SETUP_NO_CALLS stops the postinstall script from calling
+  # out to a web service for the public IP.
+  incus exec "${CT}" -- systemd-run --quiet --wait --pipe --collect \
+    --property=RuntimeMaxSec="${INSTALL_TIMEOUT:-1800}" \
+    --setenv=DEBIAN_FRONTEND=noninteractive --setenv=SETUP_NO_CALLS=true \
     apt-get install -y -q -o Dpkg::Options::=--force-confold "$@"
 }
 

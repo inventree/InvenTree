@@ -244,12 +244,14 @@ jobs:
       - name: Setup Incus
         run: sudo contrib/packager.io/test/install_test.sh setup-host
       - name: Test install - fresh
+        timeout-minutes: 45
         env:
           TARGET: ${{ matrix.target }}
           PACKAGE_PATH: ${{ steps.package.outputs.package_path }}
           LOG_DIR: ${{ runner.temp }}/installer-logs
         run: sudo --preserve-env=LOG_DIR contrib/packager.io/test/install_test.sh run "$TARGET" "$PACKAGE_PATH" fresh
       - name: Test install - upgrade
+        timeout-minutes: 75
         env:
           TARGET: ${{ matrix.target }}
           PACKAGE_PATH: ${{ steps.package.outputs.package_path }}
