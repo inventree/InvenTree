@@ -195,7 +195,16 @@ jobs:
           TARGET: ${{ matrix.target }}
           SCENARIO: ${{ matrix.scenario }}
           LOG_DIR: ${{ runner.temp }}/installer-logs
-        run: sudo --preserve-env=UPGRADE_FROM,LOG_DIR contrib/packager.io/test/install_test.sh run "$TARGET" package/*.deb "$SCENARIO"
+          # Keep the container for the validate step
+          KEEP_CONTAINER: "true"
+        run: sudo --preserve-env=UPGRADE_FROM,LOG_DIR,KEEP_CONTAINER contrib/packager.io/test/install_test.sh run "$TARGET" package/*.deb "$SCENARIO"
+      - name: Validate
+        # Run administration commands (inventree run invoke version / int.showmigrations / ...) in the installed system
+        env:
+          TARGET: ${{ matrix.target }}
+          SCENARIO: ${{ matrix.scenario }}
+          LOG_DIR: ${{ runner.temp }}/installer-logs
+        run: sudo --preserve-env=LOG_DIR contrib/packager.io/test/install_test.sh validate "$TARGET" "$SCENARIO"
       - name: Upload logs
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

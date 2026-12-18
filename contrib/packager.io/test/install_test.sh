@@ -13,16 +13,20 @@
 #       fresh:   install the package on a clean system
 #       upgrade: install a published release first, then upgrade to the package
 #       Needs root (or membership in the incus-admin group).
+#   install_test.sh validate <target> <fresh|upgrade>
+#       Run the administration CLI (inventree run invoke ...) in the container left by
+#       'run' with KEEP_CONTAINER=true, then remove the container.
 #
 # Environment:
 #   UPGRADE_FROM     version of the published release to upgrade from, e.g. 1.7.6 (default: newest in channel)
 #   UPGRADE_CHANNEL  packager.io channel to install that release from (default: stable)
 #   LOG_DIR          directory logs from the container are collected into (default: ./installer-logs)
-#   KEEP_CONTAINER   set to true to keep the container for debugging
+#   KEEP_CONTAINER   set to true to keep the container (for 'validate', or for debugging)
 
 set -euo pipefail
 
 CT=""
+DIST=""
 FAILED=0
 
 function log() {
@@ -195,6 +199,55 @@ function run_checks() {
   check "admin_password.txt is not world accessible" not_world_accessible "${conf}/admin_password.txt"
 }
 
+function cli_ok() {
+  # cli_ok <expected output> <invoke task + args...>
+  # Run an invoke task through the package CLI, as documented for admins (sudo inventree run invoke ...).
+  # Passes if it exits 0 and prints the expected text; prints the output otherwise.
+  local expected=$1
+  shift
+  local out rc=0
+  out=$(incus exec "${CT}" -- inventree run invoke "$@" 2>&1) || rc=$?
+  if [[ ${rc} -eq 0 ]] && grep -qF -- "${expected}" <<<"${out}"; then
+    return 0
+  fi
+  log "  'inventree run invoke $*' exited ${rc}, expected output '${expected}' - last lines:"
+  tail -n 30 <<<"${out}" | sed 's/^/# IT|   | /'
+  return 1
+}
+
+function migrations_applied() {
+  local out rc=0
+  out=$(incus exec "${CT}" -- inventree run invoke int.showmigrations 2>&1) || rc=$?
+  # Applied migrations are listed as [X], unapplied ones as [ ]
+  if [[ ${rc} -eq 0 ]] && grep -qF '[X]' <<<"${out}" && ! grep -qF '[ ]' <<<"${out}"; then
+    return 0
+  fi
+  log "  'inventree run invoke int.showmigrations' exited ${rc} - unapplied migrations / last lines:"
+  { grep -F '[ ]' <<<"${out}" || tail -n 30 <<<"${out}"; } | sed 's/^/# IT|   | /'
+  return 1
+}
+
+function worker_healthy() {
+  # The worker writes a heartbeat periodically - give a freshly started worker some time
+  for _ in $(seq 1 18); do
+    if incus exec "${CT}" -- inventree run invoke worker-health >/dev/null 2>&1; then
+      return 0
+    fi
+    sleep 10
+  done
+  cli_ok "Worker is healthy" worker-health
+}
+
+function run_validation() {
+  check "invoke version runs and detects the package install" cli_ok "Package Installer" version
+  check "invoke wait - database is reachable" cli_ok "" wait
+  check "all migrations are applied" migrations_applied
+  # gunicorn listens on localhost:6000 behind nginx (see create_initscripts in functions.sh)
+  check "invoke server-health - web process is healthy" cli_ok "Server is healthy" server-health --address http://localhost:6000
+  check "invoke worker-health - background worker is running" worker_healthy
+  check "invoke listbackups runs" cli_ok "" listbackups
+}
+
 function collect_logs() {
   [[ -n "${CT}" ]] || return 0
   incus info "${CT}" >/dev/null 2>&1 || return 0
@@ -221,30 +274,51 @@ function cleanup() {
   exit "${rc}"
 }
 
+function parse_target() {
+  # ubuntu:24.04 / ubuntu-24.04 / ubuntu/24.04 -> ubuntu/24.04; sets DIST and CT
+  local target=$1
+  local scenario=$2
+  case "${scenario}" in
+    fresh | upgrade) ;;
+    *) fail "unknown scenario '${scenario}' - use fresh or upgrade" ;;
+  esac
+  DIST=${target/[:-]//}
+  [[ "${DIST}" =~ ^(ubuntu|debian)/[0-9.]+$ ]] || fail "unsupported target: ${target}"
+  local name="inventree-${DIST}-${scenario}"
+  CT=${name//[^a-z0-9]/-}
+}
+
+function validate_test() {
+  parse_target "$1" "$2"
+  incus info "${CT}" >/dev/null 2>&1 || fail "container ${CT} not found - run 'run' with KEEP_CONTAINER=true first"
+  trap cleanup EXIT
+
+  log "Validating the administration CLI in ${CT}"
+  run_validation
+
+  if [[ "${FAILED}" -ne 0 ]]; then
+    fail "some validation checks failed"
+  fi
+  log "All validation checks passed"
+}
+
 function run_test() {
   local target=$1
   local package=$2
   local scenario=$3
 
   [[ -f "${package}" ]] || fail "package not found: ${package}"
-  case "${scenario}" in
-    fresh | upgrade) ;;
-    *) fail "unknown scenario '${scenario}' - use fresh or upgrade" ;;
-  esac
-
-  # ubuntu:24.04 / ubuntu-24.04 / ubuntu/24.04 -> ubuntu/24.04
-  local dist=${target/[:-]//}
-  [[ "${dist}" =~ ^(ubuntu|debian)/[0-9.]+$ ]] || fail "unsupported target: ${target}"
+  parse_target "${target}" "${scenario}"
+  local dist=${DIST}
 
   local expected_version
   expected_version=$(dpkg-deb -f "${package}" Version)
 
-  local name="inventree-${dist}-${scenario}"
-  CT=${name//[^a-z0-9]/-}
+  # Remove a container left over from an earlier run
+  incus delete --force "${CT}" >/dev/null 2>&1 || true
   trap cleanup EXIT
 
   log "Testing ${scenario} install of ${expected_version} on ${dist} in container ${CT}"
-  incus delete --force "${CT}" >/dev/null 2>&1 || true
   incus launch "images:${dist}" "${CT}" --quiet
   wait_for_container
 
@@ -275,6 +349,10 @@ case "${1:-}" in
   run)
     [[ $# -eq 4 ]] || fail "usage: $0 run <target> <package.deb> <fresh|upgrade>"
     run_test "$2" "$3" "$4"
+    ;;
+  validate)
+    [[ $# -eq 3 ]] || fail "usage: $0 validate <target> <fresh|upgrade>"
+    validate_test "$2" "$3"
     ;;
   *)
     sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'
