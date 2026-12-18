@@ -636,7 +636,7 @@ class WebhookEndpointViewSet(
     permission_classes = [IsAuthenticatedOrReadScope, RolePermission]
     role_required = 'admin'
     rolemap = {'POST': 'change'}
-    http_method_names = ['get', 'patch', 'post', 'head', 'options']
+    http_method_names = ['get', 'put', 'patch', 'post', 'head', 'options']
 
     filter_backends = SEARCH_ORDER_FILTER
     filterset_fields = ['plugin', 'key', 'active']
@@ -653,6 +653,12 @@ class WebhookEndpointViewSet(
                 filter=Q(messages__status=common.models.WebhookMessage.Status.FAILED),
             ),
         )
+
+    def endpoint_data(self, request) -> dict:
+        """Serialize the (updated) endpoint, for the response of a secret action."""
+        return common.serializers.WebhookEndpointSerializer(
+            self.get_object(), context=self.get_serializer_context()
+        ).data
 
     def require_staff(self, request):
         """Secrets are only available to staff users."""
@@ -706,13 +712,18 @@ class WebhookEndpointViewSet(
         request=common.serializers.WebhookSecretSerializer,
         responses={200: common.serializers.WebhookEndpointSerializer},
     )
-    @action(detail=True, methods=['post'], url_path='set-secret')
+    @action(
+        detail=True,
+        methods=['post'],
+        url_path='set-secret',
+        serializer_class=common.serializers.WebhookSecretSerializer,
+    )
     def set_secret(self, request, pk=None):
         """Replace the secrets of this endpoint with a sender-issued secret (staff only)."""
         self.require_staff(request)
         endpoint = self.get_object()
 
-        serializer = common.serializers.WebhookSecretSerializer(data=request.data)
+        serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
         endpoint.set_secret(serializer.validated_data['secret'])
@@ -721,19 +732,24 @@ class WebhookEndpointViewSet(
             "Webhook secret set for '%s' by user '%s'", endpoint, request.user.username
         )
 
-        return Response(self.get_serializer(self.get_object()).data)
+        return Response(self.endpoint_data(request))
 
     @extend_schema(
         request=common.serializers.WebhookSecretSerializer,
         responses={200: common.serializers.WebhookEndpointSerializer},
     )
-    @action(detail=True, methods=['post'], url_path='remove-secret')
+    @action(
+        detail=True,
+        methods=['post'],
+        url_path='remove-secret',
+        serializer_class=common.serializers.WebhookSecretSerializer,
+    )
     def remove_secret(self, request, pk=None):
         """Remove one secret from this endpoint, e.g. after rotation (staff only)."""
         self.require_staff(request)
         endpoint = self.get_object()
 
-        serializer = common.serializers.WebhookSecretSerializer(data=request.data)
+        serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
         secret = serializer.validated_data['secret']
@@ -751,7 +767,7 @@ class WebhookEndpointViewSet(
         endpoint.secrets = current
         endpoint.save()
 
-        return Response(self.get_serializer(self.get_object()).data)
+        return Response(self.endpoint_data(request))
 
 
 common_router.register(
