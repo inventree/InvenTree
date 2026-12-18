@@ -240,6 +240,30 @@ jobs:
             INVENTREE_PLUGIN_FILE=/opt/inventree/plugins.txt
             INVENTREE_CONFIG_FILE=/opt/inventree/config.yaml
             APP_REPO=inventree/InvenTree
+      # Test-install the package before anything is published - see installer.yaml
+      - name: Setup Incus
+        run: sudo contrib/packager.io/test/install_test.sh setup-host
+      - name: Test install - fresh
+        env:
+          TARGET: ${{ matrix.target }}
+          PACKAGE_PATH: ${{ steps.package.outputs.package_path }}
+          LOG_DIR: ${{ runner.temp }}/installer-logs
+        run: sudo --preserve-env=LOG_DIR contrib/packager.io/test/install_test.sh run "$TARGET" "$PACKAGE_PATH" fresh
+      - name: Test install - upgrade
+        env:
+          TARGET: ${{ matrix.target }}
+          PACKAGE_PATH: ${{ steps.package.outputs.package_path }}
+          LOG_DIR: ${{ runner.temp }}/installer-logs
+          # Keep in sync with installer.yaml
+          UPGRADE_FROM: "1.7.6"
+        run: sudo --preserve-env=UPGRADE_FROM,LOG_DIR contrib/packager.io/test/install_test.sh run "$TARGET" "$PACKAGE_PATH" upgrade
+      - name: Upload install test logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer-logs-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/installer-logs
+          retention-days: 7
       - name: Publish to go.packager.io - current release channel
         uses: pkgr/action/publish@c5666febcd31750da6428042193fc5b2fb765435 # v1.0.2
         with:
