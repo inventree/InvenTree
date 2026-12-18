@@ -43,7 +43,7 @@ export function QrRegistrationForm({
       <TextInput
         required
         aria-label={'text-input-otp-code'}
-        label={t`One-Time Password`}
+        label={t`Authentication Code`}
         description={t`Enter the code shown in your authenticator app to confirm it registered correctly`}
         value={value}
         onChange={(event) => setValue(event.currentTarget.value)}
