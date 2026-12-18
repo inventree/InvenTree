@@ -2841,6 +2841,32 @@ class ReferenceStuffTest(InvenTreeAPITestCase):
         Reference.objects.create(source=self.source1, target=self.source1, value='C2')
         self.assertEqual(Reference.objects.count(), 2)
 
+    def test_deleted_source(self):
+        """A stale source must produce a field error on every database."""
+        source = ReferenceSource.objects.create(name='Temporary')
+        link = Reference(source=source, target=self.source1, value='D1')
+        ReferenceSource.objects.filter(pk=source.pk).delete()
+        with self.assertRaises(ValidationError) as error:
+            link.save()
+        self.assertIn('source', error.exception.message_dict)
+
+    def test_change_source(self):
+        """A partial update must apply the destination source's uniqueness policy."""
+        strict = ReferenceSource.objects.create(
+            name='Strict', reference_is_unique_global=True
+        )
+        link = Reference.objects.create(
+            source=self.source1, target=self.source1, value='A1'
+        )
+        link.source = strict
+        link.save(update_fields=['source'])
+        link.refresh_from_db()
+        self.assertTrue(link.unique_guard)
+        link.source = self.source1
+        link.save(update_fields=['source'])
+        link.refresh_from_db()
+        self.assertIsNone(link.unique_guard)
+
     def test_index_enforcement(self):
         """Exercise the database constraint independently of form validation."""
         from django.db import IntegrityError
@@ -2931,6 +2957,36 @@ class ReferenceStuffTest(InvenTreeAPITestCase):
         self.patch(url, {'value': 'C2'}, expected_code=400)
         self.delete(url, expected_code=204)
         self.delete(source, expected_code=204)
+
+    def test_part_reference_permissions(self):
+        """Staff need part change permission even when they can read the part."""
+        part = Part.objects.create(name='Reference test part')
+        self.user.is_staff = True
+        self.user.is_superuser = False
+        self.user.save()
+        self.assignRole('part.view')
+        url = reverse('api-reference-list')
+        data = {
+            'source': self.source1.pk,
+            'value': 'CAD-001',
+            'target_content_type': 'part.part',
+            'target_object_id': part.pk,
+        }
+        self.post(url, data, expected_code=403)
+        self.assertFalse(Reference.objects.filter(source=self.source1).exists())
+
+        self.assignRole('part.change')
+        response = self.post(url, data, expected_code=201)
+        self.assertEqual(response.data['target']['model_id'], part.pk)
+        self.assertEqual(response.data['target']['link'], part.get_absolute_url())
+
+    def test_deleted_target(self):
+        """A missing target must not prevent the API from listing other links."""
+        target = ReferenceSource.objects.create(name='Temporary')
+        Reference.objects.create(source=self.source1, target=target, value='A1')
+        target.delete()
+        result = self.get(reverse('api-reference-list'), expected_code=200)
+        self.assertIsNone(result.data[0]['target'])
 
     def test_target_filter(self):
         """Return references to one specific target only."""

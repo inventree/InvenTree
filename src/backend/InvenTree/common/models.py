@@ -3003,20 +3003,24 @@ class Reference(InvenTreeMetadataModel):
     @transaction.atomic
     def save(self, *args, **kwargs):
         """Share the policy lock across writers. The database arbitrates key claims."""
-        if connection.vendor in ('postgresql', 'mysql'):
-            # Read the policy under a shared lock to avoid stale cached sources.
-            # Other links can be saved concurrently while policy changes must wait.
-            query = (
-                'SELECT * FROM common_referencesource WHERE id = %s FOR SHARE'
-                if connection.vendor == 'postgresql'
-                else 'SELECT * FROM common_referencesource WHERE id = %s LOCK IN SHARE MODE'
+        # Lock the policy while allowing concurrent writers on server databases.
+        # Read it again here because a cached source may have changed or been deleted.
+        if connection.vendor == 'postgresql':
+            rows = ReferenceSource.objects.raw(
+                'SELECT * FROM common_referencesource WHERE id = %s FOR SHARE',
+                [self.source_id],
             )
-            sources = list(ReferenceSource.objects.raw(query, [self.source_id]))
-            if not sources:
-                raise ValidationError({'source': _('Reference source does not exist.')})
-            self.source = sources[0]
+        elif connection.vendor == 'mysql':
+            rows = ReferenceSource.objects.raw(
+                'SELECT * FROM common_referencesource WHERE id = %s LOCK IN SHARE MODE',
+                [self.source_id],
+            )
         else:
-            self.source = ReferenceSource.objects.get(pk=self.source_id)
+            rows = ReferenceSource.objects.filter(pk=self.source_id)
+        source = next(iter(rows), None)
+        if source is None:
+            raise ValidationError({'source': _('Reference source does not exist.')})
+        self.source = source
         self.unique_guard = True if self.source.reference_is_unique_global else None
         if kwargs.get('update_fields') is not None:
             kwargs['update_fields'] = set(kwargs['update_fields']) | {'unique_guard'}
