@@ -171,36 +171,38 @@ export default function WebhookEndpointTable({
         title: t`Key`,
         sortable: true,
         render: (record: any) => (
-          <Group gap='xs' wrap='nowrap'>
+          <Group gap='xs' wrap='nowrap' justify='space-between'>
             <Text size='sm'>{record.key}</Text>
-            {!record.declared && (
-              <Tooltip
-                label={t`This webhook is not declared by an active plugin`}
-              >
-                <Badge color='gray' size='xs'>{t`Not declared`}</Badge>
-              </Tooltip>
-            )}
-            {record.declared && !record.verified && (
-              <Tooltip
-                label={t`Messages to this webhook are not verified - anyone with the URL can send them`}
-              >
-                <Badge color='orange' size='xs'>{t`Unverified`}</Badge>
-              </Tooltip>
-            )}
-            {record.verified && record.secret_count == 0 && (
-              <Tooltip
-                label={t`No secret configured - all messages are rejected`}
-              >
-                <Badge color='red' size='xs'>{t`No secret`}</Badge>
-              </Tooltip>
-            )}
-            {record.run_as_user == 'required' && !record.user && (
-              <Tooltip
-                label={t`Messages are not processed until a run-as user is set`}
-              >
-                <Badge color='red' size='xs'>{t`User required`}</Badge>
-              </Tooltip>
-            )}
+            <Group gap='xs' wrap='nowrap'>
+              {!record.declared && (
+                <Tooltip
+                  label={t`This webhook is not declared by an active plugin`}
+                >
+                  <Badge color='gray' size='xs'>{t`Not declared`}</Badge>
+                </Tooltip>
+              )}
+              {record.declared && !record.verified && (
+                <Tooltip
+                  label={t`Messages to this webhook are not verified - anyone with the URL can send them`}
+                >
+                  <Badge color='orange' size='xs'>{t`Unverified`}</Badge>
+                </Tooltip>
+              )}
+              {record.verified && record.secret_count == 0 && (
+                <Tooltip
+                  label={t`No secret configured - all messages are rejected`}
+                >
+                  <Badge color='red' size='xs'>{t`No secret`}</Badge>
+                </Tooltip>
+              )}
+              {record.run_as_user == 'required' && !record.user && (
+                <Tooltip
+                  label={t`Messages are not processed until a run-as user is set`}
+                >
+                  <Badge color='red' size='xs'>{t`User required`}</Badge>
+                </Tooltip>
+              )}
+            </Group>
           </Group>
         )
       },
