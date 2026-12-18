@@ -469,13 +469,18 @@ test('Login - MFA - TOTP', async ({ page }) => {
 
   // Expand the MFA section
   await page
-    .getByRole('button', { name: 'Multi-Factor Authentication' })
+    .getByRole('button', {
+      name: 'Multi-Factor Authentication',
+      exact: true
+    })
     .click();
   await page.getByRole('button', { name: 'add-factor-totp' }).click();
 
   // Ensure the user starts without any codes
   await page
-    .getByText('No multi-factor tokens configured for this account')
+    .getByText(
+      'No multi-factor authentication methods are registered for this account'
+    )
     .waitFor();
 
   // Try to submit with an empty code
@@ -525,9 +530,7 @@ test('Login - MFA - TOTP', async ({ page }) => {
   // View recovery codes
   await page.getByRole('button', { name: 'view-recovery-codes' }).click();
   await reauthenticate(page, noaccessuser.testcred ?? '');
-  await page
-    .getByText('The following one time recovery codes are available')
-    .waitFor();
+  await page.getByText('Each recovery code can be used once').waitFor();
   await page.getByRole('button', { name: 'Close' }).click();
 
   // Remove TOTP token
@@ -539,7 +542,9 @@ test('Login - MFA - TOTP', async ({ page }) => {
 
   // And, once again there should be no configured tokens
   await page
-    .getByText('No multi-factor tokens configured for this account')
+    .getByText(
+      'No multi-factor authentication methods are registered for this account'
+    )
     .waitFor();
 });
 
@@ -696,7 +701,9 @@ test('Login - MFA - Token Reauthentication', async ({ page }) => {
   });
 
   await navigate(page, 'settings/user/security', { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: 'Access Tokens' }).click();
+  await page
+    .getByRole('button', { name: 'Access Tokens', exact: true })
+    .click();
   await page
     .getByRole('button', { name: 'action-button-generate-token' })
     .click();

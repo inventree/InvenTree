@@ -80,7 +80,10 @@ test('Login - MFA - WebAuthn', async ({ page, browserName }) => {
 
     // Register a new WebAuthn credential
     await page
-      .getByRole('button', { name: 'Multi-Factor Authentication' })
+      .getByRole('button', {
+        name: 'Multi-Factor Authentication',
+        exact: true
+      })
       .click();
     await page.getByRole('button', { name: 'add-factor-webauthn' }).click();
     if (await reauthenticate(page, password)) {
@@ -108,7 +111,10 @@ test('Login - MFA - WebAuthn', async ({ page, browserName }) => {
       waitUntil: 'networkidle'
     });
     await page
-      .getByRole('button', { name: 'Multi-Factor Authentication' })
+      .getByRole('button', {
+        name: 'Multi-Factor Authentication',
+        exact: true
+      })
       .click();
     await page.getByRole('button', { name: 'remove-webauthn' }).click();
     await page.getByText('Remove Security Key or Passkey').waitFor();
