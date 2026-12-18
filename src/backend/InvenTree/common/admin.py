@@ -170,14 +170,29 @@ class UserSettingsAdmin(admin.ModelAdmin):
 
 
 @admin.register(common.models.WebhookEndpoint)
-class WebhookAdmin(admin.ModelAdmin):
-    """Admin settings for Webhook."""
+class WebhookEndpointAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
+    """Read-only admin view for webhook endpoints (secrets are never shown)."""
 
-    list_display = ('endpoint_id', 'name', 'active', 'user')
+    list_display = ('endpoint_id', 'plugin', 'key', 'name', 'active', 'last_received')
 
-    search_fields = ('endpoint_id', 'name', 'user__username')
+    list_filter = ('active', 'plugin')
 
-    autocomplete_fields = ('user',)
+    search_fields = ('endpoint_id', 'name', 'plugin', 'key')
+
+    exclude = ('secrets',)
+
+
+@admin.register(common.models.WebhookMessage)
+class WebhookMessageAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
+    """Read-only admin view for webhook messages."""
+
+    list_display = ('message_id', 'endpoint', 'status', 'attempts', 'received_at')
+
+    list_filter = ('status',)
+
+    search_fields = ('message_id', 'delivery_id')
+
+    exclude = ('raw_body',)
 
 
 @admin.register(common.models.NotificationEntry)
@@ -223,6 +238,5 @@ class ReadOnlyAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     """Admin class that makes the model read-only."""
 
 
-admin.site.register(common.models.WebhookMessage, ReadOnlyAdmin)
 admin.site.register(common.models.EmailMessage, ReadOnlyAdmin)
 admin.site.register(common.models.EmailThread, ReadOnlyAdmin)
