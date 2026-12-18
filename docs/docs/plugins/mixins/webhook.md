@@ -61,7 +61,7 @@ When the plugin is activated, InvenTree creates one endpoint for each declared w
 | Option | Default | Description |
 | --- | --- | --- |
 | `verify` | *required* | Verifier used to check that a message is authentic (see below). `NoVerification()` must be passed explicitly. |
-| `title` | `''` | Name shown in the user interface |
+| `title` | *required* | Name shown in the user interface, and the initial name of the endpoint. Must not be blank. |
 | `secret` | `'generate'` | `'generate'`: InvenTree creates a random secret, which the administrator copies into the sender. `'external'`: the sender issues the secret, which the administrator (or the plugin) stores on the endpoint. |
 | `delivery_id_header` | `None` | Header which carries a unique ID for each delivery. Messages with an ID which was already received are acknowledged, but not stored again. |
 | `methods` | `['POST']` | Accepted HTTP methods. `GET` requests are only passed to `respond_webhook()`, and never stored. |
