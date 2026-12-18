@@ -52,6 +52,7 @@ async function rows<T>(
   }
 }
 
+/** With a part ID, edit its links. Otherwise manage sources in Admin Center. */
 export function ReferencePanel({ part }: { part?: number }) {
   const staff = useUserState().isStaff();
   const [search, setSearch] = useState('');
@@ -63,6 +64,7 @@ export function ReferencePanel({ part }: { part?: number }) {
   const [unique, setUnique] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // The picker and link labels need all sources, even when the source list is filtered.
   const sources = useQuery({
     queryKey: ['reference-sources'],
     queryFn: () => rows<Source>('reference/source/', {})
@@ -95,6 +97,7 @@ export function ReferencePanel({ part }: { part?: number }) {
   const count = part ? (refs.data?.count ?? 0) : visibleSources.length;
   const pages = Math.max(1, Math.ceil(count / 15));
   useEffect(() => {
+    // Wait for the new result count before clamping a page after deletion.
     if ((!part || refs.data) && page > pages) setPage(pages);
   }, [part, refs.data, page, pages]);
   const start = (Math.min(pages, page) - 1) * 15;

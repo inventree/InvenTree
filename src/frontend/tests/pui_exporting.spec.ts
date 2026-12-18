@@ -100,8 +100,16 @@ test('Exporting - BOM', async ({ browser }) => {
 
   await globalSearch(page, 'MAST');
   await page.getByLabel('search-group-results-part').locator('a').click();
+  await page.waitForURL(/\/part\/\d+\//);
   await page.waitForLoadState('networkidle');
   await loadTab(page, 'Bill of Materials');
+  await page.waitForURL(/\/part\/\d+\/bom/);
+
+  // Wait for the BOM table to load
+  await page
+    .getByRole('cell', { name: /Thumbnail/ })
+    .first()
+    .waitFor();
   await openExportDialog(page);
 
   // Select export format

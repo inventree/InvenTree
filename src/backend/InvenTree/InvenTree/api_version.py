@@ -1,13 +1,16 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 603
+INVENTREE_API_VERSION = 604
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
 
-v603 -> 2026-12-17 : https://github.com/inventree/InvenTree/pull/8638
+v604 -> 2026-12-18 : https://github.com/inventree/InvenTree/pull/8638
     - Add experimental external reference sources and references
+
+v603 -> 2026-12-18 : https://github.com/inventree/InvenTree/pull/13573
+    - Enforce user permission checks automatically for nested fields
 
 v602 -> 2026-12-17 : https://github.com/inventree/InvenTree/pull/13564
     - The "accept_rows" endpoint for a data import session now offloads the import to the background worker

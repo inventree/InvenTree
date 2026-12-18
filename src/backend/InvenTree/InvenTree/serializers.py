@@ -114,6 +114,11 @@ class FilterableSerializerMixin:
             dict(getattr(self.request, 'query_params', {})) if self.request else {}
         )
 
+        # Record whether optional field permissions can be checked at construction time.
+        # If not (e.g. a nested serializer declared directly as a field),
+        # they are checked again once the serializer is bound (see `enforce_field_permissions`)
+        self._permission_user_known_at_init = self.get_permission_user() is not None
+
         self.gather_optional_fields(kwargs)
 
         super().__init__(*args, **kwargs)
@@ -360,13 +365,73 @@ class FilterableSerializerMixin:
     def get_permission_user(self):
         """Return the user against which optional field permissions are checked.
 
-        This is the user associated with the request (for a top-level serializer),
-        or the user provided by the parent serializer (for a nested serializer).
+        This is, in order of preference:
+
+        - The user associated with the request (for a top-level serializer)
+        - The user provided by the parent serializer (for a nested OptionalField serializer)
+        - The user associated with the request of the *root* serializer, once this
+          serializer has been bound to a parent. This covers nested serializers which are
+          declared directly as fields (e.g. `next = StockItemSerializer(read_only=True)`):
+          DRF deep-copies these by re-running __init__ with the original arguments, so
+          they never receive the request or the permission user at construction time.
         """
         if user := getattr(self.request, 'user', None):
             return user
 
-        return self.permission_user
+        if self.permission_user is not None:
+            return self.permission_user
+
+        # Note: 'parent' is only set once the serializer is bound to a parent field
+        if getattr(self, 'parent', None) is not None:
+            context = getattr(self.root, '_context', None) or {}
+            return getattr(context.get('request', None), 'user', None)
+
+        return None
+
+    def enforce_field_permissions(self):
+        """Re-apply the permission gate to included optional fields, prior to rendering.
+
+        If the requesting user was not known when this serializer was constructed
+        (see `get_permission_user`), any OptionalField which embeds another model was
+        included without a permission check. By the time the serializer is rendered it
+        is bound into the serializer tree, so the user can be resolved from the root
+        context: remove any such field which the user is not permitted to view.
+
+        This runs once per serializer instance.
+        """
+        if self.__dict__.get('_field_permissions_enforced', False):
+            return
+
+        # Permissions were already applied at construction time
+        if self.__dict__.get('_permission_user_known_at_init', False):
+            return
+
+        if not self.optional_fields:
+            return
+
+        if self.get_permission_user() is None:
+            # No user can be determined (yet), e.g. internal use of a serializer without a request.
+            # Note: Not marked as enforced, so that the check is retried if rendered again
+            return
+
+        self._field_permissions_enforced = True
+
+        definitions = self.find_optional_fields()
+
+        for field_name in list(self.optional_fields):
+            definition = definitions.get(field_name)
+
+            if definition is None or self.check_field_permission(definition, True):
+                continue
+
+            self.optional_fields.discard(field_name)
+            self.fields_to_remove.add(field_name)
+            self.fields.pop(field_name, None)
+
+    def to_representation(self, instance):
+        """Ensure that field permissions are enforced before rendering data."""
+        self.enforce_field_permissions()
+        return super().to_representation(instance)
 
     def build_optional_field(self, field_name: str):
         """Build an optional field, based on the provided field name."""

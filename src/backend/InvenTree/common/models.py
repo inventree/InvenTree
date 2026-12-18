@@ -2874,6 +2874,7 @@ class ReferenceSource(InvenTreeMetadataModel):
             kwargs.get('update_fields') is None
             or 'reference_is_unique_global' in kwargs['update_fields']
         ):
+            # Wait for link writers before changing the policy and rebuilding guards.
             old = ReferenceSource.objects.select_for_update().get(pk=self.pk)
             changed = old.reference_is_unique_global != self.reference_is_unique_global
         super().save(*args, **kwargs)
@@ -2997,6 +2998,8 @@ class Reference(InvenTreeMetadataModel):
     def save(self, *args, **kwargs):
         """Share the policy lock across writers. The database arbitrates key claims."""
         if connection.vendor in ('postgresql', 'mysql'):
+            # Read the policy under a shared lock to avoid stale cached sources.
+            # Other links can be saved concurrently while policy changes must wait.
             table = connection.ops.quote_name(ReferenceSource._meta.db_table)
             lock = (
                 'FOR SHARE'
