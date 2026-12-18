@@ -30,6 +30,7 @@ from plugin.base.mail.mixins import MailMixin
 from plugin.base.supplier import helpers as supplier
 from plugin.base.supplier.mixins import SupplierMixin
 from plugin.base.ui.mixins import UserInterfaceMixin
+from plugin.base.webhook.mixins import WebhookMixin
 from plugin.events import trigger_event
 
 __all__ = [
@@ -57,6 +58,7 @@ __all__ = [
     'UrlsMixin',
     'UserInterfaceMixin',
     'ValidationMixin',
+    'WebhookMixin',
     'WellKnownMixin',
     'get_supported_barcode_model_codes_map',
     'get_supported_barcode_models',
