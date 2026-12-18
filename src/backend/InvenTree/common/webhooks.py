@@ -296,7 +296,12 @@ class WebhookView(APIView):
 
 
 def queue_message(message_id) -> None:
-    """Queue a stored message for processing in the background worker."""
+    """Queue a stored message for processing in the background worker.
+
+    The task is always queued (force_async), never run inline: this is called when the
+    receiving request commits, and the sender must not wait for the plugin. If the worker
+    is not running, the message waits in the queue (and is re-queued by retry_messages()).
+    """
     from InvenTree.tasks import offload_task
 
     offload_task(
@@ -304,6 +309,7 @@ def queue_message(message_id) -> None:
         str(message_id),
         group='webhook',
         retry=False,
+        force_async=True,
     )
 
 
