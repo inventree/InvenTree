@@ -1,14 +1,14 @@
 ---
-title: InvenTree Multi Factor Authentication
+title: InvenTree Multi-Factor Authentication
 ---
 
-## Multi Factor Authentication
+## Multi-Factor Authentication
 
 Multi-factor authentication (MFA) asks for a second proof of identity after the password (or SSO login). This is a widely adopted security feature on enterprise web services, and we strongly encourage enabling it if your instance is exposed to the public internet.
 
 ### Authentication Methods
 
-Users register methods in the *Multi-Factor Authentication* section of their [account settings](./user.md#account-settings). The following methods are available:
+Users register methods in the *Multi-Factor Authentication* section of their [Security settings](./user.md#security-settings). The following methods are available:
 
 | Method | Technical name | What the user needs |
 | --- | --- | --- |
@@ -31,7 +31,9 @@ This method uses the WebAuthn web standard. When registering, the browser asks w
 
 #### Recovery Codes
 
-Recovery codes are generated once and can each be used a single time in place of another method. Store them somewhere safe, separate from your authenticator app or security key. Unused codes can be viewed again from the account settings.
+Recovery codes are generated automatically when the first authenticator app or security key is registered, and each code can be used a single time in place of another method. Store them somewhere safe, separate from your authenticator app or security key.
+
+The remaining unused codes can be viewed at any time from the Security settings. Selecting *Generate New Codes* creates a fresh set and **invalidates all previous codes** - do this if you have used most of your codes, or if they may have been exposed.
 
 #### Available Methods
 
