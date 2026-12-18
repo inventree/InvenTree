@@ -221,7 +221,7 @@ export default function PartDetail() {
         .then(async (response) => {
           let data = response.data;
 
-          // If the part is also a revision, fetch upstream revision information too
+          // If the part is a revision, fetch its siblings and parent
           if (!!part.revision_of) {
             await api
               .get(apiUrl(ApiEndpoints.part_list), {
@@ -232,6 +232,13 @@ export default function PartDetail() {
               .then((response) => {
                 data = [...data, ...response.data];
               });
+
+            const parent = await api.get(
+              apiUrl(ApiEndpoints.part_list, part.revision_of)
+            );
+            data = [...data, parent.data];
+          } else {
+            data = [...data, part];
           }
           return data;
         })
