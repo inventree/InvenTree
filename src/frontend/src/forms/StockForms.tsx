@@ -1228,6 +1228,7 @@ function StockOperationsRow({
   transferMerge = false,
   returnStock = false,
   focusQuantity = false,
+  submitOnEnter = false,
   record
 }: Readonly<{
   props: TableFieldRowProps;
@@ -1239,6 +1240,7 @@ function StockOperationsRow({
   transferMerge?: boolean;
   returnStock?: boolean;
   focusQuantity?: boolean;
+  submitOnEnter?: boolean;
   record?: any;
 }>) {
   const rowId = props.rowId;
@@ -1367,6 +1369,7 @@ function StockOperationsRow({
             <TableFieldQuantityInput
               min={0}
               autoFocus={focusQuantity}
+              onSubmit={submitOnEnter ? props.submitFn : undefined}
               value={quantity ?? ''}
               onChange={(value) => {
                 setQuantity(value);
@@ -1636,6 +1639,7 @@ function stockRemoveFields(items: any[]): ApiFormFieldSet {
             changeStatus
             add
             focusQuantity={row.rowId === initialValue[0]?.pk}
+            submitOnEnter
             key={row.rowId}
             record={record}
           />
@@ -1683,6 +1687,7 @@ function stockAddFields(items: any[]): ApiFormFieldSet {
             props={row}
             add
             focusQuantity={row.rowId === initialValue[0]?.pk}
+            submitOnEnter
             key={row.rowId}
             record={record}
           />
@@ -1723,6 +1728,7 @@ function stockCountFields(items: any[]): ApiFormFieldSet {
             props={row}
             changeStatus
             focusQuantity={row.rowId === initialValue[0]?.pk}
+            submitOnEnter
             key={row.rowId}
             record={records[row.item?.pk]}
           />

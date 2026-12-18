@@ -36,6 +36,7 @@ export interface TableFieldRowProps {
   rowErrors: any;
   changeFn: (rowId: number | string, key: string, value: any) => void;
   removeFn: (rowId: number | string) => void;
+  submitFn?: () => void;
 }
 
 function TableFieldRow({
@@ -45,7 +46,8 @@ function TableFieldRow({
   modelRenderer,
   columnCount,
   changeFn,
-  removeFn
+  removeFn,
+  submitFn
 }: Readonly<{
   item: any;
   rowId: string | number;
@@ -54,6 +56,7 @@ function TableFieldRow({
   columnCount?: number;
   changeFn: (rowId: number | string, key: string, value: any) => void;
   removeFn: (rowId: number | string) => void;
+  submitFn?: () => void;
 }>) {
   // Table fields require render function
   if (!modelRenderer) {
@@ -90,7 +93,8 @@ function TableFieldRow({
         rowId: rowId,
         rowErrors: rowErrors,
         changeFn: changeFn,
-        removeFn: removeFn
+        removeFn: removeFn,
+        submitFn: submitFn
       })}
       {rowErrorMessages.length > 0 && (
         <Table.Tr key={`table-row-${rowId}-errors`}>
@@ -129,6 +133,7 @@ const MemoizedTableFieldRow = memo(
       previousProps.modelRenderer === nextProps.modelRenderer &&
       previousProps.changeFn === nextProps.changeFn &&
       previousProps.removeFn === nextProps.removeFn &&
+      previousProps.submitFn === nextProps.submitFn &&
       previousProps.columnCount === nextProps.columnCount
     );
   }
@@ -162,13 +167,15 @@ function TableFieldComponent({
   fieldName,
   value,
   onChange,
-  error
+  error,
+  onKeyDown
 }: Readonly<{
   definition: ApiFormFieldType;
   fieldName: string;
   value: any;
   onChange: (value: any) => void;
   error?: any;
+  onKeyDown?: (value: any) => void;
 }>) {
   const valueRef = useRef(value);
   const onChangeRef = useRef(onChange);
@@ -261,6 +268,10 @@ function TableFieldComponent({
     [resolveRowIndex]
   );
 
+  const submitForm = useCallback(() => {
+    onKeyDown?.('Enter');
+  }, [onKeyDown]);
+
   const removeRow = useCallback(
     (identifier: number | string) => {
       const idx = resolveRowIndex(identifier);
@@ -330,6 +341,7 @@ function TableFieldComponent({
                 columnCount={definition.headers?.length}
                 changeFn={onRowFieldChange}
                 removeFn={removeRow}
+                submitFn={submitForm}
               />
             );
           })
@@ -383,7 +395,8 @@ export const TableField = memo(
       previousProps.fieldName === nextProps.fieldName &&
       isEquivalent(previousProps.value, nextProps.value) &&
       isEquivalent(previousProps.error, nextProps.error) &&
-      previousProps.onChange === nextProps.onChange
+      previousProps.onChange === nextProps.onChange &&
+      previousProps.onKeyDown === nextProps.onKeyDown
     );
   }
 );
@@ -459,13 +472,15 @@ export function TableFieldQuantityInput({
   onChange,
   error,
   min,
-  autoFocus = false
+  autoFocus = false,
+  onSubmit
 }: Readonly<{
   value: number | '';
   onChange: (value: number | '') => void;
   error?: string;
   min?: number;
   autoFocus?: boolean;
+  onSubmit?: () => void;
 }>) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -496,6 +511,12 @@ export function TableFieldQuantityInput({
           onChange(Number.isFinite(parsed) ? parsed : '');
         } else {
           onChange('');
+        }
+      }}
+      onKeyDown={(event) => {
+        if (onSubmit && event.key === 'Enter') {
+          event.preventDefault();
+          onSubmit();
         }
       }}
       error={error}
