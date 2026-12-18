@@ -123,6 +123,9 @@ def respond_webhook(self, key, request):
 
 ### Processing Messages
 
+!!! info "Background worker required"
+    Messages are always processed by the [background worker](../../start/processes.md#background-worker), never while the sender waits for a response. If the worker is not running, messages are stored and acknowledged, and are processed once the worker starts.
+
 `process_webhook(key, message)` is called in the background worker for each stored message:
 
 - Return normally: the message is marked as **done**

@@ -186,3 +186,35 @@ def rebuild_attachment(attachment_id: int):
     attachment.is_image = attachment.check_is_image()
     attachment.generate_thumbnail()
     attachment.save(rebuild=False)
+
+
+@tracer.start_as_current_span('process_webhook_message')
+def process_webhook_message(message_id: str):
+    """Process a single received webhook message (offloaded after it is received)."""
+    import common.webhooks
+
+    common.webhooks.process_message(message_id)
+
+
+@tracer.start_as_current_span('retry_webhook_messages')
+@scheduled_task(ScheduledTask.MINUTES, 5)
+def retry_webhook_messages():
+    """Queue webhook messages which are due for another processing attempt."""
+    import common.webhooks
+
+    try:
+        common.webhooks.retry_messages()
+    except (AppRegistryNotReady, OperationalError):  # pragma: no cover
+        logger.info('Could not retry webhook messages - database not ready')
+
+
+@tracer.start_as_current_span('delete_old_webhook_messages')
+@scheduled_task(ScheduledTask.DAILY)
+def delete_old_webhook_messages():
+    """Delete webhook messages older than WEBHOOK_RETENTION_DAYS."""
+    import common.webhooks
+
+    try:
+        common.webhooks.delete_old_messages()
+    except (AppRegistryNotReady, OperationalError):  # pragma: no cover
+        logger.info('Could not delete old webhook messages - database not ready')
