@@ -147,6 +147,7 @@ Supported mixin classes are:
 | [UserInterfaceMixin](./mixins/ui.md) | Customize the web interface (add pages, actions, panels, navigation items, ...) |
 | [UrlsMixin](./mixins/urls.md) | Add to custom URL endpoints / views |
 | [ValidationMixin](./mixins/validation.md) | Provide custom validation of database models |
+| [WebhookMixin](./mixins/webhook.md) | Receive webhooks from external services |
 | [WellKnownMixin](./mixins/wellknown.md) | Provide well-known endpoints on the root of an instance |
 
 ## Plugin Concepts

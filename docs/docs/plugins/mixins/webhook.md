@@ -63,10 +63,10 @@ When the plugin is activated, InvenTree creates one endpoint for each declared w
 | `verify` | *required* | Verifier used to check that a message is authentic (see below). `NoVerification()` must be passed explicitly. |
 | `title` | *required* | Name shown in the user interface, and the initial name of the endpoint. Must not be blank. |
 | `secret` | `'generate'` | `'generate'`: InvenTree creates a random secret, which the administrator copies into the sender. `'external'`: the sender issues the secret, which the administrator (or the plugin) stores on the endpoint. |
-| `delivery_id_header` | `None` | Header which carries a unique ID for each delivery. Messages with an ID which was already received are acknowledged, but not stored again. |
-| `methods` | `['POST']` | Accepted HTTP methods. `GET` requests are only passed to `respond_webhook()`, and never stored. |
+| `delivery_id_header` | `None` | Header which carries a unique ID for each delivery. Messages with an ID which was already received are acknowledged, but not stored again. Verifiers such as `StandardWebhooks` provide their own. |
+| `methods` | `['POST']` | Accepted HTTP methods (`GET`, `POST`, `PUT`, `PATCH`). `GET` requests are only passed to `respond_webhook()`, and never stored. |
 | `content_types` | `['application/json']` | Accepted content types of the request body |
-| `max_body_size` | `None` | Maximum body size in bytes. Defaults to the `WEBHOOK_MAX_BODY_SIZE` setting. |
+| `max_body_size` | `None` | Maximum body size in bytes. Defaults to the `WEBHOOK_MAX_BODY_SIZE` setting. Django's `DATA_UPLOAD_MAX_MEMORY_SIZE` (2.5 MiB) also applies, so larger bodies are always rejected. |
 | `max_attempts` | `5` | Number of processing attempts before a message stays failed |
 | `run_as_user` | `'optional'` | `'optional'`, `'required'` (messages are not processed until a user is set on the endpoint) or `'none'` (no user can be set). See [Run-As User](#run-as-user). |
 
@@ -76,8 +76,8 @@ A verifier checks that a message was sent by the expected service, using the sec
 
 | Verifier | Use for | Example |
 | --- | --- | --- |
-| `HmacSignature(header, algorithm='sha256', encoding='base64', prefix='')` | An HMAC of the raw body in a single header (Shopify, WooCommerce, GitHub, Stripe-like services) | `HmacSignature(header='X-Hub-Signature-256', encoding='hex', prefix='sha256=')` |
-| `StandardWebhooks(tolerance=300)` | Services which follow the [Standard Webhooks](https://www.standardwebhooks.com/) specification. Messages older than `tolerance` seconds are rejected. | `StandardWebhooks()` |
+| `HmacSignature(header, algorithm='sha256', encoding='base64', prefix='')` | An HMAC of the raw body in a single header (e.g. Shopify, WooCommerce, GitHub) | `HmacSignature(header='X-Hub-Signature-256', encoding='hex', prefix='sha256=')` |
+| `StandardWebhooks(tolerance=300)` | Services which follow the [Standard Webhooks](https://www.standardwebhooks.com/) specification. Messages with a timestamp more than `tolerance` seconds in the past (or future) are rejected. | `StandardWebhooks()` |
 | `StaticToken(header='Authorization', scheme='')` | Services which send a fixed shared token | `StaticToken(scheme='Bearer ')` |
 | `NoVerification()` | Services which cannot sign their messages | `NoVerification()` |
 
@@ -96,11 +96,14 @@ Messages are received at `/api/webhook/<endpoint_id>/`. Each request is checked 
 | --- | --- |
 | Webhooks disabled, unknown endpoint, endpoint inactive, plugin inactive, or webhook not declared | `404` |
 | Throttle rate exceeded (only if `WEBHOOK_THROTTLE_RATE` is set) | `429` |
-| Method not declared | `405` |
+| Method not declared | `405`, with an `Allow` header |
 | Body larger than the limit | `413` |
 | Content type not declared | `415` |
 | `respond_webhook()` returns a response | That response (the message is not stored) |
-| Verification failed, or no secret stored | `401` |
+| `respond_webhook()` raises an exception | `500` (the error is logged) |
+| `GET` request not answered by `respond_webhook()` | `405` |
+| The webhook needs a secret, but none is stored on the endpoint | `401`, *No secret is configured for this webhook* |
+| Verification failed | `401`, *Invalid signature* |
 | Delivery ID already received | `200` (not stored again) |
 | Accepted | `200`, the message is stored and queued for processing |
 
@@ -130,9 +133,23 @@ def respond_webhook(self, key, request):
 
 - Return normally: the message is marked as **done**
 - Raise `WebhookIgnored`: the message is marked as **ignored** (use this for messages the plugin is not interested in)
-- Raise any other exception: the message is marked as **failed**, the error is recorded, and the message is retried after 1, 5, 30 and then 120 minutes, until `max_attempts` is reached
+- Raise any other exception: the message is marked as **failed**, the error is recorded, and the message is retried after about 1, 5, 30 and then 120 minutes, until `max_attempts` is reached
 
-A failed message can be replayed at any time from the user interface or the API, whatever its number of attempts. A processing step may therefore run more than once for the same message: make processing idempotent where it matters (for example, check whether a sales order for an external order ID already exists before creating one).
+Retries are queued by a scheduled task which runs every 5 minutes, so the delays are approximate.
+
+A message moves through these states:
+
+| Status | Meaning |
+| --- | --- |
+| **Received** | Stored, and waiting to be processed |
+| **Processing** | A worker is processing the message |
+| **Done** | Processed successfully |
+| **Ignored** | The plugin raised `WebhookIgnored` |
+| **Failed** | Processing raised an error. The message is retried until `max_attempts` is reached. |
+
+A received message is not processed while the plugin is inactive, the endpoint is inactive, or the webhook requires a [run-as user](#run-as-user) which is not set. It is queued again automatically (within a few minutes) once it can be processed. If a worker stops while processing a message, the attempt is marked as failed after 30 minutes, and retried.
+
+Any message can be replayed at any time from the user interface or the API, whatever its status and number of attempts. A processing step may therefore run more than once for the same message: make processing idempotent where it matters (for example, check whether a sales order for an external order ID already exists before creating one).
 
 The `message` object provides:
 
@@ -140,7 +157,7 @@ The `message` object provides:
 | --- | --- |
 | `message.json()` | The body, parsed as JSON (raises `ValueError` if the body is not valid JSON) |
 | `message.text` | The body as text (use this for form-encoded or other non-JSON bodies) |
-| `message.raw_body` | The body as bytes |
+| `message.raw_body` | The raw body (use `bytes(message.raw_body)`, as some databases return a `memoryview`) |
 | `message.headers` | The request headers (secrets masked) |
 | `message.delivery_id` | The delivery ID, if the sender provides one |
 | `message.user` | The run-as user of the endpoint, or `None` |
@@ -153,9 +170,9 @@ Secrets are stored on the endpoint, so the plugin does not have to manage them:
 - With `secret='generate'`, a random secret is created with the endpoint. An administrator copies it (together with the URL) into the sending service.
 - With `secret='external'`, the sending service issues the secret, which an administrator enters in the user interface. A plugin can also store it with `self.set_webhook_secret(key, secret)`, for example after registering the webhook through the service's API.
 
-Secrets can be rotated without downtime: a rotated endpoint accepts both the old and the new secret, until the old one is removed.
+Secrets can be rotated without downtime: *Rotate Secret* adds a new secret, and the endpoint accepts both the old and the new secret until the old one is removed. Once the sender uses the new secret, remove the old one through the API (`POST /api/webhooks/endpoints/<id>/remove-secret/` with the old `secret`). The last secret of an endpoint cannot be removed.
 
-Only staff users can reveal, rotate, set or remove secrets. Secrets are never included in the endpoint API or the admin interface, and endpoints are excluded from data exports unless tokens are exported too.
+Only staff users can reveal, rotate, set or remove secrets. Secrets are only returned by the reveal and rotate actions: they are never included in the endpoint list or detail, or the admin interface, and endpoints are excluded from data exports unless tokens are exported too.
 
 Useful plugin helpers:
 
@@ -173,29 +190,31 @@ Messages are processed without a user by default. A staff user can set a *run-as
 - Available to the plugin as `message.user`
 - Recorded as the actor in the [audit log](../../concepts/audit.md) for every change the plugin makes while processing the message
 
-The run-as user is used for attribution only: InvenTree does not check the user's permissions while a message is processed. Only a superuser can select a superuser, and the user must be active.
+The run-as user is used for attribution only: InvenTree does not check the user's permissions while a message is processed. Only a superuser can select a superuser. The user must be active: if the run-as user is deactivated later, processing fails until another user is set.
 
-With `run_as_user='required'`, messages are stored but not processed until a user is set. With `run_as_user='none'`, no user can be set.
+With `run_as_user='required'`, messages are stored but not processed until a user is set (they are then processed automatically). With `run_as_user='none'`, no user can be set.
 
 ### Managing Webhooks
 
-Endpoints and messages are managed in the *Webhooks* panel of the [Admin Center](../../settings/admin.md), and in the *Webhooks* section of each plugin's detail view. Administrators can:
+Endpoints and messages are managed in the *Webhooks* panel of the [Admin Center](../../settings/admin.md#admin-center), and in the *Webhooks* section of the detail view of each active plugin. Administrators can:
 
 - Copy the URL of each endpoint, and reveal, rotate or set its secret
 - Rename, deactivate or reactivate an endpoint, and set its run-as user
 - Inspect received messages, with their headers, body, status and errors
 - Replay or delete messages
 
-The same functions are available through the API at `/api/webhooks/endpoints/` and `/api/webhooks/messages/`, which require the *admin* role. Secret actions additionally require a staff user.
+The same functions are available through the API at `/api/webhooks/endpoints/` and `/api/webhooks/messages/`, which require the *admin* [role](../../settings/permissions.md#roles). Secret actions, and setting the run-as user, additionally require a staff user.
 
 ### Settings
+
+The following [global settings](../../settings/global.md#webhook-settings) control webhooks:
 
 | Setting | Default | Description |
 | --- | --- | --- |
 | `ENABLE_PLUGINS_WEBHOOK` | `False` | Enable plugins to receive webhooks |
-| `WEBHOOK_RETENTION_DAYS` | `10` | Stored messages are deleted after this number of days (`0` keeps them forever) |
+| `WEBHOOK_RETENTION_DAYS` | `10` | Messages are deleted this number of days after they were received, whatever their status (`0` keeps them forever) |
 | `WEBHOOK_MAX_BODY_SIZE` | `1024` KiB | Default maximum body size of a message |
-| `WEBHOOK_THROTTLE_RATE` | *(blank)* | Maximum rate of requests to each endpoint, e.g. `60/min`. Blank disables throttling. |
+| `WEBHOOK_THROTTLE_RATE` | *(blank)* | Maximum rate of requests to each endpoint, as `<number>/<period>` with a period of `sec`, `min`, `hour` or `day` (e.g. `60/min`). Blank disables throttling. |
 
 ### Webhooks or URLs?
 
