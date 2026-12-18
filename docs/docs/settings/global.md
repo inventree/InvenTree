@@ -267,6 +267,17 @@ Refer to the [transfer order settings](../stock/transfer_order.md#transfer-order
 {{ globalsetting("ENABLE_PLUGINS_EVENTS") }}
 {{ globalsetting("ENABLE_PLUGINS_INTERFACE") }}
 {{ globalsetting("ENABLE_PLUGINS_MAILS") }}
+{{ globalsetting("ENABLE_PLUGINS_WEBHOOK") }}
+
+### Webhook Settings
+
+Refer to the [webhook mixin](../plugins/mixins/webhook.md) for more information.
+
+| Name | Description | Default | Units |
+| ---- | ----------- | ------- | ----- |
+{{ globalsetting("WEBHOOK_RETENTION_DAYS") }}
+{{ globalsetting("WEBHOOK_MAX_BODY_SIZE") }}
+{{ globalsetting("WEBHOOK_THROTTLE_RATE") }}
 
 ### Machine Settings
 

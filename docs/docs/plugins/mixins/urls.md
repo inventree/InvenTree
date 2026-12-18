@@ -24,6 +24,9 @@ The URLs get exposed under `/plugin/{plugin.slug}/*` and get exposed to the temp
 !!! info "Note"
     In this example, when an HTTP request is made to `/plugin/{plugin.slug}/increase/.../...` the function `self.view_increase` is called and returns the view to be displayed (step 4 in the Django documentation)
 
+!!! tip "Receiving webhooks"
+    To receive webhooks from an external service, use the [WebhookMixin](./webhook.md), which handles secrets, signature verification, storage and retries. A custom view from the `UrlsMixin` is only needed for calls which do not fit that model, such as a service which expects InvenTree data in a synchronous response. Such a view is responsible for its own authentication and verification.
+
 ### Views
 If your plugin will implement and host another webpage, familiarize yourself with Django views. Implementation is exactly the same.
 A good place to start is the [django documentation]({% include "django.html" %}/topics/http/views/). Additional InvenTree-specific information is below.
