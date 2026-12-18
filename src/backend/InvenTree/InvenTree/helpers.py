@@ -10,6 +10,7 @@ import re
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Optional, TypeVar
+from urllib.parse import urlsplit
 from wsgiref.util import FileWrapper
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -397,6 +398,27 @@ def TestIfImageURL(url):
     ]
 
 
+def build_trusted_absolute_uri(request, path: str) -> str:
+    """Build an absolute URL for a link that is sent out of band (e.g. by email).
+
+    The scheme and host are taken from settings.SITE_URL, never from the request,
+    because the Host header is supplied by the client. Trusting it would let an
+    anonymous user get password reset or login links pointing at their own server.
+
+    If SITE_URL is not configured, fall back to the request. In that case the
+    server relies on ALLOWED_HOSTS to reject forged Host headers.
+
+    Arguments:
+        request: The current request (used only if SITE_URL is not set)
+        path: Absolute path (starting with '/') to append to the host
+    """
+    if site_url := getattr(settings, 'SITE_URL', None):
+        parts = urlsplit(site_url)
+        return f'{parts.scheme}://{parts.netloc}{path}'
+
+    return request.build_absolute_uri(path)
+
+
 def str2bool(text, test=True) -> bool:
     """Test if a string 'looks' like a boolean value.
 
@@ -684,8 +706,11 @@ def extract_serial_numbers(
 
     The input string can be specified using the following concepts:
 
-    - Individual serials are separated by comma: 1, 2, 3, 6,22
-    - Sequential ranges with provided limits are separated by hyphens: 1-5, 20 - 40
+    - Individual serials are separated by comma (or whitespace): 1, 2, 3, 6,22
+    - Sequential ranges with provided limits are separated by hyphens: 1-5, 20-40
+    - Ranges must not contain whitespace (e.g. "20 - 40" is read as three separate values)
+    - If the number of supplied values matches the expected quantity, each value is used as-is
+      (i.e. "10-15" with an expected quantity of 1 yields the single serial "10-15")
     - The "next" available serial number can be specified with the tilde (~) character
     - Serial numbers can be supplied as <start>+ for getting all expected numbers starting from <start>
     - Serial numbers can be supplied as <start>+<length> for getting <length> numbers starting from <start>

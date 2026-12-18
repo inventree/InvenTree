@@ -1,5 +1,6 @@
 """API endpoints for barcode plugins."""
 
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.db.models import F
 from django.urls import include, path
@@ -608,6 +609,15 @@ class BarcodePOReceive(BarcodeView):
                 log_error('BarcodePOReceive.handle_barcode', plugin=current_plugin.slug)
                 continue
 
+            if not isinstance(result, dict):
+                # Plugin returned an invalid response - ignore it
+                logger.warning(
+                    'Plugin %s returned invalid type from scan_receive_item: %s',
+                    current_plugin.slug,
+                    type(result).__name__,
+                )
+                continue
+
             no_match = result.get('no_match', True)
 
             # No_Match Determines if it found a exact match for all the required fields from scan_recieve_item
@@ -720,6 +730,10 @@ class BarcodeSOAllocate(BarcodeView):
 
         # Next, check if a line-item is provided (optional field)
         if line_item := kwargs.get('line'):
+            # The provided line item must belong to the provided sales order
+            if line_item.order != sales_order:
+                raise ValidationError(_('Line item does not match sales order'))
+
             return line_item
 
         # If not provided, we need to find the correct line item
@@ -846,14 +860,21 @@ class BarcodeSOAllocate(BarcodeView):
             elif all(
                 x is not None for x in [line_item, sales_order, shipment, quantity]
             ):
-                order.models.SalesOrderAllocation.objects.create(
+                allocation = order.models.SalesOrderAllocation(
                     line=line_item,
                     shipment=shipment,
                     item=stock_item,
                     quantity=quantity,
                 )
 
-                response['success'] = _('Stock item allocated to sales order')
+                # Run full model validation before saving
+                try:
+                    allocation.full_clean()
+                except DjangoValidationError as exc:
+                    response['error'] = ' '.join(str(m) for m in exc.messages)
+                else:
+                    allocation.save()
+                    response['success'] = _('Stock item allocated to sales order')
 
         else:
             response['error'] = _('Not enough information')

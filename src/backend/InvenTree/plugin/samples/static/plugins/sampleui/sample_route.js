@@ -7,8 +7,9 @@ export function getBasicPage(_context) {
     );
 }
 
-export function getArgPage(_context) {
-    const arg1 = window.location.pathname.split('/').pop();
+export function getArgPage(context) {
+    // Route parameters are provided by the plugin context
+    const arg1 = context.context?.pathParams?.arg1;
 
     return React.createElement(
         'div',

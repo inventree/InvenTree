@@ -2,6 +2,7 @@
 
 from typing import Optional
 
+from django.contrib.auth.base_user import AbstractBaseUser
 from django.core.exceptions import ValidationError
 from django.db.models import Model
 
@@ -24,6 +25,7 @@ class ValidationMixin:
     - Part parameter values
     - Serial numbers
     - Batch codes
+    - Receiving line items against a PurchaseOrder
 
     Notes:
     - Multiple ValidationMixin plugins can be used simultaneously
@@ -37,6 +39,9 @@ class ValidationMixin:
     - The method determines that the value is 'invalid' and raises a django.core.exceptions.ValidationError
     - The method passes and returns None (the code then moves on to the next plugin)
     - The method passes and returns True (and no subsequent plugins are checked)
+
+    Note that for serial numbers, the builtin uniqueness check is always performed,
+    even if a plugin returns True.
 
     """
 
@@ -53,6 +58,24 @@ class ValidationMixin:
     def raise_error(self, message):
         """Raise a ValidationError with the given message."""
         raise ValidationError(message)
+
+    def get_current_user(self) -> Optional[AbstractBaseUser]:
+        """Return the user who is responsible for the current operation.
+
+        This method can be called from within any of the validation methods,
+        to determine which user (if any) initiated the change being validated.
+
+        Returns:
+            The authenticated user associated with the current request,
+            or None if there is no authenticated user (e.g. background tasks, management commands)
+
+        Note:
+            A return value of None means "no known user" - it does not indicate a trusted system context.
+            If the result is used to restrict an action, a plugin should treat None as "not permitted".
+        """
+        from InvenTree.context import get_current_user
+
+        return get_current_user()
 
     def validate_model_deletion(self, instance: Model) -> None:
         """Run custom validation when a model instance is being deleted.
@@ -242,5 +265,39 @@ class ValidationMixin:
 
         Raises:
             ValidationError: If the proposed parameter value is objectionable
+        """
+        return None
+
+    def validate_purchase_order_receive(
+        self, line_item: Model, data: dict
+    ) -> Optional[bool]:
+        """Validate a proposed receipt of a line item against a PurchaseOrder.
+
+        This method is called once for each line item being received,
+        before any stock items are created. It allows the plugin to reject
+        the receipt of a particular line item - for example, requiring that a
+        batch code is supplied for certain parts.
+
+        Arguments:
+            line_item: The PurchaseOrderLineItem instance being received
+            data: The proposed receipt data for this line item. Keys which may be present:
+                - quantity: The quantity being received (in supplier part units)
+                - location: The destination StockLocation (or None)
+                - status: The stock status value for the received items
+                - batch_code: The batch code for the received items (string, may be empty)
+                - serials: List of serial numbers (if provided)
+                - expiry_date: The expiry date for the received items (or None)
+                - packaging: Packaging information (string, may be empty)
+                - barcode: Barcode data to assign (string, may be empty)
+                - note: Note recorded against the tracking entry (string, may be empty)
+                - project_code: The ProjectCode for the received items (or None)
+
+        Returns:
+            None or True (refer to class docstring)
+
+        Raises:
+            ValidationError: If the line item cannot be received with the provided data.
+                Raise with a dict (e.g. {'batch_code': 'message'}) to associate
+                the error with a particular field.
         """
         return None

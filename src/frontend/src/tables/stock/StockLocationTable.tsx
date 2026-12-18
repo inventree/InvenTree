@@ -15,8 +15,13 @@ import { ActionDropdown } from '../../components/items/ActionDropdown';
 import { ApiIcon } from '../../components/items/ApiIcon';
 import {
   BooleanColumn,
-  DescriptionColumn
+  DescriptionColumn,
+  EffectiveOwnerColumn
 } from '../../components/tables/ColumnRenderers';
+import {
+  OwnedByMeFilter,
+  StockOwnerFilter
+} from '../../components/tables/Filter';
 import { InvenTreeTable } from '../../components/tables/InvenTreeTable';
 import { useStockLocationFields } from '../../forms/StockForms';
 import { InvenTreeIcon } from '../../functions/icons';
@@ -67,7 +72,9 @@ export function StockLocationTable({ parentId }: Readonly<{ parentId?: any }>) {
         apiUrl: apiUrl(ApiEndpoints.stock_location_type_list),
         model: ModelType.stocklocationtype,
         modelRenderer: (instance: any) => instance.name
-      }
+      },
+      StockOwnerFilter(),
+      OwnedByMeFilter()
     ];
   }, []);
 
@@ -111,7 +118,10 @@ export function StockLocationTable({ parentId }: Readonly<{ parentId?: any }>) {
         sortable: false,
         filter: ['has_location_type', 'location_type'],
         render: (record: any) => record.location_type_detail?.name
-      }
+      },
+      EffectiveOwnerColumn({
+        inheritedLabel: t`Inherited from parent location`
+      })
     ];
   }, []);
 

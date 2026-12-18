@@ -1075,6 +1075,34 @@ class PartAPITest(PartAPITestBase):
         response = self.get(url, {'exclude_related': 99}, expected_code=200)
         self.assertEqual(len(response.data), initial_count)
 
+    def test_related_pricing_permissions(self):
+        """Nested part detail for a PartRelated record must respect the pricing role.
+
+        The part detail serializers are declared directly as nested fields,
+        and so do not receive the request at construction time.
+        """
+        relation = PartRelated.objects.create(
+            part_1=Part.objects.get(pk=1), part_2=Part.objects.get(pk=2)
+        )
+
+        url = reverse('api-part-related-detail', kwargs={'pk': relation.pk})
+
+        def check(pricing: bool):
+            data = self.get(url, expected_code=200).data
+
+            for key, pk in [('part_1_detail', 1), ('part_2_detail', 2)]:
+                self.assertEqual(data[key]['pk'], pk)
+
+                for field in ['pricing_min', 'pricing_max', 'pricing_updated']:
+                    self.assertEqual(field in data[key], pricing)
+
+        self.clearRoles()
+        self.assignRole('part.view')
+        check(pricing=False)
+
+        self.assignRole('pricing.view')
+        check(pricing=True)
+
     def test_exclude_id(self):
         """Test that we can exclude parts by ID using the exclude_id parameter."""
         url = reverse('api-part-list')
@@ -1321,6 +1349,38 @@ class PartAPITest(PartAPITestBase):
         url = reverse('api-part-thumbs')
 
         self.get(url)
+
+    def test_thumbs_permission(self):
+        """The part thumbnail list requires the 'part.view' role."""
+        url = reverse('api-part-thumbs')
+
+        part = Part.objects.get(pk=1)
+        Part.objects.filter(pk=part.pk).update(image='part_images/thumb_perm_test.png')
+
+        def matches(response):
+            """Return the thumbnail entries which reference the test image."""
+            return [
+                row
+                for row in response.data
+                if 'thumb_perm_test' in str(row.get('image', ''))
+            ]
+
+        # With the 'part.view' role, the image is returned (control)
+        response = self.get(url, {'search': part.name}, expected_code=200)
+        self.assertEqual(len(matches(response)), 1)
+
+        # Without any roles, the thumbnail list (and search) is denied
+        self.clearRoles()
+
+        for params in [{}, {'search': part.name}]:
+            response = self.get(url, params, expected_code=403)
+            self.assertNotIn('thumb_perm_test', str(response.data))
+
+        # Restore the 'part.view' role - access is granted again
+        self.assignRole('part.view')
+
+        response = self.get(url, {'search': part.name}, expected_code=200)
+        self.assertEqual(len(matches(response)), 1)
 
     def test_paginate(self):
         """Test pagination of the Part list API."""
@@ -3116,6 +3176,31 @@ class BomItemTest(InvenTreeAPITestCase):
             for key in ['available_stock', 'available_substitute_stock']:
                 self.assertIn(key, el)
 
+    def test_bom_list_has_substitutes(self):
+        """Test the 'has_substitutes' filter for the BomItem list endpoint."""
+        url = reverse('api-bom-list')
+
+        bom_item = BomItem.objects.first()
+        other = Part.objects.exclude(pk=bom_item.sub_part.pk).filter(component=True)
+
+        # Add multiple substitutes, to ensure no duplicate rows are returned
+        for part in other[:2]:
+            BomItemSubstitute.objects.create(bom_item=bom_item, part=part)
+
+        with_subs = set(
+            BomItemSubstitute.objects.values_list('bom_item', flat=True).distinct()
+        )
+
+        response = self.get(url, {'has_substitutes': True})
+        ids = [item['pk'] for item in response.data]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertSetEqual(set(ids), with_subs)
+
+        response = self.get(url, {'has_substitutes': False})
+        ids = {item['pk'] for item in response.data}
+        self.assertEqual(len(ids), BomItem.objects.count() - len(with_subs))
+        self.assertFalse(ids & with_subs)
+
     def test_bom_list_search(self):
         """Test that we can search the BOM list API endpoint."""
         url = reverse('api-bom-list')
@@ -3391,6 +3476,83 @@ class BomItemTest(InvenTreeAPITestCase):
 
         self.assertEqual(len(response.data), 2)
 
+    def test_substitutes_locked_assembly(self):
+        """Substitutes cannot be created, edited or deleted via the API for a locked assembly."""
+        self.assignRole('bom.view')
+        self.assignRole('bom.add')
+        self.assignRole('bom.change')
+        self.assignRole('bom.delete')
+
+        list_url = reverse('api-bom-substitute-list')
+
+        assembly = Part.objects.create(
+            name='Locked API Assembly', description='An assembly', assembly=True
+        )
+        sub_part = Part.objects.create(
+            name='API Sub Part', description='A sub-part', component=True
+        )
+        alt_1 = Part.objects.create(name='API Alt 1', description='Alt', component=True)
+        alt_2 = Part.objects.create(name='API Alt 2', description='Alt', component=True)
+
+        bom_item = BomItem.objects.create(part=assembly, sub_part=sub_part, quantity=1)
+        substitute = BomItemSubstitute.objects.create(bom_item=bom_item, part=alt_1)
+
+        # Validate, then lock the assembly
+        assembly.validate_bom(self.user)
+        assembly.locked = True
+        assembly.save()
+
+        assembly.refresh_from_db()
+        checksum = assembly.bom_checksum
+        self.assertTrue(assembly.is_bom_valid())
+
+        detail_url = reverse('api-bom-substitute-detail', kwargs={'pk': substitute.pk})
+
+        # Adding a new BOM item is blocked (control)
+        self.post(
+            reverse('api-bom-list'),
+            {'part': assembly.pk, 'sub_part': alt_2.pk, 'quantity': 1},
+            expected_code=400,
+        )
+
+        # Adding a substitute is blocked
+        response = self.post(
+            list_url, {'bom_item': bom_item.pk, 'part': alt_2.pk}, expected_code=400
+        )
+        self.assertIn('assembly is locked', str(response.data))
+
+        # Editing a substitute is blocked
+        response = self.patch(detail_url, {'part': alt_2.pk}, expected_code=400)
+        self.assertIn('assembly is locked', str(response.data))
+
+        # Deleting a substitute is blocked
+        response = self.delete(detail_url, expected_code=400)
+        self.assertIn('assembly is locked', str(response.data))
+
+        # Nothing has changed
+        self.assertEqual(
+            list(
+                BomItemSubstitute.objects.filter(bom_item=bom_item).values_list(
+                    'part', flat=True
+                )
+            ),
+            [alt_1.pk],
+        )
+
+        assembly.refresh_from_db()
+        self.assertTrue(assembly.locked)
+        self.assertEqual(assembly.bom_checksum, checksum)
+        self.assertTrue(assembly.is_bom_valid())
+
+        # Unlock the assembly - changes are now allowed
+        assembly.locked = False
+        assembly.save()
+
+        self.post(
+            list_url, {'bom_item': bom_item.pk, 'part': alt_2.pk}, expected_code=201
+        )
+        self.delete(detail_url, expected_code=204)
+
     def test_substitutes(self):
         """Tests for BomItem substitutes."""
         url = reverse('api-bom-substitute-list')
@@ -3658,6 +3820,106 @@ class BomItemTest(InvenTreeAPITestCase):
             for row in data:
                 self.assertEqual(str(row['Assembly']), '100')
                 self.assertEqual(str(row['BOM Level']), '1')
+
+    def test_bom_export_related_permissions(self):
+        """BOM exporter must not leak related model data the user cannot view.
+
+        The BOM exporter includes supplier, manufacturer, substitute and parameter
+        data which is not part of the BomItem serializer. Each of these must be
+        gated on the exporting user's view permission for the related models.
+        """
+        from common.models import Parameter
+        from company.models import ManufacturerPart
+        from part.models import BomItemSubstitute
+
+        url = reverse('api-bom-list')
+
+        sub_part = Part.objects.get(pk=1)
+        bom_item = BomItem.objects.get(pk=1)
+
+        supplier = Company.objects.create(
+            name='Restricted Supplier Co', is_supplier=True
+        )
+        manufacturer = Company.objects.create(
+            name='Restricted Manufacturer Co', is_manufacturer=True
+        )
+        mp = ManufacturerPart.objects.create(
+            part=sub_part, manufacturer=manufacturer, MPN='RESTRICTED-MPN'
+        )
+        SupplierPart.objects.create(
+            part=sub_part, supplier=supplier, manufacturer_part=mp, SKU='SECRET-SKU'
+        )
+
+        template = ParameterTemplate.objects.create(name='Restricted Param')
+        Parameter.objects.create(
+            content_object=sub_part, template=template, data='RESTRICTED-VALUE'
+        )
+
+        substitute = Part.objects.create(
+            name='Restricted Substitute', description='A substitute', component=True
+        )
+        BomItemSubstitute.objects.create(bom_item=bom_item, part=substitute)
+
+        restricted_values = [
+            'Restricted Supplier Co',
+            'Restricted Manufacturer Co',
+            'RESTRICTED-MPN',
+            'RESTRICTED-VALUE',
+            'Restricted Substitute',
+        ]
+
+        def do_export():
+            """Export the BOM for part 100, and return the raw CSV text."""
+            with self.export_data(
+                url,
+                {'part': 100},
+                export_plugin='bom-exporter',
+                export_supplier_data=True,
+                export_manufacturer_data=True,
+                export_parameter_data=True,
+                export_substitute_data=True,
+            ) as data_file:
+                text = data_file.read()
+                if isinstance(text, bytes):
+                    text = text.decode()
+                return text
+
+        # BOM view only: no Part, Company, SupplierPart or ManufacturerPart access
+        self.clearRoles()
+        self.assignRole('bom.view')
+
+        text = do_export()
+
+        for value in [*restricted_values, 'SECRET-SKU']:
+            self.assertNotIn(value, text)
+
+        self.assertNotIn('Supplier 1', text)
+        self.assertNotIn('Manufacturer 1', text)
+        self.assertNotIn('Substitute 1', text)
+        self.assertNotIn('Restricted Param', text)
+
+        # Part view grants SupplierPart / ManufacturerPart access, but not Company
+        self.assignRole('part.view')
+
+        text = do_export()
+
+        # Part-scoped data is now available
+        self.assertIn('RESTRICTED-VALUE', text)
+        self.assertIn('Restricted Substitute', text)
+
+        # Company-scoped data is still restricted
+        self.assertNotIn('Restricted Supplier Co', text)
+        self.assertNotIn('Restricted Manufacturer Co', text)
+        self.assertNotIn('Supplier 1', text)
+        self.assertNotIn('Manufacturer 1', text)
+
+        # With purchase order view permission, company data is now available
+        self.assignRole('purchase_order.view')
+
+        text = do_export()
+
+        for value in [*restricted_values, 'SECRET-SKU']:
+            self.assertIn(value, text)
 
     def test_can_build(self):
         """Test that the 'can_build' annotation works as expected."""

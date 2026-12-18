@@ -1,10 +1,72 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 586
+INVENTREE_API_VERSION = 603
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v603 -> 2026-12-18 : https://github.com/inventree/InvenTree/pull/13573
+    - Enforce user permission checks automatically for nested fields
+
+v602 -> 2026-12-17 : https://github.com/inventree/InvenTree/pull/13564
+    - The "accept_rows" endpoint for a data import session now offloads the import to the background worker
+    - The "accept_rows" endpoint now returns a DataOutput object, which can be used to monitor import progress
+    - Adds "import" to the DataOutput output types
+
+v601 -> 2026-12-16 : https://github.com/inventree/InvenTree/pull/13562
+    - Adds read-only "protected" field to the settings API endpoints, indicating that the value of the setting is hidden
+
+v600 -> 2026-12-15 : https://github.com/inventree/InvenTree/pull/13538
+    - Adds optional "substitutes" field to the BuildLine API endpoint
+    - Adds "has_substitutes" filter to the BuildLine and BomItem API endpoints
+
+v599 -> 2026-12-13 : https://github.com/inventree/InvenTree/pull/13526
+    - more reauth functions provided by allauth
+
+v598 -> 2026-12-13
+    - Adds "context" field to AuditLogEntry API responses for point-in-time field snapshots (e.g. StockItem quantity)
+    - Merges custom status changes into a single "status" change detail row with "status_class" and display labels
+
+v597 -> 2026-12-10 : https://github.com/inventree/InvenTree/pull/13511
+    - Adds role and settings maps for feature toggles
+
+v596 -> 2026-12-09 : https://github.com/inventree/InvenTree/pull/13509
+    - Adds optional "quantity" field to the BuildOrder auto-allocate API endpoint, to allocate untracked stock for a number of additional build outputs
+    - Adds "auto_allocate_stock" and nested "allocation_options" fields to the BuildOutput complete API endpoint
+
+v595 -> 2026-12-08 : https://github.com/inventree/InvenTree/pull/13484
+    - Adds "project_code", "project_code_label", and "project_code_detail" fields to the StockItem API endpoints
+    - Adds "project_code" and "has_project_code" filters to the StockItem list endpoint
+    - Adds optional "project_code" field to the PurchaseOrder receive API endpoint (top-level and per line item)
+
+v594 -> 2026-12-08 : https://github.com/inventree/InvenTree/pull/13485
+    - The "model_type" and "model_id" fields of the Attachment, Note and Parameter API endpoints are read-only after creation
+    - The "template" field of the Note API endpoint is read-only after creation
+
+v593 -> 2026-12-06 : https://github.com/inventree/InvenTree/issues/12853
+    - Adds independent regional formatting preferences and calendar metadata to user profiles and server information
+
+v592 -> 2026-12-04 : https://github.com/inventree/InvenTree/pull/13456
+    - Adds read-only "effective_owner" field to the StockItem and StockLocation API endpoints
+    - Adds "owner" and "owned_by_me" filters to the StockItem and StockLocation list endpoints
+
+v591 -> 2026-12-04 : https://github.com/inventree/InvenTree/pull/13446
+    - The report and label template list endpoints now expose the "model_type" filter as a string without a static enum in OpenAPI
+    - Available "model_type" choices are provided in OPTIONS responses
+
+v590 -> 2026-12-02 : https://github.com/inventree/InvenTree/pull/13437
+    - Add notes to the search field for AuditLog list endpoint
+
+v589 -> 2026-12-02 : https://github.com/inventree/InvenTree/pull/13434
+    - The "PartThumb" API endpoint now requires that the user has the 'part view' role permission
+
+v588 -> 2026-12-01 : https://github.com/inventree/InvenTree/pull/13430
+    - The "quantity" field for the barcode sales order allocation endpoint must be greater than zero
+
+v587 -> 2026-11-30 : https://github.com/inventree/InvenTree/pull/13418
+    - "tags" fields are now reported with the "tags" type (instead of "list") in OPTIONS responses
+    - "tags" fields can now be imported via the data importer (as a comma-separated list)
 
 v586 -> 2026-11-29 : https://github.com/inventree/InvenTree/pull/13410
     - Stock, build and order "action" endpoints now require the correct user role action (e.g. "change") rather than "add"

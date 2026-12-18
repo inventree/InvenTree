@@ -188,7 +188,7 @@ export function PartThumbTable({ pk, setImage }: Readonly<ThumbTableProps>) {
                     selectImage={setThumbImage}
                   />
                 ))
-              : [...Array(limit)].map((elem, idx) => (
+              : [...new Array(limit)].map((elem, idx) => (
                   <Skeleton
                     height={150}
                     width={150}

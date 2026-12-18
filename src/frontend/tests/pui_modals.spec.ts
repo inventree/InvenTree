@@ -27,7 +27,8 @@ test('Modals - Admin', async ({ browser }) => {
     .click();
   await page.getByText('License Information').first().waitFor();
   await page.getByRole('tab', { name: 'backend Packages' }).click();
-  await page.getByRole('button', { name: 'Babel BSD License' }).click();
+  // Package metadata changed in babel 2.19 ("Babel BSD License" -> "babel BSD-3-Clause")
+  await page.getByRole('button', { name: /^babel BSD/i }).click();
   await page
     .getByText('by the Babel Team, see AUTHORS for more information')
     .waitFor();

@@ -34,7 +34,7 @@ import {
   useLocation,
   useNavigate,
   useParams
-} from 'react-router-dom';
+} from 'react-router';
 
 import { Boundary } from '@lib/components/Boundary';
 import { StylishText } from '@lib/components/StylishText';
@@ -45,8 +45,7 @@ import {
   cancelEvent,
   useInvenTreeHotkeys
 } from '@lib/functions/Events';
-import { eventModified } from '@lib/functions/Navigation';
-import { navigateToLink } from '@lib/functions/Navigation';
+import { eventModified, navigateToLink } from '@lib/functions/Navigation';
 import type {
   PanelGroupType,
   PanelIndicatorType,

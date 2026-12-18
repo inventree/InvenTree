@@ -752,6 +752,42 @@ class SupplierPartTest(InvenTreeAPITestCase):
             response = self.get(url, {'part': pk}, expected_code=200)
             self.assertEqual(len(response.data), n)
 
+    def test_parameter_exporter_context(self):
+        """The parameter exporter must forward the serializer context.
+
+        Without the request context, query flags (e.g. supplier_detail) are ignored
+        and the user's view permissions are not applied to embedded model data.
+        """
+        url = reverse('api-supplier-part-list')
+
+        names = {sp.supplier.name for sp in SupplierPart.objects.all() if sp.supplier}
+        self.assertGreater(len(names), 0)
+
+        def do_export(plugin):
+            with self.export_data(
+                url,
+                {'supplier_detail': True, 'manufacturer_detail': True},
+                export_plugin=plugin,
+            ) as data_file:
+                text = data_file.read()
+                return text.decode() if isinstance(text, bytes) else text
+
+        # Part view only: SupplierPart is visible, but Company is not
+        self.clearRoles()
+        self.assignRole('part.view')
+
+        for plugin in ['inventree-exporter', 'parameter-exporter']:
+            text = do_export(plugin)
+            for name in names:
+                self.assertNotIn(f',{name},', text, f'{plugin} leaked {name}')
+
+        # With Company view permission, supplier data is exported
+        self.assignRole('purchase_order.view')
+
+        for plugin in ['inventree-exporter', 'parameter-exporter']:
+            text = do_export(plugin)
+            self.assertTrue(any(f',{name},' in text for name in names), plugin)
+
     def test_supplier_part_duplicate_copies_notes(self):
         """Test that notes are copied when duplicating a SupplierPart via the API.
 

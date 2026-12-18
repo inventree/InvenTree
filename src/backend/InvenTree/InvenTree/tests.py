@@ -25,13 +25,14 @@ from django.utils import timezone
 
 import pint.errors
 import requests_mock
+from allauth.mfa.models import Authenticator
 from djmoney.contrib.exchange.exceptions import MissingRate
 from djmoney.contrib.exchange.models import Rate, convert_money
 from djmoney.money import Money
 from maintenance_mode.core import get_maintenance_mode, set_maintenance_mode
 from PIL import Image
 from rest_framework import serializers
-from sesame.utils import get_user
+from sesame.utils import get_token, get_user
 from stdimage.models import StdImageFieldFile
 
 import InvenTree.conversion
@@ -1853,7 +1854,7 @@ class MagicLoginTest(InvenTreeTestCase):
         self.assertEqual(mail.outbox[0].subject, '[InvenTree] Log in to the app')
 
         # Check that the token is in the email
-        self.assertIn('http://testserver/api/email/login/', mail.outbox[0].body)
+        self.assertIn(f'{settings.SITE_URL}/api/email/login/', mail.outbox[0].body)
         token = mail.outbox[0].body.split('/')[-1].split('\n')[0][8:]
         self.assertEqual(get_user(token), self.user)
 
@@ -1878,6 +1879,113 @@ class MagicLoginTest(InvenTreeTestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.data, {'status': 'ok'})
         self.assertEqual(len(mail.outbox), 0)
+
+    def test_forged_host_header(self):
+        """Emailed login and password reset links must not use the request Host header.
+
+        With a permissive ALLOWED_HOSTS, an anonymous user could otherwise send a
+        forged Host and have the token mailed inside a link to their own server.
+        """
+        self.client.logout()
+        site_url = 'https://inventree.example.com'
+        requests = [
+            (reverse('sesame-generate'), '/api/email/login/?sesame='),
+            ('/api/auth/v1/auth/password/request', '/web/set-password?key='),
+        ]
+
+        # CustomAccountAdapter only sends mail if EMAIL_HOST is configured
+        with self.settings(
+            ALLOWED_HOSTS=['*'],
+            SITE_URL=site_url,
+            EMAIL_HOST='localhost',
+            TESTING_BYPASS_MAILCHECK=True,
+        ):
+            for url, path in requests:
+                mail.outbox.clear()
+                resp = self.client.post(
+                    url,
+                    {'email': self.user.email},
+                    content_type='application/json',
+                    HTTP_HOST='attacker.example',
+                )
+                self.assertEqual(resp.status_code, 200)
+                self.assertEqual(len(mail.outbox), 1)
+
+                body = mail.outbox[0].body
+                self.assertIn(site_url + path, body)
+                self.assertNotIn('attacker.example', body)
+
+    @override_settings(MAGIC_LINK_ENABLED=True)
+    def test_mfa_user_rejected(self):
+        """Test that a magic login link is rejected for MFA-enabled users."""
+
+        def magic_login():
+            self.client.logout()
+            mail.outbox.clear()
+            self.client.post(reverse('sesame-generate'), {'email': self.user.email})
+            token = mail.outbox[0].body.split('/')[-1].split('\n')[0][8:]
+            return self.client.get(reverse('sesame-login') + '?sesame=' + token)
+
+        # default works
+        resp = magic_login()
+        self.assertTrue(resp.wsgi_request.user.is_authenticated)
+
+        # now enroll the user in MFA
+        Authenticator.objects.create(
+            user=self.user,
+            type=Authenticator.Type.TOTP,
+            data={'secret': 'JBSWY3DPEHPK3PXP'},
+        )
+        resp = magic_login()
+        self.assertFalse(resp.wsgi_request.user.is_authenticated)
+        self.assertIn(self.client.get(reverse('api-user-me')).status_code, (401, 403))
+
+    def test_failed_password_login(self):
+        """A failed username/password login must not raise an exception."""
+        from django.contrib.auth import authenticate
+        from django.contrib.auth.signals import user_login_failed
+
+        failed = []
+
+        def on_failed(sender, credentials, **kwargs):
+            failed.append(credentials.get('username'))
+
+        user_login_failed.connect(on_failed)
+
+        try:
+            for username, password in [
+                (self.username, 'wrong-password'),
+                ('no-such-user', 'any-password'),
+            ]:
+                with self.subTest(username=username):
+                    self.assertIsNone(
+                        authenticate(None, username=username, password=password)
+                    )
+        finally:
+            user_login_failed.disconnect(on_failed)
+
+        self.assertEqual(failed, [self.username, 'no-such-user'])
+
+        # Correct credentials still authenticate
+        self.assertEqual(
+            authenticate(None, username=self.username, password=self.password),
+            self.user,
+        )
+
+        # A failed login through the client is a normal failure, not an exception
+        self.client.logout()
+        self.assertFalse(
+            self.client.login(username=self.username, password='wrong-password')
+        )
+
+    def test_backend_token_login(self):
+        """The magic login backend still authenticates a valid sesame token."""
+        from django.contrib.auth import authenticate
+
+        token = get_token(self.user)
+
+        self.assertEqual(authenticate(None, sesame=token), self.user)
+        self.assertIsNone(authenticate(None, sesame='not-a-valid-token'))
 
 
 class MaintenanceModeTest(InvenTreeTestCase):

@@ -1,10 +1,9 @@
 """Context tracking for audit log entries.
 
 django-auditlog resolves the "actor" eagerly in its middleware, which misses users
-authenticated later by DRF (e.g. HTTP Basic auth). Instead, the current request is
-stored here, and the actor is resolved lazily when a log entry is written.
-DRF writes the authenticated user back to the underlying HttpRequest, so
-request.user is correct by the time any model is saved.
+authenticated later by DRF (e.g. HTTP Basic auth). Instead, the actor is resolved lazily
+(when a log entry is written) from the current request - which is tracked by
+InvenTree.middleware.InvenTreeCurrentRequestMiddleware (see InvenTree.context).
 """
 
 import contextlib
@@ -14,7 +13,8 @@ from typing import Optional
 
 import structlog
 
-_audit_request = ContextVar('inventree_audit_request', default=None)
+from InvenTree.context import get_current_request
+
 _audit_cid = ContextVar('inventree_audit_cid', default=None)
 _audit_source = ContextVar('inventree_audit_source', default=None)
 _audit_batch = ContextVar('inventree_audit_batch', default=None)
@@ -202,15 +202,16 @@ def consume_event(instance) -> Optional[PendingEvent]:
 
 
 @contextlib.contextmanager
-def audit_request(request):
-    """Track the provided request (and a new correlation ID) for the duration of the context."""
-    request_token = _audit_request.set(request)
+def audit_request():
+    """Assign a new correlation ID for the duration of the context (i.e. a single request).
+
+    Note: The request itself is tracked separately (see InvenTree.context.current_request)
+    """
     cid_token = _audit_cid.set(uuid.uuid4().hex)
 
     try:
         yield
     finally:
-        _audit_request.reset(request_token)
         _audit_cid.reset(cid_token)
 
 
@@ -252,7 +253,7 @@ def audit_task(func):
     If a request is active (e.g. a task run synchronously as part of a request),
     the changes are attributed to the request instead.
     """
-    if _audit_request.get() is not None:
+    if get_current_request() is not None:
         yield
         return
 
@@ -304,7 +305,7 @@ def resolve_cid() -> Optional[str]:
     - Otherwise (e.g. background tasks, or if the structlog middleware is not installed):
       a server-generated ID (see audit_request / audit_source).
     """
-    if _audit_source.get() is None and _audit_request.get() is not None:
+    if _audit_source.get() is None and get_current_request() is not None:
         if request_id := structlog.contextvars.get_contextvars().get('request_id'):
             return str(request_id)
 
@@ -314,18 +315,3 @@ def resolve_cid() -> Optional[str]:
 def get_source() -> Optional[str]:
     """Return the current audit source, if set."""
     return _audit_source.get()
-
-
-def get_request_actor():
-    """Return the authenticated user for the current request, or None."""
-    request = _audit_request.get()
-
-    if request is None:
-        return None
-
-    user = getattr(request, 'user', None)
-
-    if user is not None and user.is_authenticated:
-        return user
-
-    return None

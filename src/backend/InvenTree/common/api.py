@@ -1554,7 +1554,11 @@ class InstanceInfoView(APIView):
         }
 
         if model_class:
-            if issubclass(model_class, InvenTreeAttachmentMixin):
+            # Check that the user has the required view permission for this model type
+            # If not - we do not provide any information about the instance
+            can_view = check_user_permission(request.user, model_class, 'view')
+
+            if can_view and issubclass(model_class, InvenTreeAttachmentMixin):
                 data['attachment_count'] = common.models.Attachment.objects.filter(
                     model_type=model_class.__name__.lower(), model_id=model_id
                 ).count()
@@ -1571,14 +1575,12 @@ class InstanceInfoView(APIView):
                     .count()
                 )
 
-            if issubclass(model_class, InvenTreeParameterMixin):
+            if can_view and issubclass(model_class, InvenTreeParameterMixin):
                 data['parameter_count'] = common.models.Parameter.objects.filter(
                     model_type=content_type, model_id=model_id
                 ).count()
 
-            if issubclass(
-                model_class, InvenTreeLockableMixin
-            ) and check_user_permission(request.user, model_class, 'view'):
+            if can_view and issubclass(model_class, InvenTreeLockableMixin):
                 mdl_cls_instance = model_class()
                 data['locked'] = mdl_cls_instance.check_pk_locked(model_id)
 

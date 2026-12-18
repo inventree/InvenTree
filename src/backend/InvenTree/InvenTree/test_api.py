@@ -319,6 +319,32 @@ class ApiAccessTests(InvenTreeAPITestCase):
         self.assertNotIn('Basic', response.get('WWW-Authenticate', ''))
         self.get(reverse('api-user-roles'), expected_code=401)
 
+    def test_basic_auth_invalid_credentials(self):
+        """Invalid basic auth credentials are rejected with a 401 (never a server error).
+
+        Regression test: a misconfigured authentication backend (one which accepts any
+        credentials in its signature) caused failed logins to raise a TypeError.
+        """
+        get_user_model().objects.create_user(
+            username='inactive-user', password='inactive-pass', is_active=False
+        )
+
+        for username, password in [
+            (self.username, 'wrong-password'),
+            ('no-such-user', 'any-password'),
+            ('inactive-user', 'inactive-pass'),
+        ]:
+            with self.subTest(username=username):
+                auth = b64encode(f'{username}:{password}'.encode()).decode()
+                self.client.credentials(HTTP_AUTHORIZATION=f'Basic {auth}')
+
+                response = self.get(reverse('api-token'), expected_code=401)
+                self.assertEqual(
+                    str(response.data['detail']), 'Invalid username/password.'
+                )
+
+        self.client.credentials()
+
     def test_token_success(self):
         """Test token auth works."""
         self.tokenAuth()
@@ -1040,6 +1066,18 @@ class GeneralApiTests(InvenTreeAPITestCase):
                 self.assertEqual(respo, [])
 
                 self.assertIn('Failed to parse license file', str(log.output))
+
+    @override_settings(LANGUAGE_CODE='en')
+    def test_regional_locale_info(self):
+        """Anonymous clients can discover formatting independently of language."""
+        from common.settings import set_global_setting
+
+        set_global_setting('REGIONAL_LOCALE', 'en-NL')
+        self.client.logout()
+        data = self.client.get(reverse('api-inventree-info')).json()
+        self.assertEqual(data['default_locale'], 'en')
+        self.assertEqual(data['default_regional_locale'], 'en-NL')
+        self.assertEqual(data['regional_locale_info']['first_day'], 1)
 
     def test_info_view(self):
         """Test that we can read the 'info-view' endpoint."""

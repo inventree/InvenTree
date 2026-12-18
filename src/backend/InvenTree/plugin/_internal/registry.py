@@ -266,7 +266,10 @@ class PluginsRegistry:
                 InvenTree.cache.set_session_cache(cache_key, configs)
             except (ProgrammingError, OperationalError):
                 # The database is not ready yet
-                logger.warning('plugin.registry.get_plugin_configs: Database not ready')
+                if not InvenTree.ready.isRunningMigrations():
+                    logger.warning(
+                        'plugin.registry.get_plugin_configs: Database not ready'
+                    )
                 return None
 
         return configs
@@ -422,7 +425,8 @@ class PluginsRegistry:
 
         if configs is None:
             # The database is not ready yet
-            logger.warning('plugin.registry.with_mixin: Database not ready')
+            if not InvenTree.ready.isRunningMigrations():
+                logger.warning('plugin.registry.with_mixin: Database not ready')
             return []
 
         mixin = str(mixin).lower().strip()
@@ -434,6 +438,13 @@ class PluginsRegistry:
                 if not plugin.mixin_enabled(mixin):
                     continue
             except MixinNotImplementedError:
+                continue
+            except Exception:
+                # The "enabled" check may call plugin-defined code;
+                # a broken plugin must not break the lookup for all other plugins.
+                logger.exception(
+                    "Error checking mixin '%s' for plugin '%s'", mixin, plugin.slug
+                )
                 continue
 
             config = self.get_plugin_config(plugin.slug, configs=configs)
@@ -1177,6 +1188,12 @@ class PluginsRegistry:
             self._try_reload(apps.populate, loadable_apps)
         else:
             self._try_reload(apps.set_installed_apps, loadable_apps)
+
+        # Django only expires model _meta caches in clear_cache() when the registry
+        # is ready - which it is not during the (re)population above. Expire them now,
+        # so that existing models pick up reverse relations from newly loaded plugin
+        # models (e.g. a plugin model with a ForeignKey to a core model).
+        apps.clear_cache()
 
         clear_model_features_cache()
 

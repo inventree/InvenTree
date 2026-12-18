@@ -119,6 +119,16 @@ class SampleUserInterfacePlugin(SettingsMixin, UserInterfaceMixin, InvenTreePlug
                     'context': {'part_name': part.name if part else ''},
                 })
 
+                # A panel which displays part information in the standard "details" format
+                panels.append({
+                    'key': 'part-details-panel',
+                    'title': _('Plugin Part Details'),
+                    'source': self.plugin_static_file(
+                        'sample_panel.js:renderPartDetailsPanel'
+                    ),
+                    'icon': 'ti:list-details:outline',
+                })
+
         # Next, add a custom panel which will appear on the 'purchaseorder' page
         if target_model == 'purchaseorder' and self.get_setting(
             'ENABLE_PURCHASE_ORDER_PANELS'
@@ -223,6 +233,21 @@ class SampleUserInterfacePlugin(SettingsMixin, UserInterfaceMixin, InvenTreePlug
                 'title': 'Sample Nav Item',
                 'icon': 'ti:menu',
                 'options': {'url': 'plugin/sampleui/test'},
+            }
+        ]
+
+    def get_ui_table_actions(self, request, context, **kwargs):
+        """Add a selection-aware action to stock item tables."""
+        if context.get('model_type') != 'stockitem':
+            return []
+
+        return [
+            {
+                'key': 'sample-stock-table-action',
+                'title': _('Sample Stock Table Action'),
+                'icon': 'ti:puzzle:outline',
+                'source': self.plugin_static_file('sample_table_action.js'),
+                'options': {'requires_selection': True},
             }
         ]
 

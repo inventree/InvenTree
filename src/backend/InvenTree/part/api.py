@@ -1,6 +1,6 @@
 """Provides a JSON API for the Part app."""
 
-from django.db.models import Count, F, Q
+from django.db.models import Count, Exists, F, OuterRef, Q
 from django.urls import include, path
 from django.utils.translation import gettext_lazy as _
 
@@ -456,6 +456,10 @@ class PartThumbs(ListAPI):
 
     queryset = Part.objects.all()
     serializer_class = part_serializers.PartThumbSerializer
+
+    # PartThumbSerializer is not a ModelSerializer,
+    # so the required role must be specified explicitly
+    role_required = 'part'
 
     def get_queryset(self):
         """Return a queryset which excludes any parts without images."""
@@ -1345,6 +1349,19 @@ class BomFilter(FilterSet):
             return queryset.exclude(q_a | q_b)
 
         return queryset.filter(q_a | q_b).distinct()
+
+    has_substitutes = rest_filters.BooleanFilter(
+        label=_('Has Substitutes'), method='filter_has_substitutes'
+    )
+
+    def filter_has_substitutes(self, queryset, name, value):
+        """Filter the queryset based on whether the BOM item has any substitute parts."""
+        q = Exists(BomItemSubstitute.objects.filter(bom_item=OuterRef('pk')))
+
+        if str2bool(value):
+            return queryset.filter(q)
+
+        return queryset.exclude(q)
 
     part = rest_filters.ModelChoiceFilter(
         queryset=Part.objects.all(), method='filter_part', label=_('Part')

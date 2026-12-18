@@ -39,7 +39,7 @@ class ReportFilterBase(FilterSet):
     enabled = rest_filters.BooleanFilter()
 
     model_type = rest_filters.ChoiceFilter(
-        choices=report.helpers.report_model_options(), label=_('Model Type')
+        choices=report.helpers.report_model_options, label=_('Model Type')
     )
 
     items = rest_filters.CharFilter(method='filter_items', label=_('Items'))

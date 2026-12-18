@@ -25,6 +25,7 @@ from common.models import (
     Note,
     Parameter,
     ParameterTemplate,
+    ProjectCode,
 )
 from common.settings import set_global_setting
 from InvenTree.unit_test import (
@@ -1851,6 +1852,134 @@ class StockItemListTest(StockAPITestCase):
             self.assertEqual(response.data['quantity'], 1)
             self.assertEqual(response.data['child_items'], 0)
 
+    def test_project_code(self):
+        """Test project_code field, optional details, filtering, searching, and ordering on StockItem API."""
+        url = reverse('api-stock-list')
+
+        # Check OPTIONS metadata for project_code
+        response = self.options(url, expected_code=200)
+        project_code_meta = response.data['actions']['POST']['project_code']
+        self.assertFalse(project_code_meta['required'])
+        self.assertFalse(project_code_meta['read_only'])
+        self.assertEqual(project_code_meta['type'], 'related field')
+        self.assertEqual(project_code_meta['label'], 'Project Code')
+        self.assertEqual(project_code_meta['model'], 'projectcode')
+
+        # Create test part and project codes
+        test_part = Part.objects.create(
+            name='Stock PC API Part',
+            description='Part for StockItem project_code API test',
+            trackable=True,
+        )
+        pc_a = ProjectCode.objects.create(code='STK-API-AAA', description='Project A')
+        pc_b = ProjectCode.objects.create(code='STK-API-ZZZ', description='Project Z')
+
+        # Create a StockItem with project_code
+        response = self.post(
+            url,
+            data={'part': test_part.pk, 'quantity': 5, 'project_code': pc_a.pk},
+            expected_code=201,
+        )
+        item_a = response.data[0]
+        self.assertEqual(item_a['project_code'], pc_a.pk)
+        self.assertEqual(item_a['project_code_label'], 'STK-API-AAA')
+        self.assertEqual(item_a['project_code_detail']['pk'], pc_a.pk)
+        self.assertEqual(item_a['project_code_detail']['code'], 'STK-API-AAA')
+
+        # Create serialized StockItems with project_code
+        response = self.post(
+            url,
+            data={
+                'part': test_part.pk,
+                'quantity': 2,
+                'serial_numbers': 'PC-SN-1,PC-SN-2',
+                'project_code': pc_b.pk,
+            },
+            expected_code=201,
+        )
+        self.assertEqual(len(response.data), 2)
+        for item in response.data:
+            self.assertEqual(item['project_code'], pc_b.pk)
+            self.assertEqual(item['project_code_label'], 'STK-API-ZZZ')
+
+        # Create a StockItem without project_code
+        response = self.post(
+            url, data={'part': test_part.pk, 'quantity': 3}, expected_code=201
+        )
+        item_none = response.data[0]
+        self.assertIsNone(item_none['project_code'])
+        self.assertIsNone(item_none['project_code_label'])
+        self.assertIsNone(item_none['project_code_detail'])
+
+        # Test project_code_detail query parameter toggle
+        detail_url = reverse('api-stock-detail', kwargs={'pk': item_a['pk']})
+        response = self.get(detail_url, {'project_code_detail': 'false'})
+        self.assertIn('project_code', response.data)
+        self.assertNotIn('project_code_detail', response.data)
+        self.assertNotIn('project_code_label', response.data)
+
+        response = self.get(detail_url, {'project_code_detail': 'true'})
+        self.assertEqual(response.data['project_code_detail']['code'], 'STK-API-AAA')
+        self.assertEqual(response.data['project_code_label'], 'STK-API-AAA')
+
+        # Test filtering by project_code
+        response = self.get(url, {'part': test_part.pk, 'project_code': pc_a.pk})
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]['pk'], item_a['pk'])
+
+        response = self.get(url, {'part': test_part.pk, 'project_code': pc_b.pk})
+        self.assertEqual(len(response.data), 2)
+
+        # Test filtering by has_project_code
+        response = self.get(url, {'part': test_part.pk, 'has_project_code': 'true'})
+        self.assertEqual(len(response.data), 3)
+
+        response = self.get(url, {'part': test_part.pk, 'has_project_code': 'false'})
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]['pk'], item_none['pk'])
+
+        # Test searching by project_code__code
+        response = self.get(url, {'part': test_part.pk, 'search': 'STK-API-AAA'})
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]['pk'], item_a['pk'])
+
+        # Test ordering by project_code
+        response = self.get(
+            url,
+            {
+                'part': test_part.pk,
+                'has_project_code': 'true',
+                'ordering': 'project_code',
+            },
+        )
+        codes_asc = [item['project_code_label'] for item in response.data]
+        self.assertEqual(codes_asc, ['STK-API-AAA', 'STK-API-ZZZ', 'STK-API-ZZZ'])
+
+        response = self.get(
+            url,
+            {
+                'part': test_part.pk,
+                'has_project_code': 'true',
+                'ordering': '-project_code',
+            },
+        )
+        codes_desc = [item['project_code_label'] for item in response.data]
+        self.assertEqual(codes_desc, ['STK-API-ZZZ', 'STK-API-ZZZ', 'STK-API-AAA'])
+
+        # Test updating and clearing project_code via PATCH
+        response = self.patch(
+            detail_url, data={'project_code': pc_b.pk}, expected_code=200
+        )
+        self.assertEqual(response.data['project_code'], pc_b.pk)
+        self.assertEqual(response.data['project_code_label'], 'STK-API-ZZZ')
+
+        response = self.patch(
+            detail_url, data={'project_code': None}, expected_code=200
+        )
+        self.assertIsNone(response.data['project_code'])
+        self.assertIsNone(response.data['project_code_label'])
+        self.assertIsNone(response.data['project_code_detail'])
+
 
 class CustomStockItemStatusTest(StockAPITestCase):
     """Tests for custom stock item statuses."""
@@ -2616,9 +2745,21 @@ class StockItemTest(StockAPITestCase):
             - If so, use that!
             - Otherwise, no expiry
 
+        - The default expiry is only applied if STOCK_ENABLE_EXPIRY is enabled
+
         Notes:
             - Part <25> has a default_expiry of 10 days
         """
+        # With the expiry feature disabled, the default expiry is not applied
+        set_global_setting('STOCK_ENABLE_EXPIRY', False)
+
+        response = self.post(
+            self.list_url, {'part': 25, 'quantity': 10}, expected_code=201
+        )
+        self.assertIsNone(response.data[0]['expiry_date'])
+
+        set_global_setting('STOCK_ENABLE_EXPIRY', True)
+
         # First test - create a new StockItem without an expiry date
         data = {'part': 4, 'quantity': 10}
 
@@ -2784,6 +2925,52 @@ class StockItemTest(StockAPITestCase):
         self.assertIn('pk', response.data)
         self.assertIn('part', response.data)
         self.assertNotIn('part_detail', response.data)
+
+    def test_serial_numbers_permissions(self):
+        """Nested 'next' / 'previous' stock items must respect part and pricing roles.
+
+        These are declared directly as nested serializer fields,
+        and so do not receive the request at construction time.
+        """
+        trackable = Part.objects.create(
+            name='Serial permission part', description='Hidden', trackable=True
+        )
+
+        items = [
+            StockItem.objects.create(part=trackable, quantity=1, serial=str(sn))
+            for sn in range(1, 4)
+        ]
+
+        url = reverse('api-stock-item-serial-numbers', kwargs={'pk': items[1].pk})
+
+        def check(part_detail: bool, pricing: bool):
+            data = self.get(url, expected_code=200).data
+
+            self.assertEqual(data['previous']['pk'], items[0].pk)
+            self.assertEqual(data['next']['pk'], items[2].pk)
+
+            for key in ['previous', 'next']:
+                item = data[key]
+                self.assertEqual(item['part'], trackable.pk)
+                self.assertEqual('part_detail' in item, part_detail)
+
+                if part_detail:
+                    self.assertEqual(item['part_detail']['pk'], trackable.pk)
+                    self.assertEqual('pricing_min' in item['part_detail'], pricing)
+                    self.assertEqual('pricing_max' in item['part_detail'], pricing)
+
+        # Stock view only: no part data at all
+        self.clearRoles()
+        self.assignRole('stock.view')
+        check(part_detail=False, pricing=False)
+
+        # Part view, but no pricing view: part data without pricing
+        self.assignRole('part.view')
+        check(part_detail=True, pricing=False)
+
+        # Pricing view: full part data
+        self.assignRole('pricing.view')
+        check(part_detail=True, pricing=True)
 
     def test_note_max_length(self):
         """Test that overly long transaction notes are rejected with a validation error."""
@@ -3269,6 +3456,22 @@ class StockItemDisassembleTest(StockAPITestCase):
         )
 
         self.assertIn('Duplicate BOM items provided', str(response.data))
+
+        # A part which is not (or is no longer) an assembly cannot be disassembled,
+        # even if it still has BOM items
+        self.assembly.assembly = False
+        self.assembly.save()
+
+        response = self.post(
+            self.url,
+            {'items': [{'bom_item': 1, 'quantity': 10}], 'quantity': 1},
+            expected_code=400,
+        )
+
+        self.assertIn(
+            'Only stock items for assembly parts can be disassembled',
+            str(response.data),
+        )
 
     def test_disassemble_allocated(self):
         """Disassembly must not take stock which is allocated."""
@@ -4432,17 +4635,62 @@ class StockAdjustmentCustomStatusTest(StockAPITestCase):
             line=line, shipment=shipment, item=item, quantity=10
         )
 
-        self.post(
+        other = StockItem.objects.create(
+            part=self.part, location=self.source, quantity=10
+        )
+
+        response = self.post(
             reverse('api-stock-remove'),
             {
-                'items': [{'pk': item.pk, 'quantity': 2}],
+                'items': [
+                    {'pk': other.pk, 'quantity': 1},
+                    {'pk': item.pk, 'quantity': 2},
+                ],
                 'notes': 'Remove allocated stock',
             },
             expected_code=400,
         )
 
+        # The error is reported against the offending row
+        errors = response.data['items']
+        self.assertNotIn(0, errors)
+        self.assertIn('unallocated quantity (0)', str(errors[1]['quantity']))
+
         item.refresh_from_db()
+        other.refresh_from_db()
         self.assertEqual(item.quantity, 10)
+        self.assertEqual(other.quantity, 10)
+
+        # Partially allocated: repeated rows which cumulatively cross the boundary
+        partial = StockItem.objects.create(
+            part=self.part, location=self.source, quantity=10
+        )
+        order.models.SalesOrderAllocation.objects.create(
+            line=line, shipment=shipment, item=partial, quantity=4
+        )
+
+        response = self.post(
+            reverse('api-stock-remove'),
+            {
+                'items': [
+                    {'pk': partial.pk, 'quantity': 4},
+                    {'pk': partial.pk, 'quantity': 3},
+                ]
+            },
+            expected_code=400,
+        )
+        self.assertIn(
+            'unallocated quantity (2)', str(response.data['items'][1]['quantity'])
+        )
+
+        # Removing up to the unallocated quantity is permitted
+        self.post(
+            reverse('api-stock-remove'),
+            {'items': [{'pk': partial.pk, 'quantity': 6}]},
+            expected_code=201,
+        )
+        partial.refresh_from_db()
+        self.assertEqual(partial.quantity, 4)
 
 
 class StockTransferMergeTest(StockAPITestCase):

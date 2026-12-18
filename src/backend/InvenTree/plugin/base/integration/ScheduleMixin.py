@@ -6,6 +6,7 @@ from django.db.utils import OperationalError, ProgrammingError
 import structlog
 
 from common.settings import get_global_setting
+from InvenTree.exceptions import log_error
 from plugin import MixinImplementationError, PluginMixinEnum
 
 logger = structlog.get_logger('inventree')
@@ -66,14 +67,18 @@ class ScheduleMixin:
 
         if settings.PLUGIN_TESTING or get_global_setting('ENABLE_PLUGINS_SCHEDULE'):
             for _key, plugin in plugins:
-                if (
-                    plugin
-                    and plugin.is_active()
-                    and plugin.mixin_enabled(PluginMixinEnum.SCHEDULE)
-                ):
-                    # Only active tasks for plugins which are enabled
-                    plugin.register_tasks()
-                    task_keys += plugin.get_task_names()
+                # A single broken plugin must not prevent activation of the others
+                try:
+                    if (
+                        plugin
+                        and plugin.is_active()
+                        and plugin.mixin_enabled(PluginMixinEnum.SCHEDULE)
+                    ):
+                        # Only active tasks for plugins which are enabled
+                        plugin.register_tasks()
+                        task_keys += plugin.get_task_names()
+                except Exception:
+                    log_error('activate_schedule', plugin=_key)
 
         if len(task_keys) > 0:
             logger.info('Activated %s scheduled tasks', len(task_keys))

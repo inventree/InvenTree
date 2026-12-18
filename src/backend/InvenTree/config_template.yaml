@@ -133,9 +133,10 @@ auto_update: False
 
 # Allowed hosts (see ALLOWED_HOSTS in Django settings documentation)
 # A list of strings representing the host/domain names that this Django site can serve.
-# Default behaviour is to allow all hosts (THIS IS NOT SECURE!)
-allowed_hosts:
-  - '*'
+# If not specified, only the host of the site_url is allowed.
+# Do not use '*' in production - it allows Host header spoofing
+#allowed_hosts:
+#  - 'inventree.example.com'
 
 # Trusted origins (see CSRF_TRUSTED_ORIGINS in Django settings documentation)
 # If you are running behind a proxy, you may need to add the proxy address here

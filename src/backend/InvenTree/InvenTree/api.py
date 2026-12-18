@@ -31,6 +31,7 @@ import InvenTree.filters
 import InvenTree.permissions
 import InvenTree.version
 from audit.helpers import write_batched
+from common.locales import RegionalLocaleInfo, get_regional_locale_info
 from common.settings import get_global_setting
 from generic.search import get_search_filters, get_search_providers
 from InvenTree import helpers, ready
@@ -267,6 +268,9 @@ class InfoApiSerializer(serializers.Serializer):
     debug_mode = serializers.BooleanField(read_only=True)
     docker_mode = serializers.BooleanField(read_only=True)
     default_locale = serializers.CharField(read_only=True)
+    default_regional_locale = serializers.CharField(read_only=True)
+    regional_locale_info = serializers.SerializerMethodField()
+
     customize = CustomizeSerializer(read_only=True)
     system_health = serializers.BooleanField(read_only=True)
     database = serializers.CharField(read_only=True)
@@ -277,6 +281,10 @@ class InfoApiSerializer(serializers.Serializer):
     settings = SettingsSerializer(read_only=True, many=False)
     """System state details that are mainly for warning purposes and do not require a hard API contract."""
     system_state = serializers.JSONField(read_only=True)
+
+    def get_regional_locale_info(self, obj) -> RegionalLocaleInfo:
+        """Return calendar conventions for the default regional locale."""
+        return obj['regional_locale_info']
 
 
 class InfoView(APIView):
@@ -314,6 +322,7 @@ class InfoView(APIView):
             # Might be Token auth - check if so
             is_staff = self.check_auth_header(request)
 
+        locale_info = get_regional_locale_info()
         data = {
             'server': 'InvenTree',
             'id': InvenTree.version.inventree_identifier(),
@@ -329,6 +338,8 @@ class InfoView(APIView):
             'debug_mode': settings.DEBUG,
             'docker_mode': settings.DOCKER,
             'default_locale': settings.LANGUAGE_CODE,
+            'default_regional_locale': locale_info['code'],
+            'regional_locale_info': locale_info,
             'customize': {
                 'logo': helpers.getLogoImage(),
                 'splash': helpers.getSplashScreen(),

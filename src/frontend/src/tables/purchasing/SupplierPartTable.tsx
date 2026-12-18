@@ -14,6 +14,7 @@ import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelType } from '@lib/enums/ModelType';
 import { UserRoles } from '@lib/enums/Roles';
 import { apiUrl } from '@lib/functions/Api';
+import { formatDecimal } from '@lib/functions/Formatting';
 import useTable from '@lib/hooks/UseTable';
 import type { TableFilter } from '@lib/types/Filters';
 import type { TableColumn } from '@lib/types/Tables';
@@ -192,16 +193,26 @@ export function SupplierPartTable({
         filter: 'has_stock',
         render: (record: any) => {
           const extra = [];
+          let availability: number | string = '-';
 
-          if (record.availablility_updated) {
+          if (
+            record.availability === null ||
+            record.availability === undefined
+          ) {
+            availability = '-';
+          } else {
+            availability = formatDecimal(record.availability) || '-';
+          }
+
+          if (record.availability_updated) {
             extra.push(
               <Text>
-                {t`Updated`} : {record.availablility_updated}
+                {t`Updated`} : {record.availability_updated}
               </Text>
             );
           }
 
-          return <TableHoverCard value={record.available} extra={extra} />;
+          return <TableHoverCard value={availability} extra={extra} />;
         }
       }
     ];

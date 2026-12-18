@@ -194,6 +194,13 @@ def get_core_admin_messages() -> list[AdminMessage]:
             code='INVE-W16',
         ),
         _check(
+            'allowed_hosts',
+            _('Allowed Hosts'),
+            _('ALLOWED_HOSTS is set to allow all hosts.'),
+            '*' in settings.ALLOWED_HOSTS,
+            code='INVE-W23',
+        ),
+        _check(
             'basic_auth',
             _('Basic Authentication'),
             _('Basic (username:password) authentication is enabled for the API.'),

@@ -66,6 +66,59 @@ def sentry_ignore_loggers():
     ]
 
 
+def is_ignored_error(exc) -> bool:
+    """Return True if the provided object is an instance of an ignored error type."""
+    return isinstance(exc, tuple(sentry_ignore_errors()))
+
+
+def sentry_before_send(event, hint):
+    """Filter events before they are sent to sentry.io.
+
+    The 'ignore_errors' option only applies to events which carry exception info.
+    Ignored error types can also reach sentry.io via other paths, for example:
+
+    - Logged via the logging integration (e.g. log_error() calls logger.error(exc)),
+      where structlog passes the exception object as the 'event' key of the record
+    - Captured without the original exception object attached to the hint
+
+    Returns None (drop the event) if it relates to an ignored error type.
+    """
+    # Exception info attached directly to the event
+    exc_info = hint.get('exc_info')
+
+    if exc_info and is_ignored_error(exc_info[1]):
+        return None
+
+    # Log record from the logging integration
+    record = hint.get('log_record')
+
+    if record is not None:
+        msg = getattr(record, 'msg', None)
+
+        # structlog passes the event dict as the log message
+        if isinstance(msg, dict) and is_ignored_error(msg.get('event')):
+            return None
+
+        if is_ignored_error(msg):
+            return None
+
+        if any(is_ignored_error(arg) for arg in getattr(record, 'args', None) or ()):
+            return None
+
+    # Fallback: match against the exception types recorded in the event payload
+    ignored_names = {
+        f'{err.__module__}.{err.__qualname__}' for err in sentry_ignore_errors()
+    }
+
+    for value in (event.get('exception') or {}).get('values') or []:
+        name = f'{value.get("module")}.{value.get("type")}'
+
+        if name in ignored_names:
+            return None
+
+    return event
+
+
 def init_sentry(dsn, sample_rate, tags, send_pii=False):  # pragma: no cover
     """Initialize sentry.io error reporting."""
     logger.info('Initializing sentry.io integration')
@@ -79,6 +132,7 @@ def init_sentry(dsn, sample_rate, tags, send_pii=False):  # pragma: no cover
         traces_sample_rate=sample_rate,
         send_default_pii=send_pii,
         ignore_errors=sentry_ignore_errors(),
+        before_send=sentry_before_send,
         release=InvenTree.version.INVENTREE_SW_VERSION,
         environment='development'
         if InvenTree.version.isInvenTreeDevelopmentVersion()

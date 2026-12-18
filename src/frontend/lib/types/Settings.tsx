@@ -40,6 +40,7 @@ export interface Setting {
   method?: string;
   required?: boolean;
   read_only?: boolean;
+  protected?: boolean;
   confirm?: boolean;
   confirm_text?: string;
   flags: SettingFlag[];

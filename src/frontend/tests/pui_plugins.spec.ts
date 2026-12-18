@@ -57,6 +57,21 @@ test('Plugins - Settings', async ({ browser }) => {
   await page.getByLabel('number-field-value').fill(originalValue);
   await page.getByRole('button', { name: 'Submit' }).click();
 
+  // Protected settings should display an empty dialog, rather than the masked value
+  await expect(page.getByLabel('edit-setting-PROTECTED_SETTING')).toHaveText(
+    '***'
+  );
+  await page.getByLabel('edit-setting-PROTECTED_SETTING').click();
+  await expect(page.getByLabel('text-field-value')).toHaveValue('');
+
+  // An unmodified value cannot be submitted
+  await expect(page.getByRole('button', { name: 'Submit' })).toBeDisabled();
+  await page.getByLabel('text-field-value').fill('my-secret-value');
+  await page.getByRole('button', { name: 'Submit' }).click();
+  await page
+    .getByText('Setting PROTECTED_SETTING updated successfully')
+    .waitFor();
+
   // Select supplier
   await page.getByLabel('edit-setting-SELECT_COMPANY').click();
   await page.getByLabel('related-field-value').fill('mouser');
@@ -179,7 +194,7 @@ test('Plugins - Panels', async ({ browser }) => {
   await navigate(page, 'part/69/');
 
   // Ensure basic part tab is available
-  await loadTab(page, 'Part Details');
+  await loadTab(page, 'Part Details', true);
 
   // Allow time for the plugin panels to load (they are loaded asynchronously)
   await page.waitForLoadState('networkidle');
@@ -205,6 +220,12 @@ test('Plugins - Panels', async ({ browser }) => {
   ).not.toHaveValue('');
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByText('Edit Part from Plugin')).toBeHidden();
+
+  // Plugin panel which renders part data in the standard details layout
+  await loadTab(page, 'Plugin Part Details');
+  await page.getByText('Plugin Part Details').last().waitFor();
+  await page.getByRole('cell', { name: 'In Stock' }).waitFor();
+  await page.getByRole('cell', { name: 'Category' }).waitFor();
 
   // Disable the plugin, and ensure it is no longer visible
   await setPluginState({
@@ -249,6 +270,126 @@ test('Plugins - Custom Admin', async ({ browser }) => {
   await page.getByText('apple: banana').waitFor();
   await page.getByText('foo: bar').waitFor();
   await page.getByText('hello: world').waitFor();
+});
+
+test('Plugins - Table Actions', async ({ browser }) => {
+  const page = await doCachedLogin(browser, { user: adminuser });
+
+  await setSettingState({ setting: 'ENABLE_PLUGINS_INTERFACE', value: true });
+  await setPluginState({ plugin: 'sampleui', state: true });
+
+  const stockItemsResponse = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return (
+      response.request().method() === 'GET' &&
+      url.pathname === '/api/stock/' &&
+      url.searchParams.has('limit')
+    );
+  });
+  await navigate(page, 'stock/location/index/');
+  await loadTab(page, 'Stock Items');
+  // Selection checkbox labels identify row positions, not stock item IDs.
+  const {
+    results: [firstStockItem, secondStockItem]
+  } = await (await stockItemsResponse).json();
+
+  const table = page.getByLabel('Stock Items');
+  const action = table.getByLabel('action-button-sample-stock-table-action');
+  await expect(action).toBeDisabled();
+  await expect(table.getByLabel('action-menu-printing-actions')).toBeVisible();
+
+  await table.getByLabel('Select record 1', { exact: true }).click();
+  await expect(action).toBeEnabled();
+
+  const firstDialog = page.waitForEvent('dialog');
+  await Promise.all([
+    action.click(),
+    firstDialog.then(async (dialog) => {
+      expect(dialog.message()).toBe(
+        `Selected stock item IDs: ${firstStockItem.pk}`
+      );
+      await dialog.accept();
+    })
+  ]);
+
+  await table.getByLabel('Select record 2', { exact: true }).click();
+  const secondDialog = page.waitForEvent('dialog');
+  await Promise.all([
+    action.click(),
+    secondDialog.then(async (dialog) => {
+      expect(dialog.message()).toBe(
+        `Selected stock item IDs: ${firstStockItem.pk}, ${secondStockItem.pk}`
+      );
+      await dialog.accept();
+    })
+  ]);
+
+  await setPluginState({ plugin: 'sampleui', state: false });
+});
+
+test('Plugins - Routes', async ({ browser }) => {
+  const page = await doCachedLogin(browser, { user: adminuser });
+
+  await setSettingState({ setting: 'ENABLE_PLUGINS_INTERFACE', value: true });
+  await setPluginState({ plugin: 'sampleui', state: true });
+
+  // Basic route, without parameters
+  await navigate(page, 'plugin/sampleui/test/');
+  await page.getByText('Sample Plugin Route').waitFor();
+
+  // Route with a parameter, which is passed to the plugin via the context
+  await navigate(page, 'plugin/sampleui/test/abc123/');
+  await page.getByText('Sample Plugin Route').waitFor();
+  await page.getByText('Arg 1: abc123.').waitFor();
+
+  // Unknown plugin route
+  await navigate(page, 'plugin/sampleui/does-not-exist/');
+  await expect(page.getByText('Sample Plugin Route')).toHaveCount(0);
+
+  await setPluginState({ plugin: 'sampleui', state: false });
+});
+
+test('Plugins - Table Actions Disabled', async ({ browser }) => {
+  const page = await doCachedLogin(browser, { user: adminuser });
+
+  await setSettingState({ setting: 'ENABLE_PLUGINS_INTERFACE', value: true });
+  await setPluginState({ plugin: 'sampleui', state: true });
+
+  try {
+    await navigate(page, 'stock/location/index/');
+    await loadTab(page, 'Stock Items');
+    const stockUrl = page.url();
+    const action = page
+      .getByLabel('Stock Items')
+      .getByLabel('action-button-sample-stock-table-action');
+    await expect(action).toBeVisible();
+
+    // Stay in the SPA so the table-action query remains cached.
+    await page.getByRole('button', { name: 'navigation-menu' }).click();
+    await page.getByRole('link', { name: 'Admin Center', exact: true }).click();
+    await loadTab(page, 'Plugins', true);
+    await page
+      .getByRole('button', { name: 'Plugin Settings', exact: true })
+      .click();
+
+    const toggle = page.getByRole('switch', {
+      name: 'toggle-setting-ENABLE_PLUGINS_INTERFACE'
+    });
+    await page
+      .getByLabel('setting-ENABLE_PLUGINS_INTERFACE-wrapper')
+      .locator('span')
+      .nth(1)
+      .click();
+    await expect(toggle).not.toBeChecked();
+
+    await page.getByRole('tab', { name: 'Stock', exact: true }).click();
+    await loadTab(page, 'Stock Items');
+    await expect(page).toHaveURL(stockUrl);
+    await expect(action).toHaveCount(0);
+  } finally {
+    await setSettingState({ setting: 'ENABLE_PLUGINS_INTERFACE', value: true });
+    await setPluginState({ plugin: 'sampleui', state: false });
+  }
 });
 
 test('Plugins - Locate Item', async ({ browser }) => {

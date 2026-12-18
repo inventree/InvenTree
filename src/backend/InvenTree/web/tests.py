@@ -2,6 +2,7 @@
 
 import json
 import os
+import tempfile
 from pathlib import Path
 from unittest import mock
 
@@ -23,33 +24,31 @@ class TemplateTagTest(InvenTreeTestCase):
 
     def test_spa_bundle(self):
         """Test the 'spa_bundle' template tag."""
-        resp = spa_helper.spa_bundle()
-        if resp == 'NOT_FOUND':
-            # No Vite, no test
-            return  # pragma: no cover
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = Path(tmp) / 'manifest.json'
+            manifest.write_text(
+                json.dumps({
+                    'index.html': {
+                        'file': 'assets/index.js',
+                        'dynamicImports': ['dyn.js'],
+                    },
+                    'dyn.js': {'file': 'assets/dyn.js'},
+                })
+            )
 
-        shipped_js = resp.split('<script type="module" src="')[1:]
-        self.assertGreater(len(shipped_js), 0)
-        self.assertGreater(len(shipped_js), 2)
+            # Valid manifest: entrypoint plus dynamic imports
+            resp = spa_helper.spa_bundle(manifest)
+            shipped_js = resp.split('<script type="module" src="')[1:]
+            self.assertEqual(len(shipped_js), 2)
+            self.assertIn('web/assets/index.js', shipped_js[0])
+            self.assertIn('web/assets/dyn.js', shipped_js[1])
+            # Missing manifest file (also no fallback manifest)
+            with mock.patch.object(Path, 'exists', return_value=False):
+                self.assertEqual(spa_helper.spa_bundle(manifest), 'NOT_FOUND')
 
-        manifest_file = Path(__file__).parent.joinpath('static/web/.vite/manifest.json')
-        # Try with removed manifest file
-        new_name = manifest_file.rename(
-            manifest_file.with_suffix('.json.bak')
-        )  # Rename
-        resp = spa_helper.spa_bundle()
-        self.assertEqual(resp, 'NOT_FOUND')
-
-        # Try with differing name
-        resp = spa_helper.spa_bundle(new_name)
-        self.assertIsNotNone(resp)
-
-        # Broken manifest file
-        manifest_file.write_text('broken')
-        resp = spa_helper.spa_bundle(manifest_file)
-        self.assertEqual(resp, '')
-
-        new_name.rename(manifest_file.with_suffix('.json'))  # Name back
+            # Broken manifest file
+            manifest.write_text('broken')
+            self.assertEqual(spa_helper.spa_bundle(manifest), '')
 
     def test_spa_settings(self):
         """Test the 'spa_settings' template tag."""

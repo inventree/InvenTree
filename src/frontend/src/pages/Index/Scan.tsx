@@ -46,6 +46,12 @@ export default function Scan() {
   const fetchInstanceData = useCallback(async (item: BarcodeScanItem) => {
     const model_info = ModelInformationDict[item.model!];
 
+    // Models which are unknown to the frontend (e.g. defined by a plugin)
+    // cannot be fetched here, as no API endpoint is known
+    if (!model_info?.api_endpoint) {
+      throw new Error(`Unsupported model type: ${item.model}`);
+    }
+
     return api
       .get(apiUrl(model_info.api_endpoint, item.pk), {
         // Stock adjustment forms require location detail for each item

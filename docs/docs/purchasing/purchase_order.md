@@ -121,9 +121,16 @@ When receiving items from a purchase order, the location of the items must be sp
 
 * **Line Item Location**: Each line item can have a specific location set. When receiving items, the location will default to the line item location. *Note: A destination specified at the line item level will override the destination specified at the order level.*
 
+### Fully Received Lines
+
+Any selected lines which have already been fully received are displayed in the form with an initial quantity of zero. If more items are delivered than were ordered, enter a quantity to receive the additional stock. Lines with a quantity of zero are skipped when the form is submitted.
+
 ### Received Items
 
 Each item marked as "received" is automatically converted into a stock item.
+
+!!! info "Virtual Parts"
+    Line items which reference a [virtual part](../part/virtual.md#purchase-orders) are marked as received, but no stock item is created.
 
 To see the list of stock items created from the purchase order, click on the <span class="badge inventree nav side">{{ icon("arrow-right") }} Received Items</span> tab.
 
@@ -132,6 +139,12 @@ To see the list of stock items created from the purchase order, click on the <sp
 If the part being received is [trackable](../part/trackable.md), serial numbers can optionally be entered at the point of receipt. If provided, an individual (serialized) stock item is created for each unit received.
 
 Serial numbers are *not* required to receive a trackable part - if left blank, a single (non-serialized) stock item is created for the received quantity. This is useful, for example, when receiving a batch of units against an [external build order](../manufacturing/external.md) which will be [serialized later](../part/trackable.md#build-outputs-without-serial-numbers) in the manufacturing process.
+
+### Custom Validation
+
+Additional rules for receiving line items can be enforced by a [validation plugin](../plugins/mixins/validation.md#purchase-order-receive).
+
+If a plugin rejects a line item, the error message is displayed against that line item in the receive form, and no items are received until the problem is corrected.
 
 ### Item Value Currency
 

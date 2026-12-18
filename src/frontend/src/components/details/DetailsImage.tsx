@@ -25,6 +25,7 @@ import { ActionButton } from '@lib/components/ActionButton';
 import { StylishText } from '@lib/components/StylishText';
 import type { UserRoles } from '@lib/enums/Roles';
 import { cancelEvent } from '@lib/functions/Events';
+import { formatDecimal } from '@lib/functions/Formatting';
 import { showNotification } from '@mantine/notifications';
 import { api } from '../../App';
 import { InvenTreeIcon } from '../../functions/icons';
@@ -193,7 +194,7 @@ function UploadModal({
             {file.name}
           </Text>
           <Text size='sm' c='dimmed' inline mt={7}>
-            {size.toFixed(2)} MB
+            {formatDecimal(size, { digits: 2, minDigits: 2 })} MB
           </Text>
         </div>
       </div>
@@ -437,41 +438,39 @@ export function DetailsImage(props: Readonly<DetailImageProps>) {
   };
 
   return (
-    <>
-      <Grid.Col span={{ base: 12, sm: 4 }}>
-        <AspectRatio
-          ref={ref}
-          maw={IMAGE_DIMENSION}
-          ratio={1}
-          pos='relative'
-          visibleFrom='xs'
-        >
-          <>
-            <ApiImage
-              src={img}
-              thumbnail={props.thumbnail}
-              mah={IMAGE_DIMENSION}
-              maw={IMAGE_DIMENSION}
-              onClick={expandImage}
-            />
-            {props.appRole &&
-              permissions.hasChangeRole(props.appRole) &&
-              hasOverlay &&
-              hovered && (
-                <Overlay color='black' opacity={0.8} onClick={expandImage}>
-                  <ImageActionButtons
-                    visible={hovered}
-                    actions={props.imageActions}
-                    apiPath={props.apiPath}
-                    hasImage={!!props.src}
-                    pk={props.pk}
-                    setImage={setAndRefresh}
-                  />
-                </Overlay>
-              )}
-          </>
-        </AspectRatio>
-      </Grid.Col>
-    </>
+    <Grid.Col span={{ base: 12, sm: 4 }}>
+      <AspectRatio
+        ref={ref}
+        maw={IMAGE_DIMENSION}
+        ratio={1}
+        pos='relative'
+        visibleFrom='xs'
+      >
+        <>
+          <ApiImage
+            src={img}
+            thumbnail={props.thumbnail}
+            mah={IMAGE_DIMENSION}
+            maw={IMAGE_DIMENSION}
+            onClick={expandImage}
+          />
+          {props.appRole &&
+            permissions.hasChangeRole(props.appRole) &&
+            hasOverlay &&
+            hovered && (
+              <Overlay color='black' opacity={0.8} onClick={expandImage}>
+                <ImageActionButtons
+                  visible={hovered}
+                  actions={props.imageActions}
+                  apiPath={props.apiPath}
+                  hasImage={!!props.src}
+                  pk={props.pk}
+                  setImage={setAndRefresh}
+                />
+              </Overlay>
+            )}
+        </>
+      </AspectRatio>
+    </Grid.Col>
   );
 }

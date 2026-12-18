@@ -20,6 +20,7 @@ from rest_framework.exceptions import AuthenticationFailed
 import InvenTree.helpers
 from InvenTree.cache import create_session_cache, delete_session_cache
 from InvenTree.config import CONFIG_LOOKUPS, inventreeInstaller
+from InvenTree.context import current_request
 from InvenTree.version import (
     inventreeApiVersion,
     inventreePythonVersion,
@@ -256,16 +257,28 @@ class Check2FAMiddleware(MiddlewareMixin):
         )
 
     def is_multifactor_logged_in(self, request: HttpRequest) -> bool:
-        """Check if the user is logged in with multifactor authentication."""
+        """Check if the user is logged in with multifactor authentication.
+
+        A login from a browser the user previously marked as trusted
+        ("remember this device") skips the MFA stage in allauth, so no 'mfa'
+        authentication record is written to the session. allauth treats a valid
+        trust cookie as equivalent to completing MFA - the cookie is signed,
+        expires, and is bound to the user's current authenticator configuration.
+        """
         from allauth.account.authentication import get_authentication_records
+        from allauth.mfa.internal.flows.trust import is_trusted_browser
         from allauth.mfa.utils import is_mfa_enabled
         from allauth.mfa.webauthn.internal.flows import did_use_passwordless_login
 
+        if not is_mfa_enabled(request.user):
+            return False
+
         authns = get_authentication_records(request, request.user)
 
-        return is_mfa_enabled(request.user) and (
+        return (
             did_use_passwordless_login(request, request.user)
             or any(record.get('method') == 'mfa' for record in authns)
+            or is_trusted_browser(request, request.user)
         )
 
     def process_view(
@@ -282,6 +295,9 @@ class Check2FAMiddleware(MiddlewareMixin):
             return None
         if self.is_allowed_page(request):
             return None
+        # Nothing to enforce - avoid the (database backed) MFA checks below
+        if not self.enforce_2fa(request):
+            return None
         if self.is_multifactor_logged_in(request):
             return None
         # Token based login can not do MFA - but the token must be valid,
@@ -289,9 +305,7 @@ class Check2FAMiddleware(MiddlewareMixin):
         if (token := get_api_token(request)) and token.user_id == request.user.pk:
             return None
 
-        if self.enforce_2fa(request):
-            return self.on_require_2fa(request)
-        return None
+        return self.on_require_2fa(request)
 
     def enforce_2fa(self, request):
         """Use setting to check if MFA should be enforced."""
@@ -340,6 +354,22 @@ class InvenTreeExceptionProcessor(ExceptionProcessor):
         from InvenTree.exceptions import log_error
 
         log_error(path)
+
+
+class InvenTreeCurrentRequestMiddleware:
+    """Track the current request, so that the current user can be determined without access to the request object.
+
+    Refer to InvenTree.context.get_current_user
+    """
+
+    def __init__(self, get_response):
+        """Initialize the middleware."""
+        self.get_response = get_response
+
+    def __call__(self, request):
+        """Process the request within the current request context."""
+        with current_request(request):
+            return self.get_response(request)
 
 
 class InvenTreeRequestCacheMiddleware(MiddlewareMixin):

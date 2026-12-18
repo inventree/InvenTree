@@ -10,7 +10,7 @@ import {
 } from '@tabler/icons-react';
 import type { DataTableRowExpansionProps } from 'mantine-datatable';
 import { type ReactNode, useCallback, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 
 import { ActionButton } from '@lib/components/ActionButton';
 import { ProgressBar } from '@lib/components/ProgressBar';
@@ -107,7 +107,10 @@ export default function SalesOrderLineItemTable({
     fields: importSessionFields,
     onFormSuccess: (response: any) => {
       openImporter(response.pk, {
-        onClose: table.refreshTable
+        onClose: () => {
+          table.refreshTable();
+          orderDetailRefresh();
+        }
       });
     }
   });
@@ -360,9 +363,7 @@ export default function SalesOrderLineItemTable({
 
   const allocateStock = useAllocateToSalesOrderForm({
     orderId: orderId,
-    lineItems: selectedItems.filter(
-      (item) => item.part_detail?.virtual !== true
-    ),
+    lineItems: selectedItems,
     onFormSuccess: () => {
       table.refreshTable();
       table.clearSelectedRecords();
@@ -471,9 +472,7 @@ export default function SalesOrderLineItemTable({
         disabled={!table.hasSelectedRecords}
         color='green'
         onClick={() => {
-          setSelectedItems(
-            table.selectedRecords.filter((r) => r.allocated < r.quantity)
-          );
+          setSelectedItems([...table.selectedRecords]);
           allocateStock.open();
         }}
       />,

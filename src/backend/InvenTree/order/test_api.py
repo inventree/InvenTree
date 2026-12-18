@@ -2114,6 +2114,128 @@ class PurchaseOrderReceiveTest(OrderTest):
         # Line item 2 specified its own batch code - takes precedence
         self.assertEqual(item_2.batch, 'B-xyz-789')
 
+    def test_project_code(self):
+        """Test project_code propagation and overrides when receiving PO line items."""
+        from common.models import ProjectCode
+
+        pc_po = ProjectCode.objects.create(
+            code='PO-RCV-ORDER', description='PO project code'
+        )
+        pc_line = ProjectCode.objects.create(
+            code='PO-RCV-LINE', description='Line item project code'
+        )
+        pc_override = ProjectCode.objects.create(
+            code='PO-RCV-OVR', description='Override project code'
+        )
+
+        po = models.PurchaseOrder.objects.get(pk=1)
+        line_1 = models.PurchaseOrderLineItem.objects.get(pk=1)
+        line_2 = models.PurchaseOrderLineItem.objects.get(pk=2)
+
+        # Case 1: Neither PO nor line has a project code -> received stock has None
+        po.project_code = None
+        po.save()
+        line_1.project_code = None
+        line_1.save()
+
+        response = self.post(
+            self.url,
+            {'items': [{'line_item': line_1.pk, 'quantity': 2}], 'location': 1},
+            expected_code=201,
+        )
+        self.assertIsNone(response.data[0]['project_code'])
+
+        # Case 2: PO has pc_po, line_1 has None, line_2 has pc_line ->
+        # line_1 inherits pc_po, line_2 gets pc_line
+        po.project_code = pc_po
+        po.save()
+        line_2.project_code = pc_line
+        line_2.save()
+
+        response = self.post(
+            self.url,
+            {
+                'items': [
+                    {'line_item': line_1.pk, 'quantity': 2},
+                    {'line_item': line_2.pk, 'quantity': 2},
+                ],
+                'location': 1,
+            },
+            expected_code=201,
+        )
+        by_supplier_part = {item['supplier_part']: item for item in response.data}
+        self.assertEqual(by_supplier_part[line_1.part.pk]['project_code'], pc_po.pk)
+        self.assertEqual(by_supplier_part[line_2.part.pk]['project_code'], pc_line.pk)
+
+        # Case 3: Top-level project_code override applies to lines without explicit override,
+        # while a line-level project_code in the payload takes precedence
+        response = self.post(
+            self.url,
+            {
+                'items': [
+                    {'line_item': line_1.pk, 'quantity': 2},
+                    {'line_item': line_2.pk, 'quantity': 2, 'project_code': pc_line.pk},
+                ],
+                'location': 1,
+                'project_code': pc_override.pk,
+            },
+            expected_code=201,
+        )
+        by_supplier_part = {item['supplier_part']: item for item in response.data}
+        self.assertEqual(
+            by_supplier_part[line_1.part.pk]['project_code'], pc_override.pk
+        )
+        self.assertEqual(by_supplier_part[line_2.part.pk]['project_code'], pc_line.pk)
+
+        # Case 4: Explicitly clearing top-level project_code to None leaves stock without project_code
+        response = self.post(
+            self.url,
+            {
+                'items': [{'line_item': line_1.pk, 'quantity': 2}],
+                'location': 1,
+                'project_code': None,
+            },
+            expected_code=201,
+        )
+        self.assertIsNone(response.data[0]['project_code'])
+
+        # Case 5: Explicitly clearing line-level project_code to None without top-level project_code
+        # leaves received stock without a project code (does not fall back to line or order)
+        response = self.post(
+            self.url,
+            {
+                'items': [
+                    {'line_item': line_2.pk, 'quantity': 2, 'project_code': None}
+                ],
+                'location': 1,
+            },
+            expected_code=201,
+        )
+        self.assertIsNone(response.data[0]['project_code'])
+
+        # Case 5: Serialized items inherit project_code properly
+        base_part = line_1.part.part
+        base_part.trackable = True
+        base_part.save()
+
+        response = self.post(
+            self.url,
+            {
+                'items': [
+                    {
+                        'line_item': line_1.pk,
+                        'quantity': 2,
+                        'serial_numbers': 'PO-PC-SN-1,PO-PC-SN-2',
+                    }
+                ],
+                'location': 1,
+            },
+            expected_code=201,
+        )
+        self.assertEqual(len(response.data), 2)
+        for item in response.data:
+            self.assertEqual(item['project_code'], pc_po.pk)
+
     def test_serial_numbers(self):
         """Test that we can supply a 'serial number' when receiving items."""
         line_1 = models.PurchaseOrderLineItem.objects.get(pk=1)
@@ -2553,6 +2675,164 @@ class PurchaseOrderReceiveTest(OrderTest):
         # Check that the line item has been fully received
         line.refresh_from_db()
         self.assertEqual(line.received, line.quantity)
+
+
+class PurchaseOrderReceivePluginTest(OrderTest):
+    """Tests for plugin validation when receiving PurchaseOrder line items.
+
+    Uses the 'RECEIVE_REQUIRE_BATCH_CODE' setting of the SampleValidatorPlugin,
+    which rejects receipt of trackable parts without a batch code.
+    """
+
+    def setUp(self):
+        """Enable the sample validation plugin and place the order."""
+        from plugin import registry
+
+        super().setUp()
+
+        self.assignRole('purchase_order.add')
+
+        self.url = reverse('api-po-receive', kwargs={'pk': 1})
+        self.n = StockItem.objects.count()
+
+        order = models.PurchaseOrder.objects.get(pk=1)
+        order.status = PurchaseOrderStatus.PLACED.value
+        order.save()
+
+        self.ensurePluginsLoaded()
+        registry.set_plugin_state('validator', True)
+        self.plugin = registry.get_plugin('validator', active=True)
+        self.assertIsNotNone(self.plugin)
+        self.plugin.set_setting('RECEIVE_REQUIRE_BATCH_CODE', True)
+
+        # Line 1 references a trackable part, line 2 does not
+        self.line_1 = models.PurchaseOrderLineItem.objects.get(pk=1)
+        self.line_2 = models.PurchaseOrderLineItem.objects.get(pk=23)
+
+        part_1 = self.line_1.part.part
+        part_1.trackable = True
+        part_1.save()
+
+        self.assertNotEqual(part_1.pk, self.line_2.part.part.pk)
+        self.assertFalse(self.line_2.part.part.trackable)
+
+    def tearDown(self):
+        """Disable the sample validation plugin."""
+        from plugin import registry
+
+        self.plugin.set_setting('RECEIVE_REQUIRE_BATCH_CODE', False)
+        registry.set_plugin_state('validator', False)
+
+        super().tearDown()
+
+    def test_api_error_against_row(self):
+        """A rejected line item reports the error against its own row and field."""
+        data = {
+            'items': [
+                {'line_item': 23, 'quantity': 10},
+                {'line_item': 1, 'quantity': 10},
+            ],
+            'location': 1,
+        }
+
+        received_2 = self.line_2.received
+
+        response = self.post(self.url, data, expected_code=400)
+
+        errors = response.data['items']
+        self.assertEqual(len(errors), 2)
+        self.assertEqual(errors[0], {})
+        self.assertIn('A batch code is required', str(errors[1]['batch_code']))
+
+        # Nothing has been received (including the *valid* line item)
+        self.assertEqual(self.n, StockItem.objects.count())
+        self.line_1.refresh_from_db()
+        self.line_2.refresh_from_db()
+        self.assertEqual(self.line_1.received, 0)
+        self.assertEqual(self.line_2.received, received_2)
+
+        # Supplying a batch code for the trackable line item allows receipt
+        data['items'][1]['batch_code'] = 'B-001'
+        self.post(self.url, data, expected_code=201)
+        self.assertEqual(self.n + 2, StockItem.objects.count())
+
+    def test_api_top_level_batch_code(self):
+        """A top-level batch code is passed through to the plugin for each line."""
+        data = {
+            'items': [{'line_item': 1, 'quantity': 10}],
+            'location': 1,
+            'batch_code': 'B-TOP',
+        }
+
+        self.post(self.url, data, expected_code=201)
+
+        item = StockItem.objects.filter(supplier_part=self.line_1.part).last()
+        self.assertEqual(item.batch, 'B-TOP')
+
+    def test_api_non_field_error(self):
+        """A plain string error is reported against the row as a whole."""
+        with mock.patch.object(
+            self.plugin,
+            'validate_purchase_order_receive',
+            side_effect=ValidationError('Receiving is blocked'),
+        ):
+            response = self.post(
+                self.url,
+                {'items': [{'line_item': 23, 'quantity': 10}], 'location': 1},
+                expected_code=400,
+            )
+
+        self.assertIn(
+            'Receiving is blocked', str(response.data['items'][0]['non_field_errors'])
+        )
+        self.assertEqual(self.n, StockItem.objects.count())
+
+    def test_plugin_failure_rejects(self):
+        """An unexpected plugin exception rejects the receipt (fails closed)."""
+        with mock.patch.object(
+            self.plugin,
+            'validate_purchase_order_receive',
+            side_effect=RuntimeError('plugin bug'),
+        ):
+            response = self.post(
+                self.url,
+                {
+                    'items': [{'line_item': 23, 'quantity': 10, 'batch_code': 'B1'}],
+                    'location': 1,
+                },
+                expected_code=400,
+            )
+
+        self.assertIn('Error running plugin validation', str(response.data))
+        self.assertEqual(self.n, StockItem.objects.count())
+
+    def test_model_receive(self):
+        """Plugin validation also runs when receiving via the model directly."""
+        order = self.line_1.order
+        location = StockLocation.objects.get(pk=1)
+
+        with self.assertRaises(ValidationError) as ctx:
+            order.receive_line_item(self.line_1, location, 10, user=None)
+
+        self.assertIn('batch_code', ctx.exception.message_dict)
+        self.assertEqual(self.n, StockItem.objects.count())
+
+        order.receive_line_item(
+            self.line_1, location, 10, user=None, batch_code='B-002'
+        )
+        self.assertEqual(self.n + 1, StockItem.objects.count())
+
+    def test_plugin_disabled_setting(self):
+        """With the setting disabled, items are received without a batch code."""
+        self.plugin.set_setting('RECEIVE_REQUIRE_BATCH_CODE', False)
+
+        self.post(
+            self.url,
+            {'items': [{'line_item': 1, 'quantity': 10}], 'location': 1},
+            expected_code=201,
+        )
+
+        self.assertEqual(self.n + 1, StockItem.objects.count())
 
 
 class SalesOrderTest(OrderTest):
@@ -4575,6 +4855,140 @@ class ReturnOrderTests(InvenTreeAPITestCase):
 
         stock_item.refresh_from_db()
         self.assertEqual(stock_item.quantity, 6)
+
+    def test_line_item_customer_mismatch(self):
+        """Stock not assigned to the order's customer cannot be added to a return.
+
+        Regression test: ReturnOrderLineItem.clean() did not check that the
+        stock item belonged to the return order customer, so any stock could
+        be added to a return order and quarantined on receipt.
+        """
+        customer = Company.objects.get(pk=4)
+        other = Company.objects.get(pk=5)
+
+        rma = models.ReturnOrder.objects.create(
+            customer=customer, description='A return order'
+        )
+
+        part = Part.objects.get(pk=25)
+
+        own_item = StockItem.objects.create(part=part, customer=customer, quantity=10)
+        other_item = StockItem.objects.create(part=part, customer=other, quantity=10)
+        warehouse_item = StockItem.objects.create(part=part, quantity=10)
+
+        self.assignRole('return_order.add')
+        self.assignRole('return_order.change')
+
+        url = reverse('api-return-order-line-list')
+
+        n = models.ReturnOrderLineItem.objects.count()
+
+        # Stock belonging to a different customer, or to no customer, is rejected
+        for item in [other_item, warehouse_item]:
+            response = self.post(
+                url,
+                {'order': rma.pk, 'item': item.pk, 'quantity': 1},
+                expected_code=400,
+            )
+            self.assertIn(
+                'Stock item is not assigned to the return order customer',
+                str(response.data['item']),
+            )
+
+        self.assertEqual(models.ReturnOrderLineItem.objects.count(), n)
+
+        # Stock belonging to the order's customer is accepted
+        line_pk = self.post(
+            url,
+            {'order': rma.pk, 'item': own_item.pk, 'quantity': 1},
+            expected_code=201,
+        ).data['pk']
+
+        # The line cannot be changed to point at unrelated stock
+        detail_url = reverse('api-return-order-line-detail', kwargs={'pk': line_pk})
+        self.patch(detail_url, {'item': warehouse_item.pk}, expected_code=400)
+
+        line = models.ReturnOrderLineItem.objects.get(pk=line_pk)
+        self.assertEqual(line.item, own_item)
+
+        # Other fields can still be edited
+        self.patch(detail_url, {'reference': 'Updated'}, expected_code=200)
+
+    def test_receive_customer_changed(self):
+        """Receipt is refused if the stock item no longer belongs to the customer."""
+        customer = Company.objects.get(pk=4)
+        other = Company.objects.get(pk=5)
+
+        rma = models.ReturnOrder.objects.create(
+            customer=customer, description='A return order'
+        )
+        rma.issue_order()
+
+        part = Part.objects.get(pk=25)
+        location = StockLocation.objects.get(pk=1)
+
+        stock_item = StockItem.objects.create(part=part, customer=customer, quantity=10)
+        line = models.ReturnOrderLineItem.objects.create(
+            order=rma, item=stock_item, quantity=4
+        )
+
+        # The stock item is reassigned after the line was added
+        stock_item.customer = other
+        stock_item.save()
+
+        n_items = StockItem.objects.count()
+
+        self.assignRole('return_order.add')
+
+        url = reverse('api-return-order-receive', kwargs={'pk': rma.pk})
+
+        response = self.post(
+            url, {'items': [{'item': line.pk}], 'location': 1}, expected_code=400
+        )
+        self.assertIn(
+            'Stock item is not assigned to the return order customer',
+            str(response.data),
+        )
+
+        # The model method refuses too
+        with self.assertRaises(ValidationError):
+            rma.receive_line_item(line, location, None)
+
+        # Nothing was split, moved or quarantined
+        self.assertEqual(StockItem.objects.count(), n_items)
+
+        stock_item.refresh_from_db()
+        self.assertEqual(stock_item.quantity, 10)
+        self.assertEqual(stock_item.customer, other)
+        self.assertIsNone(stock_item.location)
+
+        line.refresh_from_db()
+        self.assertIsNone(line.received_date)
+
+    def test_receive_line_from_other_order(self):
+        """A line item from a different return order cannot be received."""
+        customer = Company.objects.get(pk=4)
+
+        rma_a = models.ReturnOrder.objects.create(customer=customer, description='A')
+        rma_b = models.ReturnOrder.objects.create(customer=customer, description='B')
+        rma_a.issue_order()
+        rma_b.issue_order()
+
+        part = Part.objects.get(pk=25)
+        stock_item = StockItem.objects.create(part=part, customer=customer, quantity=1)
+        line = models.ReturnOrderLineItem.objects.create(order=rma_b, item=stock_item)
+
+        self.assignRole('return_order.add')
+
+        url = reverse('api-return-order-receive', kwargs={'pk': rma_a.pk})
+
+        response = self.post(
+            url, {'items': [{'item': line.pk}], 'location': 1}, expected_code=400
+        )
+        self.assertIn('Line item does not match return order', str(response.data))
+
+        line.refresh_from_db()
+        self.assertIsNone(line.received_date)
 
     def test_complete_stale_instance_is_noop(self):
         """A second completion attempt with a stale instance must be a no-op.
