@@ -1270,6 +1270,7 @@ FLAGS = {
         {'condition': 'parameter', 'value': 'ngen='}
     ],  # Should next-gen features be turned on?
     'OIDC': [{'condition': 'boolean', 'value': True}],
+    'REFERENCE_SOURCES': [{'condition': 'boolean', 'value': False}],
 }
 
 # Get custom flags from environment/yaml

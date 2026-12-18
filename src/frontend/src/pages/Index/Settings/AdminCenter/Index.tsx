@@ -34,6 +34,10 @@ import PermissionDenied from '../../../../components/errors/PermissionDenied';
 import PageTitle from '../../../../components/nav/PageTitle';
 import { SettingsHeader } from '../../../../components/nav/SettingsHeader';
 import { PanelGroup } from '../../../../components/panels/PanelGroup';
+import {
+  ReferencePanel,
+  useReferenceSources
+} from '../../../../components/panels/ReferencePanel';
 import { GlobalSettingList } from '../../../../components/settings/SettingList';
 import { Loadable } from '../../../../functions/loading';
 import { useUserState } from '../../../../states/UserState';
@@ -130,6 +134,7 @@ const AssetTable = Loadable(
 export default function AdminCenter() {
   const user = useUserState();
 
+  const referencesEnabled = useReferenceSources();
   const adminCenterPanels: PanelType[] = useMemo(() => {
     return [
       {
@@ -230,6 +235,14 @@ export default function AdminCenter() {
         content: <UnitManagementPanel />
       },
       {
+        name: 'reference-sources',
+        label: t`Reference Sources`,
+        icon: <IconList />,
+        content:
+          referencesEnabled && user.isStaff() ? <ReferencePanel /> : null,
+        hidden: !referencesEnabled || !user.isStaff()
+      },
+      {
         name: 'parameters',
         label: t`Parameters`,
         icon: <IconList />,
@@ -310,7 +323,7 @@ export default function AdminCenter() {
         hidden: !user.hasViewRole(UserRoles.admin)
       }
     ];
-  }, [user]);
+  }, [user, referencesEnabled]);
   const grouping: PanelGroupType[] = useMemo(() => {
     return [
       { id: 'home', label: '', panelIDs: ['home'] },
@@ -336,6 +349,7 @@ export default function AdminCenter() {
           'import',
           'export',
           'project-codes',
+          'reference-sources',
           'custom-states',
           'custom-units'
         ]

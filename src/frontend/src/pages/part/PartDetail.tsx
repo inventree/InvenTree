@@ -1,3 +1,10 @@
+import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
+import { ModelType } from '@lib/enums/ModelType';
+import { UserRoles } from '@lib/enums/Roles';
+import { apiUrl } from '@lib/functions/Api';
+import { getDetailUrl } from '@lib/functions/Navigation';
+import type { StockOperationProps } from '@lib/types/Forms';
+import type { PanelType } from '@lib/types/Panel';
 import { t } from '@lingui/core/macro';
 import {
   ActionIcon,
@@ -38,14 +45,6 @@ import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import Select from 'react-select';
-
-import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
-import { ModelType } from '@lib/enums/ModelType';
-import { UserRoles } from '@lib/enums/Roles';
-import { apiUrl } from '@lib/functions/Api';
-import { getDetailUrl } from '@lib/functions/Navigation';
-import type { StockOperationProps } from '@lib/types/Forms';
-import type { PanelType } from '@lib/types/Panel';
 import AdminButton from '../../components/buttons/AdminButton';
 import StarredToggleButton from '../../components/buttons/StarredToggleButton';
 import DetailsBadge from '../../components/details/DetailsBadge';
@@ -61,6 +60,10 @@ import InstanceDetail from '../../components/nav/InstanceDetail';
 import NavigationTree from '../../components/nav/NavigationTree';
 import { PageDetail } from '../../components/nav/PageDetail';
 import { PanelGroup } from '../../components/panels/PanelGroup';
+import {
+  ReferencePanel,
+  useReferenceSources
+} from '../../components/panels/ReferencePanel';
 import { RenderPart } from '../../components/render/Part';
 import OrderPartsWizard from '../../components/wizards/OrderPartsWizard';
 import { useApi } from '../../contexts/ApiContext';
@@ -288,6 +291,7 @@ export default function PartDetail() {
   }, [enableRevisionSelection, part, partRevisionOptions]);
 
   // Part data panels (recalculate when part data changes)
+  const referencesEnabled = useReferenceSources();
   const partPanels: PanelType[] = useMemo(() => {
     return [
       {
@@ -302,6 +306,16 @@ export default function PartDetail() {
             additionalContent={revisionSelector}
           />
         )
+      },
+      {
+        name: 'external-references',
+        label: t`External References`,
+        icon: <IconListTree />,
+        hidden: !referencesEnabled || !part.pk,
+        content:
+          part.pk && referencesEnabled ? (
+            <ReferencePanel key={part.pk} part={part.pk} />
+          ) : null
       },
       {
         name: 'stock',
@@ -486,6 +500,7 @@ export default function PartDetail() {
     ];
   }, [
     id,
+    referencesEnabled,
     part,
     user,
     globalSettings,
