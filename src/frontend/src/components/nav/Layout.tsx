@@ -3,7 +3,7 @@ import { Container, Flex, Space } from '@mantine/core';
 import { Spotlight, type SpotlightActionData } from '@mantine/spotlight';
 import { IconSearch } from '@tabler/icons-react';
 import { type JSX, lazy, useEffect, useMemo, useState } from 'react';
-import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 
 import { Boundary } from '@lib/components/Boundary';
 import { identifierString } from '@lib/functions/Conversion';
@@ -83,7 +83,7 @@ export default function LayoutComponent() {
       }
 
       const url = apiUrl(ApiEndpoints.plugin_ui_features_list, undefined, {
-        feature_type: PluginUIFeatureType.spotlight_action
+        feature: PluginUIFeatureType.spotlight_action
       });
 
       return api.get(url).then((response: any) => response.data);

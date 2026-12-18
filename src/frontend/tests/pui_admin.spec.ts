@@ -9,7 +9,12 @@ import type { Page } from '@playwright/test';
 import { createApi } from './api.js';
 import { expect, generateUUID, test } from './baseFixtures.js';
 import { adminuser } from './defaults.js';
-import { clickOnRowMenu, loadTab, tableSearch } from './helpers.js';
+import {
+  clickOnRowMenu,
+  clickOnRowMenuItem,
+  loadTab,
+  tableSearch
+} from './helpers.js';
 import { doCachedLogin } from './login.js';
 
 // Return the accordion control with the given title
@@ -134,24 +139,20 @@ test('Admin - Users and Groups', async ({ browser }) => {
 
   // Lock and unlock the user via the row actions
   const userCell = page.getByRole('cell', { name: userName, exact: true });
-  await clickOnRowMenu(userCell);
-  await page.getByRole('menuitem', { name: 'Lock user' }).click();
+  await clickOnRowMenuItem(page, userCell, 'Lock user');
   await page.getByText('User updated successfully').first().waitFor();
 
-  await clickOnRowMenu(userCell);
-  await page.getByRole('menuitem', { name: 'Unlock user' }).click();
+  await clickOnRowMenuItem(page, userCell, 'Unlock user');
   await page.waitForLoadState('networkidle');
 
   // Edit via row action (opens the drawer)
-  await clickOnRowMenu(userCell);
-  await page.getByRole('menuitem', { name: 'Edit' }).click();
+  await clickOnRowMenuItem(page, userCell, 'Edit');
   await page.getByText('User Details').waitFor();
   await page.keyboard.press('Escape');
   await page.waitForTimeout(250);
 
   // Delete the user
-  await clickOnRowMenu(userCell);
-  await page.getByRole('menuitem', { name: 'Delete' }).click();
+  await clickOnRowMenuItem(page, userCell, 'Delete');
   await page.getByRole('button', { name: 'Delete' }).click();
   await page.getByText('User deleted').first().waitFor();
 
@@ -236,6 +237,12 @@ test('Admin - Misc Panels', async ({ browser }) => {
 test('Admin - Identity Federation', async ({ browser }) => {
   const appName = `pw-oidc-${generateUUID().slice(0, 6)}`;
 
+  // Ensure SCIM starts disabled (e.g. if a previous run failed part-way through)
+  const api = await createApi({});
+  const response = await api.post('admin/scim/disable/');
+  expect(response.ok(), await response.text()).toBeTruthy();
+  await api.dispose();
+
   const page = await doCachedLogin(browser, {
     user: adminuser,
     url: 'settings/admin/identity'
@@ -247,12 +254,16 @@ test('Admin - Identity Federation', async ({ browser }) => {
   await page.getByRole('button', { name: 'Enable SCIM' }).click();
   await page.getByText('SCIM Bearer Secret').waitFor();
   await page.getByText('This secret is only shown once').waitFor();
-  await page.keyboard.press('Escape');
+  const modal1 = page.getByRole('dialog', { name: 'SCIM Bearer Secret' });
+  await modal1.press('Escape');
+  await expect(modal1).toBeHidden();
 
   // Rotate the secret
   await page.getByRole('button', { name: 'Rotate Secret' }).click();
   await page.getByText('SCIM Bearer Secret').waitFor();
-  await page.keyboard.press('Escape');
+  const modal2 = page.getByRole('dialog', { name: 'SCIM Bearer Secret' });
+  await modal2.press('Escape');
+  await expect(modal2).toBeHidden();
 
   // Disable SCIM again
   await page.getByRole('button', { name: 'Disable SCIM' }).click();
@@ -278,11 +289,22 @@ test('Admin - Identity Federation', async ({ browser }) => {
   await page.getByText('OIDC Callback URL').waitFor();
   await page.keyboard.press('Escape');
 
+  // Wait for the "success" notification to close, as it can cover the row menu
+  // and intercept clicks (which closes the menu).
+  // Note: move the mouse away first - hovering pauses the auto-close timer
+  await page.mouse.move(0, 0);
+  await expect(page.locator('#form-success')).toBeHidden({ timeout: 15000 });
+
   // Edit, then delete the application
   const cell = page.getByRole('cell', { name: appName, exact: true });
   await clickOnRowMenu(cell);
   await page.getByRole('menuitem', { name: 'Edit' }).click();
   await page.getByRole('button', { name: 'Cancel' }).click();
+
+  // Toasts overlap the row menu; wait for them to clear
+  await expect(page.locator('.mantine-Notification-root')).toHaveCount(0, {
+    timeout: 15000
+  });
 
   await clickOnRowMenu(cell);
   await page.getByRole('menuitem', { name: 'Delete' }).click();

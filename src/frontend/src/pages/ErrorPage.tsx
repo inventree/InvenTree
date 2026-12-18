@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { useDocumentTitle } from '@mantine/hooks';
 import { useEffect, useState } from 'react';
-import { useRouteError } from 'react-router-dom';
+import { useRouteError } from 'react-router';
 
 import type { ErrorResponse } from '@lib/types/Auth';
 import GenericErrorPage from '../components/errors/GenericErrorPage';

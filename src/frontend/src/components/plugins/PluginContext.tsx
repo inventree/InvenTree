@@ -1,6 +1,6 @@
 import { useMantineColorScheme, useMantineTheme } from '@mantine/core';
 import { Suspense, lazy, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 import { api, queryClient } from '../../App';
 import { useLocalState } from '../../states/LocalState';
@@ -13,6 +13,7 @@ import { useUserState } from '../../states/UserState';
 import { ModelInformationDict } from '@lib/enums/ModelInformation';
 import type { ApiFormModalProps } from '@lib/types/Forms';
 import {
+  type DetailsRenderProps,
   INVENTREE_MANTINE_VERSION,
   INVENTREE_PLUGIN_VERSION,
   INVENTREE_REACT_VERSION,
@@ -74,6 +75,14 @@ const InvenTreeTableInternal = lazy(() =>
   }))
 );
 
+// Lazy loaded, for the same reason as InvenTreeTableInternal above:
+// only plugins which render a details grid should pay for loading it.
+const ItemDetailsGrid = lazy(() =>
+  import('../details/ItemDetails').then((m) => ({
+    default: m.ItemDetailsGrid
+  }))
+);
+
 export const useInvenTreeContext = () => {
   const [locale, host] = useLocalState(useShallow((s) => [s.language, s.host]));
   const [server] = useServerApiState(useShallow((s) => [s.server]));
@@ -123,6 +132,13 @@ export const useInvenTreeContext = () => {
           openGlobalPreview(modelType, id, instance, undefined, onClose),
         close: () => closeGlobalPreview(),
         isOpen: () => getGlobalPreviewState().isOpen
+      },
+      layout: {
+        renderDetails: ({ tables, children }: DetailsRenderProps) => (
+          <Suspense fallback={null}>
+            <ItemDetailsGrid tables={tables}>{children}</ItemDetailsGrid>
+          </Suspense>
+        )
       },
       tables: {
         renderTable: (props: InvenTreeTableRenderProps<any>) => (

@@ -12,6 +12,7 @@ from django.test import TransactionTestCase, skipUnlessDBFeature
 from django.urls import reverse
 
 from importer.models import DataImportColumnMap, DataImportRow, DataImportSession
+from importer.status_codes import DataImportStatusCode
 from InvenTree.unit_test import AdminTestCase, InvenTreeAPITestCase, InvenTreeTestCase
 
 
@@ -479,6 +480,49 @@ class ImporterTest(ImporterMixin, InvenTreeTestCase):
         self.assertEqual(item.part, part)
         self.assertEqual(item.batch, 'Updated batch')
 
+    def test_update_records_missing_id(self):
+        """A row without an ID in update mode is flagged as invalid (without blocking the session)."""
+        from part.models import Part, PartCategory
+        from stock.models import StockItem
+
+        category = PartCategory.objects.create(
+            name='Missing ID Category', description='Test category'
+        )
+        part = Part.objects.create(
+            category=category, name='Missing ID Part', description='Test part'
+        )
+        item = StockItem.objects.create(part=part, quantity=10, batch='Original')
+
+        csv_content = f'ID,batch\n{item.pk},Updated\n,No ID\n'
+        data_file = ContentFile(csv_content, 'stock_missing_id.csv')
+
+        session = DataImportSession.objects.create(
+            data_file=data_file, model_type='stockitem', update_records=True
+        )
+
+        # Previously, the row without an ID raised an uncaught exception here
+        session.accept_mapping()
+        session.refresh_from_db()
+
+        self.assertEqual(session.status, DataImportStatusCode.PROCESSING.value)
+        self.assertEqual(session.rows.count(), 2)
+
+        valid_row = session.rows.get(row_index=0)
+        invalid_row = session.rows.get(row_index=1)
+
+        self.assertTrue(valid_row.valid)
+        self.assertFalse(invalid_row.valid)
+        self.assertIn('ID is required', str(invalid_row.errors['non_field_errors']))
+
+        # Re-validating with commit=True must not raise either
+        self.assertFalse(invalid_row.validate(commit=True))
+        self.assertFalse(invalid_row.complete)
+
+        # The valid row can still be imported
+        self.assertTrue(valid_row.validate(commit=True))
+        item.refresh_from_db()
+        self.assertEqual(item.batch, 'Updated')
+
     def test_lookup_field_ambiguous_match(self):
         """Test the behavior of lookup_related_field for ambiguous and pinned matches."""
         from django.core.exceptions import ValidationError as DjangoValidationError
@@ -676,6 +720,147 @@ class ImporterTest(ImporterMixin, InvenTreeTestCase):
             quantity_mapping.save()
 
 
+class DuplicateImportTest(ImporterMixin, InvenTreeTestCase):
+    """Tests ensuring that data rows are not duplicated by repeated imports."""
+
+    def helper_session(self) -> DataImportSession:
+        """Create a company import session, ready for column mapping."""
+        session = DataImportSession.objects.create(
+            data_file=self.helper_file('companies.csv'), model_type='company'
+        )
+        self.assertEqual(session.status, DataImportStatusCode.MAPPING.value)
+        return session
+
+    def assertNoDuplicateRows(self, session, expected: int):
+        """Check that the session has the expected number of unique rows."""
+        indices = list(session.rows.values_list('row_index', flat=True))
+        self.assertEqual(len(indices), expected)
+        self.assertEqual(len(set(indices)), expected)
+
+    def test_accept_mapping_twice(self):
+        """The column mapping can only be accepted once."""
+        from django.core.exceptions import ValidationError
+
+        session = self.helper_session()
+
+        # Note: The background worker is not running, so the import runs synchronously
+        session.accept_mapping()
+        session.refresh_from_db()
+        self.assertEqual(session.status, DataImportStatusCode.PROCESSING.value)
+        self.assertNoDuplicateRows(session, 12)
+
+        pks = set(session.rows.values_list('pk', flat=True))
+
+        # A repeated request (e.g. a double-click) is rejected
+        with self.assertRaises(ValidationError):
+            session.accept_mapping()
+
+        # A stale session instance (loaded before the import started) is also rejected
+        stale = DataImportSession.objects.get(pk=session.pk)
+        stale.status = DataImportStatusCode.MAPPING.value
+
+        with self.assertRaises(ValidationError):
+            stale.trigger_data_import()
+
+        # The original rows are untouched
+        self.assertEqual(set(session.rows.values_list('pk', flat=True)), pks)
+
+    def test_import_data_repeated(self):
+        """Running the import task again (e.g. a duplicated task) is a no-op."""
+        session = self.helper_session()
+
+        session.import_data()
+        self.assertEqual(session.status, DataImportStatusCode.PROCESSING.value)
+        self.assertNoDuplicateRows(session, 12)
+        pks = set(session.rows.values_list('pk', flat=True))
+
+        DataImportSession.objects.get(pk=session.pk).import_data()
+
+        self.assertNoDuplicateRows(session, 12)
+        self.assertEqual(set(session.rows.values_list('pk', flat=True)), pks)
+
+    def test_import_data_overlapping(self):
+        """Two overlapping import tasks for the same session do not duplicate rows.
+
+        The second task starts (and completes) while the first task is still
+        extracting row data - before the first task has written any rows.
+        """
+        session = self.helper_session()
+
+        original_extract = DataImportRow.extract_data
+        nested = []
+
+        def extract_and_start_another_import(row, *args, **kwargs):
+            if not nested:
+                nested.append(True)
+                # Run a complete, separate import while this one is in progress
+                DataImportSession.objects.get(pk=session.pk).import_data()
+            return original_extract(row, *args, **kwargs)
+
+        with mock.patch.object(
+            DataImportRow, 'extract_data', extract_and_start_another_import
+        ):
+            session.import_data()
+
+        self.assertTrue(nested)
+        session.refresh_from_db()
+        self.assertEqual(session.status, DataImportStatusCode.PROCESSING.value)
+        self.assertNoDuplicateRows(session, 12)
+
+
+@skipUnlessDBFeature('has_select_for_update')
+class AcceptMappingConcurrencyTest(ImporterMixin, TransactionTestCase):
+    """Concurrent requests to accept the column mapping start only one import."""
+
+    def test_concurrent_accept_mapping(self):
+        """Two concurrent requests: only one triggers the data import."""
+        from django.core.exceptions import ValidationError
+
+        session = DataImportSession.objects.create(
+            data_file=self.helper_file('companies.csv'), model_type='company'
+        )
+
+        # Ensure both threads have passed the initial status check before
+        # either one attempts to trigger the import
+        barrier = threading.Barrier(2, timeout=5)
+        original_required_fields = DataImportSession.required_fields
+
+        def synced_required_fields(instance):
+            barrier.wait(timeout=5)
+            return original_required_fields(instance)
+
+        results = []
+
+        def accept():
+            try:
+                DataImportSession.objects.get(pk=session.pk).accept_mapping()
+                results.append('ok')
+            except ValidationError:
+                results.append('rejected')
+            except Exception as exc:  # pragma: no cover - surfaced via results
+                results.append(exc)
+            finally:
+                connection.close()
+
+        with mock.patch.object(
+            DataImportSession, 'required_fields', synced_required_fields
+        ):
+            threads = [threading.Thread(target=accept) for _ in range(2)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=30)
+
+        self.assertEqual(sorted(results, key=str), ['ok', 'rejected'])
+
+        session.refresh_from_db()
+        self.assertEqual(session.status, DataImportStatusCode.PROCESSING.value)
+
+        indices = list(session.rows.values_list('row_index', flat=True))
+        self.assertEqual(len(indices), 12)
+        self.assertEqual(len(set(indices)), 12)
+
+
 @skipUnlessDBFeature('has_select_for_update')
 class DataImportRowConcurrencyTest(ImporterMixin, TransactionTestCase):
     """Genuine cross-transaction regression test for row locking during a data-import update.
@@ -786,6 +971,20 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
 
         url = reverse('api-importer-session-list')
 
+        # Initially the user does not have the right permissions
+        self.post(
+            url,
+            {
+                'model_type': 'partcategory',
+                'data_file': self.helper_file('part_categories.csv'),
+            },
+            format='multipart',
+            expected_code=403,
+        )
+
+        # Assign correct permission to user
+        self.assignRole('part_category.add')
+
         # Load data file
         data_file = self.helper_file('part_categories.csv')
 
@@ -793,6 +992,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
             url,
             {'model_type': 'partcategory', 'data_file': data_file},
             format='multipart',
+            expected_code=201,
         ).data
 
         self.assertFalse(data['update_records'])
@@ -815,12 +1015,6 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
 
         # Accept the field mappings
         url = reverse('api-import-session-accept-fields', kwargs={'pk': session_id})
-
-        # Initially the user does not have the right permissions
-        self.post(url, expected_code=403)
-
-        # Assign correct permission to user
-        self.assignRole('part_category.add')
 
         self.post(url, expected_code=200)
 
@@ -885,7 +1079,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
             description='Target part for a corrected import row',
         )
         initial_count = StockItem.objects.count()
-        self.assignRole('stock.change')
+        self.assignRole('stock.add')
 
         # Upload a row containing an invalid part reference.
         session_data = self.post(
@@ -953,7 +1147,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         from company.models import Company
 
         initial_count = Company.objects.count()
-        self.assignRole('purchase_order.change')
+        self.assignRole('purchase_order.add')
 
         session_data = self.post(
             reverse('api-importer-session-list'),
@@ -1008,6 +1202,167 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         self.assertFalse(detail['complete'])
         self.assertTrue(detail['errors']['non_field_errors'])
 
+    def test_accept_rows_save_error_recorded_against_row(self):
+        """An error raised during save() is recorded against the failing row.
+
+        Parameters cannot be saved against a locked part, but this check is only
+        performed in Parameter.save() (not during serializer validation).
+        The error must be logged against the individual row, and the remaining
+        rows must still be imported.
+        """
+        from common.models import InvenTreeSetting, Parameter, ParameterTemplate
+        from part.models import Part
+
+        InvenTreeSetting.set_setting('PART_ENABLE_LOCKING', True)
+
+        template = ParameterTemplate.objects.create(name='Locked import test')
+        locked_part = Part.objects.create(
+            name='Locked import part', description='Locked', locked=True
+        )
+        unlocked_part = Part.objects.create(
+            name='Unlocked import part', description='Unlocked'
+        )
+
+        self.assignRole('part.change')
+
+        session_data = self.post(
+            reverse('api-importer-session-list'),
+            {
+                'model_type': 'parameter',
+                'data_file': ContentFile(
+                    'template,model_type,model_id,data\n'
+                    f'{template.pk},part,{locked_part.pk},1\n'
+                    f'{template.pk},part,{unlocked_part.pk},2\n',
+                    'locked_parameters.csv',
+                ),
+            },
+            format='multipart',
+            expected_code=201,
+        ).data
+        session_id = session_data['pk']
+
+        self.post(
+            reverse('api-import-session-accept-fields', kwargs={'pk': session_id}),
+            expected_code=200,
+        )
+
+        locked_row, unlocked_row = DataImportRow.objects.filter(
+            session_id=session_id
+        ).order_by('row_index')
+
+        # Both rows pass serializer validation - the lock is only checked on save
+        for row in [locked_row, unlocked_row]:
+            self.assertTrue(row.valid, row.errors)
+            self.assertFalse(row.complete)
+
+        # The locked row is first, so the second row must still be processed
+        self.post(
+            reverse('api-import-session-accept-rows', kwargs={'pk': session_id}),
+            {'rows': [locked_row.pk, unlocked_row.pk]},
+            format='json',
+            expected_code=201,
+        )
+
+        locked_row.refresh_from_db()
+        unlocked_row.refresh_from_db()
+
+        self.assertFalse(locked_row.complete)
+        self.assertFalse(locked_row.valid)
+        self.assertIn('non_field_errors', locked_row.errors)
+        self.assertIn('locked', str(locked_row.errors['non_field_errors']))
+
+        self.assertTrue(unlocked_row.complete)
+        self.assertFalse(unlocked_row.errors)
+
+        self.assertFalse(
+            Parameter.objects.filter(
+                template=template, model_id=locked_part.pk
+            ).exists()
+        )
+        self.assertTrue(
+            Parameter.objects.filter(
+                template=template, model_id=unlocked_part.pk
+            ).exists()
+        )
+
+    def test_accept_rows_unexpected_error_recorded_against_row(self):
+        """An unexpected error during save() is logged, and recorded against the row.
+
+        The remaining rows must still be imported.
+        """
+        from error_report.models import Error
+
+        from company.models import Company
+        from company.serializers import CompanySerializer
+
+        self.assignRole('purchase_order.add')
+
+        session_data = self.post(
+            reverse('api-importer-session-list'),
+            {
+                'model_type': 'company',
+                'data_file': ContentFile(
+                    'name,description\n'
+                    'Unexpected error company,First row\n'
+                    'Imported company,Second row\n',
+                    'unexpected_error.csv',
+                ),
+            },
+            format='multipart',
+            expected_code=201,
+        ).data
+        session_id = session_data['pk']
+
+        self.post(
+            reverse('api-import-session-accept-fields', kwargs={'pk': session_id}),
+            expected_code=200,
+        )
+
+        bad_row, good_row = DataImportRow.objects.filter(
+            session_id=session_id
+        ).order_by('row_index')
+
+        original_save = CompanySerializer.save
+
+        def flaky_save(serializer, **kwargs):
+            if serializer.validated_data.get('name') == 'Unexpected error company':
+                raise RuntimeError('Something unexpected happened')
+            return original_save(serializer, **kwargs)
+
+        n_errors = Error.objects.count()
+
+        with mock.patch.object(CompanySerializer, 'save', flaky_save):
+            self.post(
+                reverse('api-import-session-accept-rows', kwargs={'pk': session_id}),
+                {'rows': [bad_row.pk, good_row.pk]},
+                format='json',
+                expected_code=201,
+            )
+
+        bad_row.refresh_from_db()
+        good_row.refresh_from_db()
+
+        # The error is recorded against the failing row
+        self.assertFalse(bad_row.complete)
+        self.assertFalse(bad_row.valid)
+        msg = str(bad_row.errors['non_field_errors'])
+        self.assertIn('RuntimeError', msg)
+        # Exception details are not exposed outside of DEBUG mode
+        self.assertNotIn('Something unexpected happened', msg)
+
+        # The error is logged to the database
+        self.assertEqual(Error.objects.count(), n_errors + 1)
+        error = Error.objects.order_by('-pk').first()
+        self.assertTrue(error.path.startswith('importer:'))
+        self.assertIn('Something unexpected happened', error.info)
+
+        # The remaining row is still imported
+        self.assertTrue(good_row.complete)
+        self.assertFalse(
+            Company.objects.filter(name='Unexpected error company').exists()
+        )
+        self.assertTrue(Company.objects.filter(name='Imported company').exists())
+
     def test_column_mapping_lookup_field(self):
         """Test that the 'lookup_field' option can be specified via the column-mapping API."""
         f = self.helper_file('companies.csv')
@@ -1016,7 +1371,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
             data_file=f, model_type='stockitem', user=self.user
         )
 
-        self.assignRole('stock.change')
+        self.assignRole('stock.add')
 
         # available_fields should expose the valid lookup field options for the 'part' FK field
         session_detail = self.get(
@@ -1070,7 +1425,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
             description='Valid part in a rejected import batch',
         )
         initial_count = StockItem.objects.count()
-        self.assignRole('stock.change')
+        self.assignRole('stock.add')
 
         session_data = self.post(
             reverse('api-importer-session-list'),
@@ -1119,6 +1474,157 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         invalid_row.refresh_from_db()
         self.assertFalse(valid_row.complete)
         self.assertFalse(invalid_row.complete)
+
+    def test_accept_rows_checks_complete_once(self):
+        """Accepting a batch of rows checks for session completion once, not per row.
+
+        Each row is also only validated (serializer constructed) once.
+        """
+        from part.models import Part
+        from stock.models import StockItem
+
+        part = Part.objects.create(
+            name='Batch import part', description='Part for batch row import'
+        )
+        initial_count = StockItem.objects.count()
+        self.assignRole('stock.add')
+
+        n_rows = 10
+        data = 'Part,Quantity\n' + ''.join(
+            f'{part.pk},{idx + 1}\n' for idx in range(n_rows)
+        )
+
+        session_id = self.post(
+            reverse('api-importer-session-list'),
+            {
+                'model_type': 'stockitem',
+                'data_file': ContentFile(data, 'batch_rows.csv'),
+            },
+            format='multipart',
+            expected_code=201,
+        ).data['pk']
+
+        self.post(
+            reverse('api-import-session-accept-fields', kwargs={'pk': session_id}),
+            expected_code=200,
+        )
+
+        rows = list(DataImportRow.objects.filter(session_id=session_id))
+        self.assertEqual(len(rows), n_rows)
+
+        url = reverse('api-import-session-accept-rows', kwargs={'pk': session_id})
+
+        with (
+            mock.patch.object(
+                DataImportSession,
+                'check_complete',
+                autospec=True,
+                side_effect=DataImportSession.check_complete,
+            ) as check_complete,
+            mock.patch.object(
+                DataImportRow,
+                'construct_serializer',
+                autospec=True,
+                side_effect=DataImportRow.construct_serializer,
+            ) as construct_serializer,
+        ):
+            self.post(
+                url,
+                {'rows': [row.pk for row in rows]},
+                format='json',
+                expected_code=201,
+            )
+
+        self.assertEqual(check_complete.call_count, 1)
+        self.assertEqual(construct_serializer.call_count, n_rows)
+
+        # All rows were imported, and the session is complete
+        self.assertEqual(StockItem.objects.count(), initial_count + n_rows)
+
+        session = DataImportSession.objects.get(pk=session_id)
+        self.assertEqual(session.status, DataImportStatusCode.COMPLETE.value)
+
+    def test_accept_rows_imports_duplicate_row_ids_once(self):
+        """Import each selected row once even when its ID appears repeatedly."""
+        from part.models import Part
+        from stock.models import StockItem
+
+        part = Part.objects.create(
+            name='Duplicate row import part',
+            description='Part shared by distinct import rows',
+        )
+        initial_count = StockItem.objects.count()
+        self.assignRole('stock.add')
+
+        session_data = self.post(
+            reverse('api-importer-session-list'),
+            {
+                'model_type': 'stockitem',
+                'data_file': ContentFile(
+                    f'Part,Quantity\n{part.pk},5\n{part.pk},7\n', 'duplicate_rows.csv'
+                ),
+            },
+            format='multipart',
+            expected_code=201,
+        ).data
+        session_id = session_data['pk']
+        self.post(
+            reverse('api-import-session-accept-fields', kwargs={'pk': session_id}),
+            expected_code=200,
+        )
+
+        rows = list(
+            DataImportRow.objects.filter(session_id=session_id).order_by('row_index')
+        )
+        self.assertEqual(len(rows), 2)
+        first_row, second_row = rows
+        for row in rows:
+            self.assertTrue(row.valid)
+            self.assertFalse(row.errors)
+            self.assertFalse(row.complete)
+        self.assertEqual(StockItem.objects.count(), initial_count)
+
+        url = reverse('api-import-session-accept-rows', kwargs={'pk': session_id})
+        response = self.post(
+            url,
+            {'rows': [first_row.pk, second_row.pk, first_row.pk]},
+            format='json',
+            expected_code=201,
+        )
+        # The repeated row ID is only counted once
+        self.assertEqual(response.data['total'], 2)
+
+        # Both distinct rows must import, but the repeated ID must not add stock.
+        self.assertEqual(StockItem.objects.count(), initial_count + 2)
+        self.assertEqual(
+            list(
+                StockItem.objects
+                .filter(part=part)
+                .order_by('quantity')
+                .values_list('quantity', flat=True)
+            ),
+            [5, 7],
+        )
+
+    def test_accept_fields_twice(self):
+        """A repeated request to accept the field mapping is rejected."""
+        self.assignRole('purchase_order.add')
+
+        session_id = self.post(
+            reverse('api-importer-session-list'),
+            {'model_type': 'company', 'data_file': self.helper_file('companies.csv')},
+            format='multipart',
+            expected_code=201,
+        ).data['pk']
+
+        url = reverse('api-import-session-accept-fields', kwargs={'pk': session_id})
+
+        self.post(url, expected_code=200)
+
+        response = self.post(url, expected_code=400)
+        self.assertIn('already been started', str(response.data['error']))
+
+        self.assertEqual(DataImportRow.objects.filter(session=session_id).count(), 12)
 
     def test_session_list(self):
         """Test API endpoint which details the list of import sessions."""
@@ -1172,7 +1678,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         # Company is part of the purchase_order ruleset
         self.user.is_staff = True
         self.user.save()
-        self.assignRole('purchase_order.change')
+        self.assignRole('purchase_order.add')
         self.post(url, expected_code=200)
 
     def test_staff_only_models(self):
@@ -1269,6 +1775,8 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         """Test that the API rejects field filters which traverse related models."""
         import json
 
+        self.assignRole('purchase_order.add')
+
         url = reverse('api-importer-session-list')
 
         for filters in [
@@ -1304,8 +1812,6 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         )
 
         # Filters cannot be modified to traverse related models after creation
-        self.assignRole('purchase_order.change')
-
         self.patch(
             reverse('api-import-session-detail', kwargs={'pk': data['pk']}),
             {'field_filters': {'part': {'supplier__name': 'abc'}}},
@@ -1328,7 +1834,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         )
 
         # 'company' is part of the 'purchase_order' ruleset
-        self.assignRole('purchase_order.change')
+        self.assignRole('purchase_order.add')
 
         url = reverse('api-import-session-detail', kwargs={'pk': session.pk})
 
@@ -1360,7 +1866,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         )
 
         # Grant permission for 'company' (via the 'purchase_order' ruleset) only
-        self.assignRole('purchase_order.change')
+        self.assignRole('purchase_order.add')
 
         # Sanity check: the user has no part_category permissions
         self.assertFalse(check_user_permission(self.user, PartCategory, 'change'))
@@ -1400,11 +1906,13 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         # Company is part of the purchase_order ruleset
         self.user.is_staff = True
         self.user.save()
-        self.assignRole('purchase_order.change')
+        self.assignRole('purchase_order.add')
         self.post(url, {'rows': []}, expected_code=400)
 
     def test_session_cleanup_on_complete(self):
         """Test that a completed import session deletes itself and all associated data."""
+        self.assignRole('part_category.add')
+
         url = reverse('api-importer-session-list')
         data_file = self.helper_file('part_categories.csv')
 
@@ -1417,7 +1925,6 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         session_id = data['pk']
         session_pk = session_id
 
-        self.assignRole('part_category.add')
         self.post(
             reverse('api-import-session-accept-fields', kwargs={'pk': session_id}),
             expected_code=200,
@@ -1595,3 +2102,648 @@ class AdminTest(ImporterMixin, AdminTestCase):
         mapping.column = 'Name'
         mapping.full_clean()
         mapping.save()
+
+
+class ImportRowsTaskTest(ImporterMixin, InvenTreeAPITestCase):
+    """Tests for importing rows via the background worker."""
+
+    roles = ['purchase_order.add', 'part.add']
+
+    def helper_session(self, model_type: str, data: str) -> int:
+        """Create an import session, and accept the column mapping."""
+        session_id = self.post(
+            reverse('api-importer-session-list'),
+            {'model_type': model_type, 'data_file': ContentFile(data, 'data.csv')},
+            format='multipart',
+            expected_code=201,
+        ).data['pk']
+
+        self.post(
+            reverse('api-import-session-accept-fields', kwargs={'pk': session_id}),
+            expected_code=200,
+        )
+
+        return session_id
+
+    def helper_rows(self, session_id: int) -> list[int]:
+        """Return the IDs of all rows in the session."""
+        return list(
+            DataImportRow.objects
+            .filter(session_id=session_id)
+            .order_by('row_index')
+            .values_list('pk', flat=True)
+        )
+
+    def helper_companies(self, n: int = 3) -> int:
+        """Create a company import session with n rows."""
+        data = 'name,description\n' + ''.join(
+            f'Task import company {i},Row {i}\n' for i in range(n)
+        )
+        return self.helper_session('company', data)
+
+    def test_accept_rows_offloaded(self):
+        """Accepting rows offloads the import to the background worker."""
+        from common.models import DataOutput
+        from company.models import Company
+        from importer.tasks import import_rows
+
+        session_id = self.helper_companies(3)
+        row_ids = self.helper_rows(session_id)
+
+        with mock.patch('InvenTree.tasks.offload_task') as offload:
+            response = self.post(
+                reverse('api-import-session-accept-rows', kwargs={'pk': session_id}),
+                {'rows': row_ids},
+                format='json',
+                expected_code=201,
+            )
+
+        # The response is a DataOutput object, which is not yet complete
+        data = response.data
+        self.assertEqual(data['output_type'], 'import')
+        self.assertEqual(data['total'], 3)
+        self.assertEqual(data['progress'], 0)
+        self.assertFalse(data['complete'])
+        self.assertEqual(data['user'], self.user.pk)
+
+        # No data has been imported by the request itself
+        self.assertFalse(
+            Company.objects.filter(name__startswith='Task import').exists()
+        )
+
+        offload.assert_called_once()
+        args, kwargs = offload.call_args
+        self.assertEqual(
+            args, (import_rows, session_id, row_ids, data['pk'], self.user.pk)
+        )
+        self.assertEqual(kwargs, {'group': 'importer'})
+
+        # Now run the task (as the background worker would)
+        import_rows(*args[1:])
+
+        output = DataOutput.objects.get(pk=data['pk'])
+        self.assertTrue(output.complete)
+        self.assertEqual(output.progress, 3)
+        self.assertIsNone(output.errors)
+
+        self.assertEqual(
+            Company.objects.filter(name__startswith='Task import').count(), 3
+        )
+
+        # The progress can be monitored via the API
+        detail = self.get(
+            reverse('api-data-output-detail', kwargs={'pk': data['pk']})
+        ).data
+        self.assertTrue(detail['complete'])
+        self.assertEqual(detail['progress'], 3)
+
+    def test_accept_rows_sync(self):
+        """Without a background worker, the task is run within the request."""
+        from company.models import Company
+
+        session_id = self.helper_companies(2)
+
+        response = self.post(
+            reverse('api-import-session-accept-rows', kwargs={'pk': session_id}),
+            {'rows': self.helper_rows(session_id)},
+            format='json',
+            expected_code=201,
+        )
+
+        self.assertTrue(response.data['complete'])
+        self.assertEqual(response.data['progress'], 2)
+        self.assertEqual(
+            Company.objects.filter(name__startswith='Task import').count(), 2
+        )
+
+        # All rows were imported, so the session is complete
+        session = DataImportSession.objects.get(pk=session_id)
+        self.assertEqual(session.status, DataImportStatusCode.COMPLETE.value)
+
+    def test_progress(self):
+        """Progress is updated as each row is imported."""
+        from common.models import DataOutput
+        from importer.tasks import import_rows
+
+        session_id = self.helper_companies(4)
+        row_ids = self.helper_rows(session_id)
+
+        output = DataOutput.objects.create(user=self.user, total=4)
+
+        observed = []
+        original_validate = DataImportRow.validate
+
+        def validate(row, *args, **kwargs):
+            # Note: validate() is also called (without commit) when the row is saved
+            if kwargs.get('commit'):
+                observed.append(DataOutput.objects.get(pk=output.pk).progress)
+            return original_validate(row, *args, **kwargs)
+
+        with mock.patch.object(DataImportRow, 'validate', validate):
+            import_rows(session_id, row_ids, output.pk, self.user.pk)
+
+        self.assertEqual(observed, [0, 1, 2, 3])
+
+        output.refresh_from_db()
+        self.assertTrue(output.complete)
+        self.assertEqual(output.progress, 4)
+
+    def test_repeated_task(self):
+        """Running the task again does not import rows a second time."""
+        from common.models import DataOutput
+        from company.models import Company
+        from importer.tasks import import_rows
+
+        session_id = self.helper_companies(3)
+        row_ids = self.helper_rows(session_id)
+
+        # Import a single row first
+        first = DataOutput.objects.create(user=self.user, total=1)
+        import_rows(session_id, row_ids[:1], first.pk, self.user.pk)
+
+        # A completed task is not run again
+        with mock.patch.object(DataImportRow, 'validate') as validate:
+            import_rows(session_id, row_ids[:1], first.pk, self.user.pk)
+            validate.assert_not_called()
+
+        # A new task (including the already imported row) skips the completed row
+        second = DataOutput.objects.create(user=self.user, total=3)
+        import_rows(session_id, row_ids, second.pk, self.user.pk)
+
+        second.refresh_from_db()
+        self.assertTrue(second.complete)
+        self.assertEqual(second.progress, 3)
+        self.assertEqual(
+            Company.objects.filter(name__startswith='Task import').count(), 3
+        )
+
+    def test_rows_from_other_session(self):
+        """The task only imports rows which belong to the specified session."""
+        from common.models import DataOutput
+        from company.models import Company
+        from importer.tasks import import_rows
+
+        session_id = self.helper_companies(1)
+        other_session_id = self.helper_companies(1)
+
+        output = DataOutput.objects.create(user=self.user, total=1)
+        import_rows(
+            session_id, self.helper_rows(other_session_id), output.pk, self.user.pk
+        )
+
+        self.assertFalse(
+            Company.objects.filter(name__startswith='Task import').exists()
+        )
+
+    def test_task_failure(self):
+        """An unexpected error is logged, and reported via the DataOutput."""
+        from error_report.models import Error
+
+        from common.models import DataOutput
+        from company.models import Company
+        from importer.tasks import import_rows
+
+        session_id = self.helper_companies(3)
+        row_ids = self.helper_rows(session_id)
+
+        output = DataOutput.objects.create(user=self.user, total=3)
+        original_validate = DataImportRow.validate
+
+        def validate(row, *args, **kwargs):
+            if row.pk == row_ids[1]:
+                raise RuntimeError('Something went wrong')
+            return original_validate(row, *args, **kwargs)
+
+        n_errors = Error.objects.count()
+
+        with mock.patch.object(DataImportRow, 'validate', validate):
+            import_rows(session_id, row_ids, output.pk, self.user.pk)
+
+        output.refresh_from_db()
+        self.assertFalse(output.complete)
+        self.assertEqual(output.progress, 1)
+        self.assertEqual(output.errors, {'error': 'Something went wrong'})
+
+        self.assertEqual(Error.objects.count(), n_errors + 1)
+
+        # The first row was imported, the remaining rows were not
+        self.assertEqual(
+            Company.objects.filter(name__startswith='Task import').count(), 1
+        )
+
+    def test_missing_user(self):
+        """The task fails if the requesting user no longer exists."""
+        from common.models import DataOutput
+        from importer.tasks import import_rows
+
+        session_id = self.helper_companies(1)
+
+        output = DataOutput.objects.create(total=1)
+        import_rows(session_id, self.helper_rows(session_id), output.pk, 999999)
+
+        output.refresh_from_db()
+        self.assertFalse(output.complete)
+        self.assertIn('error', output.errors)
+
+    def test_parameter_import_user(self):
+        """The requesting user is available to the serializer in the background task.
+
+        The Parameter serializer requires the request user, which is recorded
+        against each imported parameter.
+        """
+        from common.models import DataOutput, Parameter, ParameterTemplate
+        from importer.tasks import import_rows
+        from part.models import Part
+
+        template = ParameterTemplate.objects.create(name='Task import template')
+        part = Part.objects.create(name='Task import part', description='Part')
+
+        session_id = self.helper_session(
+            'parameter',
+            f'template,model_type,model_id,data\n{template.pk},part,{part.pk},123\n',
+        )
+
+        output = DataOutput.objects.create(user=self.user, total=1)
+        import_rows(session_id, self.helper_rows(session_id), output.pk, self.user.pk)
+
+        output.refresh_from_db()
+        self.assertTrue(output.complete, output.errors)
+
+        parameter = Parameter.objects.get(template=template, model_id=part.pk)
+        self.assertEqual(parameter.data, '123')
+        self.assertEqual(parameter.updated_by, self.user)
+
+
+class ImportPermissionTest(ImporterMixin, InvenTreeAPITestCase):
+    """Tests for the permissions required to import data.
+
+    - Importing new records requires 'add' permission for the target model
+    - Updating existing records requires 'change' permission for the target model
+    """
+
+    def create_session(self, update_records: bool = False, expected_code=201):
+        """Create a company import session via the API."""
+        return self.post(
+            reverse('api-importer-session-list'),
+            {
+                'model_type': 'company',
+                'data_file': self.helper_file('companies.csv'),
+                'update_records': update_records,
+            },
+            format='multipart',
+            expected_code=expected_code,
+        )
+
+    def accept_fields(self, session_id: int, expected_code=200):
+        """Accept the field mapping for an import session."""
+        return self.post(
+            reverse('api-import-session-accept-fields', kwargs={'pk': session_id}),
+            expected_code=expected_code,
+        )
+
+    def test_create_requires_add(self):
+        """A user with only 'change' permission cannot import new records."""
+        from company.models import Company
+
+        self.assignRole('purchase_order.change')
+
+        response = self.create_session(expected_code=403)
+        self.assertIn('permission', str(response.data))
+
+        # An existing session (e.g. created before the permission was removed)
+        # cannot be processed either
+        session = DataImportSession.objects.create(
+            data_file=self.helper_file('companies.csv'),
+            model_type='company',
+            user=self.user,
+        )
+
+        self.assertFalse(session.check_import_permission(self.user))
+        self.accept_fields(session.pk, expected_code=403)
+
+        # Stage the rows directly, and attempt to accept them
+        session.import_data()
+        row_ids = list(session.rows.values_list('pk', flat=True))
+        self.assertGreater(len(row_ids), 0)
+
+        n = Company.objects.count()
+
+        self.post(
+            reverse('api-import-session-accept-rows', kwargs={'pk': session.pk}),
+            {'rows': row_ids},
+            format='json',
+            expected_code=403,
+        )
+
+        self.assertEqual(Company.objects.count(), n)
+
+        # With 'add' permission, the import can proceed
+        self.assignRole('purchase_order.add')
+        self.assertTrue(session.check_import_permission(self.user))
+        self.create_session(expected_code=201)
+
+    def test_update_requires_change(self):
+        """Updating existing records only requires 'change' permission.
+
+        Note: 'add' permission always implies 'change' (see RuleSet.save),
+        so there is no "add only" case to test here.
+        """
+        self.assignRole('purchase_order.change')
+
+        session_id = self.create_session(update_records=True).data['pk']
+        self.accept_fields(session_id)
+
+    def test_update_records_switch(self):
+        """Switching a session from 'update' to 'create' requires 'add' access."""
+        from company.models import Company
+
+        self.assignRole('purchase_order.change')
+
+        session_id = self.create_session(update_records=True).data['pk']
+
+        url = reverse('api-import-session-detail', kwargs={'pk': session_id})
+
+        # Switching to create new records is denied
+        self.patch(url, {'update_records': False}, expected_code=403)
+
+        session = DataImportSession.objects.get(pk=session_id)
+        self.assertTrue(session.update_records)
+
+        # Other changes to the session are still allowed
+        self.patch(url, {'field_defaults': {'description': 'abc'}}, expected_code=200)
+
+        # Even if the session is switched to 'create' mode outside the API,
+        # rows cannot be imported without 'add' permission
+        session.update_records = False
+        session.save()
+        session.import_data()
+
+        row_ids = list(session.rows.values_list('pk', flat=True))
+        self.assertGreater(len(row_ids), 0)
+
+        n = Company.objects.count()
+
+        self.post(
+            reverse('api-import-session-accept-rows', kwargs={'pk': session_id}),
+            {'rows': row_ids},
+            format='json',
+            expected_code=403,
+        )
+
+        self.assertEqual(Company.objects.count(), n)
+
+
+class ImportLookupCacheTest(ImporterMixin, InvenTreeTestCase):
+    """Tests for caching of related field lookups while loading a data file."""
+
+    def helper_session(self, rows: list[str]) -> DataImportSession:
+        """Create a part import session from the provided CSV rows, ready to load."""
+        data = '\n'.join(['Name,Description,Category', *rows])
+
+        session = DataImportSession.objects.create(
+            data_file=ContentFile(data, 'parts.csv'), model_type='part'
+        )
+
+        self.assertEqual(session.field_mapping['category'], 'Category')
+
+        DataImportSession.objects.filter(pk=session.pk).update(
+            status=DataImportStatusCode.IMPORTING.value
+        )
+        session.refresh_from_db()
+
+        return session
+
+    def test_lookup_cached_per_value(self):
+        """Each distinct related value is only looked up once per load."""
+        from part.models import PartCategory
+
+        widgets = PartCategory.objects.create(name='Widgets')
+        gadgets = PartCategory.objects.create(name='Gadgets')
+
+        session = self.helper_session([
+            *[f'Widget {idx},A widget,Widgets' for idx in range(20)],
+            *[f'Gadget {idx},A gadget,Gadgets' for idx in range(10)],
+        ])
+
+        with mock.patch.object(
+            DataImportRow,
+            '_lookup_related_field',
+            autospec=True,
+            side_effect=DataImportRow._lookup_related_field,
+        ) as lookup:
+            session.import_data()
+
+        self.assertEqual(session.status, DataImportStatusCode.PROCESSING.value)
+
+        # One lookup for each distinct category name
+        self.assertEqual(lookup.call_count, 2)
+
+        rows = list(session.rows.order_by('row_index'))
+        self.assertEqual(len(rows), 30)
+
+        for row in rows[:20]:
+            self.assertEqual(row.data['category'], widgets.pk)
+            self.assertTrue(row.valid)
+
+        for row in rows[20:]:
+            self.assertEqual(row.data['category'], gadgets.pk)
+            self.assertTrue(row.valid)
+
+        # The lookup cache only exists for the duration of the load
+        self.assertIsNone(session._lookup_cache)
+
+    def test_lookup_cached_error(self):
+        """A lookup error is cached, and recorded against every row which uses that value."""
+        from part.models import PartCategory
+
+        # Two categories which match the same value, via different ID fields:
+        # one by primary key, and the other by name
+        other = PartCategory.objects.create(name='Other')
+        ambiguous_value = str(other.pk)
+        PartCategory.objects.create(name=ambiguous_value)
+
+        session = self.helper_session([
+            f'Part {idx},A part,{ambiguous_value}' for idx in range(5)
+        ])
+
+        with mock.patch.object(
+            DataImportRow,
+            '_lookup_related_field',
+            autospec=True,
+            side_effect=DataImportRow._lookup_related_field,
+        ) as lookup:
+            session.import_data()
+
+        self.assertEqual(lookup.call_count, 1)
+
+        rows = list(session.rows.all())
+        self.assertEqual(len(rows), 5)
+
+        for row in rows:
+            self.assertFalse(row.valid)
+            self.assertIn('Multiple matches found', row.errors['category'])
+
+    def test_lookup_not_cached_outside_load(self):
+        """Lookups outside of a data load (e.g. a single row) are not cached."""
+        from part.models import PartCategory
+
+        category = PartCategory.objects.create(name='Widgets')
+
+        session = self.helper_session(['Widget,A widget,Widgets'])
+
+        row = DataImportRow(session=session)
+        row.related_field_map = {}
+
+        self.assertEqual(row.lookup_related_field('category', 'Widgets'), category.pk)
+
+        # The category is renamed - a fresh lookup sees the change
+        category.name = 'Renamed'
+        category.save()
+
+        self.assertEqual(row.lookup_related_field('category', 'Widgets'), 'Widgets')
+
+    def test_temporary_session_cache(self):
+        """Values are cached within a temporary session cache, which is removed on exit."""
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        from InvenTree.cache import (
+            create_session_cache,
+            delete_session_cache,
+            get_cached_content_types,
+            get_session_cache,
+            set_session_cache,
+            temporary_session_cache,
+        )
+
+        with temporary_session_cache():
+            with CaptureQueriesContext(connection) as ctx:
+                for _ in range(5):
+                    get_cached_content_types()
+
+            self.assertEqual(len(ctx.captured_queries), 1)
+
+        # The cache is removed on exit
+        self.assertIsNone(get_session_cache('all_content_types'))
+
+        # An existing (request) session cache is reused, and not removed on exit
+        create_session_cache(None)
+
+        try:
+            set_session_cache('test_key', 'value')
+
+            with temporary_session_cache():
+                self.assertEqual(get_session_cache('test_key'), 'value')
+
+            self.assertEqual(get_session_cache('test_key'), 'value')
+        finally:
+            delete_session_cache()
+
+
+class ImportFailureTest(ImporterMixin, InvenTreeAPITestCase):
+    """Tests ensuring that a failed data import does not leave the session stuck."""
+
+    def helper_session(self) -> DataImportSession:
+        """Create a company import session, ready for column mapping."""
+        session = DataImportSession.objects.create(
+            data_file=self.helper_file('companies.csv'),
+            model_type='company',
+            user=self.user,
+        )
+        self.assertEqual(session.status, DataImportStatusCode.MAPPING.value)
+        return session
+
+    def test_load_failure_reverts_status(self):
+        """A failure while loading the data file returns the session to MAPPING."""
+        from error_report.models import Error
+
+        session = self.helper_session()
+
+        # Simulate the session having been handed to the background worker
+        DataImportSession.objects.filter(pk=session.pk).update(
+            status=DataImportStatusCode.IMPORTING.value
+        )
+        session.refresh_from_db()
+
+        n_errors = Error.objects.count()
+
+        with mock.patch(
+            'importer.operations.load_data_file', side_effect=OSError('File missing')
+        ):
+            session.import_data()
+
+        self.assertEqual(session.status, DataImportStatusCode.MAPPING.value)
+        session.refresh_from_db()
+        self.assertEqual(session.status, DataImportStatusCode.MAPPING.value)
+        self.assertEqual(session.rows.count(), 0)
+
+        # The error has been logged
+        self.assertEqual(Error.objects.count(), n_errors + 1)
+        self.assertIn(
+            f'importer.session.{session.pk}.import_data', Error.objects.last().path
+        )
+
+    def test_extract_failure_creates_no_rows(self):
+        """A failure partway through extracting rows does not leave partial rows."""
+        session = self.helper_session()
+
+        DataImportSession.objects.filter(pk=session.pk).update(
+            status=DataImportStatusCode.IMPORTING.value
+        )
+
+        original_extract = DataImportRow.extract_data
+        calls = []
+
+        def extract_then_fail(row, *args, **kwargs):
+            calls.append(row)
+            if len(calls) > 5:
+                raise RuntimeError('Unexpected error')
+            return original_extract(row, *args, **kwargs)
+
+        with mock.patch.object(DataImportRow, 'extract_data', extract_then_fail):
+            session.import_data()
+
+        session.refresh_from_db()
+        self.assertEqual(session.status, DataImportStatusCode.MAPPING.value)
+        self.assertEqual(session.rows.count(), 0)
+
+    def test_failure_does_not_revert_completed_import(self):
+        """A failing (e.g. duplicated) task does not revert an already imported session."""
+        session = self.helper_session()
+        session.accept_mapping()
+        session.refresh_from_db()
+        self.assertEqual(session.status, DataImportStatusCode.PROCESSING.value)
+
+        with mock.patch(
+            'importer.operations.load_data_file', side_effect=OSError('File missing')
+        ):
+            DataImportSession.objects.get(pk=session.pk).import_data()
+
+        session.refresh_from_db()
+        self.assertEqual(session.status, DataImportStatusCode.PROCESSING.value)
+        self.assertEqual(session.rows.count(), 12)
+
+    def test_accept_fields_failure_reported(self):
+        """A synchronous import failure is reported to the user, who can retry."""
+        self.assignRole('purchase_order.add')
+
+        session = self.helper_session()
+        url = reverse('api-import-session-accept-fields', kwargs={'pk': session.pk})
+
+        # Note: The background worker is not running, so the import runs synchronously
+        with mock.patch(
+            'importer.operations.load_data_file', side_effect=OSError('File missing')
+        ):
+            response = self.post(url, expected_code=400)
+
+        self.assertIn('Failed to import data', str(response.data['error']))
+
+        session.refresh_from_db()
+        self.assertEqual(session.status, DataImportStatusCode.MAPPING.value)
+
+        # Once the problem is resolved, the import can be attempted again
+        self.post(url, expected_code=200)
+
+        session.refresh_from_db()
+        self.assertEqual(session.status, DataImportStatusCode.PROCESSING.value)
+        self.assertEqual(session.rows.count(), 12)

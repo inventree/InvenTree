@@ -90,6 +90,105 @@ class MiddlewareTests(InvenTreeTestCase):
             self.assertEqual(rsp3.status_code, 200)
             self.check_path(url)
 
+    def mfa_login(self, user, password, secret, trust):
+        """Log in through the headless flow, completing TOTP and the trust stage."""
+        import time
+
+        from allauth.mfa.totp.internal.auth import format_hotp_value, hotp_value
+
+        self.client.post(
+            reverse('browser:account:login'),
+            {'username': user.username, 'password': password},
+            content_type='application/json',
+        )
+        code = format_hotp_value(hotp_value(secret, int(time.time()) // 30))
+        self.client.post(
+            reverse('browser:mfa:authenticate'),
+            {'code': code},
+            content_type='application/json',
+        )
+        response = self.client.post(
+            reverse('browser:mfa:trust'),
+            {'trust': trust},
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
+    def logout_keep_trust(self):
+        """Log out, but keep the trust cookie - as a real browser does."""
+        trusted = self.client.cookies['mfa_trusted'].value
+        self.client.logout()
+        self.client.cookies['mfa_trusted'] = trusted
+        return trusted
+
+    def test_Check2FAMiddleware_trusted_browser(self):
+        """A login from a trusted browser satisfies enforced MFA (#13480)."""
+        from allauth.mfa.models import Authenticator
+        from allauth.mfa.totp.internal.auth import TOTP, generate_totp_secret
+
+        url = reverse('api-part-list')
+        self.assignRole(role='part.view', group=self.group)
+
+        secret = generate_totp_secret()
+        TOTP.activate(self.user, secret)
+
+        # Trust this browser while MFA is not enforced
+        self.client.logout()
+        self.mfa_login(self.user, self.password, secret, trust=True)
+        self.check_path(url)
+        trusted = self.logout_keep_trust()
+
+        with patch.dict('os.environ', {'INVENTREE_LOGIN_ENFORCE_MFA': 'True'}):
+            # Password login - allauth skips the MFA stage for the trusted browser
+            response = self.client.post(
+                reverse('browser:account:login'),
+                {'username': self.username, 'password': self.password},
+                content_type='application/json',
+            )
+            self.assertEqual(response.status_code, 200, response.content)
+            self.check_path(url)
+
+            # Without the trust cookie, the session no longer counts as MFA
+            del self.client.cookies['mfa_trusted']
+            response = self.check_path(url, 401)
+            self.assertContains(response, 'mfa_register', status_code=401)
+
+            # A trust cookie issued for an older authenticator setup is not accepted
+            self.client.cookies['mfa_trusted'] = trusted
+            self.check_path(url)
+            Authenticator.objects.filter(user=self.user).delete()
+            TOTP.activate(self.user, generate_totp_secret())
+            response = self.check_path(url, 401)
+            self.assertContains(response, 'mfa_register', status_code=401)
+
+        # A trust cookie belonging to another user is not accepted
+        other = User.objects.create_user(username='other', password='password')
+        other_secret = generate_totp_secret()
+        TOTP.activate(other, other_secret)
+        self.client.logout()
+        self.mfa_login(other, 'password', other_secret, trust=True)
+        other_trusted = self.logout_keep_trust()
+
+        new_secret = generate_totp_secret()
+        Authenticator.objects.filter(user=self.user).delete()
+        TOTP.activate(self.user, new_secret)
+        self.mfa_login(self.user, self.password, new_secret, trust=False)
+
+        with patch.dict('os.environ', {'INVENTREE_LOGIN_ENFORCE_MFA': 'True'}):
+            self.check_path(url)  # logged in via MFA
+
+            # Drop the MFA record from the session, leaving only the foreign cookie
+            session = self.client.session
+            session['account_authentication_methods'] = [
+                r
+                for r in session.get('account_authentication_methods', [])
+                if r.get('method') != 'mfa'
+            ]
+            session.save()
+            self.client.cookies['mfa_trusted'] = other_trusted
+            response = self.check_path(url, 401)
+            self.assertContains(response, 'mfa_register', status_code=401)
+
     def test_Check2FAMiddleware_token(self):
         """Test that no API token can be generated before MFA is set up, if MFA is enforced."""
         url = reverse('api-token')

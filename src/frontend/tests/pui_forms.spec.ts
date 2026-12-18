@@ -356,10 +356,13 @@ test('Forms - Nested Object Field', async ({ browser }) => {
   await supplierField.fill('Mouser');
   await page.waitForTimeout(100);
   await page.waitForLoadState('networkidle');
-  await page
+  // fix for overflow in firefox
+  const supplier = page
     .getByRole('option', { name: /Mouser Electronics/ })
-    .first()
-    .click();
+    .first();
+  await supplier.waitFor();
+  await supplier.dispatchEvent('click');
+  await expect(page.getByRole('option')).toHaveCount(0);
 
   const skuValue = `SKU-${new Date().getTime()}`;
   await page

@@ -174,11 +174,23 @@ function EmailSection() {
       .catch((err) => {
         hideNotification('email-error');
 
+        // Display any error messages returned by the server (e.g. invalid email)
+        const errors: any[] = err?.response?.data?.errors ?? [];
+        const messages: string[] = Array.isArray(errors)
+          ? errors
+              .map((error: any) => error?.message)
+              .filter((msg: any) => !!msg)
+          : [];
+
         showNotification({
           id: 'email-error',
           title: t`Error`,
-          message: t`Error while updating email`,
-          color: 'red'
+          message:
+            messages.length > 0
+              ? messages.join('\n')
+              : t`Error while updating email`,
+          color: 'red',
+          icon: <IconX />
         });
       });
   }
@@ -273,20 +285,7 @@ function EmailSection() {
         />
         <Button
           aria-label='email-address-submit'
-          onClick={() =>
-            runServerAction('post', { email: newEmailValue }).catch((err) => {
-              if (err.status == 400) {
-                showNotification({
-                  title: t`Error while adding email`,
-                  message: err.response.data.errors
-                    .map((error: any) => error.message)
-                    .join('\n'),
-                  color: 'red',
-                  icon: <IconX />
-                });
-              }
-            })
-          }
+          onClick={() => runServerAction('post', { email: newEmailValue })}
         >
           <Trans>Add Email</Trans>
         </Button>

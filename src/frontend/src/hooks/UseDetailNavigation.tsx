@@ -2,7 +2,7 @@ import { resolveItem } from '@lib/functions/Conversion';
 import { navigateToLink } from '@lib/functions/Navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router';
 import { useApi } from '../contexts/ApiContext';
 import {
   type DetailNavigationAction,

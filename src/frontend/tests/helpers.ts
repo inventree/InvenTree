@@ -2,10 +2,10 @@ import { type Locator, type Page, expect } from '@playwright/test';
 import { createApi } from './api';
 
 export const clickOnParamFilter = async (page: Page, name: string) => {
-  const button = await page
-    .getByRole('button', { name: `${name} Not sorted` })
-    .getByRole('button')
-    .first();
+  const button = page.getByRole('button', {
+    name: `Filter ${name}`,
+    exact: true
+  });
   await button.scrollIntoViewIfNeeded();
   await button.click();
 };
@@ -89,6 +89,27 @@ export const clickOnRowMenu = async (cell) => {
   const row = await getRowFromCell(cell);
 
   await row.getByLabel(/row-action-menu-/i).click();
+};
+
+/**
+ * Open the row menu for the given cell, and click on the specified menu item.
+ *
+ * If the table is refreshed while the menu is open, the row is re-rendered and
+ * the menu is closed - so both steps are retried together.
+ */
+export const clickOnRowMenuItem = async (
+  page: Page,
+  cell: Locator,
+  name: string
+) => {
+  await expect(async () => {
+    // Close any menu which is still open from a previous attempt
+    await page.keyboard.press('Escape');
+    await clickOnRowMenu(cell);
+    await page
+      .getByRole('menuitem', { name: name, exact: true })
+      .click({ timeout: 2500 });
+  }).toPass({ timeout: 30000 });
 };
 
 interface NavigateOptions {
@@ -212,13 +233,7 @@ export const deletePart = async (name: string) => {
 
 // Click on the column sorting toggle
 export const toggleColumnSorting = async (page: Page, columnName: string) => {
-  // Click on the column header to toggle sorting
-  const regex = new RegExp(
-    `^${columnName}\\s*(Not sorted|Sorted ascending|Sorted descending)$`,
-    'i'
-  );
-
-  await page.getByRole('button', { name: regex }).click();
+  await page.getByRole('button', { name: columnName, exact: true }).click();
   await page.waitForTimeout(50);
   await page.waitForLoadState('networkidle');
 };

@@ -11,13 +11,12 @@ import {
 } from '@mantine/core';
 import { IconArrowLeft, IconArrowRight, IconSearch } from '@tabler/icons-react';
 import { useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 
 import { ActionButton } from '@lib/components/ActionButton';
 import TagsList from '@lib/components/TagsList';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelType } from '@lib/enums/ModelType';
-import { UserRoles } from '@lib/enums/Roles';
 import { apiUrl } from '@lib/functions/Api';
 import { getDetailUrl } from '@lib/functions/Navigation';
 
@@ -34,12 +33,10 @@ import { useGlobalSettingsState } from '../../states/SettingsStates';
 
 export function StockDetailsPanel({
   instance,
-  allowImageEdit = false,
   showSerialNav = false,
   refreshInstance
 }: Readonly<{
   instance: any;
-  allowImageEdit?: boolean;
   showSerialNav?: boolean;
   refreshInstance?: () => void;
 }>) {
@@ -252,6 +249,14 @@ export function StockDetailsPanel({
       hidden: !instance?.effective_owner
     },
     {
+      type: 'text',
+      name: 'project_code_label',
+      label: t`Project Code`,
+      icon: 'reference',
+      copy: true,
+      hidden: !instance?.project_code
+    },
+    {
       type: 'link',
       name: 'belongs_to',
       label: t`Installed In`,
@@ -400,15 +405,6 @@ export function StockDetailsPanel({
         <Stack gap='xs'>
           <Grid grow>
             <DetailsImage
-              appRole={allowImageEdit ? UserRoles.part : undefined}
-              imageActions={
-                allowImageEdit
-                  ? {
-                      uploadFile: true,
-                      deleteFile: true
-                    }
-                  : {}
-              }
               apiPath={apiUrl(ApiEndpoints.part_list, instance?.part)}
               src={part?.image ?? part?.thumbnail}
               pk={instance?.part}

@@ -367,6 +367,7 @@ class StockItemSerializer(
             'effective_owner',
             'packaging',
             'parent',
+            'project_code',
             'purchase_order',
             'purchase_order_reference',
             'sales_order',
@@ -396,6 +397,8 @@ class StockItemSerializer(
             'location_detail',
             'location_path',
             'part_detail',
+            'project_code_detail',
+            'project_code_label',
             'supplier_part_detail',
             'tags',
             'tests',
@@ -793,6 +796,10 @@ class StockItemSerializer(
     )
 
     tags = common.filters.enable_tags_filter()
+
+    project_code_label = common.filters.enable_project_label_filter()
+
+    project_code_detail = common.filters.enable_project_code_filter()
 
 
 class SerializeStockItemSerializer(serializers.Serializer):
@@ -1447,12 +1454,8 @@ class StockChangeStatusSerializer(serializers.Serializer):
         with write_batched():
             for item in items:
                 # Ignore items which are already in the desired status
-
-                # Careful check for custom status codes also
-                if item.compare_status(status):
-                    custom_status = item.get_custom_status()
-                    if status == custom_status or custom_status is None:
-                        continue
+                if item.compare_status(status, exact=True):
+                    continue
 
                 item.set_status(status, custom_values=custom_status_codes)
 
@@ -1985,6 +1988,9 @@ class StockAdjustmentItemSerializer(serializers.Serializer):
         self.require_in_stock = kwargs.pop('require_in_stock', True)
         self.require_non_zero = kwargs.pop('require_non_zero', False)
         self.check_allocations = kwargs.pop('check_allocations', False)
+        # If True, the entire quantity of an allocated item may be taken
+        # (e.g. a transfer, where the allocations move with the item)
+        self.allow_entire_allocated = kwargs.pop('allow_entire_allocated', True)
 
         super().__init__(*args, **kwargs)
 
@@ -2018,12 +2024,14 @@ class StockAdjustmentItemSerializer(serializers.Serializer):
         remaining = self.context.setdefault('_stock_remaining', {})
         item_qty = remaining.get(stock_item.pk, Decimal(stock_item.quantity))
 
-        validate_allocation_boundary(quantity, item_qty, allocated, allow_entire=True)
+        validate_allocation_boundary(
+            quantity, item_qty, allocated, allow_entire=self.allow_entire_allocated
+        )
 
-        # A partial move splits off unallocated stock, reducing the remaining quantity.
+        # A partial move (or removal) reduces the remaining quantity.
         # A full move relocates the entire item, which retains its quantity
         # (and allocations), so any subsequent row is still checked against it.
-        if quantity < item_qty:
+        if quantity < item_qty or not self.allow_entire_allocated:
             remaining[stock_item.pk] = item_qty - quantity
 
     pk = PrefetchedPrimaryKeyRelatedField(
@@ -2256,6 +2264,12 @@ class StockAddSerializer(StockAdjustmentSerializer):
 class StockRemoveSerializer(StockAdjustmentSerializer):
     """Serializer for removing stock from stock item(s)."""
 
+    # Check allocations per-row during validation,
+    # so that any error is reported against the offending row
+    items = StockAdjustmentItemSerializer(
+        many=True, check_allocations=True, allow_entire_allocated=False
+    )
+
     def save(self):
         """Remove stock."""
         request = self.context['request']
@@ -2288,9 +2302,20 @@ class StockRemoveSerializer(StockAdjustmentSerializer):
                 stock_item = item['pk']
                 quantity = item['quantity']
 
-                validate_allocation_boundary(
-                    quantity, stock_item.quantity, allocated.get(stock_item.pk, 0)
-                )
+                # Re-check against the locked (committed) quantity,
+                # in case allocations changed after validation
+                try:
+                    validate_allocation_boundary(
+                        quantity, stock_item.quantity, allocated.get(stock_item.pk, 0)
+                    )
+                except ValidationError as exc:
+                    # Rows have been re-ordered, so the error cannot be mapped to a row
+                    raise ValidationError({
+                        'non_field_errors': [
+                            f'{stock_item}: {msg}'
+                            for msg in exc.detail.get('quantity', [])
+                        ]
+                    })
 
                 # Optional fields
                 extra = {}
@@ -2403,10 +2428,19 @@ class StockTransferSerializer(StockAdjustmentSerializer):
                                 if field_name in kwargs:
                                     transfer_deltas[field_name] = kwargs[field_name]
 
-                            # Apply the new status (in memory only, as the item is about to be merged)
-                            # so that the merge checks compare against the requested status
-                            if status := kwargs.get('status'):
-                                stock_item.set_status(status)
+                            # If the transfer changes the status, persist the transition
+                            # before merging/deleting the item so the status change is audited
+                            if (status := kwargs.get('status')) and not (
+                                stock_item.compare_status(status, exact=True)
+                            ):
+                                if stock_item.set_status(status):
+                                    with audit_event(
+                                        stock_item,
+                                        None,
+                                        notes=notes,
+                                        actor=request.user,
+                                    ):
+                                        stock_item.save(add_note=False)
 
                             merge_kwargs['transfer_deltas'] = transfer_deltas
                             target.merge_stock_items([stock_item], **merge_kwargs)

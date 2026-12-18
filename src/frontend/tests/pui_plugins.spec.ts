@@ -57,6 +57,21 @@ test('Plugins - Settings', async ({ browser }) => {
   await page.getByLabel('number-field-value').fill(originalValue);
   await page.getByRole('button', { name: 'Submit' }).click();
 
+  // Protected settings should display an empty dialog, rather than the masked value
+  await expect(page.getByLabel('edit-setting-PROTECTED_SETTING')).toHaveText(
+    '***'
+  );
+  await page.getByLabel('edit-setting-PROTECTED_SETTING').click();
+  await expect(page.getByLabel('text-field-value')).toHaveValue('');
+
+  // An unmodified value cannot be submitted
+  await expect(page.getByRole('button', { name: 'Submit' })).toBeDisabled();
+  await page.getByLabel('text-field-value').fill('my-secret-value');
+  await page.getByRole('button', { name: 'Submit' }).click();
+  await page
+    .getByText('Setting PROTECTED_SETTING updated successfully')
+    .waitFor();
+
   // Select supplier
   await page.getByLabel('edit-setting-SELECT_COMPANY').click();
   await page.getByLabel('related-field-value').fill('mouser');
@@ -179,7 +194,7 @@ test('Plugins - Panels', async ({ browser }) => {
   await navigate(page, 'part/69/');
 
   // Ensure basic part tab is available
-  await loadTab(page, 'Part Details');
+  await loadTab(page, 'Part Details', true);
 
   // Allow time for the plugin panels to load (they are loaded asynchronously)
   await page.waitForLoadState('networkidle');
@@ -205,6 +220,12 @@ test('Plugins - Panels', async ({ browser }) => {
   ).not.toHaveValue('');
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByText('Edit Part from Plugin')).toBeHidden();
+
+  // Plugin panel which renders part data in the standard details layout
+  await loadTab(page, 'Plugin Part Details');
+  await page.getByText('Plugin Part Details').last().waitFor();
+  await page.getByRole('cell', { name: 'In Stock' }).waitFor();
+  await page.getByRole('cell', { name: 'Category' }).waitFor();
 
   // Disable the plugin, and ensure it is no longer visible
   await setPluginState({
@@ -302,6 +323,28 @@ test('Plugins - Table Actions', async ({ browser }) => {
       await dialog.accept();
     })
   ]);
+
+  await setPluginState({ plugin: 'sampleui', state: false });
+});
+
+test('Plugins - Routes', async ({ browser }) => {
+  const page = await doCachedLogin(browser, { user: adminuser });
+
+  await setSettingState({ setting: 'ENABLE_PLUGINS_INTERFACE', value: true });
+  await setPluginState({ plugin: 'sampleui', state: true });
+
+  // Basic route, without parameters
+  await navigate(page, 'plugin/sampleui/test/');
+  await page.getByText('Sample Plugin Route').waitFor();
+
+  // Route with a parameter, which is passed to the plugin via the context
+  await navigate(page, 'plugin/sampleui/test/abc123/');
+  await page.getByText('Sample Plugin Route').waitFor();
+  await page.getByText('Arg 1: abc123.').waitFor();
+
+  // Unknown plugin route
+  await navigate(page, 'plugin/sampleui/does-not-exist/');
+  await expect(page.getByText('Sample Plugin Route')).toHaveCount(0);
 
   await setPluginState({ plugin: 'sampleui', state: false });
 });

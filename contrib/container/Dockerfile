@@ -13,10 +13,6 @@
 FROM python:3.14.10-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604 AS inventree_base
 
 # Build arguments for this image
-ARG commit_tag=""
-ARG commit_hash=""
-ARG commit_date=""
-
 ARG data_dir="data"
 ARG NODE_VERSION=24
 
@@ -50,15 +46,6 @@ ENV INVENTREE_BACKGROUND_WORKERS="4"
 ENV INVENTREE_WEB_ADDR=0.0.0.0
 ENV INVENTREE_WEB_PORT=8000
 
-LABEL org.opencontainers.image.vendor="inventree" \
-      org.opencontainers.image.title="InvenTree backend server" \
-      org.opencontainers.image.description="InvenTree is the open-source inventory management system" \
-      org.opencontainers.image.url="https://inventree.org" \
-      org.opencontainers.image.documentation="https://docs.inventree.org" \
-      org.opencontainers.image.source="https://github.com/inventree/InvenTree" \
-      org.opencontainers.image.revision=${commit_hash} \
-      org.opencontainers.image.licenses="MIT" \
-      org.opencontainers.image.version=${commit_tag}
 
 # Install basic system level packages
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -137,10 +124,6 @@ FROM inventree_base AS production
 
 ENV INVENTREE_DEBUG=False
 
-# As .git directory is not available in production image, we pass the commit information via ENV
-ENV INVENTREE_COMMIT_HASH="${commit_hash}"
-ENV INVENTREE_COMMIT_DATE="${commit_date}"
-
 # Copy compiled dependencies from prebuild image
 ENV PATH=/root/.local/bin:$PATH
 
@@ -164,6 +147,14 @@ RUN bash -c "cd '${INVENTREE_HOME}' && invoke int.backend-compilemessages"
 # Generate license information for installed python packages
 RUN pip-licenses --format=json --with-license-file --no-license-path > "${INVENTREE_BACKEND_DIR}/InvenTree/InvenTree/licenses.txt" \
     && test -s "${INVENTREE_BACKEND_DIR}/InvenTree/InvenTree/licenses.txt"
+
+# label last to enable efficient rebuilds
+ARG commit_hash=""
+ARG commit_date=""
+
+# As .git directory is not available in production image, we pass the commit information via ENV
+ENV INVENTREE_COMMIT_HASH="${commit_hash}"
+ENV INVENTREE_COMMIT_DATE="${commit_date}"
 
 # Launch the production server
 CMD ["sh", "-c", "exec gunicorn -c ./gunicorn.conf.py InvenTree.wsgi -b ${INVENTREE_WEB_ADDR}:${INVENTREE_WEB_PORT} --chdir ${INVENTREE_BACKEND_DIR}/InvenTree"]

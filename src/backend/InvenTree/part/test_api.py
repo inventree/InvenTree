@@ -1075,6 +1075,34 @@ class PartAPITest(PartAPITestBase):
         response = self.get(url, {'exclude_related': 99}, expected_code=200)
         self.assertEqual(len(response.data), initial_count)
 
+    def test_related_pricing_permissions(self):
+        """Nested part detail for a PartRelated record must respect the pricing role.
+
+        The part detail serializers are declared directly as nested fields,
+        and so do not receive the request at construction time.
+        """
+        relation = PartRelated.objects.create(
+            part_1=Part.objects.get(pk=1), part_2=Part.objects.get(pk=2)
+        )
+
+        url = reverse('api-part-related-detail', kwargs={'pk': relation.pk})
+
+        def check(pricing: bool):
+            data = self.get(url, expected_code=200).data
+
+            for key, pk in [('part_1_detail', 1), ('part_2_detail', 2)]:
+                self.assertEqual(data[key]['pk'], pk)
+
+                for field in ['pricing_min', 'pricing_max', 'pricing_updated']:
+                    self.assertEqual(field in data[key], pricing)
+
+        self.clearRoles()
+        self.assignRole('part.view')
+        check(pricing=False)
+
+        self.assignRole('pricing.view')
+        check(pricing=True)
+
     def test_exclude_id(self):
         """Test that we can exclude parts by ID using the exclude_id parameter."""
         url = reverse('api-part-list')
@@ -3147,6 +3175,31 @@ class BomItemTest(InvenTreeAPITestCase):
         for el in response.data:
             for key in ['available_stock', 'available_substitute_stock']:
                 self.assertIn(key, el)
+
+    def test_bom_list_has_substitutes(self):
+        """Test the 'has_substitutes' filter for the BomItem list endpoint."""
+        url = reverse('api-bom-list')
+
+        bom_item = BomItem.objects.first()
+        other = Part.objects.exclude(pk=bom_item.sub_part.pk).filter(component=True)
+
+        # Add multiple substitutes, to ensure no duplicate rows are returned
+        for part in other[:2]:
+            BomItemSubstitute.objects.create(bom_item=bom_item, part=part)
+
+        with_subs = set(
+            BomItemSubstitute.objects.values_list('bom_item', flat=True).distinct()
+        )
+
+        response = self.get(url, {'has_substitutes': True})
+        ids = [item['pk'] for item in response.data]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertSetEqual(set(ids), with_subs)
+
+        response = self.get(url, {'has_substitutes': False})
+        ids = {item['pk'] for item in response.data}
+        self.assertEqual(len(ids), BomItem.objects.count() - len(with_subs))
+        self.assertFalse(ids & with_subs)
 
     def test_bom_list_search(self):
         """Test that we can search the BOM list API endpoint."""

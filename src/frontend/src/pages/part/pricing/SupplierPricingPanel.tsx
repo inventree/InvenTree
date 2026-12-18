@@ -28,7 +28,7 @@ export default function SupplierPricingPanel({
     if (table.records.length === 0) {
       return '';
     }
-    return table.records[0].currency;
+    return table.records[0].price_currency;
   }, [table.records]);
 
   const supplierPricingData = useMemo(() => {

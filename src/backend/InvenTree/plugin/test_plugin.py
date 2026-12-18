@@ -1300,6 +1300,27 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
         self.assertFalse(cfg.is_package())
         self.assertFalse(cfg.is_sample())
 
+    def test_reload_apps_expires_model_cache(self):
+        """Reloading apps expires cached model metadata.
+
+        Otherwise, existing models keep a relation tree computed before plugin apps
+        were loaded: reverse relations from plugin models to core models are missing,
+        so reverse lookups fail and deletes skip CASCADE / SET_NULL handling.
+        """
+        from order.models import SalesOrder
+
+        meta = SalesOrder._meta
+
+        # Simulate a relation cache computed before a plugin app was loaded
+        meta.__dict__.update(related_objects=(), fields_map={}, _relation_tree=[])
+
+        self.assertEqual(len(meta.related_objects), 0)
+
+        registry._reload_apps()
+
+        self.assertGreater(len(meta.related_objects), 0)
+        self.assertIn('lines', [rel.name for rel in meta.related_objects])
+
     def test_activate_reloads_on_commit(self):
         """Activating a plugin within a transaction defers the registry reload until commit.
 
@@ -1330,6 +1351,51 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
                     full_reload=True, force_reload=True, collect=True
                 )
                 reload_plugins.reset_mock()
+
+    def test_activate_static_files(self):
+        """Static files are collected after the registry has been reloaded.
+
+        Otherwise the plugin is not yet available in the registry,
+        and the static files are (silently) not copied.
+        """
+        self.ensurePluginsLoaded()
+
+        cfg = registry.get_plugin_config('sample')
+        self.assertIsNotNone(cfg)
+
+        initial = cfg.active
+        calls = []
+
+        with (
+            patch.object(
+                registry,
+                'reload_plugins',
+                side_effect=lambda **kwargs: calls.append('reload'),
+            ),
+            patch(
+                'InvenTree.tasks.offload_task',
+                side_effect=lambda func, *args, **kwargs: calls.append(func.__name__),
+            ),
+        ):
+            # Toggle the plugin state, and then restore it
+            for state in [not initial, initial]:
+                calls.clear()
+
+                with self.captureOnCommitCallbacks(execute=True):
+                    cfg.activate(state)
+
+                    for name in [
+                        'copy_plugin_static_files',
+                        'clear_plugin_static_files',
+                    ]:
+                        self.assertNotIn(name, calls)
+
+                expected = (
+                    ['reload', 'check_for_migrations', 'copy_plugin_static_files']
+                    if state
+                    else ['reload', 'clear_plugin_static_files']
+                )
+                self.assertEqual([c for c in calls if c in expected], expected)
 
 
 class InstallerTests(TestCase):

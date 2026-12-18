@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+from django.core.exceptions import NON_FIELD_ERRORS
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import models, transaction
 from django.db.models import BooleanField, Case, ExpressionWrapper, F, Q, Value, When
@@ -14,6 +15,7 @@ from sql_util.utils import SubqueryCount, SubquerySum
 
 import build.serializers
 import common.filters
+import common.models
 import company.models as company_models
 import order.models
 import part.filters as part_filters
@@ -868,6 +870,7 @@ class PurchaseOrderLineItemReceiveSerializer(serializers.Serializer):
             'serial_numbers',
             'packaging',
             'note',
+            'project_code',
         ]
 
     line_item = serializers.PrimaryKeyRelatedField(
@@ -940,6 +943,15 @@ class PurchaseOrderLineItemReceiveSerializer(serializers.Serializer):
         required=False,
         default='',
         allow_blank=True,
+    )
+
+    project_code = serializers.PrimaryKeyRelatedField(
+        queryset=common.models.ProjectCode.objects.all(),
+        many=False,
+        required=False,
+        allow_null=True,
+        label=_('Project Code'),
+        help_text=_('Select project code for incoming stock items'),
     )
 
     barcode = serializers.CharField(
@@ -1017,7 +1029,7 @@ class PurchaseOrderReceiveSerializer(serializers.Serializer):
     class Meta:
         """Metaclass options."""
 
-        fields = ['items', 'location', 'batch_code']
+        fields = ['items', 'location', 'batch_code', 'project_code']
 
     items = PurchaseOrderLineItemReceiveSerializer(many=True)
 
@@ -1041,6 +1053,17 @@ class PurchaseOrderReceiveSerializer(serializers.Serializer):
         allow_blank=True,
     )
 
+    project_code = serializers.PrimaryKeyRelatedField(
+        queryset=common.models.ProjectCode.objects.all(),
+        many=False,
+        required=False,
+        allow_null=True,
+        label=_('Project Code'),
+        help_text=_(
+            'Select project code for incoming stock items - applied to any line item which does not specify its own project code'
+        ),
+    )
+
     def validate(self, data):
         """Custom validation for the serializer.
 
@@ -1054,6 +1077,8 @@ class PurchaseOrderReceiveSerializer(serializers.Serializer):
 
         location = data.get('location', order.destination)
         batch_code = data.get('batch_code', '')
+        has_top_level_project_code = 'project_code' in data
+        top_level_project_code = data.get('project_code', None)
 
         if len(items) == 0:
             raise ValidationError(_('Line items must be provided'))
@@ -1089,6 +1114,16 @@ class PurchaseOrderReceiveSerializer(serializers.Serializer):
             if not item.get('batch_code'):
                 item['batch_code'] = batch_code
 
+            # Resolve project code for this line item:
+            # - If explicitly set to a ProjectCode on the line item, keep it
+            # - Else if top-level project_code was provided (even as None), apply it
+            # - Else if project_code was omitted on the line item, fall back to line -> order
+            if not item.get('project_code'):
+                if has_top_level_project_code:
+                    item['project_code'] = top_level_project_code
+                elif 'project_code' not in item:
+                    item['project_code'] = line.project_code or order.project_code
+
             barcode = item.get('barcode', '')
 
             if barcode:
@@ -1116,7 +1151,40 @@ class PurchaseOrderReceiveSerializer(serializers.Serializer):
 
                         unique_serials.add(key)
 
+        self.validate_plugins(items)
+
         return data
+
+    def validate_plugins(self, items: list) -> None:
+        """Run plugin validation against each line item being received.
+
+        Errors are collected for every line item, and reported against the
+        matching row of the 'items' field, so that the user can see which
+        line item(s) were rejected (and why).
+        """
+        errors = [{} for _item in items]
+        has_errors = False
+
+        for idx, item in enumerate(items):
+            try:
+                item['line_item'].validate_receive(item)
+            except DjangoValidationError as exc:
+                has_errors = True
+
+                if hasattr(exc, 'error_dict'):
+                    for field, field_errors in exc.message_dict.items():
+                        # Map model-level keys onto serializer field names
+                        if field == 'serials':
+                            field = 'serial_numbers'
+                        elif field == NON_FIELD_ERRORS:
+                            field = 'non_field_errors'
+
+                        errors[idx].setdefault(field, []).extend(field_errors)
+                else:
+                    errors[idx].setdefault('non_field_errors', []).extend(exc.messages)
+
+        if has_errors:
+            raise ValidationError({'items': errors})
 
     def save(self) -> list[stock.models.StockItem]:
         """Perform the actual database transaction to receive purchase order items."""
@@ -1137,8 +1205,12 @@ class PurchaseOrderReceiveSerializer(serializers.Serializer):
                 write_batched(),
                 batch_offload_tasks(),
             ):
+                # Plugin validation has already been performed in validate()
                 items = order.receive_line_items(
-                    location, items, request.user if request else None
+                    location,
+                    items,
+                    request.user if request else None,
+                    validate_plugins=False,
                 )
         except (ValidationError, DjangoValidationError) as exc:
             # Catch model errors and re-throw as DRF errors
@@ -1684,6 +1756,7 @@ class SalesOrderAllocationSerializer(
             'part_detail': False,
             'location_detail': False,
             'supplier_part_detail': False,
+            'project_code_detail': False,
         },
         default_include=True,
     )
@@ -2464,7 +2537,7 @@ class ReturnOrderLineItemSerializer(
             'read_only': True,
             'allow_null': True,
         },
-        prefetch_fields=['item__supplier_part'],
+        prefetch_fields=['item__supplier_part', 'item__project_code'],
     )
 
     part_detail = OptionalField(
@@ -3002,6 +3075,7 @@ class TransferOrderAllocationSerializer(
             'part_detail': False,
             'location_detail': False,
             'supplier_part_detail': False,
+            'project_code_detail': False,
         },
     )
 

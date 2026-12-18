@@ -456,7 +456,13 @@ class SupplierBarcodeMixin(BarcodeMixin):
                 response['success'] = _('Received purchase order line item')
             except ValidationError as e:
                 # Pass a ValidationError back to the client
-                response['error'] = e.message
+                # (may be a dict-style error, which has no single 'message' attribute)
+                if hasattr(e, 'messages'):
+                    response['error'] = '; '.join(e.messages)
+                elif hasattr(e, 'message'):
+                    response['error'] = str(e.message)
+                else:
+                    response['error'] = str(e)
             except Exception:
                 # Handle any other exceptions
                 log_error('scan_receive_item', plugin=self.slug)

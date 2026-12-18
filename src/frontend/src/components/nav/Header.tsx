@@ -14,7 +14,7 @@ import { IconBell, IconSearch, IconUserBolt } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { lazy } from 'react';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
-import { Link, matchPath, useLocation, useMatch } from 'react-router-dom';
+import { Link, matchPath, useLocation, useMatch } from 'react-router';
 import { Loadable } from '../../functions/loading';
 
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';

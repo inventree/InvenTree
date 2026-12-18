@@ -12,15 +12,17 @@ export { ModelType } from './enums/ModelType';
 export type { ModelDict } from './enums/ModelInformation';
 export {
   UserRoles,
-  UserPermissions,
-  roleToViewSettingMap
+  UserPermissions
 } from './enums/Roles';
 export { SettingFlag } from './types/Settings';
 
 export type {
   InvenTreePluginContext,
+  PluginRouteContext,
   InvenTreeFormsContext,
   InvenTreeTablesContext,
+  InvenTreeLayoutContext,
+  DetailsRenderProps,
   ImporterDrawerContext,
   PluginVersion,
   StockAdjustmentFormsContext
@@ -44,6 +46,13 @@ export type {
 } from './types/Tables';
 
 export type { UserTips } from './types/User';
+
+export type {
+  DetailsField,
+  DetailsFieldBadgeType,
+  DetailsFieldValueFormatterReturn,
+  DetailsTableProps
+} from './types/Details';
 
 export type {
   TableFilterChoice,

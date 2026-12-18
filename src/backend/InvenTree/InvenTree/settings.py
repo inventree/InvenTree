@@ -531,7 +531,7 @@ default_auth_backends = [
     'django.contrib.auth.backends.RemoteUserBackend',  # proxy login
     'django.contrib.auth.backends.ModelBackend',
     'allauth.account.auth_backends.AuthenticationBackend',  # SSO login via external providers
-    'sesame.backends.ModelBackend',  # Magic link login django-sesame
+    'InvenTree.magic_login.InvenTreeSesameBackend',  # Magic link login django-sesame
 ]
 
 AUTHENTICATION_BACKENDS = (
