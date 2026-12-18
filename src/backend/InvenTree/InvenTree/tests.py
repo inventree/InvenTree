@@ -2002,6 +2002,7 @@ class MagicLoginTest(InvenTreeTestCase):
             self.client.login(username=self.username, password='wrong-password')
         )
 
+    @override_settings(MAGIC_LINK_ENABLED=True)
     def test_backend_token_login(self):
         """The magic login backend still authenticates a valid sesame token."""
         from django.contrib.auth import authenticate
