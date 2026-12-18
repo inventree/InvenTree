@@ -6,10 +6,10 @@
 /src/backend/InvenTree/plugins/     @SchrodingersGat @matmair
 
 # Installer functions
-.pkgr.yml               @matmair
-Procfile                @matmair
-/contrib/installer      @matmair
-/contrib/packager.io    @matmair
+.pkgr.yml
+Procfile
+/contrib/installer
+/contrib/packager.io
 
 # Auth federation
 /src/backend/scim/                @matmair
