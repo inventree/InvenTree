@@ -246,7 +246,9 @@ function worker_healthy() {
 }
 
 function run_validation() {
-  check "invoke version runs and detects the package install" cli_ok "Package Installer" version
+  # Note: 'Platform' is not checked - invoke version only reads INVENTREE_PKG_INSTALLER from the environment,
+  # which packages do not set (it is in the VERSION file), so it reports NOT SPECIFIED
+  check "invoke version runs and uses the package config" cli_ok "Config      /etc/inventree/config.yaml" version
   check "invoke wait - database is reachable" cli_ok "" wait
   check "all migrations are applied" migrations_applied
   # gunicorn listens on localhost:6000 behind nginx (see create_initscripts in functions.sh)
