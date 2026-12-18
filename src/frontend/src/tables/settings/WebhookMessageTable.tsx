@@ -2,6 +2,7 @@ import { t } from '@lingui/core/macro';
 import {
   Badge,
   Code,
+  Divider,
   Group,
   Loader,
   Modal,
@@ -70,6 +71,7 @@ function WebhookMessageDetail({ pk }: Readonly<{ pk: string }>) {
 
   return (
     <Stack gap='xs'>
+      <Divider />
       <Table>
         <Table.Tbody>
           <Table.Tr>
@@ -105,13 +107,13 @@ function WebhookMessageDetail({ pk }: Readonly<{ pk: string }>) {
         </Table.Tbody>
       </Table>
       <Group justify='space-between'>
-        <StylishText size='md'>{t`Headers`}</StylishText>
+        <StylishText size='md'>{t`Message Headers`}</StylishText>
       </Group>
       <ScrollArea.Autosize mah={200}>
         <Code block>{JSON.stringify(message.headers ?? {}, null, 2)}</Code>
       </ScrollArea.Autosize>
       <Group justify='space-between'>
-        <StylishText size='md'>{t`Body`}</StylishText>
+        <StylishText size='md'>{t`Message Body`}</StylishText>
         <CopyButton value={body} size='sm' />
       </Group>
       <ScrollArea.Autosize mah={400}>
