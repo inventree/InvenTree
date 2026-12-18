@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: inventree\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 03:12+0000\n"
-"PO-Revision-Date: 2026-12-16 03:16\n"
+"POT-Creation-Date: 2026-12-17 08:31+0000\n"
+"PO-Revision-Date: 2026-12-17 08:35\n"
 "Last-Translator: \n"
 "Language-Team: Romanian\n"
 "Language: ro_RO\n"
@@ -99,7 +99,7 @@ msgstr ""
 msgid "Server is temporarily reloading, please retry the request"
 msgstr ""
 
-#: InvenTree/exceptions.py:177
+#: InvenTree/exceptions.py:177 importer/models.py:1322
 msgid "Error details can be found in the admin panel"
 msgstr "Detaliile de eroare pot fi găsite în panoul de administrare"
 
@@ -112,7 +112,7 @@ msgid "Invalid decimal value"
 msgstr "Valoare zecimală nevalidă"
 
 #: InvenTree/fields.py:286 audit/models.py:465 build/serializers.py:563
-#: build/serializers.py:767 build/serializers.py:1978 common/models.py:3271
+#: build/serializers.py:767 build/serializers.py:1978 common/models.py:3282
 #: company/models.py:928 order/models.py:2370
 #: report/templates/report/inventree_build_order_report.html:171
 #: stock/models.py:3921 stock/serializers.py:866 stock/serializers.py:1060
@@ -223,83 +223,83 @@ msgstr "Eroare de server"
 msgid "An error has been logged by the server."
 msgstr "A fost înregistrată o eroare de către server."
 
-#: InvenTree/serializers.py:608
+#: InvenTree/serializers.py:699
 msgid "Must be a valid number"
 msgstr "Trebuie sa fie un număr valid"
 
-#: InvenTree/serializers.py:650 company/models.py:269 pricing/models.py:713
+#: InvenTree/serializers.py:741 company/models.py:269 pricing/models.py:713
 msgid "Currency"
 msgstr "Monedă"
 
-#: InvenTree/serializers.py:653
+#: InvenTree/serializers.py:744
 msgid "Select currency from available options"
 msgstr "Selectați moneda din opțiunile disponibile"
 
-#: InvenTree/serializers.py:1019
+#: InvenTree/serializers.py:1112
 msgid "This field may not be null."
 msgstr "Acest câmp nu poate fi null."
 
-#: InvenTree/serializers.py:1025
+#: InvenTree/serializers.py:1118
 msgid "Invalid value"
 msgstr "Valoare invalidă"
 
-#: InvenTree/serializers.py:1156
+#: InvenTree/serializers.py:1249
 msgid "Invalid content type format"
 msgstr "Format de tip de conținut nevalid"
 
-#: InvenTree/serializers.py:1159
+#: InvenTree/serializers.py:1252
 msgid "Content type not found"
 msgstr "Tipul de conținut nu a fost găsit"
 
-#: InvenTree/serializers.py:1165
+#: InvenTree/serializers.py:1258
 msgid "Content type does not match required mixin class"
 msgstr "Tipul de conținut nu se potrivește cu mixin necesar clasei"
 
-#: InvenTree/serializers.py:1182
+#: InvenTree/serializers.py:1275
 msgid "Copy Parameters"
 msgstr ""
 
-#: InvenTree/serializers.py:1183
+#: InvenTree/serializers.py:1276
 msgid "Copy parameters from the original item"
 msgstr ""
 
-#: InvenTree/serializers.py:1185 part/serializers.py:932
+#: InvenTree/serializers.py:1278 part/serializers.py:932
 msgid "Copy Notes"
 msgstr ""
 
-#: InvenTree/serializers.py:1185
+#: InvenTree/serializers.py:1278
 msgid "Copy notes from the original item"
 msgstr ""
 
-#: InvenTree/serializers.py:1186
+#: InvenTree/serializers.py:1279
 msgid "Copy Lines"
 msgstr ""
 
-#: InvenTree/serializers.py:1186
+#: InvenTree/serializers.py:1279
 msgid "Copy line items from the original order"
 msgstr ""
 
-#: InvenTree/serializers.py:1189
+#: InvenTree/serializers.py:1282
 msgid "Copy Extra Lines"
 msgstr ""
 
-#: InvenTree/serializers.py:1190
+#: InvenTree/serializers.py:1283
 msgid "Copy extra line items from the original order"
 msgstr ""
 
-#: InvenTree/serializers.py:1213
+#: InvenTree/serializers.py:1306
 msgid "Duplication Options"
 msgstr ""
 
-#: InvenTree/serializers.py:1215
+#: InvenTree/serializers.py:1308
 msgid "Specify options for duplicating this item"
 msgstr ""
 
-#: InvenTree/serializers.py:1253
+#: InvenTree/serializers.py:1346
 msgid "Original"
 msgstr ""
 
-#: InvenTree/serializers.py:1254
+#: InvenTree/serializers.py:1347
 msgid "Select instance to duplicate"
 msgstr ""
 
@@ -475,9 +475,9 @@ msgstr "Unitate fizică nevalidă"
 msgid "Not a valid currency code"
 msgstr "Nu este un cod valutar valid"
 
-#: audit/api.py:92 audit/serializers.py:117 common/serializers.py:948
-#: common/serializers.py:1119 common/serializers.py:1165
-#: common/serializers.py:1236 importer/models.py:106 report/api.py:42
+#: audit/api.py:92 audit/serializers.py:117 common/serializers.py:955
+#: common/serializers.py:1126 common/serializers.py:1172
+#: common/serializers.py:1243 importer/models.py:109 report/api.py:42
 #: report/models.py:400 report/serializers.py:69
 msgid "Model Type"
 msgstr ""
@@ -486,7 +486,7 @@ msgstr ""
 msgid "Model type (e.g. \"order.purchaseorder\" or \"purchaseorder\")"
 msgstr ""
 
-#: audit/api.py:98 common/api.py:499 common/models.py:3206
+#: audit/api.py:98 common/api.py:499 common/models.py:3217
 msgid "Model ID"
 msgstr ""
 
@@ -546,11 +546,11 @@ msgstr ""
 msgid "Notes associated with this entry"
 msgstr ""
 
-#: audit/serializers.py:30 importer/models.py:624
+#: audit/serializers.py:30 importer/models.py:735
 msgid "Field"
 msgstr ""
 
-#: audit/serializers.py:31 common/models.py:2455 common/models.py:2720
+#: audit/serializers.py:31 common/models.py:2466 common/models.py:2731
 #: generic/states/serializers.py:22
 msgid "Label"
 msgstr ""
@@ -595,7 +595,7 @@ msgstr ""
 msgid "Deltas"
 msgstr ""
 
-#: audit/serializers.py:151 common/models.py:3639 order/models.py:2430
+#: audit/serializers.py:151 common/models.py:3650 order/models.py:2430
 #: plugin/serializers.py:93
 msgid "Context"
 msgstr ""
@@ -863,8 +863,8 @@ msgstr "Referință comandă producție"
 msgid "Reference"
 msgstr "Referinţă"
 
-#: build/models.py:338 common/models.py:197 common/models.py:2585
-#: common/models.py:2726 common/models.py:2912 common/models.py:3539
+#: build/models.py:338 common/models.py:197 common/models.py:2596
+#: common/models.py:2737 common/models.py:2923 common/models.py:3550
 #: company/models.py:648 company/models.py:919
 #: generic/models/modelmixins.py:1022 order/models.py:596 order/models.py:2423
 #: part/models.py:1204 report/models.py:240 report/models.py:990
@@ -1005,7 +1005,7 @@ msgstr "Utilizatorul sau grupul responsabil pentru această comandă de producț
 msgid "External Link"
 msgstr "Link extern"
 
-#: build/models.py:500 common/models.py:2261 part/models.py:1256
+#: build/models.py:500 common/models.py:2272 part/models.py:1256
 #: stock/models.py:1375
 msgid "Link to external URL"
 msgstr "Link către URL-ul extern"
@@ -1104,7 +1104,7 @@ msgid "Build object"
 msgstr "Construiește obiectul"
 
 #: build/models.py:2485 build/models.py:2788 build/serializers.py:328
-#: build/serializers.py:388 build/serializers.py:1643 common/models.py:1465
+#: build/serializers.py:388 build/serializers.py:1643 common/models.py:1476
 #: order/models.py:2326 order/models.py:3523 order/models.py:4570
 #: order/serializers.py:2016 order/serializers.py:2529
 #: order/serializers.py:3120 part/models.py:2697 part/models.py:3249
@@ -1638,7 +1638,7 @@ msgstr "Suspendat"
 msgid "Cancelled"
 msgstr "Anulat"
 
-#: build/status_codes.py:23 generic/states/tests.py:23 importer/models.py:730
+#: build/status_codes.py:23 generic/states/tests.py:23 importer/models.py:841
 #: importer/status_codes.py:23 order/status_codes.py:24
 #: order/status_codes.py:68 order/status_codes.py:103 order/status_codes.py:153
 msgid "Complete"
@@ -1838,7 +1838,7 @@ msgstr ""
 msgid "Is File"
 msgstr ""
 
-#: common/api.py:889 common/serializers.py:941
+#: common/api.py:889 common/serializers.py:948
 msgid "Filename"
 msgstr "Nume fișier"
 
@@ -1874,7 +1874,7 @@ msgstr ""
 msgid "Invalid model ID"
 msgstr ""
 
-#: common/api.py:1651 common/serializers.py:1293 common/serializers.py:1341
+#: common/api.py:1651 common/serializers.py:1300 common/serializers.py:1348
 msgid "Selection list is locked"
 msgstr ""
 
@@ -1882,9 +1882,9 @@ msgstr ""
 msgid "Provider"
 msgstr ""
 
-#: common/api.py:1873 common/models.py:1545 common/models.py:1985
-#: common/models.py:2445 common/models.py:2578 common/models.py:2897
-#: common/serializers.py:778 generic/models/modelmixins.py:1016
+#: common/api.py:1873 common/models.py:1556 common/models.py:1996
+#: common/models.py:2456 common/models.py:2589 common/models.py:2908
+#: common/serializers.py:785 generic/models/modelmixins.py:1016
 #: generic/states/serializers.py:20 machine/models.py:28 part/models.py:1181
 #: plugin/models.py:53 report/models.py:234 stock/models.py:103
 msgid "Name"
@@ -1956,7 +1956,7 @@ msgstr ""
 msgid "Invalid regional locale: %(locale)s"
 msgstr ""
 
-#: common/models.py:118 common/models.py:143 common/models.py:3971
+#: common/models.py:118 common/models.py:143 common/models.py:3984
 #: users/models.py:904
 msgid "Updated"
 msgstr ""
@@ -1981,8 +1981,8 @@ msgstr ""
 msgid "Project description"
 msgstr "Descrierea proiectului"
 
-#: common/models.py:203 common/models.py:1550 common/models.py:2598
-#: common/models.py:2733 company/models.py:240 company/models.py:887
+#: common/models.py:203 common/models.py:1561 common/models.py:2609
+#: common/models.py:2744 company/models.py:240 company/models.py:887
 #: machine/models.py:43 part/models.py:1372 plugin/models.py:68
 #: stock/api.py:832 users/models.py:384 users/models.py:820
 #: users/serializers.py:425 users/serializers.py:596
@@ -1997,154 +1997,154 @@ msgstr ""
 msgid "User or group responsible for this project"
 msgstr "Utilizatorul sau grupul responsabil pentru acest proiect"
 
-#: common/models.py:837 common/models.py:1397 common/models.py:1435
+#: common/models.py:841 common/models.py:1408 common/models.py:1446
 msgid "Settings key"
 msgstr ""
 
-#: common/models.py:841
+#: common/models.py:845
 msgid "Settings value"
 msgstr ""
 
-#: common/models.py:846
+#: common/models.py:850
 msgid "Indicates whether the setting has been modified by the user"
 msgstr ""
 
-#: common/models.py:901
+#: common/models.py:905
 msgid "Chosen value is not a valid option"
 msgstr ""
 
-#: common/models.py:917
+#: common/models.py:921
 msgid "Value must be a boolean value"
 msgstr ""
 
-#: common/models.py:925
+#: common/models.py:929
 msgid "Value must be an integer value"
 msgstr ""
 
-#: common/models.py:933
+#: common/models.py:937
 msgid "Value must be a valid number"
 msgstr ""
 
-#: common/models.py:958
+#: common/models.py:962
 msgid "Value does not pass validation checks"
 msgstr "Valoarea nu trece verificările de validare"
 
-#: common/models.py:980
+#: common/models.py:984
 msgid "Key string must be unique"
 msgstr ""
 
-#: common/models.py:1443 common/models.py:1444 common/models.py:1558
-#: common/models.py:1559 common/models.py:1806 common/models.py:1807
-#: common/models.py:2277 common/models.py:2278 common/models.py:3619
-#: importer/models.py:117 part/models.py:2747 part/models.py:2775
-#: plugin/models.py:432 plugin/models.py:433
+#: common/models.py:1454 common/models.py:1455 common/models.py:1569
+#: common/models.py:1570 common/models.py:1817 common/models.py:1818
+#: common/models.py:2288 common/models.py:2289 common/models.py:3630
+#: importer/models.py:120 part/models.py:2747 part/models.py:2775
+#: plugin/models.py:438 plugin/models.py:439
 #: report/templates/report/inventree_test_report.html:105 users/models.py:254
 #: users/models.py:748 users/models.py:892
 msgid "User"
 msgstr "Utilizator"
 
-#: common/models.py:1466
+#: common/models.py:1477
 msgid "Price break quantity"
 msgstr ""
 
-#: common/models.py:1473 company/serializers.py:361 order/models.py:2440
+#: common/models.py:1484 company/serializers.py:361 order/models.py:2440
 #: order/models.py:4006
 msgid "Price"
 msgstr "Preț"
 
-#: common/models.py:1474
+#: common/models.py:1485
 msgid "Unit price at specified quantity"
 msgstr "Preț unitar la cantitatea specificată"
 
-#: common/models.py:1535 common/models.py:1720
+#: common/models.py:1546 common/models.py:1731
 msgid "Endpoint"
 msgstr "Punct final"
 
-#: common/models.py:1536
+#: common/models.py:1547
 msgid "Endpoint at which this webhook is received"
 msgstr "Punctul final la care acest webhook este primit"
 
-#: common/models.py:1546
+#: common/models.py:1557
 msgid "Name for this webhook"
 msgstr "Nume pentru acest webhook"
 
-#: common/models.py:1550
+#: common/models.py:1561
 msgid "Is this webhook active"
 msgstr "Este acest webhook activ"
 
-#: common/models.py:1566 users/models.py:355
+#: common/models.py:1577 users/models.py:355
 msgid "Token"
 msgstr "Token-ul"
 
-#: common/models.py:1567
+#: common/models.py:1578
 msgid "Token for access"
 msgstr "Token pentru acces"
 
-#: common/models.py:1575
+#: common/models.py:1586
 msgid "Secret"
 msgstr "Secret"
 
-#: common/models.py:1576
+#: common/models.py:1587
 msgid "Shared secret for HMAC"
 msgstr ""
 
-#: common/models.py:1684 common/models.py:3856
+#: common/models.py:1695 common/models.py:3869
 msgid "Message ID"
 msgstr ""
 
-#: common/models.py:1685 common/models.py:3846
+#: common/models.py:1696 common/models.py:3859
 msgid "Unique identifier for this message"
 msgstr ""
 
-#: common/models.py:1693
+#: common/models.py:1704
 msgid "Host"
 msgstr "Host"
 
-#: common/models.py:1694
+#: common/models.py:1705
 msgid "Host from which this message was received"
 msgstr "Host de la care acest mesaj a fost primit"
 
-#: common/models.py:1702
+#: common/models.py:1713
 msgid "Header"
 msgstr ""
 
-#: common/models.py:1703
+#: common/models.py:1714
 msgid "Header of this message"
 msgstr ""
 
-#: common/models.py:1710
+#: common/models.py:1721
 msgid "Body"
 msgstr ""
 
-#: common/models.py:1711
+#: common/models.py:1722
 msgid "Body of this message"
 msgstr ""
 
-#: common/models.py:1721
+#: common/models.py:1732
 msgid "Endpoint on which this message was received"
 msgstr ""
 
-#: common/models.py:1726
+#: common/models.py:1737
 msgid "Worked on"
 msgstr ""
 
-#: common/models.py:1727
+#: common/models.py:1738
 msgid "Was the work on this message finished?"
 msgstr ""
 
-#: common/models.py:1822
+#: common/models.py:1833
 msgid "Optional explicit URL associated with this notification"
 msgstr ""
 
-#: common/models.py:1862
+#: common/models.py:1873
 msgid "Id"
 msgstr "Id-ul"
 
-#: common/models.py:1864 common/models.py:3533
+#: common/models.py:1875 common/models.py:3544
 msgid "Title"
 msgstr "Titlu"
 
-#: common/models.py:1866 common/models.py:2260 company/models.py:234
+#: common/models.py:1877 common/models.py:2271 company/models.py:234
 #: company/models.py:564 company/models.py:639 company/models.py:910
 #: order/models.py:611 order/models.py:2376 order/models.py:3030
 #: part/models.py:1255
@@ -2152,485 +2152,485 @@ msgstr "Titlu"
 msgid "Link"
 msgstr "Link"
 
-#: common/models.py:1868
+#: common/models.py:1879
 msgid "Published"
 msgstr "Publicată"
 
-#: common/models.py:1870
+#: common/models.py:1881
 msgid "Author"
 msgstr "Autor"
 
-#: common/models.py:1872
+#: common/models.py:1883
 msgid "Summary"
 msgstr "Rezumat"
 
-#: common/models.py:1875 common/models.py:3823
+#: common/models.py:1886 common/models.py:3836
 msgid "Read"
 msgstr "Citit"
 
-#: common/models.py:1875
+#: common/models.py:1886
 msgid "Was this news item read?"
 msgstr "A fost citită această știre?"
 
-#: common/models.py:1897
+#: common/models.py:1908
 msgid "Custom Unit"
 msgstr "Unitate personalizată"
 
-#: common/models.py:1919
+#: common/models.py:1930
 msgid "Unit symbol must be unique"
 msgstr ""
 
-#: common/models.py:1938
+#: common/models.py:1949
 msgid "Unit name must be a valid identifier"
 msgstr "Numele unității trebuie să fie un identificator valid"
 
-#: common/models.py:1943
+#: common/models.py:1954
 msgid "Unit name conflicts with an existing built-in unit"
 msgstr ""
 
-#: common/models.py:1950
+#: common/models.py:1961
 msgid "Unit symbol conflicts with an existing built-in unit"
 msgstr ""
 
-#: common/models.py:1978
+#: common/models.py:1989
 #, python-format
 msgid "Unit definition results in a circular or invalid reference: %(error)s"
 msgstr ""
 
-#: common/models.py:1986
+#: common/models.py:1997
 msgid "Unit name"
 msgstr "Numele unității"
 
-#: common/models.py:1993
+#: common/models.py:2004
 msgid "Symbol"
 msgstr ""
 
-#: common/models.py:1994
+#: common/models.py:2005
 msgid "Optional unit symbol"
 msgstr ""
 
-#: common/models.py:2000
+#: common/models.py:2011
 msgid "Definition"
 msgstr ""
 
-#: common/models.py:2001
+#: common/models.py:2012
 msgid "Unit definition"
 msgstr ""
 
-#: common/models.py:2071 common/models.py:2243 stock/models.py:3915
+#: common/models.py:2082 common/models.py:2254 stock/models.py:3915
 #: stock/serializers.py:259
 msgid "Attachment"
 msgstr ""
 
-#: common/models.py:2117
+#: common/models.py:2128
 msgid "Missing file"
 msgstr ""
 
-#: common/models.py:2118
+#: common/models.py:2129
 msgid "Missing external link"
 msgstr ""
 
-#: common/models.py:2183
+#: common/models.py:2194
 msgid "No file attached to rename"
 msgstr ""
 
-#: common/models.py:2186
+#: common/models.py:2197
 msgid "Filename cannot be empty"
 msgstr ""
 
-#: common/models.py:2191 common/models.py:2211
+#: common/models.py:2202 common/models.py:2222
 msgid "Invalid filename"
 msgstr ""
 
-#: common/models.py:2197
+#: common/models.py:2208
 msgid "Cannot change file extension"
 msgstr ""
 
-#: common/models.py:2216
+#: common/models.py:2227
 msgid "A file with this name already exists"
 msgstr ""
 
-#: common/models.py:2223
+#: common/models.py:2234
 msgid "Failed to save renamed file"
 msgstr ""
 
-#: common/models.py:2235 common/models.py:2891
+#: common/models.py:2246 common/models.py:2902
 msgid "Model type"
 msgstr ""
 
-#: common/models.py:2236
+#: common/models.py:2247
 msgid "Target model type for image"
 msgstr ""
 
-#: common/models.py:2245
+#: common/models.py:2256
 msgid "Select file to attach"
 msgstr ""
 
-#: common/models.py:2251
+#: common/models.py:2262
 msgid "Thumbnail"
 msgstr ""
 
-#: common/models.py:2252
+#: common/models.py:2263
 msgid "Thumbnail image for this attachment"
 msgstr ""
 
-#: common/models.py:2268
+#: common/models.py:2279
 msgid "Comment"
 msgstr "Comentariu"
 
-#: common/models.py:2269
+#: common/models.py:2280
 msgid "Attachment comment"
 msgstr "Comentariu atașament"
 
-#: common/models.py:2285
+#: common/models.py:2296
 msgid "Upload date"
 msgstr "Data încărcării"
 
-#: common/models.py:2286
+#: common/models.py:2297
 msgid "Date the file was uploaded"
 msgstr ""
 
-#: common/models.py:2291
+#: common/models.py:2302
 msgid "Is image"
 msgstr ""
 
-#: common/models.py:2292
+#: common/models.py:2303
 msgid "True if this attachment is a valid image file"
 msgstr ""
 
-#: common/models.py:2296
+#: common/models.py:2307
 msgid "File size"
 msgstr ""
 
-#: common/models.py:2296
+#: common/models.py:2307
 msgid "File size in bytes"
 msgstr ""
 
-#: common/models.py:2330 common/serializers.py:973
+#: common/models.py:2341 common/serializers.py:980
 msgid "Invalid model type specified for attachment"
 msgstr ""
 
-#: common/models.py:2421
+#: common/models.py:2432
 msgid "Custom State"
 msgstr ""
 
-#: common/models.py:2422
+#: common/models.py:2433
 msgid "Custom States"
 msgstr ""
 
-#: common/models.py:2427
+#: common/models.py:2438
 msgid "Reference Status Set"
 msgstr ""
 
-#: common/models.py:2428
+#: common/models.py:2439
 msgid "Status set that is extended with this custom state"
 msgstr ""
 
-#: common/models.py:2432 generic/states/serializers.py:18
+#: common/models.py:2443 generic/states/serializers.py:18
 msgid "Logical Key"
 msgstr ""
 
-#: common/models.py:2434
+#: common/models.py:2445
 msgid "State logical key that is equal to this custom state in business logic"
 msgstr ""
 
-#: common/models.py:2439 common/models.py:2714 machine/serializers.py:27
+#: common/models.py:2450 common/models.py:2725 machine/serializers.py:27
 #: report/templates/report/inventree_test_report.html:104 stock/models.py:3907
 msgid "Value"
 msgstr ""
 
-#: common/models.py:2440
+#: common/models.py:2451
 msgid "Numerical value that will be saved in the models database"
 msgstr ""
 
-#: common/models.py:2446
+#: common/models.py:2457
 msgid "Name of the state"
 msgstr "Numele statului"
 
-#: common/models.py:2456
+#: common/models.py:2467
 msgid "Label that will be displayed in the frontend"
 msgstr ""
 
-#: common/models.py:2463 generic/states/serializers.py:24
+#: common/models.py:2474 generic/states/serializers.py:24
 msgid "Color"
 msgstr ""
 
-#: common/models.py:2464
+#: common/models.py:2475
 msgid "Color that will be displayed in the frontend"
 msgstr ""
 
-#: common/models.py:2472
+#: common/models.py:2483
 msgid "Model"
 msgstr ""
 
-#: common/models.py:2473
+#: common/models.py:2484
 msgid "Model this state is associated with"
 msgstr ""
 
-#: common/models.py:2488
+#: common/models.py:2499
 msgid "Model must be selected"
 msgstr ""
 
-#: common/models.py:2491
+#: common/models.py:2502
 msgid "Key must be selected"
 msgstr ""
 
-#: common/models.py:2494
+#: common/models.py:2505
 msgid "Logical key must be selected"
 msgstr ""
 
-#: common/models.py:2498
+#: common/models.py:2509
 msgid "Key must be different from logical key"
 msgstr ""
 
-#: common/models.py:2505
+#: common/models.py:2516
 msgid "Valid reference status class must be provided"
 msgstr ""
 
-#: common/models.py:2511
+#: common/models.py:2522
 msgid "Key must be different from the logical keys of the reference status"
 msgstr ""
 
-#: common/models.py:2518
+#: common/models.py:2529
 msgid "Logical key must be in the logical keys of the reference status"
 msgstr ""
 
-#: common/models.py:2525
+#: common/models.py:2536
 msgid "Name must be different from the names of the reference status"
 msgstr ""
 
-#: common/models.py:2565 common/models.py:2708 common/models.py:2936
+#: common/models.py:2576 common/models.py:2719 common/models.py:2947
 msgid "Selection List"
 msgstr ""
 
-#: common/models.py:2566
+#: common/models.py:2577
 msgid "Selection Lists"
 msgstr ""
 
-#: common/models.py:2579
+#: common/models.py:2590
 msgid "Name of the selection list"
 msgstr ""
 
-#: common/models.py:2586
+#: common/models.py:2597
 msgid "Description of the selection list"
 msgstr "Descrierea listei de selecție"
 
-#: common/models.py:2592 common/serializers.py:1441 part/models.py:1377
+#: common/models.py:2603 common/serializers.py:1448 part/models.py:1377
 msgid "Locked"
 msgstr ""
 
-#: common/models.py:2593
+#: common/models.py:2604
 msgid "Is this selection list locked?"
 msgstr ""
 
-#: common/models.py:2599
+#: common/models.py:2610
 msgid "Can this selection list be used?"
 msgstr ""
 
-#: common/models.py:2607
+#: common/models.py:2618
 msgid "Source Plugin"
 msgstr ""
 
-#: common/models.py:2608
+#: common/models.py:2619
 msgid "Plugin which provides the selection list"
 msgstr ""
 
-#: common/models.py:2613
+#: common/models.py:2624
 msgid "Source String"
 msgstr ""
 
-#: common/models.py:2614
+#: common/models.py:2625
 msgid "Optional string identifying the source used for this list"
 msgstr ""
 
-#: common/models.py:2623
+#: common/models.py:2634
 msgid "Default Entry"
 msgstr ""
 
-#: common/models.py:2624
+#: common/models.py:2635
 msgid "Default entry for this selection list"
 msgstr ""
 
-#: common/models.py:2629 common/models.py:3966
+#: common/models.py:2640 common/models.py:3979
 msgid "Created"
 msgstr ""
 
-#: common/models.py:2630
+#: common/models.py:2641
 msgid "Date and time that the selection list was created"
 msgstr ""
 
-#: common/models.py:2635
+#: common/models.py:2646
 msgid "Last Updated"
 msgstr ""
 
-#: common/models.py:2636
+#: common/models.py:2647
 msgid "Date and time that the selection list was last updated"
 msgstr ""
 
-#: common/models.py:2698
+#: common/models.py:2709
 msgid "Selection List Entry"
 msgstr ""
 
-#: common/models.py:2699
+#: common/models.py:2710
 msgid "Selection List Entries"
 msgstr ""
 
-#: common/models.py:2709
+#: common/models.py:2720
 msgid "Selection list to which this entry belongs"
 msgstr ""
 
-#: common/models.py:2715
+#: common/models.py:2726
 msgid "Value of the selection list entry"
 msgstr ""
 
-#: common/models.py:2721
+#: common/models.py:2732
 msgid "Label for the selection list entry"
 msgstr ""
 
-#: common/models.py:2727
+#: common/models.py:2738
 msgid "Description of the selection list entry"
 msgstr ""
 
-#: common/models.py:2734
+#: common/models.py:2745
 msgid "Is this selection list entry active?"
 msgstr ""
 
-#: common/models.py:2769
+#: common/models.py:2780
 msgid "Parameter Template"
 msgstr ""
 
-#: common/models.py:2770
+#: common/models.py:2781
 msgid "Parameter Templates"
 msgstr ""
 
-#: common/models.py:2791
+#: common/models.py:2802
 msgid "No uniqueness required"
 msgstr ""
 
-#: common/models.py:2792
+#: common/models.py:2803
 msgid "Unique for model type"
 msgstr ""
 
-#: common/models.py:2793
+#: common/models.py:2804
 msgid "Globally unique"
 msgstr ""
 
-#: common/models.py:2828
+#: common/models.py:2839
 msgid "Checkbox parameters cannot have units"
 msgstr ""
 
-#: common/models.py:2833
+#: common/models.py:2844
 msgid "Checkbox parameters cannot have choices"
 msgstr ""
 
-#: common/models.py:2853 part/models.py:2845
+#: common/models.py:2864 part/models.py:2845
 msgid "Choices must be unique"
 msgstr ""
 
-#: common/models.py:2870
+#: common/models.py:2881
 msgid "Parameter template name must be unique"
 msgstr ""
 
-#: common/models.py:2892
+#: common/models.py:2903
 msgid "Target model type for this parameter template"
 msgstr ""
 
-#: common/models.py:2898
+#: common/models.py:2909
 msgid "Parameter Name"
 msgstr ""
 
-#: common/models.py:2904 part/models.py:1330
+#: common/models.py:2915 part/models.py:1330
 msgid "Units"
 msgstr ""
 
-#: common/models.py:2905
+#: common/models.py:2916
 msgid "Physical units for this parameter"
 msgstr ""
 
-#: common/models.py:2913
+#: common/models.py:2924
 msgid "Parameter description"
 msgstr "Descrierea parametrului"
 
-#: common/models.py:2919
+#: common/models.py:2930
 msgid "Checkbox"
 msgstr ""
 
-#: common/models.py:2920
+#: common/models.py:2931
 msgid "Is this parameter a checkbox?"
 msgstr ""
 
-#: common/models.py:2925 part/models.py:2932
+#: common/models.py:2936 part/models.py:2932
 msgid "Choices"
 msgstr ""
 
-#: common/models.py:2926
+#: common/models.py:2937
 msgid "Valid choices for this parameter (comma-separated)"
 msgstr ""
 
-#: common/models.py:2937
+#: common/models.py:2948
 msgid "Selection list for this parameter"
 msgstr ""
 
-#: common/models.py:2942 part/models.py:2907 report/models.py:394
+#: common/models.py:2953 part/models.py:2907 report/models.py:394
 #: scim/models.py:31
 msgid "Enabled"
 msgstr ""
 
-#: common/models.py:2943
+#: common/models.py:2954
 msgid "Is this parameter template enabled?"
 msgstr ""
 
-#: common/models.py:2949
+#: common/models.py:2960
 msgid "Uniqueness"
 msgstr ""
 
-#: common/models.py:2951
+#: common/models.py:2962
 msgid "Enforce uniqueness of linked parameter values against this template"
 msgstr ""
 
-#: common/models.py:3001
+#: common/models.py:3012
 msgid "Parameter"
 msgstr ""
 
-#: common/models.py:3002
+#: common/models.py:3013
 msgid "Parameters"
 msgstr ""
 
-#: common/models.py:3064
+#: common/models.py:3075
 msgid "Invalid choice for parameter value"
 msgstr ""
 
-#: common/models.py:3171
+#: common/models.py:3182
 msgid "Parameter value must be unique"
 msgstr ""
 
-#: common/models.py:3178 common/serializers.py:1222
+#: common/models.py:3189 common/serializers.py:1229
 msgid "Invalid model type specified for parameter"
 msgstr ""
 
-#: common/models.py:3207
+#: common/models.py:3218
 msgid "ID of the target model for this parameter"
 msgstr ""
 
-#: common/models.py:3216 common/models.py:3505 part/system_settings.py:90
+#: common/models.py:3227 common/models.py:3516 part/system_settings.py:90
 #: report/models.py:492 report/models.py:829 report/serializers.py:115
 #: report/serializers.py:166 stock/serializers.py:246
 msgid "Template"
 msgstr ""
 
-#: common/models.py:3217
+#: common/models.py:3228
 msgid "Parameter template"
 msgstr ""
 
-#: common/models.py:3222 common/models.py:3608 importer/models.py:721
+#: common/models.py:3233 common/models.py:3619 importer/models.py:832
 msgid "Data"
 msgstr ""
 
-#: common/models.py:3223
+#: common/models.py:3234
 msgid "Parameter Value"
 msgstr ""
 
-#: common/models.py:3232 common/models.py:3270 company/models.py:927
+#: common/models.py:3243 common/models.py:3281 company/models.py:927
 #: order/serializers.py:941 order/serializers.py:2437 part/models.py:3319
 #: part/models.py:3793
 #: report/templates/report/inventree_bill_of_materials_report.html:140
@@ -2643,233 +2643,233 @@ msgstr ""
 msgid "Note"
 msgstr ""
 
-#: common/models.py:3233 stock/serializers.py:867 stock/serializers.py:1254
+#: common/models.py:3244 stock/serializers.py:867 stock/serializers.py:1254
 msgid "Optional note field"
 msgstr ""
 
-#: common/models.py:3374 common/models.py:3376 common/serializers.py:1087
-#: common/serializers.py:1091
+#: common/models.py:3385 common/models.py:3387 common/serializers.py:1094
+#: common/serializers.py:1098
 msgid "This field is required."
 msgstr ""
 
-#: common/models.py:3507
+#: common/models.py:3518
 msgid "Is this note a template (not linked to a specific model instance)?"
 msgstr ""
 
-#: common/models.py:3517
+#: common/models.py:3528
 msgid "Target model type for this note"
 msgstr ""
 
-#: common/models.py:3521
+#: common/models.py:3532
 msgid "Target model instance ID for this note"
 msgstr ""
 
-#: common/models.py:3528 company/models.py:893
+#: common/models.py:3539 company/models.py:893
 msgid "Primary"
 msgstr ""
 
-#: common/models.py:3529
+#: common/models.py:3540
 msgid "Is this the primary note for the associated model?"
 msgstr ""
 
-#: common/models.py:3533
+#: common/models.py:3544
 msgid "Note title"
 msgstr ""
 
-#: common/models.py:3540
+#: common/models.py:3551
 msgid "Optional description field"
 msgstr ""
 
-#: common/models.py:3545
+#: common/models.py:3556
 msgid "Content"
 msgstr ""
 
-#: common/models.py:3546
+#: common/models.py:3557
 msgid "Note content"
 msgstr ""
 
-#: common/models.py:3565 generic/models/modelmixins.py:963
+#: common/models.py:3576 generic/models/modelmixins.py:963
 #: report/templates/report/inventree_bill_of_materials_report.html:126
 #: report/templates/report/inventree_bill_of_materials_report.html:148
 #: report/templates/report/inventree_return_order_report.html:34
 msgid "Image"
 msgstr "Imagine"
 
-#: common/models.py:3566
+#: common/models.py:3577
 msgid "Image file"
 msgstr "Fișier imagine"
 
-#: common/models.py:3604
+#: common/models.py:3615
 msgid "Barcode Scan"
 msgstr ""
 
-#: common/models.py:3609
+#: common/models.py:3620
 msgid "Barcode data"
 msgstr ""
 
-#: common/models.py:3620
+#: common/models.py:3631
 msgid "User who scanned the barcode"
 msgstr ""
 
-#: common/models.py:3625 importer/models.py:83
+#: common/models.py:3636 importer/models.py:86
 msgid "Timestamp"
 msgstr ""
 
-#: common/models.py:3626
+#: common/models.py:3637
 msgid "Date and time of the barcode scan"
 msgstr ""
 
-#: common/models.py:3631 generic/models/modelmixins.py:1038
+#: common/models.py:3642 generic/models/modelmixins.py:1038
 msgid "Path"
 msgstr "Cale"
 
-#: common/models.py:3632
+#: common/models.py:3643
 msgid "URL endpoint which processed the barcode"
 msgstr ""
 
-#: common/models.py:3640
+#: common/models.py:3651
 msgid "Context data for the barcode scan"
 msgstr ""
 
-#: common/models.py:3647
+#: common/models.py:3658
 msgid "Response"
 msgstr ""
 
-#: common/models.py:3648
+#: common/models.py:3659
 msgid "Response data from the barcode scan"
 msgstr ""
 
-#: common/models.py:3654 report/templates/report/inventree_test_report.html:103
+#: common/models.py:3665 report/templates/report/inventree_test_report.html:103
 #: stock/models.py:3901
 msgid "Result"
 msgstr ""
 
-#: common/models.py:3655
+#: common/models.py:3666
 msgid "Was the barcode scan successful?"
 msgstr ""
 
-#: common/models.py:3737
+#: common/models.py:3750
 msgid "An error occurred"
 msgstr ""
 
-#: common/models.py:3758
+#: common/models.py:3771
 msgid "INVE-E8: Email log deletion is protected. Set INVENTREE_PROTECT_EMAIL_LOG to False to allow deletion."
 msgstr ""
 
-#: common/models.py:3805
+#: common/models.py:3818
 msgid "Email Message"
 msgstr ""
 
-#: common/models.py:3806
+#: common/models.py:3819
 msgid "Email Messages"
 msgstr ""
 
-#: common/models.py:3813
+#: common/models.py:3826
 msgid "Announced"
 msgstr ""
 
-#: common/models.py:3815
+#: common/models.py:3828
 msgid "Sent"
 msgstr ""
 
-#: common/models.py:3816
+#: common/models.py:3829
 msgid "Failed"
 msgstr ""
 
-#: common/models.py:3819
+#: common/models.py:3832
 msgid "Delivered"
 msgstr ""
 
-#: common/models.py:3827
+#: common/models.py:3840
 msgid "Confirmed"
 msgstr ""
 
-#: common/models.py:3833
+#: common/models.py:3846
 msgid "Inbound"
 msgstr ""
 
-#: common/models.py:3834
+#: common/models.py:3847
 msgid "Outbound"
 msgstr ""
 
-#: common/models.py:3839
+#: common/models.py:3852
 msgid "No Reply"
 msgstr ""
 
-#: common/models.py:3840
+#: common/models.py:3853
 msgid "Track Delivery"
 msgstr ""
 
-#: common/models.py:3841
+#: common/models.py:3854
 msgid "Track Read"
 msgstr ""
 
-#: common/models.py:3842
+#: common/models.py:3855
 msgid "Track Click"
 msgstr ""
 
-#: common/models.py:3845 common/models.py:3953
+#: common/models.py:3858 common/models.py:3966
 msgid "Global ID"
 msgstr ""
 
-#: common/models.py:3858
+#: common/models.py:3871
 msgid "Identifier for this message (might be supplied by external system)"
 msgstr ""
 
-#: common/models.py:3865
+#: common/models.py:3878
 msgid "Thread ID"
 msgstr ""
 
-#: common/models.py:3867
+#: common/models.py:3880
 msgid "Identifier for this message thread (might be supplied by external system)"
 msgstr ""
 
-#: common/models.py:3876
+#: common/models.py:3889
 msgid "Thread"
 msgstr ""
 
-#: common/models.py:3877
+#: common/models.py:3890
 msgid "Linked thread for this message"
 msgstr ""
 
-#: common/models.py:3893
+#: common/models.py:3906
 msgid "Priority"
 msgstr ""
 
-#: common/models.py:3935
+#: common/models.py:3948
 msgid "Email Thread"
 msgstr ""
 
-#: common/models.py:3936
+#: common/models.py:3949
 msgid "Email Threads"
 msgstr ""
 
-#: common/models.py:3947 generic/states/serializers.py:16
+#: common/models.py:3960 generic/states/serializers.py:16
 #: machine/serializers.py:24 plugin/models.py:45 users/models.py:239
 msgid "Key"
 msgstr ""
 
-#: common/models.py:3950
+#: common/models.py:3963
 msgid "Unique key for this thread (used to identify the thread)"
 msgstr ""
 
-#: common/models.py:3954
+#: common/models.py:3967
 msgid "Unique identifier for this thread"
 msgstr ""
 
-#: common/models.py:3961
+#: common/models.py:3974
 msgid "Started Internal"
 msgstr ""
 
-#: common/models.py:3962
+#: common/models.py:3975
 msgid "Was this thread started internally?"
 msgstr ""
 
-#: common/models.py:3967
+#: common/models.py:3980
 msgid "Date and time that the thread was created"
 msgstr ""
 
-#: common/models.py:3972
+#: common/models.py:3985
 msgid "Date and time that the thread was last updated"
 msgstr ""
 
@@ -2907,131 +2907,135 @@ msgstr ""
 msgid "Items have been received against a return order"
 msgstr ""
 
-#: common/serializers.py:137
+#: common/serializers.py:136
+msgid "Indicates if the value of this setting is hidden"
+msgstr ""
+
+#: common/serializers.py:141
 msgid "Indicates if changing this setting requires confirmation"
 msgstr ""
 
-#: common/serializers.py:145
+#: common/serializers.py:149
 msgid "Indicating behavior or purpose of setting."
 msgstr ""
 
-#: common/serializers.py:157
+#: common/serializers.py:161
 msgid "This setting requires confirmation before changing. Please confirm the change."
 msgstr ""
 
-#: common/serializers.py:201
+#: common/serializers.py:206
 msgid "Indicates if the setting is overridden by an environment variable"
 msgstr ""
 
-#: common/serializers.py:203 plugin/serializers.py:293
+#: common/serializers.py:208 plugin/serializers.py:293
 msgid "Override"
 msgstr ""
 
-#: common/serializers.py:741
+#: common/serializers.py:748
 msgid "Is Running"
 msgstr ""
 
-#: common/serializers.py:747
+#: common/serializers.py:754
 msgid "Pending Tasks"
 msgstr ""
 
-#: common/serializers.py:753
+#: common/serializers.py:760
 msgid "Scheduled Tasks"
 msgstr ""
 
-#: common/serializers.py:759
+#: common/serializers.py:766
 msgid "Failed Tasks"
 msgstr ""
 
-#: common/serializers.py:774
+#: common/serializers.py:781
 msgid "Task ID"
 msgstr ""
 
-#: common/serializers.py:774
+#: common/serializers.py:781
 msgid "Unique task ID"
 msgstr ""
 
-#: common/serializers.py:776
+#: common/serializers.py:783
 msgid "Lock"
 msgstr ""
 
-#: common/serializers.py:776
+#: common/serializers.py:783
 msgid "Lock time"
 msgstr ""
 
-#: common/serializers.py:778
+#: common/serializers.py:785
 msgid "Task name"
 msgstr "Numele acțiunii"
 
-#: common/serializers.py:780
+#: common/serializers.py:787
 msgid "Function"
 msgstr ""
 
-#: common/serializers.py:780
+#: common/serializers.py:787
 msgid "Function name"
 msgstr "Nume funcție"
 
-#: common/serializers.py:782
+#: common/serializers.py:789
 msgid "Arguments"
 msgstr ""
 
-#: common/serializers.py:782
+#: common/serializers.py:789
 msgid "Task arguments"
 msgstr ""
 
-#: common/serializers.py:785
+#: common/serializers.py:792
 msgid "Keyword Arguments"
 msgstr ""
 
-#: common/serializers.py:785
+#: common/serializers.py:792
 msgid "Task keyword arguments"
 msgstr ""
 
-#: common/serializers.py:975
+#: common/serializers.py:982
 msgid "User does not have permission to create or edit attachments for this model"
 msgstr ""
 
-#: common/serializers.py:1020
+#: common/serializers.py:1027
 msgid "Only staff users can create or edit note templates"
 msgstr ""
 
-#: common/serializers.py:1030
+#: common/serializers.py:1037
 msgid "Invalid model type specified for note"
 msgstr ""
 
-#: common/serializers.py:1031
+#: common/serializers.py:1038
 msgid "User does not have permission to create or edit notes for this model"
 msgstr ""
 
-#: common/serializers.py:1038
+#: common/serializers.py:1045
 msgid "Notes cannot be changed, as the linked item is locked"
 msgstr ""
 
-#: common/serializers.py:1224
+#: common/serializers.py:1231
 msgid "User does not have permission to create or edit parameters for this model"
 msgstr ""
 
-#: common/serializers.py:1423
+#: common/serializers.py:1430
 msgid "Attachment Count"
 msgstr ""
 
-#: common/serializers.py:1424
+#: common/serializers.py:1431
 msgid "Number of attachments associated with this instance"
 msgstr ""
 
-#: common/serializers.py:1429
+#: common/serializers.py:1436
 msgid "Note Count"
 msgstr ""
 
-#: common/serializers.py:1430
+#: common/serializers.py:1437
 msgid "Number of notes associated with this instance"
 msgstr ""
 
-#: common/serializers.py:1435
+#: common/serializers.py:1442
 msgid "Parameter Count"
 msgstr ""
 
-#: common/serializers.py:1436
+#: common/serializers.py:1443
 msgid "Number of parameters associated with this instance"
 msgstr ""
 
@@ -4598,149 +4602,161 @@ msgstr ""
 msgid "Invalid status code"
 msgstr ""
 
-#: importer/models.py:87
+#: importer/models.py:90
 msgid "Data File"
 msgstr ""
 
-#: importer/models.py:88
+#: importer/models.py:91
 msgid "Data file to import"
 msgstr ""
 
-#: importer/models.py:99
+#: importer/models.py:102
 msgid "Columns"
 msgstr ""
 
-#: importer/models.py:107
+#: importer/models.py:110
 msgid "Target model type for this import session"
 msgstr ""
 
-#: importer/models.py:113
+#: importer/models.py:116
 msgid "Import status"
 msgstr ""
 
-#: importer/models.py:123
+#: importer/models.py:126
 msgid "Field Defaults"
 msgstr ""
 
-#: importer/models.py:131
+#: importer/models.py:134
 msgid "Field Overrides"
 msgstr ""
 
-#: importer/models.py:139
+#: importer/models.py:142
 msgid "Field Filters"
 msgstr ""
 
-#: importer/models.py:146
+#: importer/models.py:149
 msgid "Update Existing Records"
 msgstr ""
 
-#: importer/models.py:147
+#: importer/models.py:150
 msgid "If enabled, existing records will be updated with new data"
 msgstr ""
 
-#: importer/models.py:362
+#: importer/models.py:353 importer/models.py:406
+msgid "Data import has already been started for this session"
+msgstr ""
+
+#: importer/models.py:382
 msgid "Some required fields have not been mapped"
 msgstr ""
 
-#: importer/models.py:464
+#: importer/models.py:420
+msgid "Failed to import data from the provided file"
+msgstr ""
+
+#: importer/models.py:575
 msgid "Completed Row Count History"
 msgstr ""
 
-#: importer/models.py:467
+#: importer/models.py:578
 msgid "Row Count History"
 msgstr ""
 
-#: importer/models.py:490
+#: importer/models.py:601
 msgid "ID"
 msgstr ""
 
-#: importer/models.py:491
+#: importer/models.py:602
 msgid "Existing database identifier for the record"
 msgstr ""
 
-#: importer/models.py:569
+#: importer/models.py:680
 msgid "Column is already mapped to a database field"
 msgstr ""
 
-#: importer/models.py:574
+#: importer/models.py:685
 msgid "Field is already mapped to a data column"
 msgstr ""
 
-#: importer/models.py:583
+#: importer/models.py:694
 msgid "Column mapping must be linked to a valid import session"
 msgstr ""
 
-#: importer/models.py:588
+#: importer/models.py:699
 msgid "Column does not exist in the data file"
 msgstr ""
 
-#: importer/models.py:595
+#: importer/models.py:706
 msgid "Field does not exist in the target model"
 msgstr ""
 
-#: importer/models.py:599
+#: importer/models.py:710
 msgid "Selected field is read-only"
 msgstr ""
 
-#: importer/models.py:605
+#: importer/models.py:716
 msgid "Lookup field can only be set for related (foreign-key) fields"
 msgstr ""
 
-#: importer/models.py:613
+#: importer/models.py:724
 #, python-brace-format
 msgid "Invalid lookup field. Valid options are: {options}"
 msgstr ""
 
-#: importer/models.py:620 importer/models.py:707
+#: importer/models.py:731 importer/models.py:818
 msgid "Import Session"
 msgstr ""
 
-#: importer/models.py:626
+#: importer/models.py:737
 msgid "Column"
 msgstr ""
 
-#: importer/models.py:632
+#: importer/models.py:743
 msgid "Lookup Field"
 msgstr ""
 
-#: importer/models.py:634
+#: importer/models.py:745
 msgid "Database field to use for foreign-key lookup. Leave blank for automatic lookup."
 msgstr ""
 
-#: importer/models.py:711
+#: importer/models.py:822
 msgid "Row Index"
 msgstr ""
 
-#: importer/models.py:716
+#: importer/models.py:827
 msgid "Original row data"
 msgstr ""
 
-#: importer/models.py:725 machine/models.py:114
+#: importer/models.py:836 machine/models.py:114
 msgid "Errors"
 msgstr ""
 
-#: importer/models.py:728 part/serializers.py:1130
+#: importer/models.py:839 part/serializers.py:1130
 msgid "Valid"
 msgstr ""
 
-#: importer/models.py:978 importer/models.py:1005
+#: importer/models.py:1130 importer/models.py:1157
 #, python-brace-format
 msgid "Invalid filters for field: {field}"
 msgstr ""
 
-#: importer/models.py:1019
+#: importer/models.py:1171
 msgid "Multiple matches found for value - please ensure the value is unique, or select a specific lookup field"
 msgstr ""
 
-#: importer/models.py:1072
+#: importer/models.py:1224
 msgid "No record found with the provided ID"
 msgstr ""
 
-#: importer/models.py:1077
+#: importer/models.py:1229
 msgid "Invalid ID format provided"
 msgstr ""
 
-#: importer/models.py:1150
+#: importer/models.py:1326
+msgid "Error importing row"
+msgstr ""
+
+#: importer/models.py:1363
 msgid "ID is required for updating existing records."
 msgstr ""
 
@@ -4760,47 +4776,51 @@ msgstr ""
 msgid "Invalid data file dimensions"
 msgstr ""
 
-#: importer/serializers.py:99
+#: importer/serializers.py:100
 msgid "Model type cannot be changed after the import session has been created"
 msgstr ""
 
-#: importer/serializers.py:113
+#: importer/serializers.py:114
 msgid "Only staff users can import data for this model"
 msgstr ""
 
-#: importer/serializers.py:127 importer/serializers.py:130
+#: importer/serializers.py:128 importer/serializers.py:131
 msgid "Invalid field defaults"
 msgstr ""
 
-#: importer/serializers.py:143 importer/serializers.py:146
+#: importer/serializers.py:144 importer/serializers.py:147
 msgid "Invalid field overrides"
 msgstr ""
 
-#: importer/serializers.py:159 importer/serializers.py:162
+#: importer/serializers.py:160 importer/serializers.py:163
 msgid "Invalid field filters"
 msgstr ""
 
-#: importer/serializers.py:245
+#: importer/serializers.py:196
+msgid "User does not have permission to import data for this model"
+msgstr ""
+
+#: importer/serializers.py:278
 msgid "Rows"
 msgstr ""
 
-#: importer/serializers.py:246
+#: importer/serializers.py:279
 msgid "List of row IDs to accept"
 msgstr ""
 
-#: importer/serializers.py:263
+#: importer/serializers.py:296
 msgid "No rows provided"
 msgstr ""
 
-#: importer/serializers.py:267
+#: importer/serializers.py:300
 msgid "Row does not belong to this session"
 msgstr ""
 
-#: importer/serializers.py:270
+#: importer/serializers.py:303
 msgid "Row contains invalid data"
 msgstr ""
 
-#: importer/serializers.py:273
+#: importer/serializers.py:306
 msgid "Row has already been completed"
 msgstr ""
 
@@ -4818,6 +4838,14 @@ msgstr ""
 
 #: importer/status_codes.py:22
 msgid "Processing Data"
+msgstr ""
+
+#: importer/tasks.py:148
+msgid "Import session not found"
+msgstr ""
+
+#: importer/tasks.py:154
+msgid "User not found"
 msgstr ""
 
 #: importer/validators.py:21
@@ -8513,7 +8541,7 @@ msgstr ""
 msgid "Package Plugin"
 msgstr ""
 
-#: plugin/models.py:341 plugin/models.py:424
+#: plugin/models.py:344 plugin/models.py:430
 msgid "Plugin"
 msgstr ""
 
@@ -8557,19 +8585,19 @@ msgstr ""
 msgid "Key required for accessing external API"
 msgstr ""
 
-#: plugin/samples/integration/sample.py:83
+#: plugin/samples/integration/sample.py:84
 msgid "Numerical"
 msgstr ""
 
-#: plugin/samples/integration/sample.py:84
+#: plugin/samples/integration/sample.py:85
 msgid "A numerical setting"
 msgstr ""
 
-#: plugin/samples/integration/sample.py:90
+#: plugin/samples/integration/sample.py:91
 msgid "Choice Setting"
 msgstr ""
 
-#: plugin/samples/integration/sample.py:91
+#: plugin/samples/integration/sample.py:92
 msgid "A setting with multiple choices"
 msgstr ""
 
