@@ -2,8 +2,8 @@
 *       @SchrodingersGat
 
 # plugins are co-owned
-/src/backend/InvenTree/plugin/      @SchrodingersGat @matmair
-/src/backend/InvenTree/plugins/     @SchrodingersGat @matmair
+/src/backend/InvenTree/plugin/      @SchrodingersGat
+/src/backend/InvenTree/plugins/     @SchrodingersGat
 
 # Installer functions
 .pkgr.yml
