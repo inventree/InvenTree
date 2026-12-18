@@ -29,7 +29,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
-import { api, queryClient } from '../../../../App';
+import { api } from '../../../../App';
 import {
   extractErrorMessage,
   getReauthFlow,
@@ -87,7 +87,7 @@ function RemoveWebauthnModal({
     )
       .then((response) => {
         showNotification({
-          title: t`Security Key Removed`,
+          title: t`Security Key or Passkey Removed`,
           message: t`Security key or passkey removed successfully.`,
           color: 'green',
           icon: <IconCircleCheck />
@@ -399,56 +399,103 @@ function RegisterTOTPModal({
   );
 }
 
+/**
+ * Modal for viewing (and optionally replacing) the user's recovery codes.
+ *
+ * Opening the modal only reads the existing codes (GET).
+ * Generating a new set (POST) invalidates any previously issued codes,
+ * so it requires explicit confirmation when codes already exist.
+ */
 function RecoveryCodesModal({
   opened,
   setOpen,
-  onReauthFlow
+  onReauthFlow,
+  onSuccess
 }: Readonly<{
   opened: boolean;
   setOpen: (open: boolean) => void;
   onReauthFlow: (flow: FlowEnum) => void;
+  onSuccess: () => void;
 }>) {
   const [error, setError] = useState<string>('');
+  const [loading, setLoading] = useState<boolean>(false);
+  const [processing, setProcessing] = useState<boolean>(false);
+  const [confirmReplace, setConfirmReplace] = useState<boolean>(false);
 
-  const recoveryCodesQuery = useQuery({
-    enabled: false,
-    queryKey: ['mfa-recovery-codes'],
-    queryFn: async () => {
-      return api
-        .post(apiUrl(ApiEndpoints.auth_recovery), undefined, {
-          timeout: 30 * 1000
-        })
-        .catch((error) => {
-          setError(
-            extractErrorMessage(error, t`Error fetching recovery codes`)
-          );
+  // Whether a set of recovery codes exists for this account
+  const [codesExist, setCodesExist] = useState<boolean>(false);
+  const [unusedCodes, setUnusedCodes] = useState<string[]>([]);
 
-          // A 401 error indicates that re-authentication is required
-          if (error.status === 401) {
-            const flow = getReauthFlow(error);
-            if (flow !== null) {
-              setOpen(false);
-              onReauthFlow(flow);
-            }
-          } else {
-            queryClient.cancelQueries({ queryKey: ['mfa-recovery-codes'] });
-          }
+  const handleError = useCallback(
+    (error: any, fallback: string) => {
+      setError(extractErrorMessage(error, fallback));
 
-          throw error;
+      // A 401 error indicates that re-authentication is required
+      if (error.status === 401) {
+        const flow = getReauthFlow(error);
+        if (flow !== null) {
+          setOpen(false);
+          onReauthFlow(flow);
+        }
+      }
+    },
+    [setOpen, onReauthFlow]
+  );
+
+  // Read the existing codes, without modifying them
+  const fetchCodes = useCallback(() => {
+    setLoading(true);
+    api
+      .get(apiUrl(ApiEndpoints.auth_recovery), { timeout: 30 * 1000 })
+      .then((response) => {
+        setCodesExist(true);
+        setUnusedCodes(response.data?.data?.unused_codes ?? []);
+      })
+      .catch((error) => {
+        setUnusedCodes([]);
+        if (error.status === 404) {
+          // No recovery codes have been generated yet
+          setCodesExist(false);
+        } else {
+          handleError(error, t`Error fetching recovery codes`);
+        }
+      })
+      .finally(() => setLoading(false));
+  }, [handleError]);
+
+  // Generate a new set of codes (replacing any existing codes)
+  const generateCodes = useCallback(() => {
+    setProcessing(true);
+    setError('');
+    api
+      .post(apiUrl(ApiEndpoints.auth_recovery), undefined, {
+        timeout: 30 * 1000
+      })
+      .then((response) => {
+        setCodesExist(true);
+        setConfirmReplace(false);
+        setUnusedCodes(response.data?.data?.unused_codes ?? []);
+        showNotification({
+          title: t`Recovery Codes Generated`,
+          message: t`Save your new recovery codes somewhere safe.`,
+          color: 'green',
+          icon: <IconCircleCheck />
         });
-    }
-  });
-
-  const unusedCodes = useMemo(() => {
-    return recoveryCodesQuery.data?.data?.data?.unused_codes ?? [];
-  }, [recoveryCodesQuery.data]);
+        onSuccess();
+      })
+      .catch((error) => {
+        handleError(error, t`Error generating recovery codes`);
+      })
+      .finally(() => setProcessing(false));
+  }, [handleError, onSuccess]);
 
   useEffect(() => {
     setError('');
+    setConfirmReplace(false);
 
     // Re-fetch codes on opened
     if (opened) {
-      recoveryCodesQuery.refetch();
+      fetchCodes();
     }
   }, [opened]);
 
@@ -465,7 +512,7 @@ function RecoveryCodesModal({
             {error}
           </Alert>
         )}
-        {recoveryCodesQuery.isFetching || recoveryCodesQuery.isLoading ? (
+        {loading ? (
           <Loader />
         ) : unusedCodes.length > 0 ? (
           <Stack gap='xs'>
@@ -475,7 +522,8 @@ function RecoveryCodesModal({
               title={t`Recovery Codes`}
             >
               <Trans>
-                The following one time recovery codes are available for use
+                Each recovery code can be used once, in place of your
+                authenticator app or security key. Store them somewhere safe.
               </Trans>
             </Alert>
             <Paper p='sm' withBorder>
@@ -497,17 +545,81 @@ function RecoveryCodesModal({
               </Stack>
             </Paper>
           </Stack>
-        ) : (
+        ) : codesExist ? (
           <Alert
             color='yellow'
             icon={<IconAlertCircle />}
             title={t`No Unused Codes`}
           >
-            <Trans>There are no available recovery codes</Trans>
+            <Trans>
+              All of your recovery codes have been used. Generate a new set to
+              keep a backup login method.
+            </Trans>
+          </Alert>
+        ) : (
+          <Alert
+            color='blue'
+            icon={<IconInfoCircle />}
+            title={t`No Recovery Codes`}
+          >
+            <Trans>
+              No recovery codes have been generated for this account yet.
+            </Trans>
+          </Alert>
+        )}
+        {confirmReplace && (
+          <Alert
+            color='red'
+            icon={<IconAlertCircle />}
+            title={t`Replace Recovery Codes`}
+          >
+            <Trans>
+              Generating new codes replaces your current recovery codes. Any
+              codes you have saved will stop working.
+            </Trans>
           </Alert>
         )}
         <Divider />
-        <Group justify='right'>
+        <Group justify='space-between'>
+          {confirmReplace ? (
+            <Group gap='xs'>
+              <Button
+                variant='outline'
+                onClick={() => setConfirmReplace(false)}
+              >
+                <Trans>Cancel</Trans>
+              </Button>
+              <Button
+                color='red'
+                aria-label='confirm-generate-recovery-codes'
+                onClick={generateCodes}
+                loading={processing}
+              >
+                <Trans>Replace Codes</Trans>
+              </Button>
+            </Group>
+          ) : (
+            <Button
+              variant='outline'
+              color={codesExist ? 'orange' : undefined}
+              aria-label='generate-recovery-codes'
+              disabled={loading}
+              loading={processing}
+              onClick={() => {
+                if (codesExist) {
+                  setConfirmReplace(true);
+                } else {
+                  generateCodes();
+                }
+              }}
+            >
+              {codesExist ? (
+                <Trans>Generate New Codes</Trans>
+              ) : (
+                <Trans>Generate Codes</Trans>
+              )}
+            </Button>
+          )}
           <Button onClick={() => setOpen(false)}>
             <Trans>Close</Trans>
           </Button>
@@ -592,7 +704,7 @@ export default function MFASettings() {
           )
           .then((response) => {
             showNotification({
-              title: t`Security Key Registered`,
+              title: t`Security Key or Passkey Registered`,
               message: t`Security key or passkey registered successfully`,
               color: 'green',
               icon: <IconCircleCheck />
@@ -605,7 +717,7 @@ export default function MFASettings() {
               t`Error registering security key or passkey`
             );
             showNotification({
-              title: t`Security Key Registration Failed`,
+              title: t`Security Key or Passkey Registration Failed`,
               message: `${t`Failed to register security key or passkey`}: ${errorMsg}`,
               color: 'red',
               icon: <IconExclamationCircle />
@@ -629,7 +741,7 @@ export default function MFASettings() {
       .catch((error) => {
         const errorMsg: string = extractErrorMessage(
           error,
-          t`Error fetching security key registration`
+          t`Error fetching security key or passkey registration`
         );
 
         // A 401 error indicates that re-authentication is required
@@ -753,6 +865,7 @@ export default function MFASettings() {
         opened={recoveryCodesOpen}
         setOpen={setRecoveryCodesOpen}
         onReauthFlow={reauthenticate}
+        onSuccess={refetch}
       />
       <RemoveTOTPModal
         opened={removeTOTPModalOpen}
@@ -780,7 +893,7 @@ export default function MFASettings() {
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>
-                  <Trans>Type</Trans>
+                  <Trans>Method</Trans>
                 </Table.Th>
                 <Table.Th>
                   <Trans>Last used at</Trans>
@@ -802,7 +915,10 @@ export default function MFASettings() {
               icon={<IconAlertCircle size='1rem' />}
               color='yellow'
             >
-              <Trans>No multi-factor tokens configured for this account</Trans>
+              <Trans>
+                No multi-factor authentication methods are registered for this
+                account
+              </Trans>
             </Alert>
           </Stack>
         )}
