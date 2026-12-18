@@ -1500,3 +1500,218 @@ class OAuth2ApplicationSerializer(serializers.ModelSerializer):
         else:
             data.pop('client_secret', None)
         return data
+
+
+class WebhookEndpointSerializer(InvenTreeModelSerializer):
+    """Serializer for a webhook endpoint.
+
+    Secrets are never included: they are only returned by the staff-only secret actions.
+    """
+
+    class Meta:
+        """Metaclass options for WebhookEndpointSerializer."""
+
+        model = common_models.WebhookEndpoint
+
+        fields = [
+            'pk',
+            'endpoint_id',
+            'url',
+            'name',
+            'active',
+            'plugin',
+            'key',
+            'declared',
+            'verifier',
+            'verified',
+            'secret_mode',
+            'secret_count',
+            'run_as_user',
+            'user',
+            'user_detail',
+            'created',
+            'last_received',
+            'messages_total',
+            'messages_failed',
+        ]
+
+        read_only_fields = [
+            'pk',
+            'endpoint_id',
+            'url',
+            'plugin',
+            'key',
+            'created',
+            'last_received',
+        ]
+
+    url = serializers.CharField(read_only=True)
+
+    user_detail = UserSerializer(source='user', read_only=True, many=False)
+
+    declared = serializers.SerializerMethodField(
+        help_text=_('Is this webhook declared by an active plugin?')
+    )
+
+    verifier = serializers.SerializerMethodField(
+        help_text=_('Signature verifier used by this webhook')
+    )
+
+    verified = serializers.SerializerMethodField(
+        help_text=_('Are incoming messages verified?')
+    )
+
+    secret_mode = serializers.SerializerMethodField(
+        help_text=_('How the secret is issued (generate or external)')
+    )
+
+    run_as_user = serializers.SerializerMethodField(
+        help_text=_('Run-as user requirement (optional, required or none)')
+    )
+
+    secret_count = serializers.SerializerMethodField(
+        help_text=_('Number of secrets configured')
+    )
+
+    messages_total = serializers.IntegerField(read_only=True, default=0)
+    messages_failed = serializers.IntegerField(read_only=True, default=0)
+
+    def _webhook(self, endpoint):
+        """Return the (cached) Webhook declaration for the endpoint."""
+        cache = self.context.setdefault('_webhooks', {})
+
+        if endpoint.pk not in cache:
+            cache[endpoint.pk] = endpoint.get_webhook()
+
+        return cache[endpoint.pk]
+
+    @extend_schema_field(OpenApiTypes.BOOL)
+    def get_declared(self, endpoint) -> bool:
+        """Is the webhook declared by an active plugin?"""
+        return self._webhook(endpoint) is not None
+
+    @extend_schema_field(OpenApiTypes.STR)
+    def get_verifier(self, endpoint) -> str:
+        """Return a description of the signature verifier."""
+        webhook = self._webhook(endpoint)
+        return repr(webhook.verify) if webhook else ''
+
+    @extend_schema_field(OpenApiTypes.BOOL)
+    def get_verified(self, endpoint) -> bool:
+        """Return False if the webhook accepts unsigned messages."""
+        webhook = self._webhook(endpoint)
+        return bool(webhook and webhook.verify.requires_secret)
+
+    @extend_schema_field(OpenApiTypes.STR)
+    def get_secret_mode(self, endpoint) -> str:
+        """Return the secret mode of the webhook."""
+        webhook = self._webhook(endpoint)
+        return webhook.secret if webhook else ''
+
+    @extend_schema_field(OpenApiTypes.STR)
+    def get_run_as_user(self, endpoint) -> str:
+        """Return the run-as user requirement of the webhook."""
+        webhook = self._webhook(endpoint)
+        return webhook.run_as_user if webhook else 'optional'
+
+    @extend_schema_field(OpenApiTypes.INT)
+    def get_secret_count(self, endpoint) -> int:
+        """Return the number of secrets configured."""
+        return len([s for s in (endpoint.secrets or []) if s])
+
+    def validate_user(self, user):
+        """Only staff may set the run-as user, and only a superuser may choose a superuser."""
+        request = self.context.get('request')
+        current = getattr(request, 'user', None)
+
+        if self.instance is not None and user == self.instance.user:
+            return user
+
+        if not current or not current.is_staff:
+            raise PermissionDenied(_('Only staff users can set the run-as user'))
+
+        if user is not None:
+            if user.is_superuser and not current.is_superuser:
+                raise PermissionDenied(
+                    _('Only a superuser can choose a superuser as the run-as user')
+                )
+
+            if not user.is_active:
+                raise serializers.ValidationError(_('User is not active'))
+
+            webhook = self._webhook(self.instance) if self.instance else None
+
+            if webhook and webhook.run_as_user == 'none':
+                raise serializers.ValidationError(
+                    _('This webhook does not support a run-as user')
+                )
+
+        return user
+
+
+class WebhookSecretSerializer(serializers.Serializer):
+    """Serializer for setting or removing a webhook secret."""
+
+    secret = serializers.CharField(
+        required=True,
+        max_length=1000,
+        trim_whitespace=True,
+        help_text=_('Secret value'),
+    )
+
+
+class WebhookSecretsSerializer(serializers.Serializer):
+    """Serializer for returning the secrets of a webhook endpoint (staff only)."""
+
+    secrets = serializers.ListField(child=serializers.CharField(), read_only=True)
+
+
+class WebhookMessageSerializer(InvenTreeModelSerializer):
+    """Serializer for a webhook message (list view)."""
+
+    class Meta:
+        """Metaclass options for WebhookMessageSerializer."""
+
+        model = common_models.WebhookMessage
+
+        fields = [
+            'pk',
+            'endpoint',
+            'plugin',
+            'key',
+            'delivery_id',
+            'method',
+            'content_type',
+            'status',
+            'attempts',
+            'error',
+            'received_at',
+            'processed_at',
+            'next_attempt_at',
+        ]
+
+        read_only_fields = fields
+
+    plugin = serializers.CharField(source='endpoint.plugin', read_only=True)
+    key = serializers.CharField(source='endpoint.key', read_only=True)
+
+
+class WebhookMessageDetailSerializer(WebhookMessageSerializer):
+    """Serializer for a webhook message (detail view), including its content."""
+
+    class Meta(WebhookMessageSerializer.Meta):
+        """Metaclass options for WebhookMessageDetailSerializer."""
+
+        fields = [
+            *WebhookMessageSerializer.Meta.fields,
+            'host',
+            'headers',
+            'body',
+            'text',
+        ]
+
+        read_only_fields = fields
+
+    text = serializers.CharField(
+        read_only=True, help_text=_('Body of the message, as text')
+    )
