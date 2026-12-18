@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: inventree\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 08:31+0000\n"
-"PO-Revision-Date: 2026-12-17 08:35\n"
+"POT-Creation-Date: 2026-12-18 21:32+0000\n"
+"PO-Revision-Date: 2026-12-18 21:36\n"
 "Last-Translator: \n"
 "Language-Team: Ukrainian\n"
 "Language: uk_UA\n"
@@ -118,7 +118,7 @@ msgstr "Неправильне десяткове значення"
 #: stock/models.py:3921 stock/serializers.py:866 stock/serializers.py:1060
 #: stock/serializers.py:1253 stock/serializers.py:1431
 #: stock/serializers.py:1742 stock/serializers.py:1832
-#: stock/serializers.py:2116
+#: stock/serializers.py:2121
 msgid "Notes"
 msgstr "Нотатки"
 
@@ -198,11 +198,11 @@ msgstr "Віддалений сервер повернув пусту відпо
 msgid "Supplied URL is not a valid image file"
 msgstr "Вказана URL-адреса не є дійсним файлом зображення"
 
-#: InvenTree/magic_login.py:56
+#: InvenTree/magic_login.py:60
 msgid "Log in to the app"
 msgstr "Авторизуватися в додатку"
 
-#: InvenTree/magic_login.py:66 company/models.py:221 company/models.py:543
+#: InvenTree/magic_login.py:70 company/models.py:221 company/models.py:543
 #: users/serializers.py:244 users/serializers.py:578
 msgid "Email"
 msgstr "Електронна пошта"
@@ -223,83 +223,83 @@ msgstr "Помилка сервера"
 msgid "An error has been logged by the server."
 msgstr "Сервер зареєстрував помилку."
 
-#: InvenTree/serializers.py:699
+#: InvenTree/serializers.py:764
 msgid "Must be a valid number"
 msgstr "Має бути дійсним числом"
 
-#: InvenTree/serializers.py:741 company/models.py:269 pricing/models.py:713
+#: InvenTree/serializers.py:806 company/models.py:269 pricing/models.py:713
 msgid "Currency"
 msgstr "Валюта"
 
-#: InvenTree/serializers.py:744
+#: InvenTree/serializers.py:809
 msgid "Select currency from available options"
 msgstr "Виберіть валюту з доступних опцій"
 
-#: InvenTree/serializers.py:1112
+#: InvenTree/serializers.py:1177
 msgid "This field may not be null."
 msgstr "Це поле не може бути null."
 
-#: InvenTree/serializers.py:1118
+#: InvenTree/serializers.py:1183
 msgid "Invalid value"
 msgstr "Невірне значення"
 
-#: InvenTree/serializers.py:1249
+#: InvenTree/serializers.py:1314
 msgid "Invalid content type format"
 msgstr "Невірний формат типу вмісту"
 
-#: InvenTree/serializers.py:1252
+#: InvenTree/serializers.py:1317
 msgid "Content type not found"
 msgstr "Тип вмісту не знайдено"
 
-#: InvenTree/serializers.py:1258
+#: InvenTree/serializers.py:1323
 msgid "Content type does not match required mixin class"
 msgstr "Тип вмісту не відповідає обов'язковому класу-міксіну"
 
-#: InvenTree/serializers.py:1275
+#: InvenTree/serializers.py:1340
 msgid "Copy Parameters"
 msgstr "Копіювати параметри"
 
-#: InvenTree/serializers.py:1276
+#: InvenTree/serializers.py:1341
 msgid "Copy parameters from the original item"
 msgstr "Копіювати параметри з оригінального елемента"
 
-#: InvenTree/serializers.py:1278 part/serializers.py:932
+#: InvenTree/serializers.py:1343 part/serializers.py:932
 msgid "Copy Notes"
 msgstr "Копіювати нотатки"
 
-#: InvenTree/serializers.py:1278
+#: InvenTree/serializers.py:1343
 msgid "Copy notes from the original item"
 msgstr "Копіювати нотатки з оригінального елемента"
 
-#: InvenTree/serializers.py:1279
+#: InvenTree/serializers.py:1344
 msgid "Copy Lines"
 msgstr "Копіювати рядки"
 
-#: InvenTree/serializers.py:1279
+#: InvenTree/serializers.py:1344
 msgid "Copy line items from the original order"
 msgstr "Копіювати рядки з оригінального замовлення"
 
-#: InvenTree/serializers.py:1282
+#: InvenTree/serializers.py:1347
 msgid "Copy Extra Lines"
 msgstr "Копіювати додаткові рядки"
 
-#: InvenTree/serializers.py:1283
+#: InvenTree/serializers.py:1348
 msgid "Copy extra line items from the original order"
 msgstr "Копіювати додаткові рядки з оригінального замовлення"
 
-#: InvenTree/serializers.py:1306
+#: InvenTree/serializers.py:1371
 msgid "Duplication Options"
 msgstr "Параметри дублювання"
 
-#: InvenTree/serializers.py:1308
+#: InvenTree/serializers.py:1373
 msgid "Specify options for duplicating this item"
 msgstr "Вкажіть параметри дублювання цього елемента"
 
-#: InvenTree/serializers.py:1346
+#: InvenTree/serializers.py:1411
 msgid "Original"
 msgstr "Оригінал"
 
-#: InvenTree/serializers.py:1347
+#: InvenTree/serializers.py:1412
 msgid "Select instance to duplicate"
 msgstr "Виберіть екземпляр для дублювання"
 
@@ -565,7 +565,7 @@ msgstr "Пов'язана модель (для полів FK)"
 
 #: audit/serializers.py:45
 msgid "Status code class name (for status fields)"
-msgstr ""
+msgstr "Назва класу коду статусу (для полів статусу)"
 
 #: audit/serializers.py:48
 msgid "M2M operation (add / delete)"
@@ -598,7 +598,7 @@ msgstr "Дельти"
 #: audit/serializers.py:151 common/models.py:3650 order/models.py:2430
 #: plugin/serializers.py:93
 msgid "Context"
-msgstr ""
+msgstr "Контекст"
 
 #: audit/serializers.py:183
 msgid "Changes"
@@ -770,7 +770,7 @@ msgstr "Доступно"
 
 #: build/api.py:600 part/api.py:1354
 msgid "Has Substitutes"
-msgstr ""
+msgstr "Має замінники"
 
 #: build/api.py:614 build/serializers.py:1748 company/api.py:340
 #: company/serializers.py:458 order/serializers.py:1519
@@ -798,8 +798,8 @@ msgstr ""
 #: stock/api.py:1172 stock/serializers.py:111 stock/serializers.py:716
 #: stock/serializers.py:858 stock/serializers.py:1054 stock/serializers.py:1177
 #: stock/serializers.py:1245 stock/serializers.py:1824
-#: stock/serializers.py:2180 stock/serializers.py:2325
-#: stock/serializers.py:2450 templates/email/purchase_order_received.html:17
+#: stock/serializers.py:2185 stock/serializers.py:2347
+#: stock/serializers.py:2472 templates/email/purchase_order_received.html:17
 #: templates/email/stale_stock_notification.html:18 users/models.py:815
 msgid "Location"
 msgstr "Місце"
@@ -945,7 +945,7 @@ msgstr "Код статусу збірки"
 
 #: build/models.py:429 build/serializers.py:428 order/serializers.py:905
 #: order/serializers.py:1047 stock/models.py:1380 stock/serializers.py:85
-#: stock/serializers.py:2076
+#: stock/serializers.py:2081
 msgid "Batch Code"
 msgstr "Код партії"
 
@@ -1065,7 +1065,7 @@ msgstr "Результат збірки вже було завершено"
 #: stock/models.py:1634 stock/models.py:1718 stock/models.py:2028
 #: stock/models.py:2239 stock/models.py:2612 stock/serializers.py:836
 #: stock/serializers.py:1168 stock/serializers.py:1230
-#: stock/serializers.py:2065
+#: stock/serializers.py:2070
 msgid "Quantity must be greater than zero"
 msgstr "Кількість має бути більшою за нуль"
 
@@ -1265,229 +1265,229 @@ msgstr "Скасувати будь-яке резервування залишк
 
 #: build/serializers.py:565
 msgid "Reason for scrapping build output(s)"
-msgstr ""
+msgstr "Причина списання результату(ів) збірки"
 
 #: build/serializers.py:608
 msgid "Stock location where parts are to be sourced (leave blank to take from any location)"
-msgstr ""
+msgstr "Розташування залишків, звідки беруться частини (залиште порожнім, щоб брати з будь-якого розташування)"
 
 #: build/serializers.py:617 order/serializers.py:2176
 msgid "Exclude Location"
-msgstr ""
+msgstr "Виключити розташування"
 
 #: build/serializers.py:618
 msgid "Exclude stock items from this selected location"
-msgstr ""
+msgstr "Виключити елементи залишків із цього вибраного розташування"
 
 #: build/serializers.py:623 order/serializers.py:2191
 msgid "Interchangeable Stock"
-msgstr ""
+msgstr "Взаємозамінні залишки"
 
 #: build/serializers.py:624
 msgid "Stock items in multiple locations can be used interchangeably"
-msgstr ""
+msgstr "Елементи залишків у кількох розташуваннях можна використовувати взаємозамінно"
 
 #: build/serializers.py:629
 msgid "Substitute Stock"
-msgstr ""
+msgstr "Замінні залишки"
 
 #: build/serializers.py:630
 msgid "Allow allocation of substitute parts"
-msgstr ""
+msgstr "Дозволити резервування замінних частин"
 
 #: build/serializers.py:635
 msgid "Optional Items"
-msgstr ""
+msgstr "Необов'язкові елементи"
 
 #: build/serializers.py:636
 msgid "Allocate optional BOM items to build order"
-msgstr ""
+msgstr "Резервувати необов'язкові елементи BOM для замовлення на збірку"
 
 #: build/serializers.py:642 order/serializers.py:2200
 msgid "Stock Priority"
-msgstr ""
+msgstr "Пріоритет залишків"
 
 #: build/serializers.py:643 order/serializers.py:2201
 msgid "Preferred order in which matching stock items are consumed"
-msgstr ""
+msgstr "Бажаний порядок, у якому списуються відповідні елементи залишків"
 
 #: build/serializers.py:679
 msgid "Allow Over Allocation"
-msgstr ""
+msgstr "Дозволити надмірне резервування"
 
 #: build/serializers.py:681
 msgid "Allocate stock for the completed quantity, even if this exceeds the required quantity for the build order"
-msgstr ""
+msgstr "Резервувати залишки на завершену кількість, навіть якщо це перевищує необхідну кількість для замовлення на збірку"
 
 #: build/serializers.py:745
 msgid "Location for completed build outputs"
-msgstr ""
+msgstr "Розташування завершених результатів збірки"
 
-#: build/serializers.py:752 stock/serializers.py:1070 stock/serializers.py:2188
-#: stock/serializers.py:2333 stock/serializers.py:2458
+#: build/serializers.py:752 stock/serializers.py:1070 stock/serializers.py:2193
+#: stock/serializers.py:2355 stock/serializers.py:2480
 msgid "Structural locations cannot be assigned stock items"
-msgstr ""
+msgstr "Структурним розташуванням не можна призначати елементи залишків"
 
 #: build/serializers.py:762 order/serializers.py:2706
 msgid "Accept Incomplete Allocation"
-msgstr ""
+msgstr "Прийняти неповне резервування"
 
 #: build/serializers.py:763
 msgid "Complete outputs if stock has not been fully allocated"
-msgstr ""
+msgstr "Завершити результати, якщо залишки не були повністю зарезервовані"
 
 #: build/serializers.py:776
 msgid "Auto Allocate Stock"
-msgstr ""
+msgstr "Автоматичне резервування залишків"
 
 #: build/serializers.py:778
 msgid "Automatically allocate untracked stock to this build for the completed quantity. Warning: this allocates additional stock, and may result in over-allocation if stock has already been allocated for these outputs"
-msgstr ""
+msgstr "Автоматично резервувати невідстежувані залишки для цієї збірки на завершену кількість. Попередження: це резервує додаткові залишки і може призвести до надмірного резервування, якщо залишки вже були зарезервовані для цих результатів збірки"
 
 #: build/serializers.py:787
 msgid "Allocation Options"
-msgstr ""
+msgstr "Параметри резервування"
 
 #: build/serializers.py:789
 msgid "Options for auto-allocating stock (only used if 'auto_allocate_stock' is set)"
-msgstr ""
+msgstr "Параметри автоматичного резервування залишків (використовуються, лише якщо встановлено 'auto_allocate_stock')"
 
 #: build/serializers.py:859
 msgid "Consume Allocated Stock"
-msgstr ""
+msgstr "Списати зарезервовані залишки"
 
 #: build/serializers.py:860
 msgid "Consume any stock which has already been allocated to this build"
-msgstr ""
+msgstr "Списати будь-які залишки, які вже були зарезервовані для цієї збірки"
 
 #: build/serializers.py:866
 msgid "Remove Incomplete Outputs"
-msgstr ""
+msgstr "Видалити незавершені результати"
 
 #: build/serializers.py:867
 msgid "Delete any build outputs which have not been completed"
-msgstr ""
+msgstr "Видалити будь-які результати збірки, які не були завершені"
 
 #: build/serializers.py:894
 msgid "Not permitted"
-msgstr ""
+msgstr "Не дозволено"
 
 #: build/serializers.py:895
 msgid "Accept as consumed by this build order"
-msgstr ""
+msgstr "Прийняти як спожите цим замовленням на збірку"
 
 #: build/serializers.py:896
 msgid "Deallocate before completing this build order"
-msgstr ""
+msgstr "Скасувати резервування перед завершенням цього замовлення на збірку"
 
 #: build/serializers.py:923
 msgid "Overallocated Stock"
-msgstr ""
+msgstr "Надмірно зарезервовані залишки"
 
 #: build/serializers.py:926
 msgid "How do you want to handle extra stock items assigned to the build order"
-msgstr ""
+msgstr "Як ви хочете поводитися з додатковими елементами залишків, призначеними для замовлення на збірку"
 
 #: build/serializers.py:937
 msgid "Some stock items have been overallocated"
-msgstr ""
+msgstr "Деякі елементи залишків було надмірно зарезервовано"
 
 #: build/serializers.py:942
 msgid "Accept Unallocated"
-msgstr ""
+msgstr "Прийняти незарезервоване"
 
 #: build/serializers.py:944
 msgid "Accept that stock items have not been fully allocated to this build order"
-msgstr ""
+msgstr "Прийняти, що елементи залишків не були повністю зарезервовані для цього замовлення на збірку"
 
 #: build/serializers.py:955
 msgid "Required stock has not been fully allocated"
-msgstr ""
+msgstr "Необхідні залишки не були повністю зарезервовані"
 
 #: build/serializers.py:960 order/serializers.py:557 order/serializers.py:1921
 msgid "Accept Incomplete"
-msgstr ""
+msgstr "Прийняти незавершене"
 
 #: build/serializers.py:962
 msgid "Accept that the required number of build outputs have not been completed"
-msgstr ""
+msgstr "Прийняти, що необхідну кількість результатів збірки не було завершено"
 
 #: build/serializers.py:973
 msgid "Required build quantity has not been completed"
-msgstr ""
+msgstr "Необхідну кількість збірки не було завершено"
 
 #: build/serializers.py:985
 msgid "Build order has open child build orders"
-msgstr ""
+msgstr "У замовлення на збірку є відкриті дочірні замовлення на збірку"
 
 #: build/serializers.py:988
 msgid "Build order must be in production state"
-msgstr ""
+msgstr "Замовлення на збірку має бути в стані виробництва"
 
 #: build/serializers.py:991
 msgid "Build order has incomplete outputs"
-msgstr ""
+msgstr "У замовлення на збірку є незавершені результати"
 
 #: build/serializers.py:1030
 msgid "Build Line"
-msgstr ""
+msgstr "Рядок збірки"
 
 #: build/serializers.py:1038
 msgid "Build output"
-msgstr ""
+msgstr "Результат збірки"
 
 #: build/serializers.py:1046
 msgid "Build output must point to the same build"
-msgstr ""
+msgstr "Результат збірки має вказувати на ту саму збірку"
 
 #: build/serializers.py:1078
 msgid "Build Line Item"
-msgstr ""
+msgstr "Позиція збірки"
 
 #: build/serializers.py:1087
 msgid "Build line does not match the parent build"
-msgstr ""
+msgstr "Позиція збірки не відповідає батьківській збірці"
 
 #: build/serializers.py:1100
 msgid "bom_item.part must point to the same part as the build order"
-msgstr ""
+msgstr "bom_item.part повинна вказувати на ту саму частину, що й замовлення на збірку"
 
 #: build/serializers.py:1117 stock/serializers.py:1688
 msgid "Item must be in stock"
-msgstr ""
+msgstr "Елемент має бути в наявності"
 
 #: build/serializers.py:1191
 msgid "Build output must be specified for allocation of tracked parts"
-msgstr ""
+msgstr "Результат збірки має бути вказаний для резервування відстежуваних частин"
 
 #: build/serializers.py:1199
 msgid "Build output cannot be specified for allocation of untracked parts"
-msgstr ""
+msgstr "Результат збірки не може бути вказаний для резервування невідстежуваних частин"
 
 #: build/serializers.py:1248 order/serializers.py:2109
 #: order/serializers.py:2974
 msgid "Allocation items must be provided"
-msgstr ""
+msgstr "Необхідно вказати позиції резервування"
 
 #: build/serializers.py:1280
 msgid "All Items"
-msgstr ""
+msgstr "Усі елементи"
 
 #: build/serializers.py:1281
 msgid "Untracked Items"
-msgstr ""
+msgstr "Невідстежувані елементи"
 
 #: build/serializers.py:1282
 msgid "Tracked Items"
-msgstr ""
+msgstr "Відстежувані елементи"
 
 #: build/serializers.py:1284
 msgid "Item Type"
-msgstr ""
+msgstr "Тип елемента"
 
 #: build/serializers.py:1285
 msgid "Select item type to auto-allocate"
-msgstr ""
+msgstr "Виберіть тип елемента для автоматичного резервування"
 
 #: build/serializers.py:1293
 msgid "Build Lines"
@@ -1499,11 +1499,11 @@ msgstr "Обмежити резервування цими рядками збі
 
 #: build/serializers.py:1306
 msgid "Allocate stock for this number of additional build outputs (leave blank to fully allocate)"
-msgstr ""
+msgstr "Зарезервувати залишки для цієї кількості додаткових результатів збірки (залиште порожнім, щоб зарезервувати повністю)"
 
 #: build/serializers.py:1329
 msgid "Build quantity can only be specified for untracked items"
-msgstr ""
+msgstr "Кількість збірки може бути вказана лише для невідстежуваних елементів"
 
 #: build/serializers.py:1386
 msgid "BOM Reference"
@@ -1562,7 +1562,7 @@ msgstr "Позиція специфікації"
 
 #: build/serializers.py:1671
 msgid "Substitutes"
-msgstr ""
+msgstr "Замінники"
 
 #: build/serializers.py:1749 order/serializers.py:1520
 #: order/serializers.py:2873 part/serializers.py:1172 part/serializers.py:1569
@@ -1726,161 +1726,161 @@ msgstr "Увімкнути замовлення на збірку"
 
 #: build/system_settings.py:71
 msgid "Enable build order functionality in the user interface"
-msgstr ""
+msgstr "Увімкнути функціонал замовлень на збірку в інтерфейсі користувача"
 
 #: build/tasks.py:429
 msgid "A build order has been completed"
-msgstr ""
+msgstr "Замовлення на збірку було завершено"
 
 #: build/tasks.py:568
 msgid "Stock required for build order"
-msgstr ""
+msgstr "Необхідні залишки для замовлення на збірку"
 
 #: build/tasks.py:578
 #, python-brace-format
 msgid "Build order {build} requires additional stock"
-msgstr ""
+msgstr "Замовлення на збірку {build} потребує додаткових залишків"
 
 #: build/tasks.py:602
 msgid "Overdue Build Order"
-msgstr ""
+msgstr "Прострочене замовлення на збірку"
 
 #: common/admin_messages.py:87
 msgid "No issues detected"
-msgstr ""
+msgstr "Проблем не виявлено"
 
 #: common/admin_messages.py:147
 msgid "Unable to check plugin integrations"
-msgstr ""
+msgstr "Не вдалося перевірити інтеграції плагінів"
 
 #: common/admin_messages.py:150
 #, python-brace-format
 msgid "Active plugins require a plugin integration which is disabled. Enable the listed plugin settings: {plugins}"
-msgstr ""
+msgstr "Активні плагіни потребують інтеграції плагінів, яка вимкнена. Увімкніть вказані налаштування плагінів: {plugins}"
 
 #: common/admin_messages.py:156 report/system_settings.py:33
 msgid "Debug Mode"
-msgstr ""
+msgstr "Режим налагодження"
 
 #: common/admin_messages.py:157
 msgid "The server is running in debug mode."
-msgstr ""
+msgstr "Сервер працює в режимі налагодження."
 
 #: common/admin_messages.py:163
 msgid "Background Worker"
-msgstr ""
+msgstr "Фоновий воркер"
 
 #: common/admin_messages.py:164
 msgid "The background worker process is not running."
-msgstr ""
+msgstr "Процес фонового воркера не працює."
 
 #: common/admin_messages.py:170
 msgid "Server Restart"
-msgstr ""
+msgstr "Перезавантаження сервера"
 
 #: common/admin_messages.py:171
 msgid "The server requires a restart to apply changes."
-msgstr ""
+msgstr "Сервер вимагає перезапуску для застосування змін."
 
 #: common/admin_messages.py:177
 msgid "Email settings"
-msgstr ""
+msgstr "Налаштування електронної пошти"
 
 #: common/admin_messages.py:178
 msgid "Email settings not configured."
-msgstr ""
+msgstr "Налаштування електронної пошти не налаштовано."
 
 #: common/admin_messages.py:184
 msgid "Database Migrations"
-msgstr ""
+msgstr "Міграції бази даних"
 
 #: common/admin_messages.py:185
 msgid "There are pending database migrations."
-msgstr ""
+msgstr "Є відкладені міграції бази даних."
 
 #: common/admin_messages.py:191
 msgid "CORS Settings"
-msgstr ""
+msgstr "Налаштування CORS"
 
 #: common/admin_messages.py:192
 msgid "CORS is set to allow all origins."
-msgstr ""
+msgstr "CORS налаштовано так, щоб дозволити всі джерела."
 
 #: common/admin_messages.py:198
 msgid "Allowed Hosts"
-msgstr ""
+msgstr "Дозволені хости"
 
 #: common/admin_messages.py:199
 msgid "ALLOWED_HOSTS is set to allow all hosts."
-msgstr ""
+msgstr "ALLOWED_HOSTS налаштовано так, щоб дозволити всі хости."
 
 #: common/admin_messages.py:205
 msgid "Basic Authentication"
-msgstr ""
+msgstr "Базова автентифікація"
 
 #: common/admin_messages.py:206
 msgid "Basic (username:password) authentication is enabled for the API."
-msgstr ""
+msgstr "Базову автентифікацію (ім'я користувача:пароль) увімкнено для API."
 
 #: common/admin_messages.py:212
 msgid "Plugin Integration"
-msgstr ""
+msgstr "Інтеграція плагінів"
 
 #: common/api.py:861
 msgid "Has Thumbnail"
-msgstr ""
+msgstr "Має мініатюру"
 
 #: common/api.py:870
 msgid "Is Link"
-msgstr ""
+msgstr "Це посилання"
 
 #: common/api.py:878
 msgid "Is File"
-msgstr ""
+msgstr "Це файл"
 
 #: common/api.py:889 common/serializers.py:948
 msgid "Filename"
-msgstr ""
+msgstr "Назва файлу"
 
 #: common/api.py:959
 msgid "User does not have permission to delete these attachments"
-msgstr ""
+msgstr "Користувач не має дозволу на видалення цих вкладень"
 
 #: common/api.py:972
 msgid "User does not have permission to view this attachment"
-msgstr ""
+msgstr "Користувач не має дозволу на перегляд цього вкладення"
 
 #: common/api.py:983
 msgid "User does not have permission to edit this attachment"
-msgstr ""
+msgstr "Користувач не має дозволу на редагування цього вкладення"
 
 #: common/api.py:1009
 msgid "User does not have permission to delete this attachment"
-msgstr ""
+msgstr "Користувач не має дозволу на видалення цього вкладення"
 
 #: common/api.py:1479
 msgid "User does not have permission to delete these parameters"
-msgstr ""
+msgstr "Користувач не має дозволу на видалення цих параметрів"
 
 #: common/api.py:1496
 msgid "User does not have permission to delete this parameter"
-msgstr ""
+msgstr "Користувач не має дозволу на видалення цього параметра"
 
 #: common/api.py:1537 common/api.py:1538
 msgid "This field is required"
-msgstr ""
+msgstr "Це поле обов'язкове"
 
 #: common/api.py:1544
 msgid "Invalid model ID"
-msgstr ""
+msgstr "Недійсний ID моделі"
 
 #: common/api.py:1651 common/serializers.py:1300 common/serializers.py:1348
 msgid "Selection list is locked"
-msgstr ""
+msgstr "Список вибору заблоковано"
 
 #: common/api.py:1871
 msgid "Provider"
-msgstr ""
+msgstr "Провайдер"
 
 #: common/api.py:1873 common/models.py:1556 common/models.py:1996
 #: common/models.py:2456 common/models.py:2589 common/models.py:2908
@@ -1892,48 +1892,48 @@ msgstr "Назва"
 
 #: common/api.py:1875
 msgid "Human friendly name for the application - will be displayed to users"
-msgstr ""
+msgstr "Зручна назва застосунку - буде показана користувачам"
 
 #: common/api.py:1879
 msgid "Provider ID"
-msgstr ""
+msgstr "Ідентифікатор провайдера"
 
 #: common/api.py:1881
 msgid "Unique identifier - required for generic providers that can be configured multiple times such as SAML or OpenID Connect"
-msgstr ""
+msgstr "Унікальний ідентифікатор - необхідний для загальних провайдерів, які можна налаштовувати кілька разів, таких як SAML або OpenID Connect"
 
 #: common/api.py:1910
 msgid "Provider is not supported"
-msgstr ""
+msgstr "Провайдер не підтримується"
 
 #: common/api.py:1922
 msgid "A SocialApp with this provider already exists"
-msgstr ""
+msgstr "SocialApp з цим провайдером вже існує"
 
 #: common/api.py:1936
 msgid "Provide an IdP metadata URL, or configure the IdP SSO URL, SLO URL, and X.509 certificate."
-msgstr ""
+msgstr "Вкажіть URL метаданих IdP або налаштуйте IdP SSO URL, SLO URL і сертифікат X.509."
 
 #: common/api.py:1969
 msgid "The built-in default OIDC client cannot be deleted."
-msgstr ""
+msgstr "Вбудований OIDC-клієнт за замовчуванням не може бути видалений."
 
 #: common/api.py:1982
 msgid "The built-in default OIDC client secret cannot be regenerated."
-msgstr ""
+msgstr "Секрет вбудованого OIDC-клієнта за замовчуванням не може бути перевипущений."
 
 #: common/currency.py:126 report/templatetags/report.py:1069
 #: report/templatetags/report.py:1100
 msgid "Invalid currency code"
-msgstr ""
+msgstr "Недійсний код валюти"
 
 #: common/currency.py:128
 msgid "Duplicate currency code"
-msgstr ""
+msgstr "Дублювання коду валюти"
 
 #: common/currency.py:133
 msgid "No valid currency codes provided"
-msgstr ""
+msgstr "Не надано дійсних кодів валют"
 
 #: common/currency.py:150
 msgid "No plugin"
@@ -2037,7 +2037,7 @@ msgstr "Ключовий рядок повинен бути унікальним
 #: common/models.py:1570 common/models.py:1817 common/models.py:1818
 #: common/models.py:2288 common/models.py:2289 common/models.py:3630
 #: importer/models.py:120 part/models.py:2747 part/models.py:2775
-#: plugin/models.py:438 plugin/models.py:439
+#: plugin/models.py:447 plugin/models.py:448
 #: report/templates/report/inventree_test_report.html:105 users/models.py:254
 #: users/models.py:748 users/models.py:892
 msgid "User"
@@ -2170,109 +2170,109 @@ msgstr "Прочитано"
 
 #: common/models.py:1886
 msgid "Was this news item read?"
-msgstr ""
+msgstr "Чи була ця новина прочитана?"
 
 #: common/models.py:1908
 msgid "Custom Unit"
-msgstr ""
+msgstr "Власна одиниця виміру"
 
 #: common/models.py:1930
 msgid "Unit symbol must be unique"
-msgstr ""
+msgstr "Символ одиниці має бути унікальним"
 
 #: common/models.py:1949
 msgid "Unit name must be a valid identifier"
-msgstr ""
+msgstr "Назва одиниці має бути дійсним ідентифікатором"
 
 #: common/models.py:1954
 msgid "Unit name conflicts with an existing built-in unit"
-msgstr ""
+msgstr "Назва одиниці конфліктує з існуючою вбудованою одиницею"
 
 #: common/models.py:1961
 msgid "Unit symbol conflicts with an existing built-in unit"
-msgstr ""
+msgstr "Символ одиниці конфліктує з існуючою вбудованою одиницею"
 
 #: common/models.py:1989
 #, python-format
 msgid "Unit definition results in a circular or invalid reference: %(error)s"
-msgstr ""
+msgstr "Визначення одиниці призводить до кільцевого або невірного посилання: %(error)s"
 
 #: common/models.py:1997
 msgid "Unit name"
-msgstr ""
+msgstr "Назва одиниці"
 
 #: common/models.py:2004
 msgid "Symbol"
-msgstr ""
+msgstr "Символ"
 
 #: common/models.py:2005
 msgid "Optional unit symbol"
-msgstr ""
+msgstr "Необов'язковий символ одиниці"
 
 #: common/models.py:2011
 msgid "Definition"
-msgstr ""
+msgstr "Визначення"
 
 #: common/models.py:2012
 msgid "Unit definition"
-msgstr ""
+msgstr "Визначення одиниці"
 
 #: common/models.py:2082 common/models.py:2254 stock/models.py:3915
 #: stock/serializers.py:259
 msgid "Attachment"
-msgstr ""
+msgstr "Вкладення"
 
 #: common/models.py:2128
 msgid "Missing file"
-msgstr ""
+msgstr "Відсутній файл"
 
 #: common/models.py:2129
 msgid "Missing external link"
-msgstr ""
+msgstr "Відсутнє зовнішнє посилання"
 
 #: common/models.py:2194
 msgid "No file attached to rename"
-msgstr ""
+msgstr "Немає прикріпленого файлу для перейменування"
 
 #: common/models.py:2197
 msgid "Filename cannot be empty"
-msgstr ""
+msgstr "Ім'я файлу не може бути порожнім"
 
 #: common/models.py:2202 common/models.py:2222
 msgid "Invalid filename"
-msgstr ""
+msgstr "Некоректне ім'я файлу"
 
 #: common/models.py:2208
 msgid "Cannot change file extension"
-msgstr ""
+msgstr "Не вдається змінити розширення файлу"
 
 #: common/models.py:2227
 msgid "A file with this name already exists"
-msgstr ""
+msgstr "Файл з таким ім'ям вже існує"
 
 #: common/models.py:2234
 msgid "Failed to save renamed file"
-msgstr ""
+msgstr "Не вдалося зберегти перейменований файл"
 
 #: common/models.py:2246 common/models.py:2902
 msgid "Model type"
-msgstr ""
+msgstr "Тип моделі"
 
 #: common/models.py:2247
 msgid "Target model type for image"
-msgstr ""
+msgstr "Тип цільової моделі для зображення"
 
 #: common/models.py:2256
 msgid "Select file to attach"
-msgstr ""
+msgstr "Виберіть файл для прикріплення"
 
 #: common/models.py:2262
 msgid "Thumbnail"
-msgstr ""
+msgstr "Мініатюра"
 
 #: common/models.py:2263
 msgid "Thumbnail image for this attachment"
-msgstr ""
+msgstr "Мініатюра зображення для цього вкладення"
 
 #: common/models.py:2279
 msgid "Comment"
@@ -2280,7 +2280,7 @@ msgstr "Коментар"
 
 #: common/models.py:2280
 msgid "Attachment comment"
-msgstr ""
+msgstr "Коментар до вкладення"
 
 #: common/models.py:2296
 msgid "Upload date"
@@ -2292,11 +2292,11 @@ msgstr "Дата завантаження файлу"
 
 #: common/models.py:2302
 msgid "Is image"
-msgstr ""
+msgstr "Це зображення"
 
 #: common/models.py:2303
 msgid "True if this attachment is a valid image file"
-msgstr ""
+msgstr "Істина, якщо це вкладення є дійсним файлом зображення"
 
 #: common/models.py:2307
 msgid "File size"
@@ -2308,40 +2308,40 @@ msgstr "Розмір файлу в байтах"
 
 #: common/models.py:2341 common/serializers.py:980
 msgid "Invalid model type specified for attachment"
-msgstr ""
+msgstr "Вказано недійсний тип моделі для вкладення"
 
 #: common/models.py:2432
 msgid "Custom State"
-msgstr ""
+msgstr "Користувацький статус"
 
 #: common/models.py:2433
 msgid "Custom States"
-msgstr ""
+msgstr "Користувацькі статуси"
 
 #: common/models.py:2438
 msgid "Reference Status Set"
-msgstr ""
+msgstr "Набір базових статусів"
 
 #: common/models.py:2439
 msgid "Status set that is extended with this custom state"
-msgstr ""
+msgstr "Набір статусів, що розширюється цим користувацьким статусом"
 
 #: common/models.py:2443 generic/states/serializers.py:18
 msgid "Logical Key"
-msgstr ""
+msgstr "Логічний ключ"
 
 #: common/models.py:2445
 msgid "State logical key that is equal to this custom state in business logic"
-msgstr ""
+msgstr "Логічний ключ стану, що дорівнює цьому користувацькому стану в бізнес-логіці"
 
 #: common/models.py:2450 common/models.py:2725 machine/serializers.py:27
 #: report/templates/report/inventree_test_report.html:104 stock/models.py:3907
 msgid "Value"
-msgstr ""
+msgstr "Значення"
 
 #: common/models.py:2451
 msgid "Numerical value that will be saved in the models database"
-msgstr ""
+msgstr "Числове значення, яке буде збережено в базі даних моделей"
 
 #: common/models.py:2457
 msgid "Name of the state"
@@ -2802,47 +2802,47 @@ msgstr ""
 
 #: common/models.py:3854
 msgid "Track Read"
-msgstr ""
+msgstr "Відстежувати прочитання"
 
 #: common/models.py:3855
 msgid "Track Click"
-msgstr ""
+msgstr "Відстежувати натискання"
 
 #: common/models.py:3858 common/models.py:3966
 msgid "Global ID"
-msgstr ""
+msgstr "Глобальний ID"
 
 #: common/models.py:3871
 msgid "Identifier for this message (might be supplied by external system)"
-msgstr ""
+msgstr "Ідентифікатор цього повідомлення (може надаватися зовнішньою системою)"
 
 #: common/models.py:3878
 msgid "Thread ID"
-msgstr ""
+msgstr "ID потоку"
 
 #: common/models.py:3880
 msgid "Identifier for this message thread (might be supplied by external system)"
-msgstr ""
+msgstr "Ідентифікатор потоку повідомлення (може надаватися зовнішньою системою)"
 
 #: common/models.py:3889
 msgid "Thread"
-msgstr ""
+msgstr "Потік"
 
 #: common/models.py:3890
 msgid "Linked thread for this message"
-msgstr ""
+msgstr "Пов'язаний потік для цього повідомлення"
 
 #: common/models.py:3906
 msgid "Priority"
-msgstr ""
+msgstr "Пріоритет"
 
 #: common/models.py:3948
 msgid "Email Thread"
-msgstr ""
+msgstr "Ланцюжок електронних листів"
 
 #: common/models.py:3949
 msgid "Email Threads"
-msgstr ""
+msgstr "Ланцюжки електронних листів"
 
 #: common/models.py:3960 generic/states/serializers.py:16
 #: machine/serializers.py:24 plugin/models.py:45 users/models.py:239
@@ -2909,7 +2909,7 @@ msgstr "Елементи було отримано за замовленням �
 
 #: common/serializers.py:136
 msgid "Indicates if the value of this setting is hidden"
-msgstr ""
+msgstr "Вказує, чи приховане значення цього параметра"
 
 #: common/serializers.py:141
 msgid "Indicates if changing this setting requires confirmation"
@@ -3057,623 +3057,623 @@ msgstr "URL-адресу сайту заблоковано конфігурац�
 
 #: common/setting/system.py:170
 msgid "Restart required"
-msgstr ""
+msgstr "Необхідне перезавантаження"
 
 #: common/setting/system.py:171
 msgid "A setting has been changed which requires a server restart"
-msgstr ""
+msgstr "Налаштування було змінено, для якого потрібен перезапуск сервера"
 
 #: common/setting/system.py:178
 msgid "Pending migrations"
-msgstr ""
+msgstr "Міграції в очікуванні"
 
 #: common/setting/system.py:179
 msgid "Number of pending database migrations"
-msgstr ""
+msgstr "Кількість міграцій бази даних в очікуванні"
 
 #: common/setting/system.py:185
 msgid "Active warning codes"
-msgstr ""
+msgstr "Активні коди попередження"
 
 #: common/setting/system.py:186
 msgid "A dict of active warning codes"
-msgstr ""
+msgstr "Словник активних кодів попередження"
 
 #: common/setting/system.py:193
 msgid "Instance ID"
-msgstr ""
+msgstr "ID екземпляра"
 
 #: common/setting/system.py:194
 msgid "Unique identifier for this InvenTree instance"
-msgstr ""
+msgstr "Унікальний ідентифікатор цього екземпляра InvenTree"
 
 #: common/setting/system.py:199
 msgid "Announce ID"
-msgstr ""
+msgstr "Ідентифікатор анонсу"
 
 #: common/setting/system.py:201
 msgid "Announce the instance ID of the server in the server status info (unauthenticated)"
-msgstr ""
+msgstr "Оголосити ідентифікатор екземпляра сервера в інформації про статус сервера (без автентифікації)"
 
 #: common/setting/system.py:207
 msgid "Allow Link Proof"
-msgstr ""
+msgstr "Дозволити підтвердження посилання"
 
 #: common/setting/system.py:209
 msgid "Allow other instances to verify the server identity without revealing the instance ID"
-msgstr ""
+msgstr "Дозволити іншим екземплярам перевіряти ідентифікацію сервера без розкриття ідентифікатора екземпляра"
 
 #: common/setting/system.py:215
 msgid "Server Instance Name"
-msgstr ""
+msgstr "Ім'я екземпляра сервера"
 
 #: common/setting/system.py:217
 msgid "String descriptor for the server instance"
-msgstr ""
+msgstr "Рядковий опис для екземпляра сервера"
 
 #: common/setting/system.py:221
 msgid "Use instance name"
-msgstr ""
+msgstr "Використовувати ім'я екземпляра"
 
 #: common/setting/system.py:222
 msgid "Use the instance name in the title-bar"
-msgstr ""
+msgstr "Використовувати ім'я екземпляра в рядку заголовка"
 
 #: common/setting/system.py:227
-msgid "Restrict showing `about`"
+msgid "Restrict version display"
 msgstr ""
 
-#: common/setting/system.py:228
-msgid "Show the `about` modal only to superusers"
+#: common/setting/system.py:229
+msgid "Show the system version information modal only to superusers"
 msgstr ""
 
-#: common/setting/system.py:233
+#: common/setting/system.py:235
 msgid "Show superuser banner"
-msgstr ""
+msgstr "Показувати банер суперкористувача"
 
-#: common/setting/system.py:234
+#: common/setting/system.py:236
 msgid "Show a warning banner in the UI when logged in as superuser"
-msgstr ""
+msgstr "Показувати банер попередження в інтерфейсі при вході як суперкористувач"
 
-#: common/setting/system.py:240
+#: common/setting/system.py:242
 msgid "Show admin banner"
-msgstr ""
+msgstr "Показувати банер адміністратора"
 
-#: common/setting/system.py:241
+#: common/setting/system.py:243
 msgid "Show a warning banner in the UI when logged in as admin"
-msgstr ""
+msgstr "Показувати банер попередження в інтерфейсі при вході як адміністратор"
 
-#: common/setting/system.py:246 company/models.py:193 company/models.py:194
+#: common/setting/system.py:248 company/models.py:193 company/models.py:194
 msgid "Company name"
-msgstr ""
+msgstr "Назва компанії"
 
-#: common/setting/system.py:247
+#: common/setting/system.py:249
 msgid "Internal company name"
-msgstr ""
+msgstr "Внутрішня назва компанії"
 
-#: common/setting/system.py:251
+#: common/setting/system.py:253
 msgid "Default internal company"
-msgstr ""
+msgstr "Внутрішня компанія за замовчуванням"
 
-#: common/setting/system.py:252
+#: common/setting/system.py:254
 msgid "Internal company which represents this organization"
-msgstr ""
+msgstr "Внутрішня компанія, яка представляє цю організацію"
 
-#: common/setting/system.py:259
+#: common/setting/system.py:261
 msgid "Base URL"
-msgstr ""
+msgstr "Базовий URL"
 
-#: common/setting/system.py:260
+#: common/setting/system.py:262
 msgid "Base URL for server instance"
-msgstr ""
+msgstr "Базовий URL для екземпляра сервера"
 
-#: common/setting/system.py:266 users/models.py:771
+#: common/setting/system.py:268 users/models.py:771
 msgid "Regional Locale"
-msgstr ""
+msgstr "Регіональна локаль"
 
-#: common/setting/system.py:268
+#: common/setting/system.py:270
 msgid "Locale for dates, numbers and currency, e.g. en-NL. Leave blank to use the server language."
-msgstr ""
+msgstr "Локаль для дат, чисел і валюти, наприклад en-NL. Залиште порожнім, щоб використовувати мову сервера."
 
-#: common/setting/system.py:275
+#: common/setting/system.py:277
 msgid "Default Currency"
-msgstr ""
+msgstr "Валюта за замовчуванням"
 
-#: common/setting/system.py:276
+#: common/setting/system.py:278
 msgid "Select base currency for pricing calculations"
-msgstr ""
+msgstr "Виберіть основну валюту для розрахунку цін"
 
-#: common/setting/system.py:282
+#: common/setting/system.py:284
 msgid "Supported Currencies"
-msgstr ""
+msgstr "Підтримувані валюти"
 
-#: common/setting/system.py:283
+#: common/setting/system.py:285
 msgid "List of supported currency codes"
-msgstr ""
+msgstr "Список кодів валют, що підтримуються"
 
-#: common/setting/system.py:289
+#: common/setting/system.py:291
 msgid "Currency Update Interval"
-msgstr ""
+msgstr "Інтервал оновлення валют"
 
-#: common/setting/system.py:290
+#: common/setting/system.py:292
 msgid "How often to update exchange rates (set to zero to disable)"
-msgstr ""
+msgstr "Як часто оновлювати курси валют (встановіть нуль, щоб вимкнути)"
 
-#: common/setting/system.py:292 common/setting/system.py:321
-#: common/setting/system.py:334 common/setting/system.py:342
-#: common/setting/system.py:349 common/setting/system.py:358
-#: common/setting/system.py:367 common/setting/system.py:655
+#: common/setting/system.py:294 common/setting/system.py:323
+#: common/setting/system.py:336 common/setting/system.py:344
+#: common/setting/system.py:351 common/setting/system.py:360
+#: common/setting/system.py:369 common/setting/system.py:657
 #: part/system_settings.py:205 part/system_settings.py:221
 #: pricing/system_settings.py:66 pricing/system_settings.py:94
 #: stock/system_settings.py:56
 msgid "days"
-msgstr ""
+msgstr "днів"
 
-#: common/setting/system.py:296
+#: common/setting/system.py:298
 msgid "Currency Update Plugin"
-msgstr ""
+msgstr "Плагін оновлення валют"
 
-#: common/setting/system.py:297
+#: common/setting/system.py:299
 msgid "Currency update plugin to use"
-msgstr ""
+msgstr "Плагін для оновлення валюти"
 
-#: common/setting/system.py:302
+#: common/setting/system.py:304
 msgid "Upload Size Limit"
-msgstr ""
+msgstr "Обмеження розміру завантаження"
 
-#: common/setting/system.py:303
+#: common/setting/system.py:305
 msgid "Maximum allowable upload size for images and files"
-msgstr ""
+msgstr "Максимально допустимий розмір завантаження зображень і файлів"
 
-#: common/setting/system.py:310
+#: common/setting/system.py:312
 msgid "Strict URL Validation"
-msgstr ""
+msgstr "Сувора перевірка URL"
 
-#: common/setting/system.py:311
+#: common/setting/system.py:313
 msgid "Require schema specification when validating URLs"
-msgstr ""
+msgstr "Вимагати специфікацію схеми при перевірці URL"
 
-#: common/setting/system.py:317
+#: common/setting/system.py:319
 msgid "Update Check Interval"
-msgstr ""
+msgstr "Інтервал перевірки оновлень"
 
-#: common/setting/system.py:318
+#: common/setting/system.py:320
 msgid "How often to check for updates (set to zero to disable)"
-msgstr ""
+msgstr "Як часто перевіряти наявність оновлень (встановіть нуль, щоб вимкнути)"
 
-#: common/setting/system.py:324
+#: common/setting/system.py:326
 msgid "Automatic Backup"
-msgstr ""
+msgstr "Автоматичне резервне копіювання"
 
-#: common/setting/system.py:325
+#: common/setting/system.py:327
 msgid "Enable automatic backup of database and media files"
-msgstr ""
+msgstr "Увімкнути автоматичне резервне копіювання бази даних та медіафайлів"
 
-#: common/setting/system.py:330
+#: common/setting/system.py:332
 msgid "Auto Backup Interval"
-msgstr ""
+msgstr "Інтервал автоматичного резервного копіювання"
 
-#: common/setting/system.py:331
+#: common/setting/system.py:333
 msgid "Specify number of days between automated backup events"
-msgstr ""
-
-#: common/setting/system.py:337
-msgid "Task Deletion Interval"
-msgstr ""
+msgstr "Вкажіть кількість днів між автоматизованими резервними копіями"
 
 #: common/setting/system.py:339
+msgid "Task Deletion Interval"
+msgstr "Інтервал видалення завдань"
+
+#: common/setting/system.py:341
 msgid "Background task results will be deleted after specified number of days"
 msgstr "Результати фонових задач будуть видалені після вказаної кількості днів"
 
-#: common/setting/system.py:346
+#: common/setting/system.py:348
 msgid "Error Log Deletion Interval"
 msgstr "Інтервал видалення журналу помилок"
 
-#: common/setting/system.py:347
+#: common/setting/system.py:349
 msgid "Error logs will be deleted after specified number of days"
 msgstr "Журнали помилок будуть видалені після вказаної кількості днів"
 
-#: common/setting/system.py:353
+#: common/setting/system.py:355
 msgid "Notification Deletion Interval"
 msgstr "Інтервал видалення сповіщень"
 
-#: common/setting/system.py:355
+#: common/setting/system.py:357
 msgid "User notifications will be deleted after specified number of days"
 msgstr "Сповіщення користувача будуть видалені після вказаної кількості днів"
 
-#: common/setting/system.py:362
+#: common/setting/system.py:364
 msgid "Email Deletion Interval"
 msgstr "Інтервал видалення електронної пошти"
 
-#: common/setting/system.py:364
+#: common/setting/system.py:366
 msgid "Email messages will be deleted after specified number of days"
 msgstr "Електронні листи будуть видалені після вказаної кількості днів"
 
-#: common/setting/system.py:371
+#: common/setting/system.py:373
 msgid "Protect Email Log"
 msgstr "Захист журналу електронної пошти"
 
-#: common/setting/system.py:372
+#: common/setting/system.py:374
 msgid "Prevent deletion of email log entries"
 msgstr "Запобігати видаленню записів журналу електронної пошти"
 
-#: common/setting/system.py:377
+#: common/setting/system.py:379
 msgid "Barcode Support"
 msgstr "Підтримка штрих-коду"
 
-#: common/setting/system.py:378
+#: common/setting/system.py:380
 msgid "Enable barcode scanner support in the web interface"
 msgstr "Увімкнути підтримку сканера штрих-коду у веб-інтерфейсі"
 
-#: common/setting/system.py:384
+#: common/setting/system.py:386
 msgid "Store Barcode Results"
 msgstr "Зберігати результати сканування штрих-кодів"
 
-#: common/setting/system.py:385
+#: common/setting/system.py:387
 msgid "Store barcode scan results in the database"
 msgstr "Зберігати результати сканування штрих-кодів у базі даних"
 
-#: common/setting/system.py:391
+#: common/setting/system.py:393
 msgid "Barcode Scans Maximum Count"
 msgstr "Максимальна кількість сканувань штрих-кодів"
 
-#: common/setting/system.py:392
+#: common/setting/system.py:394
 msgid "Maximum number of barcode scan results to store"
 msgstr "Максимальна кількість результатів сканування штрих-кодів для зберігання"
 
-#: common/setting/system.py:397
+#: common/setting/system.py:399
 msgid "Barcode Webcam Support"
 msgstr "Підтримка штрих-коду через веб-камеру"
 
-#: common/setting/system.py:398
+#: common/setting/system.py:400
 msgid "Allow barcode scanning via webcam in browser"
 msgstr "Дозволити сканування штрих-кодів через веб-камеру у браузері"
 
-#: common/setting/system.py:404
+#: common/setting/system.py:406
 msgid "Barcode Show Data"
 msgstr "Показувати дані штрих-коду"
 
-#: common/setting/system.py:405
+#: common/setting/system.py:407
 msgid "Display barcode data in browser as text"
 msgstr "Відображати дані штрих-коду в браузері як текст"
 
-#: common/setting/system.py:411
+#: common/setting/system.py:413
 msgid "Barcode Generation Plugin"
 msgstr "Плагін генерації штрих-кодів"
 
-#: common/setting/system.py:412
+#: common/setting/system.py:414
 msgid "Plugin to use for internal barcode data generation"
 msgstr "Плагін для генерації даних внутрішнього штрих-коду"
 
-#: common/setting/system.py:417
+#: common/setting/system.py:419
 msgid "Enforce Parameter Units"
 msgstr "Вимагати одиниці параметрів"
 
-#: common/setting/system.py:419
+#: common/setting/system.py:421
 msgid "If units are provided, parameter values must match the specified units"
 msgstr "Якщо вказано одиниці, значення параметрів мають збігатися з вказаними одиницями"
 
-#: common/setting/system.py:425
+#: common/setting/system.py:427
 msgid "Globally Unique Serials"
 msgstr "Глобально унікальні серійні номери"
 
-#: common/setting/system.py:426
+#: common/setting/system.py:428
 msgid "Serial numbers for stock items must be globally unique"
 msgstr "Серійні номери для елементів залишків мають бути глобально унікальними"
 
-#: common/setting/system.py:432
+#: common/setting/system.py:434
 msgid "Enable password forgot"
 msgstr "Увімкнути відновлення пароля"
 
-#: common/setting/system.py:433
+#: common/setting/system.py:435
 msgid "Enable password forgot function on the login pages"
 msgstr "Увімкнути функцію відновлення пароля на сторінках входу"
 
-#: common/setting/system.py:439
+#: common/setting/system.py:441
 msgid "Enable registration"
 msgstr "Увімкнути реєстрацію"
 
-#: common/setting/system.py:440
+#: common/setting/system.py:442
 msgid "Enable self-registration for users on the login pages"
 msgstr "Увімкнути самостійну реєстрацію користувачів на сторінках входу"
 
-#: common/setting/system.py:446
+#: common/setting/system.py:448
 msgid "Enable SSO"
 msgstr "Увімкнути SSO"
 
-#: common/setting/system.py:447
+#: common/setting/system.py:449
 msgid "Enable SSO on the login pages"
 msgstr "Увімкнути SSO на сторінках входу"
 
-#: common/setting/system.py:453
+#: common/setting/system.py:455
 msgid "Enable SSO registration"
 msgstr "Увімкнути реєстрацію SSO"
 
-#: common/setting/system.py:455
+#: common/setting/system.py:457
 msgid "Enable self-registration via SSO for users on the login pages"
 msgstr "Увімкнути самостійну реєстрацію через SSO для користувачів на сторінках входу"
 
-#: common/setting/system.py:462
+#: common/setting/system.py:464
 msgid "Enable SSO group sync"
 msgstr "Увімкнути синхронізацію груп SSO"
 
-#: common/setting/system.py:464
+#: common/setting/system.py:466
 msgid "Enable synchronizing InvenTree groups with groups provided by the IdP"
 msgstr "Увімкнути синхронізацію груп InvenTree з групами, що надаються IdP"
 
-#: common/setting/system.py:471
+#: common/setting/system.py:473
 msgid "SSO group key"
 msgstr "Ключ групи SSO"
 
-#: common/setting/system.py:472
+#: common/setting/system.py:474
 msgid "The name of the groups claim attribute provided by the IdP"
 msgstr "Назва атрибута груп у claim, що надається IdP"
 
-#: common/setting/system.py:478
+#: common/setting/system.py:480
 msgid "SSO group map"
 msgstr "Карта груп SSO"
 
-#: common/setting/system.py:480
+#: common/setting/system.py:482
 msgid "A mapping from SSO groups to local InvenTree groups. If the local group does not exist, it will be created."
 msgstr "Відповідність груп SSO локальним групам InvenTree. Якщо локальної групи не існує, її буде створено."
 
-#: common/setting/system.py:487
+#: common/setting/system.py:489
 msgid "Remove groups outside of SSO"
 msgstr "Видаляти групи за межами SSO"
 
-#: common/setting/system.py:489
+#: common/setting/system.py:491
 msgid "Whether groups assigned to the user should be removed if they are not backend by the IdP. Disabling this setting might cause security issues"
 msgstr "Чи призначені групи користувачеві повинні бути видалені, якщо вони не є резервним сервером IdP. Відключення цього налаштування може спричинити проблеми безпеки"
 
-#: common/setting/system.py:495
+#: common/setting/system.py:497
 msgid "Disabling this setting will stop cleaning up groups that external users no longer belong to. This might cause security issues."
 msgstr "Вимкнення цього налаштування зупинить очищення груп, до яких зовнішні користувачі більше не належать. Це може спричинити проблеми безпеки."
 
-#: common/setting/system.py:500
+#: common/setting/system.py:502
 msgid "Email required"
 msgstr "Обов'язкова електронна пошта"
 
-#: common/setting/system.py:501
+#: common/setting/system.py:503
 msgid "Require user to supply mail on signup"
 msgstr "Вимагати від користувача вказати пошту при реєстрації"
 
-#: common/setting/system.py:506
+#: common/setting/system.py:508
 msgid "Auto-fill SSO users"
 msgstr "Автозаповнення користувачів SSO"
 
-#: common/setting/system.py:507
+#: common/setting/system.py:509
 msgid "Automatically fill out user-details from SSO account-data"
 msgstr "Автоматично заповнювати дані користувача з даних облікового запису SSO"
 
-#: common/setting/system.py:512
+#: common/setting/system.py:514
 msgid "Mail twice"
 msgstr "Введення пошти двічі"
 
-#: common/setting/system.py:513
+#: common/setting/system.py:515
 msgid "On signup ask users twice for their mail"
 msgstr "При реєстрації запитувати користувачів їхню пошту двічі"
 
-#: common/setting/system.py:518
+#: common/setting/system.py:520
 msgid "Password twice"
 msgstr "Введення пароля двічі"
 
-#: common/setting/system.py:519
+#: common/setting/system.py:521
 msgid "On signup ask users twice for their password"
 msgstr "При реєстрації запитувати користувачів їхній пароль двічі"
 
-#: common/setting/system.py:524
+#: common/setting/system.py:526
 msgid "Allowed domains"
 msgstr "Дозволені домени"
 
-#: common/setting/system.py:526
+#: common/setting/system.py:528
 msgid "Restrict signup to certain domains (comma-separated, starting with @)"
-msgstr ""
-
-#: common/setting/system.py:533
-msgid "Group on signup"
-msgstr ""
+msgstr "Обмежити реєстрацію на певні домени (розділені комами, починаючи з @)"
 
 #: common/setting/system.py:535
+msgid "Group on signup"
+msgstr "Група при реєстрації"
+
+#: common/setting/system.py:537
 msgid "Group to which new users are assigned on registration. If SSO group sync is enabled, this group is only set if no group can be assigned from the IdP."
-msgstr ""
+msgstr "Група, у яку призначаються нові користувачі при реєстрації. Якщо увімкнено синхронізацію SSO-груп, ця група встановлюється лише тоді, коли жодну групу неможливо отримати від IdP."
 
-#: common/setting/system.py:542
+#: common/setting/system.py:544
 msgid "Enforce MFA"
-msgstr ""
+msgstr "Обов'язкова MFA"
 
-#: common/setting/system.py:543
+#: common/setting/system.py:545
 msgid "Users must use multifactor security."
-msgstr ""
+msgstr "Користувачі повинні використовувати багатофакторну безпеку."
 
-#: common/setting/system.py:548
+#: common/setting/system.py:550
 msgid "Enabling this setting will require all users to set up multifactor authentication. All sessions will be disconnected immediately, and API tokens of users without multifactor authentication will stop working."
-msgstr ""
-
-#: common/setting/system.py:554
-msgid "Check plugins on startup"
-msgstr ""
+msgstr "Увімкнення цього параметра вимагатиме від усіх користувачів налаштувати багатофакторну автентифікацію. Усі сеанси будуть негайно відключені, а API-токени користувачів без багатофакторної автентифікації перестануть працювати."
 
 #: common/setting/system.py:556
+msgid "Check plugins on startup"
+msgstr "Перевіряти наявність плагінів під час запуску"
+
+#: common/setting/system.py:558
 msgid "Check that all plugins are installed on startup - enable in container environments"
-msgstr ""
+msgstr "Перевіряти, чи всі плагіни встановлені під час запуску - увімкніть у середовищах контейнерів"
 
-#: common/setting/system.py:564
+#: common/setting/system.py:566
 msgid "Enable URL integration"
-msgstr ""
+msgstr "Увімкнути інтеграцію з URL"
 
-#: common/setting/system.py:565
+#: common/setting/system.py:567
 msgid "Enable plugins to add URL routes"
-msgstr ""
+msgstr "Увімкнути плагіни для додавання маршрутів URL"
 
-#: common/setting/system.py:572
+#: common/setting/system.py:574
 msgid "Enable app integration"
-msgstr ""
+msgstr "Увімкнути інтеграцію з додатками"
 
-#: common/setting/system.py:573
+#: common/setting/system.py:575
 msgid "Enable plugins to add apps"
-msgstr ""
+msgstr "Увімкнути плагіни для додавання додатків"
 
-#: common/setting/system.py:580
+#: common/setting/system.py:582
 msgid "Enable schedule integration"
-msgstr ""
+msgstr "Увімкнути інтеграцію з розкладом"
 
-#: common/setting/system.py:581
+#: common/setting/system.py:583
 msgid "Enable plugins to run scheduled tasks"
-msgstr ""
+msgstr "Увімкнути плагіни для запуску запланованих завдань"
 
-#: common/setting/system.py:588
+#: common/setting/system.py:590
 msgid "Enable event integration"
-msgstr ""
+msgstr "Увімкнути інтеграцію з подіями"
 
-#: common/setting/system.py:589
+#: common/setting/system.py:591
 msgid "Enable plugins to respond to internal events"
-msgstr ""
+msgstr "Увімкнути плагіни для відповіді на внутрішні події"
 
-#: common/setting/system.py:596
+#: common/setting/system.py:598
 msgid "Enable interface integration"
-msgstr ""
+msgstr "Увімкнути інтеграцію з інтерфейсом"
 
-#: common/setting/system.py:597
+#: common/setting/system.py:599
 msgid "Enable plugins to integrate into the user interface"
-msgstr ""
+msgstr "Увімкнути плагіни для інтеграції в інтерфейс користувача"
 
-#: common/setting/system.py:604
+#: common/setting/system.py:606
 msgid "Enable mail integration"
-msgstr ""
+msgstr "Увімкнути інтеграцію з поштою"
 
-#: common/setting/system.py:605
+#: common/setting/system.py:607
 msgid "Enable plugins to process outgoing/incoming mails"
-msgstr ""
+msgstr "Увімкнути плагіни для обробки вихідних або вхідних листів"
 
-#: common/setting/system.py:612
+#: common/setting/system.py:614
 msgid "Enable project codes"
-msgstr ""
+msgstr "Увімкнути коди проєктів"
 
-#: common/setting/system.py:613
+#: common/setting/system.py:615
 msgid "Enable project codes for tracking projects"
-msgstr ""
+msgstr "Увімкнути коди проєктів для відстеження проєктів"
 
-#: common/setting/system.py:619
+#: common/setting/system.py:621
 msgid "Enable Audit Log"
-msgstr ""
+msgstr "Увімкнути журнал аудиту"
 
-#: common/setting/system.py:620
+#: common/setting/system.py:622
 msgid "Record a history of changes made to supported models"
-msgstr ""
-
-#: common/setting/system.py:625
-msgid "Enable Audit Log Events"
-msgstr ""
+msgstr "Записувати історію змін, внесених у підтримувані моделі"
 
 #: common/setting/system.py:627
-msgid "Trigger plugin events when audit log entries are created, updated or deleted"
-msgstr ""
+msgid "Enable Audit Log Events"
+msgstr "Увімкнути події журналу аудиту"
 
-#: common/setting/system.py:634
-msgid "Delete Old Audit Log Entries"
-msgstr ""
+#: common/setting/system.py:629
+msgid "Trigger plugin events when audit log entries are created, updated or deleted"
+msgstr "Запускати події плагіна, коли записи журналу аудиту створюються, оновлюються або видаляються"
 
 #: common/setting/system.py:636
-msgid "Delete audit log entries older than the specified number of days"
-msgstr ""
+msgid "Delete Old Audit Log Entries"
+msgstr "Видалити старі записи журналу аудиту"
 
-#: common/setting/system.py:642
-msgid "Retain Audit Log Summary"
-msgstr ""
+#: common/setting/system.py:638
+msgid "Delete audit log entries older than the specified number of days"
+msgstr "Видалити записи журналу аудиту старіші за вказану кількість днів"
 
 #: common/setting/system.py:644
-msgid "When deleting old audit log entries, always keep the creation entry and the most recent entry for each item"
-msgstr ""
+msgid "Retain Audit Log Summary"
+msgstr "Зберігати зведення журналу аудиту"
 
-#: common/setting/system.py:650
-msgid "Audit Log Deletion Interval"
-msgstr ""
+#: common/setting/system.py:646
+msgid "When deleting old audit log entries, always keep the creation entry and the most recent entry for each item"
+msgstr "При видаленні старих записів журналу аудиту завжди залишати запис про створення та останній запис для кожного елемента"
 
 #: common/setting/system.py:652
+msgid "Audit Log Deletion Interval"
+msgstr "Інтервал видалення журналу аудиту"
+
+#: common/setting/system.py:654
 msgid "Audit log entries will be deleted after specified number of days"
-msgstr ""
+msgstr "Записи журналу аудиту будуть видалені після вказаної кількості днів"
 
-#: common/setting/system.py:659
+#: common/setting/system.py:661
 msgid "Display Users full names"
-msgstr ""
+msgstr "Показувати повні імена користувачів"
 
-#: common/setting/system.py:660
+#: common/setting/system.py:662
 msgid "Display Users full names instead of usernames"
-msgstr ""
+msgstr "Показувати повні імена користувачів замість імен користувачів"
 
-#: common/setting/system.py:665
+#: common/setting/system.py:667
 msgid "Display User Profiles"
-msgstr ""
+msgstr "Показувати профілі користувачів"
 
-#: common/setting/system.py:666
+#: common/setting/system.py:668
 msgid "Display Users Profiles on their profile page"
-msgstr ""
+msgstr "Показувати профілі користувачів на їх сторінці профілю"
 
-#: common/setting/system.py:671
+#: common/setting/system.py:673
 msgid "Week Starts On"
-msgstr ""
+msgstr "Тиждень починається з"
 
-#: common/setting/system.py:672
+#: common/setting/system.py:674
 msgid "Starting day of the week, for display in calendar views"
-msgstr ""
+msgstr "Початковий день тижня, для відображення в календарях"
 
-#: common/setting/system.py:675 common/setting/user.py:215
+#: common/setting/system.py:677 common/setting/user.py:215
 msgid "Use regional locale"
-msgstr ""
-
-#: common/setting/system.py:676
-msgid "Sunday"
-msgstr ""
-
-#: common/setting/system.py:677
-msgid "Monday"
-msgstr ""
+msgstr "Використовувати регіональну локаль"
 
 #: common/setting/system.py:678
-msgid "Tuesday"
-msgstr ""
+msgid "Sunday"
+msgstr "Неділя"
 
 #: common/setting/system.py:679
-msgid "Wednesday"
-msgstr ""
+msgid "Monday"
+msgstr "Понеділок"
 
 #: common/setting/system.py:680
-msgid "Thursday"
-msgstr ""
+msgid "Tuesday"
+msgstr "Вівторок"
 
 #: common/setting/system.py:681
-msgid "Friday"
-msgstr ""
+msgid "Wednesday"
+msgstr "Середа"
 
 #: common/setting/system.py:682
-msgid "Saturday"
-msgstr ""
+msgid "Thursday"
+msgstr "Четвер"
 
-#: common/setting/system.py:686
-msgid "Calendar Horizon"
-msgstr ""
+#: common/setting/system.py:683
+msgid "Friday"
+msgstr "П'ятниця"
+
+#: common/setting/system.py:684
+msgid "Saturday"
+msgstr "Субота"
 
 #: common/setting/system.py:688
+msgid "Calendar Horizon"
+msgstr "Горизонт календаря"
+
+#: common/setting/system.py:690
 msgid "Number of months into the future to display in calendar views"
-msgstr ""
+msgstr "Кількість місяців на майбутнє для відображення в календарях"
 
-#: common/setting/system.py:692
+#: common/setting/system.py:694
 msgid "months"
-msgstr ""
+msgstr "місяців"
 
-#: common/setting/system.py:695
+#: common/setting/system.py:697
 msgid "Enable Test Station Data"
-msgstr ""
+msgstr "Увімкнути дані тестової станції"
 
-#: common/setting/system.py:696
+#: common/setting/system.py:698
 msgid "Enable test station data collection for test results"
-msgstr ""
-
-#: common/setting/system.py:702
-msgid "Enable Machine Ping"
-msgstr ""
+msgstr "Увімкнути збір даних тестової станції для результатів тестів"
 
 #: common/setting/system.py:704
+msgid "Enable Machine Ping"
+msgstr "Увімкнути пінг машини"
+
+#: common/setting/system.py:706
 msgid "Enable periodic ping task of registered machines to check their status"
 msgstr "Увімкнути періодичне опитування зареєстрованих машин для перевірки їхнього статусу"
 
@@ -3875,147 +3875,147 @@ msgstr "Клавіша Escape закриває форми"
 
 #: common/setting/user.py:176
 msgid "Use the escape key to close modal forms"
-msgstr ""
+msgstr "Використовуйте клавішу Escape для закриття модальних форм"
 
 #: common/setting/user.py:181
 msgid "Fixed Navbar"
-msgstr ""
+msgstr "Фіксована панель навігації"
 
 #: common/setting/user.py:182
 msgid "The navbar position is fixed to the top of the screen"
-msgstr ""
+msgstr "Позиція панелі навігації фіксується вгорі екрана"
 
 #: common/setting/user.py:187
 msgid "Fixed Table Headers"
-msgstr ""
+msgstr "Фіксовані заголовки таблиць"
 
 #: common/setting/user.py:188
 msgid "Table headers are fixed to the top of the table"
-msgstr ""
+msgstr "Заголовки таблиць фіксуються у верхній частині таблиці"
 
 #: common/setting/user.py:193
 msgid "Rotated Table Headers"
-msgstr ""
+msgstr "Повернуті заголовки таблиць"
 
 #: common/setting/user.py:194
 msgid "Display table column headers with rotated (vertical) text"
-msgstr ""
+msgstr "Відображати заголовки стовпців таблиці з повернутим (вертикальним) текстом"
 
 #: common/setting/user.py:199
 msgid "Show Spotlight"
-msgstr ""
+msgstr "Показувати Spotlight"
 
 #: common/setting/user.py:200
 msgid "Enable spotlight navigation functionality"
-msgstr ""
+msgstr "Увімкнути функціональність навігації Spotlight"
 
 #: common/setting/user.py:205
 msgid "Navigation Icons"
-msgstr ""
+msgstr "Іконки навігації"
 
 #: common/setting/user.py:206
 msgid "Display icons in the navigation bar"
-msgstr ""
+msgstr "Відображати значки на панелі навігації"
 
 #: common/setting/user.py:211
 msgid "Date Format"
-msgstr ""
+msgstr "Формат дати"
 
 #: common/setting/user.py:212
 msgid "Preferred format for displaying dates"
-msgstr ""
+msgstr "Бажаний формат відображення дат"
 
 #: common/setting/user.py:226
 msgid "Table Preview Panel"
-msgstr ""
+msgstr "Панель попереднього перегляду таблиці"
 
 #: common/setting/user.py:227
 msgid "Display a preview panel when selecting items in tables"
-msgstr ""
+msgstr "Показувати панель попереднього перегляду при виборі елементів у таблицях"
 
 #: common/setting/user.py:232
 msgid "Show Stock History"
-msgstr ""
+msgstr "Показувати історію залишків"
 
 #: common/setting/user.py:233
 msgid "Display stock history information in the part detail page"
-msgstr ""
+msgstr "Відображати інформацію про історію залишків на сторінці деталей частини"
 
 #: common/setting/user.py:238
 msgid "Show Change History"
-msgstr ""
+msgstr "Показувати історію змін"
 
 #: common/setting/user.py:240
 msgid "Display the change history (audit log) panel on detail pages"
-msgstr ""
+msgstr "Відображати панель історії змін (журнал аудиту) на сторінках деталей"
 
 #: common/setting/user.py:246
 msgid "Show Last Breadcrumb"
-msgstr ""
+msgstr "Показувати останній елемент стрічки навігації"
 
 #: common/setting/user.py:247
 msgid "Show the current page in breadcrumbs"
-msgstr ""
+msgstr "Показувати поточну сторінку в навігаційній стрічці"
 
 #: common/setting/user.py:252
 msgid "Pin Navigation Tree"
-msgstr ""
+msgstr "Закріпити дерево навігації"
 
 #: common/setting/user.py:253
 msgid "Display navigation tree permanently"
-msgstr ""
+msgstr "Постійно відображати дерево навігації"
 
 #: common/setting/user.py:258
 msgid "Show Extra Model Information"
-msgstr ""
+msgstr "Показувати додаткову інформацію про модель"
 
 #: common/setting/user.py:259
 msgid "Display extra information in model selection dropdowns"
-msgstr ""
+msgstr "Відображати додаткову інформацію у випадаючих списках вибору моделі"
 
 #: common/setting/user.py:264
 msgid "Show full stock location in tables"
-msgstr ""
+msgstr "Показувати повне розташування залишків у таблицях"
 
 #: common/setting/user.py:266
 msgid "Disabled: The full location path is displayed as a hover tooltip. Enabled: The full location path is displayed as plain text."
-msgstr ""
+msgstr "Вимкнено: повний шлях розташування показується як спливаюча підказка. Увімкнено: повний шлях розташування показується як звичайний текст."
 
 #: common/setting/user.py:272
 msgid "Show full part categories in tables"
-msgstr ""
+msgstr "Показувати повні категорії частин у таблицях"
 
 #: common/setting/user.py:274
 msgid "Disabled: The full category path is displayed as a hover tooltip. Enabled: The full category path is displayed as plain text."
-msgstr ""
+msgstr "Вимкнено: повний шлях категорії показується як спливаюча підказка. Увімкнено: повний шлях категорії показується як звичайний текст."
 
 #: common/setting/user.py:280
 msgid "Show Subassemblies in BOM table"
-msgstr ""
+msgstr "Показувати підзбірки у таблиці BOM"
 
 #: common/setting/user.py:281
 msgid "Enable display of subassemblies in the BOM table"
-msgstr ""
+msgstr "Увімкнути відображення підзбірок у таблиці BOM"
 
 #: common/setting/user.py:286
 msgid "Receive error reports"
-msgstr ""
+msgstr "Отримувати звіти про помилки"
 
 #: common/setting/user.py:287
 msgid "Receive notifications for system errors (staff users only)"
-msgstr ""
+msgstr "Отримувати сповіщення про помилки системи (лише для користувачів з правами персоналу)"
 
 #: common/setting/user.py:292
 msgid "Last used printing machines"
-msgstr ""
+msgstr "Останні використані друкарські машини"
 
 #: common/setting/user.py:293
 msgid "Save the last used printing machines for a user"
-msgstr ""
+msgstr "Зберігати останні використані друкарські машини для користувача"
 
 #: common/setting/user.py:297
 msgid "Display Items at Final Level"
-msgstr ""
+msgstr "Показувати елементи на останньому рівні"
 
 #: common/setting/user.py:299
 msgid "Automatically default to showing items/parts instead of sub-levels for locations or categories with no children"
@@ -4397,7 +4397,7 @@ msgid "Minimum charge (e.g. stocking fee)"
 msgstr "Мінімальний платіж (напр. комісія за збереження)"
 
 #: company/models.py:944 order/serializers.py:932 stock/models.py:1336
-#: stock/serializers.py:2088
+#: stock/serializers.py:2093
 msgid "Packaging"
 msgstr ""
 
@@ -4471,60 +4471,60 @@ msgstr ""
 
 #: data_exporter/serializers.py:84
 msgid "Select export file format"
-msgstr ""
+msgstr "Виберіть формат файлу експорту"
 
 #: data_exporter/serializers.py:91
 msgid "Export Plugin"
-msgstr ""
+msgstr "Плагін експорту"
 
 #: data_exporter/serializers.py:92
 msgid "Select export plugin"
-msgstr ""
+msgstr "Виберіть плагін експорту"
 
 #: generic/models/base.py:256
 msgid "Invalid choice"
-msgstr ""
+msgstr "Неприпустимий вибір"
 
 #: generic/models/base.py:397
 #, python-brace-format
 msgid "{n} item(s) cannot be deleted"
-msgstr ""
+msgstr "{n} елемент(и) не можна видалити"
 
 #: generic/models/modelmixins.py:72 order/models.py:2646
 msgid "Error running plugin validation"
-msgstr ""
+msgstr "Помилка запуску перевірки плагіна"
 
 #: generic/models/modelmixins.py:154
 msgid "Metadata must be a python dict object"
-msgstr ""
+msgstr "Метадані мають бути об'єктом python dict"
 
 #: generic/models/modelmixins.py:160
 msgid "Plugin Metadata"
-msgstr ""
+msgstr "Метадані плагіна"
 
 #: generic/models/modelmixins.py:161
 msgid "JSON metadata field, for use by external plugins"
-msgstr ""
+msgstr "Поле метаданих JSON для використання зовнішніми плагінами"
 
 #: generic/models/modelmixins.py:344
 msgid "Improperly formatted pattern"
-msgstr ""
+msgstr "Неправильно відформатований шаблон"
 
 #: generic/models/modelmixins.py:351
 msgid "Unknown format key specified"
-msgstr ""
+msgstr "Вказано невідомий ключ формату"
 
 #: generic/models/modelmixins.py:357
 msgid "Missing required format key"
-msgstr ""
+msgstr "Відсутній обов'язковий ключ формату"
 
 #: generic/models/modelmixins.py:368
 msgid "Reference field cannot be empty"
-msgstr ""
+msgstr "Поле посилання не може бути порожнім"
 
 #: generic/models/modelmixins.py:376
 msgid "Reference must match required pattern"
-msgstr ""
+msgstr "Посилання має відповідати необхідному шаблону"
 
 #: generic/models/modelmixins.py:407
 msgid "Reference number is too large"
@@ -4644,7 +4644,7 @@ msgstr "Якщо увімкнено, існуючі записи будуть о
 
 #: importer/models.py:353 importer/models.py:406
 msgid "Data import has already been started for this session"
-msgstr ""
+msgstr "Імпорт даних уже розпочато для цієї сесії"
 
 #: importer/models.py:382
 msgid "Some required fields have not been mapped"
@@ -4652,7 +4652,7 @@ msgstr "Деякі обов'язкові поля не співставлено"
 
 #: importer/models.py:420
 msgid "Failed to import data from the provided file"
-msgstr ""
+msgstr "Не вдалося імпортувати дані з наданого файлу"
 
 #: importer/models.py:575
 msgid "Completed Row Count History"
@@ -4746,223 +4746,223 @@ msgstr "Для значення знайдено кілька збігів — �
 
 #: importer/models.py:1224
 msgid "No record found with the provided ID"
-msgstr ""
+msgstr "За вказаним ID запис не знайдено"
 
 #: importer/models.py:1229
 msgid "Invalid ID format provided"
-msgstr ""
+msgstr "Надано неприпустимий формат ID"
 
 #: importer/models.py:1326
 msgid "Error importing row"
-msgstr ""
+msgstr "Помилка імпортування рядка"
 
 #: importer/models.py:1363
 msgid "ID is required for updating existing records."
-msgstr ""
+msgstr "ID необхідний для оновлення існуючих записів."
 
 #: importer/operations.py:31 importer/operations.py:62
 msgid "Unsupported data file format"
-msgstr ""
+msgstr "Формат файлу даних не підтримується"
 
 #: importer/operations.py:45
 msgid "Failed to open data file"
-msgstr ""
+msgstr "Не вдалося відкрити файл даних"
 
 #: importer/operations.py:57
 msgid "Could not decode data file as text"
-msgstr ""
+msgstr "Не вдалося декодувати файл даних як текст"
 
 #: importer/operations.py:64
 msgid "Invalid data file dimensions"
-msgstr ""
+msgstr "Неприпустимі розміри файлу даних"
 
 #: importer/serializers.py:100
 msgid "Model type cannot be changed after the import session has been created"
-msgstr ""
+msgstr "Тип моделі не можна змінити після створення сесії імпорту"
 
 #: importer/serializers.py:114
 msgid "Only staff users can import data for this model"
-msgstr ""
+msgstr "Лише користувачі з правами персоналу можуть імпортувати дані для цієї моделі"
 
 #: importer/serializers.py:128 importer/serializers.py:131
 msgid "Invalid field defaults"
-msgstr ""
+msgstr "Неприпустимі значення полів за замовчуванням"
 
 #: importer/serializers.py:144 importer/serializers.py:147
 msgid "Invalid field overrides"
-msgstr ""
+msgstr "Неприпустимі перевизначення полів"
 
 #: importer/serializers.py:160 importer/serializers.py:163
 msgid "Invalid field filters"
-msgstr ""
+msgstr "Неприпустимі фільтри полів"
 
 #: importer/serializers.py:196
 msgid "User does not have permission to import data for this model"
-msgstr ""
+msgstr "У користувача немає дозволу на імпорт даних для цієї моделі"
 
 #: importer/serializers.py:278
 msgid "Rows"
-msgstr ""
+msgstr "Рядки"
 
 #: importer/serializers.py:279
 msgid "List of row IDs to accept"
-msgstr ""
+msgstr "Список ID рядків для прийняття"
 
 #: importer/serializers.py:296
 msgid "No rows provided"
-msgstr ""
+msgstr "Рядки не вказано"
 
 #: importer/serializers.py:300
 msgid "Row does not belong to this session"
-msgstr ""
+msgstr "Рядок не належить до цієї сесії"
 
 #: importer/serializers.py:303
 msgid "Row contains invalid data"
-msgstr ""
+msgstr "Рядок містить неприпустимі дані"
 
 #: importer/serializers.py:306
 msgid "Row has already been completed"
-msgstr ""
+msgstr "Рядок уже завершено"
 
 #: importer/status_codes.py:19
 msgid "Initializing"
-msgstr ""
+msgstr "Ініціалізація"
 
 #: importer/status_codes.py:20
 msgid "Mapping Columns"
-msgstr ""
+msgstr "Співставлення стовпців"
 
 #: importer/status_codes.py:21
 msgid "Importing Data"
-msgstr ""
+msgstr "Імпортування даних"
 
 #: importer/status_codes.py:22
 msgid "Processing Data"
-msgstr ""
+msgstr "Обробка даних"
 
 #: importer/tasks.py:148
 msgid "Import session not found"
-msgstr ""
+msgstr "Сесію імпорту не знайдено"
 
 #: importer/tasks.py:154
 msgid "User not found"
-msgstr ""
+msgstr "Користувача не знайдено"
 
 #: importer/validators.py:21
 msgid "Data file exceeds maximum size limit"
-msgstr ""
+msgstr "Файл даних перевищує максимальний розмір"
 
 #: importer/validators.py:26
 msgid "Data file contains no headers"
-msgstr ""
+msgstr "Файл даних не містить заголовків"
 
 #: importer/validators.py:29
 msgid "Data file contains too many columns"
-msgstr ""
+msgstr "Файл даних містить занадто багато стовпців"
 
 #: importer/validators.py:32
 msgid "Data file contains too many rows"
-msgstr ""
+msgstr "Файл даних містить занадто багато рядків"
 
 #: importer/validators.py:53 importer/validators.py:56
 #: importer/validators.py:74
 msgid "Value must be a valid dictionary object"
-msgstr ""
+msgstr "Значення має бути коректним об'єктом словника"
 
 #: importer/validators.py:79
 #, python-brace-format
 msgid "Filters for field {field} must be a valid dictionary object"
-msgstr ""
+msgstr "Фільтри для поля {field} мають бути коректним об'єктом словника"
 
 #: importer/validators.py:92
 #, python-brace-format
 msgid "Invalid filter key for field {field}: {key}"
-msgstr ""
+msgstr "Недійсний ключ фільтра для поля {field}: {key}"
 
 #: importer/validators.py:104
 #, python-brace-format
 msgid "Invalid filter value for field {field}: {key}"
-msgstr ""
+msgstr "Недійсне значення фільтра для поля {field}: {key}"
 
 #: machine/machine_types/label_printer.py:216
 msgid "Copies"
-msgstr ""
+msgstr "Копії"
 
 #: machine/machine_types/label_printer.py:217
 msgid "Number of copies to print for each label"
-msgstr ""
+msgstr "Кількість копій для друку кожної мітки"
 
 #: machine/machine_types/label_printer.py:235
 msgid "Connected"
-msgstr ""
+msgstr "Підключено"
 
 #: machine/machine_types/label_printer.py:236 order/api.py:2631
 msgid "Unknown"
-msgstr ""
+msgstr "Невідомо"
 
 #: machine/machine_types/label_printer.py:237
 msgid "Printing"
-msgstr ""
+msgstr "Друк"
 
 #: machine/machine_types/label_printer.py:238
 msgid "Warning"
-msgstr ""
+msgstr "Попередження"
 
 #: machine/machine_types/label_printer.py:239
 msgid "No media"
-msgstr ""
+msgstr "Немає носія"
 
 #: machine/machine_types/label_printer.py:240
 msgid "Paper jam"
-msgstr ""
+msgstr "Затор паперу"
 
 #: machine/machine_types/label_printer.py:241
 msgid "Disconnected"
-msgstr ""
+msgstr "Відключено"
 
 #: machine/machine_types/label_printer.py:242
 msgid "Error"
-msgstr ""
+msgstr "Помилка"
 
 #: machine/machine_types/label_printer.py:249
 msgid "Label Printer"
-msgstr ""
+msgstr "Принтер міток"
 
 #: machine/machine_types/label_printer.py:250
 msgid "Directly print labels for various items."
-msgstr ""
+msgstr "Безпосередньо друкувати мітки для різних елементів."
 
 #: machine/machine_types/label_printer.py:256
 msgid "Printer Location"
-msgstr ""
+msgstr "Розташування принтера"
 
 #: machine/machine_types/label_printer.py:257
 msgid "Scope the printer to a specific location"
-msgstr ""
+msgstr "Обмежити принтер певним розташуванням"
 
 #: machine/models.py:29
 msgid "Name of machine"
-msgstr ""
+msgstr "Назва машини"
 
 #: machine/models.py:33
 msgid "Machine Type"
-msgstr ""
+msgstr "Тип машини"
 
 #: machine/models.py:33
 msgid "Type of machine"
-msgstr ""
+msgstr "Тип машини"
 
 #: machine/models.py:38 machine/models.py:150
 msgid "Driver"
-msgstr ""
+msgstr "Драйвер"
 
 #: machine/models.py:39
 msgid "Driver used for the machine"
-msgstr ""
+msgstr "Драйвер, що використовується для машини"
 
 #: machine/models.py:43
 msgid "Machines can be disabled"
-msgstr ""
+msgstr "Машини можуть бути відключені"
 
 #: machine/models.py:99
 msgid "Driver available"
@@ -5187,208 +5187,208 @@ msgstr "Загальна вартість цього замовлення"
 
 #: order/models.py:196 order/serializers.py:72
 msgid "Order Currency"
-msgstr ""
+msgstr "Валюта замовлення"
 
 #: order/models.py:199 order/serializers.py:73
 msgid "Currency for this order (leave blank to use company default)"
-msgstr ""
+msgstr "Валюта для цього замовлення (залиште порожнім, щоб використати значення компанії за замовчуванням)"
 
 #: order/models.py:469
 msgid "This order is locked and cannot be modified"
-msgstr ""
+msgstr "Це замовлення заблоковане і не може бути змінене"
 
 #: order/models.py:522
 msgid "Contact does not match selected company"
-msgstr ""
+msgstr "Контакт не відповідає вибраній компанії"
 
 #: order/models.py:529
 msgid "Start date must be before target date"
-msgstr ""
+msgstr "Дата початку повинна бути до цільової дати"
 
 #: order/models.py:540
 msgid "Address does not match selected company"
-msgstr ""
+msgstr "Адреса не відповідає вибраній компанії"
 
 #: order/models.py:597
 msgid "Order description (optional)"
-msgstr ""
+msgstr "Опис замовлення (необов'язково)"
 
 #: order/models.py:606 order/models.py:2396
 msgid "Select project code for this order"
-msgstr ""
+msgstr "Виберіть код проєкту для цього замовлення"
 
 #: order/models.py:612 order/models.py:2377 order/models.py:3031
 msgid "Link to external page"
-msgstr ""
+msgstr "Посилання на зовнішню сторінку"
 
 #: order/models.py:619
 msgid "Start date"
-msgstr ""
+msgstr "Дата початку"
 
 #: order/models.py:620
 msgid "Scheduled start date for this order"
-msgstr ""
+msgstr "Запланована дата початку цього замовлення"
 
 #: order/models.py:626 order/models.py:2384 order/serializers.py:319
 #: report/templates/report/inventree_build_order_report.html:124
 msgid "Target Date"
-msgstr ""
+msgstr "Цільова дата"
 
 #: order/models.py:628
 msgid "Expected date for order delivery. Order will be overdue after this date."
-msgstr ""
+msgstr "Очікувана дата доставки замовлення. Замовлення буде прострочено після цієї дати."
 
 #: order/models.py:648
 msgid "Issue Date"
-msgstr ""
+msgstr "Дата видачі"
 
 #: order/models.py:649
 msgid "Date order was issued"
-msgstr ""
+msgstr "Дата видачі замовлення"
 
 #: order/models.py:655
 msgid "Updated At"
-msgstr ""
+msgstr "Оновлено"
 
 #: order/models.py:664
 msgid "User or group responsible for this order"
-msgstr ""
+msgstr "Користувач або група, відповідальна за це замовлення"
 
 #: order/models.py:675
 msgid "Point of contact for this order"
-msgstr ""
+msgstr "Контактна особа для цього замовлення"
 
 #: order/models.py:685
 msgid "Company address for this order"
-msgstr ""
+msgstr "Адреса компанії для цього замовлення"
 
 #: order/models.py:756
 msgid "Receiving company must be an internal company"
-msgstr ""
+msgstr "Компанія-отримувач повинна бути внутрішньою компанією"
 
 #: order/models.py:763
 msgid "Receiving company must be specified when a delivery address is provided"
-msgstr ""
+msgstr "Компанія-отримувач має бути вказана, якщо надається адреса доставки"
 
 #: order/models.py:770
 msgid "Delivery address does not match selected receiving company"
-msgstr ""
+msgstr "Адреса доставки не відповідає вибраній компанії-отримувачу"
 
 #: order/models.py:834 order/models.py:1633 order/models.py:4114
 msgid "deleted"
-msgstr ""
+msgstr "видалено"
 
 #: order/models.py:841 order/models.py:1640
 msgid "Order reference"
-msgstr ""
+msgstr "Номер замовлення"
 
 #: order/models.py:850 order/models.py:1664 order/models.py:3657
 #: order/models.py:4130 stock/serializers.py:1114 users/models.py:808
 msgid "Status"
-msgstr ""
+msgstr "Статус"
 
 #: order/models.py:851
 msgid "Purchase order status"
-msgstr ""
+msgstr "Статус замовлення на закупівлю"
 
 #: order/models.py:861
 msgid "Company from which the items are being ordered"
-msgstr ""
+msgstr "Компанія, у якій замовляються елементи"
 
 #: order/models.py:874
 msgid "Supplier Address"
-msgstr ""
+msgstr "Адреса постачальника"
 
 #: order/models.py:875
 msgid "Supplier address for this order"
-msgstr ""
+msgstr "Адреса постачальника для цього замовлення"
 
 #: order/models.py:882
 msgid "Supplier Reference"
-msgstr ""
+msgstr "Посилання на постачальника"
 
 #: order/models.py:883
 msgid "Supplier order reference code"
-msgstr ""
+msgstr "Код посилання на замовлення постачальника"
 
 #: order/models.py:892
 msgid "received by"
-msgstr ""
+msgstr "отримано ким"
 
 #: order/models.py:899 order/models.py:3672 order/models.py:4171
 msgid "Date order was completed"
-msgstr ""
+msgstr "Дата виконання замовлення"
 
 #: order/models.py:908 order/models.py:2597
 msgid "Destination"
-msgstr ""
+msgstr "Місце призначення"
 
 #: order/models.py:909 order/models.py:2601
 msgid "Destination for received items"
-msgstr ""
+msgstr "Місце призначення для отриманих елементів"
 
 #: order/models.py:920
 msgid "Receiving Company"
-msgstr ""
+msgstr "Компанія-отримувач"
 
 #: order/models.py:921
 msgid "Internal company which is receiving the items"
-msgstr ""
+msgstr "Внутрішня компанія, яка отримує елементи"
 
 #: order/models.py:930
 msgid "Delivery Address"
-msgstr ""
+msgstr "Адреса доставки"
 
 #: order/models.py:931
 msgid "Delivery address for this order"
-msgstr ""
+msgstr "Адреса доставки для цього замовлення"
 
 #: order/models.py:977
 msgid "Part supplier must match PO supplier"
-msgstr ""
+msgstr "Постачальник частини має збігатися з постачальником у PO"
 
 #: order/models.py:1248
 msgid "Line item does not match purchase order"
-msgstr ""
+msgstr "Позиція не відповідає замовленню на закупівлю"
 
 #: order/models.py:1251
 msgid "Line item is missing a linked part"
-msgstr ""
+msgstr "У позиції відсутня пов'язана частина"
 
 #: order/models.py:1274
 msgid "Quantity must be a positive number"
-msgstr ""
+msgstr "Кількість має бути додатним числом"
 
 #: order/models.py:1315
 msgid "Serial numbers cannot be assigned to virtual parts"
-msgstr ""
+msgstr "Серійні номери не можна призначити віртуальним частинам"
 
 #: order/models.py:1557
 msgid "Allow any stock (serialized or unserialized)"
-msgstr ""
+msgstr "Дозволити будь-які залишки (з серійними номерами або без)"
 
 #: order/models.py:1558
 msgid "Serialized stock only"
-msgstr ""
+msgstr "Лише залишки з серійними номерами"
 
 #: order/models.py:1559
 msgid "Unserialized stock only"
-msgstr ""
+msgstr "Лише залишки без серійних номерів"
 
 #: order/models.py:1651 order/models.py:3644 stock/models.py:1358
 #: stock/models.py:1359 stock/serializers.py:1727
 #: templates/email/overdue_return_order.html:16
 #: templates/email/overdue_sales_order.html:16
 msgid "Customer"
-msgstr ""
+msgstr "Клієнт"
 
 #: order/models.py:1652
 msgid "Company to which the items are being sold"
-msgstr ""
+msgstr "Компанія, якій продаються елементи"
 
 #: order/models.py:1665
 msgid "Sales order status"
-msgstr ""
+msgstr "Статус замовлення на продаж"
 
 #: order/models.py:1671 order/models.py:3664
 msgid "Customer Reference "
@@ -5597,125 +5597,125 @@ msgstr "Відвантаження"
 
 #: order/models.py:2966
 msgid "Shipping address for this shipment"
-msgstr ""
+msgstr "Адреса доставки для цієї відвантаження"
 
 #: order/models.py:2976
 msgid "Point of contact for this shipment"
-msgstr ""
+msgstr "Контактна особа для цієї відвантаження"
 
 #: order/models.py:2984
 msgid "Date of shipment"
-msgstr ""
+msgstr "Дата відвантаження"
 
 #: order/models.py:2990
 msgid "Delivery Date"
-msgstr ""
+msgstr "Дата доставки"
 
 #: order/models.py:2991
 msgid "Date of delivery of shipment"
-msgstr ""
+msgstr "Дата доставки відвантаження"
 
 #: order/models.py:2999
 msgid "Checked By"
-msgstr ""
+msgstr "Перевірив"
 
 #: order/models.py:3000
 msgid "User who checked this shipment"
-msgstr ""
+msgstr "Користувач, який перевірив це відвантаження"
 
 #: order/models.py:3008
 msgid "Shipment number"
-msgstr ""
+msgstr "Номер відвантаження"
 
 #: order/models.py:3016
 msgid "Tracking Number"
-msgstr ""
+msgstr "Номер відстеження"
 
 #: order/models.py:3017
 msgid "Shipment tracking information"
-msgstr ""
+msgstr "Інформація про відстеження відвантаження"
 
 #: order/models.py:3024
 msgid "Invoice Number"
-msgstr ""
+msgstr "Номер рахунку-фактури"
 
 #: order/models.py:3025
 msgid "Reference number for associated invoice"
-msgstr ""
+msgstr "Посилання на пов'язаний рахунок-фактуру"
 
 #: order/models.py:3071
 msgid "Shipment has already been sent"
-msgstr ""
+msgstr "Відвантаження вже було відправлено"
 
 #: order/models.py:3074
 msgid "Shipment has no allocated stock items"
-msgstr ""
+msgstr "У відвантаженні немає зарезервованих елементів залишків"
 
 #: order/models.py:3081
 msgid "Shipment must be checked before it can be completed"
-msgstr ""
+msgstr "Відвантаження має бути перевірене перед завершенням"
 
 #: order/models.py:3380
 msgid "Sales Order Extra Line"
-msgstr ""
+msgstr "Додатковий рядок замовлення на продаж"
 
 #: order/models.py:3409
 msgid "Sales Order Allocation"
-msgstr ""
+msgstr "Резервування для замовлення на продаж"
 
 #: order/models.py:3432 order/models.py:3434 order/models.py:4500
 #: order/models.py:4502
 msgid "Stock item has not been assigned"
-msgstr ""
+msgstr "Елемент залишків не було призначено"
 
 #: order/models.py:3441 order/models.py:4509
 msgid "Cannot allocate stock item to a line with a different part"
-msgstr ""
+msgstr "Неможливо зарезервувати елемент залишків на позицію з іншою частиною"
 
 #: order/models.py:3444 order/models.py:4512
 msgid "Cannot allocate stock to a line without a part"
-msgstr ""
+msgstr "Неможливо зарезервувати залишки на позицію без частини"
 
 #: order/models.py:3447 order/models.py:4515
 msgid "Allocation quantity cannot exceed stock quantity"
-msgstr ""
+msgstr "Кількість резервування не може перевищувати кількість залишків"
 
 #: order/models.py:3475 order/models.py:4537
 msgid "Allocation quantity must be greater than zero"
-msgstr ""
+msgstr "Кількість резервування має бути більшою за нуль"
 
 #: order/models.py:3478 order/models.py:4540 order/serializers.py:1898
 #: order/serializers.py:2943
 msgid "Quantity must be 1 for serialized stock item"
-msgstr ""
+msgstr "Кількість має бути 1 для елемента залишків з серійним номером"
 
 #: order/models.py:3481
 msgid "Sales order does not match shipment"
-msgstr ""
+msgstr "Замовлення на продаж не відповідає відвантаженню"
 
 #: order/models.py:3482 plugin/base/barcodes/api.py:765
 msgid "Shipment does not match sales order"
-msgstr ""
+msgstr "Відвантаження не відповідає замовленню на продаж"
 
 #: order/models.py:3490 order/models.py:4548
 msgid "Line"
-msgstr ""
+msgstr "Позиція"
 
 #: order/models.py:3501
 msgid "Sales order shipment reference"
-msgstr ""
+msgstr "Посилання на відвантаження замовлення на продаж"
 
 #: order/models.py:3514 order/models.py:3970 order/models.py:4561
 msgid "Item"
-msgstr ""
+msgstr "Елемент"
 
 #: order/models.py:3515 order/models.py:4562
 msgid "Select stock item to allocate"
-msgstr ""
+msgstr "Виберіть елемент залишків для резервування"
 
 #: order/models.py:3524 order/models.py:4571
 msgid "Enter stock allocation quantity"
-msgstr ""
+msgstr "Введіть кількість резервування залишків"
 
 #: order/models.py:3626
 msgid "no customer"
@@ -6128,92 +6128,92 @@ msgstr ""
 
 #: order/serializers.py:2717
 msgid "Order has incomplete allocations"
-msgstr ""
+msgstr "У замовленні є неповні резервування"
 
 #: order/status_codes.py:26 order/status_codes.py:70 stock/status_codes.py:27
 msgid "Lost"
-msgstr ""
+msgstr "Втрачено"
 
 #: order/status_codes.py:27 order/status_codes.py:71 stock/status_codes.py:29
 msgid "Returned"
-msgstr ""
+msgstr "Повернуто"
 
 #: order/status_codes.py:65 order/status_codes.py:101
 msgid "In Progress"
-msgstr ""
+msgstr "В обробці"
 
 #: order/status_codes.py:132
 msgid "Return"
-msgstr ""
+msgstr "Повернути"
 
 #: order/status_codes.py:133
 msgid "Repair"
-msgstr ""
+msgstr "Ремонт"
 
 #: order/status_codes.py:134
 msgid "Replace"
-msgstr ""
+msgstr "Замінити"
 
 #: order/status_codes.py:135
 msgid "Refund"
-msgstr ""
+msgstr "Повернення коштів"
 
 #: order/status_codes.py:136
 msgid "Reject"
-msgstr ""
+msgstr "Відхилити"
 
 #: order/status_codes.py:151
 #: report/templates/report/inventree_build_order_report.html:120
 msgid "Issued"
-msgstr ""
+msgstr "Видано"
 
 #: order/system_settings.py:11
 msgid "Enable Return Orders"
-msgstr ""
+msgstr "Увімкнути замовлення на повернення"
 
 #: order/system_settings.py:12
 msgid "Enable return order functionality in the user interface"
-msgstr ""
+msgstr "Увімкнути функціонал замовлень на повернення в інтерфейсі користувача"
 
 #: order/system_settings.py:18
 msgid "Return Order Reference Pattern"
-msgstr ""
+msgstr "Шаблон посилання на замовлення на повернення"
 
 #: order/system_settings.py:20
 msgid "Required pattern for generating Return Order reference field"
-msgstr ""
+msgstr "Необхідний шаблон для генерації поля посилання замовлення на повернення"
 
 #: order/system_settings.py:32
 msgid "Edit Completed Return Orders"
-msgstr ""
+msgstr "Редагувати завершені замовлення на повернення"
 
 #: order/system_settings.py:34
 msgid "Allow editing of return orders after they have been completed"
-msgstr ""
+msgstr "Дозволити редагування замовлень на повернення після їх завершення"
 
 #: order/system_settings.py:41
 msgid "Sales Order Reference Pattern"
-msgstr ""
+msgstr "Шаблон посилання на замовлення на продаж"
 
 #: order/system_settings.py:42
 msgid "Required pattern for generating Sales Order reference field"
-msgstr ""
+msgstr "Необхідний шаблон для генерації поля посилання замовлення на продаж"
 
 #: order/system_settings.py:53
 msgid "Sales Order Default Shipment"
-msgstr ""
+msgstr "Відвантаження за замовчуванням для замовлення на продаж"
 
 #: order/system_settings.py:54
 msgid "Enable creation of default shipment with sales orders"
-msgstr ""
+msgstr "Увімкнути створення відвантаження за замовчуванням разом із замовленнями на продаж"
 
 #: order/system_settings.py:59
 msgid "Edit Completed Sales Orders"
-msgstr ""
+msgstr "Редагувати завершені замовлення на продаж"
 
 #: order/system_settings.py:61
 msgid "Allow editing of sales orders after they have been shipped or completed"
-msgstr ""
+msgstr "Дозволити редагування замовлень на продаж після їх відвантаження або завершення"
 
 #: order/system_settings.py:67
 msgid "Shipment Requires Checking"
@@ -6429,101 +6429,101 @@ msgstr "Частина збірки активна"
 
 #: part/api.py:1286
 msgid "Assembly part is trackable"
-msgstr ""
+msgstr "Частина збірки відстежується"
 
 #: part/api.py:1290
 msgid "Assembly part is testable"
-msgstr ""
+msgstr "Частина збірки може тестуватися"
 
 #: part/api.py:1294
 msgid "Assembly part is locked"
-msgstr ""
+msgstr "Частина збірки заблокована"
 
 #: part/api.py:1299
 msgid "Component part is active"
-msgstr ""
+msgstr "Частина-компонент активна"
 
 #: part/api.py:1303
 msgid "Component part is trackable"
-msgstr ""
+msgstr "Частина-компонент відстежується"
 
 #: part/api.py:1307
 msgid "Component part is testable"
-msgstr ""
+msgstr "Частина-компонент тестується"
 
 #: part/api.py:1311
 msgid "Component part is an assembly"
-msgstr ""
+msgstr "Частина-компонент є збіркою"
 
 #: part/api.py:1315
 msgid "Component part is virtual"
-msgstr ""
+msgstr "Частина-компонент є віртуальною"
 
 #: part/api.py:1319
 msgid "Has available stock"
-msgstr ""
+msgstr "Є доступні залишки"
 
 #: part/api.py:1389
 msgid "Uses"
-msgstr ""
+msgstr "Використовує"
 
 #: part/models.py:106 part/models.py:427
 #: templates/email/part_event_notification.html:16
 msgid "Part Category"
-msgstr ""
+msgstr "Категорія частини"
 
 #: part/models.py:107 users/ruleset.py:45
 msgid "Part Categories"
-msgstr ""
+msgstr "Категорії частин"
 
 #: part/models.py:125 part/models.py:1267
 msgid "Default Location"
-msgstr ""
+msgstr "Розташування за замовчуванням"
 
 #: part/models.py:126
 msgid "Default location for parts in this category"
-msgstr ""
+msgstr "Розташування за замовчуванням для частин цієї категорії"
 
 #: part/models.py:131 stock/models.py:220
 msgid "Structural"
-msgstr ""
+msgstr "Структурна"
 
 #: part/models.py:133
 msgid "Parts may not be directly assigned to a structural category, but may be assigned to child categories."
-msgstr ""
+msgstr "Частини не можуть бути безпосередньо призначені структурній категорії, але можуть бути призначені дочірнім категоріям."
 
 #: part/models.py:142
 msgid "Default keywords"
-msgstr ""
+msgstr "Ключові слова за замовчуванням"
 
 #: part/models.py:143
 msgid "Default keywords for parts in this category"
-msgstr ""
+msgstr "Ключові слова за замовчуванням для частин цієї категорії"
 
 #: part/models.py:150 stock/models.py:116 stock/models.py:202
 msgid "Icon"
-msgstr ""
+msgstr "Іконка"
 
 #: part/models.py:151 part/serializers.py:173 part/serializers.py:207
 #: stock/models.py:203
 msgid "Icon (optional)"
-msgstr ""
+msgstr "Іконка (необов'язково)"
 
 #: part/models.py:195
 msgid "You cannot make this part category structural because some parts are already assigned to it!"
-msgstr ""
+msgstr "Ви не можете зробити цю категорію частин структурною, оскільки деякі частини вже призначені їй!"
 
 #: part/models.py:383
 msgid "Part Category Parameter Template"
-msgstr ""
+msgstr "Шаблон параметра категорії частин"
 
 #: part/models.py:439
 msgid "Default Value"
-msgstr ""
+msgstr "Значення за замовчуванням"
 
 #: part/models.py:440
 msgid "Default Parameter Value"
-msgstr ""
+msgstr "Значення параметра за замовчуванням"
 
 #: part/models.py:552 part/serializers.py:133 users/ruleset.py:46
 msgid "Parts"
@@ -6543,52 +6543,52 @@ msgstr "Неможливо видалити цю позицію, бо вона �
 
 #: part/models.py:827
 msgid "The IPN regex pattern configured in system settings is invalid"
-msgstr ""
+msgstr "Шаблон регулярного виразу IPN, налаштований в системних налаштуваннях, хибний"
 
 #: part/models.py:833
 #, python-brace-format
 msgid "IPN must match regex pattern {pattern}"
-msgstr ""
+msgstr "IPN має відповідати шаблону регулярного виразу {pattern}"
 
 #: part/models.py:844
 msgid "Part cannot be a revision of itself"
-msgstr ""
+msgstr "Частина не може бути редакцією самої себе"
 
 #: part/models.py:851
 msgid "Revision code must be specified for a part marked as a revision"
-msgstr ""
+msgstr "Код редакції має бути вказаний для частини, позначеної як редакція"
 
 #: part/models.py:859
 msgid "Revisions are only allowed for assembly parts"
-msgstr ""
+msgstr "Редакції дозволені лише для частин-збірок"
 
 #: part/models.py:866
 msgid "Cannot make a revision of a template part"
-msgstr ""
+msgstr "Неможливо створити редакцію частини-шаблону"
 
 #: part/models.py:872
 msgid "Parent part must point to the same template"
-msgstr ""
+msgstr "Батьківська частина повинна вказувати на той самий шаблон"
 
 #: part/models.py:971
 msgid "Stock item with this serial number already exists"
-msgstr ""
+msgstr "Елемент залишків з таким серійним номером вже існує"
 
 #: part/models.py:1102
 msgid "Duplicate IPN not allowed in part settings"
-msgstr ""
+msgstr "Дублювання IPN не дозволене в налаштуваннях частин"
 
 #: part/models.py:1115
 msgid "Duplicate part revision already exists."
-msgstr ""
+msgstr "Така редакція частини вже існує."
 
 #: part/models.py:1134
 msgid "Part with this Name, IPN and Revision already exists."
-msgstr ""
+msgstr "Частина з таким ім'ям, IPN та редакцією вже існує."
 
 #: part/models.py:1149
 msgid "Parts cannot be assigned to structural part categories!"
-msgstr ""
+msgstr "Частини не можна призначати до структурних категорій частин!"
 
 #: part/models.py:1181
 msgid "Part name"
@@ -6604,11 +6604,11 @@ msgstr "Ця позиція є шаблоном?"
 
 #: part/models.py:1197
 msgid "Is this part a variant of another part?"
-msgstr ""
+msgstr "Чи є ця частина варіантом іншої частини?"
 
 #: part/models.py:1198
 msgid "Variant Of"
-msgstr ""
+msgstr "Варіант для"
 
 #: part/models.py:1205
 msgid "Part description (optional)"
@@ -6616,24 +6616,24 @@ msgstr "Опис позиції (опціонально)"
 
 #: part/models.py:1212
 msgid "Keywords"
-msgstr ""
+msgstr "Ключові слова"
 
 #: part/models.py:1213
 msgid "Part keywords to improve visibility in search results"
-msgstr ""
+msgstr "Ключові слова частини для покращення видимості в результатах пошуку"
 
 #: part/models.py:1223
 msgid "Part category"
-msgstr ""
+msgstr "Категорія частини"
 
 #: part/models.py:1230 part/serializers.py:769
 #: report/templates/report/inventree_stock_location_report.html:103
 msgid "IPN"
-msgstr ""
+msgstr "IPN"
 
 #: part/models.py:1238
 msgid "Part revision or version number"
-msgstr ""
+msgstr "Редакція або номер версії частини"
 
 #: part/models.py:1239 report/models.py:246
 msgid "Revision"
@@ -6641,7 +6641,7 @@ msgstr "Ревізія"
 
 #: part/models.py:1248
 msgid "Is this part a revision of another part?"
-msgstr ""
+msgstr "Чи є ця частина редакцією іншої частини?"
 
 #: part/models.py:1249
 msgid "Revision Of"
@@ -6649,15 +6649,15 @@ msgstr "Ревізія"
 
 #: part/models.py:1265
 msgid "Where is this item normally stored?"
-msgstr ""
+msgstr "Де цей елемент зазвичай зберігається?"
 
 #: part/models.py:1303
 msgid "Default Expiry"
-msgstr ""
+msgstr "Термін дії за замовчуванням"
 
 #: part/models.py:1304
 msgid "Expiry time (in days) for stock items of this part"
-msgstr ""
+msgstr "Термін дії (у днях) для елементів залишків цієї частини"
 
 #: part/models.py:1312 part/serializers.py:839
 msgid "Minimum Stock"
@@ -6669,11 +6669,11 @@ msgstr "Мінімально дозволений рівень запасів"
 
 #: part/models.py:1321 part/serializers.py:843
 msgid "Maximum Stock"
-msgstr ""
+msgstr "Максимальні залишки"
 
 #: part/models.py:1322
 msgid "Maximum allowed stock level"
-msgstr ""
+msgstr "Максимально дозволений рівень залишків"
 
 #: part/models.py:1331
 msgid "Units of measure for this part"
@@ -6690,7 +6690,7 @@ msgstr "Компонент"
 
 #: part/models.py:1344
 msgid "Can this part be used to build other parts?"
-msgstr ""
+msgstr "Чи можна використовувати цю частину для збірки інших частин?"
 
 #: part/models.py:1350
 msgid "Does this part have tracking for unique items?"
@@ -6911,23 +6911,23 @@ msgstr "Комплектуюча частина"
 
 #: part/models.py:3231
 msgid "Select part to be used in BOM"
-msgstr ""
+msgstr "Виберіть частину для використання в BOM"
 
 #: part/models.py:3237 part/serializers.py:1475
 msgid "Amount"
-msgstr ""
+msgstr "Кількість"
 
 #: part/models.py:3238
 msgid "Amount of sub-part consumed to produce one part"
-msgstr ""
+msgstr "Кількість підчастини, що витрачається на виробництво однієї частини"
 
 #: part/models.py:3250
 msgid "BOM quantity for this BOM item"
-msgstr ""
+msgstr "Кількість BOM для цього елемента BOM"
 
 #: part/models.py:3256
 msgid "This BOM item is optional"
-msgstr ""
+msgstr "Цей елемент BOM є необ'язковим"
 
 #: part/models.py:3262
 msgid "This BOM item is consumable (it is not tracked in build orders)"
@@ -7359,183 +7359,183 @@ msgstr ""
 
 #: part/serializers.py:1817
 msgid "Copy Substitute Parts"
-msgstr ""
+msgstr "Копіювати замінники частин"
 
 #: part/serializers.py:1818
 msgid "Copy substitute parts when duplicate BOM items"
-msgstr ""
+msgstr "Копіювати замінники частин при дублюванні елементів BOM"
 
 #: part/serializers.py:1832
 msgid "You do not have permission to remove existing BOM items"
-msgstr ""
+msgstr "У вас немає дозволу на видалення існуючих елементів BOM"
 
 #: part/system_settings.py:20
 msgid "Part Locking"
-msgstr ""
+msgstr "Блокування частин"
 
 #: part/system_settings.py:21
 msgid "Enable locking of parts to prevent modification"
-msgstr ""
+msgstr "Увімкнути блокування частин для запобігання модифікації"
 
 #: part/system_settings.py:27
 msgid "Part Revisions"
-msgstr ""
+msgstr "Редакції частин"
 
 #: part/system_settings.py:28
 msgid "Enable revision field for Part"
-msgstr ""
+msgstr "Увімкнути поле редакції для частини"
 
 #: part/system_settings.py:34
 msgid "Assembly Revision Only"
-msgstr ""
+msgstr "Тільки редакція збірки"
 
 #: part/system_settings.py:35
 msgid "Only allow revisions for assembly parts"
-msgstr ""
+msgstr "Дозволити редакції лише для частин збірки"
 
 #: part/system_settings.py:40
 msgid "Allow Deletion from Assembly"
-msgstr ""
+msgstr "Дозволити видалення зі збірки"
 
 #: part/system_settings.py:41
 msgid "Allow deletion of parts which are used in an assembly"
-msgstr ""
+msgstr "Дозволити видалення частин, що використовуються в збірці"
 
 #: part/system_settings.py:46
 msgid "IPN Regex"
-msgstr ""
+msgstr "Регулярний вираз IPN"
 
 #: part/system_settings.py:48
 msgid "Regular expression pattern for matching Part IPN. The pattern may match any part of the IPN: use ^ and $ to match the whole value. Parts without an IPN are not checked."
-msgstr ""
+msgstr "Шаблон регулярного виразу для порівняння IPN частини. Шаблон може збігатися з будь-якою частиною IPN: використовуйте ^ та $ для збігу з усім значенням. Частини без IPN не перевіряються."
 
 #: part/system_settings.py:54
 msgid "Allow Duplicate IPN"
-msgstr ""
+msgstr "Дозволити дублікати IPN"
 
 #: part/system_settings.py:55
 msgid "Allow multiple parts to share the same IPN"
-msgstr ""
+msgstr "Дозволити кільком частинам мати один і той самий IPN"
 
 #: part/system_settings.py:60
 msgid "Allow Editing IPN"
-msgstr ""
+msgstr "Дозволити редагування IPN"
 
 #: part/system_settings.py:61
 msgid "Allow changing the IPN value while editing a part"
-msgstr ""
+msgstr "Дозволити зміну значення IPN при редагуванні частини"
 
 #: part/system_settings.py:66
 msgid "Copy Part BOM Data"
-msgstr ""
+msgstr "Копіювати дані BOM частини"
 
 #: part/system_settings.py:67
 msgid "Copy BOM data by default when duplicating a part"
-msgstr ""
+msgstr "Копіювати дані BOM за замовчуванням при дублюванні частини"
 
 #: part/system_settings.py:72
 msgid "Copy Part Parameter Data"
-msgstr ""
+msgstr "Копіювати дані параметрів частини"
 
 #: part/system_settings.py:73
 msgid "Copy parameter data by default when duplicating a part"
-msgstr ""
+msgstr "Копіювати дані параметрів за замовчуванням при дублюванні частини"
 
 #: part/system_settings.py:78
 msgid "Copy Part Test Data"
-msgstr ""
+msgstr "Копіювати тестові дані частини"
 
 #: part/system_settings.py:79
 msgid "Copy test data by default when duplicating a part"
-msgstr ""
+msgstr "Копіювати тестові дані за замовчуванням при дублюванні частини"
 
 #: part/system_settings.py:84
 msgid "Copy Category Parameter Templates"
-msgstr ""
+msgstr "Копіювати шаблони параметрів категорії"
 
 #: part/system_settings.py:85
 msgid "Copy category parameter templates when creating a part"
-msgstr ""
+msgstr "Копіювати шаблони параметрів категорії при створенні частини"
 
 #: part/system_settings.py:91
 msgid "Parts are templates by default"
-msgstr ""
+msgstr "Частини є шаблонами за замовчуванням"
 
 #: part/system_settings.py:97
 msgid "Parts can be assembled from other components by default"
-msgstr ""
+msgstr "Частини можна зібрати з інших компонентів за замовчуванням"
 
 #: part/system_settings.py:103
 msgid "Parts can be used as sub-components by default"
-msgstr ""
+msgstr "Частини можна використовувати як підкомпоненти за замовчуванням"
 
 #: part/system_settings.py:109
 msgid "Parts are purchaseable by default"
-msgstr ""
+msgstr "Частини можна купувати за замовчуванням"
 
 #: part/system_settings.py:115
 msgid "Parts are salable by default"
-msgstr ""
+msgstr "Частини можна продавати за замовчуванням"
 
 #: part/system_settings.py:121
 msgid "Parts are trackable by default"
-msgstr ""
+msgstr "Частини відстежуються за замовчуванням"
 
 #: part/system_settings.py:127
 msgid "Parts are virtual by default"
-msgstr ""
+msgstr "Частини є віртуальними за замовчуванням"
 
 #: part/system_settings.py:132
 msgid "Initial Stock Data"
-msgstr ""
+msgstr "Початкові дані про залишки"
 
 #: part/system_settings.py:133
 msgid "Allow creation of initial stock when adding a new part"
-msgstr ""
+msgstr "Дозволити створення початкових залишків при додаванні нової частини"
 
 #: part/system_settings.py:138
 msgid "Initial Supplier Data"
-msgstr ""
+msgstr "Початкові дані постачальника"
 
 #: part/system_settings.py:140
 msgid "Allow creation of initial supplier data when adding a new part"
-msgstr ""
+msgstr "Дозволити створення початкових даних постачальника при додаванні нової частини"
 
 #: part/system_settings.py:146
 msgid "Part Name Display Format"
-msgstr ""
+msgstr "Формат відображення назви частини"
 
 #: part/system_settings.py:147
 msgid "Format to display the part name"
-msgstr ""
+msgstr "Формат відображення назви частини"
 
 #: part/system_settings.py:154
 msgid "Part Category Default Icon"
-msgstr ""
+msgstr "Значок категорії частин за замовчуванням"
 
 #: part/system_settings.py:155
 msgid "Part category default icon (empty means no icon)"
-msgstr ""
+msgstr "Значок категорії частин за замовчуванням (порожнє значення означає відсутність значка)"
 
 #: part/system_settings.py:160
 msgid "Internal Prices"
-msgstr ""
+msgstr "Внутрішні ціни"
 
 #: part/system_settings.py:161
 msgid "Enable internal prices for parts"
-msgstr ""
+msgstr "Увімкнути внутрішні ціни для частин"
 
 #: part/system_settings.py:166
 msgid "Internal Price Override"
-msgstr ""
+msgstr "Перевизначення внутрішньої ціни"
 
 #: part/system_settings.py:168
 msgid "If available, internal prices override price range calculations"
-msgstr ""
+msgstr "Якщо доступно, внутрішні ціни перевизначають розрахунки цінових діапазонів"
 
 #: part/system_settings.py:174
 msgid "Allow BOM Zero Quantity"
-msgstr ""
+msgstr "Дозволити нульову кількість у BOM"
 
 #: part/system_settings.py:176
 msgid "Accept a zero quantity for BOM item for part. Enables using setup quantity to define a quantity required per build, independent of build quantity"
@@ -7741,23 +7741,23 @@ msgstr "Відповідних даних частини не знайдено"
 
 #: plugin/base/barcodes/api.py:466
 msgid "No matching supplier parts found"
-msgstr ""
+msgstr "Не знайдено відповідних частин постачальника"
 
 #: plugin/base/barcodes/api.py:469
 msgid "Multiple matching supplier parts found"
-msgstr ""
+msgstr "Знайдено кілька відповідних частин постачальника"
 
 #: plugin/base/barcodes/api.py:479 plugin/base/barcodes/api.py:539
 msgid "You do not have the required permissions for purchase orders"
-msgstr ""
+msgstr "У вас немає необхідних прав для замовлень на закупівлю"
 
 #: plugin/base/barcodes/api.py:489 plugin/base/barcodes/api.py:805
 msgid "No matching plugin found for barcode data"
-msgstr ""
+msgstr "Не знайдено відповідного плагіна для даних штрих-коду"
 
 #: plugin/base/barcodes/api.py:499
 msgid "Matched supplier part"
-msgstr ""
+msgstr "Відповідна частина постачальника"
 
 #: plugin/base/barcodes/api.py:574
 msgid "Item has already been received"
@@ -8184,201 +8184,201 @@ msgstr ""
 
 #: plugin/builtin/exporter/bom_exporter.py:63
 msgid "Include part parameter data"
-msgstr ""
+msgstr "Включити дані параметрів частини"
 
 #: plugin/builtin/exporter/bom_exporter.py:72
 msgid "Multi-Level BOM Exporter"
-msgstr ""
+msgstr "Багаторівневий експорт BOM"
 
 #: plugin/builtin/exporter/bom_exporter.py:73
 msgid "Provides support for exporting multi-level BOMs"
-msgstr ""
+msgstr "Надає підтримку експорту багаторівневих BOM"
 
 #: plugin/builtin/exporter/bom_exporter.py:115
 msgid "BOM Level"
-msgstr ""
+msgstr "Рівень BOM"
 
 #: plugin/builtin/exporter/inventree_exporter.py:14
 msgid "InvenTree Generic Exporter"
-msgstr ""
+msgstr "Універсальний експортер InvenTree"
 
 #: plugin/builtin/exporter/inventree_exporter.py:15
 msgid "Provides support for exporting data from InvenTree"
-msgstr ""
+msgstr "Надає підтримку експорту даних з InvenTree"
 
 #: plugin/builtin/exporter/parameter_exporter.py:16
 msgid "Exclude Inactive"
-msgstr ""
+msgstr "Виключити неактивні"
 
 #: plugin/builtin/exporter/parameter_exporter.py:17
 msgid "Exclude parameters which are inactive"
-msgstr ""
+msgstr "Виключити параметри, що є неактивними"
 
 #: plugin/builtin/exporter/parameter_exporter.py:29
 msgid "Parameter Exporter"
-msgstr ""
+msgstr "Експортер параметрів"
 
 #: plugin/builtin/exporter/parameter_exporter.py:30
 msgid "Exporter for model parameter data"
-msgstr ""
+msgstr "Експортер для даних параметрів моделі"
 
 #: plugin/builtin/exporter/stocktake_exporter.py:25
 msgid "Include External Stock"
-msgstr ""
+msgstr "Включити зовнішні залишки"
 
 #: plugin/builtin/exporter/stocktake_exporter.py:26
 msgid "Include external stock in the stocktake data"
-msgstr ""
+msgstr "Включити зовнішні залишки в дані інвентаризації"
 
 #: plugin/builtin/exporter/stocktake_exporter.py:31
 msgid "Include Variant Items"
-msgstr ""
+msgstr "Включити елементи варіантів"
 
 #: plugin/builtin/exporter/stocktake_exporter.py:32
 msgid "Include part variant stock in stocktake data"
-msgstr ""
+msgstr "Включити залишки варіантів частини в дані інвентаризації"
 
 #: plugin/builtin/exporter/stocktake_exporter.py:37
 msgid "Exclude Zero Stock Entries"
-msgstr ""
+msgstr "Виключити нульові залишки"
 
 #: plugin/builtin/exporter/stocktake_exporter.py:38
 msgid "Exclude parts with zero stock from the exported dataset"
-msgstr ""
+msgstr "Виключити частини з нульовими залишками з експортованого набору даних"
 
 #: plugin/builtin/exporter/stocktake_exporter.py:50
 msgid "Part Stocktake Exporter"
-msgstr ""
+msgstr "Експортер інвентаризації частин"
 
 #: plugin/builtin/exporter/stocktake_exporter.py:51
 msgid "Exporter for part stocktake data"
-msgstr ""
+msgstr "Експортер даних інвентаризації частин"
 
 #: plugin/builtin/exporter/stocktake_exporter.py:117
 msgid "Minimum Unit Cost"
-msgstr ""
+msgstr "Мінімальна вартість одиниці"
 
 #: plugin/builtin/exporter/stocktake_exporter.py:118
 msgid "Maximum Unit Cost"
-msgstr ""
+msgstr "Максимальна вартість одиниці"
 
 #: plugin/builtin/exporter/stocktake_exporter.py:119
 msgid "Minimum Total Cost"
-msgstr ""
+msgstr "Мінімальна загальна вартість"
 
 #: plugin/builtin/exporter/stocktake_exporter.py:120
 msgid "Maximum Total Cost"
-msgstr ""
+msgstr "Максимальна загальна вартість"
 
 #: plugin/builtin/integration/core_notifications.py:28
 msgid "InvenTree UI Notifications"
-msgstr ""
+msgstr "Сповіщення інтерфейсу InvenTree"
 
 #: plugin/builtin/integration/core_notifications.py:31
 msgid "Integrated UI notification methods"
-msgstr ""
+msgstr "Інтегровані методи сповіщень інтерфейсу"
 
 #: plugin/builtin/integration/core_notifications.py:83
 msgid "InvenTree Email Notifications"
-msgstr ""
+msgstr "Сповіщення InvenTree електронною поштою"
 
 #: plugin/builtin/integration/core_notifications.py:86
 msgid "Integrated email notification methods"
-msgstr ""
+msgstr "Інтегровані методи сповіщення електронною поштою"
 
 #: plugin/builtin/integration/core_notifications.py:91
 msgid "Allow email notifications"
-msgstr ""
+msgstr "Дозволити сповіщення електронною поштою"
 
 #: plugin/builtin/integration/core_notifications.py:92
 msgid "Allow email notifications to be sent to this user"
-msgstr ""
+msgstr "Дозволити відправляти цьому користувачу сповіщення електронною поштою"
 
 #: plugin/builtin/integration/core_notifications.py:158
 msgid "InvenTree Slack Notifications"
-msgstr ""
+msgstr "Сповіщення InvenTree в Slack"
 
 #: plugin/builtin/integration/core_notifications.py:161
 msgid "Integrated Slack notification methods"
-msgstr ""
+msgstr "Інтегровані методи сповіщення в Slack"
 
 #: plugin/builtin/integration/core_notifications.py:166
 msgid "Slack incoming webhook URL"
-msgstr ""
+msgstr "URL вхідного webhook Slack"
 
 #: plugin/builtin/integration/core_notifications.py:167
 msgid "URL that is used to send messages to a slack channel"
-msgstr ""
+msgstr "URL, який використовується для надсилання повідомлень у канал slack"
 
 #: plugin/builtin/integration/core_notifications.py:197
 msgid "Open link"
-msgstr ""
+msgstr "Відкрити посилання"
 
 #: plugin/builtin/integration/core_wellknown.py:23
 msgid "InvenTree Well-Known URLs"
-msgstr ""
+msgstr "Well-Known URL для InvenTree"
 
 #: plugin/builtin/integration/core_wellknown.py:24
 msgid "Built-in well-known URLs for InvenTree"
-msgstr ""
+msgstr "Вбудовані well-known URL для InvenTree"
 
 #: plugin/builtin/integration/currency_exchange.py:22
 msgid "InvenTree Currency Exchange"
-msgstr ""
+msgstr "Обмін валют InvenTree"
 
 #: plugin/builtin/integration/currency_exchange.py:23
 msgid "Default currency exchange integration"
-msgstr ""
+msgstr "Інтеграція обміну валют за замовчуванням"
 
 #: plugin/builtin/integration/machine_types.py:16
 msgid "InvenTree Machines"
-msgstr ""
+msgstr "Машини InvenTree"
 
 #: plugin/builtin/integration/machine_types.py:17
 msgid "Built-in machine types for InvenTree"
-msgstr ""
+msgstr "Вбудовані типи машин для InvenTree"
 
 #: plugin/builtin/integration/part_notifications.py:20
 msgid "Part Notifications"
-msgstr ""
+msgstr "Сповіщення про частину"
 
 #: plugin/builtin/integration/part_notifications.py:22
 msgid "Notify users about part changes"
-msgstr ""
+msgstr "Повідомляти користувачів про зміни частини"
 
 #: plugin/builtin/integration/part_notifications.py:27
 msgid "Send notifications"
-msgstr ""
+msgstr "Надіслати сповіщення"
 
 #: plugin/builtin/integration/part_notifications.py:28
 msgid "Send notifications for part changes to subscribed users"
-msgstr ""
+msgstr "Надіслати сповіщення про зміни частини підписаним користувачам"
 
 #: plugin/builtin/integration/part_notifications.py:45
 msgid "Changed part notification"
-msgstr ""
+msgstr "Сповіщення про зміну частини"
 
 #: plugin/builtin/labels/inventree_label.py:24
 msgid "InvenTree PDF label printer"
-msgstr ""
+msgstr "PDF-принтер міток InvenTree"
 
 #: plugin/builtin/labels/inventree_label.py:25
 msgid "Provides native support for printing PDF labels"
-msgstr ""
+msgstr "Надає власну підтримку друку PDF-міток"
 
 #: plugin/builtin/labels/inventree_label.py:33
 #: plugin/builtin/labels/label_sheet.py:79
 msgid "Debug mode"
-msgstr ""
+msgstr "Режим налагодження"
 
 #: plugin/builtin/labels/inventree_label.py:34
 #: plugin/builtin/labels/label_sheet.py:80
 msgid "Enable debug mode - returns raw HTML instead of PDF"
-msgstr ""
+msgstr "Увімкнути режим налагодження - повертає сирий HTML замість PDF"
 
 #: plugin/builtin/labels/inventree_machine.py:61
 msgid "InvenTree machine label printer"
-msgstr ""
+msgstr "Принтер міток машини InvenTree"
 
 #: plugin/builtin/labels/inventree_machine.py:62
 msgid "Provides support for printing using a machine"
@@ -8541,7 +8541,7 @@ msgstr "Обов'язковий плагін"
 msgid "Package Plugin"
 msgstr "Пакетний плагін"
 
-#: plugin/models.py:344 plugin/models.py:430
+#: plugin/models.py:353 plugin/models.py:439
 msgid "Plugin"
 msgstr "Плагін"
 
@@ -8583,7 +8583,7 @@ msgstr "Ключ API"
 
 #: plugin/samples/integration/sample.py:79
 msgid "Key required for accessing external API"
-msgstr ""
+msgstr "Ключ, необхідний для доступу до зовнішнього API"
 
 #: plugin/samples/integration/sample.py:84
 msgid "Numerical"
@@ -8787,12 +8787,12 @@ msgstr ""
 
 #: plugin/urls.py:40
 msgid "Plugin URL not found - custom plugin URLs are not enabled"
-msgstr ""
+msgstr "URL плагіна не знайдено - власні URL плагінів не увімкнено"
 
 #: pricing/models.py:86
 #, python-brace-format
 msgid "{part} pricing"
-msgstr ""
+msgstr "Ціни {part}"
 
 #: pricing/models.py:714
 msgid "Currency used to cache pricing calculations"
@@ -8856,95 +8856,95 @@ msgstr "Мінімальна ціна частини від зовнішніх �
 
 #: pricing/models.py:779
 msgid "Maximum Supplier Price"
-msgstr ""
+msgstr "Максимальна ціна постачальника"
 
 #: pricing/models.py:780
 msgid "Maximum price of part from external suppliers"
-msgstr ""
+msgstr "Максимальна ціна частини від зовнішніх постачальників"
 
 #: pricing/models.py:786
 msgid "Minimum Variant Cost"
-msgstr ""
+msgstr "Мінімальна вартість варіанта"
 
 #: pricing/models.py:787
 msgid "Calculated minimum cost of variant parts"
-msgstr ""
+msgstr "Розрахована мінімальна вартість варіантів частин"
 
 #: pricing/models.py:793
 msgid "Maximum Variant Cost"
-msgstr ""
+msgstr "Максимальна вартість варіанта"
 
 #: pricing/models.py:794
 msgid "Calculated maximum cost of variant parts"
-msgstr ""
+msgstr "Розрахована максимальна вартість варіантів частин"
 
 #: pricing/models.py:800 pricing/models.py:814
 msgid "Minimum Cost"
-msgstr ""
+msgstr "Мінімальна вартість"
 
 #: pricing/models.py:801
 msgid "Override minimum cost"
-msgstr ""
+msgstr "Перевизначити мінімальну вартість"
 
 #: pricing/models.py:807 pricing/models.py:821
 msgid "Maximum Cost"
-msgstr ""
+msgstr "Максимальна вартість"
 
 #: pricing/models.py:808
 msgid "Override maximum cost"
-msgstr ""
+msgstr "Перевизначити максимальну вартість"
 
 #: pricing/models.py:815
 msgid "Calculated overall minimum cost"
-msgstr ""
+msgstr "Розрахована загальна мінімальна вартість"
 
 #: pricing/models.py:822
 msgid "Calculated overall maximum cost"
-msgstr ""
+msgstr "Розрахована загальна максимальна вартість"
 
 #: pricing/models.py:828
 msgid "Minimum Sale Price"
-msgstr ""
+msgstr "Мінімальна ціна продажу"
 
 #: pricing/models.py:829
 msgid "Minimum sale price based on price breaks"
-msgstr ""
+msgstr "Мінімальна ціна продажу на основі цінових перерв"
 
 #: pricing/models.py:835
 msgid "Maximum Sale Price"
-msgstr ""
+msgstr "Максимальна ціна продажу"
 
 #: pricing/models.py:836
 msgid "Maximum sale price based on price breaks"
-msgstr ""
+msgstr "Максимальна ціна продажу на основі цінових перерв"
 
 #: pricing/models.py:842
 msgid "Minimum Sale Cost"
-msgstr ""
+msgstr "Мінімальна вартість продажу"
 
 #: pricing/models.py:843
 msgid "Minimum historical sale price"
-msgstr ""
+msgstr "Мінімальна історична ціна продажу"
 
 #: pricing/models.py:849
 msgid "Maximum Sale Cost"
-msgstr ""
+msgstr "Максимальна вартість продажу"
 
 #: pricing/models.py:850
 msgid "Maximum historical sale price"
-msgstr ""
+msgstr "Максимальна історична ціна продажу"
 
 #: pricing/models.py:863
 msgid "Part Sale Price Break"
-msgstr ""
+msgstr "Ціновий перелім продажу частини"
 
 #: pricing/models.py:892
 msgid "Part Internal Price Break"
-msgstr ""
+msgstr "Внутрішній ціновий перелім частини"
 
 #: pricing/serializers.py:39 pricing/serializers.py:60
 msgid "Currency for this price break"
-msgstr ""
+msgstr "Валюта для цього цінового переліму"
 
 #: pricing/serializers.py:143
 msgid "Minimum Price"
@@ -8952,11 +8952,11 @@ msgstr "Мінімальна ціна"
 
 #: pricing/serializers.py:144
 msgid "Override calculated value for minimum price"
-msgstr ""
+msgstr "Перевизначити розраховане значення мінімальної ціни"
 
 #: pricing/serializers.py:151
 msgid "Minimum price currency"
-msgstr ""
+msgstr "Валюта мінімальної ціни"
 
 #: pricing/serializers.py:155
 msgid "Maximum Price"
@@ -8964,96 +8964,96 @@ msgstr "Максимальна ціна"
 
 #: pricing/serializers.py:156
 msgid "Override calculated value for maximum price"
-msgstr ""
+msgstr "Перевизначити розраховане значення максимальної ціни"
 
 #: pricing/serializers.py:163
 msgid "Maximum price currency"
-msgstr ""
+msgstr "Валюта максимальної ціни"
 
 #: pricing/serializers.py:189
 msgid "Update"
-msgstr ""
+msgstr "Оновити"
 
 #: pricing/serializers.py:190
 msgid "Update pricing for this part"
-msgstr ""
+msgstr "Оновити ціни для цієї частини"
 
 #: pricing/serializers.py:219
 #, python-brace-format
 msgid "Could not convert from provided currencies to {currency}"
-msgstr ""
+msgstr "Не вдалося конвертувати з наданих валют у {currency}"
 
 #: pricing/serializers.py:226
 msgid "Minimum price must not be greater than maximum price"
-msgstr ""
+msgstr "Мінімальна ціна не може бути більшою за максимальну ціну"
 
 #: pricing/serializers.py:229
 msgid "Maximum price must not be less than minimum price"
-msgstr ""
+msgstr "Максимальна ціна не може бути меншою за мінімальну ціну"
 
 #: pricing/system_settings.py:11
 msgid "Minimum Pricing Decimal Places"
-msgstr ""
+msgstr "Мінімальна кількість десяткових розрядів ціни"
 
 #: pricing/system_settings.py:13
 msgid "Minimum number of decimal places to display when rendering pricing data"
-msgstr ""
+msgstr "Мінімальна кількість десяткових розрядів при відображенні даних ціноутворення"
 
 #: pricing/system_settings.py:24
 msgid "Maximum Pricing Decimal Places"
-msgstr ""
+msgstr "Максимальна кількість десяткових розрядів ціни"
 
 #: pricing/system_settings.py:26
 msgid "Maximum number of decimal places to display when rendering pricing data"
-msgstr ""
+msgstr "Максимальна кількість десяткових розрядів при відображенні даних ціноутворення"
 
 #: pricing/system_settings.py:37
 msgid "Use Supplier Pricing"
-msgstr ""
+msgstr "Використовувати ціни постачальника"
 
 #: pricing/system_settings.py:39
 msgid "Include supplier price breaks in overall pricing calculations"
-msgstr ""
+msgstr "Включити цінові розриви постачальників у загальні розрахунки ціноутворення"
 
 #: pricing/system_settings.py:45
 msgid "Purchase History Override"
-msgstr ""
+msgstr "Перевизначення історії закупівель"
 
 #: pricing/system_settings.py:47
 msgid "Historical purchase order pricing overrides supplier price breaks"
-msgstr ""
+msgstr "Ціна з історичного замовлення на закупівлю перевизначає цінові розриви постачальника"
 
 #: pricing/system_settings.py:53
 msgid "Use Stock Item Pricing"
-msgstr ""
+msgstr "Використовувати ціни елементів залишків"
 
 #: pricing/system_settings.py:55
 msgid "Use pricing from manually entered stock data for pricing calculations"
-msgstr ""
+msgstr "Використовувати ціни з вручну введених даних про залишки для розрахунків ціноутворення"
 
 #: pricing/system_settings.py:61
 msgid "Stock Item Pricing Age"
-msgstr ""
+msgstr "Вік ціни елемента залишків"
 
 #: pricing/system_settings.py:63
 msgid "Exclude stock items older than this number of days from pricing calculations"
-msgstr ""
+msgstr "Виключати елементи залишків старші за цю кількість днів з розрахунків ціноутворення"
 
 #: pricing/system_settings.py:70
 msgid "Use Variant Pricing"
-msgstr ""
+msgstr "Використовувати ціни варіантів"
 
 #: pricing/system_settings.py:71
 msgid "Include variant pricing in overall pricing calculations"
-msgstr ""
+msgstr "Включити ціни варіантів у загальні розрахунки ціноутворення"
 
 #: pricing/system_settings.py:76
 msgid "Active Variants Only"
-msgstr ""
+msgstr "Лише активні варіанти"
 
 #: pricing/system_settings.py:78
 msgid "Only use active variant parts for calculating variant pricing"
-msgstr ""
+msgstr "Для розрахунку цін варіантів використовувати лише активні частини-варіанти"
 
 #: pricing/system_settings.py:84
 msgid "Auto Update Pricing"
@@ -9257,67 +9257,67 @@ msgstr ""
 
 #: report/serializers.py:124 report/serializers.py:184
 msgid "List of item primary keys to include in the report"
-msgstr ""
+msgstr "Список первинних ключів елементів для включення у звіт"
 
 #: report/serializers.py:167
 msgid "Select label template"
-msgstr ""
+msgstr "Вибрати шаблон мітки"
 
 #: report/serializers.py:175
 msgid "Printing Plugin"
-msgstr ""
+msgstr "Плагін друку"
 
 #: report/serializers.py:176
 msgid "Select plugin to use for label printing"
-msgstr ""
+msgstr "Виберіть плагін для друку міток"
 
 #: report/system_settings.py:11
 msgid "Enable label printing"
-msgstr ""
+msgstr "Увімкнути друк міток"
 
 #: report/system_settings.py:12
 msgid "Enable label printing from the web interface"
-msgstr ""
+msgstr "Увімкнути друк міток із веб-інтерфейсу"
 
 #: report/system_settings.py:18
 msgid "Label Image DPI"
-msgstr ""
+msgstr "DPI зображення мітки"
 
 #: report/system_settings.py:20
 msgid "DPI resolution when generating image files to supply to label printing plugins"
-msgstr ""
+msgstr "Роздільна здатність DPI при створенні файлів зображень для передачі плагінам друку міток"
 
 #: report/system_settings.py:26
 msgid "Enable Reports"
-msgstr ""
+msgstr "Увімкнути звіти"
 
 #: report/system_settings.py:27
 msgid "Enable generation of reports"
-msgstr ""
+msgstr "Увімкнути генерацію звітів"
 
 #: report/system_settings.py:34
 msgid "Generate reports in debug mode (HTML output)"
-msgstr ""
+msgstr "Генерувати звіти в режимі налагодження (вивід HTML)"
 
 #: report/system_settings.py:40
 msgid "Report URL Fetching"
-msgstr ""
+msgstr "Отримання URL у звітах"
 
 #: report/system_settings.py:41
 msgid "Allow fetching of remote URLs when generating reports"
-msgstr ""
+msgstr "Дозволити отримання віддалених URL при генерації звітів"
 
 #: report/system_settings.py:47
 msgid "Log Report Errors"
-msgstr ""
+msgstr "Журнал помилок звітів"
 
 #: report/system_settings.py:48
 msgid "Log errors which occur when generating reports"
-msgstr ""
+msgstr "Записувати помилки, що трапляються під час генерації звітів"
 
 #: report/system_settings.py:55
 msgid "Default page size for PDF reports"
-msgstr ""
+msgstr "Розмір сторінки за замовчуванням для PDF-звітів"
 
 #: report/templates/label/part_label.html:31
 #: report/templates/label/stockitem_qr.html:21
@@ -9332,11 +9332,11 @@ msgstr "QR-код"
 
 #: report/templates/report/inventree_bill_of_materials_report.html:100
 msgid "Bill of Materials"
-msgstr ""
+msgstr "Специфікація матеріалів"
 
 #: report/templates/report/inventree_bill_of_materials_report.html:133
 msgid "Materials needed"
-msgstr ""
+msgstr "Необхідні матеріали"
 
 #: report/templates/report/inventree_build_order_report.html:97
 #: report/templates/report/inventree_purchase_order_report.html:46
@@ -9352,36 +9352,36 @@ msgstr "Зображення позиції"
 
 #: report/templates/report/inventree_build_order_report.html:145
 msgid "Required For"
-msgstr ""
+msgstr "Необхідно для"
 
 #: report/templates/report/inventree_build_order_report.html:151
 #: templates/email/api_token_issued.html:17 users/models.py:306
 msgid "Issued By"
-msgstr ""
+msgstr "Видав"
 
 #: report/templates/report/inventree_purchase_order_report.html:14
 msgid "Supplier was deleted"
-msgstr ""
+msgstr "Постачальника було видалено"
 
 #: report/templates/report/inventree_purchase_order_report.html:21
 msgid "Order Details"
-msgstr ""
+msgstr "Деталі замовлення"
 
 #: report/templates/report/inventree_purchase_order_report.html:36
 #: report/templates/report/inventree_sales_order_report.html:29
 msgid "Unit Price"
-msgstr ""
+msgstr "Ціна за одиницю"
 
 #: report/templates/report/inventree_purchase_order_report.html:61
 #: report/templates/report/inventree_return_order_report.html:47
 #: report/templates/report/inventree_sales_order_report.html:54
 msgid "Extra Line Items"
-msgstr ""
+msgstr "Додаткові позиції"
 
 #: report/templates/report/inventree_purchase_order_report.html:78
 #: report/templates/report/inventree_sales_order_report.html:71
 msgid "Total"
-msgstr ""
+msgstr "Разом"
 
 #: report/templates/report/inventree_return_order_report.html:24
 #: report/templates/report/inventree_sales_order_shipment_report.html:44
@@ -9389,108 +9389,108 @@ msgstr ""
 #: report/templates/report/inventree_test_report.html:88 stock/models.py:1363
 #: stock/serializers.py:164 templates/email/stale_stock_notification.html:21
 msgid "Serial Number"
-msgstr ""
+msgstr "Серійний номер"
 
 #: report/templates/report/inventree_sales_order_shipment_report.html:22
 msgid "Allocations"
-msgstr ""
+msgstr "Резервування"
 
 #: report/templates/report/inventree_sales_order_shipment_report.html:46
 #: templates/email/stale_stock_notification.html:20
 msgid "Batch"
-msgstr ""
+msgstr "Партія"
 
 #: report/templates/report/inventree_stock_location_report.html:97
 msgid "Stock location items"
-msgstr ""
+msgstr "Елементи місця зберігання"
 
 #: report/templates/report/inventree_stock_report_merge.html:21
 #: report/templates/report/inventree_test_report.html:21
 msgid "Stock Item Test Report"
-msgstr ""
+msgstr "Звіт про тестування елемента залишків"
 
 #: report/templates/report/inventree_stock_report_merge.html:97
 #: report/templates/report/inventree_test_report.html:153
 #: stock/serializers.py:752
 msgid "Installed Items"
-msgstr ""
+msgstr "Встановлені позиції"
 
 #: report/templates/report/inventree_stock_report_merge.html:111
 #: report/templates/report/inventree_test_report.html:167
 msgid "Serial"
-msgstr ""
+msgstr "Серійний"
 
 #: report/templates/report/inventree_test_report.html:97
 msgid "Test Results"
-msgstr ""
+msgstr "Результати тестування"
 
 #: report/templates/report/inventree_test_report.html:102
 msgid "Test"
-msgstr ""
+msgstr "Тест"
 
 #: report/templates/report/inventree_test_report.html:129
 msgid "Pass"
-msgstr ""
+msgstr "Пройдено"
 
 #: report/templates/report/inventree_test_report.html:131
 msgid "Fail"
-msgstr ""
+msgstr "Не пройдено"
 
 #: report/templates/report/inventree_test_report.html:138
 msgid "No result (required)"
-msgstr ""
+msgstr "Немає результату (обов'язково)"
 
 #: report/templates/report/inventree_test_report.html:140
 msgid "No result"
-msgstr ""
+msgstr "Без результату"
 
 #: report/templates/report/inventree_transfer_order_report.html:27
 msgid "Transferred"
-msgstr ""
+msgstr "Переміщено"
 
 #: report/templatetags/report.py:240
 msgid "Invalid media file path"
-msgstr ""
+msgstr "Неприпустимий шлях до медіафайлу"
 
 #: report/templatetags/report.py:259
 msgid "Invalid static file path"
-msgstr ""
+msgstr "Неприпустимий шлях до статичного файлу"
 
 #: report/templatetags/report.py:361
 msgid "Asset file not found"
-msgstr ""
+msgstr "Файл ресурсу не знайдено"
 
 #: report/templatetags/report.py:422 report/templatetags/report.py:550
 msgid "Image file not found"
-msgstr ""
+msgstr "Файл зображення не знайдено"
 
 #: report/templatetags/report.py:512
 msgid "No image file specified"
-msgstr ""
+msgstr "Не вказано файл зображення"
 
 #: report/templatetags/report.py:545
 msgid "instance_image tag requires a model with an image"
-msgstr ""
+msgstr "тег instance_image потребує модель зі зображенням"
 
 #: report/templatetags/report.py:571
 msgid "part_image tag requires a Part instance"
-msgstr ""
+msgstr "тег part_image потребує екземпляра частини"
 
 #: report/templatetags/report.py:739
 msgid "company_image tag requires a Company instance"
-msgstr ""
+msgstr "тег company_image потребує екземпляра компанії"
 
 #: report/templatetags/report.py:825
 msgid "Null value provided to function"
-msgstr ""
+msgstr "Функції передано значення Null"
 
 #: report/templatetags/report.py:846
 msgid "Cannot add values of incompatible types"
-msgstr ""
+msgstr "Не вдалося додати значення несумісних типів"
 
 #: report/templatetags/report.py:869
 msgid "Cannot subtract values of incompatible types"
-msgstr ""
+msgstr "Не вдалося відняти значення несумісних типів"
 
 #: report/templatetags/report.py:893
 msgid "Cannot multiply values of incompatible types"
@@ -9694,204 +9694,204 @@ msgstr ""
 
 #: stock/api.py:1173
 msgid "Filter by numeric Location ID or the literal 'null'"
-msgstr ""
+msgstr "Фільтр за числовим ID місця зберігання або літералом 'null'"
 
 #: stock/api.py:1278
 msgid "Quantity is required"
-msgstr ""
+msgstr "Кількість є обов'язковою"
 
 #: stock/api.py:1283
 msgid "Valid part must be supplied"
-msgstr ""
+msgstr "Потрібно вказати дійсну частину"
 
 #: stock/api.py:1315
 msgid "The given supplier part does not exist"
-msgstr ""
+msgstr "Вказана частина постачальника не існує"
 
 #: stock/api.py:1325
 msgid "The supplier part has a pack size defined, but flag use_pack_size not set"
-msgstr ""
+msgstr "У частини постачальника задано розмір пакування, але прапорець use_pack_size не встановлено"
 
 #: stock/api.py:1357
 msgid "Serial numbers cannot be supplied for a non-trackable part"
-msgstr ""
+msgstr "Серійні номери не можуть бути вказані для частини без відстеження"
 
 #: stock/api.py:1627
 msgid "Include Installed"
-msgstr ""
+msgstr "Включити встановлені"
 
 #: stock/api.py:1629
 msgid "If true, include test results for items installed underneath the given stock item"
-msgstr ""
+msgstr "Якщо увімкнено, включити результати тестування для елементів, встановлених під заданим елементом залишків"
 
 #: stock/api.py:1636
 msgid "Filter by numeric Stock Item ID"
-msgstr ""
+msgstr "Фільтр за числовим ID елемента залишків"
 
 #: stock/api.py:1657
 #, python-brace-format
 msgid "Stock item with ID {id} does not exist"
-msgstr ""
+msgstr "Елемент залишків з ID {id} не існує"
 
 #: stock/models.py:85
 msgid "Stock Location type"
-msgstr ""
+msgstr "Тип місця зберігання"
 
 #: stock/models.py:86
 msgid "Stock Location types"
-msgstr ""
+msgstr "Типи місць зберігання"
 
 #: stock/models.py:117
 msgid "Default icon for all locations that have no icon set (optional)"
-msgstr ""
+msgstr "Стандартна іконка для всіх місць зберігання, у яких не задано іконку (необов'язково)"
 
 #: stock/models.py:165 stock/models.py:1325
 msgid "Stock Location"
-msgstr ""
+msgstr "Місце зберігання"
 
 #: stock/models.py:166 users/ruleset.py:49
 msgid "Stock Locations"
-msgstr ""
+msgstr "Місця зберігання"
 
 #: stock/models.py:214 stock/models.py:1498
 msgid "Select Owner"
-msgstr ""
+msgstr "Виберіть власника"
 
 #: stock/models.py:222
 msgid "Stock items may not be directly located into a structural stock locations, but may be located to child locations."
-msgstr ""
+msgstr "Елементи залишків не можуть розташовуватися безпосередньо у структурних місцях зберігання, але можуть бути розміщені у дочірніх місцях."
 
 #: stock/models.py:229 users/models.py:744
 msgid "External"
-msgstr ""
+msgstr "Зовнішній"
 
 #: stock/models.py:230
 msgid "This is an external stock location"
-msgstr ""
+msgstr "Це зовнішнє місце зберігання"
 
 #: stock/models.py:237
 msgid "If checked, stock items in this location will not be counted in available stock"
-msgstr ""
+msgstr "Якщо увімкнено, елементи залишків у цьому місці не будуть враховуватися у наявних залишках"
 
 #: stock/models.py:244
 msgid "Location type"
-msgstr ""
+msgstr "Тип місця зберігання"
 
 #: stock/models.py:248
 msgid "Stock location type of this location"
-msgstr ""
+msgstr "Тип місця зберігання цього розташування"
 
 #: stock/models.py:303
 msgid "You cannot make this stock location structural because some stock items are already located into it!"
-msgstr ""
+msgstr "Ви не можете зробити це місце зберігання структурним, оскільки деякі елементи залишків уже розміщені в ньому!"
 
 #: stock/models.py:420
 msgid "Oldest stock first (FIFO)"
-msgstr ""
+msgstr "Спочатку найстаріший залишок (FIFO)"
 
 #: stock/models.py:421
 msgid "Newest stock first (LIFO)"
-msgstr ""
+msgstr "Спочатку найновіший залишок (LIFO)"
 
 #: stock/models.py:422
 msgid "Smallest quantity first"
-msgstr ""
+msgstr "Спочатку найменша кількість"
 
 #: stock/models.py:423
 msgid "Largest quantity first"
-msgstr ""
+msgstr "Спочатку найбільша кількість"
 
 #: stock/models.py:424
 msgid "Soonest expiry date first"
-msgstr ""
+msgstr "Спочатку найближча дата закінчення терміну дії"
 
 #: stock/models.py:612
 msgid "Serialized stock items cannot be deleted"
-msgstr ""
+msgstr "Елементи залишків з серійними номерами не можуть бути видалені"
 
 #: stock/models.py:773
 msgid "Expired stock cannot be used"
-msgstr ""
+msgstr "Прострочені залишки не можуть бути використані"
 
 #: stock/models.py:910
 msgid "Part must be specified"
-msgstr ""
+msgstr "Необхідно вказати частину"
 
 #: stock/models.py:1165
 msgid "Stock items cannot be located into structural stock locations!"
-msgstr ""
+msgstr "Елементи залишків не можуть розташовуватися у структурних місцях зберігання!"
 
 #: stock/models.py:1194
 msgid "Editing of serial numbers is not allowed - this item has already been assigned a serial number"
-msgstr ""
+msgstr "Редагування серійних номерів не дозволено — цьому елементу вже призначено серійний номер"
 
 #: stock/models.py:1211 stock/serializers.py:499
 msgid "Stock item cannot be created for virtual parts"
-msgstr ""
+msgstr "Елемент залишків не можна створити для віртуальних частин"
 
 #: stock/models.py:1238 stock/models.py:1251
 msgid "Quantity must be 1 for item with a serial number"
-msgstr ""
+msgstr "Кількість має бути 1 для елемента з серійним номером"
 
 #: stock/models.py:1241
 msgid "Serial number cannot be set if quantity greater than 1"
-msgstr ""
+msgstr "Серійний номер не може бути встановлений, якщо кількість більша за 1"
 
 #: stock/models.py:1263
 msgid "Item cannot belong to itself"
-msgstr ""
+msgstr "Елемент не може належати сам собі"
 
 #: stock/models.py:1268
 msgid "Item must have a build reference if is_building=True"
-msgstr ""
+msgstr "Елемент має мати номер збірки, якщо is_building=True"
 
 #: stock/models.py:1281
 msgid "Build reference does not point to the same part object"
-msgstr ""
+msgstr "Номер збірки не вказує на той самий об'єкт частини"
 
 #: stock/models.py:1295
 msgid "Parent Stock Item"
-msgstr ""
+msgstr "Батьківський елемент залишків"
 
 #: stock/models.py:1307
 msgid "Base part"
-msgstr ""
+msgstr "Базова частина"
 
 #: stock/models.py:1317
 msgid "Select a matching supplier part for this stock item"
-msgstr ""
+msgstr "Оберіть відповідну частину постачальника для цього елемента залишків"
 
 #: stock/models.py:1329
 msgid "Where is this stock item located?"
-msgstr ""
+msgstr "Де знаходиться цей елемент залишків?"
 
-#: stock/models.py:1337 stock/serializers.py:2089
+#: stock/models.py:1337 stock/serializers.py:2094
 msgid "Packaging this stock item is stored in"
-msgstr ""
+msgstr "Упаковка, у якій зберігається цей елемент залишків"
 
 #: stock/models.py:1343
 msgid "Installed In"
-msgstr ""
+msgstr "Встановлено в"
 
 #: stock/models.py:1348
 msgid "Is this item installed in another item?"
-msgstr ""
+msgstr "Чи встановлено цей елемент у іншому елементі?"
 
 #: stock/models.py:1367
 msgid "Serial number for this item"
-msgstr ""
+msgstr "Серійний номер для цього елемента"
 
-#: stock/models.py:1384 stock/serializers.py:2077
+#: stock/models.py:1384 stock/serializers.py:2082
 msgid "Batch code for this stock item"
-msgstr ""
+msgstr "Код партії для цього елемента залишків"
 
 #: stock/models.py:1389
 msgid "Stock Quantity"
-msgstr ""
+msgstr "Кількість залишку"
 
 #: stock/models.py:1399
 msgid "Source Build"
-msgstr ""
+msgstr "Вихідна збірка"
 
 #: stock/models.py:1402
 msgid "Build for this stock item"
@@ -10095,206 +10095,206 @@ msgstr ""
 
 #: stock/serializers.py:85
 msgid "Generated batch code"
-msgstr ""
+msgstr "Згенерований код партії"
 
 #: stock/serializers.py:94
 msgid "Select build order"
-msgstr ""
+msgstr "Виберіть замовлення на збірку"
 
 #: stock/serializers.py:103
 msgid "Select stock item to generate batch code for"
-msgstr ""
+msgstr "Виберіть елемент залишків для генерації коду партії"
 
 #: stock/serializers.py:112
 msgid "Select location to generate batch code for"
-msgstr ""
+msgstr "Виберіть місце зберігання для генерації коду партії"
 
 #: stock/serializers.py:121
 msgid "Select part to generate batch code for"
-msgstr ""
+msgstr "Виберіть частину для генерації коду партії"
 
 #: stock/serializers.py:130
 msgid "Select purchase order"
-msgstr ""
+msgstr "Оберіть замовлення на закупівлю"
 
 #: stock/serializers.py:137
 msgid "Enter quantity for batch code"
-msgstr ""
+msgstr "Введіть кількість для коду партії"
 
 #: stock/serializers.py:163
 msgid "Generated serial number"
-msgstr ""
+msgstr "Згенерований серійний номер"
 
 #: stock/serializers.py:173
 msgid "Select part to generate serial number for"
-msgstr ""
+msgstr "Виберіть частину для генерації серійного номера"
 
 #: stock/serializers.py:181
 msgid "Quantity of serial numbers to generate"
-msgstr ""
+msgstr "Кількість серійних номерів для генерації"
 
 #: stock/serializers.py:247
 msgid "Test template for this result"
-msgstr ""
+msgstr "Шаблон тесту для цього результату"
 
 #: stock/serializers.py:290
 msgid "No matching test found for this part"
-msgstr ""
+msgstr "Для цієї частини не знайдено відповідного тесту"
 
 #: stock/serializers.py:294
 msgid "Template ID or test name must be provided"
-msgstr ""
+msgstr "Потрібно вказати ID шаблону або назву тесту"
 
 #: stock/serializers.py:304
 msgid "The test finished time cannot be earlier than the test started time"
-msgstr ""
+msgstr "Час завершення тесту не може бути раніше за час початку тесту"
 
 #: stock/serializers.py:441
 msgid "Parent Item"
-msgstr ""
+msgstr "Батьківський елемент"
 
 #: stock/serializers.py:442
 msgid "Parent stock item"
-msgstr ""
+msgstr "Батьківський елемент залишків"
 
 #: stock/serializers.py:468
 msgid "Use pack size when adding: the quantity defined is the number of packs"
-msgstr ""
+msgstr "Використовувати розмір пакування при додаванні: вказана кількість — це кількість пакувань"
 
 #: stock/serializers.py:470
 msgid "Use pack size"
-msgstr ""
+msgstr "Використовувати розмір пакування"
 
 #: stock/serializers.py:477 stock/serializers.py:848
 msgid "Enter serial numbers for new items"
-msgstr ""
+msgstr "Введіть серійні номери для нових елементів"
 
 #: stock/serializers.py:483
 msgid "Duplicate Stock Item"
-msgstr ""
+msgstr "Дублювати елемент залишків"
 
 #: stock/serializers.py:484
 msgid "Copy initial data from another stock item"
-msgstr ""
+msgstr "Копіювати початкові дані з іншого елемента залишків"
 
 #: stock/serializers.py:489
 msgid "Copy Test Results"
-msgstr ""
+msgstr "Копіювати результати тестів"
 
 #: stock/serializers.py:490
 msgid "Copy test results from the original stock item"
-msgstr ""
+msgstr "Копіювати результати тестів з вихідного елемента залишків"
 
 #: stock/serializers.py:508
 msgid "Part cannot be changed - use the \"convert\" stock action"
-msgstr ""
+msgstr "Частину не можна змінити — використовуйте дію залишків \"convert\""
 
 #: stock/serializers.py:510
 msgid "Quantity cannot be changed directly - use the \"count\", \"add\" or \"remove\" stock actions"
-msgstr ""
+msgstr "Кількість не можна змінити напряму — використовуйте дії залишків \"count\", \"add\" або \"remove\""
 
 #: stock/serializers.py:513
 msgid "Location cannot be changed directly - use the \"transfer\" stock action"
-msgstr ""
+msgstr "Місце зберігання не можна змінити напряму — використовуйте дію залишків \"transfer\""
 
 #: stock/serializers.py:516
 msgid "Installed item cannot be changed directly - use the \"install\" or \"uninstall\" stock actions"
-msgstr ""
+msgstr "Встановлений елемент не можна змінити напряму — використовуйте дії залишків \"install\" або \"uninstall\""
 
 #: stock/serializers.py:519
 msgid "Customer cannot be changed directly - use the \"assign\" stock action or a sales order"
-msgstr ""
+msgstr "Клієнта не можна змінити напряму — використовуйте дію залишків \"assign\" або замовлення на продаж"
 
 #: stock/serializers.py:522
 msgid "Sales order cannot be changed directly - stock is assigned via sales order shipments"
-msgstr ""
+msgstr "Замовлення на продаж не можна змінити напряму — залишки призначаються через відвантаження за замовленнями на продаж"
 
 #: stock/serializers.py:525
 msgid "Purchase order cannot be changed directly - it is set when stock is received"
-msgstr ""
+msgstr "Замовлення на закупівлю не можна змінити напряму — воно встановлюється при отриманні залишків"
 
 #: stock/serializers.py:528
 msgid "Consuming build order cannot be changed directly - it is set when stock is consumed by a build order"
-msgstr ""
+msgstr "Замовлення на збірку, що споживає, не можна змінити напряму — воно встановлюється, коли залишки споживаються замовленням на збірку"
 
 #: stock/serializers.py:668
 msgid "Supplier Part Number"
-msgstr ""
+msgstr "Номер частини постачальника"
 
 #: stock/serializers.py:749 users/models.py:376
 msgid "Expired"
-msgstr ""
+msgstr "Прострочено"
 
 #: stock/serializers.py:755
 msgid "Child Items"
-msgstr ""
+msgstr "Дочірні елементи"
 
 #: stock/serializers.py:762 stock/serializers.py:1622
 msgid "Effective Owner"
-msgstr ""
+msgstr "Ефективний власник"
 
 #: stock/serializers.py:764
 msgid "Owner of this stock item, or the owner inherited from its location"
-msgstr ""
+msgstr "Власник цього елемента залишків або власник, успадкований від його місця зберігання"
 
 #: stock/serializers.py:771
 msgid "Purchase price of this stock item, per unit or pack"
-msgstr ""
+msgstr "Закупівельна ціна цього елемента залишків за одиницю або пакування"
 
 #: stock/serializers.py:775
 msgid "Purchase currency of this stock item"
-msgstr ""
+msgstr "Валюта закупівлі цього елемента залишків"
 
 #: stock/serializers.py:825
 msgid "Enter number of stock items to serialize"
-msgstr ""
+msgstr "Введіть кількість елементів залишків для серіалізації"
 
 #: stock/serializers.py:833 stock/serializers.py:877 stock/serializers.py:920
 #: stock/serializers.py:1080 stock/serializers.py:1227
 #: stock/serializers.py:1270
 msgid "No stock item provided"
-msgstr ""
+msgstr "Елемент залишків не надано"
 
-#: stock/serializers.py:859 stock/serializers.py:1825 stock/serializers.py:2326
-#: stock/serializers.py:2451
+#: stock/serializers.py:859 stock/serializers.py:1825 stock/serializers.py:2348
+#: stock/serializers.py:2473
 msgid "Destination stock location"
-msgstr ""
+msgstr "Місце зберігання призначення"
 
 #: stock/serializers.py:880
 msgid "Serial numbers cannot be assigned to this part"
-msgstr ""
+msgstr "Серійні номери не можна призначити цій частині"
 
 #: stock/serializers.py:905
 msgid "Serial numbers already exist"
-msgstr ""
+msgstr "Серійні номери вже існують"
 
 #: stock/serializers.py:961
 msgid "Select stock item to install"
-msgstr ""
+msgstr "Виберіть елемент залишків для встановлення"
 
 #: stock/serializers.py:968
 msgid "Quantity to Install"
-msgstr ""
+msgstr "Кількість для встановлення"
 
 #: stock/serializers.py:969
 msgid "Enter the quantity of items to install"
-msgstr ""
+msgstr "Введіть кількість елементів для встановлення"
 
 #: stock/serializers.py:975 stock/serializers.py:1061 stock/serializers.py:1432
 msgid "Add transaction note (optional)"
-msgstr ""
+msgstr "Додати примітку до транзакції (необов'язково)"
 
 #: stock/serializers.py:983
 msgid "Quantity to install must be at least 1"
-msgstr ""
+msgstr "Кількість для встановлення має бути не менше 1"
 
 #: stock/serializers.py:991 stock/serializers.py:1273
 msgid "Stock item is unavailable"
-msgstr ""
+msgstr "Елемент залишків недоступний"
 
 #: stock/serializers.py:1002
 msgid "Selected part is not in the Bill of Materials"
-msgstr ""
+msgstr "Обрана частина не входить до Специфікації матеріалів"
 
 #: stock/serializers.py:1015
 msgid "Quantity to install must not exceed available quantity"
@@ -10428,7 +10428,7 @@ msgstr ""
 msgid "Stock assignment notes"
 msgstr ""
 
-#: stock/serializers.py:1753 stock/serializers.py:2158
+#: stock/serializers.py:1753 stock/serializers.py:2163
 msgid "A list of stock items must be provided"
 msgstr ""
 
@@ -10466,380 +10466,380 @@ msgstr ""
 msgid "Stock item is allocated: quantity must not exceed the unallocated quantity ({unallocated})"
 msgstr ""
 
-#: stock/serializers.py:2039
+#: stock/serializers.py:2044
 msgid "StockItem primary key value"
 msgstr ""
 
-#: stock/serializers.py:2052
+#: stock/serializers.py:2057
 msgid "Stock item is not in stock"
 msgstr ""
 
-#: stock/serializers.py:2054
+#: stock/serializers.py:2059
 msgid "Stock item is already in stock"
 msgstr ""
 
-#: stock/serializers.py:2068
+#: stock/serializers.py:2073
 msgid "Quantity must not be negative"
 msgstr ""
 
-#: stock/serializers.py:2095 stock/serializers.py:2466
+#: stock/serializers.py:2100 stock/serializers.py:2488
 msgid "Merge into existing stock"
 msgstr ""
 
-#: stock/serializers.py:2097
+#: stock/serializers.py:2102
 msgid "Merge this item into existing stock at the destination if possible"
 msgstr ""
 
-#: stock/serializers.py:2117
+#: stock/serializers.py:2122
 msgid "Stock transaction notes"
 msgstr ""
 
-#: stock/serializers.py:2181
+#: stock/serializers.py:2186
 msgid "Set stock location for counted items (optional)"
 msgstr ""
 
-#: stock/serializers.py:2467
+#: stock/serializers.py:2489
 msgid "Merge returned items into existing stock items if possible"
-msgstr ""
+msgstr "Об'єднати повернуті елементи в існуючі елементи залишків, якщо можливо"
 
-#: stock/serializers.py:2510
+#: stock/serializers.py:2532
 msgid "Next Serial Number"
-msgstr ""
+msgstr "Наступний серійний номер"
 
-#: stock/serializers.py:2516
+#: stock/serializers.py:2538
 msgid "Previous Serial Number"
-msgstr ""
+msgstr "Попередній серійний номер"
 
 #: stock/status_codes.py:22
 msgid "OK"
-msgstr ""
+msgstr "Добре"
 
 #: stock/status_codes.py:23
 msgid "Attention needed"
-msgstr ""
+msgstr "Потребує уваги"
 
 #: stock/status_codes.py:24
 msgid "Damaged"
-msgstr ""
+msgstr "Пошкоджено"
 
 #: stock/status_codes.py:25
 msgid "Destroyed"
-msgstr ""
+msgstr "Знищено"
 
 #: stock/status_codes.py:26
 msgid "Rejected"
-msgstr ""
+msgstr "Відхилено"
 
 #: stock/status_codes.py:28
 msgid "Quarantined"
-msgstr ""
+msgstr "На карантині"
 
 #: stock/status_codes.py:95
 msgid "Legacy stock tracking entry"
-msgstr ""
+msgstr "Застарілий запис відстеження залишків"
 
 #: stock/status_codes.py:97
 msgid "Stock item created"
-msgstr ""
+msgstr "Елемент залишків створено"
 
 #: stock/status_codes.py:100
 msgid "Edited stock item"
-msgstr ""
+msgstr "Елемент залишків відредаговано"
 
 #: stock/status_codes.py:101
 msgid "Assigned serial number"
-msgstr ""
+msgstr "Призначено серійний номер"
 
 #: stock/status_codes.py:104
 msgid "Stock counted"
-msgstr ""
+msgstr "Залишки підраховано"
 
 #: stock/status_codes.py:105
 msgid "Stock manually added"
-msgstr ""
+msgstr "Залишки додано вручну"
 
 #: stock/status_codes.py:106
 msgid "Stock manually removed"
-msgstr ""
+msgstr "Залишки видалено вручну"
 
 #: stock/status_codes.py:107
 msgid "Serialized stock items"
-msgstr ""
+msgstr "Елементи залишків з серійними номерами"
 
 #: stock/status_codes.py:109
 msgid "Returned to stock"
-msgstr ""
+msgstr "Повернуто до залишків"
 
 #: stock/status_codes.py:112
 msgid "Location changed"
-msgstr ""
+msgstr "Місце зберігання змінено"
 
 #: stock/status_codes.py:113
 msgid "Stock updated"
-msgstr ""
+msgstr "Залишки оновлено"
 
 #: stock/status_codes.py:116
 msgid "Installed into assembly"
-msgstr ""
+msgstr "Встановлено в збірку"
 
 #: stock/status_codes.py:117
 msgid "Removed from assembly"
-msgstr ""
+msgstr "Вилучено зі збірки"
 
 #: stock/status_codes.py:119
 msgid "Installed component item"
-msgstr ""
+msgstr "Елемент встановленого компонента"
 
 #: stock/status_codes.py:120
 msgid "Removed component item"
-msgstr ""
+msgstr "Елемент компонента вилучено"
 
 #: stock/status_codes.py:123
 msgid "Split from parent item"
-msgstr ""
+msgstr "Відділено від батьківського елемента"
 
 #: stock/status_codes.py:124
 msgid "Split child item"
-msgstr ""
+msgstr "Відділено дочірній елемент"
 
 #: stock/status_codes.py:127
 msgid "Merged stock items"
-msgstr ""
+msgstr "Об'єднані елементи залишків"
 
 #: stock/status_codes.py:130
 msgid "Disassembled into components"
-msgstr ""
+msgstr "Розібрано на компоненти"
 
 #: stock/status_codes.py:131
 msgid "Created from disassembly"
-msgstr ""
+msgstr "Створено з розбирання"
 
 #: stock/status_codes.py:134
 msgid "Converted to variant"
-msgstr ""
+msgstr "Перетворено в варіант"
 
 #: stock/status_codes.py:137
 msgid "Build order output created"
-msgstr ""
+msgstr "Вихід замовлення на збірку створено"
 
 #: stock/status_codes.py:138
 msgid "Build order output completed"
-msgstr ""
+msgstr "Вихід замовлення на збірку завершено"
 
 #: stock/status_codes.py:139
 msgid "Build order output rejected"
-msgstr ""
+msgstr "Вихід замовлення на збірку відхилено"
 
 #: stock/status_codes.py:140
 msgid "Consumed by build order"
-msgstr ""
+msgstr "Спожито замовленням на збірку"
 
 #: stock/status_codes.py:143
 msgid "Shipped against Sales Order"
-msgstr ""
+msgstr "Відвантажено за замовленням на продаж"
 
 #: stock/status_codes.py:146
 msgid "Received against Purchase Order"
-msgstr ""
+msgstr "Отримано за замовленням на закупівлю"
 
 #: stock/status_codes.py:149
 msgid "Returned against Return Order"
-msgstr ""
+msgstr "Повернуто за замовленням на повернення"
 
 #: stock/status_codes.py:152
 msgid "Sent to customer"
-msgstr ""
+msgstr "Надіслано клієнту"
 
 #: stock/status_codes.py:153
 msgid "Returned from customer"
-msgstr ""
+msgstr "Повернуто від клієнта"
 
 #: stock/system_settings.py:12
 msgid "Delete Depleted Stock"
-msgstr ""
+msgstr "Видаляти вичерпані залишки"
 
 #: stock/system_settings.py:13
 msgid "Determines default behavior when a stock item is depleted"
-msgstr ""
+msgstr "Визначає поведінку за замовчуванням, коли елемент залишків вичерпано"
 
 #: stock/system_settings.py:18
 msgid "Allow Edit Serial Number"
-msgstr ""
+msgstr "Дозволити редагувати серійний номер"
 
 #: stock/system_settings.py:19
 msgid "Allow editing of serial number for stock items"
-msgstr ""
+msgstr "Дозволити редагування серійного номера для елементів залишків"
 
 #: stock/system_settings.py:24
 msgid "Delete Serialized Stock"
-msgstr ""
+msgstr "Видаляти залишки з серійними номерами"
 
 #: stock/system_settings.py:25
 msgid "Allow deletion of stock items which have a serial number"
-msgstr ""
+msgstr "Дозволити видалення елементів залишків, які мають серійний номер"
 
 #: stock/system_settings.py:30
 msgid "Batch Code Template"
-msgstr ""
+msgstr "Шаблон коду партії"
 
 #: stock/system_settings.py:32
 msgid "Template for generating default batch codes for stock items (leave blank to disable)"
-msgstr ""
+msgstr "Шаблон для генерації кодів партій за замовчуванням для елементів залишків (залиште порожнім, щоб вимкнути)"
 
 #: stock/system_settings.py:38
 msgid "Stock Expiry"
-msgstr ""
+msgstr "Термін придатності залишків"
 
 #: stock/system_settings.py:39
 msgid "Enable stock expiry functionality"
-msgstr ""
+msgstr "Увімкнути функціонал терміну придатності залишків"
 
 #: stock/system_settings.py:45
 msgid "Sell Expired Stock"
-msgstr ""
+msgstr "Продаж прострочених залишків"
 
 #: stock/system_settings.py:46
 msgid "Allow sale of expired stock"
-msgstr ""
+msgstr "Дозволити продаж прострочених залишків"
 
 #: stock/system_settings.py:51
 msgid "Stock Stale Time"
-msgstr ""
+msgstr "Строк прострочення залишків"
 
 #: stock/system_settings.py:53
 msgid "Number of days stock items are considered stale before expiring (set to zero to disable). Requires stock expiry to be enabled"
-msgstr ""
+msgstr "Кількість днів, протягом яких елементи залишків вважаються застарілими перед закінченням терміну дії (щоб вимкнути, встановіть нуль). Потрібно увімкнути термін дії залишків"
 
 #: stock/system_settings.py:60
 msgid "Build Expired Stock"
-msgstr ""
+msgstr "Збірка з прострочених залишків"
 
 #: stock/system_settings.py:61
 msgid "Allow building with expired stock"
-msgstr ""
+msgstr "Дозволити збірку з простроченими залишками"
 
 #: stock/system_settings.py:66
 msgid "Stock Location Default Icon"
-msgstr ""
+msgstr "Іконка місця зберігання за замовчуванням"
 
 #: stock/system_settings.py:67
 msgid "Stock location default icon (empty means no icon)"
-msgstr ""
+msgstr "Іконка місця зберігання за замовчуванням (порожнє значення означає відсутність іконки)"
 
 #: stock/system_settings.py:72
 msgid "Check BOM when installing items"
-msgstr ""
+msgstr "Перевіряти BOM під час встановлення елементів"
 
 #: stock/system_settings.py:74
 msgid "Installed stock items must exist in the BOM for the parent part"
-msgstr ""
+msgstr "Встановлені елементи залишків мають існувати в BOM для батьківської частини"
 
 #: stock/system_settings.py:80
 msgid "Allow Out of Stock Transfer"
-msgstr ""
+msgstr "Дозволити переміщення без залишку"
 
 #: stock/system_settings.py:82
 msgid "Allow stock items which are not in stock to be transferred between stock locations"
-msgstr ""
+msgstr "Дозволити переміщення між місцями зберігання для елементів залишків, яких немає в наявності"
 
 #: stock/system_settings.py:88
 msgid "Merge stock with existing stock on transfer by default"
-msgstr ""
+msgstr "Об'єднувати залишки з наявними при переміщенні за замовчуванням"
 
 #: stock/system_settings.py:90
 msgid "Default state for merge stock on transfer behaviour. (Can be changed per transfer if desired)"
-msgstr ""
+msgstr "Стан за замовчуванням для поведінки об'єднання залишків при переміщенні. (Можна змінити для кожного переміщення за бажанням)"
 
 #: stock/validators.py:25
 #, python-brace-format
 msgid "Invalid batch code template: {error}"
-msgstr ""
+msgstr "Некоректний шаблон коду партії: {error}"
 
 #: templates/403.html:6 templates/403.html:10 templates/403_csrf.html:7
 msgid "Permission Denied"
-msgstr ""
+msgstr "Доступ заборонено"
 
 #: templates/403.html:11
 msgid "You do not have permission to view this page."
-msgstr ""
+msgstr "У вас немає дозволу на перегляд цієї сторінки."
 
 #: templates/403_csrf.html:11
 msgid "Authentication Failure"
-msgstr ""
+msgstr "Помилка автентифікації"
 
 #: templates/403_csrf.html:12
 msgid "You have been logged out from InvenTree."
-msgstr ""
+msgstr "Ви вийшли з системи InvenTree."
 
 #: templates/404.html:6 templates/404.html:10
 msgid "Page Not Found"
-msgstr ""
+msgstr "Сторінку не знайдено"
 
 #: templates/404.html:11
 msgid "The requested page does not exist"
-msgstr ""
+msgstr "Запитувана сторінка не існує"
 
 #: templates/500.html:6 templates/500.html:10
 msgid "Internal Server Error"
-msgstr ""
+msgstr "Внутрішня помилка сервера"
 
 #: templates/500.html:11
 #, python-format
 msgid "The %(inventree_title)s server raised an internal error"
-msgstr ""
+msgstr "Сервер %(inventree_title)s видав внутрішню помилку"
 
 #: templates/500.html:12
 msgid "Refer to the error log in the admin interface for further details"
-msgstr ""
+msgstr "Для отримання додаткових відомостей зверніться до журналу помилок у інтерфейсі адміністратора"
 
 #: templates/503.html:11 templates/503.html:15
 msgid "Site is in Maintenance"
-msgstr ""
+msgstr "Сайт на технічному обслуговуванні"
 
 #: templates/503.html:17
 msgid "The site is currently in maintenance and should be up again soon!"
-msgstr ""
+msgstr "Сайт наразі на технічному обслуговуванні і незабаром має знову працювати!"
 
 #: templates/base.html:51
 msgid "Server Restart Required"
-msgstr ""
+msgstr "Необхідне перезавантаження сервера"
 
 #: templates/base.html:54
 msgid "A configuration option has been changed which requires a server restart"
-msgstr ""
+msgstr "Було змінено параметр конфігурації, який потребує перезавантаження сервера"
 
 #: templates/base.html:54 templates/base.html:64
 msgid "Contact your system administrator for further information"
-msgstr ""
+msgstr "Зверніться до системного адміністратора для отримання додаткової інформації"
 
 #: templates/base.html:61
 msgid "Pending Database Migrations"
-msgstr ""
+msgstr "Очікують міграції бази даних"
 
 #: templates/base.html:64
 msgid "There are pending database migrations which require attention"
-msgstr ""
+msgstr "Є відкладені міграції бази даних, які потребують уваги"
 
 #: templates/config_error.html:6 templates/config_error.html:10
 msgid "Configuration Error"
-msgstr ""
+msgstr "Помилка конфігурації"
 
 #: templates/config_error.html:11
 #, python-format
 msgid "The %(inventree_title)s server raised a configuration error"
-msgstr ""
+msgstr "Сервер %(inventree_title)s видав помилку конфігурації"
 
 #: templates/email/api_token_issued.html:8
 msgid "If you did not request this token, revoke it immediately and contact your administrator."
-msgstr ""
+msgstr "Якщо ви не запитували цей токен, негайно відкличте його та зверніться до адміністратора."
 
 #: templates/email/api_token_issued.html:10
 msgid "Click on the following link to review your API tokens"
-msgstr ""
+msgstr "Натисніть на посилання нижче, щоб переглянути свої API-токени"
 
 #: templates/email/api_token_issued.html:16 users/models.py:261
 msgid "Token Name"
-msgstr ""
+msgstr "Назва токена"
 
 #: templates/email/build_order_completed.html:9
 #: templates/email/canceled_order_assigned.html:9
@@ -10851,33 +10851,33 @@ msgstr ""
 #: templates/email/purchase_order_received.html:9
 #: templates/email/return_order_received.html:9
 msgid "Click on the following link to view this order"
-msgstr ""
+msgstr "Натисніть на посилання нижче, щоб переглянути це замовлення"
 
 #: templates/email/build_order_required_stock.html:7
 msgid "Stock is required for the following build order"
-msgstr ""
+msgstr "Залишки потрібні для наступного замовлення на збірку"
 
 #: templates/email/build_order_required_stock.html:8
 #, python-format
 msgid "Build order %(build)s - building %(quantity)s x %(part)s"
-msgstr ""
+msgstr "Замовлення на збірку %(build)s - збирається %(quantity)s x %(part)s"
 
 #: templates/email/build_order_required_stock.html:10
 msgid "Click on the following link to view this build order"
-msgstr ""
+msgstr "Натисніть на посилання нижче, щоб переглянути це замовлення на збірку"
 
 #: templates/email/build_order_required_stock.html:14
 msgid "The following parts are low on required stock"
-msgstr ""
+msgstr "У наступних частин малий запас потрібних залишків"
 
 #: templates/email/build_order_required_stock.html:18
 msgid "Required Quantity"
-msgstr ""
+msgstr "Необхідна кількість"
 
 #: templates/email/build_order_required_stock.html:38
 #: templates/email/low_stock_notification.html:32
 msgid "You are receiving this email because you are subscribed to notifications for this part "
-msgstr ""
+msgstr "Ви отримуєте цей лист, оскільки підписані на сповіщення про цю частину "
 
 #: templates/email/low_stock_notification.html:9
 #: templates/email/part_event_notification.html:9
@@ -10905,321 +10905,321 @@ msgstr ""
 msgid "You are receiving this email because you are subscribed to notifications for these parts"
 msgstr ""
 
-#: users/admin.py:114
+#: users/admin.py:212
 msgid "Users"
 msgstr ""
 
-#: users/admin.py:115
+#: users/admin.py:213
 msgid "Select which users are assigned to this group"
 msgstr ""
 
-#: users/admin.py:149
+#: users/admin.py:247
 msgid "Personal info"
-msgstr ""
+msgstr "Особиста інформація"
 
-#: users/admin.py:151
+#: users/admin.py:249
 msgid "Permissions"
-msgstr ""
+msgstr "Права доступу"
 
-#: users/admin.py:154
+#: users/admin.py:252
 msgid "Important dates"
-msgstr ""
+msgstr "Важливі дати"
 
 #: users/api.py:215
 msgid "Only a superuser can modify a superuser account"
-msgstr ""
+msgstr "Тільки суперкористувач може змінювати обліковий запис суперкористувача"
 
 #: users/api.py:419
 msgid "Reauthentication is required to generate a token"
-msgstr ""
+msgstr "Для генерації токена потрібна повторна автентифікація"
 
 #: users/authentication.py:67
 msgid "INVE-W20: Password authentication not allowed due to MFA"
-msgstr ""
+msgstr "INVE-W20: Автентифікація паролем не дозволена через MFA"
 
 #: users/authentication.py:86
 msgid "Invalid token."
-msgstr ""
+msgstr "Недійсний токен."
 
 #: users/authentication.py:89
 msgid "User inactive or deleted."
-msgstr ""
+msgstr "Користувач неактивний або видалений."
 
 #: users/authentication.py:92 users/models.py:281
 msgid "Token has been revoked"
-msgstr ""
+msgstr "Токен було відкликано"
 
 #: users/authentication.py:95
 msgid "Token has expired"
-msgstr ""
+msgstr "Термін дії токена закінчився"
 
 #: users/authentication.py:100
 msgid "Multi-factor authentication must be enabled for this account"
-msgstr ""
+msgstr "Для цього облікового запису має бути увімкнена багатофакторна автентифікація"
 
 #: users/authentication.py:140
 msgid "OAuth2 tokens are not accepted for this endpoint"
-msgstr ""
+msgstr "Токени OAuth2 не приймаються для цієї кінцевої точки"
 
 #: users/models.py:109
 msgid "API Token"
-msgstr ""
+msgstr "API-токен"
 
 #: users/models.py:110
 msgid "API Tokens"
-msgstr ""
+msgstr "API-токени"
 
 #: users/models.py:262
 msgid "Custom token name"
-msgstr ""
+msgstr "Власна назва токена"
 
 #: users/models.py:268
 msgid "Token expiry date"
-msgstr ""
+msgstr "Дата закінчення терміну дії токена"
 
 #: users/models.py:276
 msgid "Last Seen"
-msgstr ""
+msgstr "Остання активність"
 
 #: users/models.py:277
 msgid "Last time the token was used"
-msgstr ""
+msgstr "Останній раз, коли був використаний токен"
 
 #: users/models.py:281
 msgid "Revoked"
-msgstr ""
+msgstr "Відкликано"
 
 #: users/models.py:287
 msgid "Revocation Reason"
-msgstr ""
+msgstr "Причина відкликання"
 
 #: users/models.py:288
 msgid "As entered by the user or action during revocation"
-msgstr ""
+msgstr "Як введено користувачем або дія під час відкликання"
 
 #: users/models.py:296
 msgid "Revoked By"
-msgstr ""
+msgstr "Відкликано ким"
 
 #: users/models.py:297
 msgid "User who revoked the token"
-msgstr ""
+msgstr "Користувач, який відкликав токен"
 
 #: users/models.py:307
 msgid "User who issued the token"
-msgstr ""
+msgstr "Користувач, який видав токен"
 
 #: users/models.py:313
 msgid "Token Version"
-msgstr ""
+msgstr "Версія токена"
 
 #: users/models.py:314
 msgid "Version of the API token"
-msgstr ""
+msgstr "Версія API-токена"
 
 #: users/models.py:321
 msgid "Pepper ID"
-msgstr ""
+msgstr "Ідентифікатор Pepper"
 
 #: users/models.py:322
 msgid "Identifier for the pepper used in token hashing"
-msgstr ""
+msgstr "Ідентифікатор pepper, що використовується при хешуванні токена"
 
 #: users/models.py:396
 msgid "Email is not configured on this server - this is a security risk."
-msgstr ""
+msgstr "На цьому сервері не налаштована електронна пошта — це ризик безпеки."
 
 #: users/models.py:467
 msgid "Permission set"
-msgstr ""
+msgstr "Набір прав доступу"
 
 #: users/models.py:480
 msgid "View"
-msgstr ""
+msgstr "Перегляд"
 
 #: users/models.py:480
 msgid "Permission to view items"
-msgstr ""
+msgstr "Дозвіл на перегляд елементів"
 
 #: users/models.py:484
 msgid "Add"
-msgstr ""
+msgstr "Додати"
 
 #: users/models.py:484
 msgid "Permission to add items"
-msgstr ""
+msgstr "Дозвіл на додавання елементів"
 
 #: users/models.py:488
 msgid "Change"
-msgstr ""
+msgstr "Змінити"
 
 #: users/models.py:490
 msgid "Permissions to edit items"
-msgstr ""
+msgstr "Дозвіл на редагування елементів"
 
 #: users/models.py:494
 msgid "Delete"
-msgstr ""
+msgstr "Видалити"
 
 #: users/models.py:496
 msgid "Permission to delete items"
-msgstr ""
+msgstr "Дозвіл на видалення елементів"
 
 #: users/models.py:742
 msgid "Bot"
-msgstr ""
+msgstr "Бот"
 
 #: users/models.py:743
 msgid "Internal"
-msgstr ""
+msgstr "Внутрішній"
 
 #: users/models.py:745
 msgid "Guest"
-msgstr ""
+msgstr "Гість"
 
 #: users/models.py:763
 msgid "Language"
-msgstr ""
+msgstr "Мова"
 
 #: users/models.py:764
 msgid "Preferred language for the user"
-msgstr ""
+msgstr "Бажана мова для користувача"
 
 #: users/models.py:773
 msgid "Locale for dates, numbers and currency, e.g. en-NL. Leave blank to use the system default."
-msgstr ""
+msgstr "Локаль для дат, чисел та валюти, наприклад en-NL. Залиште порожнім, щоб використовувати системне значення за замовчуванням."
 
 #: users/models.py:779
 msgid "Theme"
-msgstr ""
+msgstr "Тема"
 
 #: users/models.py:780
 msgid "Settings for the web UI as JSON - do not edit manually!"
-msgstr ""
+msgstr "Налаштування веб-інтерфейсу як JSON — не редагуйте вручну!"
 
 #: users/models.py:785
 msgid "Widgets"
-msgstr ""
+msgstr "Віджети"
 
 #: users/models.py:787
 msgid "Settings for the dashboard widgets as JSON - do not edit manually!"
-msgstr ""
+msgstr "Налаштування віджетів панелі керування як JSON — не редагуйте вручну!"
 
 #: users/models.py:794
 msgid "Display Name"
-msgstr ""
+msgstr "Відображувана назва"
 
 #: users/models.py:795
 msgid "Chosen display name for the user"
-msgstr ""
+msgstr "Обране ім'я для відображення користувача"
 
 #: users/models.py:801
 msgid "Position"
-msgstr ""
+msgstr "Посада"
 
 #: users/models.py:802
 msgid "Main job title or position"
-msgstr ""
+msgstr "Основна назва посади або позиція"
 
 #: users/models.py:809
 msgid "User status message"
-msgstr ""
+msgstr "Повідомлення про статус користувача"
 
 #: users/models.py:816
 msgid "User location information"
-msgstr ""
+msgstr "Інформація про місце розташування користувача"
 
 #: users/models.py:821
 msgid "User is actively using the system"
-msgstr ""
+msgstr "Користувач активно використовує систему"
 
 #: users/models.py:828
 msgid "Preferred contact information for the user"
-msgstr ""
+msgstr "Бажана контактна інформація для користувача"
 
 #: users/models.py:834
 msgid "User Type"
-msgstr ""
+msgstr "Тип користувача"
 
 #: users/models.py:835
 msgid "Which type of user is this?"
-msgstr ""
+msgstr "Який це тип користувача?"
 
 #: users/models.py:841
 msgid "Organisation"
-msgstr ""
+msgstr "Організація"
 
 #: users/models.py:842
 msgid "Users primary organisation/affiliation"
-msgstr ""
+msgstr "Основна організація/приналежність користувача"
 
 #: users/models.py:850
 msgid "Primary Group"
-msgstr ""
+msgstr "Основна група"
 
 #: users/models.py:851
 msgid "Primary group for the user"
-msgstr ""
+msgstr "Основна група для користувача"
 
 #: users/models.py:884
 msgid "Tip Result"
-msgstr ""
+msgstr "Результат підказки"
 
 #: users/models.py:885
 msgid "Tip Results"
-msgstr ""
+msgstr "Результати підказок"
 
 #: users/models.py:894
 msgid "Tip ID/Name"
-msgstr ""
+msgstr "ID/назва підказки"
 
 #: users/models.py:896
 msgid "Shown"
-msgstr ""
+msgstr "Показано"
 
 #: users/models.py:896
 msgid "Was this tip shown?"
-msgstr ""
+msgstr "Чи була показана ця підказка?"
 
 #: users/models.py:899
 msgid "Was this tip finished?"
-msgstr ""
+msgstr "Чи завершено цю підказку?"
 
 #: users/models.py:905
 msgid "The last time this tip result was updated"
-msgstr ""
+msgstr "Останній раз результат цієї підказки оновлювався"
 
 #: users/ruleset.py:44
 msgid "Admin"
-msgstr ""
+msgstr "Адмін"
 
 #: users/ruleset.py:47
 msgid "Pricing"
-msgstr ""
+msgstr "Ціноутворення"
 
 #: users/ruleset.py:48
 msgid "Bills of Material"
-msgstr ""
+msgstr "Специфікації матеріалів"
 
 #: users/ruleset.py:52
 msgid "Purchase Orders"
-msgstr ""
+msgstr "Замовлення на закупівлю"
 
 #: users/ruleset.py:53
 msgid "Sales Orders"
-msgstr ""
+msgstr "Замовлення на продаж"
 
 #: users/ruleset.py:54
 msgid "Return Orders"
-msgstr ""
+msgstr "Замовлення на повернення"
 
 #: users/ruleset.py:55
 msgid "Transfer Orders"
-msgstr ""
+msgstr "Замовлення на переміщення"
 
 #: users/serializers.py:233 users/serializers.py:572
 msgid "Username"
-msgstr ""
+msgstr "Ім'я користувача"
 
 #: users/serializers.py:236
 msgid "First Name"
@@ -11227,7 +11227,7 @@ msgstr "Ім`я"
 
 #: users/serializers.py:236
 msgid "First name of the user"
-msgstr ""
+msgstr "Ім'я користувача"
 
 #: users/serializers.py:240
 msgid "Last Name"
@@ -11235,7 +11235,7 @@ msgstr "Прізвище"
 
 #: users/serializers.py:240
 msgid "Last name of the user"
-msgstr ""
+msgstr "Прізвище користувача"
 
 #: users/serializers.py:244 users/serializers.py:578
 msgid "Email address of the user"
@@ -11243,99 +11243,99 @@ msgstr "Адреса електронної пошти користувача"
 
 #: users/serializers.py:301
 msgid "Expiry date cannot be in the past"
-msgstr ""
+msgstr "Дата закінчення терміну дії не може бути в минулому"
 
 #: users/serializers.py:305
 msgid "Expiry date cannot be more than 365 days in the future"
-msgstr ""
+msgstr "Дата закінчення терміну дії не може бути більше ніж через 365 днів"
 
 #: users/serializers.py:315
 msgid "User must be authenticated"
-msgstr ""
+msgstr "Користувач має бути автентифікований"
 
 #: users/serializers.py:324
 msgid "Only a superuser can create a token for another user"
-msgstr ""
+msgstr "Тільки суперкористувач може створити токен для іншого користувача"
 
 #: users/serializers.py:415
 msgid "Administrator"
-msgstr ""
+msgstr "Адміністратор"
 
 #: users/serializers.py:416
 msgid "Does this user have administrative permissions"
-msgstr ""
+msgstr "Чи має цей користувач адміністративні права"
 
 #: users/serializers.py:421 users/serializers.py:589
 msgid "Superuser"
-msgstr ""
+msgstr "Суперкористувач"
 
 #: users/serializers.py:421 users/serializers.py:590
 msgid "Is this user a superuser"
-msgstr ""
+msgstr "Чи є цей користувач суперкористувачем"
 
 #: users/serializers.py:425 users/serializers.py:597
 msgid "Is this user account active"
-msgstr ""
+msgstr "Чи активний обліковий запис цього користувача"
 
 #: users/serializers.py:446
 msgid "Only a superuser can adjust this field"
-msgstr ""
+msgstr "Тільки суперкористувач може змінити це поле"
 
 #: users/serializers.py:472
 msgid "A user with this email address already exists"
-msgstr ""
+msgstr "Користувач з такою адресою електронної пошти вже існує"
 
 #: users/serializers.py:500
 msgid "Password"
-msgstr ""
+msgstr "Пароль"
 
 #: users/serializers.py:501
 msgid "Password for the user"
-msgstr ""
+msgstr "Пароль користувача"
 
 #: users/serializers.py:507
 msgid "Override warning"
-msgstr ""
+msgstr "Перевизначити попередження"
 
 #: users/serializers.py:508
 msgid "Override the warning about password rules"
-msgstr ""
+msgstr "Перевизначити попередження про правила пароля"
 
 #: users/serializers.py:582
 msgid "Staff"
-msgstr ""
+msgstr "Персонал"
 
 #: users/serializers.py:583
 msgid "Does this user have staff permissions"
-msgstr ""
+msgstr "Чи має цей користувач права персоналу"
 
 #: users/serializers.py:633
 msgid "You do not have permission to create users"
-msgstr ""
+msgstr "У вас немає дозволу на створення користувачів"
 
 #: users/serializers.py:671
 msgid "Your account has been created."
-msgstr ""
+msgstr "Ваш обліковий запис було створено."
 
 #: users/serializers.py:673
 msgid "Please use the password reset function to login"
-msgstr ""
+msgstr "Будь ласка, використовуйте функцію відновлення пароля для входу"
 
 #: users/serializers.py:679
 msgid "Welcome to InvenTree"
-msgstr ""
+msgstr "Ласкаво просимо до InvenTree"
 
 #: users/tasks.py:29
 #, python-brace-format
 msgid "A new API token '{name}' was issued for your account by {issuer}"
-msgstr ""
+msgstr "Новий API-токен '{name}' був виданий для вашого облікового запису користувачем {issuer}"
 
 #: users/tasks.py:32
 #, python-brace-format
 msgid "A new API token '{name}' was issued for your account"
-msgstr ""
+msgstr "Новий API-токен '{name}' був виданий для вашого облікового запису"
 
 #: users/tasks.py:36
 msgid "API Token Issued"
-msgstr ""
+msgstr "API-токен був виданий"
 
