@@ -29,24 +29,10 @@ Configuration of basic server settings:
 {{ globalsetting("INVENTREE_INSTANCE_ID", default="Randomly generated value") }}
 {{ globalsetting("INVENTREE_ANNOUNCE_ID") }}
 {{ globalsetting("INVENTREE_LINK_PROOF") }}
-{{ globalsetting("INVENTREE_SHOW_SUPERUSER_BANNER") }}
-{{ globalsetting("INVENTREE_SHOW_ADMIN_BANNER") }}
-{{ globalsetting("INVENTREE_RESTRICT_ABOUT") }}
-{{ globalsetting("DISPLAY_FULL_NAMES") }}
-{{ globalsetting("DISPLAY_PROFILE_INFO") }}
-{{ globalsetting("REGIONAL_LOCALE") }}
-{{ globalsetting("WEEK_STARTS_ON") }}
-{{ globalsetting("CALENDAR_HORIZON_MONTHS") }}
 {{ globalsetting("INVENTREE_UPLOAD_MAX_SIZE") }}
 {{ globalsetting("INVENTREE_STRICT_URLS") }}
 
-#### Regional formatting
-
-*Regional Locale* controls number, currency, date and calendar presentation independently of the UI language. Enter a supported locale tag such as `en-NL` (English, Netherlands). Underscore tags such as `en_NL` are also accepted and normalized. Unknown locales and Unicode locale extensions are rejected.
-
-A user's [profile override](./user.md#account-settings) takes priority over this setting. If both are blank, formatting falls back to the server's `LANGUAGE_CODE`, then `en-US`. A language-only tag uses its default region. Browser detection is not used. The system currency remains unchanged; the locale only changes its presentation.
-
-Existing date and week-start preferences are preserved: `DATE_DISPLAY_FORMAT` defaults to `YYYY-MM-DD` and `WEEK_STARTS_ON` defaults to Monday. Select *Use regional locale* for either setting to follow regional conventions instead. Reports and labels use their own [formatting helpers](../report/helpers.md#regional-formatting).
+### Scheduled Tasks
 
 Configuration of various scheduled tasks:
 
@@ -61,8 +47,7 @@ Configuration of various scheduled tasks:
 {{ globalsetting("INVENTREE_DELETE_EMAIL_DAYS") }}
 {{ globalsetting("INVENTREE_PROTECT_EMAIL_LOG") }}
 
-
-### Login Settings
+### Authentication
 
 Change how logins, password-forgot, user registrations are handled:
 
@@ -74,8 +59,11 @@ Change how logins, password-forgot, user registrations are handled:
 {{ globalsetting("LOGIN_ENABLE_REG") }}
 {{ globalsetting("LOGIN_SIGNUP_MAIL_TWICE") }}
 {{ globalsetting("LOGIN_SIGNUP_PWD_TWICE") }}
-{{ globalsetting("SIGNUP_GROUP") }}
-{{ globalsetting("LOGIN_SIGNUP_MAIL_RESTRICTION") }}
+
+#### Single Sign-On (SSO) Settings
+
+| Name | Description | Default | Units |
+| ---- | ----------- | ------- | ----- |
 {{ globalsetting("LOGIN_ENABLE_SSO") }}
 {{ globalsetting("LOGIN_ENABLE_SSO_REG") }}
 {{ globalsetting("LOGIN_SIGNUP_SSO_AUTO") }}
@@ -83,6 +71,8 @@ Change how logins, password-forgot, user registrations are handled:
 {{ globalsetting("SSO_GROUP_MAP") }}
 {{ globalsetting("SSO_GROUP_KEY") }}
 {{ globalsetting("SSO_REMOVE_GROUPS") }}
+{{ globalsetting("SIGNUP_GROUP") }}
+{{ globalsetting("LOGIN_SIGNUP_MAIL_RESTRICTION") }}
 
 #### Require User Email
 
@@ -115,6 +105,29 @@ Configuration of barcode functionality:
 
 Read more about [barcode scanning](../barcodes/index.md).
 
+### Display
+
+Configuration of display options:
+
+| Name | Description | Default | Units |
+| ---- | ----------- | ------- | ----- |
+{{ globalsetting("DISPLAY_FULL_NAMES") }}
+{{ globalsetting("DISPLAY_PROFILE_INFO") }}
+{{ globalsetting("INVENTREE_SHOW_SUPERUSER_BANNER") }}
+{{ globalsetting("INVENTREE_SHOW_ADMIN_BANNER") }}
+{{ globalsetting("INVENTREE_RESTRICT_ABOUT") }}
+{{ globalsetting("REGIONAL_LOCALE") }}
+{{ globalsetting("WEEK_STARTS_ON") }}
+{{ globalsetting("CALENDAR_HORIZON_MONTHS") }}
+
+#### Regional formatting
+
+*Regional Locale* controls number, currency, date and calendar presentation independently of the UI language. Enter a supported locale tag such as `en-NL` (English, Netherlands). Underscore tags such as `en_NL` are also accepted and normalized. Unknown locales and Unicode locale extensions are rejected.
+
+A user's [profile override](./user.md#account-settings) takes priority over this setting. If both are blank, formatting falls back to the server's `LANGUAGE_CODE`, then `en-US`. A language-only tag uses its default region. Browser detection is not used. The system currency remains unchanged; the locale only changes its presentation.
+
+Existing date and week-start preferences are preserved: `DATE_DISPLAY_FORMAT` defaults to `YYYY-MM-DD` and `WEEK_STARTS_ON` defaults to Monday. Select *Use regional locale* for either setting to follow regional conventions instead. Reports and labels use their own [formatting helpers](../report/helpers.md#regional-formatting).
+
 ### Pricing and Currency
 
 Configuration of pricing data and currency support:
@@ -123,8 +136,8 @@ Configuration of pricing data and currency support:
 | ---- | ----------- | ------- | ----- |
 {{ globalsetting("INVENTREE_DEFAULT_CURRENCY") }}
 {{ globalsetting("CURRENCY_CODES") }}
-{{ globalsetting("CURRENCY_UPDATE_PLUGIN") }}
-{{ globalsetting("CURRENCY_UPDATE_INTERVAL") }}
+{{ globalsetting("PART_INTERNAL_PRICE") }}
+{{ globalsetting("PART_BOM_USE_INTERNAL_PRICE") }}
 {{ globalsetting("PRICING_DECIMAL_PLACES_MIN") }}
 {{ globalsetting("PRICING_DECIMAL_PLACES") }}
 {{ globalsetting("PRICING_AUTO_UPDATE") }}
@@ -132,12 +145,10 @@ Configuration of pricing data and currency support:
 
 #### Part Pricing
 
-Configuration of part pricing:
+Configuration of the data sources used to calculate part pricing:
 
 | Name | Description | Default | Units |
 | ---- | ----------- | ------- | ----- |
-{{ globalsetting("PART_INTERNAL_PRICE") }}
-{{ globalsetting("PART_BOM_USE_INTERNAL_PRICE") }}
 {{ globalsetting("PRICING_USE_SUPPLIER_PRICING") }}
 {{ globalsetting("PRICING_PURCHASE_HISTORY_OVERRIDES_SUPPLIER") }}
 {{ globalsetting("PRICING_USE_STOCK_PRICING") }}
@@ -145,9 +156,18 @@ Configuration of part pricing:
 {{ globalsetting("PRICING_USE_VARIANT_PRICING") }}
 {{ globalsetting("PRICING_ACTIVE_VARIANTS") }}
 
+#### Exchange Rates
+
+Configuration of currency exchange rate updates:
+
+| Name | Description | Default | Units |
+| ---- | ----------- | ------- | ----- |
+{{ globalsetting("CURRENCY_UPDATE_PLUGIN") }}
+{{ globalsetting("CURRENCY_UPDATE_INTERVAL") }}
+
 ### Reporting
 
-Configuration of report generation:
+Configuration of report generation and label printing:
 
 | Name | Description | Default | Units |
 | ---- | ----------- | ------- | ----- |
@@ -156,20 +176,22 @@ Configuration of report generation:
 {{ globalsetting("REPORT_DEBUG_MODE") }}
 {{ globalsetting("REPORT_FETCH_URLS") }}
 {{ globalsetting("REPORT_LOG_ERRORS") }}
+{{ globalsetting("LABEL_ENABLE") }}
+{{ globalsetting("LABEL_DPI") }}
 
-### Label Printing
-
-Configuration of label printing:
+### Parameters
 
 | Name | Description | Default | Units |
 | ---- | ----------- | ------- | ----- |
-{{ globalsetting("LABEL_ENABLE") }}
-{{ globalsetting("LABEL_DPI") }}
+{{ globalsetting("PARAMETER_ENFORCE_UNITS") }}
+
+For more information on parameters, refer to the [parameter documentation](../concepts/parameters.md).
 
 ### Parts
 
 | Name | Description | Default | Units |
 | ---- | ----------- | ------- | ----- |
+{{ globalsetting("PART_NAME_FORMAT") }}
 {{ globalsetting("PART_IPN_REGEX") }}
 {{ globalsetting("PART_ALLOW_DUPLICATE_IPN") }}
 {{ globalsetting("PART_ALLOW_EDIT_IPN") }}
@@ -177,7 +199,15 @@ Configuration of label printing:
 {{ globalsetting("PART_ENABLE_LOCKING") }}
 {{ globalsetting("PART_ENABLE_REVISION") }}
 {{ globalsetting("PART_REVISION_ASSEMBLY_ONLY") }}
-{{ globalsetting("PART_NAME_FORMAT") }}
+{{ globalsetting("PART_BOM_ALLOW_ZERO_QUANTITY") }}
+{{ globalsetting("PART_CATEGORY_DEFAULT_ICON") }}
+
+#### Part Creation
+
+Default options applied when creating a new part:
+
+| Name | Description | Default | Units |
+| ---- | ----------- | ------- | ----- |
 {{ globalsetting("PART_CREATE_INITIAL") }}
 {{ globalsetting("PART_CREATE_SUPPLIER") }}
 {{ globalsetting("PART_TEMPLATE") }}
@@ -188,21 +218,79 @@ Configuration of label printing:
 {{ globalsetting("PART_SALABLE") }}
 {{ globalsetting("PART_VIRTUAL") }}
 {{ globalsetting("PART_COPY_BOM") }}
-{{ globalsetting("PART_BOM_ALLOW_ZERO_QUANTITY") }}
 {{ globalsetting("PART_COPY_PARAMETERS") }}
 {{ globalsetting("PART_COPY_TESTS") }}
 {{ globalsetting("PART_CATEGORY_PARAMETERS") }}
-{{ globalsetting("PART_CATEGORY_DEFAULT_ICON") }}
 
-#### Parameter Templates
+### Stock
+
+Configuration of stock item options:
 
 | Name | Description | Default | Units |
 | ---- | ----------- | ------- | ----- |
-{{ globalsetting("PARAMETER_ENFORCE_UNITS") }}
+{{ globalsetting("SERIAL_NUMBER_GLOBALLY_UNIQUE") }}
+{{ globalsetting("STOCK_ALLOW_EDIT_SERIAL") }}
+{{ globalsetting("STOCK_ALLOW_DELETE_SERIALIZED") }}
+{{ globalsetting("STOCK_DELETE_DEPLETED_DEFAULT") }}
+{{ globalsetting("STOCK_BATCH_CODE_TEMPLATE") }}
+{{ globalsetting("STOCK_LOCATION_DEFAULT_ICON") }}
+{{ globalsetting("STOCK_ENFORCE_BOM_INSTALLATION") }}
+{{ globalsetting("STOCK_ALLOW_OUT_OF_STOCK_TRANSFER") }}
+{{ globalsetting("STOCK_MERGE_ON_TRANSFER") }}
+{{ globalsetting("TEST_STATION_DATA") }}
 
-For more information on parameters, refer to the [parameter documentation](../concepts/parameters.md).
+#### Stock Expiry
 
-### Categories
+| Name | Description | Default | Units |
+| ---- | ----------- | ------- | ----- |
+{{ globalsetting("STOCK_ENABLE_EXPIRY") }}
+{{ globalsetting("STOCK_STALE_DAYS") }}
+{{ globalsetting("STOCK_ALLOW_EXPIRED_SALE") }}
+{{ globalsetting("STOCK_ALLOW_EXPIRED_BUILD") }}
+
+#### Part Stocktake
+
+Refer to the [stocktake settings](../part/stocktake.md#stocktake-settings).
+
+#### Transfer Orders
+
+Refer to the [transfer order settings](../stock/transfer_order.md#transfer-order-settings).
+
+### Manufacturing
+
+Refer to the [build order settings](../manufacturing/build.md#build-order-settings).
+
+### Purchasing
+
+Refer to the [purchase order settings](../purchasing/purchase_order.md#purchase-order-settings).
+
+### Sales
+
+#### Sales Orders
+
+Refer to the [sales order settings](../sales/sales_order.md#sales-order-settings).
+
+#### Return Orders
+
+Refer to the [return order settings](../sales/return_order.md#return-order-settings).
+
+### Plugin Settings
+
+| Name | Description | Default | Units |
+| ---- | ----------- | ------- | ----- |
+{{ globalsetting("ENABLE_PLUGINS_SCHEDULE") }}
+{{ globalsetting("ENABLE_PLUGINS_EVENTS") }}
+{{ globalsetting("ENABLE_PLUGINS_INTERFACE") }}
+{{ globalsetting("ENABLE_PLUGINS_URL") }}
+{{ globalsetting("ENABLE_PLUGINS_APP") }}
+{{ globalsetting("ENABLE_PLUGINS_MAILS") }}
+{{ globalsetting("PLUGIN_ON_STARTUP") }}
+
+## Admin Center
+
+The following options are configured from the *Admin Center*, rather than the *System Settings* page.
+
+### Category Parameters
 
 In this section of the settings, staff users can set a list of parameters associated to a part category.
 
@@ -214,59 +302,6 @@ To add a parameter to a part category:
 4. Click the <span class="badge inventree confirm">Submit</span> button.
 
 After a list of parameters is added to a part category and upon creation of a new part in this category, this list of parameters will be added by default to the new part.
-
-### Stock
-
-Configuration of stock item options
-
-| Name | Description | Default | Units |
-| ---- | ----------- | ------- | ----- |
-{{ globalsetting("SERIAL_NUMBER_GLOBALLY_UNIQUE") }}
-{{ globalsetting("STOCK_ALLOW_EDIT_SERIAL") }}
-{{ globalsetting("STOCK_ALLOW_DELETE_SERIALIZED") }}
-{{ globalsetting("STOCK_DELETE_DEPLETED_DEFAULT") }}
-{{ globalsetting("STOCK_BATCH_CODE_TEMPLATE") }}
-{{ globalsetting("STOCK_ENABLE_EXPIRY") }}
-{{ globalsetting("STOCK_STALE_DAYS") }}
-{{ globalsetting("STOCK_ALLOW_EXPIRED_SALE") }}
-{{ globalsetting("STOCK_ALLOW_EXPIRED_BUILD") }}
-{{ globalsetting("STOCK_LOCATION_DEFAULT_ICON") }}
-{{ globalsetting("STOCK_ENFORCE_BOM_INSTALLATION") }}
-{{ globalsetting("STOCK_ALLOW_OUT_OF_STOCK_TRANSFER") }}
-{{ globalsetting("STOCK_MERGE_ON_TRANSFER") }}
-{{ globalsetting("TEST_STATION_DATA") }}
-
-### Build Orders
-
-Refer to the [build order settings](../manufacturing/build.md#build-order-settings).
-
-### Purchase Orders
-
-Refer to the [purchase order settings](../purchasing/purchase_order.md#purchase-order-settings).
-
-### Sales Orders
-
-Refer to the [sales order settings](../sales/sales_order.md#sales-order-settings).
-
-### Return Orders
-
-Refer to the [return order settings](../sales/return_order.md#return-order-settings).
-
-### Transfer Orders
-
-Refer to the [transfer order settings](../stock/transfer_order.md#transfer-order-settings).
-
-### Plugin Settings
-
-| Name | Description | Default | Units |
-| ---- | ----------- | ------- | ----- |
-{{ globalsetting("PLUGIN_ON_STARTUP") }}
-{{ globalsetting("ENABLE_PLUGINS_URL") }}
-{{ globalsetting("ENABLE_PLUGINS_APP") }}
-{{ globalsetting("ENABLE_PLUGINS_SCHEDULE") }}
-{{ globalsetting("ENABLE_PLUGINS_EVENTS") }}
-{{ globalsetting("ENABLE_PLUGINS_INTERFACE") }}
-{{ globalsetting("ENABLE_PLUGINS_MAILS") }}
 
 ### Machine Settings
 
