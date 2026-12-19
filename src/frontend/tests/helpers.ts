@@ -167,10 +167,18 @@ export const openInNewTab = async (
  * CLick on the 'tab' element with the provided name
  */
 export const loadTab = async (page: Page, tabName: string, exact?: boolean) => {
-  await page
+  const tab = page
     .getByLabel(/panel-tabs-/)
-    .getByRole('tab', { name: tabName, exact: exact ?? false })
-    .click();
+    .getByRole('tab', { name: tabName, exact: exact ?? false });
+
+  // If the tab is clicked while the page is still loading, the panel selection
+  // may be reset - so retry until the tab is actually selected
+  await expect(async () => {
+    await tab.click({ timeout: 5000 });
+    await expect(tab).toHaveAttribute('aria-selected', 'true', {
+      timeout: 2500
+    });
+  }).toPass({ timeout: 30000 });
 
   await page.waitForLoadState('networkidle');
 };
@@ -288,22 +296,61 @@ export const openDetailAction = async (
     .click();
 };
 
+/**
+ * Trigger a data output (export / print) process, and wait for it to complete.
+ *
+ * On completion, the generated output is opened in a new window. The browser
+ * either downloads it (CSV, XLSX, etc) or displays it (e.g. PDF). This helper
+ * waits until the browser has handled the output, and closes any popup window.
+ *
+ * Note: Firefox hands a download which starts in a popup back to the opener
+ * page (the popup is closed, and may never be reported as a 'popup' event).
+ * If the test navigates before the download has started, the navigation is
+ * aborted with "Download is starting" - so we must wait for the download here.
+ */
 export const waitForDataOutput = async (
   page: Page,
-  trigger: () => Promise<unknown>
+  trigger: () => Promise<unknown>,
+  timeout = 15000
 ) => {
-  const closePopup = async (popup: Page) => {
-    await popup.close();
-    await page.bringToFront();
+  const popups: Page[] = [];
+  let outputHandled: () => void = () => {};
+  const handled = new Promise<void>((resolve) => {
+    outputHandled = resolve;
+  });
+
+  const onPopup = (popup: Page) => {
+    popups.push(popup);
+
+    popup.on('download', outputHandled);
+    popup.on('close', outputHandled);
+    popup.on('load', () => {
+      // A document (e.g. PDF) has been loaded into the popup
+      if (!popup.url().startsWith('about:')) {
+        outputHandled();
+      }
+    });
   };
-  page.on('popup', closePopup);
+
+  page.on('popup', onPopup);
+  page.on('download', outputHandled);
 
   try {
     await page.bringToFront();
     await trigger();
     await page.getByText('Process completed successfully').first().waitFor();
+
+    // Wait for the browser to handle the generated output
+    await Promise.race([handled, page.waitForTimeout(timeout)]);
   } finally {
-    page.off('popup', closePopup);
+    page.off('popup', onPopup);
+    page.off('download', outputHandled);
+
+    for (const popup of popups) {
+      await popup.close().catch(() => {});
+    }
+
+    await page.bringToFront();
   }
 };
 

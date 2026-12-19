@@ -564,7 +564,11 @@ export default function BuildDetail() {
             model={ModelType.build}
             id={build.pk}
             title={`${t`Build Order`}: ${build.reference}`}
-            subtitle={`${build.quantity} x ${build.part_detail?.full_name}`}
+            subtitle={
+              build.part_detail?.full_name
+                ? `${build.quantity} x ${build.part_detail.full_name}`
+                : undefined
+            }
             badges={buildBadges}
             editAction={editBuild.open}
             editEnabled={user.hasChangePermission(ModelType.part)}

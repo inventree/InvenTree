@@ -249,7 +249,11 @@ export default function SalesOrderShipmentDetail() {
             model={ModelType.salesordershipment}
             id={shipment.pk}
             title={`${t`Sales Order Shipment`}: ${shipment.reference}`}
-            subtitle={`${t`Sales Order`}: ${shipment.order_detail?.reference}`}
+            subtitle={
+              shipment.order_detail?.reference
+                ? `${t`Sales Order`}: ${shipment.order_detail.reference}`
+                : undefined
+            }
             breadcrumbs={[
               { name: t`Sales`, url: '/sales/' },
               {

@@ -601,15 +601,26 @@ TEMPLATES = [
     }
 ]
 
-# Basic (username:password) authentication against the API - disabled by default
-BASIC_AUTH_ENABLED = get_boolean_setting(
-    'INVENTREE_BASIC_AUTH_ENABLED', 'basic_auth_enabled', True
-)
+# Controls for authentication methods
+AUTH_METHODS = {'basic': True, 'magic_link': False}
+if _enabled_auth := get_setting(
+    'INVENTREE_AUTH_METHODS', 'auth_methods', default_value=None, typecast=dict
+):
+    if isinstance(_enabled_auth, dict):
+        AUTH_METHODS.update(_enabled_auth)
+    else:
+        logger.error('INVENTREE_AUTH_METHODS must be a dictionary')
+        exit(1)
 
+BASIC_AUTH_ENABLED = AUTH_METHODS.get('basic', True)
+"""Basic (username:password) authentication against the API - enabled by default"""
 if BASIC_AUTH_ENABLED and isInServerThread():
     logger.warning(
         'INVE-W18: Basic (username:password) authentication is enabled for the API - this is not recommended'
     )
+
+MAGIC_LINK_ENABLED = AUTH_METHODS.get('magic_link', False)
+"""Magic link authentication against the API - disabled by default"""
 
 REST_FRAMEWORK = {
     'EXCEPTION_HANDLER': 'InvenTree.exceptions.exception_handler',

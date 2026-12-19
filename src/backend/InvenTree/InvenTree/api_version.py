@@ -1,10 +1,13 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 602
+INVENTREE_API_VERSION = 603
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v603 -> 2026-12-18 : https://github.com/inventree/InvenTree/pull/13573
+    - Enforce user permission checks automatically for nested fields
 
 v602 -> 2026-12-17 : https://github.com/inventree/InvenTree/pull/13564
     - The "accept_rows" endpoint for a data import session now offloads the import to the background worker
@@ -108,7 +111,7 @@ v575 -> 2026-11-10 : https://github.com/inventree/InvenTree/pull/13208
     - Adds optional read-only "consumed_by_detail" to the StockItem API
 
 v574 -> 2026-11-07 : https://github.com/inventree/InvenTree/pull/13169
-    - breaking: Basic authentication can now be disabled - controlled with INVENTREE_BASIC_AUTH_ENABLED
+    - breaking: Basic authentication can now be disabled - controlled with INVENTREE_AUTH_METHODS subkey basic
 
 v573 -> 2026-11-07 : https://github.com/inventree/InvenTree/pull/13221
     - Mark audit log changes_detail field as nullable
