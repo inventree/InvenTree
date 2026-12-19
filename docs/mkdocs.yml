@@ -236,7 +236,7 @@ nav:
         - API Mixin: plugins/mixins/api.md
         - App Mixin: plugins/mixins/app.md
         - Barcode Mixin: plugins/mixins/barcode.md
-        - Currency Mixin: plugins/mixins/currency.md
+        - Currency Exchange Mixin: plugins/mixins/currency.md
         - Event Mixin: plugins/mixins/event.md
         - Data Export Mixin: plugins/mixins/export.md
         - Icon Pack Mixin: plugins/mixins/icon.md
