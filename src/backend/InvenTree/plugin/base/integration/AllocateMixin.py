@@ -34,14 +34,24 @@ class AllocateMixin:
     ) -> list:
         """Filter the stock items available for auto-allocation against a build order.
 
+        This method is called once for each candidate list of stock items:
+
+        - Untracked stock: once for each BuildLine which requires allocation
+        - Tracked stock: once for each combination of serialized build output and tracked BuildLine
+
         Arguments:
             build_line: The BuildLine object which is being allocated against
             stock_items: A list of candidate StockItem objects, which have already
                 been filtered against the default allocation rules (e.g. in-stock,
                 matching part / variant / substitute, location, etc)
+            **kwargs (Any): The auto-allocation options (e.g. location, exclude_location,
+                interchangeable, substitutes, optional_items, stock_sort_by).
+                The provided keys depend on how auto-allocation was triggered,
+                so use kwargs.get() to access them.
 
         Returns:
-            A list of StockItem objects to be used for auto-allocation.
+            A list (or other iterable) of StockItem objects to be used for auto-allocation,
+                or None to leave the list unmodified.
 
         The default implementation simply returns the provided list of stock items,
         unmodified.
@@ -53,14 +63,20 @@ class AllocateMixin:
     ) -> list:
         """Filter the stock items available for auto-allocation against a sales order.
 
+        This method is called once for each SalesOrderLineItem which requires allocation.
+
         Arguments:
             order_line: The SalesOrderLineItem object which is being allocated against
             stock_items: A list of candidate StockItem objects, which have already
                 been filtered against the default allocation rules (e.g. in-stock,
                 matching part, location, serialization, etc)
+            **kwargs (Any): The auto-allocation options (e.g. interchangeable,
+                stock_sort_by, serialized_stock).
+                Use kwargs.get() to access them.
 
         Returns:
-            A list of StockItem objects to be used for auto-allocation.
+            A list (or other iterable) of StockItem objects to be used for auto-allocation,
+                or None to leave the list unmodified.
 
         The default implementation simply returns the provided list of stock items,
         unmodified.
@@ -85,8 +101,8 @@ def apply_allocate_mixin(
 
     Each active plugin is given the opportunity to filter / reorder the list,
     receiving the output of the previous plugin as its input. If a plugin raises
-    an exception, or returns a non-list value, its result is discarded and the
-    list is passed unmodified to the next plugin.
+    an exception, or returns a value which cannot be converted to a list, its result
+    is discarded and the list is passed unmodified to the next plugin.
     """
     from plugin import registry
 
