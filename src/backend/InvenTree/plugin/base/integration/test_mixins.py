@@ -15,7 +15,6 @@ from plugin.mixins import (
     AllocateMixin,
     APICallMixin,
     AppMixin,
-    NavigationMixin,
     SettingsMixin,
     UrlsMixin,
 )
@@ -250,48 +249,6 @@ class AppMixinTest(BaseMixinDefinition, TestCase):
         # Verify the full nested path was NOT used as a key
         # (defaultdict would have created an empty entry if accessed)
         self.assertNotIn(nested_plugin_path, fake_all_models)
-
-
-class NavigationMixinTest(BaseMixinDefinition, TestCase):
-    """Tests for NavigationMixin."""
-
-    MIXIN_HUMAN_NAME = 'Navigation Links'
-    MIXIN_NAME = 'navigation'
-    MIXIN_ENABLE_CHECK = 'has_navigation'
-
-    def setUp(self):
-        """Setup for all tests."""
-
-        class NavigationCls(NavigationMixin, InvenTreePlugin):
-            NAVIGATION = [{'name': 'aa', 'link': 'plugin:test:test_view'}]
-            NAVIGATION_TAB_NAME = 'abcd1'
-
-        self.mixin = NavigationCls()
-
-        class NothingNavigationCls(NavigationMixin, InvenTreePlugin):
-            pass
-
-        self.nothing_mixin = NothingNavigationCls()
-
-    def test_function(self):
-        """Test that a correct configuration functions."""
-        # check right configuration
-        self.assertEqual(
-            self.mixin.navigation, [{'name': 'aa', 'link': 'plugin:test:test_view'}]
-        )
-
-        # navigation name
-        self.assertEqual(self.mixin.navigation_name, 'abcd1')
-        self.assertEqual(self.nothing_mixin.navigation_name, '')
-
-    def test_fail(self):
-        """Test that wrong links fail."""
-        with self.assertRaises(NotImplementedError):
-
-            class NavigationCls(NavigationMixin, InvenTreePlugin):
-                NAVIGATION = ['aa', 'aa']
-
-            NavigationCls()
 
 
 class AllocateMixinTest(BaseMixinDefinition, TestCase):

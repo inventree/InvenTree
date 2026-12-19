@@ -140,7 +140,6 @@ Supported mixin classes are:
 | [LocateMixin](./mixins/locate.md) | React to locate events on stock and customize handling |
 | [MachineDriverMixin](./mixins/machine.md) | Integrate custom machine drivers |
 | [MailMixin](./mixins/mail.md) | Customize email handling (incoming and outgoing) |
-| [NavigationMixin](./mixins/navigation.md) | *Legacy:* not used by the current user interface (use the UserInterfaceMixin instead) |
 | [NotificationMixin](./mixins/notification.md) | Add custom ways to deliver notifications to users |
 | [ReportMixin](./mixins/report.md) | Expose custom context data to reports and labels on generation |
 | [ScheduleMixin](./mixins/schedule.md) | Schedule periodic tasks |
