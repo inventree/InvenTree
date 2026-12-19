@@ -119,7 +119,8 @@ class WebhookMixin:
         """Make sure an endpoint exists for each declared webhook.
 
         - Missing endpoints are created, with a random URL
-        - For secret='generate', a random secret is created
+        - For secret='generate', a random secret is created if the endpoint has none
+          (also for an existing endpoint, e.g. if the webhook was changed to a signed verifier)
         - Existing endpoints keep their URL, secrets and active state
 
         Endpoints for webhooks which are no longer declared are kept (with their history),
@@ -140,9 +141,9 @@ class WebhookMixin:
                 created = False
 
             if (
-                created
-                and webhook.secret == 'generate'
+                webhook.secret == 'generate'
                 and webhook.verify.requires_secret
+                and not endpoint.secrets
             ):
                 endpoint.add_secret(webhook.verify.generate_secret())
 

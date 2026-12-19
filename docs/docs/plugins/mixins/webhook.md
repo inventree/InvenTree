@@ -17,7 +17,7 @@ The plugin declares its webhooks, and InvenTree handles the following:
 The plugin itself only has to process verified messages.
 
 !!! tip "Enable Webhook Integration"
-    The *Enable webhook integration* setting (`ENABLE_PLUGINS_WEBHOOK`) must be enabled before plugins can receive webhooks. While it is disabled, no endpoints are created, and every webhook URL returns `404`.
+    The *Enable webhook integration* setting (`ENABLE_PLUGINS_WEBHOOK`) must be enabled before plugins can receive webhooks. While it is disabled, no endpoints are created, every webhook URL returns `404`, and messages which were already stored are not processed or retried. They are processed once the setting is enabled again.
 
 ### Declaring Webhooks
 
@@ -76,7 +76,7 @@ A verifier checks that a message was sent by the expected service, using the sec
 
 | Verifier | Use for | Example |
 | --- | --- | --- |
-| `HmacSignature(header, algorithm='sha256', encoding='base64', prefix='')` | An HMAC of the raw body in a single header (e.g. Shopify, WooCommerce, GitHub) | `HmacSignature(header='X-Hub-Signature-256', encoding='hex', prefix='sha256=')` |
+| `HmacSignature(header, algorithm='sha256', encoding='base64', prefix='')` | An HMAC of the raw body in a single header (e.g. Shopify, WooCommerce, GitHub). `algorithm` is `sha1`, `sha256` or `sha512`; `encoding` is `base64` or `hex`. | `HmacSignature(header='X-Hub-Signature-256', encoding='hex', prefix='sha256=')` |
 | `StandardWebhooks(tolerance=300)` | Services which follow the [Standard Webhooks](https://www.standardwebhooks.com/) specification. Messages with a timestamp more than `tolerance` seconds in the past (or future) are rejected. | `StandardWebhooks()` |
 | `StaticToken(header='Authorization', scheme='')` | Services which send a fixed shared token | `StaticToken(scheme='Bearer ')` |
 | `NoVerification()` | Services which cannot sign their messages | `NoVerification()` |
@@ -86,7 +86,37 @@ A verifier checks that a message was sent by the expected service, using the sec
 
 Headers which carry signatures or tokens (and the `Authorization`, `Cookie` and `Proxy-Authorization` headers) are masked when a message is stored.
 
-A custom verifier can be written by subclassing `plugin.webhooks.WebhookVerifier` and implementing `verify(request, secrets)`. A verifier must only check the request; it must not parse, store or act on its content.
+#### Custom Verifiers
+
+A custom verifier can be written by subclassing `plugin.webhooks.WebhookVerifier`. A verifier must only check the request; it must not parse, store or act on its content.
+
+| Member | Default | Description |
+| --- | --- | --- |
+| `verify(request, secrets)` | *required* | Return `True` if the request is authentic. `secrets` is the list of secrets stored on the endpoint (any one may match). Use `request.body` for the raw body, and compare in constant time (e.g. `hmac.compare_digest`). |
+| `requires_secret` | `True` | If `True`, requests are rejected with `401` while no secret is stored on the endpoint, and a secret is generated for `secret='generate'` |
+| `masked_headers` | `()` | Headers which carry the signature or token. **Set this for every header your verifier reads a secret from**: otherwise, the header is stored in clear text with the message. |
+| `delivery_id_header` | `None` | Header which carries a unique delivery ID, used if the webhook does not set its own `delivery_id_header` |
+| `generate_secret()` | 32 random bytes, URL-safe base64 | Return a new secret for `secret='generate'` and for *Rotate Secret*. Override it if the sender expects a particular secret format. |
+
+```python
+import hmac
+
+from plugin.webhooks import WebhookVerifier
+
+
+class HeaderPassword(WebhookVerifier):
+    """Verify a password sent in the X-Password header."""
+
+    masked_headers = ('X-Password',)
+
+    def verify(self, request, secrets):
+        provided = request.headers.get('X-Password', '')
+
+        return bool(provided) and any(
+            hmac.compare_digest(secret.encode(), provided.encode())
+            for secret in secrets
+        )
+```
 
 ### Receiving Messages
 
@@ -147,7 +177,7 @@ A message moves through these states:
 | **Ignored** | The plugin raised `WebhookIgnored` |
 | **Failed** | Processing raised an error. The message is retried until `max_attempts` is reached. |
 
-A received message is not processed while the plugin is inactive, the endpoint is inactive, or the webhook requires a [run-as user](#run-as-user) which is not set. It is queued again automatically (within a few minutes) once it can be processed. If a worker stops while processing a message, the attempt is marked as failed after 30 minutes, and retried.
+A received message is not processed while webhooks are disabled, the plugin is inactive, the endpoint is inactive, or the webhook requires a [run-as user](#run-as-user) which is not set. It is queued again automatically (within a few minutes) once it can be processed. If a worker stops while processing a message, the attempt is marked as failed after 30 minutes, and retried.
 
 Any message can be replayed at any time from the user interface or the API, whatever its status and number of attempts. A processing step may therefore run more than once for the same message: make processing idempotent where it matters (for example, check whether a sales order for an external order ID already exists before creating one).
 
@@ -159,18 +189,28 @@ The `message` object provides:
 | `message.text` | The body as text (use this for form-encoded or other non-JSON bodies) |
 | `message.raw_body` | The raw body (use `bytes(message.raw_body)`, as some databases return a `memoryview`) |
 | `message.headers` | The request headers (secrets masked) |
+| `message.method` | The HTTP method of the request (e.g. `POST`) |
+| `message.content_type` | The content type of the request body |
 | `message.delivery_id` | The delivery ID, if the sender provides one |
+| `message.message_id` | Unique ID of the stored message (a UUID) |
+| `message.received_at` | When the message was received |
+| `message.attempts` | Number of processing attempts, including the current one |
 | `message.user` | The run-as user of the endpoint, or `None` |
 | `message.endpoint` | The endpoint which received the message |
+
+Treat the `message` object as read-only: do not change or save it. InvenTree records its status, error and processing time once `process_webhook()` returns.
 
 ### Secrets
 
 Secrets are stored on the endpoint, so the plugin does not have to manage them:
 
-- With `secret='generate'`, a random secret is created with the endpoint. An administrator copies it (together with the URL) into the sending service.
+- With `secret='generate'`, a random secret is created with the endpoint. An administrator copies it (together with the URL) into the sending service. If an existing endpoint has no secret (for example, because the webhook was changed from `NoVerification()` or `secret='external'`), one is created when the plugin is next activated.
 - With `secret='external'`, the sending service issues the secret, which an administrator enters in the user interface. A plugin can also store it with `self.set_webhook_secret(key, secret)`, for example after registering the webhook through the service's API.
 
 Secrets can be rotated without downtime: *Rotate Secret* adds a new secret, and the endpoint accepts both the old and the new secret until the old one is removed. Once the sender uses the new secret, remove the old one: *Reveal Secret* lists all secrets of the endpoint, each with a remove button (or use `POST /api/webhooks/endpoints/<id>/remove-secret/` with the old `secret`). The last secret of an endpoint cannot be removed.
+
+!!! warning "Changing the verifier"
+    Secrets are kept when the verifier of a webhook changes. If the new verifier expects a different secret format (for example, `StandardWebhooks` secrets start with `whsec_`), rotate the secret and remove the old one.
 
 Only staff users can reveal, rotate, set or remove secrets. Secrets are only returned by the reveal and rotate actions: they are never included in the endpoint list or detail, or the admin interface, and endpoints are excluded from data exports unless tokens are exported too.
 
@@ -178,6 +218,8 @@ Useful plugin helpers:
 
 | Method | Description |
 | --- | --- |
+| `self.get_webhooks()` | All declared webhooks, as a dict of key and `Webhook` |
+| `self.get_webhook(key)` | The declaration of a single webhook |
 | `self.get_webhook_url(key)` | Absolute URL of a webhook, built from the configured [site URL](../../start/config.md#site-url) (never from a request's host header) |
 | `self.get_webhook_endpoint(key)` | The endpoint of a webhook |
 | `self.set_webhook_secret(key, secret)` | Store a secret issued by the sender |

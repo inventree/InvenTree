@@ -347,6 +347,10 @@ def process_message(message_id) -> Optional[str]:
         ]:
             return None
 
+        if not webhooks_enabled():
+            # Webhooks are switched off - the message is processed once they are enabled again
+            return None
+
         endpoint = message.endpoint
 
         if not endpoint.active:
@@ -492,6 +496,11 @@ def retry_messages() -> int:
                 error='Processing did not finish (worker stopped)',
                 next_attempt_at=current,
             )
+
+    if not webhooks_enabled():
+        # Nothing is processed while webhooks are switched off: due messages are
+        # queued by the first run after they are enabled again
+        return 0
 
     due = Message.objects.filter(
         status=Message.Status.FAILED, next_attempt_at__lte=current

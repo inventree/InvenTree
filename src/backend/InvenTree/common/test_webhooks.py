@@ -345,6 +345,27 @@ class WebhookReceiveTests(WebhookTestMixin, TestCase):
         self.assertEqual(github_again.secrets, github.secrets)
         self.assertEqual(WebhookEndpoint.objects.filter(plugin=PLUGIN_SLUG).count(), 6)
 
+    def test_missing_secret_generated(self):
+        """An existing 'generate' endpoint without a secret gets one on the next sync.
+
+        For example, an endpoint created while the webhook was unverified, which is
+        later changed to a signed verifier.
+        """
+        WebhookEndpoint.objects.filter(plugin=PLUGIN_SLUG).update(secrets=[])
+
+        self.plugin.sync_webhook_endpoints()
+
+        github = WebhookEndpoint.objects.get(plugin=PLUGIN_SLUG, key='github')
+        self.assertEqual(len(github.secrets), 1)
+
+        standard = WebhookEndpoint.objects.get(plugin=PLUGIN_SLUG, key='standard')
+        self.assertTrue(standard.secrets[0].startswith('whsec_'))
+
+        # 'external' and unverified webhooks still get no secret
+        for key in ['shop', 'handshake']:
+            endpoint = WebhookEndpoint.objects.get(plugin=PLUGIN_SLUG, key=key)
+            self.assertEqual(endpoint.secrets, [])
+
     @override_settings(SITE_URL='https://inventree.example.com')
     def test_url_uses_site_url(self):
         """Webhook URLs are built from the site URL, never the request host."""
@@ -906,6 +927,36 @@ class WebhookProcessingTests(WebhookTestMixin, TestCase):
 
         message.refresh_from_db()
         self.assertEqual(message.status, WebhookMessage.Status.RECEIVED)
+
+    def test_disabled_waits(self):
+        """Stored messages are not processed (or retried) while webhooks are switched off."""
+        message = self.receive({'value': 1}, 'd-disabled')
+        WebhookMessage.objects.filter(pk=message.pk).update(
+            status=WebhookMessage.Status.RECEIVED,
+            received_at=now() - timedelta(minutes=10),
+        )
+
+        set_global_setting('ENABLE_PLUGINS_WEBHOOK', False)
+
+        self.assertIsNone(process_message(message.pk))
+
+        with mock.patch('common.webhooks.queue_message') as queued:
+            self.assertEqual(retry_messages(), 0)
+
+        queued.assert_not_called()
+
+        message.refresh_from_db()
+        self.assertEqual(message.status, WebhookMessage.Status.RECEIVED)
+        self.assertEqual(message.attempts, 0)
+
+        # Once enabled again, the message is queued and processed
+        set_global_setting('ENABLE_PLUGINS_WEBHOOK', True)
+
+        with mock.patch('common.webhooks.queue_message') as queued:
+            self.assertEqual(retry_messages(), 1)
+
+        self.assertEqual(str(queued.call_args.args[0]), str(message.pk))
+        self.assertEqual(process_message(message.pk), WebhookMessage.Status.DONE)
 
     def test_retention(self):
         """Messages older than WEBHOOK_RETENTION_DAYS are deleted."""
