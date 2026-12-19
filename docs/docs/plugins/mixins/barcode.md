@@ -229,7 +229,7 @@ The mixin provides helper methods for parsing common barcode formats:
 
 | Method | Description |
 | --- | --- |
-| `parse_ecia_barcode2d(barcode_data)` | Parse an [ECIA](https://www.ecianow.org/assets/docs/ECIA_Specifications.pdf) 2D barcode (ISO/IEC 15434 format) into standard field names, using the mapping returned by `ecia_field_map()` |
+| `parse_ecia_barcode2d(barcode_data)` | Parse an ECIA 2D barcode (ISO/IEC 15434 format) into standard field names, using the mapping returned by `ecia_field_map()` |
 | `parse_isoiec_15434_barcode2d(barcode_data)` | Split an ISO/IEC 15434 barcode into its data fields. Returns an empty list if the barcode header does not match. |
 | `split_fields(barcode_data, delimiter, header, trailer)` | Generic helper to strip a header and trailer, and split the barcode data into fields |
 
