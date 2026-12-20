@@ -35,6 +35,26 @@ class ResourceLockedError(APIException):
     default_code = 'resource_locked'
 
 
+def field_validation_error(
+    exc: DjangoValidationError, field: str
+) -> DjangoValidationError:
+    """Return a ValidationError which reports all messages of the provided error against a single field.
+
+    A validator (e.g. a validation plugin) may raise a ValidationError with a single message,
+    a list of messages, or a dict of field errors. Reading 'exc.message' only works for
+    the first form (and does not substitute message parameters), so use this function
+    to re-raise such an error against a particular model field.
+
+    Arguments:
+        exc: The ValidationError which was raised
+        field: The name of the field to report the error(s) against
+
+    Returns:
+        A ValidationError of the form {field: [messages]}
+    """
+    return DjangoValidationError({field: exc.messages})
+
+
 def log_error(
     path: Optional[str] = None,
     error_name: Optional[str] = None,

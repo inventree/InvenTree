@@ -18,14 +18,18 @@ class SampleIconPlugin(IconPackMixin, InvenTreePlugin):
 
     def icon_packs(self):
         """Return a list of custom icon packs."""
+        # Note: To keep this sample self-contained, it reuses the Tabler Icons font files
+        # which are shipped with InvenTree (the variant codes below are Tabler glyphs).
+        # A real plugin ships its own font files in its 'static' directory, and
+        # references them using self.plugin_static_file('fonts', 'my-icons.woff2')
         return [
             IconPack(
                 name='My Custom Icons',
                 prefix='my',
                 fonts={
-                    'woff2': static('fontawesome/webfonts/fa-regular-400.woff2'),
-                    'woff': static('fontawesome/webfonts/fa-regular-400.woff'),
-                    'truetype': static('fontawesome/webfonts/fa-regular-400.ttf'),
+                    'woff2': static('tabler-icons/tabler-icons.woff2'),
+                    'woff': static('tabler-icons/tabler-icons.woff'),
+                    'truetype': static('tabler-icons/tabler-icons.ttf'),
                 },
                 icons={
                     'my-icon': {

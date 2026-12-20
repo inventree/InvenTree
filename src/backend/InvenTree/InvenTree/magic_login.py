@@ -32,6 +32,10 @@ class InvenTreeSesameBackend(SesameModelBackend):
         provided credentials - a catch-all signature means this backend is also called for
         username/password logins, which then raise a TypeError instead of failing cleanly.
         """
+        if not settings.MAGIC_LINK_ENABLED:
+            logger.warning('Magic login attempted while disabled')
+            return None
+
         user = super().authenticate(
             request, sesame=sesame, scope=scope, max_age=max_age
         )
@@ -74,6 +78,9 @@ class GetSimpleLoginView(GenericAPIView):
 
     def post(self, request, *args, **kwargs):
         """Get the token for the current user or fail."""
+        if settings.MAGIC_LINK_ENABLED is False:
+            return Response({'status': 'error'}, status=403)
+
         serializer = self.serializer_class(data=request.data)
         serializer.is_valid(raise_exception=True)
         self.email_submitted(email=serializer.data['email'])

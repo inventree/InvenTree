@@ -224,8 +224,10 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
         'default': False,
     },
     'INVENTREE_RESTRICT_ABOUT': {
-        'name': _('Restrict showing `about`'),
-        'description': _('Show the `about` modal only to superusers'),
+        'name': _('Restrict version display'),
+        'description': _(
+            'Show the system version information modal only to superusers'
+        ),
         'validator': bool,
         'default': False,
     },

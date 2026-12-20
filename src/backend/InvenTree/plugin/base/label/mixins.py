@@ -129,10 +129,13 @@ class LabelPrintingMixin:
             label: The LabelTemplate object to use for printing
             output: The DataOutput object used to store the results
             items: The list of database items to print (e.g. StockItem instances)
-            request: The HTTP request object which triggered this print job
+            request: The HTTP request object which triggered this print job.
+                Label printing is run by the background worker, so this is always None
+                when called by InvenTree - use the 'user' keyword argument instead.
 
         Keyword Arguments:
-            printing_options: The printing options set for this print job defined in the PrintingOptionsSerializer
+            user (User): The user who triggered this print job (may be None)
+            printing_options (dict): A dict of the printing options set for this print job, as defined in the PrintingOptionsSerializer
 
         Returns:
             None. Output data should be stored in the provided DataOutput object
@@ -212,6 +215,11 @@ class LabelPrintingMixin:
     def get_generated_file(self, **kwargs):
         """Return the generated file for download (or None, if this plugin does not generate a file output).
 
+        Called by the default print_labels() implementation, after print_label() has been called for each item.
+        The returned file (e.g. a django ContentFile) is attached to the DataOutput object, so the user can download it.
+
+        The keyword arguments are the same arguments which were passed to print_label() for the last item.
+
         The default implementation returns None, but this can be overridden by the particular plugin.
         """
         return None
@@ -221,7 +229,9 @@ class LabelPrintingMixin:
 
         kwargs:
             pdf_data: Raw PDF data of the rendered label
+            png_file: The rendered label as a PIL Image object (or None, if conversion failed)
             filename: The filename of this PDF label
+            context: The template context used to render the label (not provided if BLOCKING_PRINT is False)
             label_instance: The instance of the label model which triggered the print_label() method
             item_instance: The instance of the database model against which the label is printed
             output: The DataOutput object used to store the results of the print job
@@ -243,12 +253,14 @@ class LabelPrintingMixin:
         """Return a serializer class instance with dynamic printing options.
 
         Arguments:
-            request: The request made to print a label or interfering the available serializer fields via an OPTIONS request
-            *args, **kwargs: need to be passed to the serializer instance
+            request: The request made to print a label, or to determine the available serializer fields via an OPTIONS request
+            *args (Any): Passed through to the serializer constructor
+            **kwargs (Any): Passed through to the serializer constructor (e.g. 'data' and 'context')
 
         Returns:
-            A class instance of a DRF serializer class, by default this an instance of
-            self.PrintingOptionsSerializer using the *args, **kwargs if existing for this plugin
+            A DRF serializer instance, or None if this plugin does not define any printing options.
+            By default, this is an instance of self.PrintingOptionsSerializer (if defined),
+            constructed with the provided *args and **kwargs.
         """
         serializer = getattr(self, 'PrintingOptionsSerializer', None)
 
@@ -258,7 +270,15 @@ class LabelPrintingMixin:
         return serializer(*args, **kwargs)
 
     def before_printing(self):
-        """Hook method called before printing labels."""
+        """Hook method called before printing labels.
+
+        Called (in the background worker) before print_labels(), for each print job.
+        Can be used to reset any state stored on the plugin instance.
+        """
 
     def after_printing(self):
-        """Hook method called after printing labels."""
+        """Hook method called after printing labels.
+
+        Called (in the background worker) after print_labels() has completed successfully.
+        Not called if print_labels() raises an exception.
+        """

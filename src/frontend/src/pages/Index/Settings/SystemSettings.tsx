@@ -4,6 +4,7 @@ import {
   IconBellCog,
   IconBox,
   IconBuildingFactory2,
+  IconClockCog,
   IconCurrencyDollar,
   IconDeviceDesktop,
   IconFileAnalytics,
@@ -41,39 +42,39 @@ export default function SystemSettings() {
         label: t`Server`,
         icon: <IconServerCog />,
         content: (
-          <>
-            <GlobalSettingList
-              heading={t`Server Settings`}
-              keys={[
-                'INVENTREE_BASE_URL',
-                'INVENTREE_COMPANY_NAME',
-                'INVENTREE_DEFAULT_INTERNAL_COMPANY',
-                'INVENTREE_INSTANCE',
-                'INVENTREE_INSTANCE_TITLE',
-                'INVENTREE_INSTANCE_ID',
-                'INVENTREE_ANNOUNCE_ID',
-                'INVENTREE_LINK_PROOF',
-                'INVENTREE_SHOW_SUPERUSER_BANNER',
-                'INVENTREE_SHOW_ADMIN_BANNER',
-                'INVENTREE_RESTRICT_ABOUT',
-                'INVENTREE_UPLOAD_MAX_SIZE',
-                'INVENTREE_STRICT_URLS'
-              ]}
-            />
-            <GlobalSettingList
-              heading={t`Scheduled Tasks`}
-              keys={[
-                'INVENTREE_UPDATE_CHECK_INTERVAL',
-                'INVENTREE_BACKUP_ENABLE',
-                'INVENTREE_BACKUP_DAYS',
-                'INVENTREE_DELETE_TASKS_DAYS',
-                'INVENTREE_DELETE_ERRORS_DAYS',
-                'INVENTREE_DELETE_NOTIFICATIONS_DAYS',
-                'INVENTREE_DELETE_EMAIL_DAYS',
-                'INVENTREE_PROTECT_EMAIL_LOG'
-              ]}
-            />
-          </>
+          <GlobalSettingList
+            keys={[
+              'INVENTREE_BASE_URL',
+              'INVENTREE_COMPANY_NAME',
+              'INVENTREE_DEFAULT_INTERNAL_COMPANY',
+              'INVENTREE_INSTANCE',
+              'INVENTREE_INSTANCE_TITLE',
+              'INVENTREE_INSTANCE_ID',
+              'INVENTREE_ANNOUNCE_ID',
+              'INVENTREE_LINK_PROOF',
+              'INVENTREE_UPLOAD_MAX_SIZE',
+              'INVENTREE_STRICT_URLS'
+            ]}
+          />
+        )
+      },
+      {
+        name: 'tasks',
+        label: t`Scheduled Tasks`,
+        icon: <IconClockCog />,
+        content: (
+          <GlobalSettingList
+            keys={[
+              'INVENTREE_UPDATE_CHECK_INTERVAL',
+              'INVENTREE_BACKUP_ENABLE',
+              'INVENTREE_BACKUP_DAYS',
+              'INVENTREE_DELETE_TASKS_DAYS',
+              'INVENTREE_DELETE_ERRORS_DAYS',
+              'INVENTREE_DELETE_NOTIFICATIONS_DAYS',
+              'INVENTREE_DELETE_EMAIL_DAYS',
+              'INVENTREE_PROTECT_EMAIL_LOG'
+            ]}
+          />
         )
       },
       {
@@ -139,6 +140,9 @@ export default function SystemSettings() {
             keys={[
               'DISPLAY_FULL_NAMES',
               'DISPLAY_PROFILE_INFO',
+              'INVENTREE_SHOW_SUPERUSER_BANNER',
+              'INVENTREE_SHOW_ADMIN_BANNER',
+              'INVENTREE_RESTRICT_ABOUT',
               'REGIONAL_LOCALE',
               'WEEK_STARTS_ON',
               'CALENDAR_HORIZON_MONTHS'

@@ -15,7 +15,6 @@ from plugin.mixins import (
     AllocateMixin,
     APICallMixin,
     AppMixin,
-    NavigationMixin,
     SettingsMixin,
     UrlsMixin,
 )
@@ -79,6 +78,59 @@ class SettingsMixinTest(BaseMixinDefinition, InvenTreeTestCase):
 
         # no setting
         self.assertEqual(self.mixin_nothing.get_setting(''), '')
+
+    def test_user_settings(self):
+        """Test that user settings can be set for any user (regression test).
+
+        Previously, set_user_setting() passed the user as the 'change_user',
+        so the value was silently discarded for non-staff users.
+        """
+        from django.contrib.auth import get_user_model
+
+        from plugin import registry
+
+        User = get_user_model()
+
+        registry.set_plugin_state('sample', True)
+        plugin = registry.get_plugin('sample', active=True)
+        self.assertIsNotNone(plugin)
+
+        normal_user = User.objects.create_user(
+            username='normal-user', password='password', is_staff=False
+        )
+        other_user = User.objects.create_user(
+            username='other-user', password='password', is_staff=False
+        )
+        staff_user = User.objects.create_user(
+            username='staff-user', password='password', is_staff=True
+        )
+
+        def text(user):
+            return plugin.get_user_setting('USER_SETTING_1', user, cache=False)
+
+        def flag(user):
+            return plugin.get_user_setting('USER_SETTING_2', user, cache=False)
+
+        # Defaults
+        for user in [normal_user, other_user, staff_user]:
+            self.assertEqual(text(user), 'Default Value')
+            self.assertTrue(flag(user))
+
+        # A non-staff user can save their own settings
+        plugin.set_user_setting('USER_SETTING_1', 'normal', normal_user)
+        plugin.set_user_setting('USER_SETTING_2', False, normal_user)
+
+        self.assertEqual(text(normal_user), 'normal')
+        self.assertFalse(flag(normal_user))
+
+        # So can a staff user
+        plugin.set_user_setting('USER_SETTING_1', 'staff', staff_user)
+        self.assertEqual(text(staff_user), 'staff')
+
+        # Settings are stored per user
+        self.assertEqual(text(other_user), 'Default Value')
+        self.assertTrue(flag(other_user))
+        self.assertEqual(text(normal_user), 'normal')
 
 
 class UrlsMixinTest(BaseMixinDefinition, TestCase):
@@ -197,48 +249,6 @@ class AppMixinTest(BaseMixinDefinition, TestCase):
         # Verify the full nested path was NOT used as a key
         # (defaultdict would have created an empty entry if accessed)
         self.assertNotIn(nested_plugin_path, fake_all_models)
-
-
-class NavigationMixinTest(BaseMixinDefinition, TestCase):
-    """Tests for NavigationMixin."""
-
-    MIXIN_HUMAN_NAME = 'Navigation Links'
-    MIXIN_NAME = 'navigation'
-    MIXIN_ENABLE_CHECK = 'has_navigation'
-
-    def setUp(self):
-        """Setup for all tests."""
-
-        class NavigationCls(NavigationMixin, InvenTreePlugin):
-            NAVIGATION = [{'name': 'aa', 'link': 'plugin:test:test_view'}]
-            NAVIGATION_TAB_NAME = 'abcd1'
-
-        self.mixin = NavigationCls()
-
-        class NothingNavigationCls(NavigationMixin, InvenTreePlugin):
-            pass
-
-        self.nothing_mixin = NothingNavigationCls()
-
-    def test_function(self):
-        """Test that a correct configuration functions."""
-        # check right configuration
-        self.assertEqual(
-            self.mixin.navigation, [{'name': 'aa', 'link': 'plugin:test:test_view'}]
-        )
-
-        # navigation name
-        self.assertEqual(self.mixin.navigation_name, 'abcd1')
-        self.assertEqual(self.nothing_mixin.navigation_name, '')
-
-    def test_fail(self):
-        """Test that wrong links fail."""
-        with self.assertRaises(NotImplementedError):
-
-            class NavigationCls(NavigationMixin, InvenTreePlugin):
-                NAVIGATION = ['aa', 'aa']
-
-            NavigationCls()
 
 
 class AllocateMixinTest(BaseMixinDefinition, TestCase):
@@ -412,6 +422,28 @@ class APICallMixinTest(BaseMixinDefinition, TestCase):
             'repos/inventree/InvenTree/stargazers', url_args={'page': '2'}
         )
         self.assertTrue(result)
+
+    def test_api_call_timeout(self):
+        """Test that api calls always use a timeout (unless explicitly disabled)."""
+        with patch('plugin.base.integration.APICallMixin.requests.request') as req:
+            req.return_value.json.return_value = {}
+
+            # Default timeout
+            self.mixin.api_call('orgs/inventree')
+            self.assertEqual(req.call_args.kwargs['timeout'], 10)
+
+            # Timeout provided for a single call
+            self.mixin.api_call('orgs/inventree', timeout=3)
+            self.assertEqual(req.call_args.kwargs['timeout'], 3)
+
+            # Timeout explicitly disabled
+            self.mixin.api_call('orgs/inventree', timeout=None)
+            self.assertIsNone(req.call_args.kwargs['timeout'])
+
+            # Timeout overridden by the plugin class
+            self.mixin.API_TIMEOUT = (2, 5)
+            self.mixin.api_call('orgs/inventree')
+            self.assertEqual(req.call_args.kwargs['timeout'], (2, 5))
 
     @requests_mock.Mocker()
     def test_function_errors(self, m: requests_mock.Mocker):

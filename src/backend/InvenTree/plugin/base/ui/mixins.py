@@ -54,8 +54,11 @@ class UIFeature(TypedDict):
 class CustomPanelOptions(TypedDict):
     """Options type definition for a custom panel.
 
-    Attributes:
-        icon: The icon of the panel (optional, must be a valid icon identifier).
+    Custom panels do not currently support any options.
+
+    Note:
+        The panel icon is set using the top-level 'icon' field of the UIFeature,
+        not in the options dict.
     """
 
 
@@ -64,7 +67,7 @@ class CustomDashboardItemOptions(TypedDict):
 
     Attributes:
         width: The minimum width of the dashboard item (integer, defaults to 2)
-        height: The minimum height of the dashboard item (integer, defaults to 2)
+        height: The minimum height of the dashboard item (integer, defaults to 1)
     """
 
     width: int
@@ -260,5 +263,11 @@ class UserInterfaceMixin:
         return []
 
     def get_ui_routes(self, request, context, **kwargs):
-        """Return a list of custom React routes."""
+        """Return a list of custom React routes.
+
+        The 'request' argument is the HTTPRequest object (including user information).
+        The 'context' argument contains the query parameters provided by the UI (none are currently provided).
+
+        Each route must provide the route path (relative to /web/plugin/<plugin-slug>/) in options['path'].
+        """
         return []

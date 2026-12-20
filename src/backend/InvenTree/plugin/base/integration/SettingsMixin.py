@@ -87,8 +87,14 @@ class SettingsMixin:
 
         Arguments:
             key: The 'name' of the setting value to be retrieved
-            cache: Whether to use cached value (default = False)
+            cache: Whether to use the global cache (default = False).
+                Note that a value which has already been read during the current request
+                is always returned from the request cache.
             backup_value: A backup value to return if the setting is not found
+
+        Returns:
+            The setting value. Values for settings with a `bool` or `int` validator are
+            converted to that type; all other values (including `float` settings) are returned as strings.
         """
         from plugin.models import PluginSetting
 
@@ -104,7 +110,11 @@ class SettingsMixin:
         Arguments:
             key: The 'name' of the setting value to be set
             value: The value to be set for the setting
-            user: The user who is making the change (optional)
+            user: The user who is making the change (optional).
+                Note: This argument is currently ignored.
+
+        Raises:
+            ValidationError: If the value does not pass the setting's validation checks
         """
         from plugin import registry
         from plugin.models import PluginSetting
@@ -129,8 +139,11 @@ class SettingsMixin:
         Arguments:
             key: The 'name' of the user setting value to be retrieved
             user: The user for which the setting is to be retrieved
-            cache: Whether to use cached value (default = False)
+            cache: Whether to use the global cache (default = False)
             backup_value: A backup value to return if the setting is not found
+
+        Returns:
+            The setting value, converted in the same way as for `get_setting`.
         """
         from plugin.models import PluginUserSetting
 
@@ -164,10 +177,15 @@ class SettingsMixin:
             logger.error("Plugin configuration not found for plugin '%s'", self.slug)
             return
 
-        PluginUserSetting.set_setting(key, value, user, user=user, plugin=plugin)
+        # Note: The user is *not* passed as the 'change_user' (positional argument),
+        # as that would prevent non-staff users from saving their own settings
+        PluginUserSetting.set_setting(key, value, user=user, plugin=plugin)
 
-    def check_settings(self):
-        """Check if all required settings for this machine are defined.
+    def check_settings(self) -> tuple[bool, list[str]]:
+        """Check if all required settings for this plugin are defined.
+
+        A setting is "missing" if it is marked as `required`, and its value (or default value) is empty.
+        Only the settings defined in `SETTINGS` are checked - `USER_SETTINGS` are ignored.
 
         Warning: This method cannot be used in the __init__ function of the plugin
 

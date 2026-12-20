@@ -53,13 +53,24 @@ class BarcodeMixin:
     def scan(self, barcode_data: str, user, **kwargs) -> dict | None:
         """Scan a barcode against this plugin.
 
-        This method is explicitly called from the /scan/ API endpoint,
-        and thus it is expected that any barcode which matches this barcode will return a result.
+        This method is called from the barcode scanning API endpoints
+        (`/api/barcode/`, `/api/barcode/po-allocate/` and `/api/barcode/so-allocate/`).
+        Plugins are queried in order of `BARCODE_PRIORITY`, and the first plugin
+        which returns a successful match is used.
 
-        If this plugin finds a match against the provided barcode, it should return a dict object
-        with the intended result.
+        Arguments:
+            barcode_data: The raw barcode data
+            user (User): The User who scanned the barcode
+            **kwargs (Any): Additional (validated) fields provided to the API endpoint
 
-        Default return value is None
+        Returns:
+            None (or an empty dict) if the barcode does not match.
+                A dict containing an `error` key if the barcode is recognized, but cannot be processed.
+                Otherwise, a dict containing the matched object(s), keyed by model type.
+
+        Raises:
+            PermissionDenied: The error is returned to the client, and no further plugins are queried.
+                Any other exception is logged, and the next plugin is queried.
         """
         return None
 
@@ -80,10 +91,19 @@ class BarcodeMixin:
     def generate(self, model_instance: InvenTreeBarcodeMixin) -> str:
         """Generate barcode data for the given model instance.
 
+        This method is only called for the plugin which is selected via the
+        BARCODE_GENERATION_PLUGIN setting.
+
+        A plugin which does not support barcode generation must not override this method
+        (or must raise NotImplementedError). To determine whether a plugin supports barcode
+        generation, this method is called with `model_instance=None` - any exception other
+        than NotImplementedError is taken to mean that generation is supported.
+
         Arguments:
             model_instance: The model instance to generate barcode data for. It is extending the InvenTreeBarcodeMixin.
 
-        Returns: The generated barcode data.
+        Returns:
+            The generated barcode data (str).
         """
         raise NotImplementedError('Generate must be implemented by a plugin')
 
@@ -257,9 +277,11 @@ class SupplierBarcodeMixin(BarcodeMixin):
         """Method to extract barcode fields from barcode data.
 
         This method should return a dict object where the keys are the field names,
-        as per the "standard field names" (defined in the SuppliedBarcodeMixin class).
+        as per the "standard field names" (defined in the SupplierBarcodeMixin class).
 
-        This method *must* be implemented by each plugin
+        This method *must* be implemented by each plugin. It is called for every
+        scanned barcode, so it should return an empty dict (rather than raising an exception)
+        if the barcode data is not in the expected format.
 
         Returns:
             A dict object containing the barcode fields.
@@ -333,11 +355,11 @@ class SupplierBarcodeMixin(BarcodeMixin):
 
         Arguments:
             barcode_data: The raw barcode data
-            user: The User performing the action
-            supplier: The Company object to receive against (or None)
-            purchase_order: The PurchaseOrder object to receive against (or None)
-            line_item: The PurchaseOrderLineItem object to receive against (or None)
-            location: The StockLocation object to receive into (or None)
+            user (User): The User performing the action
+            supplier (Company): The Company object to receive against (or None)
+            purchase_order (PurchaseOrder): The PurchaseOrder object to receive against (or None)
+            line_item (PurchaseOrderLineItem): The PurchaseOrderLineItem object to receive against (or None)
+            location (StockLocation): The StockLocation object to receive into (or None)
             auto_allocate: If True, automatically receive the item (if possible)
 
         Returns:
