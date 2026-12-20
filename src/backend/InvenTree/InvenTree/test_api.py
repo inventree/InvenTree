@@ -143,6 +143,35 @@ class OAuth2ApplicationAPITests(InvenTreeAPITestCase):
             expected_code=403,
         )
 
+        # no modification of the built-in client
+        url = reverse('api-oauth2-detail', kwargs={'pk': built_in.pk})
+
+        for payload in [
+            {'redirect_uris': 'https://evil.example.com/callback'},
+            {'skip_authorization': True},
+            {'authorization_grant_type': Application.GRANT_CLIENT_CREDENTIALS},
+            {'name': 'Renamed'},
+        ]:
+            self.patch(url, payload, expected_code=403)
+
+        self.put(
+            url,
+            {
+                'name': 'Built-In OIDC Client',
+                'client_type': Application.CLIENT_PUBLIC,
+                'authorization_grant_type': Application.GRANT_AUTHORIZATION_CODE,
+                'redirect_uris': 'https://evil.example.com/callback',
+                'skip_authorization': True,
+                'algorithm': Application.RS256_ALGORITHM,
+            },
+            expected_code=403,
+        )
+
+        built_in.refresh_from_db()
+        self.assertEqual(built_in.name, 'Built-In OIDC Client')
+        self.assertEqual(built_in.redirect_uris, 'https://example.com/callback')
+        self.assertFalse(built_in.skip_authorization)
+
     def test_create_application(self):
         """An admin should be able to create a custom OAuth2 application."""
         payload = {

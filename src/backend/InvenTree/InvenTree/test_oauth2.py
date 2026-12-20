@@ -24,7 +24,12 @@ from InvenTree.schema import combine_scope_alternatives
 from InvenTree.unit_test import InvenTreeAPITestCase
 from users.authentication import ExtendedOAuth2Authentication
 from users.models import ApiToken
-from users.oauth2_scopes import DEFAULT_READ, DEFAULT_STAFF, oauth2_scopes
+from users.oauth2_scopes import (
+    DEFAULT_READ,
+    DEFAULT_STAFF,
+    DEFAULT_WRITE,
+    oauth2_scopes,
+)
 
 # Any client which is not a browser can set a matching CSRF cookie and header
 CSRF_TOKEN = 'A' * 32
@@ -113,6 +118,61 @@ class OAuth2ScopeTests(InvenTreeAPITestCase):
 
         victim.refresh_from_db()
         self.assertTrue(victim.is_staff)
+
+    def test_staff_endpoints_require_staff_scope(self):
+        """Staff-only endpoints require the staff scope - general read/write scopes are not sufficient."""
+        from error_report.models import Error
+
+        error = Error.objects.create()
+        detail = reverse('api-error-detail', kwargs={'pk': error.pk})
+
+        read_urls = [
+            reverse('api-error-list'),
+            detail,
+            reverse('api-task-overview'),
+            reverse('api-pending-task-list'),
+            reverse('api-scheduled-task-list'),
+            reverse('api-failed-task-list'),
+        ]
+
+        write_requests = [
+            ('DELETE', detail, None),
+            ('DELETE', reverse('api-error-list'), {'items': [error.pk]}),
+            ('DELETE', reverse('api-pending-task-list'), {'items': [1]}),
+            ('DELETE', reverse('api-failed-task-list'), {'items': [1]}),
+            ('POST', reverse('api-currency-refresh'), None),
+        ]
+
+        token = self.get_token(f'openid {DEFAULT_READ} {DEFAULT_WRITE}')
+
+        for url in read_urls:
+            response = self.oauth2_request(token, 'GET', url)
+            self.assertEqual(response.status_code, 403, url)
+
+        for method, url, data in write_requests:
+            response = self.oauth2_request(token, method, url, data)
+            self.assertEqual(response.status_code, 403, f'{method} {url}')
+
+        self.assertTrue(Error.objects.filter(pk=error.pk).exists())
+
+        # With the staff scope, the token can access the endpoints (as the user is staff)
+        token = self.get_token(f'openid {DEFAULT_STAFF}')
+
+        for url in read_urls:
+            response = self.oauth2_request(token, 'GET', url)
+            self.assertEqual(response.status_code, 200, url)
+
+        response = self.oauth2_request(token, 'DELETE', detail)
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(Error.objects.filter(pk=error.pk).exists())
+
+        # A non-staff user cannot access the endpoints, even with the staff scope
+        self.user.is_staff = False
+        self.user.save()
+
+        for url in read_urls:
+            response = self.oauth2_request(token, 'GET', url)
+            self.assertEqual(response.status_code, 403, url)
 
     def test_write_requires_role_scope(self):
         """Creating an object requires the 'add' scopes for the associated roles."""

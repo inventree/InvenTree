@@ -35,6 +35,7 @@ declare global {
       base_url?: string;
       api_host?: string;
       sentry_dsn?: string;
+      tracing_enabled?: boolean;
       environment?: string;
       mobile_mode?: 'default' | 'allow-ignore' | 'allow-always';
     };
@@ -101,29 +102,56 @@ window.INVENTREE_SETTINGS = {
   ...loaded_vals
 };
 
+// Sentry SDK, once loaded (only if a DSN is configured)
+let sentry: typeof import('@sentry/react') | undefined;
+
 if (window.INVENTREE_SETTINGS.sentry_dsn) {
   console.log('Sentry enabled');
   // Loaded on demand to keep Sentry out of the initial bundle
   import('@sentry/react')
-    .then((Sentry) =>
+    .then((Sentry) => {
       Sentry.init({
         dsn: window.INVENTREE_SETTINGS.sentry_dsn,
         tracesSampleRate: 1.0,
         environment: window.INVENTREE_SETTINGS.environment || 'default'
-      })
-    )
+      });
+      sentry = Sentry;
+    })
     .catch((err) => {
       console.error('Failed to load Sentry:', err);
     });
 }
+
+/**
+ * Report a React rendering error to Sentry (if enabled).
+ *
+ * Installed as the React root's error handler, so errors caught by *any*
+ * error boundary (including plugin-provided ones) are reported - rather than
+ * each boundary needing to import the Sentry SDK itself.
+ */
+function reportReactError(
+  error: unknown,
+  errorInfo: { componentStack?: string },
+  caught: boolean
+) {
+  // Supplying these handlers replaces React's own console logging
+  console.error(error);
+
+  sentry?.captureReactException(error, errorInfo, {
+    mechanism: { handled: caught }
+  });
+}
+
 // Redirect to base url if on /
 if (window.location.pathname === '/') {
   window.location.replace(`/${getBaseUrl()}`);
 }
 
-ReactDOMClient.createRoot(
-  document.getElementById('root') as HTMLElement
-).render(
+ReactDOMClient.createRoot(document.getElementById('root') as HTMLElement, {
+  onCaughtError: (error, errorInfo) => reportReactError(error, errorInfo, true),
+  onUncaughtError: (error, errorInfo) =>
+    reportReactError(error, errorInfo, false)
+}).render(
   <StrictMode>
     <MainView />
   </StrictMode>

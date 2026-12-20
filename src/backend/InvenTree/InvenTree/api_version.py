@@ -1,15 +1,21 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 604
+INVENTREE_API_VERSION = 605
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
 
-v604 -> 2026-12-19 : https://github.com/inventree/InvenTree/pull/xxxxx
+v605 -> 2026-12-19 : https://github.com/inventree/InvenTree/pull/xxxxx
     - Webhook support reworked into the WebhookMixin plugin mixin; existing webhook endpoints are removed
     - The /api/webhook/<endpoint>/ receiver now verifies, stores and queues messages for the owning plugin
     - Adds /api/webhooks/endpoints/ and /api/webhooks/messages/ management endpoints
+
+v604 -> 2026-12-20 : https://github.com/inventree/InvenTree/pull/13599
+    - SSO (SocialApp) and OAuth2 application admin endpoints now require the staff flag and the admin role, including for read access
+    - The SocialApp "secret" field is now write-only, and a blank value on update keeps the existing secret
+    - The built-in default OIDC client can no longer be modified via the API
+    - Staff-only error report, background task and currency refresh endpoints now require the staff scope for OAuth2 tokens
 
 v603 -> 2026-12-18 : https://github.com/inventree/InvenTree/pull/13573
     - Enforce user permission checks automatically for nested fields

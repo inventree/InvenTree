@@ -124,7 +124,11 @@ export {
   type ActionButtonProps
 } from './components/ActionButton';
 export { AddItemButton } from './components/AddItemButton';
-export { Boundary, DefaultFallback } from './components/Boundary';
+export {
+  Boundary,
+  DefaultFallback,
+  type FallbackRender
+} from './components/Boundary';
 export { ButtonMenu } from './components/ButtonMenu';
 export { CopyButton } from './components/CopyButton';
 export { CopyableCell } from './components/CopyableCell';

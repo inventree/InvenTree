@@ -5,6 +5,7 @@ import { useShallow } from 'zustand/react/shallow';
 
 import { setApiDefaults } from '../App';
 import { useLocalState } from '../states/LocalState';
+import { prefetchUserState } from '../states/UserState';
 
 function checkMobile() {
   const { height, width } = useViewportSize();
@@ -33,6 +34,9 @@ export default function MainView() {
     try {
       // Local state initialization
       setApiDefaults();
+      // Start the initial login check's requests now, rather than once the
+      // (comparatively large) layout chunks needed to reach it have loaded
+      prefetchUserState();
     } catch (e) {
       console.error(e);
     }

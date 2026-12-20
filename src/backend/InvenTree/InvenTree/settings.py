@@ -1100,6 +1100,10 @@ else:
 
 # Load settings for the frontend interface
 FRONTEND_SETTINGS = config.get_frontend_settings(debug=DEBUG)
+
+# Let the frontend know whether to attach trace context to its API requests
+# (and report the end of each traced request batch) - pointless otherwise
+FRONTEND_SETTINGS['tracing_enabled'] = TRACING_ENABLED
 FRONTEND_URL_BASE = FRONTEND_SETTINGS['base_url']
 
 # Load the allauth social backends

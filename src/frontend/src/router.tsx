@@ -1,7 +1,13 @@
-import { lazy } from 'react';
-import { Navigate, Route, Routes } from 'react-router';
+import {
+  Navigate,
+  Route,
+  type RouteObject,
+  Routes,
+  createRoutesFromChildren,
+  matchRoutes
+} from 'react-router';
 
-import { EagerLoadable, Loadable } from './functions/loading';
+import { EagerLoadable, PreloadableLoadable } from './functions/loading';
 import { onLocaleReady } from './functions/localeReady';
 
 // Lazy loaded pages
@@ -15,125 +21,127 @@ export const LoginLayoutComponent = EagerLoadable(
   () => import('./pages/Auth/Layout')
 );
 
-export const PluginRoutes = Loadable(
-  lazy(() => import('./components/plugins/PluginRoutes'))
+export const PluginRoutes = PreloadableLoadable(
+  () => import('./components/plugins/PluginRoutes')
 );
 
-export const Home = Loadable(lazy(() => import('./pages/Index/Home')));
+export const Home = PreloadableLoadable(() => import('./pages/Index/Home'));
 
-export const CompanyDetail = Loadable(
-  lazy(() => import('./pages/company/CompanyDetail'))
+export const CompanyDetail = PreloadableLoadable(
+  () => import('./pages/company/CompanyDetail')
 );
 
-export const CustomerDetail = Loadable(
-  lazy(() => import('./pages/company/CustomerDetail'))
+export const CustomerDetail = PreloadableLoadable(
+  () => import('./pages/company/CustomerDetail')
 );
 
-export const SupplierDetail = Loadable(
-  lazy(() => import('./pages/company/SupplierDetail'))
+export const SupplierDetail = PreloadableLoadable(
+  () => import('./pages/company/SupplierDetail')
 );
 
-export const ManufacturerDetail = Loadable(
-  lazy(() => import('./pages/company/ManufacturerDetail'))
+export const ManufacturerDetail = PreloadableLoadable(
+  () => import('./pages/company/ManufacturerDetail')
 );
 
-export const SupplierPartDetail = Loadable(
-  lazy(() => import('./pages/company/SupplierPartDetail'))
+export const SupplierPartDetail = PreloadableLoadable(
+  () => import('./pages/company/SupplierPartDetail')
 );
 
-export const ManufacturerPartDetail = Loadable(
-  lazy(() => import('./pages/company/ManufacturerPartDetail'))
+export const ManufacturerPartDetail = PreloadableLoadable(
+  () => import('./pages/company/ManufacturerPartDetail')
 );
 
-export const CategoryDetail = Loadable(
-  lazy(() => import('./pages/part/CategoryDetail'))
+export const CategoryDetail = PreloadableLoadable(
+  () => import('./pages/part/CategoryDetail')
 );
-export const PartDetail = Loadable(
-  lazy(() => import('./pages/part/PartDetail'))
-);
-
-export const LocationDetail = Loadable(
-  lazy(() => import('./pages/stock/LocationDetail'))
-);
-export const LocationTypeDetail = Loadable(
-  lazy(() => import('./pages/stock/LocationTypeDetail'))
+export const PartDetail = PreloadableLoadable(
+  () => import('./pages/part/PartDetail')
 );
 
-export const StockDetail = Loadable(
-  lazy(() => import('./pages/stock/StockDetail'))
+export const LocationDetail = PreloadableLoadable(
+  () => import('./pages/stock/LocationDetail')
+);
+export const LocationTypeDetail = PreloadableLoadable(
+  () => import('./pages/stock/LocationTypeDetail')
 );
 
-export const BuildIndex = Loadable(
-  lazy(() => import('./pages/build/BuildIndex'))
+export const StockDetail = PreloadableLoadable(
+  () => import('./pages/stock/StockDetail')
 );
 
-export const BuildDetail = Loadable(
-  lazy(() => import('./pages/build/BuildDetail'))
+export const BuildIndex = PreloadableLoadable(
+  () => import('./pages/build/BuildIndex')
 );
 
-export const PurchasingIndex = Loadable(
-  lazy(() => import('./pages/purchasing/PurchasingIndex'))
+export const BuildDetail = PreloadableLoadable(
+  () => import('./pages/build/BuildDetail')
 );
 
-export const PurchaseOrderDetail = Loadable(
-  lazy(() => import('./pages/purchasing/PurchaseOrderDetail'))
+export const PurchasingIndex = PreloadableLoadable(
+  () => import('./pages/purchasing/PurchasingIndex')
 );
 
-export const SalesIndex = Loadable(
-  lazy(() => import('./pages/sales/SalesIndex'))
+export const PurchaseOrderDetail = PreloadableLoadable(
+  () => import('./pages/purchasing/PurchaseOrderDetail')
 );
 
-export const SalesOrderDetail = Loadable(
-  lazy(() => import('./pages/sales/SalesOrderDetail'))
+export const SalesIndex = PreloadableLoadable(
+  () => import('./pages/sales/SalesIndex')
 );
 
-export const SalesOrderShipmentDetail = Loadable(
-  lazy(() => import('./pages/sales/SalesOrderShipmentDetail'))
+export const SalesOrderDetail = PreloadableLoadable(
+  () => import('./pages/sales/SalesOrderDetail')
 );
 
-export const ReturnOrderDetail = Loadable(
-  lazy(() => import('./pages/sales/ReturnOrderDetail'))
+export const SalesOrderShipmentDetail = PreloadableLoadable(
+  () => import('./pages/sales/SalesOrderShipmentDetail')
 );
 
-export const TransferOrderDetail = Loadable(
-  lazy(() => import('./pages/stock/TransferOrderDetail'))
+export const ReturnOrderDetail = PreloadableLoadable(
+  () => import('./pages/sales/ReturnOrderDetail')
 );
 
-export const Scan = Loadable(lazy(() => import('./pages/Index/Scan')));
-
-export const ErrorPage = Loadable(lazy(() => import('./pages/ErrorPage')));
-
-export const Notifications = Loadable(
-  lazy(() => import('./pages/Notifications'))
+export const TransferOrderDetail = PreloadableLoadable(
+  () => import('./pages/stock/TransferOrderDetail')
 );
 
-export const UserSettings = Loadable(
-  lazy(() => import('./pages/Index/Settings/UserSettings'))
+export const Scan = PreloadableLoadable(() => import('./pages/Index/Scan'));
+
+export const ErrorPage = PreloadableLoadable(() => import('./pages/ErrorPage'));
+
+export const Notifications = PreloadableLoadable(
+  () => import('./pages/Notifications')
 );
 
-export const SystemSettings = Loadable(
-  lazy(() => import('./pages/Index/Settings/SystemSettings'))
+export const UserSettings = PreloadableLoadable(
+  () => import('./pages/Index/Settings/UserSettings')
 );
 
-export const AdminCenter = Loadable(
-  lazy(() => import('./pages/Index/Settings/AdminCenter/Index'))
+export const SystemSettings = PreloadableLoadable(
+  () => import('./pages/Index/Settings/SystemSettings')
+);
+
+export const AdminCenter = PreloadableLoadable(
+  () => import('./pages/Index/Settings/AdminCenter/Index')
 );
 
 // Core object
-export const CoreIndex = Loadable(lazy(() => import('./pages/core/CoreIndex')));
-export const UserDetail = Loadable(
-  lazy(() => import('./pages/core/UserDetail'))
+export const CoreIndex = PreloadableLoadable(
+  () => import('./pages/core/CoreIndex')
 );
-export const GroupDetail = Loadable(
-  lazy(() => import('./pages/core/GroupDetail'))
+export const UserDetail = PreloadableLoadable(
+  () => import('./pages/core/UserDetail')
+);
+export const GroupDetail = PreloadableLoadable(
+  () => import('./pages/core/GroupDetail')
 );
 
-export const NotFound = Loadable(
-  lazy(() => import('./components/errors/NotFound'))
+export const NotFound = PreloadableLoadable(
+  () => import('./components/errors/NotFound')
 );
 
 // Auth
-export const Login = Loadable(lazy(() => import('./pages/Auth/Login')));
+export const Login = PreloadableLoadable(() => import('./pages/Auth/Login'));
 // LoggedIn is the auth-check gateway hit by every fresh, unauthenticated
 // page load (redirected to from ProtectedRoute) - load it eagerly too.
 export const LoggedIn = EagerLoadable(() => import('./pages/Auth/LoggedIn'));
@@ -149,22 +157,26 @@ onLocaleReady(() => {
   LoginLayoutComponent.preload();
   LoggedIn.preload();
 });
-export const Logout = Loadable(lazy(() => import('./pages/Auth/Logout')));
-export const Register = Loadable(lazy(() => import('./pages/Auth/Register')));
-export const Mfa = Loadable(lazy(() => import('./pages/Auth/MFA')));
-export const MfaSetup = Loadable(lazy(() => import('./pages/Auth/MFASetup')));
-export const ProviderSignup = Loadable(
-  lazy(() => import('./pages/Auth/ProviderSignup'))
+export const Logout = PreloadableLoadable(() => import('./pages/Auth/Logout'));
+export const Register = PreloadableLoadable(
+  () => import('./pages/Auth/Register')
 );
-export const ChangePassword = Loadable(
-  lazy(() => import('./pages/Auth/ChangePassword'))
+export const Mfa = PreloadableLoadable(() => import('./pages/Auth/MFA'));
+export const MfaSetup = PreloadableLoadable(
+  () => import('./pages/Auth/MFASetup')
 );
-export const Reset = Loadable(lazy(() => import('./pages/Auth/Reset')));
-export const ResetPassword = Loadable(
-  lazy(() => import('./pages/Auth/ResetPassword'))
+export const ProviderSignup = PreloadableLoadable(
+  () => import('./pages/Auth/ProviderSignup')
 );
-export const VerifyEmail = Loadable(
-  lazy(() => import('./pages/Auth/VerifyEmail')),
+export const ChangePassword = PreloadableLoadable(
+  () => import('./pages/Auth/ChangePassword')
+);
+export const Reset = PreloadableLoadable(() => import('./pages/Auth/Reset'));
+export const ResetPassword = PreloadableLoadable(
+  () => import('./pages/Auth/ResetPassword')
+);
+export const VerifyEmail = PreloadableLoadable(
+  () => import('./pages/Auth/VerifyEmail'),
   true,
   true
 );
@@ -249,3 +261,24 @@ export const routes = (
     </Route>
   </Routes>
 );
+
+let routeObjects: RouteObject[] | null = null;
+
+/**
+ * Start fetching the page chunk(s) for the given (basename-relative) path,
+ * without rendering anything.
+ *
+ * Used during the initial login check: the requested page is otherwise only
+ * fetched once the whole auth / global-state chain has completed and the
+ * user has been redirected back to it.
+ */
+export function preloadRoute(path: string) {
+  routeObjects ??= createRoutesFromChildren(routes.props.children);
+
+  for (const match of matchRoutes(routeObjects, path) ?? []) {
+    const component = (match.route.element as any)?.type;
+    component?.preload?.()?.catch(() => {
+      // Ignore preload failures - the route will retry when rendered
+    });
+  }
+}
