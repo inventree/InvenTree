@@ -478,7 +478,9 @@ test('Login - MFA - TOTP', async ({ page }) => {
 
   // Ensure the user starts without any codes
   await page
-    .getByText('No multi-factor tokens configured for this account')
+    .getByText(
+      'No multi-factor authentication methods are registered for this account'
+    )
     .waitFor();
 
   // Try to submit with an empty code
@@ -536,11 +538,13 @@ test('Login - MFA - TOTP', async ({ page }) => {
   await page.getByRole('button', { name: 'Remove', exact: true }).click();
   await reauthenticate(page, noaccessuser.testcred ?? '');
 
-  await page.getByText('Authenticator app removed successfully').waitFor();
+  await page.getByText('TOTP token removed successfully').waitFor();
 
   // And, once again there should be no configured tokens
   await page
-    .getByText('No multi-factor tokens configured for this accountt')
+    .getByText(
+      'No multi-factor authentication methods are registered for this account'
+    )
     .waitFor();
 });
 

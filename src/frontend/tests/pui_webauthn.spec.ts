@@ -117,7 +117,7 @@ test('Login - MFA - WebAuthn', async ({ page, browserName }) => {
       })
       .click();
     await page.getByRole('button', { name: 'remove-webauthn' }).click();
-    await page.getByText('Remove Security Key or Passkey').waitFor();
+    await page.getByText('Remove WebAuthn Credential').waitFor();
     await page.getByRole('button', { name: 'Remove', exact: true }).click();
     if (await reauthenticate(page, password)) {
       await page.getByRole('button', { name: 'Remove', exact: true }).click();
