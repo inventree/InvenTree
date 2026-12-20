@@ -212,7 +212,7 @@ Secrets can be rotated without downtime: *Rotate Secret* adds a new secret, and 
 !!! warning "Changing the verifier"
     Secrets are kept when the verifier of a webhook changes. If the new verifier expects a different secret format (for example, `StandardWebhooks` secrets start with `whsec_`), rotate the secret and remove the old one.
 
-Only staff users can reveal, rotate, set or remove secrets. Secrets are only returned by the reveal and rotate actions: they are never included in the endpoint list or detail, or the admin interface, and endpoints are excluded from data exports unless tokens are exported too.
+Secrets can only be managed by staff users with the *admin* role (see [Permissions](#permissions)). Secrets are only returned by the reveal and rotate actions: they are never included in the endpoint list or detail, or the admin interface, and endpoints are excluded from data exports unless tokens are exported too.
 
 Useful plugin helpers:
 
@@ -227,7 +227,7 @@ Useful plugin helpers:
 
 ### Run-As User
 
-Messages are processed without a user by default. A staff user can set a *run-as user* on an endpoint. The user is:
+Messages are processed without a user by default. An administrator (see [Permissions](#permissions)) can set a *run-as user* on an endpoint. The user is:
 
 - Available to the plugin as `message.user`
 - Recorded as the actor in the [audit log](../../concepts/audit.md) for every change the plugin makes while processing the message
@@ -238,14 +238,14 @@ With `run_as_user='required'`, messages are stored but not processed until a use
 
 ### Managing Webhooks
 
-Endpoints and messages are managed in the *Webhooks* panel of the [Admin Center](../../settings/admin.md#admin-center), and in the *Webhooks* section of the detail view of each active plugin. Administrators can:
+Endpoints and messages are managed in the *Webhooks* panel of the [Admin Center](../../settings/admin.md#admin-center), and in the *Webhooks* section of the detail view of each active plugin. Administrators (see [Permissions](#permissions)) can:
 
 - Copy the URL of each endpoint, and reveal, rotate, set or remove its secrets
 - Rename, deactivate or reactivate an endpoint, and set its run-as user
 - Inspect received messages, with their headers, body, status and errors
 - Replay or delete messages
 
-The same functions are available through the API at `/api/webhooks/endpoints/` and `/api/webhooks/messages/`, which require the *admin* [role](../../settings/permissions.md#roles). Secret actions, and setting the run-as user, additionally require a staff user.
+The same functions are available through the API at `/api/webhooks/endpoints/` and `/api/webhooks/messages/`, which are only accessible by a staff user with the *admin* role.
 
 ### Settings
 

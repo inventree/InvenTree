@@ -624,13 +624,17 @@ class WebhookEndpointViewSet(
 ):
     """Management API for webhook endpoints.
 
-    - Listing and viewing endpoints requires the 'admin' role
-    - Revealing, rotating, setting and removing secrets requires a staff user
+    - Every action requires a staff user with the 'admin' role
+      (OAuth2 tokens need the 'a:staff' scope and the matching 'r:<action>:admin' scope)
     - Endpoints are created by plugins, so they cannot be created or deleted here
     """
 
     serializer_class = common.serializers.WebhookEndpointSerializer
-    permission_classes = [IsAuthenticatedOrReadScope, RolePermission]
+    permission_classes = [
+        IsAuthenticatedOrReadScope,
+        IsAdminOrAdminScope,
+        RolePermission,
+    ]
     role_required = 'admin'
     rolemap = {'POST': 'change'}
     http_method_names = ['get', 'put', 'patch', 'post', 'head', 'options']
@@ -657,18 +661,12 @@ class WebhookEndpointViewSet(
             self.get_object(), context=self.get_serializer_context()
         ).data
 
-    def require_staff(self, request):
-        """Secrets are only available to staff users."""
-        if not request.user.is_staff:
-            raise PermissionDenied(_('Only staff users can manage webhook secrets'))
-
     @extend_schema(
         request=None, responses={200: common.serializers.WebhookSecretsSerializer}
     )
     @action(detail=True, methods=['post'], url_path='reveal-secret')
     def reveal_secret(self, request, pk=None):
-        """Return the secrets of this endpoint (staff only)."""
-        self.require_staff(request)
+        """Return the secrets of this endpoint."""
         endpoint = self.get_object()
 
         logger.info(
@@ -684,8 +682,7 @@ class WebhookEndpointViewSet(
     )
     @action(detail=True, methods=['post'], url_path='rotate-secret')
     def rotate_secret(self, request, pk=None):
-        """Add a new generated secret, keeping existing secrets valid (staff only)."""
-        self.require_staff(request)
+        """Add a new generated secret, keeping existing secrets valid."""
         endpoint = self.get_object()
 
         webhook = endpoint.get_webhook()
@@ -716,8 +713,7 @@ class WebhookEndpointViewSet(
         serializer_class=common.serializers.WebhookSecretSerializer,
     )
     def set_secret(self, request, pk=None):
-        """Replace the secrets of this endpoint with a sender-issued secret (staff only)."""
-        self.require_staff(request)
+        """Replace the secrets of this endpoint with a sender-issued secret."""
         endpoint = self.get_object()
 
         serializer = self.get_serializer(data=request.data)
@@ -742,8 +738,7 @@ class WebhookEndpointViewSet(
         serializer_class=common.serializers.WebhookSecretSerializer,
     )
     def remove_secret(self, request, pk=None):
-        """Remove one secret from this endpoint, e.g. after rotation (staff only)."""
-        self.require_staff(request)
+        """Remove one secret from this endpoint, e.g. after rotation."""
         endpoint = self.get_object()
 
         serializer = self.get_serializer(data=request.data)
@@ -795,10 +790,14 @@ class WebhookMessageFilter(FilterSet):
 
 
 class WebhookMessageViewSet(BulkDeleteViewsetMixin, RetrieveDestroyModelViewSet):
-    """Management API for received webhook messages (requires the 'admin' role)."""
+    """Management API for received webhook messages (staff users with the 'admin' role)."""
 
     queryset = common.models.WebhookMessage.objects.select_related('endpoint')
-    permission_classes = [IsAuthenticatedOrReadScope, RolePermission]
+    permission_classes = [
+        IsAuthenticatedOrReadScope,
+        IsAdminOrAdminScope,
+        RolePermission,
+    ]
     role_required = 'admin'
     rolemap = {'POST': 'change'}
 

@@ -1102,18 +1102,108 @@ class WebhookApiTests(WebhookTestMixin, InvenTreeAPITestCase):
 
     roles = ['admin.view', 'admin.change', 'admin.delete']
 
+    def webhook_urls(self):
+        """Return (method, url) for every webhook management action."""
+        pk = self.endpoints['github'].pk
+        detail = reverse('api-webhook-endpoint-detail', kwargs={'pk': pk})
+
+        urls = [
+            ('get', reverse('api-webhook-endpoint-list')),
+            ('get', detail),
+            ('patch', detail),
+            ('get', reverse('api-webhook-message-list')),
+        ]
+
+        for name in ['reveal-secret', 'rotate-secret', 'set-secret', 'remove-secret']:
+            urls.append((
+                'post',
+                reverse(f'api-webhook-endpoint-{name}', kwargs={'pk': pk}),
+            ))
+
+        return urls
+
     def test_permissions(self):
-        """The admin role is required."""
-        url = reverse('api-webhook-endpoint-list')
+        """Every action requires a staff user with the admin role."""
+        urls = self.webhook_urls()
 
-        self.get(url, expected_code=200)
+        for method, url in urls:
+            response = getattr(self.client, method)(url, {}, format='json')
+            self.assertNotIn(response.status_code, [401, 403], f'{method} {url}')
 
+        # Staff users without the admin role
         self.clearRoles()
-        self.get(url, expected_code=403)
-        self.get(reverse('api-webhook-message-list'), expected_code=403)
+
+        for method, url in urls:
+            response = getattr(self.client, method)(url, {}, format='json')
+            self.assertEqual(response.status_code, 403, f'{method} {url}')
+
+        # Non-staff users with the admin role
+        self.assignRole('admin.view')
+        self.assignRole('admin.change')
+        self.user.is_staff = False
+        self.user.save()
+
+        for method, url in urls:
+            response = getattr(self.client, method)(url, {}, format='json')
+            self.assertEqual(response.status_code, 403, f'{method} {url}')
 
         self.logout()
-        self.get(url, expected_code=401)
+
+        for method, url in urls:
+            response = getattr(self.client, method)(url, {}, format='json')
+            self.assertEqual(response.status_code, 401, f'{method} {url}')
+
+    def test_oauth2_scopes(self):
+        """OAuth2 tokens need the staff scope as well as the admin role scope."""
+        from oauth2_provider.models import AccessToken, Application
+        from rest_framework.test import APIClient
+
+        app = Application.objects.create(
+            name='webhook-test',
+            client_type=Application.CLIENT_CONFIDENTIAL,
+            authorization_grant_type=Application.GRANT_AUTHORIZATION_CODE,
+            redirect_uris='https://example.com/callback',
+        )
+
+        list_url = reverse('api-webhook-endpoint-list')
+        reveal_url = reverse(
+            'api-webhook-endpoint-reveal-secret',
+            kwargs={'pk': self.endpoints['github'].pk},
+        )
+
+        def request(scope, method, url):
+            token = AccessToken.objects.create(
+                user=self.user,
+                application=app,
+                token=f'token-{AccessToken.objects.count()}',
+                expires=now() + timedelta(hours=1),
+                scope=scope,
+            )
+            client = APIClient()
+            client.credentials(HTTP_AUTHORIZATION=f'Bearer {token.token}')
+            return getattr(client, method)(url, {}, format='json').status_code
+
+        self.assertEqual(request('g:read a:staff r:view:admin', 'get', list_url), 200)
+        self.assertEqual(
+            request('g:write a:staff r:change:admin', 'post', reveal_url), 200
+        )
+
+        # Missing any one scope is denied (POST actions need 'change', as for sessions)
+        for scope in ['g:read r:view:admin', 'g:read a:staff', 'a:staff r:view:admin']:
+            self.assertEqual(request(scope, 'get', list_url), 403, scope)
+
+        for scope in [
+            'g:write r:change:admin',
+            'g:write a:staff',
+            'g:write a:staff r:add:admin',
+            'g:read a:staff r:view:admin',
+        ]:
+            self.assertEqual(request(scope, 'post', reveal_url), 403, scope)
+
+        # Scopes do not grant more than the user has
+        self.user.is_staff = False
+        self.user.save()
+        self.assertEqual(request('g:read a:staff r:view:admin', 'get', list_url), 403)
 
     def test_form_metadata(self):
         """OPTIONS provides the fields for the edit and set-secret forms in the UI.
@@ -1213,15 +1303,14 @@ class WebhookApiTests(WebhookTestMixin, InvenTreeAPITestCase):
         self.user.is_superuser = False
         self.user.save()
 
-        # Non-staff users cannot change the user, but can still edit other fields
+        # Non-staff users cannot edit endpoints at all
         self.user.is_staff = False
         self.user.save()
-        self.patch(url, {'user': worker.pk}, expected_code=403)
         self.patch(url, {'user': None}, expected_code=403)
-        self.patch(url, {'name': 'Still editable'})
+        self.patch(url, {'name': 'Not editable'}, expected_code=403)
 
     def test_secret_actions(self):
-        """Secret actions are staff only, and secrets only appear in their responses."""
+        """Secrets only appear in the responses of the secret actions."""
         endpoint = self.endpoints['github']
         original = self.secret('github')
 
@@ -1262,7 +1351,7 @@ class WebhookApiTests(WebhookTestMixin, InvenTreeAPITestCase):
         shop.refresh_from_db()
         self.assertEqual(shop.secrets, ['from-the-shop'])
 
-        # Non-staff users with the admin role cannot use secret actions
+        # Non-staff users cannot use secret actions, even with the admin role
         self.user.is_staff = False
         self.user.save()
 

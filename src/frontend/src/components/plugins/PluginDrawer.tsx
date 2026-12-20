@@ -6,8 +6,10 @@ import { useParams } from 'react-router';
 
 import { StylishText } from '@lib/components/StylishText';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
+import { UserRoles } from '@lib/enums/Roles';
 import { Loadable } from '../../functions/loading';
 import { useInstance } from '../../hooks/UseInstance';
+import { useUserState } from '../../states/UserState';
 import { InfoItem } from '../items/InfoItem';
 import { PluginSettingList } from '../settings/SettingList';
 import type { PluginInterface } from './PluginInterface';
@@ -60,9 +62,16 @@ export default function PluginDrawer({
     return !!plugin?.mixins?.settings;
   }, [plugin]);
 
+  const user = useUserState();
+
+  // Webhook management requires a staff user with the admin role
   const hasWebhooks: boolean = useMemo(() => {
-    return !!plugin?.mixins?.webhook;
-  }, [plugin]);
+    return (
+      !!plugin?.mixins?.webhook &&
+      user.isStaff() &&
+      user.hasViewRole(UserRoles.admin)
+    );
+  }, [plugin, user]);
 
   if (isFetching || !plugin) {
     return null;
