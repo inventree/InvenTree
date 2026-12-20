@@ -63,7 +63,30 @@ export default defineConfig(({ command, mode }) => {
     build: {
       manifest: true,
       outDir: OUTPUT_DIR,
-      sourcemap: true
+      sourcemap: true,
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            // Automatic chunking otherwise emits dozens of tiny (<1kB) shared
+            // chunks - e.g. one per icon - and loading even a single page
+            // requires many of them. Over HTTP/1.1 these queue behind the
+            // browser's per-host connection limit, delaying the initial
+            // render. Group the shared vendor modules into fewer chunks.
+            groups: [
+              {
+                name: 'icons',
+                test: /node_modules[\\/]@tabler[\\/]icons-react/,
+                minShareCount: 2
+              },
+              {
+                name: 'mantine',
+                test: /node_modules[\\/]@mantine[\\/](core|hooks)/,
+                minShareCount: 2
+              }
+            ]
+          }
+        }
+      }
     },
     resolve: {
       alias: {
