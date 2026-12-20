@@ -1,9 +1,87 @@
 import { t } from '@lingui/core/macro';
 import { Alert, Group, Stack, Text } from '@mantine/core';
-import { ErrorBoundary, type FallbackRender } from '@sentry/react';
 import { IconExclamationCircle, IconInfoCircle } from '@tabler/icons-react';
-import { type ReactNode, useCallback, useState } from 'react';
+import {
+  Component,
+  type ErrorInfo,
+  type ReactElement,
+  type ReactNode,
+  useCallback,
+  useState
+} from 'react';
 import { CopyButton } from './CopyButton';
+
+/**
+ * Render function for a custom Boundary fallback.
+ * (Signature-compatible with the FallbackRender type from @sentry/react,
+ * which this component previously used.)
+ */
+export type FallbackRender = (errorData: {
+  error: unknown;
+  componentStack: string;
+  eventId: string;
+  resetError(): void;
+}) => ReactElement;
+
+type ErrorBoundaryProps = {
+  children: ReactNode;
+  fallback: ReactElement<any> | FallbackRender;
+  onError: (error: unknown, componentStack: string | undefined) => void;
+};
+
+type ErrorBoundaryState = {
+  error: unknown;
+  componentStack: string;
+  hasError: boolean;
+};
+
+/**
+ * Minimal React error boundary.
+ *
+ * Errors are not reported to Sentry here: the application reports every
+ * error caught by any boundary via the React root's onCaughtError handler
+ * (see main.tsx). This keeps the Sentry SDK out of the initial bundle.
+ */
+class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  state: ErrorBoundaryState = {
+    error: null,
+    componentStack: '',
+    hasError: false
+  };
+
+  static getDerivedStateFromError(error: unknown): Partial<ErrorBoundaryState> {
+    return { error, hasError: true };
+  }
+
+  componentDidCatch(error: unknown, errorInfo: ErrorInfo) {
+    const componentStack = errorInfo.componentStack ?? '';
+    this.setState({ componentStack });
+    this.props.onError(error, componentStack);
+  }
+
+  resetError = () => {
+    this.setState({ error: null, componentStack: '', hasError: false });
+  };
+
+  render() {
+    if (!this.state.hasError) {
+      return this.props.children;
+    }
+
+    const { fallback } = this.props;
+
+    if (typeof fallback === 'function') {
+      return fallback({
+        error: this.state.error,
+        componentStack: this.state.componentStack,
+        eventId: '',
+        resetError: this.resetError
+      });
+    }
+
+    return fallback;
+  }
+}
 
 /**
  * Construct a plain-text error report, suitable for copying into a bug report
@@ -103,7 +181,7 @@ export function Boundary({
   const [errorDetails, setErrorDetails] = useState<string | null>(null);
 
   const onError = useCallback(
-    (error: unknown, componentStack: string | undefined, eventId: string) => {
+    (error: unknown, componentStack: string | undefined) => {
       console.error(`ERR: Error rendering component: ${label}`);
       console.error(error);
       setErrorMessage(error instanceof Error ? error.message : String(error));
