@@ -790,6 +790,82 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
         self.assertFalse(registry._reload_pending)
         self.assertIn(slug, [p.slug for p in registry.with_mixin('machine')])
 
+    @staticmethod
+    def plugin_config_queries(context) -> tuple[int, int]:
+        """Return (all PluginConfig queries, full-table PluginConfig loads) from captured queries."""
+        from django.db import connection
+
+        from plugin.models import PluginConfig
+
+        # Identifier quoting depends on the database backend (e.g. backticks for MySQL)
+        table = f'FROM {connection.ops.quote_name(PluginConfig._meta.db_table)}'
+
+        sqls = [q['sql'].strip() for q in context.captured_queries]
+        selects = [s for s in sqls if table in s]
+        full = [s for s in selects if s.endswith(table)]
+        return len(selects), len(full)
+
+    def test_reload_caches_plugin_configs(self):
+        """A reload outside a request does not fetch the PluginConfig table for every lookup."""
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        import InvenTree.cache
+
+        self.assertFalse(hasattr(InvenTree.cache.thread_data, 'request'))
+
+        with CaptureQueriesContext(connection) as context:
+            registry.reload_plugins(full_reload=True, collect=True, force_reload=True)
+
+        _, full = self.plugin_config_queries(context)
+
+        # Without a cache, this is one full-table load per lookup (~175 for the sample plugins)
+        self.assertLessEqual(full, 5)
+
+        # The temporary cache is removed once the reload completes
+        self.assertFalse(hasattr(InvenTree.cache.thread_data, 'request'))
+
+    def test_reload_ignores_stale_request_cache(self):
+        """A reload within a request does not use PluginConfig objects cached earlier in that request."""
+        import InvenTree.cache
+        from plugin.models import PluginConfig
+
+        slug = 'sample-printer-machine-plugin'
+
+        PluginConfig.objects.filter(key=slug).update(active=False)
+        registry.reload_plugins(full_reload=True, collect=True, force_reload=True)
+        self.assertNotIn(slug, [p.slug for p in registry.with_mixin('machine')])
+
+        with InvenTree.cache.temporary_session_cache():
+            # Cache the PluginConfig objects, then change the database underneath
+            registry.get_plugin_configs()
+            PluginConfig.objects.filter(key=slug).update(active=True)
+
+            registry.reload_plugins(full_reload=True, collect=True, force_reload=True)
+
+        self.assertIn(slug, [p.slug for p in registry.with_mixin('machine')])
+
+        # The published hash reflects the new state (no stale PluginConfig was used)
+        self.assertEqual(registry.registry_hash, registry.calculate_plugin_hash())
+
+    def test_is_active_single_lookup(self):
+        """is_active() looks up the PluginConfig once, and still treats mandatory plugins as active."""
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        plugin = registry.get_plugin('sample', active=None)
+        self.assertIsNotNone(registry.get_plugin_config('sample'))
+
+        with CaptureQueriesContext(connection) as context:
+            plugin.is_active()
+
+        selects, _ = self.plugin_config_queries(context)
+        self.assertEqual(selects, 1)
+
+        for slug in registry.MANDATORY_PLUGINS:
+            if mandatory := registry.get_plugin(slug, active=None):
+                self.assertTrue(mandatory.is_active())
+
     def test_registry_hash_order_independence(self):
         """Test that the registry hash does not depend on plugin iteration order.
 

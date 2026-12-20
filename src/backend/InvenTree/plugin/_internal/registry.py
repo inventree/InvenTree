@@ -562,36 +562,40 @@ class PluginsRegistry:
         try:
             self._loading_thread = threading.get_ident()
 
-            for attempt in range(self.MAX_PENDING_RELOADS + 1):
-                self._reload_pending = False
+            # Outside a request context there is no session cache, and each lookup would fetch the whole PluginConfig
+            # Within a request, the existing session cache is used.
+            with InvenTree.cache.temporary_session_cache():
+                for attempt in range(self.MAX_PENDING_RELOADS + 1):
+                    self._reload_pending = False
 
-                if attempt > 0:
-                    logger.info(
-                        'Plugin registry state changed during reload - reloading again'
-                    )
+                    if attempt > 0:
+                        logger.info(
+                            'Plugin registry state changed during reload - reloading again'
+                        )
 
-                    # Discard any PluginConfig objects cached during the previous pass
+                        # A deferred request may have required a full reload
+                        full_reload = force_reload = collect = True
+
+                    # Discard any PluginConfig objects cached before this pass
+                    # (e.g. earlier in the request, or during the previous pass)
                     self._clear_plugin_config_cache()
 
-                    # A deferred request may have required a full reload
-                    full_reload = force_reload = collect = True
+                    result = self._reload_plugins(
+                        full_reload=full_reload,
+                        force_reload=force_reload,
+                        collect=collect,
+                        clear_errors=clear_errors and attempt == 0,
+                        update_hash=update_hash,
+                        _internal=_internal,
+                    )
 
-                result = self._reload_plugins(
-                    full_reload=full_reload,
-                    force_reload=force_reload,
-                    collect=collect,
-                    clear_errors=clear_errors and attempt == 0,
-                    update_hash=update_hash,
-                    _internal=_internal,
-                )
-
-                if not self._reload_pending:
-                    break
-            else:
-                logger.warning(
-                    'Plugin registry reload requested repeatedly during reload - giving up'
-                )
-                self._reload_pending = False
+                    if not self._reload_pending:
+                        break
+                else:
+                    logger.warning(
+                        'Plugin registry reload requested repeatedly during reload - giving up'
+                    )
+                    self._reload_pending = False
         finally:
             self._loading_thread = None
             self.loading_lock.release()
