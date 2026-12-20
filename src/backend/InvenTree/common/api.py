@@ -89,6 +89,8 @@ from InvenTree.permissions import (
     IsAuthenticatedOrReadScope,
     IsStaffOrReadOnlyScope,
     IsSuperuserOrSuperScope,
+    ModelPermission,
+    RolePermission,
     UserSettingsPermissionsOrScope,
 )
 from InvenTree.serializers import EmptySerializer
@@ -1883,6 +1885,19 @@ class SocialAppSerializer(serializers.ModelSerializer):
         required=False,
         allow_blank=True,
     )
+    # The client secret is never returned by the API.
+    # On update, a blank value keeps the existing secret.
+    secret = serializers.CharField(
+        label=_('Secret'),
+        help_text=_(
+            'Client secret for the identity provider - leave blank to keep the existing secret'
+        ),
+        write_only=True,
+        required=False,
+        allow_blank=True,
+        max_length=191,
+        style={'input_type': 'password'},
+    )
 
     class Meta:
         """Meta options for SocialAppSerializer."""
@@ -1909,6 +1924,13 @@ class SocialAppSerializer(serializers.ModelSerializer):
         if value not in [provider[0] for provider in providers.registry.as_choices()]:
             raise serializers.ValidationError(_('Provider is not supported'))
         return value
+
+    def update(self, instance, validated_data):
+        """Keep the existing secret if a blank value is provided."""
+        if not validated_data.get('secret'):
+            validated_data.pop('secret', None)
+
+        return super().update(instance, validated_data)
 
     def validate(self, data):
         """Ensure that the provider is unique across all SocialApp records."""
@@ -1941,9 +1963,20 @@ class SocialAppSerializer(serializers.ModelSerializer):
         return data
 
 
+# Identity federation records hold external credentials and control
+# authentication, so they require the staff flag *and* the admin role (even for read access)
+IDENTITY_ADMIN_PERMISSIONS = [
+    IsAuthenticated,
+    IsAdminOrAdminScope,
+    ModelPermission,
+    RolePermission,
+]
+
+
 class SocialAppViewSet(CleanModelViewSet):
     """Manage a SocialApp (client side) application."""
 
+    permission_classes = IDENTITY_ADMIN_PERMISSIONS
     queryset = SocialApp.objects.all()
     serializer_class = SocialAppSerializer
 
@@ -1956,6 +1989,19 @@ class ApplicationViewSet(CleanModelViewSet):
 
     queryset = Application.objects.all()
     serializer_class = OAuth2ApplicationSerializer
+    permission_classes = IDENTITY_ADMIN_PERMISSIONS
+
+    def perform_update(self, serializer):
+        """Update an OAuth2 application.
+
+        Changes to the built-in default OIDC client are not allowed.
+        """
+        if serializer.instance.client_id == DEFAULT_OIDC_APP_ID:
+            raise PermissionDenied(
+                _('The built-in default OIDC client cannot be modified.')
+            )
+
+        super().perform_update(serializer)
 
     def destroy(self, request, *args, **kwargs):
         """Delete an OAuth2 application.
