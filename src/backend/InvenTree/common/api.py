@@ -37,7 +37,7 @@ from pint._typing import UnitLike
 from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotAcceptable, NotFound, PermissionDenied
-from rest_framework.permissions import IsAdminUser, IsAuthenticated
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from sql_util.utils import SubqueryCount
@@ -89,6 +89,8 @@ from InvenTree.permissions import (
     IsAuthenticatedOrReadScope,
     IsStaffOrReadOnlyScope,
     IsSuperuserOrSuperScope,
+    ModelPermission,
+    RolePermission,
     UserSettingsPermissionsOrScope,
 )
 from InvenTree.serializers import EmptySerializer
@@ -226,11 +228,7 @@ class CurrencyViewSet(viewsets.GenericViewSet):
 
         return Response(response)
 
-    @action(
-        detail=False,
-        methods=['post'],
-        permission_classes=[IsAuthenticatedOrReadScope, IsAdminUser],
-    )
+    @action(detail=False, methods=['post'], permission_classes=[IsAdminOrAdminScope])
     def refresh(self, request, *args, **kwargs):
         """Performing a POST request will update currency exchange rates."""
         from InvenTree.tasks import update_exchange_rates
@@ -687,7 +685,7 @@ class ErrorMessageViewSet(BulkDeleteViewsetMixin, RetrieveUpdateDestroyModelView
 
     queryset = Error.objects.all()
     serializer_class = common.serializers.ErrorMessageSerializer
-    permission_classes = [IsAuthenticatedOrReadScope, IsAdminUser]
+    permission_classes = [IsAdminOrAdminScope]
 
     filter_backends = SEARCH_ORDER_FILTER
 
@@ -717,7 +715,7 @@ class BackgroundTaskDetail(APIView):
 class BackgroundTaskOverview(APIView):
     """Provides an overview of the background task queue status."""
 
-    permission_classes = [IsAuthenticatedOrReadScope, IsAdminUser]
+    permission_classes = [IsAdminOrAdminScope]
     serializer_class = None
 
     @extend_schema(
@@ -743,7 +741,7 @@ class BackgroundTaskOverview(APIView):
 class PendingTaskList(BulkDeleteMixin, ListAPI):
     """Provides a read-only list of currently pending tasks."""
 
-    permission_classes = [IsAuthenticatedOrReadScope, IsAdminUser]
+    permission_classes = [IsAdminOrAdminScope]
 
     queryset = django_q.models.OrmQ.objects.all()
     serializer_class = common.serializers.PendingTaskSerializer
@@ -752,7 +750,7 @@ class PendingTaskList(BulkDeleteMixin, ListAPI):
 class ScheduledTaskList(ListAPI):
     """Provides a read-only list of currently scheduled tasks."""
 
-    permission_classes = [IsAuthenticatedOrReadScope, IsAdminUser]
+    permission_classes = [IsAdminOrAdminScope]
 
     queryset = django_q.models.Schedule.objects.all()
     serializer_class = common.serializers.ScheduledTaskSerializer
@@ -772,7 +770,7 @@ class ScheduledTaskList(ListAPI):
 class FailedTaskList(BulkDeleteMixin, ListAPI):
     """Provides a read-only list of currently failed tasks."""
 
-    permission_classes = [IsAuthenticatedOrReadScope, IsAdminUser]
+    permission_classes = [IsAdminOrAdminScope]
 
     queryset = django_q.models.Failure.objects.all()
     serializer_class = common.serializers.FailedTaskSerializer
@@ -1883,6 +1881,19 @@ class SocialAppSerializer(serializers.ModelSerializer):
         required=False,
         allow_blank=True,
     )
+    # The client secret is never returned by the API.
+    # On update, a blank value keeps the existing secret.
+    secret = serializers.CharField(
+        label=_('Secret'),
+        help_text=_(
+            'Client secret for the identity provider - leave blank to keep the existing secret'
+        ),
+        write_only=True,
+        required=False,
+        allow_blank=True,
+        max_length=191,
+        style={'input_type': 'password'},
+    )
 
     class Meta:
         """Meta options for SocialAppSerializer."""
@@ -1909,6 +1920,13 @@ class SocialAppSerializer(serializers.ModelSerializer):
         if value not in [provider[0] for provider in providers.registry.as_choices()]:
             raise serializers.ValidationError(_('Provider is not supported'))
         return value
+
+    def update(self, instance, validated_data):
+        """Keep the existing secret if a blank value is provided."""
+        if not validated_data.get('secret'):
+            validated_data.pop('secret', None)
+
+        return super().update(instance, validated_data)
 
     def validate(self, data):
         """Ensure that the provider is unique across all SocialApp records."""
@@ -1941,9 +1959,20 @@ class SocialAppSerializer(serializers.ModelSerializer):
         return data
 
 
+# Identity federation records hold external credentials and control
+# authentication, so they require the staff flag *and* the admin role (even for read access)
+IDENTITY_ADMIN_PERMISSIONS = [
+    IsAuthenticated,
+    IsAdminOrAdminScope,
+    ModelPermission,
+    RolePermission,
+]
+
+
 class SocialAppViewSet(CleanModelViewSet):
     """Manage a SocialApp (client side) application."""
 
+    permission_classes = IDENTITY_ADMIN_PERMISSIONS
     queryset = SocialApp.objects.all()
     serializer_class = SocialAppSerializer
 
@@ -1956,6 +1985,19 @@ class ApplicationViewSet(CleanModelViewSet):
 
     queryset = Application.objects.all()
     serializer_class = OAuth2ApplicationSerializer
+    permission_classes = IDENTITY_ADMIN_PERMISSIONS
+
+    def perform_update(self, serializer):
+        """Update an OAuth2 application.
+
+        Changes to the built-in default OIDC client are not allowed.
+        """
+        if serializer.instance.client_id == DEFAULT_OIDC_APP_ID:
+            raise PermissionDenied(
+                _('The built-in default OIDC client cannot be modified.')
+            )
+
+        super().perform_update(serializer)
 
     def destroy(self, request, *args, **kwargs):
         """Delete an OAuth2 application.
