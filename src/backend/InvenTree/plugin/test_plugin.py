@@ -1397,6 +1397,33 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
         self.assertGreater(len(meta.related_objects), 0)
         self.assertIn('lines', [rel.name for rel in meta.related_objects])
 
+    def test_reload_apps_skipped_when_unchanged(self):
+        """Reloading apps does not re-populate the django app registry if the installed apps are unchanged.
+
+        Re-populating briefly marks the app registry as "not ready" for the whole process,
+        so requests served concurrently by other threads fail with AppRegistryNotReady.
+        Most plugins do not provide a django app, so (de)activating them must not trigger this.
+        """
+        from django.apps import apps
+        from django.conf import settings
+
+        loaded_apps = registry._loaded_apps
+
+        try:
+            with patch.object(apps, 'set_installed_apps') as set_installed_apps:
+                # Installed apps unchanged since the last reload -> skip
+                registry._loaded_apps = list(settings.INSTALLED_APPS)
+                registry._reload_apps()
+                set_installed_apps.assert_not_called()
+
+                # Installed apps changed (or never loaded) -> reload
+                registry._loaded_apps = None
+                registry._reload_apps()
+                set_installed_apps.assert_called_once_with(settings.INSTALLED_APPS)
+                self.assertEqual(registry._loaded_apps, list(settings.INSTALLED_APPS))
+        finally:
+            registry._loaded_apps = loaded_apps
+
     def test_activate_reloads_on_commit(self):
         """Activating a plugin within a transaction defers the registry reload until commit.
 
