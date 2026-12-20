@@ -317,6 +317,31 @@ def queue_message(message_id) -> None:
     )
 
 
+def log_failed_message(message: 'common.models.WebhookMessage', error: str) -> None:
+    """Record an error once a message has failed for the last time (no retries left).
+
+    Each failed attempt is also logged as it happens; this entry marks that the
+    message will not be processed again unless it is replayed.
+    """
+    endpoint = message.endpoint
+
+    log_error(
+        'process_webhook',
+        error_name='WebhookMessageFailed',
+        error_info=(
+            f"Webhook message {message.pk} for '{endpoint.key}' failed after "
+            f'{message.attempts} attempt(s), and will not be retried: {error}'
+        ),
+        error_data=(
+            f'Message: {message.pk}\n'
+            f'Endpoint: {endpoint.pk} ({endpoint.plugin} / {endpoint.key})\n'
+            f'Attempts: {message.attempts}\n'
+            f'Last error: {error}'
+        ),
+        plugin=endpoint.plugin,
+    )
+
+
 def process_message(message_id) -> Optional[str]:
     """Process a stored webhook message, by calling the plugin's process_webhook().
 
@@ -372,6 +397,9 @@ def process_message(message_id) -> Optional[str]:
             if message.next_attempt_at is not None:
                 message.next_attempt_at = None
                 message.save(update_fields=['next_attempt_at'])
+
+                # Only logged once: next_attempt_at is now cleared
+                log_failed_message(message, message.error)
             return None
 
         user = endpoint.user if webhook.run_as_user != 'none' else None
@@ -449,6 +477,9 @@ def process_message(message_id) -> Optional[str]:
         message.save(
             update_fields=['status', 'error', 'processed_at', 'next_attempt_at']
         )
+
+        if status == Message.Status.FAILED and message.next_attempt_at is None:
+            log_failed_message(message, error)
 
     return status
 

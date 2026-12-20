@@ -746,6 +746,13 @@ class WebhookProcessingTests(WebhookTestMixin, TestCase):
         # Unknown message
         self.assertIsNone(process_message('00000000-0000-0000-0000-000000000000'))
 
+    @staticmethod
+    def final_failures():
+        """Error entries recorded for messages which will not be retried."""
+        from error_report.models import Error
+
+        return Error.objects.filter(kind='WebhookMessageFailed')
+
     def test_max_attempts(self):
         """No further retries are scheduled once max_attempts is reached."""
         endpoint = self.endpoints['shop']
@@ -760,10 +767,22 @@ class WebhookProcessingTests(WebhookTestMixin, TestCase):
         self.assertEqual(message.status, WebhookMessage.Status.FAILED)
         self.assertIsNotNone(message.next_attempt_at)
 
+        # A failure which will be retried is not reported as final
+        self.assertEqual(self.final_failures().count(), 0)
+
         process_message(message.pk)
         message.refresh_from_db()
         self.assertEqual(message.attempts, 2)
         self.assertIsNone(message.next_attempt_at)
+
+        # The last failure is reported once, with the message and its error
+        failures = self.final_failures()
+        self.assertEqual(failures.count(), 1)
+        failure = failures.get()
+        self.assertIn(str(message.pk), failure.info)
+        self.assertIn('failed after 2 attempt(s)', failure.info)
+        self.assertIn(message.error, failure.data)
+        self.assertEqual(failure.path, f'plugin.{endpoint.plugin}.process_webhook')
 
     def test_retry_messages(self):
         """Due failures, stuck attempts and unprocessed messages are queued again."""
@@ -828,11 +847,16 @@ class WebhookProcessingTests(WebhookTestMixin, TestCase):
         self.assertIsNone(message.next_attempt_at)
         self.assertEqual(self.plugin.processed, [])
 
-        # ... and is not queued again
+        # The lost last attempt is reported as a final failure
+        failure = self.final_failures().get()
+        self.assertIn('worker stopped', failure.info)
+
+        # ... and is not queued again (or reported again)
         with mock.patch('common.webhooks.queue_message') as queued:
             retry_messages()
 
         queued.assert_not_called()
+        self.assertEqual(self.final_failures().count(), 1)
 
         # A replay still processes it
         with self.captureOnCommitCallbacks(execute=True):
