@@ -57,7 +57,7 @@ The settings must be adjusted.
 **Email log deletion is protected - Backend**
 
 The email log is protected from deletion by a setting. This was set by an administrator to prevent accidental deletion of emails.
-If you want to delete the email log, you need to get the [`INVENTREE_PROTECT_EMAIL_LOG`](../settings/global.md#server-settings) setting set to `False`.
+If you want to delete the email log, you need to get the [`INVENTREE_PROTECT_EMAIL_LOG`](../settings/global.md#scheduled-tasks) setting set to `False`.
 
 #### INVE-E9
 **Transition handler error - Backend**
@@ -296,7 +296,7 @@ The middleware has been added automatically. To remove this warning, add it to t
 #### INVE-W18
 **Basic authentication is enabled - Backend**
 
-Basic (username:password) authentication against the API is enabled via the `INVENTREE_BASIC_AUTH_ENABLED` / `basic_auth_enabled` setting. Sending the user password with every request increases the impact of leaked credentials and makes the API a simpler target for brute-force attacks. Basic authentication also bypasses the interactive login flow and does not work for users with multi-factor authentication enabled.
+Basic (username:password) authentication against the API is enabled via the `basic` key in the `INVENTREE_AUTH_METHODS` / `auth_methods` dict setting. Sending the user password with every request increases the impact of leaked credentials and makes the API a simpler target for brute-force attacks. Basic authentication also bypasses the interactive login flow and does not work for users with multi-factor authentication enabled.
 
 It is recommended to disable basic authentication and use [Token or OAuth2 authentication](../api/index.md#authentication) instead - see the [Authentication settings](../start/config.md#authentication).
 

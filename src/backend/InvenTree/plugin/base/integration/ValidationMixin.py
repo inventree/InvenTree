@@ -40,6 +40,9 @@ class ValidationMixin:
     - The method passes and returns None (the code then moves on to the next plugin)
     - The method passes and returns True (and no subsequent plugins are checked)
 
+    Note that the return value of 'validate_model_deletion' and 'validate_batch_code'
+    is ignored - all plugins are always checked.
+
     Note that for serial numbers, the builtin uniqueness check is always performed,
     even if a plugin returns True.
 
@@ -87,7 +90,7 @@ class ValidationMixin:
             instance: The model instance to validate
 
         Returns:
-            None: or True (refer to class docstring)
+            None: The return value is ignored, and all plugins are always checked
 
         Raises:
             ValidationError: If the instance cannot be deleted
@@ -154,7 +157,7 @@ class ValidationMixin:
             item: The StockItem instance we are validating against
 
         Returns:
-            None or True (refer to class docstring)
+            None: The return value is ignored, and all plugins are always checked
 
         Raises:
             ValidationError: If the proposed batch code is objectionable
