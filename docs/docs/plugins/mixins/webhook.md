@@ -262,6 +262,41 @@ The following [global settings](../../settings/global.md#webhook-settings) contr
 
 The `WebhookMixin` handles the common case: a service which sends signed messages to a fixed URL. For calls which do not fit this model (for example, a service which expects a synchronous response containing InvenTree data, or uses its own authentication scheme), a plugin can provide its own view with the [UrlsMixin](./urls.md). The plugin is then responsible for authentication, verification and storage itself.
 
+### Migrating from Legacy Webhooks
+
+Earlier versions of InvenTree provided webhook endpoints which were created in the Django admin interface, and processed by a subclass of the `common.models.WebhookEndpoint` model. This implementation has been removed, and is replaced by the `WebhookMixin`.
+
+!!! warning "Legacy webhooks are deleted"
+    When upgrading, the database migration `common.0055_delete_legacy_webhooks` deletes all existing webhook endpoints and messages, and reports how many were deleted. Their URLs stop working: any service which sends messages to a `/api/webhook/<endpoint_id>/` URL must be configured again, with the URL and secret of the new endpoint.
+
+#### Administrators
+
+1. Before upgrading, note which external services send messages to InvenTree, and which plugins processed them.
+2. After upgrading, enable the *Enable webhook integration* setting, and install a version of each plugin which uses the `WebhookMixin`.
+3. In the *Webhooks* panel of the Admin Center, copy the URL (and, for generated secrets, the secret) of each endpoint into the sending service.
+
+#### Plugin Developers
+
+A plugin which subclassed `WebhookEndpoint` (usually together with the `AppMixin` and its own migrations) must be rewritten to use the `WebhookMixin`. Remove the subclass model, and add a migration to the plugin which deletes it.
+
+| Legacy implementation | WebhookMixin |
+| --- | --- |
+| Subclass of `common.models.WebhookEndpoint` | An entry in the `WEBHOOKS` dict of the plugin |
+| Endpoint created by the plugin, or in the Django admin interface | Endpoint created automatically when the plugin is activated |
+| `token`, `TOKEN_NAME` and `validate_token()` | `verify=StaticToken(header=...)`, or a [custom verifier](#custom-verifiers) |
+| `secret`, with a base64 HMAC-SHA256 in the `Token` header | `verify=HmacSignature(header=...)`, with the sender's own header and encoding |
+| `VERIFICATION_METHOD = VerificationMethod.NONE` | `verify=NoVerification()` |
+| `process_payload(message, payload, headers)`, called while the sender waits | `process_webhook(key, message)`, called in the background worker |
+| `process_payload()` returns `True` | `process_webhook()` returns normally: the message is marked as **done** |
+| `process_payload()` returns `False` (the message is deleted) | Raise `WebhookIgnored()`: the message is kept, and marked as **ignored** |
+| `process_payload()` raises an exception (the sender gets a `500`) | Raise an exception: the message is marked as **failed**, and retried |
+| `get_return()`, called after processing | `respond_webhook(key, request)`, called before verification, for handshakes and pings only |
+| `message.body` and `message.header` | `message.json()` (or `message.text`) and `message.headers` |
+| `WebhookEndpoint.user` (not used) | The [run-as user](#run-as-user) of the endpoint |
+
+!!! info "Method names"
+    The legacy model also had a `process_webhook()` method, which ran before verification and took no arguments. In the `WebhookMixin`, `process_webhook(key, message)` is the method which processes a verified message.
+
 ### Sample Plugin
 
 A sample plugin which declares one webhook for each verifier:

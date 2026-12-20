@@ -11,19 +11,37 @@ because the current webhooks implementation does not function.
 
 from django.db import migrations
 
+import structlog
+
+logger = structlog.get_logger('inventree')
+
+MIGRATION_GUIDE = 'https://docs.inventree.org/en/latest/plugins/mixins/webhook/#migrating-from-legacy-webhooks'
+
 
 def delete_webhooks(apps, schema_editor):
     """Delete all webhook messages and endpoints."""
     WebhookMessage = apps.get_model('common', 'WebhookMessage')
     WebhookEndpoint = apps.get_model('common', 'WebhookEndpoint')
 
-    messages = WebhookMessage.objects.all().delete()[0]
-    endpoints = WebhookEndpoint.objects.all().delete()[0]
+    # Count before deleting: delete() also counts cascaded rows
+    messages = WebhookMessage.objects.count()
+    endpoints = WebhookEndpoint.objects.count()
+
+    WebhookMessage.objects.all().delete()
+    WebhookEndpoint.objects.all().delete()
 
     if messages or endpoints:
-        print(
-            f'\ncommon.0055: Deleted {endpoints} legacy webhook endpoints and {messages} messages'
+        message = (
+            f'common.0055: Deleted {endpoints} legacy webhook endpoint(s) and '
+            f'{messages} message(s). Webhooks are now provided by plugins (WebhookMixin), '
+            'and the old /api/webhook/<endpoint_id>/ URLs no longer work: reconfigure '
+            'each sending service with the URL and secret of the new endpoint. '
+            f'See {MIGRATION_GUIDE}'
         )
+
+        # Printed so that it is visible during 'invoke update', and logged for the server log
+        print(f'\n{message}')
+        logger.warning(message)
 
 
 class Migration(migrations.Migration):
