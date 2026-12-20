@@ -793,9 +793,16 @@ class RegistryTests(TestQueryMixin, PluginRegistryMixin, TestCase):
     @staticmethod
     def plugin_config_queries(context) -> tuple[int, int]:
         """Return (all PluginConfig queries, full-table PluginConfig loads) from captured queries."""
+        from django.db import connection
+
+        from plugin.models import PluginConfig
+
+        # Identifier quoting depends on the database backend (e.g. backticks for MySQL)
+        table = f'FROM {connection.ops.quote_name(PluginConfig._meta.db_table)}'
+
         sqls = [q['sql'].strip() for q in context.captured_queries]
-        selects = [s for s in sqls if 'FROM "plugin_pluginconfig"' in s]
-        full = [s for s in selects if s.endswith('FROM "plugin_pluginconfig"')]
+        selects = [s for s in sqls if table in s]
+        full = [s for s in selects if s.endswith(table)]
         return len(selects), len(full)
 
     def test_reload_caches_plugin_configs(self):
