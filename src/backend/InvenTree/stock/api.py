@@ -1372,7 +1372,10 @@ class StockList(
                 try:
                     invalid = part.find_conflicting_serial_numbers(serials)
                 except DjangoValidationError as exc:
-                    errors.append(exc.message)
+                    if hasattr(exc, 'messages'):
+                        errors.extend(exc.messages)
+                    elif hasattr(exc, 'message'):
+                        errors.append(exc.message)
 
                 if len(invalid) > 0:
                     msg = _('The following serial numbers already exist or are invalid')

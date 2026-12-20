@@ -236,7 +236,7 @@ nav:
         - API Mixin: plugins/mixins/api.md
         - App Mixin: plugins/mixins/app.md
         - Barcode Mixin: plugins/mixins/barcode.md
-        - Currency Mixin: plugins/mixins/currency.md
+        - Currency Exchange Mixin: plugins/mixins/currency.md
         - Event Mixin: plugins/mixins/event.md
         - Data Export Mixin: plugins/mixins/export.md
         - Icon Pack Mixin: plugins/mixins/icon.md
@@ -244,7 +244,6 @@ nav:
         - Locate Mixin: plugins/mixins/locate.md
         - Machine Mixin: plugins/mixins/machine.md
         - Mail Mixin: plugins/mixins/mail.md
-        - Navigation Mixin: plugins/mixins/navigation.md
         - Notification Mixin: plugins/mixins/notification.md
         - Report Mixin: plugins/mixins/report.md
         - Schedule Mixin: plugins/mixins/schedule.md
@@ -352,6 +351,7 @@ plugins:
         'sref/test-sample.md': 'https://github.com/inventree/InvenTree/blob/master/src/backend/InvenTree/InvenTree/tests.py' # https://github.com/inventree/InvenTree/blob/master/src/backend/InvenTree/InvenTree/tests.py
         'sref/coverage.md': 'https://coveralls.io/github/inventree/InvenTree' # https://coveralls.io/github/inventree/InvenTree
         'sref/error-codes.md': 'settings/error_codes.md'
+        'plugins/mixins/navigation.md': 'plugins/mixins/ui.md' # NavigationMixin was removed
 
 # Extensions
 markdown_extensions:

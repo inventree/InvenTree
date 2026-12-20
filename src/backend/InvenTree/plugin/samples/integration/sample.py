@@ -8,7 +8,7 @@ from django.urls import include, path
 from django.utils.translation import gettext_lazy as _
 
 from plugin import InvenTreePlugin
-from plugin.mixins import AppMixin, NavigationMixin, SettingsMixin, UrlsMixin
+from plugin.mixins import AppMixin, SettingsMixin, UrlsMixin
 
 
 def validate_json(value):
@@ -19,17 +19,12 @@ def validate_json(value):
         raise ValidationError(str(e))
 
 
-class SampleIntegrationPlugin(
-    AppMixin, SettingsMixin, UrlsMixin, NavigationMixin, InvenTreePlugin
-):
+class SampleIntegrationPlugin(AppMixin, SettingsMixin, UrlsMixin, InvenTreePlugin):
     """A full plugin example."""
 
     NAME = 'SampleIntegrationPlugin'
     SLUG = 'sample'
     TITLE = 'Sample Plugin'
-
-    NAVIGATION_TAB_NAME = 'Sample Nav'
-    NAVIGATION_TAB_ICON = 'fas fa-plus'
 
     def view_test(self, request):
         """Very basic view."""
@@ -117,5 +112,3 @@ class SampleIntegrationPlugin(
             'validator': validate_json,
         },
     }
-
-    NAVIGATION = [{'name': 'SampleIntegration', 'link': 'plugin:sample:hi'}]
