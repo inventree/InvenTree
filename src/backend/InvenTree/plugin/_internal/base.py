@@ -74,7 +74,6 @@ class PluginMixinEnum(StringEnum):
     LOCATE = 'locate'
     MACHINE = 'machine'
     MAIL = 'mail'
-    NAVIGATION = 'navigation'
     NOTIFICATION = 'notification'
     REPORT = 'report'
     SCHEDULE = 'schedule'
