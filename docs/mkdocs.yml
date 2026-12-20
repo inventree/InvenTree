@@ -111,6 +111,7 @@ nav:
     - Custom States: concepts/custom_states.md
     - Data Export: concepts/data_export.md
     - Data Import: concepts/data_import.md
+    - External References: concepts/external_references.md
     - Pricing: concepts/pricing.md
     - Project Codes: concepts/project_codes.md
     - Attachments: concepts/attachments.md

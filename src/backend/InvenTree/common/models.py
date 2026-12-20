@@ -34,8 +34,8 @@ from django.core.files.storage import default_storage
 from django.core.files.utils import validate_file_name
 from django.core.mail import EmailMultiAlternatives, get_connection
 from django.core.mail.utils import DNS_NAME
-from django.core.validators import MinLengthValidator, MinValueValidator
-from django.db import models, transaction
+from django.core.validators import MinLengthValidator, MinValueValidator, URLValidator
+from django.db import connection, models, transaction
 from django.db.models import enums
 from django.db.models.signals import post_delete, post_save
 from django.db.utils import IntegrityError, OperationalError, ProgrammingError
@@ -2750,6 +2750,336 @@ class SelectionListEntry(models.Model):
         if not self.active:
             return f'{self.label} (Inactive)'
         return self.label
+
+
+class ReferenceSource(InvenTreeMetadataModel):
+    """A source for references linking model instances to strings.
+
+    Attributes:
+    - name: The name of the reference source
+    - description: A description of the reference source
+    - locked: Is this reference source locked (i.e. cannot be modified by the user)?
+    - active: Is this reference source active?
+    - source_plugin: The plugin which provides the reference source
+    - source_string: The string representation of the reference source - might be used by plugins to
+    provide extra information
+    - created: The date/time that the reference source was created
+    - last_updated: The date/time that the reference source was last updated
+
+    - validation_pattern: A regular expression pattern to validate a
+    - max_length: The maximum length of the reference string
+    reference (None if no regex validation is required)
+    - reference_is_unique_global: Are references unique globally?
+    - reference_is_link: Are references required to be valid URIs as per RFC 3986?
+    """
+
+    class Meta:
+        """Meta options for ReferenceSource."""
+
+        verbose_name = _('Reference Source')
+        verbose_name_plural = _('Reference Sources')
+
+    def check_permission(self, permission, user):
+        """Prevent generic metadata access outside the feature-gated source API."""
+        return False
+
+    name = models.CharField(
+        max_length=100,
+        verbose_name=_('Name'),
+        help_text=_('Name of the reference source'),
+        unique=True,
+    )
+
+    description = models.CharField(
+        max_length=250,
+        verbose_name=_('Description'),
+        help_text=_('Description of the reference source'),
+        blank=True,
+    )
+
+    locked = models.BooleanField(
+        default=False,
+        verbose_name=_('Locked'),
+        help_text=_('Is this reference source locked?'),
+    )
+
+    active = models.BooleanField(
+        default=True,
+        verbose_name=_('Active'),
+        help_text=_('Can this reference source be used?'),
+    )
+
+    source_plugin = models.ForeignKey(
+        'plugin.PluginConfig',
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        verbose_name=_('Source Plugin'),
+        help_text=_('Plugin which provides the reference source'),
+    )
+
+    source_string = models.CharField(
+        max_length=1000,
+        verbose_name=_('Source String'),
+        help_text=_(
+            'Optional string identifying the source used for this reference source'
+        ),
+        blank=True,
+    )
+
+    created = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name=_('Created'),
+        help_text=_('Date and time that the reference source was created'),
+    )
+
+    last_updated = models.DateTimeField(
+        auto_now=True,
+        verbose_name=_('Last Updated'),
+        help_text=_('Date and time that the reference source was last updated'),
+    )
+
+    validation_pattern = models.CharField(
+        max_length=250,
+        verbose_name=_('Validation Pattern'),
+        help_text=_('Regular expression pattern to validate a reference'),
+        blank=True,
+    )
+
+    max_length = models.PositiveIntegerField(
+        verbose_name=_('Max Length'),
+        help_text=_('Maximum length of the reference string'),
+        default=100,
+    )
+
+    reference_is_unique_global = models.BooleanField(
+        default=False,
+        verbose_name=_('Unique Globally'),
+        help_text=_('Are references unique globally?'),
+    )
+
+    reference_is_link = models.BooleanField(
+        default=False,
+        verbose_name=_('Reference is Link'),
+        help_text=_('Are references required to be valid URIs as per RFC 3986?'),
+    )
+
+    def __str__(self):
+        """Return string representation of the reference source."""
+        if not self.active:
+            return f'{self.name} (Inactive)'
+        return self.name
+
+    @transaction.atomic
+    def save(self, *args, **kwargs):
+        """Switch uniqueness policy and existing keys as one transaction."""
+        changed = False
+        if self.pk and (
+            kwargs.get('update_fields') is None
+            or 'reference_is_unique_global' in kwargs['update_fields']
+        ):
+            # Wait for link writers before changing the policy and rebuilding guards.
+            old = ReferenceSource.objects.select_for_update().get(pk=self.pk)
+            changed = old.reference_is_unique_global != self.reference_is_unique_global
+        super().save(*args, **kwargs)
+        if changed:
+            try:
+                with transaction.atomic():
+                    Reference.objects.filter(source=self).update(
+                        unique_guard=True if self.reference_is_unique_global else None
+                    )
+            except IntegrityError as error:
+                raise ValidationError({
+                    'reference_is_unique_global': _(
+                        'Resolve existing duplicate identifiers before enabling uniqueness.'
+                    )
+                }) from error
+
+    def clean(self):
+        """Ensure that the reference source is valid before saving."""
+        if self.validation_pattern:
+            try:
+                re.compile(self.validation_pattern)
+            except re.error as exc:
+                raise ValidationError({'validation_pattern': str(exc)})
+
+        return super().clean()
+
+
+class Reference(InvenTreeMetadataModel):
+    """Reference to a specific model.
+
+    Attributes:
+    - source: ReferenceSource that defined this Reference
+    - target: GenericObject that links to the targeted object
+    - value: raw value
+    - locked: Is this reference locked?
+    - created: The date/time that the reference source was created
+    - last_updated: The date/time that the reference source was last updated
+    - checked: Was this reference checked to be valid?
+    - last_checked: The date/time that the reference was last checked
+    """
+
+    def check_permission(self, permission, user):
+        """Generic metadata access cannot enforce the feature gate and target checks."""
+        return False
+
+    source = models.ForeignKey(
+        ReferenceSource,
+        on_delete=models.CASCADE,
+        verbose_name=_('Source'),
+        help_text=_('Reference source that defined this reference'),
+    )
+
+    target_content_type = models.ForeignKey(
+        ContentType,
+        on_delete=models.CASCADE,
+        related_name='reference_target',
+        verbose_name=_('Target Content Type'),
+        help_text=_('Content type of the target object'),
+    )
+
+    target_object_id = models.PositiveIntegerField(
+        verbose_name=_('Target Object ID'), help_text=_('ID of the target object')
+    )
+
+    target = GenericForeignKey('target_content_type', 'target_object_id')
+
+    value = models.CharField(
+        max_length=255,
+        verbose_name=_('Value'),
+        help_text=_('Raw value of the reference'),
+    )
+
+    locked = models.BooleanField(
+        default=False,
+        verbose_name=_('Locked'),
+        help_text=_('Is this reference locked?'),
+    )
+
+    created = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name=_('Created'),
+        help_text=_('Date and time that the reference was created'),
+    )
+
+    last_updated = models.DateTimeField(
+        auto_now=True,
+        verbose_name=_('Last Updated'),
+        help_text=_('Date and time that the reference was last updated'),
+    )
+
+    checked = models.BooleanField(
+        default=False,
+        verbose_name=_('Checked'),
+        help_text=_('Was this reference checked to be valid?'),
+    )
+
+    last_checked = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name=_('Last Checked'),
+        help_text=_('Date and time that the reference was last checked'),
+    )
+
+    def __str__(self):
+        """Return string representation of the reference."""
+        return f'{self.source.name}|{self.target}: {self.value}'
+
+    # NULL permits repetitions. True reserves this source/value in the index.
+    unique_guard = models.BooleanField(null=True, default=True, editable=False)
+
+    class Meta:
+        """Enforce uniqueness even when two clients validate simultaneously."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=['source', 'value', 'unique_guard'],
+                name='unique_reference_per_source',
+                violation_error_message=_('Value and Source are not unique globally.'),
+            )
+        ]
+
+    @transaction.atomic
+    def save(self, *args, **kwargs):
+        """Share the policy lock across writers. The database arbitrates key claims."""
+        # Lock the policy while allowing concurrent writers on server databases.
+        # Read it again here because a cached source may have changed or been deleted.
+        if connection.vendor == 'postgresql':
+            rows = ReferenceSource.objects.raw(
+                'SELECT * FROM common_referencesource WHERE id = %s FOR SHARE',
+                [self.source_id],
+            )
+        elif connection.vendor == 'mysql':
+            rows = ReferenceSource.objects.raw(
+                'SELECT * FROM common_referencesource WHERE id = %s LOCK IN SHARE MODE',
+                [self.source_id],
+            )
+        else:
+            rows = ReferenceSource.objects.filter(pk=self.source_id)
+        source = next(iter(rows), None)
+        if source is None:
+            raise ValidationError({'source': _('Reference source does not exist.')})
+        self.source = source
+        self.unique_guard = True if self.source.reference_is_unique_global else None
+        if kwargs.get('update_fields') is not None:
+            kwargs['update_fields'] = set(kwargs['update_fields']) | {'unique_guard'}
+        self.clean()
+        try:
+            with transaction.atomic():
+                return super().save(*args, **kwargs)
+        except IntegrityError as error:
+            if (
+                self.unique_guard
+                and Reference.objects
+                .filter(source_id=self.source_id, value=self.value)
+                .exclude(pk=self.pk)
+                .exists()
+            ):
+                raise ValidationError({
+                    'value': _('Value and Source are not unique globally.')
+                }) from error
+            raise
+
+    def clean(self, *args, **kwargs):
+        """Ensure that the reference is valid before saving."""
+        reference = self.value
+        source = self.source
+        self.unique_guard = True if source.reference_is_unique_global else None
+
+        if source.max_length and len(reference) > source.max_length:
+            raise ValidationError({
+                'value': _(
+                    f'Ensure this field has no more than {source.max_length} characters.'
+                )
+            })
+
+        if source.validation_pattern:
+            comp = re.compile(source.validation_pattern)
+            if not comp.fullmatch(reference):
+                raise ValidationError({
+                    'value': _('Value does not match validation pattern.')
+                })
+
+        if source.reference_is_link:
+            validator = URLValidator()
+            try:
+                validator(reference)
+            except ValidationError:
+                raise ValidationError({'value': _('Value is not a valid URL.')})
+
+        if (
+            source.reference_is_unique_global
+            and Reference.objects
+            .filter(source=source, value=reference)
+            .exclude(pk=self.pk)
+            .exists()
+        ):
+            raise ValidationError({
+                'value': _('Value and Source are not unique globally.')
+            })
+
+        return super().clean(*args, **kwargs)
 
 
 class ParameterTemplate(InvenTreeAuditMixin, InvenTreeMetadataModel):

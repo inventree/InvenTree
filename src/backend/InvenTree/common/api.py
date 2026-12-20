@@ -6,6 +6,7 @@ import json.decoder
 from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import FieldDoesNotExist, ValidationError
+from django.db import transaction
 from django.db.models import Q
 from django.http import JsonResponse
 from django.http.response import HttpResponse
@@ -30,6 +31,7 @@ from drf_spectacular.utils import (
     extend_schema_view,
 )
 from error_report.models import Error
+from flags.state import flag_enabled
 from oauth2_provider.generators import generate_client_secret
 from oauth2_provider.models import Application
 from opentelemetry import trace
@@ -2024,6 +2026,133 @@ selection_urls = [
     ),
     path('', SelectionListList.as_view(), name='api-selectionlist-list'),
 ]
+
+
+class ExperimentalReferenceViewSet(CleanModelViewSet):
+    """Hide experimental endpoints until enabled by the administrator."""
+
+    def initial(self, request, *args, **kwargs):
+        """Apply the same gate for collection and detail views."""
+        # Enforce authentication and OAuth scopes before checking feature availability.
+        super().initial(request, *args, **kwargs)
+        if not flag_enabled('REFERENCE_SOURCES', request=request):
+            raise NotFound()
+
+
+class ReferenceSourceViewSet(ExperimentalReferenceViewSet):
+    """Viewset for ReferenceSource objects."""
+
+    queryset = common.models.ReferenceSource.objects.all()
+    serializer_class = common.serializers.ReferenceSourceSerializer
+    permission_classes = [IsStaffOrReadOnlyScope]
+    filter_backends = SEARCH_ORDER_FILTER
+
+    ordering_fields = [
+        'pk',
+        'name',
+        'description',
+        'locked',
+        'active',
+        'source_plugin',
+        'created',
+        'last_updated',
+    ]
+    search_fields = ['name', 'description', 'source_string']
+
+    @transaction.atomic
+    def perform_destroy(self, instance):
+        """Deleting a source must never cascade through live mappings."""
+        source = self.queryset.select_for_update().get(pk=instance.pk)
+        if (
+            source.locked
+            or common.models.Reference.objects.filter(source=source).exists()
+        ):
+            raise serializers.ValidationError(
+                _('Locked or referenced sources cannot be deleted.')
+            )
+        source.delete()
+
+
+common_router.register(
+    'reference/source', ReferenceSourceViewSet, basename='api-reference-source'
+)
+
+
+class ReferenceViewSet(ExperimentalReferenceViewSet):
+    """Viewset for Reference objects."""
+
+    queryset = common.models.Reference.objects.all()
+    serializer_class = common.serializers.ReferenceSerializer
+    permission_classes = [IsStaffOrReadOnlyScope]
+    filter_backends = SEARCH_ORDER_FILTER
+
+    ordering_fields = [
+        'pk',
+        'source',
+        'target_object_id',
+        'value',
+        'locked',
+        'created',
+        'last_updated',
+        'checked',
+        'last_checked',
+    ]
+    search_fields = ['source__name', 'value']
+
+    def perform_destroy(self, instance):
+        """Respect the lock and target write permissions."""
+        if instance.locked:
+            raise serializers.ValidationError(_('Reference is locked.'))
+        common.serializers.check_reference_target(
+            self.request.user, instance.target_content_type
+        )
+        instance.delete()
+
+    def get_queryset(self):
+        """Select related fields required to resolve the generic target."""
+        queryset = super().get_queryset()
+        from users.permissions import check_user_permission, prefetch_rule_sets
+
+        user = self.request.user
+        if not user.is_superuser:
+            groups = prefetch_rule_sets(user)
+            permitted = [
+                ct.pk
+                for ct in ContentType.objects.all()
+                if (model_cls := ct.model_class())
+                and (
+                    (user.is_staff and model_cls is common.models.ReferenceSource)
+                    or check_user_permission(user, model_cls, 'view', groups=groups)
+                )
+            ]
+            queryset = queryset.filter(target_content_type_id__in=permitted)
+        model = self.request.query_params.get('target_model')
+        pk = self.request.query_params.get('target_id')
+        if model is not None or pk is not None:
+            if (
+                not model
+                or model.count('.') != 1
+                or not pk
+                or not pk.isascii()
+                or not pk.isdigit()
+                or len(pk) > 10
+            ):
+                raise serializers.ValidationError(
+                    'Expected app.model and a numeric target_id'
+                )
+            app_label, model_name = model.split('.')
+            queryset = queryset.filter(
+                target_content_type__app_label=app_label,
+                target_content_type__model=model_name,
+                target_object_id=int(pk),
+            )
+        return queryset.select_related(
+            'source', 'target_content_type'
+        ).prefetch_related('target')
+
+
+common_router.register('reference', ReferenceViewSet, basename='api-reference')
+
 
 # API URL patterns
 settings_api_urls = [
