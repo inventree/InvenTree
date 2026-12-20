@@ -69,10 +69,11 @@ class WebhookMixin:
         for slug, plugin in plugins:
             # A single broken plugin must not prevent activation of the others
             try:
+                # Check the mixin first: is_active() queries the database
                 if (
                     plugin
-                    and plugin.is_active()
                     and plugin.mixin_enabled(PluginMixinEnum.WEBHOOK)
+                    and plugin.is_active()
                 ):
                     plugin.sync_webhook_endpoints()
             except (OperationalError, ProgrammingError):
