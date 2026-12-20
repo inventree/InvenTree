@@ -10,6 +10,7 @@ v604 -> 2026-12-20 : https://github.com/inventree/InvenTree/pull/XXXXX
     - SSO (SocialApp) and OAuth2 application admin endpoints now require the staff flag and the admin role, including for read access
     - The SocialApp "secret" field is now write-only, and a blank value on update keeps the existing secret
     - The built-in default OIDC client can no longer be modified via the API
+    - Staff-only error report, background task and currency refresh endpoints now require the staff scope for OAuth2 tokens
 
 v603 -> 2026-12-18 : https://github.com/inventree/InvenTree/pull/13573
     - Enforce user permission checks automatically for nested fields

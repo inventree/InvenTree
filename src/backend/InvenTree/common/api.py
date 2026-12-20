@@ -37,7 +37,7 @@ from pint._typing import UnitLike
 from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotAcceptable, NotFound, PermissionDenied
-from rest_framework.permissions import IsAdminUser, IsAuthenticated
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from sql_util.utils import SubqueryCount
@@ -228,11 +228,7 @@ class CurrencyViewSet(viewsets.GenericViewSet):
 
         return Response(response)
 
-    @action(
-        detail=False,
-        methods=['post'],
-        permission_classes=[IsAuthenticatedOrReadScope, IsAdminUser],
-    )
+    @action(detail=False, methods=['post'], permission_classes=[IsAdminOrAdminScope])
     def refresh(self, request, *args, **kwargs):
         """Performing a POST request will update currency exchange rates."""
         from InvenTree.tasks import update_exchange_rates
@@ -689,7 +685,7 @@ class ErrorMessageViewSet(BulkDeleteViewsetMixin, RetrieveUpdateDestroyModelView
 
     queryset = Error.objects.all()
     serializer_class = common.serializers.ErrorMessageSerializer
-    permission_classes = [IsAuthenticatedOrReadScope, IsAdminUser]
+    permission_classes = [IsAdminOrAdminScope]
 
     filter_backends = SEARCH_ORDER_FILTER
 
@@ -719,7 +715,7 @@ class BackgroundTaskDetail(APIView):
 class BackgroundTaskOverview(APIView):
     """Provides an overview of the background task queue status."""
 
-    permission_classes = [IsAuthenticatedOrReadScope, IsAdminUser]
+    permission_classes = [IsAdminOrAdminScope]
     serializer_class = None
 
     @extend_schema(
@@ -745,7 +741,7 @@ class BackgroundTaskOverview(APIView):
 class PendingTaskList(BulkDeleteMixin, ListAPI):
     """Provides a read-only list of currently pending tasks."""
 
-    permission_classes = [IsAuthenticatedOrReadScope, IsAdminUser]
+    permission_classes = [IsAdminOrAdminScope]
 
     queryset = django_q.models.OrmQ.objects.all()
     serializer_class = common.serializers.PendingTaskSerializer
@@ -754,7 +750,7 @@ class PendingTaskList(BulkDeleteMixin, ListAPI):
 class ScheduledTaskList(ListAPI):
     """Provides a read-only list of currently scheduled tasks."""
 
-    permission_classes = [IsAuthenticatedOrReadScope, IsAdminUser]
+    permission_classes = [IsAdminOrAdminScope]
 
     queryset = django_q.models.Schedule.objects.all()
     serializer_class = common.serializers.ScheduledTaskSerializer
@@ -774,7 +770,7 @@ class ScheduledTaskList(ListAPI):
 class FailedTaskList(BulkDeleteMixin, ListAPI):
     """Provides a read-only list of currently failed tasks."""
 
-    permission_classes = [IsAuthenticatedOrReadScope, IsAdminUser]
+    permission_classes = [IsAdminOrAdminScope]
 
     queryset = django_q.models.Failure.objects.all()
     serializer_class = common.serializers.FailedTaskSerializer
