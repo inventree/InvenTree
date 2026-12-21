@@ -28,9 +28,7 @@ export default defineConfig(({ command, mode }) => {
   return {
     plugins: [
       react(),
-      babel({
-        plugins: ['macros']
-      }),
+      babel({ plugins: ['@lingui/babel-plugin-lingui-macro'] }),
       vanillaExtractPlugin(),
       license({
         sourcemap: true,
