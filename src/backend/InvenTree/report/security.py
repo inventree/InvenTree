@@ -40,7 +40,28 @@ BLOCKED_MODELS = [
 ]
 
 # Apps for which every model is blocked
-BLOCKED_APPS = ['sessions', 'socialaccount', 'oauth2_provider', 'mfa', 'usersessions']
+BLOCKED_APPS = [
+    'sessions',
+    'socialaccount',
+    'oauth2_provider',
+    'mfa',
+    'usersessions',
+    'otp_totp',
+    'otp_static',
+]
+
+# Models which may not be queried directly via the ``filter_db_model`` tag.
+# These tables are needed during normal rendering (e.g. user names on orders,
+# global settings lookups) so they cannot be blocked at the database level.
+# Note: this does *not* prevent access via relation traversal
+# (e.g. ``order.created_by``) - see the threat model.
+FILTER_BLOCKED_MODELS = [
+    'auth.user',
+    'common.inventreesetting',
+    'common.inventreeusersetting',
+    'plugin.pluginsetting',
+    'plugin.pluginusersetting',
+]
 
 _WORD = re.compile(r'\w+')
 
@@ -84,6 +105,14 @@ def blocked_tables() -> set:
 def is_model_blocked(model) -> bool:
     """Check if the provided model class is blocked for template access."""
     return model in _blocked_model_set()
+
+
+def is_model_filter_blocked(model) -> bool:
+    """Check if the provided model class may not be queried via ``filter_db_model``."""
+    if is_model_blocked(model):
+        return True
+
+    return model._meta.label_lower in FILTER_BLOCKED_MODELS
 
 
 def _guard(tables: set):

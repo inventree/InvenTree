@@ -153,6 +153,151 @@ class SocialAppAPITests(InvenTreeAPITestCase):
         self.assertIn('settings', incomplete.errors)
 
 
+class IdentityFederationPermissionTests(InvenTreeAPITestCase):
+    """Regression tests for SSO / OAuth2 application API permissions.
+
+    Identity federation records hold external credentials, and so require
+    the staff flag *and* the admin role - even for read access.
+    """
+
+    roles = ['admin.view', 'admin.add', 'admin.change', 'admin.delete']
+
+    @classmethod
+    def setUpTestData(cls):
+        """Create a SocialApp and a custom OAuth2 application."""
+        from allauth.socialaccount.models import SocialApp
+        from oauth2_provider.models import Application
+
+        super().setUpTestData()
+
+        cls.social_app = SocialApp.objects.create(
+            provider='github', name='GitHub', client_id='gh-id', secret='gh-secret'
+        )
+
+        cls.oauth_app = Application.objects.create(
+            name='Custom App',
+            client_type=Application.CLIENT_CONFIDENTIAL,
+            authorization_grant_type=Application.GRANT_AUTHORIZATION_CODE,
+            redirect_uris='https://example.com/callback',
+            algorithm=Application.RS256_ALGORITHM,
+        )
+
+    def set_staff(self, staff: bool):
+        """Set the staff flag for the test user."""
+        self.user.is_staff = staff
+        self.user.save()
+
+    def test_non_staff_denied(self):
+        """A non-staff user with the full admin role cannot access the endpoints."""
+        self.set_staff(False)
+
+        sso_list = reverse('api-sso-list')
+        sso_detail = reverse('api-sso-detail', kwargs={'pk': self.social_app.pk})
+        oauth_list = reverse('api-oauth2-list')
+        oauth_detail = reverse('api-oauth2-detail', kwargs={'pk': self.oauth_app.pk})
+
+        for url in [sso_list, sso_detail, oauth_list, oauth_detail]:
+            self.get(url, expected_code=403)
+            self.options(url, expected_code=403)
+
+        self.post(
+            sso_list,
+            {'provider': 'gitlab', 'name': 'GitLab', 'client_id': 'x', 'secret': 'y'},
+            expected_code=403,
+        )
+        self.patch(sso_detail, {'client_id': 'changed'}, expected_code=403)
+        self.delete(sso_detail, expected_code=403)
+
+        self.post(
+            oauth_list,
+            {
+                'name': 'Evil App',
+                'client_type': 'public',
+                'authorization_grant_type': 'authorization-code',
+                'redirect_uris': 'https://evil.example.com/callback',
+                'skip_authorization': True,
+                'algorithm': 'RS256',
+            },
+            expected_code=403,
+        )
+        self.patch(
+            oauth_detail,
+            {'redirect_uris': 'https://evil.example.com/callback'},
+            expected_code=403,
+        )
+        self.post(
+            reverse('api-oauth2-regenerate', kwargs={'pk': self.oauth_app.pk}),
+            expected_code=403,
+        )
+        self.delete(oauth_detail, expected_code=403)
+
+        self.social_app.refresh_from_db()
+        self.oauth_app.refresh_from_db()
+        self.assertEqual(self.social_app.client_id, 'gh-id')
+        self.assertEqual(self.oauth_app.redirect_uris, 'https://example.com/callback')
+
+    def test_staff_without_role_denied(self):
+        """A staff user without the admin role cannot access the endpoints."""
+        self.clearRoles()
+
+        self.get(reverse('api-sso-list'), expected_code=403)
+        self.get(reverse('api-oauth2-list'), expected_code=403)
+
+    def test_staff_with_role_allowed(self):
+        """A staff user with the admin role can access the endpoints."""
+        self.get(reverse('api-sso-list'), expected_code=200)
+        self.get(reverse('api-oauth2-list'), expected_code=200)
+
+    def test_social_app_secret_write_only(self):
+        """The SocialApp secret is never returned, and a blank value keeps the existing secret."""
+        from allauth.socialaccount.models import SocialApp
+
+        url = reverse('api-sso-detail', kwargs={'pk': self.social_app.pk})
+
+        response = self.get(reverse('api-sso-list'))
+        for item in response.data:
+            self.assertNotIn('secret', item)
+
+        response = self.get(url)
+        self.assertNotIn('secret', response.data)
+
+        # Blank secret - existing secret is retained
+        response = self.patch(url, {'name': 'Renamed', 'secret': ''})
+        self.assertNotIn('secret', response.data)
+        self.social_app.refresh_from_db()
+        self.assertEqual(self.social_app.name, 'Renamed')
+        self.assertEqual(self.social_app.secret, 'gh-secret')
+
+        # Secret omitted - existing secret is retained
+        self.patch(url, {'client_id': 'gh-id-2'})
+        self.social_app.refresh_from_db()
+        self.assertEqual(self.social_app.secret, 'gh-secret')
+
+        # New secret provided - secret is updated
+        response = self.patch(url, {'secret': 'new-secret'})
+        self.assertNotIn('secret', response.data)
+        self.social_app.refresh_from_db()
+        self.assertEqual(self.social_app.secret, 'new-secret')
+
+        # Secret can be set on creation, but is not returned
+        response = self.post(
+            reverse('api-sso-list'),
+            {
+                'provider': 'openid_connect',
+                'provider_id': 'oidc-test',
+                'name': 'OIDC',
+                'client_id': 'oidc-id',
+                'secret': 'oidc-secret',
+                'settings': {'server_url': 'https://idp.example.com'},
+            },
+            expected_code=201,
+        )
+        self.assertNotIn('secret', response.data)
+        self.assertEqual(
+            SocialApp.objects.get(pk=response.data['id']).secret, 'oidc-secret'
+        )
+
+
 class ParameterAPITests(InvenTreeAPITestCase):
     """Tests for the Parameter API."""
 

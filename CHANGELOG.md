@@ -9,13 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking Changes
 
+- [#13594](https://github.com/inventree/InvenTree/pull/13594) Removes the `NavigationMixin` plugin class (and the `navigation` mixin type), which has had no effect since the legacy user interface was removed. Plugins which import `NavigationMixin` will fail to load - remove the mixin (and the `NAVIGATION`, `NAVIGATION_TAB_NAME` and `NAVIGATION_TAB_ICON` attributes) from the plugin class. To add custom navigation items to the user interface, use the `get_ui_navigation_items` method of the `UserInterfaceMixin` instead.
 - [#13271](https://github.com/inventree/InvenTree/pull/13271) makes a number of API fields read-only, as they are managed by dedicated endpoints and must not be edited directly: `consumed` (BuildLine), `received_date` (ReturnOrderLineItem), `barcode_hash` (ManufacturerPart, SalesOrderShipment), `issue_date` (SalesOrder, ReturnOrder, TransferOrder) and `complete_date` (ReturnOrder, TransferOrder). Values provided for these fields are now ignored.
 - [#13485](https://github.com/inventree/InvenTree/pull/13485) The `model_type` and `model_id` fields of attachments, notes and parameters (and the `template` field of notes) are now read-only after creation, so these objects can no longer be moved to a different linked item via the API. Values provided for these fields on update are now ignored.
 - [#13293](https://github.com/inventree/InvenTree/pull/13293) moves various (internal) model base classes, if your plugin uses InvenTree base classes update your imports from InvenTree.models to generic.models before the next major release.
 - [#13416](https://github.com/inventree/InvenTree/pull/13416) The configuration file template no longer sets `allowed_hosts` to `*`. Allowed hosts now default to the host of `INVENTREE_SITE_URL`, and a production server with neither `INVENTREE_SITE_URL` nor `INVENTREE_ALLOWED_HOSTS` set will not start. Existing configuration files are not changed - remove `*` from `allowed_hosts` and set `INVENTREE_SITE_URL` instead. A warning (INVE-W23) is now shown in the admin center if `*` is present.
+- [#13562](https://github.com/inventree/InvenTree/pull/13562) The `get_settings_dict` method of the `SettingsMixin` plugin class no longer includes protected settings by default, as the result is commonly passed to the user interface. Plugins which require these values must specify `include_protected=True`. Values are now returned as native types (e.g. `False` rather than `"False"`), and respect any plugin settings overridden by the server configuration.
 
 ### Added
 
+- [#13562](https://github.com/inventree/InvenTree/pull/13562) Adds a read-only `protected` field to the settings API endpoints. The edit dialog for a protected setting is now empty, rather than displaying the masked value.
 - [#13455](https://github.com/inventree/InvenTree/pull/13455) Adds a `get_current_user` method to the `ValidationMixin` plugin class, allowing validation plugins to determine which user initiated the change being validated.
 - [#13456](https://github.com/inventree/InvenTree/pull/13456) Adds an `effective_owner` field to the stock item and stock location API (the owner, or the owner inherited from the location), and `owner` and `owned_by_me` filters to the stock item and stock location list endpoints.
 - [#12121](https://github.com/inventree/InvenTree/issues/12121) adds support for custom parameters on stock location types.
@@ -29,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#13420](https://github.com/inventree/InvenTree/pull/13420) Anymail backends from other packages (subclasses of `AnymailBaseBackend`) now get the same handling as the built-in ones, and the `ANYMAIL` settings are read for every backend.
 - [#13509](https://github.com/inventree/InvenTree/pull/13509) Adds an optional "build quantity" to build order auto-allocation (`quantity` field of the auto-allocate API endpoint), to allocate untracked stock for a number of additional build outputs rather than the entire build. Leaving it blank fully allocates the build, as before. When a build quantity is specified, the BOM setup quantity is ignored.
 - [#13509](https://github.com/inventree/InvenTree/pull/13509) Adds an option to automatically allocate untracked stock when completing build outputs (`auto_allocate_stock` and nested `allocation_options` fields of the build output complete API endpoint). Stock is allocated for the completed quantity, in addition to any existing allocations. Disabled by default. The `allow_over_allocation` option allows the allocated stock to exceed the quantity required for the build order.
+- [#13535](https://github.com/inventree/InvenTree/pull/13535) enables plugins to validate receipt of purchase order line items, and optionally prevent receipt with an error message.
 
 ### Changed
 
@@ -42,8 +46,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
-- [#xxxxx](https://github.com/inventree/InvenTree/pull/xxxxx) Removes the `STOCK_OWNERSHIP_CONTROL` setting. Stock ownership was never enforced by the API (and has had no effect at all since the legacy user interface was removed), so the setting gave a false impression of access control. The `owner` field on stock items and locations is retained as informational only, like the `responsible` field on orders: it does not restrict which users can view or edit stock. Use roles to control access. The `check_ownership()` methods on the `StockItem` and `StockLocation` models have also been removed.
-- [#13404](https://github.com/inventree/InvenTree/pull/13404) Removes the `ENABLE_PLUGINS_NAVIGATION` setting, which had no effect since the legacy user interface was removed. The `NavigationMixin` is retained for compatibility, but its navigation links are not displayed - plugins should use the `get_ui_navigation_items` method of the `UserInterfaceMixin` instead.
+- [#13456](https://github.com/inventree/InvenTree/pull/13456) Removes the `STOCK_OWNERSHIP_CONTROL` setting. Stock ownership was never enforced by the API (and has had no effect at all since the legacy user interface was removed), so the setting gave a false impression of access control. The `owner` field on stock items and locations is retained as informational only, like the `responsible` field on orders: it does not restrict which users can view or edit stock. Use roles to control access. The `check_ownership()` methods on the `StockItem` and `StockLocation` models have also been removed.
+- [#13404](https://github.com/inventree/InvenTree/pull/13404) Removes the `ENABLE_PLUGINS_NAVIGATION` setting, which had no effect since the legacy user interface was removed.
 - [#13369](https://github.com/inventree/InvenTree/pull/13369) Removes settings which have had no effect since the legacy user interface was removed (or were never implemented): `STOCK_SHOW_INSTALLED_ITEMS`, `PART_SHOW_RELATED`, `BARCODE_INPUT_DELAY` and `PLUGIN_UPDATE_CHECK` (global), and `REPORT_INLINE` and `LABEL_INLINE` (user).
 
 ## 1.7.0 - 2026-11.03

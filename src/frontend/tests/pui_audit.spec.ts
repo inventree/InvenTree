@@ -83,7 +83,7 @@ test('Audit - Hidden', async ({ browser }) => {
     url: 'part/111/details'
   });
 
-  await page.getByRole('tab', { name: 'Part Details' }).waitFor();
+  await page.getByRole('tab', { name: 'Part Details', exact: true }).waitFor();
   await expect(historyTab(page)).toHaveCount(0);
 
   // Non-staff user
@@ -92,7 +92,7 @@ test('Audit - Hidden', async ({ browser }) => {
     url: 'part/111/details'
   });
 
-  await page2.getByRole('tab', { name: 'Part Details' }).waitFor();
+  await page2.getByRole('tab', { name: 'Part Details', exact: true }).waitFor();
   await expect(historyTab(page2)).toHaveCount(0);
 
   await navigate(page2, 'purchasing/purchase-order/9/detail');

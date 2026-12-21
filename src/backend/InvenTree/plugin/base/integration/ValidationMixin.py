@@ -25,6 +25,7 @@ class ValidationMixin:
     - Part parameter values
     - Serial numbers
     - Batch codes
+    - Receiving line items against a PurchaseOrder
 
     Notes:
     - Multiple ValidationMixin plugins can be used simultaneously
@@ -38,6 +39,9 @@ class ValidationMixin:
     - The method determines that the value is 'invalid' and raises a django.core.exceptions.ValidationError
     - The method passes and returns None (the code then moves on to the next plugin)
     - The method passes and returns True (and no subsequent plugins are checked)
+
+    Note that the return value of 'validate_model_deletion' and 'validate_batch_code'
+    is ignored - all plugins are always checked.
 
     Note that for serial numbers, the builtin uniqueness check is always performed,
     even if a plugin returns True.
@@ -86,7 +90,7 @@ class ValidationMixin:
             instance: The model instance to validate
 
         Returns:
-            None: or True (refer to class docstring)
+            None: The return value is ignored, and all plugins are always checked
 
         Raises:
             ValidationError: If the instance cannot be deleted
@@ -153,7 +157,7 @@ class ValidationMixin:
             item: The StockItem instance we are validating against
 
         Returns:
-            None or True (refer to class docstring)
+            None: The return value is ignored, and all plugins are always checked
 
         Raises:
             ValidationError: If the proposed batch code is objectionable
@@ -264,5 +268,39 @@ class ValidationMixin:
 
         Raises:
             ValidationError: If the proposed parameter value is objectionable
+        """
+        return None
+
+    def validate_purchase_order_receive(
+        self, line_item: Model, data: dict
+    ) -> Optional[bool]:
+        """Validate a proposed receipt of a line item against a PurchaseOrder.
+
+        This method is called once for each line item being received,
+        before any stock items are created. It allows the plugin to reject
+        the receipt of a particular line item - for example, requiring that a
+        batch code is supplied for certain parts.
+
+        Arguments:
+            line_item: The PurchaseOrderLineItem instance being received
+            data: The proposed receipt data for this line item. Keys which may be present:
+                - quantity: The quantity being received (in supplier part units)
+                - location: The destination StockLocation (or None)
+                - status: The stock status value for the received items
+                - batch_code: The batch code for the received items (string, may be empty)
+                - serials: List of serial numbers (if provided)
+                - expiry_date: The expiry date for the received items (or None)
+                - packaging: Packaging information (string, may be empty)
+                - barcode: Barcode data to assign (string, may be empty)
+                - note: Note recorded against the tracking entry (string, may be empty)
+                - project_code: The ProjectCode for the received items (or None)
+
+        Returns:
+            None or True (refer to class docstring)
+
+        Raises:
+            ValidationError: If the line item cannot be received with the provided data.
+                Raise with a dict (e.g. {'batch_code': 'message'}) to associate
+                the error with a particular field.
         """
         return None

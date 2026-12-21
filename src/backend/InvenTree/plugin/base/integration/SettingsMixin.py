@@ -7,6 +7,7 @@ from django.db.utils import OperationalError, ProgrammingError
 import structlog
 
 from InvenTree.exceptions import log_error
+from InvenTree.helpers import str2bool
 from plugin import PluginMixinEnum
 
 logger = structlog.get_logger('inventree')
@@ -86,8 +87,14 @@ class SettingsMixin:
 
         Arguments:
             key: The 'name' of the setting value to be retrieved
-            cache: Whether to use cached value (default = False)
+            cache: Whether to use the global cache (default = False).
+                Note that a value which has already been read during the current request
+                is always returned from the request cache.
             backup_value: A backup value to return if the setting is not found
+
+        Returns:
+            The setting value. Values for settings with a `bool` or `int` validator are
+            converted to that type; all other values (including `float` settings) are returned as strings.
         """
         from plugin.models import PluginSetting
 
@@ -103,7 +110,11 @@ class SettingsMixin:
         Arguments:
             key: The 'name' of the setting value to be set
             value: The value to be set for the setting
-            user: The user who is making the change (optional)
+            user: The user who is making the change (optional).
+                Note: This argument is currently ignored.
+
+        Raises:
+            ValidationError: If the value does not pass the setting's validation checks
         """
         from plugin import registry
         from plugin.models import PluginSetting
@@ -128,8 +139,11 @@ class SettingsMixin:
         Arguments:
             key: The 'name' of the user setting value to be retrieved
             user: The user for which the setting is to be retrieved
-            cache: Whether to use cached value (default = False)
+            cache: Whether to use the global cache (default = False)
             backup_value: A backup value to return if the setting is not found
+
+        Returns:
+            The setting value, converted in the same way as for `get_setting`.
         """
         from plugin.models import PluginUserSetting
 
@@ -163,10 +177,15 @@ class SettingsMixin:
             logger.error("Plugin configuration not found for plugin '%s'", self.slug)
             return
 
-        PluginUserSetting.set_setting(key, value, user, user=user, plugin=plugin)
+        # Note: The user is *not* passed as the 'change_user' (positional argument),
+        # as that would prevent non-staff users from saving their own settings
+        PluginUserSetting.set_setting(key, value, user=user, plugin=plugin)
 
-    def check_settings(self):
-        """Check if all required settings for this machine are defined.
+    def check_settings(self) -> tuple[bool, list[str]]:
+        """Check if all required settings for this plugin are defined.
+
+        A setting is "missing" if it is marked as `required`, and its value (or default value) is empty.
+        Only the settings defined in `SETTINGS` are checked - `USER_SETTINGS` are ignored.
 
         Warning: This method cannot be used in the __init__ function of the plugin
 
@@ -180,31 +199,62 @@ class SettingsMixin:
             settings_definition=self.settings, plugin=self.plugin_config()
         )
 
-    def get_settings_dict(self) -> dict:
+    def get_settings_dict(self, include_protected: bool = False) -> dict:
         """Return a dictionary of all settings for this plugin.
 
         - For each setting, return <key>: <value> pair.
+        - Values are converted to the native type of the setting (e.g. bool / int / float).
         - If the setting is not defined, return the default value (if defined).
+        - Any values which are overridden by the server configuration are respected.
+
+        Arguments:
+            include_protected: If True, include the (unmasked) values of protected settings.
+                Do not enable this if the result is made available to users, e.g. as context data for a UI feature.
 
         Returns:
             dict: Dictionary of all settings for this plugin
         """
+        from common.settings import plugin_setting_overrides
         from plugin.models import PluginSetting
 
-        keys = self.settings.keys()
+        config = self.plugin_config()
+        overrides = plugin_setting_overrides(config.key) if config else {}
 
-        settings = PluginSetting.objects.filter(
-            plugin=self.plugin_config(), key__in=keys
+        stored_values = dict(
+            PluginSetting.objects.filter(plugin=config).values_list('key', 'value')
         )
 
         settings_dict = {}
 
-        for setting in settings:
-            settings_dict[setting.key] = setting.value
+        for key, definition in self.settings.items():
+            if definition.get('protected', False) and not include_protected:
+                continue
 
-        # Add any missing settings
-        for key in keys:
-            if key not in settings_dict:
-                settings_dict[key] = self.settings[key].get('default')
+            default = definition.get('default')
+
+            if callable(default):
+                default = default()
+
+            value = overrides.get(key, stored_values.get(key.upper(), default))
+            validator = definition.get('validator')
+
+            if value is None:
+                pass
+            elif PluginSetting.validator_is_bool(validator):
+                value = str2bool(value)
+            elif PluginSetting.validator_is_int(validator):
+                value = self._cast_setting(value, int, default)
+            elif PluginSetting.validator_is_float(validator):
+                value = self._cast_setting(value, float, default)
+
+            settings_dict[key] = value
 
         return settings_dict
+
+    @staticmethod
+    def _cast_setting(value: Any, cast: type, default: Any) -> Any:
+        """Cast a setting value to the specified type, or return the default value."""
+        try:
+            return cast(value)
+        except (ValueError, TypeError):
+            return default

@@ -16,16 +16,16 @@ To scan (process) a barcode, the barcode data is sent via a `POST` request to th
 
 ### Barcode Scanning Priority
 
-When a barcode is scanned (sent to the `/barcode/scan/` endpoint), each available "plugin" is checked to see if it returns a valid result for the provided barcode data. The first plugin to return a result prevents any further plugins from being checked.
+When a barcode is scanned (sent to the `/api/barcode/` endpoint), each active barcode plugin is checked to see if it returns a valid result for the provided barcode data. The first plugin to return a result prevents any further plugins from being checked.
 
-The barcode is tested as follows, in decreasing order of priority:
+Plugins are checked in order of their [barcode priority](../plugins/mixins/barcode.md#barcode-priority) (highest first). By default, barcodes are tested as follows, in decreasing order of priority:
 
-- [Internal Barcode Plugin](./internal.md)
-- [External Barcode Plugin](./external.md)
-- [Custom Barcode Plugins](../plugins/mixins/barcode.md)
+- [Internal Barcode Plugin](./internal.md) - which also matches [external barcodes](./external.md) which have been linked to items in the database
+- [Supplier Barcode Plugins](#builtin-supplier-barcode-plugins) and [Custom Barcode Plugins](../plugins/mixins/barcode.md)
+- [Manufacturer Barcode Plugin](../plugins/builtin/barcode_manufacturer.md) (fallback)
 
 !!! tip "Plugin Loading Order"
-    The first custom plugin to return a result "wins". As the loading order of custom plugins is not defined (or configurable), take special care if you are running multiple plugins which support barcode actions.
+    The first plugin to return a result "wins". Plugins with equal priority are checked in the order in which they are loaded - set the `BARCODE_PRIORITY` attribute of a custom plugin to control the order in which it is checked, and take special care if you are running multiple plugins which support barcode actions.
 
 ## Builtin Supplier Barcode Plugins
 

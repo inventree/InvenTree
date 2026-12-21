@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+from django.core.exceptions import NON_FIELD_ERRORS
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import models, transaction
 from django.db.models import BooleanField, Case, ExpressionWrapper, F, Q, Value, When
@@ -1150,7 +1151,40 @@ class PurchaseOrderReceiveSerializer(serializers.Serializer):
 
                         unique_serials.add(key)
 
+        self.validate_plugins(items)
+
         return data
+
+    def validate_plugins(self, items: list) -> None:
+        """Run plugin validation against each line item being received.
+
+        Errors are collected for every line item, and reported against the
+        matching row of the 'items' field, so that the user can see which
+        line item(s) were rejected (and why).
+        """
+        errors = [{} for _item in items]
+        has_errors = False
+
+        for idx, item in enumerate(items):
+            try:
+                item['line_item'].validate_receive(item)
+            except DjangoValidationError as exc:
+                has_errors = True
+
+                if hasattr(exc, 'error_dict'):
+                    for field, field_errors in exc.message_dict.items():
+                        # Map model-level keys onto serializer field names
+                        if field == 'serials':
+                            field = 'serial_numbers'
+                        elif field == NON_FIELD_ERRORS:
+                            field = 'non_field_errors'
+
+                        errors[idx].setdefault(field, []).extend(field_errors)
+                else:
+                    errors[idx].setdefault('non_field_errors', []).extend(exc.messages)
+
+        if has_errors:
+            raise ValidationError({'items': errors})
 
     def save(self) -> list[stock.models.StockItem]:
         """Perform the actual database transaction to receive purchase order items."""
@@ -1171,8 +1205,12 @@ class PurchaseOrderReceiveSerializer(serializers.Serializer):
                 write_batched(),
                 batch_offload_tasks(),
             ):
+                # Plugin validation has already been performed in validate()
                 items = order.receive_line_items(
-                    location, items, request.user if request else None
+                    location,
+                    items,
+                    request.user if request else None,
+                    validate_plugins=False,
                 )
         except (ValidationError, DjangoValidationError) as exc:
             # Catch model errors and re-throw as DRF errors

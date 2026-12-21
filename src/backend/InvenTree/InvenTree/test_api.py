@@ -143,6 +143,35 @@ class OAuth2ApplicationAPITests(InvenTreeAPITestCase):
             expected_code=403,
         )
 
+        # no modification of the built-in client
+        url = reverse('api-oauth2-detail', kwargs={'pk': built_in.pk})
+
+        for payload in [
+            {'redirect_uris': 'https://evil.example.com/callback'},
+            {'skip_authorization': True},
+            {'authorization_grant_type': Application.GRANT_CLIENT_CREDENTIALS},
+            {'name': 'Renamed'},
+        ]:
+            self.patch(url, payload, expected_code=403)
+
+        self.put(
+            url,
+            {
+                'name': 'Built-In OIDC Client',
+                'client_type': Application.CLIENT_PUBLIC,
+                'authorization_grant_type': Application.GRANT_AUTHORIZATION_CODE,
+                'redirect_uris': 'https://evil.example.com/callback',
+                'skip_authorization': True,
+                'algorithm': Application.RS256_ALGORITHM,
+            },
+            expected_code=403,
+        )
+
+        built_in.refresh_from_db()
+        self.assertEqual(built_in.name, 'Built-In OIDC Client')
+        self.assertEqual(built_in.redirect_uris, 'https://example.com/callback')
+        self.assertFalse(built_in.skip_authorization)
+
     def test_create_application(self):
         """An admin should be able to create a custom OAuth2 application."""
         payload = {
@@ -318,6 +347,32 @@ class ApiAccessTests(InvenTreeAPITestCase):
         response = self.get(reverse('api-token'), expected_code=401)
         self.assertNotIn('Basic', response.get('WWW-Authenticate', ''))
         self.get(reverse('api-user-roles'), expected_code=401)
+
+    def test_basic_auth_invalid_credentials(self):
+        """Invalid basic auth credentials are rejected with a 401 (never a server error).
+
+        Regression test: a misconfigured authentication backend (one which accepts any
+        credentials in its signature) caused failed logins to raise a TypeError.
+        """
+        get_user_model().objects.create_user(
+            username='inactive-user', password='inactive-pass', is_active=False
+        )
+
+        for username, password in [
+            (self.username, 'wrong-password'),
+            ('no-such-user', 'any-password'),
+            ('inactive-user', 'inactive-pass'),
+        ]:
+            with self.subTest(username=username):
+                auth = b64encode(f'{username}:{password}'.encode()).decode()
+                self.client.credentials(HTTP_AUTHORIZATION=f'Basic {auth}')
+
+                response = self.get(reverse('api-token'), expected_code=401)
+                self.assertEqual(
+                    str(response.data['detail']), 'Invalid username/password.'
+                )
+
+        self.client.credentials()
 
     def test_token_success(self):
         """Test token auth works."""
@@ -1070,11 +1125,11 @@ class GeneralApiTests(InvenTreeAPITestCase):
         self.assertIn('instance', data)
 
         self.assertEqual('InvenTree', data['server'])
-        self.assertTrue(data['system_state']['basic_auth_enabled'])
+        self.assertFalse(data['system_state']['basic_auth_enabled'])
 
-        with override_settings(BASIC_AUTH_ENABLED=False):
+        with override_settings(BASIC_AUTH_ENABLED=True):
             data = self.get(url, max_query_count=20).json()
-            self.assertFalse(data['system_state']['basic_auth_enabled'])
+            self.assertTrue(data['system_state']['basic_auth_enabled'])
 
         # Test with token
         token = self.get(url=reverse('api-token'), max_query_count=40).data['token']

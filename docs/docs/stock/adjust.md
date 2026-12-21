@@ -56,7 +56,7 @@ Add parts to a stock item record - for example putting parts back into stock. Th
 Use *Remove Stock* to record parts taken from stock for use.
 
 !!! note "Stock removal API"
-    Starting with API version 601, each item in a successful response to `POST /api/stock/remove/` includes the requested `quantity` and the read-only `removed_quantity`. Use `removed_quantity` to determine how many units were actually removed.
+    Starting with API version 605, each item in a successful response to `POST /api/stock/remove/` includes the requested `quantity` and the read-only `removed_quantity`. Use `removed_quantity` to determine how many units were actually removed.
 
     For example, if you request 8 units from an unallocated stock item with only 3 units remaining, the response shows `"quantity": "8.00000"` and `"removed_quantity": "3.00000"`. If the item is already empty and still exists, `removed_quantity` is `"0.00000"`.
 

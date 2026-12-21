@@ -32,7 +32,7 @@ from djmoney.money import Money
 from maintenance_mode.core import get_maintenance_mode, set_maintenance_mode
 from PIL import Image
 from rest_framework import serializers
-from sesame.utils import get_user
+from sesame.utils import get_token, get_user
 from stdimage.models import StdImageFieldFile
 
 import InvenTree.conversion
@@ -1838,6 +1838,7 @@ class SanitizerTest(TestCase):
 class MagicLoginTest(InvenTreeTestCase):
     """Test magic login token generation."""
 
+    @override_settings(MAGIC_LINK_ENABLED=True)
     def test_generation(self):
         """Test that magic login tokens are generated correctly."""
         # User does not exists
@@ -1868,6 +1869,28 @@ class MagicLoginTest(InvenTreeTestCase):
         # And we should be logged in again
         self.assertEqual(resp.wsgi_request.user, self.user)
 
+    def test_disabled_magic_link(self):
+        """Test that magic login generation and login are rejected when disabled."""
+        with self.settings(MAGIC_LINK_ENABLED=True):
+            resp = self.client.post(
+                reverse('sesame-generate'), {'email': self.user.email}
+            )
+            self.assertEqual(resp.status_code, 200)
+            self.assertEqual(resp.data, {'status': 'ok'})
+            self.assertEqual(len(mail.outbox), 1)
+            token = mail.outbox[0].body.split('/')[-1].split('\n')[0][8:]
+
+        # not login
+        resp = self.client.get(reverse('sesame-login') + '?sesame=' + token)
+        self.assertEqual(resp.status_code, 403)
+
+        # no generation by default
+        resp = self.client.post(reverse('sesame-generate'), {'email': self.user.email})
+        self.assertEqual(resp.status_code, 403)
+        self.assertEqual(resp.data, {'status': 'error'})
+        self.assertEqual(len(mail.outbox), 1)
+
+    @override_settings(MAGIC_LINK_ENABLED=True)
     def test_duplicate_email(self):
         """Test that duplicate email addresses do not raise a server error."""
         User = get_user_model()
@@ -1880,6 +1903,7 @@ class MagicLoginTest(InvenTreeTestCase):
         self.assertEqual(resp.data, {'status': 'ok'})
         self.assertEqual(len(mail.outbox), 0)
 
+    @override_settings(MAGIC_LINK_ENABLED=True)
     def test_forged_host_header(self):
         """Emailed login and password reset links must not use the request Host header.
 
@@ -1939,6 +1963,54 @@ class MagicLoginTest(InvenTreeTestCase):
         resp = magic_login()
         self.assertFalse(resp.wsgi_request.user.is_authenticated)
         self.assertIn(self.client.get(reverse('api-user-me')).status_code, (401, 403))
+
+    def test_failed_password_login(self):
+        """A failed username/password login must not raise an exception."""
+        from django.contrib.auth import authenticate
+        from django.contrib.auth.signals import user_login_failed
+
+        failed = []
+
+        def on_failed(sender, credentials, **kwargs):
+            failed.append(credentials.get('username'))
+
+        user_login_failed.connect(on_failed)
+
+        try:
+            for username, password in [
+                (self.username, 'wrong-password'),
+                ('no-such-user', 'any-password'),
+            ]:
+                with self.subTest(username=username):
+                    self.assertIsNone(
+                        authenticate(None, username=username, password=password)
+                    )
+        finally:
+            user_login_failed.disconnect(on_failed)
+
+        self.assertEqual(failed, [self.username, 'no-such-user'])
+
+        # Correct credentials still authenticate
+        self.assertEqual(
+            authenticate(None, username=self.username, password=self.password),
+            self.user,
+        )
+
+        # A failed login through the client is a normal failure, not an exception
+        self.client.logout()
+        self.assertFalse(
+            self.client.login(username=self.username, password='wrong-password')
+        )
+
+    @override_settings(MAGIC_LINK_ENABLED=True)
+    def test_backend_token_login(self):
+        """The magic login backend still authenticates a valid sesame token."""
+        from django.contrib.auth import authenticate
+
+        token = get_token(self.user)
+
+        self.assertEqual(authenticate(None, sesame=token), self.user)
+        self.assertIsNone(authenticate(None, sesame='not-a-valid-token'))
 
 
 class MaintenanceModeTest(InvenTreeTestCase):
