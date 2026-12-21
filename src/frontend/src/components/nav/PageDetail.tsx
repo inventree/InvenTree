@@ -1,4 +1,4 @@
-import { Group, Paper, Space, Stack, Text } from '@mantine/core';
+import { Group, Paper, Stack, Text } from '@mantine/core';
 
 import { StylishText } from '@lib/components/StylishText';
 import type { ModelType, PluginPanelKey } from '@lib/enums/ModelType';
@@ -197,12 +197,18 @@ export function PageDetail({
                 </Stack>
               </Group>
               {badges && (
-                <Group justify='flex-end' gap='xs' align='center'>
-                  {badges?.map((badge, idx) => (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: no stable key
+                <Group
+                  justify='flex-end'
+                  gap='xs'
+                  align='center'
+                  wrap='wrap'
+                  style={{
+                    width: '100%'
+                  }}
+                >
+                  {badges.map((badge, idx) => (
                     <Fragment key={`badge-${idx}`}>{badge}</Fragment>
                   ))}
-                  <Space w='md' />
                 </Group>
               )}
             </Group>

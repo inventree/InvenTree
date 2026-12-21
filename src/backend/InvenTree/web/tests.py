@@ -6,6 +6,8 @@ import tempfile
 from pathlib import Path
 from unittest import mock
 
+from django.conf import settings
+
 from InvenTree.config import get_frontend_settings
 from InvenTree.unit_test import InvenTreeTestCase
 
@@ -59,6 +61,10 @@ class TemplateTagTest(InvenTreeTestCase):
         ).replace('</script>', '')
         settings_data = json.loads(settings_data_string)
         self.assertSettings(settings_data)
+
+        # The frontend relies on this to skip trace reporting when disabled
+        self.assertIn('tracing_enabled', settings_data)
+        self.assertEqual(settings_data['tracing_enabled'], settings.TRACING_ENABLED)
 
     def test_get_frontend_settings(self):
         """Test frontend settings retrieval."""

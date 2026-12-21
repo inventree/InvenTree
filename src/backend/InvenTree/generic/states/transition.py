@@ -232,32 +232,39 @@ class TransitionMethod:
         """Perform a state transition.
 
         When used with ``@inventree_transition``-decorated methods, plugin
-        handlers are invoked before the decorated method body executes.
+        handlers are invoked inside the database transaction, before the
+        source state is validated and before the decorated method body executes.
         The semantics are:
 
-        * **Ignore** - return ``False``.  Further handlers are attempted;
-          the decorated method body executes as normal.
-        * **Veto** - raise ``ValidationError``.  The transition is cancelled;
-          no further handlers are called; the method body does *not* execute.
-        * **Handle** (deprecated) - return ``True``.  This historically meant
-          "I handled the transition; skip the default action."  Under
-          ``@inventree_transition``, the decorated method body *always* runs, so
-          returning ``True`` now only triggers a ``DeprecationWarning``.  Plugin
-          authors should raise ``ValidationError`` to cancel a transition, or
-          return ``False`` to allow it to proceed.
+        * **Ignore** - return ``False`` (or any falsy value).  Further handlers
+          are attempted; if no handler returns a truthy value, the decorated
+          method body executes as normal.
+        * **Veto** - raise ``ValidationError``.  The transition is cancelled and
+          the database transaction is rolled back; no further handlers are
+          called; the method body does *not* execute.
+        * **Handle** - return a truthy value.  The transition is short-circuited:
+          no further handlers are called, the method body does *not* execute,
+          the status field is *not* changed, the instance is *not* saved and no
+          event is triggered.  The returned value is passed back to the caller
+          of the transition method.  The handler is responsible for any changes
+          it wants to make (and save).
 
         Arguments:
             current_state: int - Current state of the instance.
-            target_state: int - Target state to transition to.
+            target_state: Target state to transition to. This is usually the
+                status value, but may be a ``django_fsm.State`` proxy object:
+                ``DEFERRABLE`` (the real target is available as ``target_state.target``)
+                or ``RETURN_VALUE`` (the possible targets are available as
+                ``target_state.allowed_states``).
             instance: Model - The object instance to transition.
             default_action: callable - No-op when called from the
                 ``inventree_transition`` wrapper; present for backward
                 compatibility.
-            **kwargs: Additional keyword arguments for custom logic.
+            **kwargs (Any): Additional keyword arguments for custom logic.
 
         Returns:
-            result: bool - ``True`` triggers a deprecation warning (see above).
-                ``False`` allows the transition to proceed normally.
+            result: A falsy value allows the transition to proceed normally.
+                A truthy value short-circuits the transition (see above).
 
         Raises:
             ValidationError: Cancels the transition.
