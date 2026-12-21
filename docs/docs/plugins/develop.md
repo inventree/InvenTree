@@ -17,7 +17,7 @@ Before starting, you should have a clear understanding of what you want your plu
 Consider the use-case for your plugin and define the exact function of the plugin, maybe write it down in a short readme. Then pick the mixins you need (they help reduce custom code and keep the system reliable if internal calls change).
 
 - Is it just a simple REST-endpoint that runs a function ([ActionMixin](./mixins/action.md)) or a parser for a custom barcode format ([BarcodeMixin](./mixins/barcode.md))?
-- How does the user interact with the plugin? Is it a UI separate from the main InvenTree UI ([UrlsMixin](./mixins/urls.md)), does it need multiple pages with navigation-links ([NavigationMixin](./mixins/navigation.md)).
+- How does the user interact with the plugin? Does it add panels, pages, actions or navigation links to the InvenTree user interface ([UserInterfaceMixin](./mixins/ui.md)), or does it provide its own views ([UrlsMixin](./mixins/urls.md))?
 - Do you need to extend reporting functionality? Check out the [ReportMixin](./mixins/report.md).
 - Will it make calls to external APIs ([APICallMixin](./mixins/api.md) helps there)?
 - Do you need to run in the background ([ScheduleMixin](./mixins/schedule.md)) or when things in InvenTree change ([EventMixin](./mixins/event.md))?
@@ -130,22 +130,25 @@ Supported mixin classes are:
 | [ActionMixin](./mixins/action.md) | Run custom actions triggered via a HTTP endpoint |
 | [AllocateMixin](./mixins/allocate.md) | Customize automatic stock allocation |
 | [APICallMixin](./mixins/api.md) | Perform calls to external APIs respecting built-in safety mechanism |
-| [AppMixin](./mixins/app.md) | Add models (database tables) and complex django logic  |
+| [AppMixin](./mixins/app.md) | Add models (database tables) and complex django logic |
 | [BarcodeMixin](./mixins/barcode.md) | Support custom barcode actions |
 | [CurrencyExchangeMixin](./mixins/currency.md) | Custom interfaces for currency exchange rates |
-| [DataExport](./mixins/export.md) | Customize data export functionality |
+| [DataExportMixin](./mixins/export.md) | Customize data export functionality |
 | [EventMixin](./mixins/event.md) | Respond to events within the platform |
+| [IconPackMixin](./mixins/icon.md) | Provide custom icon packs for the user interface |
 | [LabelPrintingMixin](./mixins/label.md) | Customize label printing control flow and operations |
 | [LocateMixin](./mixins/locate.md) | React to locate events on stock and customize handling |
-| [MachineDriverMixin](./mixins/machine.md) | Integrate custom machine drivers
+| [MachineDriverMixin](./mixins/machine.md) | Integrate custom machine drivers |
 | [MailMixin](./mixins/mail.md) | Customize email handling (incoming and outgoing) |
-| [NavigationMixin](./mixins/navigation.md) | Add custom pages to the web interface |
 | [NotificationMixin](./mixins/notification.md) | Add custom ways to deliver notifications to users |
 | [ReportMixin](./mixins/report.md) | Expose custom context data to reports and labels on generation |
 | [ScheduleMixin](./mixins/schedule.md) | Schedule periodic tasks |
 | [SettingsMixin](./mixins/settings.md) | Define configurable settings (for system or user) for your plugin |
+| [SupplierBarcodeMixin](./mixins/barcode.md#supplierbarcodemixin) | Decode supplier barcodes, and receive purchase order items by scanning them |
+| [SupplierMixin](./mixins/supplier.md) | Search and import parts from external suppliers |
+| [TransitionMixin](./mixins/transition.md) | Add custom logic to state transitions (e.g. of orders) |
+| [UrlsMixin](./mixins/urls.md) | Add custom URL endpoints / views |
 | [UserInterfaceMixin](./mixins/ui.md) | Customize the web interface (add pages, actions, panels, navigation items, ...) |
-| [UrlsMixin](./mixins/urls.md) | Add to custom URL endpoints / views |
 | [ValidationMixin](./mixins/validation.md) | Provide custom validation of database models |
 | [WellKnownMixin](./mixins/wellknown.md) | Provide well-known endpoints on the root of an instance |
 

@@ -37,14 +37,17 @@ class LocateMixin:
         """Attempt to locate a particular StockItem.
 
         Arguments:
-            item_pk: The PK (primary key) of the StockItem to be located
+            item_pk (int): The PK (primary key) of the StockItem to be located
 
         The default implementation for locating a StockItem
-        attempts to locate the StockLocation where the item is located.
+        attempts to locate the StockLocation where the item is located,
+        by calling locate_stock_location() with the PK of that location.
 
-        An attempt is only made if the StockItem is *in stock*
+        An attempt is only made if the StockItem is *in stock*, and has a location.
 
         Note: A custom implementation could always change this behaviour
+
+        This method is called by the background worker, so the return value is ignored.
         """
         logger.info('LocateMixin: Attempting to locate StockItem pk=%s', item_pk)
 
@@ -57,14 +60,16 @@ class LocateMixin:
                 self.locate_stock_location(item.location.pk)
 
         except StockItem.DoesNotExist:  # pragma: no cover
-            logger.warning('LocateMixin: StockItem pk={item_pk} not found')
+            logger.warning(f'LocateMixin: StockItem pk={item_pk} not found')
 
     def locate_stock_location(self, location_pk):
-        """Attempt to location a particular StockLocation.
+        """Attempt to locate a particular StockLocation.
+
+        Must be implemented by the plugin.
 
         Arguments:
-            location_pk: The PK (primary key) of the StockLocation to be located
+            location_pk (int): The PK (primary key) of the StockLocation to be located
 
-        Note: The default implementation here does nothing!
+        This method is called by the background worker, so the return value is ignored.
         """
         raise MixinNotImplementedError

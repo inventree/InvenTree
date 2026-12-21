@@ -1075,6 +1075,34 @@ class PartAPITest(PartAPITestBase):
         response = self.get(url, {'exclude_related': 99}, expected_code=200)
         self.assertEqual(len(response.data), initial_count)
 
+    def test_related_pricing_permissions(self):
+        """Nested part detail for a PartRelated record must respect the pricing role.
+
+        The part detail serializers are declared directly as nested fields,
+        and so do not receive the request at construction time.
+        """
+        relation = PartRelated.objects.create(
+            part_1=Part.objects.get(pk=1), part_2=Part.objects.get(pk=2)
+        )
+
+        url = reverse('api-part-related-detail', kwargs={'pk': relation.pk})
+
+        def check(pricing: bool):
+            data = self.get(url, expected_code=200).data
+
+            for key, pk in [('part_1_detail', 1), ('part_2_detail', 2)]:
+                self.assertEqual(data[key]['pk'], pk)
+
+                for field in ['pricing_min', 'pricing_max', 'pricing_updated']:
+                    self.assertEqual(field in data[key], pricing)
+
+        self.clearRoles()
+        self.assignRole('part.view')
+        check(pricing=False)
+
+        self.assignRole('pricing.view')
+        check(pricing=True)
+
     def test_exclude_id(self):
         """Test that we can exclude parts by ID using the exclude_id parameter."""
         url = reverse('api-part-list')

@@ -46,7 +46,7 @@ Each machine type can provide a different type of connection functionality betwe
 
 #### Example Machine Type
 
-If you want to create your own machine type, please also take a look at the already existing machine types in `machines/machine_types/*.py`. The following example creates a machine type called `abc`.
+If you want to create your own machine type, please also take a look at the already existing machine types in `src/backend/InvenTree/machine/machine_types/*.py`. The following example creates a machine type called `abc`.
 
 ```py
 from django.utils.translation import gettext_lazy as _
@@ -55,7 +55,7 @@ from generic.states import ColorEnum
 from plugin.machine import BaseDriver, BaseMachineType, MachineStatus
 
 class ABCBaseDriver(BaseDriver):
-    """Base xyz driver."""
+    """Base driver for the abc machine type."""
 
     machine_type = 'abc'
 
@@ -80,6 +80,7 @@ class ABCMachine(BaseMachineType):
         CONNECTED = 100, _('Connected'), ColorEnum.success
         STANDBY = 101, _('Standby'), ColorEnum.success
         PRINTING = 110, _('Printing'), ColorEnum.primary
+        DISCONNECTED = 400, _('Disconnected'), ColorEnum.danger
 
     MACHINE_STATUS = ABCStatus
     default_machine_status = ABCStatus.DISCONNECTED
@@ -115,12 +116,15 @@ Drivers provide the connection layer between physical machines and inventree. Th
 
 #### Example Driver
 
-A basic driver only needs to specify the basic attributes like `SLUG`, `NAME`, `DESCRIPTION`. The others are given by the used base driver, so take a look at [Machine types](#machine-types). The following example will create an driver called `abc` for the `xyz` machine type. The class will be discovered if it is provided by an **installed & activated** plugin just like this:
+A basic driver only needs to specify the basic attributes like `SLUG`, `NAME`, `DESCRIPTION`. The others are given by the used base driver, so take a look at [Machine types](#machine-types). The following example will create a driver called `my-xyz-driver` for the `abc` machine type (defined in the [example above](#example-machine-type)). The class will be discovered if it is provided by an **installed & activated** plugin just like this:
 
 ```python
 from plugin.mixins import MachineDriverMixin
 from plugin import InvenTreePlugin
-from plugin.machine.machine_types import ABCBaseDriver
+
+# Import the base driver of the machine type, from wherever it is defined
+# (for a builtin machine type, e.g. 'from plugin.machine.machine_types import LabelPrinterBaseDriver')
+from my_plugin.machine_types import ABCBaseDriver
 
 
 class XYZDriver(ABCBaseDriver):
@@ -136,7 +140,7 @@ class MyXyzAbcDriverPlugin(MachineDriverMixin, InvenTreePlugin):
     # ...
 
     def get_machine_drivers(self):
-        """Return a list of machine drivers for this plugin."""
+        """Return a list of machine driver classes for this plugin."""
         return [XYZDriver]
 
 

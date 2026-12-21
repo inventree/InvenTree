@@ -1,5 +1,5 @@
-import { BackgroundImage } from '@mantine/core';
-import { useEffect } from 'react';
+import { Box } from '@mantine/core';
+import { useEffect, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { generateUrl } from '../functions/urls';
 import { useServerApiState } from '../states/ServerApiState';
@@ -16,9 +16,20 @@ export default function SplashScreen({
   const [server, fetchServerApiState] = useServerApiState(
     useShallow((state) => [state.server, state.fetchServerApiState])
   );
-  const [checked_login] = useUserState(
-    useShallow((state) => [state.login_checked])
+  const [checked_login, logged_in] = useUserState(
+    useShallow((state) => [state.login_checked, state.isLoggedIn()])
   );
+
+  // Only show the splash image once the login check has found that the user
+  // is *not* logged in: a logged-in user is about to be redirected away, so
+  // downloading the (potentially large) image would be wasted. Once shown,
+  // keep showing it, so that it does not disappear mid-transition after the
+  // user logs in.
+  const showSplash = useRef(false);
+
+  if (checked_login && !logged_in) {
+    showSplash.current = true;
+  }
 
   // Fetch server data on mount if no server data is present
   useEffect(() => {
@@ -27,13 +38,28 @@ export default function SplashScreen({
     }
   }, [server]);
 
-  if (server.customize?.splash && checked_login) {
-    return (
-      <BackgroundImage src={generateUrl(server.customize.splash)}>
-        {children}
-      </BackgroundImage>
-    );
-  } else {
-    return <>{children}</>;
-  }
+  const splash =
+    server.customize?.splash && showSplash.current
+      ? generateUrl(server.customize.splash)
+      : undefined;
+
+  // Always render the same wrapper element, whether or not the splash image
+  // is shown: swapping the element type when the login check completes would
+  // remount the whole page beneath it (re-running e.g. the LoggedIn page's
+  // login check).
+  return (
+    <Box
+      style={
+        splash
+          ? {
+              backgroundImage: `url(${JSON.stringify(splash)})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center'
+            }
+          : undefined
+      }
+    >
+      {children}
+    </Box>
+  );
 }
