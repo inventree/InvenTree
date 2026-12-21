@@ -4,7 +4,7 @@ import datetime
 import hashlib
 import hmac
 import secrets
-from typing import Optional
+from typing import Optional, cast
 
 from django.conf import settings
 from django.contrib import admin
@@ -289,7 +289,7 @@ class ApiToken(AuthToken, InvenTreeMetadataMixin):
     )
 
     revoked_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
+        cast(str, settings.AUTH_USER_MODEL),
         on_delete=models.SET_NULL,
         blank=True,
         null=True,
@@ -299,7 +299,7 @@ class ApiToken(AuthToken, InvenTreeMetadataMixin):
     )
 
     issued_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
+        cast(str, settings.AUTH_USER_MODEL),
         on_delete=models.SET_NULL,
         blank=True,
         null=True,

@@ -35,9 +35,18 @@ export const queryClient = new QueryClient({
     }
   }
 });
+/*
+ * Tracing is only useful if the server has it enabled. When the frontend is
+ * not served by the InvenTree server (e.g. the vite dev server), the setting
+ * is not provided, so assume it is enabled.
+ */
+function isTracingEnabled(): boolean {
+  return window.INVENTREE_SETTINGS?.tracing_enabled !== false;
+}
+
 export function setTraceId() {
   // check if we are in a secure context (https) - if not use of crypto is not allowed
-  if (!window.isSecureContext) {
+  if (!window.isSecureContext || !isTracingEnabled()) {
     return '';
   }
 
@@ -49,6 +58,11 @@ export function setTraceId() {
 }
 export function removeTraceId(traceid: string) {
   delete api.defaults.headers['traceparent'];
+
+  // No trace was started (see setTraceId), so there is nothing to report
+  if (!traceid) {
+    return;
+  }
 
   api
     .post(apiUrl(ApiEndpoints.system_internal_trace_end), {

@@ -143,14 +143,14 @@ test('Printing - Report Printing', async ({ browser }) => {
 });
 
 test('Printing - Report Editing', async ({ browser }) => {
-  const page = await doCachedLogin(browser, {
-    user: adminuser
-  });
-
   // activate the sample plugin for this test
   await setPluginState({
     plugin: 'sampleui',
     state: true
+  });
+
+  const page = await doCachedLogin(browser, {
+    user: adminuser
   });
 
   // Navigate to the admin center
