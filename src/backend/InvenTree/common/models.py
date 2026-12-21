@@ -3111,7 +3111,7 @@ class Parameter(InvenTreeAuditMixin, UpdatedUserMixin, InvenTreeMetadataModel):
                         break
             except ValidationError as exc:
                 # Re-throw the ValidationError against the 'data' field
-                raise ValidationError({'data': exc.message})
+                raise InvenTree.exceptions.field_validation_error(exc, 'data')
             except Exception:
                 InvenTree.exceptions.log_error('validate_parameter', plugin=plugin.slug)
 
@@ -3693,6 +3693,8 @@ class DataOutput(models.Model):
         LABEL = 'label'
         REPORT = 'report'
         EXPORT = 'export'
+        IMPORT = 'import'
+        PLUGIN = 'plugin'
 
     created = models.DateField(auto_now_add=True, editable=False)
 

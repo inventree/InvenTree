@@ -98,6 +98,9 @@ During the allocation process, user is required to select the desired shipment t
 !!! info "Variant Stock"
     If the line item references a [template part](../part/template.md), stock items for any variant of that part can also be allocated against the line item. Stock for a different [revision](../part/revision.md) of the part cannot be allocated.
 
+!!! info "Fully Allocated Lines"
+    When allocating stock against multiple selected lines, any lines which are already fully allocated are displayed with an initial quantity of zero. Enter a quantity to allocate additional stock - lines with a quantity of zero are skipped when the form is submitted.
+
 ### Auto Allocate Stock
 
 To speed up the allocation process, use the *Auto Allocate Stock* button ({{ icon("wand") }}) available in the *Line Items* tab. This automatically finds available stock and creates the required allocations with minimal user interaction.

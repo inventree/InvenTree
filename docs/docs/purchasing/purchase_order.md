@@ -121,6 +121,10 @@ When receiving items from a purchase order, the location of the items must be sp
 
 * **Line Item Location**: Each line item can have a specific location set. When receiving items, the location will default to the line item location. *Note: A destination specified at the line item level will override the destination specified at the order level.*
 
+### Fully Received Lines
+
+Any selected lines which have already been fully received are displayed in the form with an initial quantity of zero. If more items are delivered than were ordered, enter a quantity to receive the additional stock. Lines with a quantity of zero are skipped when the form is submitted.
+
 ### Received Items
 
 Each item marked as "received" is automatically converted into a stock item.

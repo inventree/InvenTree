@@ -28,7 +28,19 @@ class IconPackMixin:
         reload_icon_packs()
 
     def icon_packs(self) -> list[IconPack]:
-        """Return a list of custom icon packs."""
+        """Return a list of custom icon packs provided by this plugin.
+
+        Must be overridden by the plugin. This method is called when the list of
+        available icon packs is (re)built - i.e. when the plugin registry is loaded,
+        not for each request. The result is cached by the server.
+
+        If this method raises an exception, the error is logged and the icon packs
+        of this plugin are not loaded. Icon packs of other plugins are unaffected.
+
+        Returns:
+            list[IconPack]: The icon packs provided by this plugin.
+                Each pack must use a unique prefix.
+        """
         raise MixinNotImplementedError(
             f"{__class__} is missing the 'icon_packs' method"
         )

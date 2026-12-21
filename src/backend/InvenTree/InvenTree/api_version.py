@@ -1,10 +1,27 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 601
+INVENTREE_API_VERSION = 605
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v605 -> 2026-12-20 : https://github.com/inventree/InvenTree/pull/13547
+    - Adds read-only "removed_quantity" to each item in the stock removal API response
+
+v604 -> 2026-12-20 : https://github.com/inventree/InvenTree/pull/XXXXX
+    - SSO (SocialApp) and OAuth2 application admin endpoints now require the staff flag and the admin role, including for read access
+    - The SocialApp "secret" field is now write-only, and a blank value on update keeps the existing secret
+    - The built-in default OIDC client can no longer be modified via the API
+    - Staff-only error report, background task and currency refresh endpoints now require the staff scope for OAuth2 tokens
+
+v603 -> 2026-12-18 : https://github.com/inventree/InvenTree/pull/13573
+    - Enforce user permission checks automatically for nested fields
+
+v602 -> 2026-12-17 : https://github.com/inventree/InvenTree/pull/13564
+    - The "accept_rows" endpoint for a data import session now offloads the import to the background worker
+    - The "accept_rows" endpoint now returns a DataOutput object, which can be used to monitor import progress
+    - Adds "import" to the DataOutput output types
 
 v601 -> 2026-12-16 : https://github.com/inventree/InvenTree/pull/13562
     - Adds read-only "protected" field to the settings API endpoints, indicating that the value of the setting is hidden
@@ -103,7 +120,7 @@ v575 -> 2026-11-10 : https://github.com/inventree/InvenTree/pull/13208
     - Adds optional read-only "consumed_by_detail" to the StockItem API
 
 v574 -> 2026-11-07 : https://github.com/inventree/InvenTree/pull/13169
-    - breaking: Basic authentication can now be disabled - controlled with INVENTREE_BASIC_AUTH_ENABLED
+    - breaking: Basic authentication can now be disabled - controlled with INVENTREE_AUTH_METHODS subkey basic
 
 v573 -> 2026-11-07 : https://github.com/inventree/InvenTree/pull/13221
     - Mark audit log changes_detail field as nullable

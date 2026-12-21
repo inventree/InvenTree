@@ -4,11 +4,12 @@ from django.shortcuts import get_object_or_404
 from django.urls import include, path
 
 from drf_spectacular.utils import extend_schema
-from rest_framework import serializers
+from rest_framework import serializers, status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+import common.serializers
 import importer.models
 import importer.registry
 import importer.serializers
@@ -129,10 +130,29 @@ class DataImportSessionAcceptFields(APIView):
 
 
 class DataImportSessionAcceptRows(DataImporterPermissionMixin, CreateAPI):
-    """API endpoint to accept the rows for a DataImportSession."""
+    """API endpoint to accept the rows for a DataImportSession.
+
+    The provided rows are validated, and then imported by the background worker.
+    The response is a DataOutput object, which can be used to monitor the
+    progress of the import task.
+    """
 
     queryset = importer.models.DataImportSession.objects.all()
     serializer_class = importer.serializers.DataImportAcceptRowSerializer
+
+    @extend_schema(responses={201: common.serializers.DataOutputSerializer})
+    def create(self, request, *args, **kwargs):
+        """Validate the selected rows, and offload the data import."""
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        output = serializer.save()
+
+        return Response(
+            common.serializers.DataOutputSerializer(
+                output, context=self.get_serializer_context()
+            ).data,
+            status=status.HTTP_201_CREATED,
+        )
 
     def get_serializer_context(self):
         """Add the import session object to the serializer context."""

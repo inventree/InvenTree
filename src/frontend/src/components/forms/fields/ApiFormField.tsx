@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { Alert, FileInput, Stack } from '@mantine/core';
 import { useId } from '@mantine/hooks';
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { type Control, type FieldValues, useController } from 'react-hook-form';
 
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
@@ -10,6 +10,7 @@ import { apiUrl } from '@lib/functions/Api';
 import type { ApiFormFieldSet, ApiFormFieldType } from '@lib/types/Forms';
 import { IconFileUpload } from '@tabler/icons-react';
 import type { NavigateFunction } from 'react-router';
+import { isEquivalent } from '../../../functions/comparison';
 import DateTimeField from '../DateTimeField';
 import { BooleanField } from './BooleanField';
 import { ChoiceField } from './ChoiceField';
@@ -58,6 +59,21 @@ export function ApiFormField({
   } = controller;
   const { value, ref } = field;
 
+  // Array values (e.g. table rows) are often rebuilt with identical content when
+  // some other field changes. Preserve the previous reference in that case,
+  // otherwise the effect below would overwrite any changes made by the user
+  // (e.g. restoring table rows which have been removed)
+  const definitionValueRef = useRef(definition.value);
+
+  if (
+    !Array.isArray(definition.value) ||
+    !isEquivalent(definitionValueRef.current, definition.value)
+  ) {
+    definitionValueRef.current = definition.value;
+  }
+
+  const definitionValue = definitionValueRef.current;
+
   useEffect(() => {
     if (
       definition.field_type === 'nested object' ||
@@ -66,14 +82,14 @@ export function ApiFormField({
       return;
 
     // hook up the value state to the input field
-    if (definition.value !== undefined) {
+    if (definitionValue !== undefined) {
       field.onChange(
         definition.adjustValue
-          ? definition.adjustValue(definition.value)
-          : definition.value
+          ? definition.adjustValue(definitionValue)
+          : definitionValue
       );
     }
-  }, [definition.value, definition.field_type]);
+  }, [definitionValue, definition.field_type]);
 
   const fieldDefinition: ApiFormFieldType = useMemo(() => {
     return {

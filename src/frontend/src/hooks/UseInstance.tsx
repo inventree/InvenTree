@@ -30,8 +30,6 @@ export function useInstance<T = any>({
   const api = useApi();
   const queryClient = useQueryClient();
 
-  const [instance, setInstance] = useState<T | undefined>(defaultValue);
-
   // A memoized key to track changes in the params and pathParams
   const paramsKey = useMemo(() => {
     return JSON.stringify(params) + JSON.stringify(pathParams);
@@ -61,7 +59,6 @@ export function useInstance<T = any>({
           pk.toString().length == 0 ||
           pk.toString() == '-1'
         ) {
-          setInstance(defaultValue);
           return defaultValue;
         }
       }
@@ -76,10 +73,8 @@ export function useInstance<T = any>({
         .then((response) => {
           switch (response.status) {
             case 200:
-              setInstance(response.data);
               return response.data;
             default:
-              setInstance(defaultValue);
               return defaultValue;
           }
         });
@@ -88,6 +83,25 @@ export function useInstance<T = any>({
     refetchOnWindowFocus: refetchOnWindowFocus ?? false,
     refetchInterval: updateInterval
   });
+
+  // Local copy of the instance data, which can be overridden via setInstance.
+  // Initialized from the query data, so that cached data is available on the first render
+  // (otherwise the page renders with the default value until the query refetches).
+  const [instance, setInstance] = useState<T | undefined>(
+    instanceQuery.data ?? defaultValue
+  );
+
+  // Keep the local copy in sync with the query data.
+  // This is done during render (rather than in an effect) to prevent rendering stale data,
+  // e.g. when the primary key changes, or a refetch returns new data.
+  const [syncedData, setSyncedData] = useState<T | undefined>(
+    instanceQuery.data
+  );
+
+  if (instanceQuery.data !== syncedData) {
+    setSyncedData(instanceQuery.data);
+    setInstance(instanceQuery.data ?? defaultValue);
+  }
 
   const isLoaded = useMemo(() => {
     return (

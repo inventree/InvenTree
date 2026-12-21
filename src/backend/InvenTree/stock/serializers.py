@@ -1988,6 +1988,9 @@ class StockAdjustmentItemSerializer(serializers.Serializer):
         self.require_in_stock = kwargs.pop('require_in_stock', True)
         self.require_non_zero = kwargs.pop('require_non_zero', False)
         self.check_allocations = kwargs.pop('check_allocations', False)
+        # If True, the entire quantity of an allocated item may be taken
+        # (e.g. a transfer, where the allocations move with the item)
+        self.allow_entire_allocated = kwargs.pop('allow_entire_allocated', True)
 
         super().__init__(*args, **kwargs)
 
@@ -2021,12 +2024,14 @@ class StockAdjustmentItemSerializer(serializers.Serializer):
         remaining = self.context.setdefault('_stock_remaining', {})
         item_qty = remaining.get(stock_item.pk, Decimal(stock_item.quantity))
 
-        validate_allocation_boundary(quantity, item_qty, allocated, allow_entire=True)
+        validate_allocation_boundary(
+            quantity, item_qty, allocated, allow_entire=self.allow_entire_allocated
+        )
 
-        # A partial move splits off unallocated stock, reducing the remaining quantity.
+        # A partial move (or removal) reduces the remaining quantity.
         # A full move relocates the entire item, which retains its quantity
         # (and allocations), so any subsequent row is still checked against it.
-        if quantity < item_qty:
+        if quantity < item_qty or not self.allow_entire_allocated:
             remaining[stock_item.pk] = item_qty - quantity
 
     pk = PrefetchedPrimaryKeyRelatedField(
@@ -2256,8 +2261,28 @@ class StockAddSerializer(StockAdjustmentSerializer):
                 stock_item.add_stock(quantity, request.user, notes=notes, **extra)
 
 
+class StockRemoveItemSerializer(StockAdjustmentItemSerializer):
+    """Include the quantity actually removed for each requested adjustment."""
+
+    removed_quantity = serializers.DecimalField(
+        max_digits=15,
+        decimal_places=5,
+        read_only=True,
+        default=Decimal(0),
+        help_text=_(
+            'Quantity actually removed, which may be less than the requested quantity'
+        ),
+    )
+
+
 class StockRemoveSerializer(StockAdjustmentSerializer):
     """Serializer for removing stock from stock item(s)."""
+
+    # Check allocations per-row during validation,
+    # so that any error is reported against the offending row
+    items = StockRemoveItemSerializer(
+        many=True, check_allocations=True, allow_entire_allocated=False
+    )
 
     def save(self):
         """Remove stock."""
@@ -2291,9 +2316,20 @@ class StockRemoveSerializer(StockAdjustmentSerializer):
                 stock_item = item['pk']
                 quantity = item['quantity']
 
-                validate_allocation_boundary(
-                    quantity, stock_item.quantity, allocated.get(stock_item.pk, 0)
-                )
+                # Re-check against the locked (committed) quantity,
+                # in case allocations changed after validation
+                try:
+                    validate_allocation_boundary(
+                        quantity, stock_item.quantity, allocated.get(stock_item.pk, 0)
+                    )
+                except ValidationError as exc:
+                    # Rows have been re-ordered, so the error cannot be mapped to a row
+                    raise ValidationError({
+                        'non_field_errors': [
+                            f'{stock_item}: {msg}'
+                            for msg in exc.detail.get('quantity', [])
+                        ]
+                    })
 
                 # Optional fields
                 extra = {}
@@ -2302,7 +2338,11 @@ class StockRemoveSerializer(StockAdjustmentSerializer):
                     if field_value := item.get(field_name, None):
                         extra[field_name] = field_value
 
+                # The row is locked above. Measure each removal separately, even
+                # when multiple entries refer to the same stock item.
+                before = stock_item.quantity
                 stock_item.take_stock(quantity, request.user, notes=notes, **extra)
+                item['removed_quantity'] = before - stock_item.quantity
 
 
 class StockTransferSerializer(StockAdjustmentSerializer):

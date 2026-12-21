@@ -15,10 +15,15 @@ export type MonitorDataOutputProps = {
   title: string;
   hostname?: string;
   id?: number;
+  onComplete?: (data: any) => void;
+  onFailure?: (data: any) => void;
 };
 
 /**
  * Hook for monitoring a data output process running on the server
+ *
+ * - onComplete: Optional callback, run when the process completes successfully
+ * - onFailure: Optional callback, run when the process fails
  */
 export default function useMonitorDataOutput(props: MonitorDataOutputProps) {
   const visibility = useDocumentVisibility();
@@ -65,6 +70,8 @@ export default function useMonitorDataOutput(props: MonitorDataOutputProps) {
                 message: error,
                 color: 'red'
               });
+
+              props.onFailure?.(data);
             } else if (data.complete) {
               setLoading(false);
               notifications.update({
@@ -85,6 +92,8 @@ export default function useMonitorDataOutput(props: MonitorDataOutputProps) {
 
                 window.open(downloadUrl.toString(), '_blank');
               }
+
+              props.onComplete?.(data);
             } else {
               notifications.update({
                 id: `data-output-${props.id}`,
@@ -116,6 +125,7 @@ export default function useMonitorDataOutput(props: MonitorDataOutputProps) {
               message: error.message || t`Process failed`,
               color: 'red'
             });
+            props.onFailure?.({ error: error.message });
             return {};
           })
     },
