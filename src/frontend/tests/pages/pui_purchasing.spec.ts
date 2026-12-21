@@ -387,7 +387,14 @@ test('Purchase Orders - Barcodes', async ({ browser }) => {
 
   // Display QR code
   await openDetailAction(page, 'barcode', 'view');
-  await page.getByRole('img', { name: 'QR Code' }).waitFor();
+  const qrCode = page.getByRole('img', { name: 'QR Code' });
+  await expect(qrCode.locator('path')).toHaveCount(1);
+  const qrBounds = await qrCode.evaluate((element) => {
+    const { width, height } = element.getBoundingClientRect();
+    return { width, height };
+  });
+  expect(qrBounds.width).toBeGreaterThan(0);
+  expect(qrBounds.height).toBeCloseTo(qrBounds.width, 0);
   await page.getByRole('banner').getByRole('button').click();
 
   // Un-link barcode if a link exists

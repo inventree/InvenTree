@@ -112,6 +112,7 @@ export default function ExtraLineItemTable({
       price_currency: currency
     },
     onFormSuccess: orderDetailRefresh,
+    keepOpenOption: true,
     table: table
   });
 

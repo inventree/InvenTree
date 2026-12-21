@@ -476,6 +476,10 @@ test('Login - MFA - TOTP', async ({ page }) => {
     .click();
   await page.getByRole('button', { name: 'add-factor-totp' }).click();
 
+  await expect(
+    page.getByRole('img', { name: 'QR Code' }).locator('path')
+  ).toHaveCount(1);
+
   // Ensure the user starts without any codes
   await page
     .getByText(

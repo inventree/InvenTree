@@ -1,10 +1,13 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 604
+INVENTREE_API_VERSION = 605
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v605 -> 2026-12-20 : https://github.com/inventree/InvenTree/pull/13547
+    - Adds read-only "removed_quantity" to each item in the stock removal API response
 
 v604 -> 2026-12-20 : https://github.com/inventree/InvenTree/pull/XXXXX
     - SSO (SocialApp) and OAuth2 application admin endpoints now require the staff flag and the admin role, including for read access
