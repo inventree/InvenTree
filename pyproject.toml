@@ -101,20 +101,23 @@ python-version = "3.12"
 no-strip-extras=true
 generate-hashes=true
 
+[tool.ty.src]
+exclude = ["**/migrations/*.py"]
+
 [tool.ty.environment]
 extra-paths = ["src/backend/InvenTree"]
 
 [tool.ty.rules]
-missing-attribute="ignore"  # 715 # need Plugin Mixin typing
+missing-attribute="ignore"  # 775 # need Plugin Mixin typing
 not-callable="ignore"  # 12 ##
-invalid-assignment="ignore"  # 81  # need to wait for better django field stubs
-incompatible-method-override="ignore" # 61
-invalid-explicit-return="ignore"  # 53 ##
-invalid-argument-type="ignore"  # 431
-no-matching-overload="ignore"  # 18  # need to wait for betterdjango field stubs
-lost-keyword-for-regular-parameter = "ignore"  # 53
-missing-union-attribute = "ignore"  # 91
-incompatible-attribute-override = "ignore"  # 36
+invalid-assignment="ignore"  # 82  # need to wait for better django field stubs
+incompatible-method-override="ignore" # 59
+invalid-explicit-return="ignore"  # 52 ##
+invalid-argument-type="ignore"  # 446
+no-matching-overload="ignore"  # 15  # need to wait for betterdjango field stubs
+lost-keyword-for-regular-parameter = "ignore"  # 98
+missing-union-attribute = "ignore"  # 105
+incompatible-attribute-override = "ignore"  # 37
 
 # warn about unused ignore comments
 unused-ignore-comment = "error"

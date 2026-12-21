@@ -143,6 +143,7 @@ class ImporterTest(ImporterMixin, InvenTreeTestCase):
         # This must not raise: TypeError: Object of type datetime is not JSON serializable
         DataImportRow.objects.bulk_create([row])
         row = DataImportRow.objects.get(session=session, row_index=0)
+        assert row.row_data is not None
         self.assertEqual(row.row_data['COMMENT'], '2024-05-01T12:30:00')
 
     def test_convert_date_field(self):
@@ -250,6 +251,7 @@ class ImporterTest(ImporterMixin, InvenTreeTestCase):
 
         mappings = {m.field: m.column for m in session.column_mappings.all()}
 
+        assert session.columns is not None
         columns = list(session.columns)
         self.assertLess(columns.index('Company name'), columns.index('Contact'))
 
@@ -288,7 +290,7 @@ class ImporterTest(ImporterMixin, InvenTreeTestCase):
         session.extract_columns()
 
         # Extracted column names should have whitespace stripped
-        for col in session.columns:
+        for col in session.columns or []:
             self.assertEqual(col, col.strip())
 
         # Field mappings should be created correctly, against the *stripped* names
@@ -1105,10 +1107,12 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         self.assertFalse(row.valid)
         self.assertFalse(row.complete)
         self.assertIn('part', row.errors)
+        assert row.row_data is not None
         self.assertEqual(row.row_data['Part'], 'unknown-part')
         self.assertEqual(StockItem.objects.count(), initial_count)
 
         original_row_data = row.row_data.copy()
+        assert row.data is not None
         corrected_data = {**row.data, 'part': part.pk}
 
         # Correct the part reference through the same API used by the UI.
@@ -1123,6 +1127,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
 
         # The correction must persist and clear the previous validation error.
         row.refresh_from_db()
+        assert row.data is not None
         self.assertEqual(row.data['part'], part.pk)
         self.assertTrue(row.valid)
         self.assertFalse(row.errors)
@@ -1268,6 +1273,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
 
         self.assertFalse(locked_row.complete)
         self.assertFalse(locked_row.valid)
+        assert locked_row.errors is not None
         self.assertIn('non_field_errors', locked_row.errors)
         self.assertIn('locked', str(locked_row.errors['non_field_errors']))
 
@@ -1345,6 +1351,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         # The error is recorded against the failing row
         self.assertFalse(bad_row.complete)
         self.assertFalse(bad_row.valid)
+        assert bad_row.errors is not None
         msg = str(bad_row.errors['non_field_errors'])
         self.assertIn('RuntimeError', msg)
         # Exception details are not exposed outside of DEBUG mode
