@@ -7253,70 +7253,65 @@ class OrderAllocationValidationTest(InvenTreeAPITestCase):
         cls.unrelated_part = Part.objects.create(
             name='Unrelated Gadget', salable=True, description=''
         )
+        cls.trackable_part = Part.objects.create(
+            name='Serialized Widget', salable=True, trackable=True, description=''
+        )
 
         cls.location = StockLocation.objects.first()
 
-    def test_sales_order_allocation_validation(self):
-        """Test validation when allocating stock to a SalesOrder."""
-        order = models.SalesOrder.objects.create(
-            customer=self.customer, reference='SO-ALLOC-TEST-1'
-        )
-        line = models.SalesOrderLineItem.objects.create(
+    def _check_allocation_validation(
+        self, order, line_model, alloc_model, serial, **alloc_kwargs
+    ):
+        """Exercise valid variant allocation and common invalid allocation cases."""
+        line = line_model.objects.create(order=order, part=self.base_part, quantity=10)
+        line_2 = line_model.objects.create(
             order=order, part=self.base_part, quantity=10
         )
-        shipment = models.SalesOrderShipment.objects.create(order=order, reference='1')
+        serial_line = line_model.objects.create(
+            order=order, part=self.trackable_part, quantity=2
+        )
 
-        # Stock items
         variant_stock = StockItem.objects.create(
             part=self.variant_part, quantity=10, location=self.location
         )
         unrelated_stock = StockItem.objects.create(
             part=self.unrelated_part, quantity=10, location=self.location
         )
-
-        # Allocating valid variant should succeed
-        alloc_variant = models.SalesOrderAllocation(
-            line=line, item=variant_stock, quantity=5, shipment=shipment
-        )
-        alloc_variant.full_clean()
-        alloc_variant.save()
-
-        # Allocating unrelated part should raise ValidationError
-        alloc_invalid = models.SalesOrderAllocation(
-            line=line, item=unrelated_stock, quantity=5, shipment=shipment
-        )
-        with self.assertRaises(ValidationError):
-            alloc_invalid.full_clean()
-
-        # Allocating more than available stock quantity should fail
-        alloc_exceeds = models.SalesOrderAllocation(
-            line=line, item=variant_stock, quantity=11, shipment=shipment
-        )
-        with self.assertRaises(ValidationError):
-            alloc_exceeds.full_clean()
-
-        # Creating a new allocation with non-positive quantity should fail
-        alloc_zero = models.SalesOrderAllocation(
-            line=line, item=variant_stock, quantity=0, shipment=shipment
-        )
-        with self.assertRaises(ValidationError):
-            alloc_zero.full_clean()
-
-        # Serialized stock must have quantity == 1
-        trackable_part = Part.objects.create(
-            name='Serialized Widget', salable=True, trackable=True, description=''
-        )
         serial_stock = StockItem.objects.create(
-            part=trackable_part, quantity=1, serial='SO-SER-1', location=self.location
+            part=self.trackable_part, quantity=1, serial=serial, location=self.location
         )
-        serial_line = models.SalesOrderLineItem.objects.create(
-            order=order, part=trackable_part, quantity=2
+
+        # Valid variant allocation succeeds
+        valid = alloc_model(line=line, item=variant_stock, quantity=5, **alloc_kwargs)
+        valid.full_clean()
+        valid.save()
+
+        invalid_cases = [
+            ('unrelated part', line, unrelated_stock, 5),
+            ('exceeds stock', line, variant_stock, 11),
+            ('over-allocated', line_2, variant_stock, 6),
+            ('zero quantity', line_2, variant_stock, 0),
+            ('fractional serial', serial_line, serial_stock, 0.5),
+        ]
+        for label, target_line, stock_item, qty in invalid_cases:
+            with self.subTest(case=label), self.assertRaises(ValidationError):
+                alloc_model(
+                    line=target_line, item=stock_item, quantity=qty, **alloc_kwargs
+                ).full_clean()
+
+    def test_sales_order_allocation_validation(self):
+        """Test validation when allocating stock to a SalesOrder."""
+        order = models.SalesOrder.objects.create(
+            customer=self.customer, reference='SO-ALLOC-TEST-1'
         )
-        alloc_serial = models.SalesOrderAllocation(
-            line=serial_line, item=serial_stock, quantity=0.5, shipment=shipment
+        shipment = models.SalesOrderShipment.objects.create(order=order, reference='1')
+        self._check_allocation_validation(
+            order,
+            models.SalesOrderLineItem,
+            models.SalesOrderAllocation,
+            'SO-SER-1',
+            shipment=shipment,
         )
-        with self.assertRaises(ValidationError):
-            alloc_serial.full_clean()
 
     def test_transfer_order_allocation_validation(self):
         """Test validation when allocating stock to a TransferOrder."""
@@ -7324,70 +7319,9 @@ class OrderAllocationValidationTest(InvenTreeAPITestCase):
         order = models.TransferOrder.objects.create(
             destination=dest_loc, reference='TO-ALLOC-TEST-1'
         )
-        line = models.TransferOrderLineItem.objects.create(
-            order=order, part=self.base_part, quantity=10
+        self._check_allocation_validation(
+            order,
+            models.TransferOrderLineItem,
+            models.TransferOrderAllocation,
+            'TO-SER-1',
         )
-
-        variant_stock = StockItem.objects.create(
-            part=self.variant_part, quantity=10, location=self.location
-        )
-        unrelated_stock = StockItem.objects.create(
-            part=self.unrelated_part, quantity=10, location=self.location
-        )
-
-        # Allocating valid variant should succeed
-        alloc_variant = models.TransferOrderAllocation(
-            line=line, item=variant_stock, quantity=5
-        )
-        alloc_variant.full_clean()
-        alloc_variant.save()
-
-        # Allocating unrelated part should raise ValidationError
-        alloc_invalid = models.TransferOrderAllocation(
-            line=line, item=unrelated_stock, quantity=5
-        )
-        with self.assertRaises(ValidationError):
-            alloc_invalid.full_clean()
-
-        # Allocating more than available stock quantity should fail
-        alloc_exceeds = models.TransferOrderAllocation(
-            line=line, item=variant_stock, quantity=11
-        )
-        with self.assertRaises(ValidationError):
-            alloc_exceeds.full_clean()
-
-        # Over-allocating across multiple allocations should fail
-        line_2 = models.TransferOrderLineItem.objects.create(
-            order=order, part=self.base_part, quantity=10
-        )
-        alloc_over = models.TransferOrderAllocation(
-            line=line_2, item=variant_stock, quantity=6
-        )
-        with self.assertRaises(ValidationError):
-            alloc_over.full_clean()
-
-        # Creating a new allocation with non-positive quantity should fail
-        alloc_zero = models.TransferOrderAllocation(
-            line=line_2, item=variant_stock, quantity=0
-        )
-        with self.assertRaises(ValidationError):
-            alloc_zero.full_clean()
-
-        # Serialized stock must have quantity == 1
-        trackable_part = Part.objects.create(
-            name='Serialized Transfer Widget',
-            salable=True,
-            trackable=True,
-            description='',
-        )
-        serial_stock = StockItem.objects.create(
-            part=trackable_part, quantity=1, serial='TO-SER-1', location=self.location
-        )
-        serial_line = models.TransferOrderLineItem.objects.create(
-            order=order, part=trackable_part, quantity=2
-        )
-        alloc_serial = models.TransferOrderAllocation(
-            line=serial_line, item=serial_stock, quantity=0.5
-        )
-        with self.assertRaises(ValidationError):
-            alloc_serial.full_clean()
