@@ -333,7 +333,8 @@ export default function WebhookEndpointTable({
 
   const rowActions = useCallback(
     (record: any): RowAction[] => {
-      const staff = user.isStaff();
+      const canManageSecrets =
+        user.isStaff() && user.hasChangeRole(UserRoles.admin);
 
       return [
         RowEditAction({
@@ -346,20 +347,23 @@ export default function WebhookEndpointTable({
         {
           title: t`Reveal Secret`,
           icon: <IconEye />,
-          hidden: !staff || !record.verified || record.secret_count == 0,
+          hidden:
+            !canManageSecrets || !record.verified || record.secret_count == 0,
           onClick: () => revealSecret(record)
         },
         {
           title: t`Rotate Secret`,
           icon: <IconRefresh />,
           hidden:
-            !staff || !record.verified || record.secret_mode != 'generate',
+            !canManageSecrets ||
+            !record.verified ||
+            record.secret_mode != 'generate',
           onClick: () => rotateSecret(record)
         },
         {
           title: t`Set Secret`,
           icon: <IconKey />,
-          hidden: !staff || !record.verified,
+          hidden: !canManageSecrets || !record.verified,
           onClick: () => {
             setSelected(record);
             setSecret.open();
