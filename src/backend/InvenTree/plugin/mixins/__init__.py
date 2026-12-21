@@ -14,7 +14,6 @@ from plugin.base.integration.AppMixin import AppMixin
 from plugin.base.integration.CurrencyExchangeMixin import CurrencyExchangeMixin
 from plugin.base.integration.DataExport import DataExportMixin
 from plugin.base.integration.MachineMixin import MachineDriverMixin
-from plugin.base.integration.NavigationMixin import NavigationMixin
 from plugin.base.integration.NotificationMixin import NotificationMixin
 from plugin.base.integration.ReportMixin import ReportMixin
 from plugin.base.integration.ScheduleMixin import ScheduleMixin
@@ -46,7 +45,6 @@ __all__ = [
     'LocateMixin',
     'MachineDriverMixin',
     'MailMixin',
-    'NavigationMixin',
     'NotificationMixin',
     'ReportMixin',
     'ScheduleMixin',

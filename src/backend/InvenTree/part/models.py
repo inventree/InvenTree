@@ -60,7 +60,7 @@ from generic.models.modelmixins import (
     InvenTreeTagsMixin,
 )
 from InvenTree import helpers, validators
-from InvenTree.exceptions import log_error
+from InvenTree.exceptions import field_validation_error, log_error
 from InvenTree.fields import InvenTreeURLField
 from InvenTree.helpers import decimal2string, normalize
 from order import models as OrderModels
@@ -781,7 +781,7 @@ class Part(
                         return
                 except ValidationError as exc:
                     if raise_error:
-                        raise ValidationError({'name': exc.message})
+                        raise field_validation_error(exc, 'name')
                 except Exception:
                     log_error('validate_part_name', plugin=plugin.slug)
 
@@ -804,7 +804,7 @@ class Part(
                         break
                 except ValidationError as exc:
                     if raise_error:
-                        raise ValidationError({'IPN': exc.message})
+                        raise field_validation_error(exc, 'IPN')
                 except Exception:
                     log_error('validate_part_ipn', plugin=plugin.slug)
 
@@ -3530,7 +3530,9 @@ class BomItem(InvenTreeAuditMixin, InvenTreeMetadataModel):
             Returns 0 if the available stock is insufficient.
         """
         # Account for setup quantity
-        available_stock = Decimal(max(0, available_stock - self.setup_quantity))
+        available_stock = max(
+            Decimal(0), Decimal(str(available_stock)) - self.setup_quantity
+        )
         quantity_decimal = self.unit_quantity
         attrition_decimal = Decimal(self.attrition) / 100
         n = quantity_decimal * (1 + attrition_decimal)

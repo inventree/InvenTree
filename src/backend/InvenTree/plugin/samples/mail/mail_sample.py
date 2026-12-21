@@ -1,4 +1,4 @@
-"""Sample plugin which responds to events."""
+"""Sample plugin which processes outgoing and incoming emails."""
 
 from django.conf import settings
 
@@ -11,7 +11,7 @@ logger = structlog.get_logger('inventree')
 
 
 class MailPluginSample(MailMixin, InvenTreePlugin):
-    """A sample plugin which provides supports for processing mails."""
+    """A sample plugin which provides support for processing mails."""
 
     NAME = 'MailPlugin'
     SLUG = 'samplemail'

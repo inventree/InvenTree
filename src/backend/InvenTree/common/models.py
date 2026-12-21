@@ -3111,7 +3111,7 @@ class Parameter(InvenTreeAuditMixin, UpdatedUserMixin, InvenTreeMetadataModel):
                         break
             except ValidationError as exc:
                 # Re-throw the ValidationError against the 'data' field
-                raise ValidationError({'data': exc.message})
+                raise InvenTree.exceptions.field_validation_error(exc, 'data')
             except Exception:
                 InvenTree.exceptions.log_error('validate_parameter', plugin=plugin.slug)
 

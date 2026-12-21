@@ -284,3 +284,68 @@ class SampleValidatorPluginTest(InvenTreeAPITestCase, InvenTreeTestCase):
                 build_itm.reference + '-SAMPLE-BATCH'
             )
         )
+
+    def test_field_error_formats(self):
+        """Field validation hooks may raise a ValidationError in any form (regression test).
+
+        Previously, the core code read 'exc.message', which only exists for a
+        ValidationError with a single message - a list or dict error caused a 500.
+        """
+        from InvenTree.exceptions import field_validation_error
+
+        self.enable_plugin(True)
+        plg = self.get_plugin()
+        self.assertIsNotNone(plg)
+
+        errors = [
+            # A single message, with parameters
+            (
+                ValidationError('Invalid value: %(value)s', params={'value': 'X'}),
+                ['Invalid value: X'],
+            ),
+            # A list of messages
+            (
+                ValidationError(['First error', 'Second error']),
+                ['First error', 'Second error'],
+            ),
+            # A dict of field errors
+            (
+                ValidationError({'other': 'Dict error', 'more': ['Another']}),
+                ['Dict error', 'Another'],
+            ),
+        ]
+
+        for error, expected in errors:
+            # The helper reports all messages against the requested field
+            self.assertEqual(
+                field_validation_error(error, 'name').message_dict, {'name': expected}
+            )
+
+            # Part name
+            with patch.object(type(plg), 'validate_part_name', side_effect=error):
+                with self.assertRaises(ValidationError) as cm:
+                    self.part.validate_name()
+                self.assertEqual(cm.exception.message_dict, {'name': expected})
+
+            # Part IPN
+            with patch.object(type(plg), 'validate_part_ipn', side_effect=error):
+                with self.assertRaises(ValidationError) as cm:
+                    self.part.validate_ipn()
+                self.assertEqual(cm.exception.message_dict, {'IPN': expected})
+
+            item = stock.models.StockItem(part=self.part, quantity=1, batch='B-001')
+
+            # Batch code
+            with patch.object(type(plg), 'validate_batch_code', side_effect=error):
+                with self.assertRaises(ValidationError) as cm:
+                    item.validate_batch_code()
+                self.assertEqual(cm.exception.message_dict, {'batch': expected})
+
+            # Serial number
+            item.serial = 'SN-001'
+            with patch.object(type(plg), 'validate_serial_number', side_effect=error):
+                with self.assertRaises(ValidationError) as cm:
+                    item.validate_unique()
+                self.assertEqual(cm.exception.message_dict, {'serial': expected})
+
+        self.enable_plugin(False)
