@@ -20,7 +20,7 @@ export default function DetailsBadge(props: Readonly<DetailsBadgeProps>) {
       position='bottom'
       withArrow
     >
-      <Badge color={props.color} variant='filled' size={props.size ?? 'lg'}>
+      <Badge color={props.color} variant='filled' size={props.size ?? 'md'}>
         {props.label}
       </Badge>
     </Tooltip>
