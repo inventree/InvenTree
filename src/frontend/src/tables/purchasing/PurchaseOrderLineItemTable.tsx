@@ -321,6 +321,7 @@ export function PurchaseOrderLineItemTable({
       purchase_price_currency: currency,
       ...initialData
     },
+    keepOpenOption: true,
     onFormSuccess: orderDetailRefresh,
     table: table
   });

@@ -2261,12 +2261,26 @@ class StockAddSerializer(StockAdjustmentSerializer):
                 stock_item.add_stock(quantity, request.user, notes=notes, **extra)
 
 
+class StockRemoveItemSerializer(StockAdjustmentItemSerializer):
+    """Include the quantity actually removed for each requested adjustment."""
+
+    removed_quantity = serializers.DecimalField(
+        max_digits=15,
+        decimal_places=5,
+        read_only=True,
+        default=Decimal(0),
+        help_text=_(
+            'Quantity actually removed, which may be less than the requested quantity'
+        ),
+    )
+
+
 class StockRemoveSerializer(StockAdjustmentSerializer):
     """Serializer for removing stock from stock item(s)."""
 
     # Check allocations per-row during validation,
     # so that any error is reported against the offending row
-    items = StockAdjustmentItemSerializer(
+    items = StockRemoveItemSerializer(
         many=True, check_allocations=True, allow_entire_allocated=False
     )
 
@@ -2324,7 +2338,11 @@ class StockRemoveSerializer(StockAdjustmentSerializer):
                     if field_value := item.get(field_name, None):
                         extra[field_name] = field_value
 
+                # The row is locked above. Measure each removal separately, even
+                # when multiple entries refer to the same stock item.
+                before = stock_item.quantity
                 stock_item.take_stock(quantity, request.user, notes=notes, **extra)
+                item['removed_quantity'] = before - stock_item.quantity
 
 
 class StockTransferSerializer(StockAdjustmentSerializer):
