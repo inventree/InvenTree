@@ -13,6 +13,50 @@ from InvenTree.exceptions import log_error
 from plugin import PluginMixinEnum, registry
 
 
+def format_list(values: str | list[str], strip_dot: bool = False) -> list[str]:
+    """Ensure normalisation etc is same."""
+    if isinstance(values, str):
+        values = [values]
+
+    result = []
+
+    for value in values or []:
+        value = str(value).strip().lower()
+
+        if strip_dot:
+            value = value.lstrip('.')
+
+        if value and value not in result:
+            result.append(value)
+
+    return result
+
+
+def clean_file_viewer_feature(feature: dict) -> dict:
+    """Ensure all values in the opts are valid."""
+    if not feature.get('source'):
+        raise ValueError('File viewer requires a source')
+
+    opts = dict(feature.get('options') or {})
+
+    extensions = format_list(opts.get('extensions'), strip_dot=True)
+    mime_types = format_list(opts.get('mime_types'))
+
+    if not extensions and not mime_types:
+        raise ValueError('File viewer requires extensions or mime_types')
+
+    opts['extensions'] = extensions
+    opts['mime_types'] = mime_types
+    opts['priority'] = int(opts.get('priority', 100))
+
+    if opts.get('max_size') is not None:
+        opts['max_size'] = int(opts['max_size'])
+
+    feature['options'] = opts
+
+    return feature
+
+
 class PluginUIFeatureList(APIView):
     """API endpoint for listing all available plugin ui features."""
 
@@ -54,6 +98,9 @@ class PluginUIFeatureList(APIView):
                             for field in ['key', 'title', 'description', 'source']:
                                 if field in _feature:
                                     _feature[field] = str(_feature[field])
+
+                            if feature == 'file_viewer':
+                                _feature = clean_file_viewer_feature(_feature)
 
                             # Add the feature to the list (serialize)
                             features.append(

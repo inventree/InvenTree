@@ -251,6 +251,30 @@ class SampleUserInterfacePlugin(SettingsMixin, UserInterfaceMixin, InvenTreePlug
             }
         ]
 
+    def get_ui_file_viewers(self, request, context, **kwargs):
+        """Sample CSV/TSV file viewer."""
+        return [
+            {
+                'key': 'sample-csv-viewer',
+                'title': _('Table View'),
+                'description': _('Render delimited text files as a table'),
+                'icon': 'ti:table:outline',
+                'source': self.plugin_static_file('sample_file_viewer.js'),
+                'options': {
+                    'extensions': ['csv', '.TSV'],
+                    'mime_types': ['text/csv', 'text/tab-separated-values'],
+                    'max_size': 5 * 1024 * 1024,
+                },
+            },
+            # Invalid: no file types given, so the API drops this viewer; used for tests
+            {
+                'key': 'sample-invalid-viewer',
+                'title': 'Invalid Viewer',
+                'source': self.plugin_static_file('sample_file_viewer.js'),
+                'options': {},
+            },
+        ]
+
     def get_ui_primary_actions(self, request, context, **kwargs):
         """Return a list of custom primary action buttons."""
         return [

@@ -128,3 +128,36 @@ export type RouteUIFeature = BaseUIFeature & {
   featureContext: {};
   featureReturnType: any;
 };
+
+export type FileViewerFile = {
+  url: string; // Absolute URL
+  filename: string;
+  extension: string;
+  mimeType?: string;
+  size?: number; // in bytes, if possible to know
+  modelType?: ModelType;
+  modelId?: number;
+};
+
+export type FileViewerUIFeature = {
+  featureType: 'file_viewer';
+  requestContext: {};
+  responseOptions: PluginUIFeature & {
+    options: {
+      extensions: string[];
+      mime_types: string[];
+      priority: number;
+      max_size?: number;
+    };
+  };
+  featureContext: {
+    ref: HTMLDivElement;
+    file: FileViewerFile;
+    getBlob: () => Promise<Blob>;
+    signal: AbortSignal;
+  };
+  featureReturnType:
+    | undefined
+    | (() => void)
+    | Promise<undefined | (() => void)>;
+};

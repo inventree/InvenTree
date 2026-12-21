@@ -33,7 +33,8 @@ export enum PluginUIFeatureType {
   navigation = 'navigation',
   primary_action = 'primary_action',
   route = 'route',
-  table_action = 'table_action'
+  table_action = 'table_action',
+  file_viewer = 'file_viewer'
 }
 
 /**
