@@ -7,7 +7,7 @@ import license from 'rollup-plugin-license';
 import { defineConfig } from 'vite';
 import istanbul from 'vite-plugin-istanbul';
 
-import { __INVENTREE_VERSION_INFO__ } from './version-info';
+import { __INVENTREE_VERSION_INFO__ } from './version-info.ts';
 
 // Detect if the current environment is WSL
 // Required for enabling file system polling

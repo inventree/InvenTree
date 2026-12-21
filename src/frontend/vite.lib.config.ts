@@ -16,7 +16,7 @@ import dts from 'vite-plugin-dts';
 import { viteExternalsPlugin } from 'vite-plugin-externals';
 import viteConfig from './vite.config';
 
-import { __INVENTREE_VERSION_INFO__ } from './version-info';
+import { __INVENTREE_VERSION_INFO__ } from './version-info.ts';
 
 export default defineConfig((cfg) =>
   mergeConfig(
