@@ -101,6 +101,9 @@ python-version = "3.12"
 no-strip-extras=true
 generate-hashes=true
 
+[tool.ty.src]
+exclude = ["**/migrations/*.py"]
+
 [tool.ty.environment]
 extra-paths = ["src/backend/InvenTree"]
 
