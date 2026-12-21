@@ -1273,6 +1273,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
 
         self.assertFalse(locked_row.complete)
         self.assertFalse(locked_row.valid)
+        assert locked_row.errors is not None
         self.assertIn('non_field_errors', locked_row.errors)
         self.assertIn('locked', str(locked_row.errors['non_field_errors']))
 
@@ -1350,6 +1351,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         # The error is recorded against the failing row
         self.assertFalse(bad_row.complete)
         self.assertFalse(bad_row.valid)
+        assert bad_row.errors is not None
         msg = str(bad_row.errors['non_field_errors'])
         self.assertIn('RuntimeError', msg)
         # Exception details are not exposed outside of DEBUG mode
