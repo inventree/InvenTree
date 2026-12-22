@@ -5,6 +5,7 @@ import {
   clearTableFilters,
   clickOnRowMenu,
   getDetailsItem,
+  getDetailsValue,
   globalSearch,
   loadTab,
   navigate,
@@ -454,7 +455,7 @@ test('Sales Orders - Complete Shipment', async ({ browser }) => {
   await page.waitForLoadState('networkidle');
   await page.getByText('Unavailable').first().waitFor();
   await page.getByRole('link', { name: 'SO0007' }).waitFor();
-  await page.getByRole('cell', { name: 'Customer D' }).waitFor();
+  await getDetailsValue(page, 'Customer D').waitFor();
 });
 
 // Check / uncheck / view / cancel shipment row actions

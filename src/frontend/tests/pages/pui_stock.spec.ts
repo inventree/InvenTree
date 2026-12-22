@@ -5,6 +5,7 @@ import {
   clearTableFilters,
   clickButtonIfVisible,
   getDetailsItem,
+  getDetailsValue,
   loadTab,
   navigate,
   openFilterDrawer,
@@ -72,7 +73,7 @@ test('Stock - Location Tree', async ({ browser }) => {
   await page.getByLabel('breadcrumb-2-storage-room-a').waitFor();
   await page.getByLabel('breadcrumb-1-factory').click();
 
-  await page.getByRole('cell', { name: 'Factory' }).first().waitFor();
+  await getDetailsValue(page, 'Factory').first().waitFor();
 
   // Load the tree again - from a deeply nested location
   // We expect it to auto-expand to the current location
@@ -1006,7 +1007,7 @@ test('Stock - Location Owner', async ({ browser }) => {
 
     // The parent location displays the owner directly
     await navigate(page, `stock/location/${parentId}/details`);
-    await page.getByRole('cell', { name: 'Owner', exact: true }).waitFor();
+    await getDetailsItem(page, 'Owner').waitFor();
     await page.getByText(owner.name, { exact: true }).first().waitFor();
 
     // The "owned by me" filter shows the inherited sublocation

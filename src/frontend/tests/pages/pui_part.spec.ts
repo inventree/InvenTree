@@ -9,6 +9,8 @@ import {
   clickOnRowMenuItem,
   deletePart,
   expectTableColumnCount,
+  getDetailsItem,
+  getDetailsValue,
   getRowFromCell,
   loadTab,
   navigate,
@@ -746,16 +748,12 @@ test('Parts - Details', async ({ browser }) => {
   await page.getByText('Latest Serial Number').waitFor();
 
   // Non-consumable part
-  await expect(
-    page.getByRole('row', { name: /^Consumable Part/ })
-  ).toContainText('No');
+  await expect(getDetailsItem(page, 'Consumable Part')).toContainText('No');
 
   // Consumable part
   await navigate(page, 'part/921/details');
 
-  await expect(
-    page.getByRole('row', { name: /^Consumable Part/ })
-  ).toContainText('Yes');
+  await expect(getDetailsItem(page, 'Consumable Part')).toContainText('Yes');
 });
 
 test('Parts - Details - Upload image modal accepts pasted clipboard image', async ({
@@ -1405,7 +1403,7 @@ test('Parts - Revisions', async ({ browser }) => {
   await page.getByText('Select Part Revision').waitFor();
 
   // Link to the "revision_of" part
-  await page.getByRole('cell', { name: 'ENCAB | Encabulator | B' }).waitFor();
+  await getDetailsValue(page, 'ENCAB | Encabulator | B').waitFor();
 
   // Select a revision
   await page.getByText('ENCAB | Encabulator | CNo').click();
