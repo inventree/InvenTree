@@ -1241,7 +1241,7 @@ class ParameterSerializer(
         mixin_class=InvenTreeParameterMixin,
         choices=common.validators.parameter_model_options,
         label=_('Model Type'),
-        default='',
+        required=True,
         allow_null=False,
     )
 
