@@ -1,10 +1,13 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 605
+INVENTREE_API_VERSION = 606
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v606 -> 2026-12-22 : https://github.com/inventree/InvenTree/pull/13626
+    - StockLocation changes are now recorded in the audit log, and reported with the "history" model feature
 
 v605 -> 2026-12-20 : https://github.com/inventree/InvenTree/pull/13547
     - Adds read-only "removed_quantity" to each item in the stock removal API response
