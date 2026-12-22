@@ -4,6 +4,7 @@ import { adminuser, readeruser, stevenuser } from '../defaults.js';
 import {
   clearTableFilters,
   clickButtonIfVisible,
+  getDetailsItem,
   loadTab,
   navigate,
   openFilterDrawer,
@@ -1075,12 +1076,10 @@ test('Stock - Project Code', async ({ browser }) => {
     });
 
     // Wait for details panel to load
-    await page.getByRole('cell', { name: 'Base Part', exact: true }).waitFor();
+    await getDetailsItem(page, 'Base Part').waitFor();
 
     // Project Code should NOT be shown when unassigned
-    await expect(
-      page.getByRole('cell', { name: 'Project Code', exact: true })
-    ).toBeHidden();
+    await expect(getDetailsItem(page, 'Project Code')).toBeHidden();
 
     // Open edit form and verify project_code field is available
     await page.keyboard.press('Control+E');
@@ -1094,9 +1093,7 @@ test('Stock - Project Code', async ({ browser }) => {
     await expect(patchResponse).toBeOK();
 
     await navigate(page, `stock/item/${stockItemId}/details`);
-    await page
-      .getByRole('cell', { name: 'Project Code', exact: true })
-      .waitFor();
+    await getDetailsItem(page, 'Project Code').waitFor();
     await page.getByText(projectCodeValue, { exact: true }).first().waitFor();
 
     // Verify StockItemTable renders with project code filters enabled
@@ -1111,7 +1108,7 @@ test('Stock - Project Code', async ({ browser }) => {
     await overrideGlobalSetting(page, 'PROJECT_CODES_ENABLED', false);
 
     await navigate(page, `stock/item/${stockItemId}/details`);
-    await page.getByRole('cell', { name: 'Base Part', exact: true }).waitFor();
+    await getDetailsItem(page, 'Base Part').waitFor();
     await page.keyboard.press('Control+E');
     await page.getByLabel('text-field-batch', { exact: true }).waitFor();
     await expect(page.getByLabel('related-field-project_code')).toBeHidden();

@@ -85,6 +85,14 @@ export const getRowFromCell = async (cell) => {
   return cell.locator('xpath=ancestor::tr').first();
 };
 
+/**
+ * Return the item (label and value) with the given label in a details panel
+ */
+export const getDetailsItem = (page: Page, label: string) =>
+  page
+    .locator('dl > div')
+    .filter({ has: page.locator('dt').getByText(label, { exact: true }) });
+
 export const clickOnRowMenu = async (cell) => {
   const row = await getRowFromCell(cell);
 

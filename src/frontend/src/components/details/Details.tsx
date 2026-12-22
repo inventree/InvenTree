@@ -3,13 +3,14 @@ import {
   Anchor,
   Avatar,
   Badge,
+  Box,
+  DataList,
   Group,
   HoverCard,
   type MantineColor,
   Paper,
   Skeleton,
   Stack,
-  Table,
   Text,
   Tooltip
 } from '@mantine/core';
@@ -464,8 +465,10 @@ export function DetailsTableField({
   );
 
   return (
-    <Table.Tr style={{ verticalAlign: 'top' }}>
-      <Table.Td>
+    <DataList.Item style={{ alignItems: 'flex-start' }}>
+      <DataList.ItemLabel
+        style={{ flex: '0 0 40%', color: 'var(--mantine-color-text)' }}
+      >
         <Group gap='xs' wrap='nowrap' align='flex-start'>
           {showIcons && (
             <InvenTreeIcon
@@ -474,12 +477,16 @@ export function DetailsTableField({
           )}
           <Text style={{ overflowWrap: 'anywhere' }}>{field.label}</Text>
         </Group>
-      </Table.Td>
-      <Table.Td style={{ overflowWrap: 'anywhere' }}>
-        <FieldType field_data={field} field_value={fieldValue} />
-      </Table.Td>
-      <Table.Td>{field.copy && <CopyField value={fieldValue} />}</Table.Td>
-    </Table.Tr>
+      </DataList.ItemLabel>
+      <DataList.ItemValue style={{ flex: 1, minWidth: 0 }}>
+        <Group gap='xs' wrap='nowrap' align='flex-start'>
+          <Box style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+            <FieldType field_data={field} field_value={fieldValue} />
+          </Box>
+          {field.copy && <CopyField value={fieldValue} />}
+        </Group>
+      </DataList.ItemValue>
+    </DataList.Item>
   );
 }
 
@@ -505,23 +512,16 @@ export function DetailsTable({
     >
       <Stack gap='xs'>
         {title && <StylishText size='lg'>{title}</StylishText>}
-        <Table striped verticalSpacing={5} horizontalSpacing='sm'>
-          <colgroup>
-            <col style={{ width: '40%' }} />
-            <col />
-            <col style={{ width: 30 }} />
-          </colgroup>
-          <Table.Tbody>
-            {visibleFields.map((field: DetailsField) => (
-              <DetailsTableField
-                field={field}
-                item={item}
-                showIcons={showIcons}
-                key={field.name}
-              />
-            ))}
-          </Table.Tbody>
-        </Table>
+        <DataList size='md' gap={6} withDivider px='xs'>
+          {visibleFields.map((field: DetailsField) => (
+            <DetailsTableField
+              field={field}
+              item={item}
+              showIcons={showIcons}
+              key={field.name}
+            />
+          ))}
+        </DataList>
       </Stack>
     </Paper>
   );
