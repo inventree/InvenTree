@@ -1,18 +1,23 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 606
+INVENTREE_API_VERSION = 607
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
 
-v606 -> 2026-12-22 : https://github.com/inventree/InvenTree/pull/13626
+v607 -> 2026-12-22 : https://github.com/inventree/InvenTree/pull/13626
     - StockLocation changes are now recorded in the audit log, and reported with the "history" model feature
+
+v606 -> 2026-12-22 : https://github.com/inventree/InvenTree/pull/13617
+    - PartStocktake cost fields (and the generated stocktake report) now require the "pricing" role
+    - Copying the BOM when duplicating a Part now requires the "bom.add" role
+    - Fixes server error when manually creating a PartStocktake entry via the API
 
 v605 -> 2026-12-20 : https://github.com/inventree/InvenTree/pull/13547
     - Adds read-only "removed_quantity" to each item in the stock removal API response
 
-v604 -> 2026-12-20 : https://github.com/inventree/InvenTree/pull/XXXXX
+v604 -> 2026-12-20 : https://github.com/inventree/InvenTree/pull/13599
     - SSO (SocialApp) and OAuth2 application admin endpoints now require the staff flag and the admin role, including for read access
     - The SocialApp "secret" field is now write-only, and a blank value on update keeps the existing secret
     - The built-in default OIDC client can no longer be modified via the API

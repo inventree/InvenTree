@@ -174,9 +174,12 @@ export function PartListTable({
             value: true
           },
           copy_bom: {
+            // Copying the BOM requires the 'bom' role
             value:
-              selectedPart.assembly && globalSettings.isSet('PART_COPY_BOM'),
-            hidden: !selectedPart.assembly
+              selectedPart.assembly &&
+              user.hasAddRole(UserRoles.bom) &&
+              globalSettings.isSet('PART_COPY_BOM'),
+            hidden: !selectedPart.assembly || !user.hasAddRole(UserRoles.bom)
           },
           copy_notes: {
             value: true
@@ -193,7 +196,7 @@ export function PartListTable({
         }
       })
     };
-  }, [createPartFields, globalSettings, selectedPart]);
+  }, [createPartFields, globalSettings, selectedPart, user]);
 
   const duplicatePart = useCreateApiFormModal({
     url: ApiEndpoints.part_list,
