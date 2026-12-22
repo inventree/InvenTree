@@ -2409,13 +2409,6 @@
     "@uiw/codemirror-extensions-basic-setup" "4.25.14"
     codemirror "^6.0.0"
 
-"@uiw/react-split@^5.9.4":
-  version "5.9.4"
-  resolved "https://registry.yarnpkg.com/@uiw/react-split/-/react-split-5.9.4.tgz#2caf1c5b9813f797fe4fb97ae154f53d990a9cd2"
-  integrity sha512-gZbMMAV9xFDJQ3aKAzMXVvQfrCFWPILvxFGM2DSdIvhKwjSWP+yTl8fNI246Nu3XR4iHyB4Cohh9JJZEbfIXjQ==
-  dependencies:
-    "@babel/runtime" "^7.0.0"
-
 "@vanilla-extract/babel-plugin-debug-ids@^1.2.2":
   version "1.2.2"
   resolved "https://registry.yarnpkg.com/@vanilla-extract/babel-plugin-debug-ids/-/babel-plugin-debug-ids-1.2.2.tgz#0bcb26614d8c6c4c0d95f8f583d838ce71294633"
