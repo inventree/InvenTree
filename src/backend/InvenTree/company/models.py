@@ -978,7 +978,9 @@ class SupplierPart(
         blank=True,
         default='',
         verbose_name=_('Lead Time'),
-        help_text=_('Supplier estimate including units, e.g. dispatch in 2 working days'),
+        help_text=_(
+            'Supplier estimate including units, e.g. dispatch in 2 working days'
+        ),
     )
 
     available = models.DecimalField(

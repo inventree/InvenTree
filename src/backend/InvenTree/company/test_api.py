@@ -852,7 +852,12 @@ class SupplierPartTest(InvenTreeAPITestCase):
         """Preserve supplier wording independently of stock observations."""
         response = self.post(
             reverse('api-supplier-part-list'),
-            {'part': 1, 'supplier': 2, 'SKU': 'LT1', 'lead_time': 'Factory 4\u20136 weeks'},
+            {
+                'part': 1,
+                'supplier': 2,
+                'SKU': 'LT1',
+                'lead_time': 'Factory 4\u20136 weeks',
+            },
             expected_code=201,
         )
         pk = response.data['pk']
