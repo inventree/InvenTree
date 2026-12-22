@@ -36,13 +36,23 @@ To keep the audit log focused and performant, some changes are intentionally *no
 
 - **Derived fields** - Internal or calculated fields (such as tree structure fields, cached pricing values and metadata) are excluded.
 - **Data import** - Changes made using the [data import](./data_import.md) tool are not recorded.
-- **Unsupported models** - Only the models listed below are audited.
+- **Unsupported models** - Only the models [listed below](#audited-models) (and any [custom models](#custom-models) which opt in to the audit log) are audited.
 
 ### Audited Models
 
 The following models are currently audited. Where a model has a *parent*, changes to that model are also displayed in the history of the parent item.
 
 {{ audited_models() }}
+
+### Custom Models
+
+Models defined by [plugins](../plugins/models.md) can also be audited. A plugin model which inherits from the `InvenTreeAuditMixin` class is registered with the audit log when the plugin is loaded, and its changes are recorded in the same way as the built-in models. Custom models are not included in the table above, but are available in the model type filter of the *Audit Log* panel in the [Admin Center](#admin-center).
+
+Changes to a custom model may also be linked to a *parent* item. For example, a plugin model which is linked to a part can display its changes in the *History* panel of that part.
+
+Custom models are not part of the InvenTree [role system](../settings/permissions.md). Unless the plugin provides a [custom permission check](../plugins/mixins/app.md#model-permissions) for the model, the audit history of a custom model is only visible to superusers.
+
+Refer to the [plugin model documentation](../plugins/models.md#audit-history) for details on adding audit support to a custom model.
 
 ### Events
 
