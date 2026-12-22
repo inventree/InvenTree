@@ -188,7 +188,9 @@ class AuditRegistryTest(TestCase):
         self.assertGreater(len(tree_models), 0)
 
         for model in tree_models:
-            opts = model._mptt_meta
+            # Note: accessed via getattr, as the django-stubs metaclass does not declare _mptt_meta
+            opts = getattr(model, '_mptt_meta', None)
+            self.assertIsNotNone(opts, model._meta.label)
             exclude = auditlog.get_model_fields(model)['exclude_fields']
 
             for field in mptt_exclude_fields(model):
