@@ -106,25 +106,25 @@ export function fileExtension(filename: string): string {
   return parts.length > 1 ? (parts.pop() ?? '') : '';
 }
 
+function viewerMatcher(pattern: string, mimeType?: string): boolean {
+  if (!mimeType) return false;
+  if (pattern.endsWith('/*')) {
+    return mimeType.startsWith(pattern.slice(0, -1));
+  }
+  return pattern === mimeType;
+}
+
 function getMatchingViewers(
   file: FileViewerFile,
   viewers: FileViewer[]
 ): FileViewer[] {
-  function matcher(pattern: string, mimeType?: string): boolean {
-    if (!mimeType) return false;
-    if (pattern.endsWith('/*')) {
-      return mimeType.startsWith(pattern.slice(0, -1));
-    }
-    return pattern === mimeType;
-  }
-
   return (
     viewers
       // filter on extensions / mime types
       .filter(
         (viewer) =>
           viewer.extensions.includes(file.extension) ||
-          viewer.mimeTypes.some((m) => matcher(m, file.mimeType))
+          viewer.mimeTypes.some((m) => viewerMatcher(m, file.mimeType))
       )
       // filter on max size if that is an issue
       .filter(

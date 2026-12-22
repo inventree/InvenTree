@@ -1,6 +1,5 @@
 import { StylishText } from '@lib/index';
 import { t } from '@lingui/core/macro';
-import { Modal } from '@mantine/core';
 import {
   Alert,
   Anchor,
@@ -8,6 +7,7 @@ import {
   Center,
   Group,
   Loader,
+  Modal,
   SegmentedControl,
   Stack,
   Text
@@ -17,7 +17,14 @@ import {
   IconExclamationCircle,
   IconExternalLink
 } from '@tabler/icons-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type JSX,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 import { formatFileSize } from '../../defaults/formatters';
 import { ApiIcon } from '../items/ApiIcon';
 import type { FileViewerFile } from '../plugins/PluginUIFeatureTypes';
@@ -164,6 +171,36 @@ function InternalFileViewer({
 
   const getBlob = useFileBlobLoader(file, controller?.signal);
 
+  let viewerc: JSX.Element | null = null;
+  if (!controller) {
+    viewerc = null;
+  } else if (!viewer) {
+    viewerc = (
+      <Center mih={150}>
+        <Text c='dimmed'>{t`No viewer is available for this file type`}</Text>
+      </Center>
+    );
+  } else if (viewer.component) {
+    viewerc = (
+      <BuiltinViewerHost
+        key={viewer.key}
+        viewer={viewer}
+        file={file}
+        getBlob={getBlob}
+      />
+    );
+  } else {
+    viewerc = (
+      <PluginViewerHost
+        key={viewer.key}
+        viewer={viewer}
+        file={file}
+        getBlob={getBlob}
+        signal={controller.signal}
+      />
+    );
+  }
+
   return (
     <Stack gap='sm'>
       <Group justify='space-between'>
@@ -199,26 +236,7 @@ function InternalFileViewer({
           <DownloadButton file={file} />
         </Group>
       </Group>
-      {!controller ? null : !viewer ? (
-        <Center mih={150}>
-          <Text c='dimmed'>{t`No viewer is available for this file type`}</Text>
-        </Center>
-      ) : viewer.component ? (
-        <BuiltinViewerHost
-          key={viewer.key}
-          viewer={viewer}
-          file={file}
-          getBlob={getBlob}
-        />
-      ) : (
-        <PluginViewerHost
-          key={viewer.key}
-          viewer={viewer}
-          file={file}
-          getBlob={getBlob}
-          signal={controller.signal}
-        />
-      )}
+      {viewerc}
     </Stack>
   );
 }
