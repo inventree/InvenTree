@@ -19,6 +19,7 @@ import {
 } from '@tabler/icons-react';
 import {
   type JSX,
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -31,7 +32,7 @@ import type { FileViewerFile } from '../plugins/PluginUIFeatureTypes';
 import { useFileBlobLoader, useFileViewerRegistry } from './helpers';
 import type { FileViewer } from './helpers';
 
-function BuiltinViewerHost({
+const BuiltinViewerHost = memo(function BuiltinViewerHost({
   viewer,
   file,
   getBlob
@@ -67,9 +68,9 @@ function BuiltinViewerHost({
 
   const Component = viewer.component;
   return <Component file={file} blob={blob} />;
-}
+});
 
-function PluginViewerHost({
+const PluginViewerHost = memo(function PluginViewerHost({
   viewer,
   file,
   getBlob,
@@ -122,7 +123,7 @@ function PluginViewerHost({
       />
     </Stack>
   );
-}
+});
 
 function ViewerError({ message }: Readonly<{ message: string }>) {
   return (
@@ -150,7 +151,7 @@ function DownloadButton({ file }: Readonly<{ file: FileViewerFile }>) {
   );
 }
 
-function InternalFileViewer({
+const InternalFileViewer = memo(function InternalFileViewer({
   file,
   viewers
 }: Readonly<{
@@ -171,26 +172,29 @@ function InternalFileViewer({
 
   const getBlob = useFileBlobLoader(file, controller?.signal);
 
-  let viewerc: JSX.Element | null = null;
-  if (!controller) {
-    viewerc = null;
-  } else if (!viewer) {
-    viewerc = (
-      <Center mih={150}>
-        <Text c='dimmed'>{t`No viewer is available for this file type`}</Text>
-      </Center>
-    );
-  } else if (viewer.component) {
-    viewerc = (
-      <BuiltinViewerHost
-        key={viewer.key}
-        viewer={viewer}
-        file={file}
-        getBlob={getBlob}
-      />
-    );
-  } else {
-    viewerc = (
+  const viewerc = useMemo<JSX.Element | null>(() => {
+    if (!controller) return null;
+
+    if (!viewer) {
+      return (
+        <Center mih={150}>
+          <Text c='dimmed'>{t`No viewer is available for this file type`}</Text>
+        </Center>
+      );
+    }
+
+    if (viewer.component) {
+      return (
+        <BuiltinViewerHost
+          key={viewer.key}
+          viewer={viewer}
+          file={file}
+          getBlob={getBlob}
+        />
+      );
+    }
+
+    return (
       <PluginViewerHost
         key={viewer.key}
         viewer={viewer}
@@ -199,7 +203,21 @@ function InternalFileViewer({
         signal={controller.signal}
       />
     );
-  }
+  }, [controller, viewer, file, getBlob]);
+
+  const viewerOptions = useMemo(
+    () =>
+      viewers.map((v) => ({
+        value: v.key,
+        label: (
+          <Group gap={4} wrap='nowrap'>
+            {v.icon && <ApiIcon name={v.icon} size={14} />}
+            {v.title}
+          </Group>
+        )
+      })),
+    [viewers]
+  );
 
   return (
     <Stack gap='sm'>
@@ -209,15 +227,7 @@ function InternalFileViewer({
             size='xs'
             value={viewer?.key}
             onChange={setSelected}
-            data={viewers.map((v) => ({
-              value: v.key,
-              label: (
-                <Group gap={4} wrap='nowrap'>
-                  {v.icon && <ApiIcon name={v.icon} size={14} />}
-                  {v.title}
-                </Group>
-              )
-            }))}
+            data={viewerOptions}
           />
         ) : (
           <Text size='sm' c='dimmed'>
@@ -239,7 +249,7 @@ function InternalFileViewer({
       {viewerc}
     </Stack>
   );
-}
+});
 
 export function useFileViewerModal() {
   const registry = useFileViewerRegistry();
