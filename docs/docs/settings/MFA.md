@@ -29,9 +29,12 @@ While MFA is enforced:
 - Users without MFA must set it up before they can use the web interface or API with their session.
 - [API tokens](../api/index.md#tokens) cannot be requested until MFA is set up.
 - Existing API tokens of users without MFA are refused. They are not deleted, and work again once the user sets up MFA.
+- Existing OAuth2 credentials of users without MFA are refused, including refresh token exchanges. They are not revoked, and can work again once the user sets up MFA.
 
 Enabling enforcement ends all existing user sessions immediately.
 
-API tokens are bearer credentials: a valid token is not challenged for a second factor on each request. Users with MFA configured can only request a token via the API shortly after logging in (including their second factor). Treat tokens like passwords and revoke any that may have been exposed. Administrators who enable enforcement on an existing instance should review the issued tokens in the [Admin Center](../settings/admin.md#admin-center).
+API and OAuth2 tokens are bearer credentials: a valid token is not challenged for a second factor on each request. Users with MFA configured can only request an API token shortly after logging in (including their second factor). Treat tokens like passwords and revoke any that may have been exposed, including OAuth2 refresh tokens. Administrators who enable enforcement on an existing instance should review the issued tokens in the [Admin Center](../settings/admin.md#admin-center).
+
+OAuth2 password grants are refused for users with MFA configured, and for all users while MFA is enforced.
 
 A user can lock themselves out if they lose access to both the device with their TOTP app and their backup tokens. An admin can delete their tokens from the Database Admin interface (they exist under the 'TOTP devices' / 'static devices' models). This should be a last resort and only done by people knowledgeable about the [Database Admin interface](../settings/db_admin.md), as changes there might circumvent InvenTree's business and security logic.

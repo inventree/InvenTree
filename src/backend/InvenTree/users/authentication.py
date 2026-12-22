@@ -38,6 +38,13 @@ def password_auth_allowed(user) -> bool:
     return not mfa_enforced()
 
 
+def oauth_user_allowed(user) -> bool:
+    """Check whether an OAuth credential may be used for this user."""
+    return bool(
+        user and user.is_active and (not mfa_enforced() or is_mfa_enabled(user))
+    )
+
+
 class InvenTreeBasicAuthentication(BasicAuthentication):
     """Custom basic auth class.
 
