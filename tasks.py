@@ -1758,7 +1758,7 @@ def gunicorn(c, address='0.0.0.0:8000', workers=None):
 
     Note: This server will not auto-reload in response to code changes.
     """
-    config_file = local_dir().joinpath('contrib', 'container', 'gunicorn.conf.py')
+    config_file = manage_py_dir().joinpath('gunicorn.conf.py')
     cmd = f'gunicorn -c {config_file} InvenTree.wsgi -b {address} --chdir {manage_py_dir()}'
 
     if workers:
