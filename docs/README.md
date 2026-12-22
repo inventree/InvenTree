@@ -89,6 +89,16 @@ invoke dev.docs-server
 
 If you need to, use the `-a` option after `zensical serve` or `invoke` to set the address and port.  Run `invoke dev.docs-server --help` for details.
 
+### Source File Links
+
+Links to source files (via the `sourcefile` and `sourcedir` macros) are checked against the `master` branch on GitHub. A local build therefore fails if the documentation links to a file which only exists on your branch. To skip the GitHub check (files must still exist in your local checkout), set the `INVENTREE_DOCS_SKIP_LINK_CHECK` environment variable, or use the `--skip-link-check` option:
+
+```bash
+INVENTREE_DOCS_SKIP_LINK_CHECK=true zensical serve -a localhost:8080 -f docs/mkdocs.yml
+invoke dev.docs-server --skip-link-check
+invoke build-docs --build --skip-link-check
+```
+
 ## Editing the Documentation Files
 
 Once the server is running, it will monitor the documentation files for changes, and regenerate the HTML pages as required.  Refresh your web browser to see the changes.
