@@ -159,16 +159,29 @@ function SettingValue({
       );
     default:
       return valueText ? (
-        <Group gap='xs' justify='right'>
+        <Group gap='xs' justify='right' wrap='nowrap' miw={0}>
           <Space />
-          <Button
-            aria-label={`edit-setting-${setting.key}`}
-            variant='subtle'
-            disabled={setting.read_only}
-            onClick={editSetting}
+          <Tooltip
+            label={valueText}
+            multiline
+            maw={400}
+            openDelay={500}
+            position='top-end'
+            style={{ overflowWrap: 'anywhere' }}
           >
-            {valueText}
-          </Button>
+            <Button
+              aria-label={`edit-setting-${setting.key}`}
+              variant='subtle'
+              disabled={setting.read_only}
+              onClick={editSetting}
+              maw='100%'
+              styles={{ label: { minWidth: 0 } }}
+            >
+              <Text component='span' inherit truncate='end'>
+                {valueText}
+              </Text>
+            </Button>
+          </Tooltip>
         </Group>
       ) : (
         <Button
@@ -224,8 +237,8 @@ export function SettingItem({
 
   return (
     <Paper style={style}>
-      <Group justify='space-between' p='3'>
-        <Stack gap='2' p='4px'>
+      <Group justify='space-between' p='3' wrap='nowrap'>
+        <Stack gap='2' p='4px' style={{ flex: 1, minWidth: 0 }}>
           <Text>
             {setting.name}
             {setting.required ? ' *' : ''}
@@ -233,7 +246,14 @@ export function SettingItem({
           <Text size='xs'>{setting.description}</Text>
         </Stack>
         <Boundary label={`setting-value-${setting.key}`}>
-          <Group gap='xs' justify='right'>
+          <Group
+            gap='xs'
+            justify='right'
+            wrap='nowrap'
+            miw={0}
+            maw='50%'
+            style={{ flexShrink: 0 }}
+          >
             {setting.confirm && (
               <Tooltip label={t`This setting requires confirmation`}>
                 <IconEdit color={vars.colors.yellow[7]} size={16} />
