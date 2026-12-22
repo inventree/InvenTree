@@ -22,7 +22,12 @@ from auditlog.registry import auditlog
 import audit.context
 from audit.helpers import write_batched
 from audit.models import MASKED_VALUE, AuditLogEntry, mask_changes
-from audit.registry import BASE_EXCLUDE_FIELDS, audited_models, register_model
+from audit.registry import (
+    BASE_EXCLUDE_FIELDS,
+    audited_models,
+    mptt_exclude_fields,
+    register_model,
+)
 from audit.serializers import AuditLogEntrySerializer
 from audit.tasks import delete_old_audit_entries
 from common.settings import set_global_setting
@@ -150,6 +155,7 @@ class AuditRegistryTest(TestCase):
                 'pricing.partpricing',
                 'pricing.partsellpricebreak',
                 'stock.stockitem',
+                'stock.stocklocation',
             ],
         )
 
@@ -173,6 +179,32 @@ class AuditRegistryTest(TestCase):
                 self.assertIn(field, exclude)
         finally:
             auditlog.unregister(NotificationEntry)
+
+    def test_mptt_fields_excluded(self):
+        """MPTT tree structure fields are excluded for every audited tree model."""
+        from mptt.models import MPTTModel
+
+        tree_models = [m for m in audited_models() if issubclass(m, MPTTModel)]
+        self.assertGreater(len(tree_models), 0)
+
+        for model in tree_models:
+            opts = model._mptt_meta
+            exclude = auditlog.get_model_fields(model)['exclude_fields']
+
+            for field in mptt_exclude_fields(model):
+                self.assertIn(field, exclude, f'{model._meta.label}.{field}')
+
+            # The parent link is a meaningful change, and must still be recorded
+            self.assertNotIn(opts.parent_attr, exclude)
+
+        # Custom (renamed) MPTT attributes are also excluded
+        custom = mock.Mock(
+            _mptt_meta=mock.Mock(
+                left_attr='l', right_attr='r', tree_id_attr='t', level_attr='d'
+            )
+        )
+        self.assertEqual(mptt_exclude_fields(custom), ('l', 'r', 't', 'd'))
+        self.assertEqual(mptt_exclude_fields(Company), ())
 
     def test_mask_changes(self):
         """All values are replaced when masking changes."""
@@ -241,6 +273,39 @@ class AuditModelTest(AuditTestMixin, TestCase):
             [e.changes_dict['IPN'] for e in entries.order_by('pk')[1:]],
             [[None, 'IPN-001'], ['IPN-001', '']],
         )
+
+    def test_tree_fields_not_recorded(self):
+        """Moving a node within a tree records the parent change, but no MPTT fields."""
+        from part.models import PartCategory
+
+        tree_fields = set(mptt_exclude_fields(PartCategory))
+
+        a = PartCategory.objects.create(name='Audit A')
+        b = PartCategory.objects.create(name='Audit B')
+        child = PartCategory.objects.create(name='Audit Child', parent=a)
+        PartCategory.objects.create(name='Audit Grandchild', parent=child)
+
+        # Re-parent the subtree (changes lft / rght / tree_id / level of the moved nodes)
+        child.refresh_from_db()
+        child.parent = b
+        child.save()
+
+        child.refresh_from_db()
+        self.assertEqual(child.parent, b)
+
+        entries = AuditLogEntry.objects.filter(
+            content_type=ContentType.objects.get_for_model(PartCategory)
+        )
+        self.assertGreater(entries.count(), 0)
+
+        for entry in entries:
+            self.assertFalse(
+                tree_fields & set(entry.changes_dict),
+                f'{entry.get_action_display()} {entry.object_repr}: {entry.changes_dict}',
+            )
+
+        update = self.entries_for(child, action=AuditLogEntry.Action.UPDATE).last()
+        self.assertIn('parent', update.changes_dict)
 
     def test_parent_link(self):
         """Child entries are linked to the parent - and are retained after deletion."""
