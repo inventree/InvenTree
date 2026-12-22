@@ -512,7 +512,7 @@ export function DetailsTable({
     >
       <Stack gap='xs'>
         {title && <StylishText size='lg'>{title}</StylishText>}
-        <DataList size='md' gap={6} withDivider px='xs'>
+        <DataList size='sm' gap={6} withDivider px='xs'>
           {visibleFields.map((field: DetailsField) => (
             <DetailsTableField
               field={field}
