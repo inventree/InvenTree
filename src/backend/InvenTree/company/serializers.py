@@ -410,6 +410,7 @@ class SupplierPartSerializer(
             'note',
             'pk',
             'barcode_hash',
+            'lead_time',
             'packaging',
             'pack_quantity',
             'pack_quantity_native',

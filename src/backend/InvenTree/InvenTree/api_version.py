@@ -1,10 +1,13 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 606
+INVENTREE_API_VERSION = 607
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v607 -> 2026-12-22 : https://github.com/inventree/InvenTree/pull/XXXXX
+    - Adds optional "lead_time" text to supplier parts
 
 v606 -> 2026-12-22 : https://github.com/inventree/InvenTree/pull/13617
     - PartStocktake cost fields (and the generated stocktake report) now require the "pricing" role

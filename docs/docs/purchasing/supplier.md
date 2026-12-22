@@ -68,6 +68,15 @@ To delete a supplier part, first access the supplier part detail page like in th
 
 After the supplier part details are loaded, click on the {{ icon("trash", color="red", title="Delete") }} icon next to the supplier part image. Review the the information for the supplier part to be deleted, confirm the deletion using the checkbox then click on <span class="badge inventree confirm">Submit</span>
 
+#### Supplier Part Lead Time
+
+When adding or editing a supplier part, enter the supplier's estimate in **Lead Time**.
+Include what the estimate covers and its units, such as "Dispatch in 2 working days"
+or "Factory replenishment in 4–6 weeks". Leave the field blank if unknown.
+
+The supplier part details show this text when provided. InvenTree does not calculate
+an arrival date from it. Editing the estimate alone leaves the availability timestamp unchanged.
+
 #### Supplier Part Availability
 
 InvenTree supports tracking 'availability' information for supplier parts. While this information can be updated manually, it is more useful when used in conjunction with the InvenTree plugin system.

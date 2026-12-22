@@ -153,6 +153,13 @@ export function SupplierPartDetailsPanel({
       icon: 'purchase_orders'
     },
     {
+      type: 'string',
+      name: 'lead_time',
+      label: t`Lead Time`,
+      hidden: !data.lead_time,
+      icon: 'calendar'
+    },
+    {
       type: 'number',
       name: 'available',
       label: t`Supplier Availability`,

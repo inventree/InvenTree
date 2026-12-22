@@ -178,7 +178,9 @@ export default function SupplierPartDetail() {
     title: t`Add Supplier Part`,
     fields: duplicateSupplierPartFields,
     initialData: {
-      ...supplierPart
+      ...supplierPart,
+      // A different supplier or SKU may have a different estimate.
+      lead_time: ''
     },
     follow: true,
     modelType: ModelType.supplierpart

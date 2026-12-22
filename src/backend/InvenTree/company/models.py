@@ -972,8 +972,13 @@ class SupplierPart(
         help_text=_('Order multiple'),
     )
 
-    # TODO - Reimplement lead-time as a charfield with special validation (pattern matching).
-    # lead_time = models.DurationField(blank=True, null=True)
+    lead_time = models.CharField(
+        max_length=255,
+        blank=True,
+        default='',
+        verbose_name=_('Lead Time'),
+        help_text=_('Supplier estimate including units, e.g. dispatch in 2 working days'),
+    )
 
     available = models.DecimalField(
         max_digits=10,

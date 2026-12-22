@@ -848,6 +848,24 @@ class SupplierPartTest(InvenTreeAPITestCase):
             ],
         )
 
+    def test_lead_time(self):
+        """Preserve supplier wording independently of stock observations."""
+        response = self.post(
+            reverse('api-supplier-part-list'),
+            {'part': 1, 'supplier': 2, 'SKU': 'LT1', 'lead_time': 'Factory 4\u20136 weeks'},
+            expected_code=201,
+        )
+        pk = response.data['pk']
+        url = reverse('api-supplier-part-detail', kwargs={'pk': pk})
+        self.assertEqual(self.get(url).data['lead_time'], 'Factory 4\u20136 weeks')
+        self.patch(url, {'lead_time': 'x' * 256}, expected_code=400)
+        self.patch(url, {'lead_time': 'Dispatch in 2 working days'}, expected_code=200)
+        self.assertIsNone(SupplierPart.objects.get(pk=pk).availability_updated)
+        self.patch(url, {'available': 0}, expected_code=200)
+        self.assertEqual(self.get(url).data['lead_time'], 'Dispatch in 2 working days')
+        self.patch(url, {'lead_time': ''}, expected_code=200)
+        self.assertEqual(self.get(url).data['lead_time'], '')
+
     def test_available(self):
         """Tests for updating the 'available' field."""
         url = reverse('api-supplier-part-list')
