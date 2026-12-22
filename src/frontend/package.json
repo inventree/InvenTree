@@ -72,7 +72,6 @@
         "@mantine/notifications": "^9.9.1",
         "@mantine/spotlight": "^9.9.1",
         "@mantine/tiptap": "^9.9.1",
-        "@mantine/utils": "^6.0.22",
         "@mantine/vanilla-extract": "^9.9.1",
         "@messageformat/date-skeleton": "^1.1.0",
         "@rolldown/plugin-babel": "^0.3.2",
@@ -110,7 +109,6 @@
         "react-select": "^5.10.2",
         "react-window": "1.8.11",
         "recharts": "^3.11.3",
-        "styled-components": "^6.7.0",
         "tiptap-extension-resizable-image": "^2.1.0",
         "undici": "^8.14.1",
         "zustand": "^5.1.0"
