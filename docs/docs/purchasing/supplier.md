@@ -46,7 +46,7 @@ To edit a supplier part, first access the supplier part detail page with one of 
 0. navigate to a Supplier detail page, click on the <span class="badge inventree nav side">{{ icon("building") }} Supplied Parts</span> tab then click on the corresponding _Supplier Part_ link
 0. navigate to a Manufacturer detail page, click on the <span class="badge inventree nav side">{{ icon("building") }} Supplied Parts</span> tab then click on the corresponding _Supplier Part_ link.
 
-After the supplier part details are loaded, click on the {{ icon("edit", color="blue", title="Edit") }} icon next to the supplier part image. Edit the supplier part information then click on <span class="badge inventree confirm">Submit</span>
+Open **Supplier Part Actions** and select **Edit**. Make your changes and click **Submit**.
 
 #### Disable Supplier Part
 
@@ -74,7 +74,11 @@ When adding or editing a supplier part, enter the supplier's estimate in **Lead 
 Include what the estimate covers and its units, such as "Dispatch in 2 working days"
 or "Factory replenishment in 4–6 weeks". Leave the field blank if unknown.
 
-The supplier part details show this text when provided. InvenTree does not calculate
+The **Availability** section shows the estimate when provided.
+When you select **Duplicate**, the form leaves **Lead Time** blank because the new
+supplier or SKU may have a different estimate.
+
+InvenTree does not calculate
 an arrival date from it. Editing the estimate alone leaves the availability timestamp unchanged.
 
 #### Supplier Part Availability
