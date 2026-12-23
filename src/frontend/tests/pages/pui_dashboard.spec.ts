@@ -129,6 +129,30 @@ test('Dashboard - Preserve widget sizes', async ({ browser }) => {
     user: user
   });
   await resetDashboard(page);
+  await page.getByText('Use the menu to add widgets').waitFor();
+
+  // Adding a widget sends several profile PATCHes in quick succession.
+  // Hold back the first one, so it reaches the server last unless the app
+  // sends them in order (previously a stale value could win the race).
+  let delayedPatch = false;
+  let delayedPatchDone: () => void = () => {};
+  const delayedPatchFinished = new Promise<void>((resolve) => {
+    delayedPatchDone = resolve;
+  });
+
+  await page.route('**/api/user/me/profile/', async (route) => {
+    if (route.request().method() !== 'PATCH' || delayedPatch) {
+      await route.continue();
+      return;
+    }
+
+    delayedPatch = true;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    // Send it, and wait for the server to apply it
+    const response = await route.fetch();
+    await route.fulfill({ response });
+    delayedPatchDone();
+  });
 
   // Add widget A; this also persists to the backend user profile.
   await page.getByLabel('dashboard-menu').click();
@@ -167,13 +191,19 @@ test('Dashboard - Preserve widget sizes', async ({ browser }) => {
     password: user.testcred
   });
 
-  // Wait for the app's own profile PATCH to land, so it can't race with
-  // (and overwrite) the PATCH below
+  // Wait for the held-back PATCH (and so every PATCH from the app) to land,
+  // so they can't race with (and overwrite) the PATCH below
+  await delayedPatchFinished;
+  await page.unrouteAll({ behavior: 'wait' });
+
   await expect
     .poll(
       async () => {
         const profile = await (await api.get('user/me/profile/')).json();
-        return sizesOf(profile?.widgets?.layouts ?? {});
+        const widgets = profile?.widgets?.widgets ?? [];
+        return widgets.includes('ovr-so')
+          ? sizesOf(profile?.widgets?.layouts ?? {})
+          : null;
       },
       { timeout: 10000 }
     )
