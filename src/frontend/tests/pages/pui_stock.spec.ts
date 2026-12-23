@@ -4,6 +4,8 @@ import { adminuser, readeruser, stevenuser } from '../defaults.js';
 import {
   clearTableFilters,
   clickButtonIfVisible,
+  getDetailsItem,
+  getDetailsValue,
   loadTab,
   navigate,
   openFilterDrawer,
@@ -71,7 +73,7 @@ test('Stock - Location Tree', async ({ browser }) => {
   await page.getByLabel('breadcrumb-2-storage-room-a').waitFor();
   await page.getByLabel('breadcrumb-1-factory').click();
 
-  await page.getByRole('cell', { name: 'Factory' }).first().waitFor();
+  await getDetailsValue(page, 'Factory').first().waitFor();
 
   // Load the tree again - from a deeply nested location
   // We expect it to auto-expand to the current location
@@ -1005,7 +1007,7 @@ test('Stock - Location Owner', async ({ browser }) => {
 
     // The parent location displays the owner directly
     await navigate(page, `stock/location/${parentId}/details`);
-    await page.getByRole('cell', { name: 'Owner', exact: true }).waitFor();
+    await getDetailsItem(page, 'Owner').waitFor();
     await page.getByText(owner.name, { exact: true }).first().waitFor();
 
     // The "owned by me" filter shows the inherited sublocation
@@ -1075,12 +1077,10 @@ test('Stock - Project Code', async ({ browser }) => {
     });
 
     // Wait for details panel to load
-    await page.getByRole('cell', { name: 'Base Part', exact: true }).waitFor();
+    await getDetailsItem(page, 'Base Part').waitFor();
 
     // Project Code should NOT be shown when unassigned
-    await expect(
-      page.getByRole('cell', { name: 'Project Code', exact: true })
-    ).toBeHidden();
+    await expect(getDetailsItem(page, 'Project Code')).toBeHidden();
 
     // Open edit form and verify project_code field is available
     await page.keyboard.press('Control+E');
@@ -1094,9 +1094,7 @@ test('Stock - Project Code', async ({ browser }) => {
     await expect(patchResponse).toBeOK();
 
     await navigate(page, `stock/item/${stockItemId}/details`);
-    await page
-      .getByRole('cell', { name: 'Project Code', exact: true })
-      .waitFor();
+    await getDetailsItem(page, 'Project Code').waitFor();
     await page.getByText(projectCodeValue, { exact: true }).first().waitFor();
 
     // Verify StockItemTable renders with project code filters enabled
@@ -1111,7 +1109,7 @@ test('Stock - Project Code', async ({ browser }) => {
     await overrideGlobalSetting(page, 'PROJECT_CODES_ENABLED', false);
 
     await navigate(page, `stock/item/${stockItemId}/details`);
-    await page.getByRole('cell', { name: 'Base Part', exact: true }).waitFor();
+    await getDetailsItem(page, 'Base Part').waitFor();
     await page.keyboard.press('Control+E');
     await page.getByLabel('text-field-batch', { exact: true }).waitFor();
     await expect(page.getByLabel('related-field-project_code')).toBeHidden();

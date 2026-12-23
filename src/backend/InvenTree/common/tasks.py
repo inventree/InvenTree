@@ -31,6 +31,49 @@ def cleanup_old_data_outputs():
     for output in common.models.DataOutput.objects.filter(created__lte=threshold):
         output.delete()
 
+    cleanup_empty_data_output_dirs()
+
+
+def cleanup_empty_data_output_dirs(min_age: timedelta = timedelta(hours=1)):
+    """Remove empty per-output subdirectories from the data output directory.
+
+    Each DataOutput file is stored in its own random subdirectory.
+    When the file is deleted, filesystem-based storage backends leave the
+    (now empty) directory behind. Object storage (e.g. S3) has no real
+    directories, so nothing is listed here and this is a no-op.
+
+    Arguments:
+        min_age: Only remove directories older than this, to avoid racing
+            against an output file which is currently being written.
+    """
+    base = common.models.DATA_OUTPUT_DIR
+
+    try:
+        if not default_storage.exists(base):
+            return
+        subdirs, _files = default_storage.listdir(base)
+    except (NotImplementedError, OSError):
+        return
+
+    threshold = InvenTree.helpers.current_time() - min_age
+
+    for subdir in subdirs:
+        path = f'{base}/{subdir}'
+
+        try:
+            dirs, files = default_storage.listdir(path)
+
+            if dirs or files:
+                continue
+
+            if default_storage.get_modified_time(path) > threshold:
+                continue
+
+            default_storage.delete(path)
+        except (NotImplementedError, OSError):
+            # Directory not empty (written concurrently) or unsupported backend
+            continue
+
 
 @tracer.start_as_current_span('update_news_feed')
 @scheduled_task(ScheduledTask.DAILY)

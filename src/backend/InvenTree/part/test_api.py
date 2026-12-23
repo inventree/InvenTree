@@ -39,6 +39,7 @@ from part.models import (
     PartCategory,
     PartCategoryParameterTemplate,
     PartRelated,
+    PartStocktake,
     PartTestTemplate,
 )
 from pricing.models import PartSellPriceBreak
@@ -1939,6 +1940,9 @@ class PartCreationTests(PartAPITestBase):
 
     def test_duplication(self):
         """Test part duplication options."""
+        # Copying the BOM requires the 'bom' role
+        self.assignRole('bom.add')
+
         base_part = Part.objects.get(pk=100)
         base_part.testable = True
         base_part.save()
@@ -2076,6 +2080,222 @@ class PartCreationTests(PartAPITestBase):
 
             # The 'unique' parameter template should *not* have been applied
             self.assertIsNone(prt.get_parameter(unique_template.name))
+
+    def test_duplicate_bom_permission(self):
+        """Copying the BOM when duplicating a Part requires the 'bom' role."""
+        url = reverse('api-part-list')
+
+        self.assertGreater(Part.objects.get(pk=100).bom_items.count(), 0)
+
+        def duplicate(name: str, expected_code: int):
+            return self.post(
+                url,
+                {
+                    'name': name,
+                    'description': 'Duplicated assembly',
+                    'category': 1,
+                    'assembly': True,
+                    'duplicate': {'original': 100, 'copy_bom': True},
+                },
+                expected_code=expected_code,
+            )
+
+        self.clearRoles()
+        self.assignRole('part.add')
+
+        n = Part.objects.count()
+        response = duplicate('no_bom_role', 403)
+        self.assertIn('permission to copy the bill of materials', str(response.data))
+
+        # No part was created
+        self.assertEqual(Part.objects.count(), n)
+
+        # Without copy_bom, duplication is still allowed
+        response = self.post(
+            url,
+            {
+                'name': 'no_bom_copy',
+                'description': 'Duplicated assembly',
+                'category': 1,
+                'assembly': True,
+                'duplicate': {'original': 100, 'copy_bom': False},
+            },
+            expected_code=201,
+        )
+        self.assertEqual(Part.objects.get(pk=response.data['pk']).bom_items.count(), 0)
+
+        self.assignRole('bom.add')
+        response = duplicate('with_bom_role', 201)
+        self.assertEqual(Part.objects.get(pk=response.data['pk']).bom_items.count(), 4)
+
+
+class PartStocktakeAPITest(InvenTreeAPITestCase):
+    """Tests for the PartStocktake API endpoints."""
+
+    fixtures = ['category', 'part', 'location', 'stock']
+
+    roles = ['part.view', 'part.add', 'pricing.view']
+
+    COST_FIELDS = ['cost_min', 'cost_min_currency', 'cost_max', 'cost_max_currency']
+
+    def setUp(self):
+        """Create a stocktake entry with cost information."""
+        super().setUp()
+
+        self.part = Part.objects.get(pk=1)
+
+        self.stocktake = PartStocktake.objects.create(
+            part=self.part,
+            quantity=10,
+            item_count=1,
+            cost_min=Money(123, 'USD'),
+            cost_max=Money(456, 'USD'),
+        )
+
+    def check_cost_fields(self, data: dict, expected: bool):
+        """Check whether cost fields are present in the provided data."""
+        for field in self.COST_FIELDS:
+            self.assertEqual(field in data, expected, field)
+
+    def test_cost_fields_require_pricing_role(self):
+        """Stocktake cost data is only returned to users with the 'pricing' role."""
+        list_url = reverse('api-part-stocktake-list')
+        detail_url = reverse(
+            'api-part-stocktake-detail', kwargs={'pk': self.stocktake.pk}
+        )
+
+        for has_pricing in [True, False]:
+            self.clearRoles()
+            self.assignRole('part.view')
+            self.assignRole('part.add')
+
+            if has_pricing:
+                self.assignRole('pricing.view')
+
+            data = self.get(list_url, {'part': self.part.pk}, expected_code=200).data
+            self.assertEqual(len(data), 1)
+            self.check_cost_fields(data[0], has_pricing)
+
+            data = self.get(detail_url, expected_code=200).data
+            self.check_cost_fields(data, has_pricing)
+
+            # The OPTIONS metadata does not advertise the cost fields either
+            data = self.options(list_url, expected_code=200).data
+            self.check_cost_fields(data['actions']['POST'], has_pricing)
+
+    def test_create(self):
+        """Create a stocktake entry via the API."""
+        url = reverse('api-part-stocktake-list')
+
+        for has_pricing in [True, False]:
+            self.clearRoles()
+            self.assignRole('part.add')
+
+            if has_pricing:
+                self.assignRole('pricing.view')
+
+            response = self.post(
+                url,
+                {
+                    'part': self.part.pk,
+                    'quantity': 5,
+                    'item_count': 2,
+                    'cost_min': 99,
+                    'cost_min_currency': 'USD',
+                    'cost_max': 99,
+                    'cost_max_currency': 'USD',
+                },
+                expected_code=201,
+            )
+
+            self.check_cost_fields(response.data, has_pricing)
+
+            entry = PartStocktake.objects.get(pk=response.data['pk'])
+            self.assertEqual(entry.part, self.part)
+            self.assertEqual(entry.quantity, 5)
+            self.assertEqual(entry.item_count, 2)
+
+            # Cost data is only written by a user with the 'pricing' role
+            if has_pricing:
+                self.assertEqual(entry.cost_min, Money(99, 'USD'))
+                self.assertEqual(entry.cost_max, Money(99, 'USD'))
+            else:
+                self.assertIsNone(entry.cost_min)
+                self.assertIsNone(entry.cost_max)
+
+    def test_update_ignores_cost_without_pricing_role(self):
+        """A user without the 'pricing' role cannot write stocktake cost data."""
+        self.clearRoles()
+        self.assignRole('part.change')
+
+        response = self.patch(
+            reverse('api-part-stocktake-detail', kwargs={'pk': self.stocktake.pk}),
+            {'quantity': 5, 'cost_min': 99, 'cost_max': 99},
+            expected_code=200,
+        )
+
+        self.check_cost_fields(response.data, False)
+
+        self.stocktake.refresh_from_db()
+        self.assertEqual(self.stocktake.quantity, 5)
+        self.assertEqual(self.stocktake.cost_min, Money(123, 'USD'))
+        self.assertEqual(self.stocktake.cost_max, Money(456, 'USD'))
+
+    def test_report_respects_pricing_role(self):
+        """The generated stocktake report only includes costs for users with the 'pricing' role."""
+        from common.models import DataOutput
+        from part.serializers import PartStocktakeSerializer
+        from part.stocktake import perform_stocktake
+
+        set_global_setting('STOCKTAKE_ENABLE', True)
+
+        headers = PartStocktakeSerializer(exclude_pk=True).generate_headers()
+        cost_headers = [str(headers[field]) for field in ['cost_min', 'cost_max']]
+
+        for has_pricing in [True, False]:
+            self.clearRoles()
+            self.assignRole('part.add')
+
+            if has_pricing:
+                self.assignRole('pricing.view')
+
+            output = DataOutput.objects.create(user=self.user, output_type='stocktake')
+
+            perform_stocktake(
+                part_id=self.part.pk, generate_entry=False, report_output_id=output.pk
+            )
+
+            output.refresh_from_db()
+            header_row = output.output.read().decode().splitlines()[0]
+
+            for header in cost_headers:
+                self.assertEqual(header in header_row, has_pricing, header)
+
+    def test_generate_report_api(self):
+        """Generate a stocktake report via the API, without the 'pricing' role."""
+        from common.models import DataOutput
+        from part.serializers import PartStocktakeSerializer
+
+        set_global_setting('STOCKTAKE_ENABLE', True)
+
+        self.clearRoles()
+        self.assignRole('part.add')
+
+        response = self.post(
+            reverse('api-part-stocktake-generate'),
+            {'part': self.part.pk, 'generate_entry': False, 'generate_report': True},
+            expected_code=200,
+        )
+
+        output = DataOutput.objects.get(pk=response.data['output']['pk'])
+        self.assertTrue(output.complete)
+
+        headers = PartStocktakeSerializer(exclude_pk=True).generate_headers()
+        header_row = output.output.read().decode().splitlines()[0]
+
+        self.assertIn(str(headers['quantity']), header_row)
+        self.assertNotIn(str(headers['cost_min']), header_row)
+        self.assertNotIn(str(headers['cost_max']), header_row)
 
 
 class PartDetailTests(PartImageTestMixin, PartAPITestBase):
