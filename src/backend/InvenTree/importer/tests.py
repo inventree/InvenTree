@@ -2966,3 +2966,117 @@ class DataFileLimitTest(ImporterMixin, InvenTreeAPITestCase):
 
         self.assertIn('too many rows', str(response.data['data_file']))
         self.assertEqual(DataImportSession.objects.count(), 0)
+
+    def assertDatasetsEqual(self, actual, expected):
+        """Assert that two tablib datasets contain the same headers and rows."""
+        self.assertEqual(actual.headers, expected.headers)
+        self.assertEqual(len(actual), len(expected))
+
+        for a, b in zip(actual, expected, strict=True):
+            self.assertEqual(tuple(a), tuple(b))
+
+    def test_matches_tablib(self):
+        """The streamed dataset matches the dataset produced by tablib directly."""
+        import tablib
+
+        from importer.operations import load_data_file
+
+        files = [
+            # Test data files
+            *[
+                self.helper_file(fn)
+                for fn in os.listdir(
+                    os.path.join(os.path.dirname(__file__), 'test_data')
+                )
+            ],
+            # Short rows (padded), empty rows (skipped), quoted fields
+            ContentFile(b'a,b,c\n1\n\n2,"x,y",3\n\n', 'data.csv'),
+            ContentFile(b'a\tb\n1\t2\n\n3\n', 'data.tsv'),
+            # Non UTF-8 encoding
+            ContentFile(
+                'name,desc\nr\xe9sistance,\xb5F\n'.encode('cp1252'), 'data.csv'
+            ),
+            ContentFile(self.xlsx_bytes(5, cols=3), 'data.xlsx'),
+        ]
+
+        # xlsx with empty rows, and short rows
+        data = self.rewrite_xlsx(
+            self.xlsx_bytes(1),
+            self.sheet_xml(
+                lambda xml: xml.replace('A1:B2', 'A1:B5').replace(
+                    '</sheetData>',
+                    '<row r="5"><c r="A5" t="n"><v>7</v></c></row></sheetData>',
+                )
+            ),
+        )
+        files.append(ContentFile(data, 'data.xlsx'))
+
+        for data_file in files:
+            with self.subTest(name=data_file.name):
+                fmt = data_file.name.split('.')[-1]
+                raw = data_file.read()
+                data_file.seek(0)
+
+                if fmt != 'xlsx' and isinstance(raw, bytes):
+                    try:
+                        raw = raw.decode('utf-8-sig')
+                    except UnicodeDecodeError:
+                        raw = raw.decode('cp1252')
+
+                expected = tablib.Dataset().load(raw, headers=True, format=fmt)
+                self.assertDatasetsEqual(load_data_file(data_file), expected)
+
+    def test_single_parse(self):
+        """Creating an import session via the API parses the data file only once."""
+        import importer.operations
+
+        self.assignRole('part.add')
+
+        for data_file, func in [
+            (self.helper_file('companies.csv'), 'read_text_data'),
+            (ContentFile(self.xlsx_bytes(5), 'data.xlsx'), 'read_xlsx_data'),
+        ]:
+            with (
+                self.subTest(func=func),
+                mock.patch.object(
+                    importer.operations, func, wraps=getattr(importer.operations, func)
+                ) as parser,
+            ):
+                response = self.post(
+                    reverse('api-importer-session-list'),
+                    {'model_type': 'parameter', 'data_file': data_file},
+                    format='multipart',
+                    expected_code=201,
+                )
+
+                self.assertEqual(parser.call_count, 1)
+
+                # Columns were still extracted from the (cached) dataset
+                session = DataImportSession.objects.get(pk=response.data['pk'])
+                self.assertGreater(len(session.columns), 0)
+                self.assertGreater(session.column_mappings.count(), 0)
+
+    def test_cache_key(self):
+        """A cached dataset is only reused for the same load options."""
+        import importer.operations
+
+        data_file = self.csv_file(10)
+
+        with mock.patch.object(
+            importer.operations,
+            'read_text_data',
+            wraps=importer.operations.read_text_data,
+        ) as parser:
+            first = importer.operations.load_data_file(data_file)
+            self.assertIs(importer.operations.load_data_file(data_file), first)
+            self.assertEqual(parser.call_count, 1)
+
+            # Different limits - must be re-parsed (and re-checked)
+            self.assertRejected(data_file, 'too many rows', max_rows=5)
+            self.assertEqual(parser.call_count, 2)
+
+        # An unsaved file reference exposes the cached dataset, without reading the file
+        self.assertIs(importer.operations.get_cached_dataset(data_file), first)
+        self.assertIsNone(
+            importer.operations.get_cached_dataset(self.csv_file(10, name='other.csv'))
+        )
