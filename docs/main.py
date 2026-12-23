@@ -49,8 +49,20 @@ def check_link(url) -> bool:
     The remote check is skipped entirely on ReadTheDocs, where requests to GitHub
     are frequently throttled. Callers are expected to have already validated the
     target against the local checkout.
+
+    The remote check can also be skipped for local builds by setting the
+    INVENTREE_DOCS_SKIP_LINK_CHECK environment variable - for example, when
+    documenting files which do not exist on GitHub yet (i.e. on a new branch).
     """
     if os.environ.get('READTHEDOCS') == 'True':
+        return True
+
+    if os.environ.get('INVENTREE_DOCS_SKIP_LINK_CHECK', '').lower().strip() in [
+        '1',
+        'true',
+        'yes',
+        'on',
+    ]:
         return True
 
     CACHE_FILE = gen_base.joinpath('url_cache.txt')

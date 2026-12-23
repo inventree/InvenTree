@@ -6,6 +6,7 @@ import {
   clearTableFilters,
   clearTableSearch,
   clickOnRowMenu,
+  getDetailsItem,
   getRowFromCell,
   loadTab,
   navigate,
@@ -997,11 +998,7 @@ test('Build Order - BOM Quantity', async ({ browser }) => {
   await loadTab(page, 'Part Details', true);
 
   // Expected "can build" value: 13
-  const canBuild = await page
-    .getByRole('cell', { name: 'Can Build' })
-    .locator('div');
-  const row = await getRowFromCell(canBuild);
-  await row.getByText('13').waitFor();
+  await getDetailsItem(page, 'Can Build').getByText('13').waitFor();
 
   await loadTab(page, 'Build Orders');
   await page.getByRole('cell', { name: 'BO0016' }).click();
