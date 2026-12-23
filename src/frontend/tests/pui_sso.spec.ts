@@ -423,7 +423,9 @@ test('SSO - Connect Provider To Existing Account', async ({ page }) => {
     await navigate(page, 'settings/user/security', {
       waitUntil: 'networkidle'
     });
-    await page.getByText('Single Sign On').click();
+    await page
+      .getByRole('button', { name: 'Single Sign-On', exact: true })
+      .click();
     await page.getByRole('button', { name: 'Mock SSO' }).click();
 
     // Real redirect out to the mock IdP and back - lands on the dashboard,
@@ -436,7 +438,9 @@ test('SSO - Connect Provider To Existing Account', async ({ page }) => {
     await navigate(page, 'settings/user/security', {
       waitUntil: 'networkidle'
     });
-    await page.getByText('Single Sign On').click();
+    await page
+      .getByRole('button', { name: 'Single Sign-On', exact: true })
+      .click();
     await page.getByText(`Mock SSO: ${mockSsoUser.email}`).waitFor();
   } finally {
     // Deleting the user cascades away the SocialAccount link too, so the

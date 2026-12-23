@@ -487,13 +487,13 @@ InvenTree provides allowance for additional sign-in options. The following optio
 
 {{ configtable() }}
 {{ configsetting("INVENTREE_MFA_ENABLED") }} Enable multi-factor authentication support for the InvenTree server |
-{{ configsetting("INVENTREE_MFA_SUPPORTED_TYPES") }} List of supported multi-factor authentication types |
+{{ configsetting("INVENTREE_MFA_SUPPORTED_TYPES") }} List of supported [multi-factor authentication methods](../settings/MFA.md#available-methods): `totp` (authenticator app), `webauthn` (security key or passkey) and `recovery_codes` |
 {{ configsetting("INVENTREE_USE_JWT") }} Enable support for JSON Web Tokens (JWT) for authentication |
 {{ configsetting("INVENTREE_AUTH_METHODS") }} Set supported authentication methods |
 
-### Single Sign On
+### Single Sign-On
 
-Single Sign On (SSO) allows users to sign in to InvenTree using a third-party authentication provider. This functionality is provided by the [django-allauth](https://docs.allauth.org/en/latest/) package.
+Single Sign-On (SSO) allows users to sign in to InvenTree using a third-party authentication provider. This functionality is provided by the [django-allauth](https://docs.allauth.org/en/latest/) package.
 
 There are multiple configuration parameters which must be specified (either in your configuration file, or via environment variables) to enable SSO functionality. Refer to the [SSO documentation](../settings/SSO.md) for a guide on SSO configuration.
 
