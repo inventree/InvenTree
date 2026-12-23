@@ -22,12 +22,15 @@ export function useSupplierPartFields({
   manufacturerId,
   manufacturerPartId,
   partId,
-  duplicateSupplierPartId
+  duplicateSupplierPartId,
+  editing = false
 }: {
   manufacturerId?: number;
   manufacturerPartId?: number;
   partId?: number;
   duplicateSupplierPartId?: number | null;
+  // The linked part is read-only when editing an existing supplier part
+  editing?: boolean;
 }) {
   const [part, setPart] = useState<any>({});
 
@@ -35,7 +38,7 @@ export function useSupplierPartFields({
     const fields: ApiFormFieldSet = {
       part: {
         value: partId,
-        disabled: !!partId,
+        disabled: !!partId || editing,
         filters: {
           part: partId,
           purchaseable: true,
@@ -117,7 +120,8 @@ export function useSupplierPartFields({
     manufacturerPartId,
     partId,
     part,
-    duplicateSupplierPartId
+    duplicateSupplierPartId,
+    editing
   ]);
 }
 
