@@ -155,7 +155,7 @@ test('Dashboard - Preserve widget sizes', async ({ browser }) => {
     password: user.testcred
   });
 
-  (await api).patch('user/me/profile/', {
+  await (await api).patch('user/me/profile/', {
     data: {
       widgets: {
         widgets: ['ovr-so'],
