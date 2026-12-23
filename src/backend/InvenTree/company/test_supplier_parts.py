@@ -186,3 +186,9 @@ class SupplierPartPricingUpdateTests(InvenTreeTestCase):
         sp.pack_quantity = '5'
         sp.save(update_fields=['pack_quantity', 'pack_quantity_native'])
         self.schedule.assert_called_once()
+
+        # A foreign key may be named by its attribute name
+        self.schedule.reset_mock()
+        sp.part = self.other_part
+        sp.save(update_fields=['part_id'])
+        self.schedule.assert_called_once()

@@ -827,22 +827,22 @@ class SupplierPart(
         if not self.pk:
             return True
 
-        if update_fields is not None and not set(update_fields) & set(
-            self.PRICING_FIELDS
-        ):
+        # Compare by attribute name (e.g. 'part_id'), so that foreign keys are
+        # compared as stored ids rather than as model instances
+        attnames = [self._meta.get_field(f).attname for f in self.PRICING_FIELDS]
+
+        # update_fields may name a foreign key either way ('part' or 'part_id')
+        if update_fields is not None and not {
+            self._meta.get_field(f).name for f in update_fields
+        } & set(self.PRICING_FIELDS):
             return False
 
-        stored = (
-            SupplierPart.objects
-            .filter(pk=self.pk)
-            .values_list(*self.PRICING_FIELDS)
-            .first()
-        )
+        stored = SupplierPart.objects.filter(pk=self.pk).values_list(*attnames).first()
 
         if stored is None:
             return True
 
-        return stored != tuple(getattr(self, f) for f in self.PRICING_FIELDS)
+        return stored != tuple(getattr(self, a) for a in attnames)
 
     def save(self, *args, **kwargs):
         """Overriding save method to connect an existing ManufacturerPart."""
