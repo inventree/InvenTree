@@ -5,9 +5,9 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
-from django.contrib.contenttypes.models import ContentType
 from django.core.cache import cache
 from django.test import RequestFactory, TestCase
+from django.urls import reverse
 from django.utils.timezone import now
 
 import requests_mock
@@ -17,6 +17,7 @@ import common.api_calls
 from common.models import ApiCallRecord
 from common.settings import set_global_setting
 from InvenTree.context import current_request
+from InvenTree.unit_test import InvenTreeAPITestCase
 from plugin import InvenTreePlugin
 from plugin.mixins import APICallMixin, SettingsMixin, api
 
@@ -91,10 +92,12 @@ class ApiCallRecordTest(ApiCallRecordTestBase):
 
         # Content is only stored for failed calls (default setting)
         self.assertEqual(record.request_body, '')
-        self.assertEqual(record.response_body, '')
+        self.assertEqual(
+            record.response_body,
+            '[content not recorded: content is only logged for failed calls]',
+        )
 
         self.assertIsNone(record.user)
-        self.assertIsNone(record.model_type)
         self.assertIn('apicallrecorder', str(record))
 
     def test_failure_content(self, m):
@@ -134,6 +137,14 @@ class ApiCallRecordTest(ApiCallRecordTestBase):
 
         set_global_setting('API_CALL_BODY_LOGGING', 'none')
         self.plugin.api_call('fail', simple_response=False)
+        self.assertEqual(
+            self.last_record().response_body,
+            '[content not recorded: content logging is disabled]',
+        )
+
+        # Empty content is stored as empty, not as 'not recorded'
+        m.get(f'{BASE}/empty', status_code=204)
+        self.plugin.api_call('empty', simple_response=False)
         self.assertEqual(self.last_record().response_body, '')
 
         set_global_setting('API_CALL_BODY_LOGGING', 'errors')
@@ -220,8 +231,8 @@ class ApiCallRecordTest(ApiCallRecordTestBase):
         self.plugin.api_call('items')
         self.assertEqual(ApiCallRecord.objects.count(), 1)
 
-    def test_context_and_user(self, m):
-        """The related model instance and the current user are recorded."""
+    def test_user(self, m):
+        """The current user is recorded."""
         m.get(f'{BASE}/items', json={})
 
         user = User.objects.create_user('apicaller', password='pw')
@@ -229,16 +240,10 @@ class ApiCallRecordTest(ApiCallRecordTestBase):
         request.user = user
 
         with current_request(request):
-            self.plugin.api_call('items', context=user, key='pricing')
+            self.plugin.api_call('items', key='pricing')
 
         record = self.last_record()
         self.assertEqual(record.user, user)
-        self.assertEqual(record.model_type, ContentType.objects.get_for_model(User))
-        self.assertEqual(record.model_id, str(user.pk))
-
-        # Not a saved model instance: ignored
-        self.plugin.api_call('items', context=object())
-        self.assertIsNone(self.last_record().model_type)
 
     def test_connection_failure(self, m):
         """Calls which receive no response are recorded."""
@@ -399,3 +404,162 @@ class ApiCallRetentionTest(TestCase):
         self.create(100)
         delete_old_api_calls()
         self.assertEqual(ApiCallRecord.objects.count(), 0)
+
+
+class ApiCallRecordApiTest(InvenTreeAPITestCase):
+    """Tests for the /api/admin/api-calls/ endpoint."""
+
+    roles = ['admin.view', 'admin.delete']
+
+    @classmethod
+    def setUpTestData(cls):
+        """Create some records."""
+        super().setUpTestData()
+
+        Status = ApiCallRecord.Status
+
+        def create(plugin, key, status, hours_old=1, **kwargs):
+            return ApiCallRecord.objects.create(
+                plugin=plugin,
+                key=key,
+                method='GET',
+                url=f'https://api.example.com/{key}',
+                status=status,
+                created=now() - timedelta(hours=hours_old),
+                request_body='{"q": 1}',
+                response_body='{"price": 2}',
+                **kwargs,
+            )
+
+        cls.records = [
+            create('supplier', 'pricing', Status.SUCCESS, hours_old=2, status_code=200),
+            create('supplier', 'pricing', Status.HTTP_ERROR, status_code=503),
+            create('supplier', 'stock', Status.TIMEOUT, hours_old=48),
+            create('currency', 'rates', Status.SUCCESS, hours_old=3, status_code=200),
+        ]
+
+    def test_list(self):
+        """List and filter records - without headers and content."""
+        url = reverse('api-call-record-list')
+
+        response = self.get(url)
+        self.assertEqual(len(response.data), 4)
+
+        # Newest first
+        self.assertEqual(response.data[0]['key'], 'pricing')
+        self.assertNotIn('response_body', response.data[0])
+        self.assertNotIn('request_headers', response.data[0])
+
+        def count(**params):
+            return len(self.get(url, params).data)
+
+        self.assertEqual(count(plugin='SUPPLIER'), 3)
+        self.assertEqual(count(key='pricing'), 2)
+        self.assertEqual(count(status='timeout'), 1)
+        self.assertEqual(count(status_code=503), 1)
+        self.assertEqual(count(failed=True), 2)
+        self.assertEqual(count(failed=False), 2)
+        self.assertEqual(count(search='stock'), 1)
+        self.assertEqual(
+            count(created_after=(now() - timedelta(hours=24)).isoformat()), 3
+        )
+
+    def test_detail(self):
+        """The detail view includes headers and content."""
+        record = self.records[1]
+
+        response = self.get(reverse('api-call-record-detail', kwargs={'pk': record.pk}))
+
+        self.assertEqual(response.data['status'], 'http_error')
+        self.assertEqual(response.data['status_code'], 503)
+        self.assertEqual(response.data['response_body'], '{"price": 2}')
+        self.assertIn('request_headers', response.data)
+
+    def test_summary(self):
+        """Summary of (filtered) records."""
+        url = reverse('api-call-record-summary')
+
+        data = self.get(url, {'plugin': 'supplier'}).data
+
+        self.assertEqual(data['total'], 3)
+        self.assertEqual(data['failed'], 2)
+        self.assertEqual(data['recent_total'], 2)
+        self.assertEqual(data['recent_failed'], 1)
+        self.assertIsNotNone(data['last_success'])
+        self.assertIsNotNone(data['last_failure'])
+
+        data = self.get(url, {'plugin': 'unknown'}).data
+        self.assertEqual(data['total'], 0)
+        self.assertIsNone(data['last_call'])
+
+    def test_delete(self):
+        """Records can be deleted, singly or in bulk."""
+        url = reverse('api-call-record-list')
+
+        self.delete(
+            reverse('api-call-record-detail', kwargs={'pk': self.records[0].pk})
+        )
+        self.assertEqual(ApiCallRecord.objects.count(), 3)
+
+        self.delete(
+            url, {'items': [self.records[1].pk, self.records[2].pk]}, expected_code=200
+        )
+        self.assertEqual(ApiCallRecord.objects.count(), 1)
+
+        # Records can not be created or edited (even with every admin permission)
+        self.assignRole('admin', assign_all=True)
+        detail = reverse('api-call-record-detail', kwargs={'pk': self.records[3].pk})
+
+        for method, target in [('patch', detail), ('put', detail), ('post', url)]:
+            response = getattr(self.client, method)(target, {'plugin': 'x'})
+            self.assertIn(response.status_code, [403, 405], f'{method} {target}')
+
+        self.assertEqual(
+            ApiCallRecord.objects.get(pk=self.records[3].pk).plugin, 'currency'
+        )
+
+    def test_permissions(self):
+        """Every action requires a staff user with the admin role."""
+        list_url = reverse('api-call-record-list')
+        detail_url = reverse(
+            'api-call-record-detail', kwargs={'pk': self.records[0].pk}
+        )
+        summary_url = reverse('api-call-record-summary')
+
+        urls = [list_url, detail_url, summary_url]
+
+        for url in urls:
+            self.get(url, expected_code=200)
+
+        # Staff user without the admin role
+        self.clearRoles()
+
+        for url in urls:
+            self.get(url, expected_code=403)
+
+        self.delete(detail_url, expected_code=403)
+
+        # Admin role, but not staff
+        self.assignRole('admin.view')
+        self.assignRole('admin.delete')
+        self.user.is_staff = False
+        self.user.save()
+
+        for url in urls:
+            self.get(url, expected_code=403)
+
+        self.delete(detail_url, expected_code=403)
+
+        # Staff with view (but not delete) permission
+        self.user.is_staff = True
+        self.user.save()
+        self.clearRoles()
+        self.assignRole('admin.view')
+
+        self.get(list_url, expected_code=200)
+        self.delete(detail_url, expected_code=403)
+
+        self.logout()
+
+        for url in urls:
+            self.get(url, expected_code=401)

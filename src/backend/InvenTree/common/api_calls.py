@@ -190,6 +190,49 @@ def response_content(result: 'ApiCallResult', limit: int) -> str:
     return truncate(content, limit)
 
 
+def not_recorded_note(mode: str) -> str:
+    """Return the note stored in place of content which the body logging setting excludes."""
+    if mode == 'none':
+        return '[content not recorded: content logging is disabled]'
+
+    return '[content not recorded: content is only logged for failed calls]'
+
+
+def unrecorded_request_content(result: 'ApiCallResult', mode: str) -> str:
+    """Return the note for request content excluded by the logging setting.
+
+    Empty if the request had no content, so that 'no content' stays distinguishable.
+    """
+    request = result.request
+
+    if request.kwargs.get('files') or request.data not in (None, b'', ''):
+        return not_recorded_note(mode)
+
+    return ''
+
+
+def unrecorded_response_content(result: 'ApiCallResult', mode: str) -> str:
+    """Return the note for response content excluded by the logging setting.
+
+    Empty if the response had no content, so that 'no content' stays distinguishable.
+    """
+    response = result.response
+
+    if response is None:
+        return ''
+
+    if result.request.kwargs.get('stream'):
+        # Do not touch .content: that would consume the stream
+        return '[streamed content not recorded]'
+
+    content = getattr(response, 'content', b'')
+
+    if isinstance(content, bytes) and content:
+        return not_recorded_note(mode)
+
+    return ''
+
+
 def response_headers(result: 'ApiCallResult') -> dict:
     """Return the response headers (masked)."""
     from plugin.base.integration.api.request import mask_headers
@@ -206,17 +249,6 @@ def response_headers(result: 'ApiCallResult') -> dict:
 
 
 # endregion
-
-
-def context_reference(context: Any) -> tuple[Any, str]:
-    """Return the (ContentType, id) for a model instance, or (None, '')."""
-    from django.contrib.contenttypes.models import ContentType
-    from django.db import models
-
-    if not isinstance(context, models.Model) or context.pk is None:
-        return None, ''
-
-    return ContentType.objects.get_for_model(context), str(context.pk)[:100]
 
 
 def current_user():
@@ -241,8 +273,6 @@ def build_record(plugin: str, result: 'ApiCallResult') -> 'ApiCallRecord':
     store_content = mode == 'all' or (mode == 'errors' and not result.ok)
     limit = max_body_size()
 
-    model_type, model_id = context_reference(request.context)
-
     status_code = getattr(response, 'status_code', None)
 
     if not isinstance(status_code, int):
@@ -261,18 +291,20 @@ def build_record(plugin: str, result: 'ApiCallResult') -> 'ApiCallRecord':
         method=str(request.method or '')[:10],
         url=request.safe_url()[:MAX_URL_LENGTH],
         request_headers=request.safe_headers(),
-        request_body=request_content(result, limit) if store_content else '',
+        request_body=request_content(result, limit)
+        if store_content
+        else unrecorded_request_content(result, mode),
         status_code=status_code,
         response_headers=response_headers(result),
-        response_body=response_content(result, limit) if store_content else '',
+        response_body=response_content(result, limit)
+        if store_content
+        else unrecorded_response_content(result, mode),
         content_type=content_type[:255],
         status=result.status.value,
         error=result.error or '',
         duration_ms=max(int(result.duration_ms or 0), 0),
         attempts=max(int(result.attempts or 0), 0),
         user=current_user(),
-        model_type=model_type,
-        model_id=model_id,
     )
 
 
