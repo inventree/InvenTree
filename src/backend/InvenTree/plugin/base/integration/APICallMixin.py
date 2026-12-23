@@ -427,7 +427,7 @@ class APICallMixin:
             extra_headers (dict, optional): Headers added to (rather than replacing) the default headers.
             auth (optional): Authentication for this call - an ApiAuth strategy, a requests auth object, or None for no authentication. Defaults to get_api_auth().
             key (str, optional): Label for this call (e.g. 'pricing'), used when the call is recorded.
-            context (Model, optional): Model instance this call relates to (e.g. a SupplierPart), used when the call is recorded.
+            context (Any, optional): Object this call relates to (e.g. a SupplierPart), made available to the hooks as `request.context`. Not recorded.
             raise_for_status (bool, optional): Raise an ApiHttpError for 4xx / 5xx responses, and ApiResponseError if check_api_response() reports an error. Defaults to False.
             allow_private (bool, optional): Allow calls to private / local network addresses. Defaults to API_ALLOW_PRIVATE_NETWORK.
             log (bool, optional): Record this call in the database. Defaults to True.

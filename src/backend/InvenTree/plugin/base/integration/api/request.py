@@ -65,7 +65,7 @@ class ApiRequest:
         auth: A requests auth object (e.g. requests.auth.HTTPBasicAuth), applied by requests
         kwargs: Any other keyword arguments passed through to requests.request()
         key: Optional label for this call (e.g. 'pricing'), used when recording the call
-        context: Optional model instance this call relates to (e.g. a SupplierPart)
+        context: Optional object this call relates to (e.g. a SupplierPart), for use by the hooks (not recorded)
         allow_private: Allow calls to private / reserved network addresses
         masked_headers: Header names (lower case) whose values are masked when the call is logged
         masked_params: Query parameter names (lower case) whose values are masked when the call is logged
