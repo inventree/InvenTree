@@ -1,14 +1,25 @@
-# InvenTree worker process group - see inventree.service for details
+# InvenTree background worker - see inventree.service for details
 
 [Unit]
-Description=InvenTree worker processes
-StopWhenUnneeded=true
+Description=InvenTree background worker
+# Start, stop and restart together with inventree.service
+PartOf=inventree.service
 Requires=inventree.service
-After=inventree.service
+After=inventree.service network-online.target
+Wants=network-online.target
 
 [Service]
-# This service is just a placeholder which groups the InvenTree worker process(es)
-ExecStart=/bin/sleep infinity
+User=inventree
+Group=inventree
+WorkingDirectory=/home/inventree/src/src/backend/InvenTree
+ExecStart=/home/inventree/env/bin/python manage.py qcluster
+Restart=always
+RestartSec=5
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
 
 [Install]
 WantedBy=inventree.service

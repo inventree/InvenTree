@@ -59,17 +59,17 @@ We will use [systemd](https://systemd.io/) to ensure the web server and backgrou
 
 ### Install Service Files
 
-InvenTree provides systemd unit files in the `contrib/deploy/systemd` directory of the source code. They use the same names and grouping as the package installer:
+InvenTree provides systemd unit files in the `contrib/deploy/systemd` directory of the source code:
 
 | Unit | Purpose |
 | --- | --- |
 | `inventree.service` | Groups all InvenTree processes - start, stop or restart everything |
-| `inventree-web.service` | Groups the web server process |
-| `inventree-web-1.service` | Gunicorn web server |
-| `inventree-worker.service` | Groups the background worker process |
-| `inventree-worker-1.service` | Background worker |
+| `inventree-web.service` | Gunicorn web server |
+| `inventree-worker.service` | Background worker |
 
-The unit files assume the paths from the [installation guide](./install.md): the `inventree` user, source code in `/home/inventree/src` and the python virtual environment in `/home/inventree/env`. If your installation uses different paths, edit the `inventree-web-1.service` and `inventree-worker-1.service` files after copying them.
+The `inventree` service name matches the [package installer](./installer.md), so the same `systemctl` commands work for both.
+
+The unit files assume the paths from the [installation guide](./install.md): the `inventree` user, source code in `/home/inventree/src` and the python virtual environment in `/home/inventree/env`. If your installation uses different paths, edit the `inventree-web.service` and `inventree-worker.service` files after copying them.
 
 Copy the unit files, then enable and start InvenTree:
 
@@ -84,8 +84,8 @@ sudo systemctl enable --now inventree
 The services read their settings from the [configuration file](./config.md#configuration-file). To set [configuration options](./config.md) as environment variables instead, add them to a drop-in file for each process:
 
 ```
-sudo systemctl edit inventree-web-1
-sudo systemctl edit inventree-worker-1
+sudo systemctl edit inventree-web
+sudo systemctl edit inventree-worker
 ```
 
 For example:
@@ -113,8 +113,8 @@ sudo systemctl start inventree
 sudo systemctl restart inventree
 
 # Follow the logs of the web server or background worker
-sudo journalctl -u inventree-web-1 -f
-sudo journalctl -u inventree-worker-1 -f
+sudo journalctl -u inventree-web -f
+sudo journalctl -u inventree-worker -f
 ```
 
 ### Migrating from Supervisor
