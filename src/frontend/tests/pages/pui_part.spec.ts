@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { createApi } from '../api';
 import { test } from '../baseFixtures';
-import { readeruser } from '../defaults';
+import { allaccessuser, readeruser } from '../defaults';
 import {
   clearTableFilters,
   clickOnParamFilter,
@@ -113,34 +113,56 @@ test('Parts - Image Selection', async ({ browser }) => {
 
 // Test subscription logic for parts and categories
 test('Parts - Subscriptions', async ({ browser }) => {
+  const partName = 'M3x10 FHS-PLA';
+
+  // Ensure a clean starting state (e.g. if a previous attempt failed mid-way)
+  const api = await createApi({
+    username: allaccessuser.username,
+    password: allaccessuser.testcred
+  });
+
+  const parts = await (
+    await api.get('part/', { params: { category: 3, search: partName } })
+  ).json();
+  const part = parts.find((p: any) => p.name === partName);
+  expect(part).toBeTruthy();
+
+  await api.patch('part/category/3/', { data: { starred: false } });
+  await api.patch(`part/${part.pk}/`, { data: { starred: false } });
+  await api.dispose();
+
   const page = await doCachedLogin(browser, { url: 'part/category/3/parts' });
 
+  const subscribeButton = page.getByRole('button', {
+    name: 'action-button-subscribe-to-'
+  });
+  const unsubscribeButton = page.getByRole('button', {
+    name: 'action-button-unsubscribe-'
+  });
+
   // Click to subscribe to this category
-  await page
-    .getByRole('button', { name: 'action-button-subscribe-to-' })
-    .click();
+  await subscribeButton.click();
   await page.getByText('Subscription added').waitFor();
+  await unsubscribeButton.waitFor();
 
   // Click to unsubscribe from this category
-  await page
-    .getByRole('button', { name: 'action-button-unsubscribe-' })
-    .click();
+  await unsubscribeButton.click();
   await page.getByText('Subscription removed').waitFor();
+  await subscribeButton.waitFor();
 
   // Navigate through to a part detail page
-  await page.getByRole('cell', { name: 'Thumbnail M3x10 FHS-PLA' }).click();
+  await page.getByRole('cell', { name: `Thumbnail ${partName}` }).click();
+  await page.getByText(`Part: ${partName}`).waitFor();
 
   // Click to subscribe to this part
-  await page
-    .getByRole('button', { name: 'action-button-subscribe-to-' })
-    .click();
+  await subscribeButton.click();
   await page.getByText('Subscription added').waitFor();
+  await unsubscribeButton.waitFor();
 
   // Click to unsubscribe from this part
-  await page
-    .getByRole('button', { name: 'action-button-unsubscribe-' })
-    .click();
+  await unsubscribeButton.click();
   await page.getByText('Subscription removed').waitFor();
+  await subscribeButton.waitFor();
 });
 
 test('Parts - Manufacturer Parts', async ({ browser }) => {
