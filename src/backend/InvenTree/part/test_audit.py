@@ -52,7 +52,7 @@ class PartAuditTest(InvenTreeAPITestCase):
         image.save(image_data, format='PNG')
 
         return SimpleUploadedFile(
-            'part_image.png', image_data.getvalue(), content_type='image/png'
+            f'part_image_{color}.png', image_data.getvalue(), content_type='image/png'
         )
 
     def entries(self, model, pk, **filters):
@@ -156,7 +156,9 @@ class PartAuditTest(InvenTreeAPITestCase):
         self.part.refresh_from_db()
         self.assertFalse(self.part.image)
 
-        entry = self.entries(Part, self.part.pk, action=ACTION.UPDATE).order_by('pk').last()
+        entry = (
+            self.entries(Part, self.part.pk, action=ACTION.UPDATE).order_by('pk').last()
+        )
         self.assertEqual(entry.actor, self.user)
         self.assertEqual(entry.changes_dict['image'], [image_name, None])
 
