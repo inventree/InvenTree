@@ -18,6 +18,7 @@ import {
   setTableChoiceFilter,
   showParametricView,
   showTableView,
+  submitForm,
   tableSearch
 } from '../helpers';
 
@@ -650,8 +651,7 @@ test('Parts - Editing', async ({ browser }) => {
     .getByLabel('text-field-description', { exact: true })
     .fill(`${description}+`);
   await page.waitForTimeout(200);
-  await page.getByRole('button', { name: 'Submit' }).click();
-  await page.getByText('Item Updated').waitFor();
+  await submitForm(page, 'Item Updated');
 });
 
 test('Parts - Locking', async ({ browser }) => {

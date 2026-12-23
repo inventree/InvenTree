@@ -9,14 +9,18 @@ import {
   clickButtonIfVisible,
   clickOnRowMenu,
   getDetailsItem,
+  getFormErrorAlert,
+  getFormErrors,
   loadTab,
   navigate,
   openDetailAction,
   openFilterDrawer,
+  selectTreeFieldOption,
   setTableChoiceFilter,
   showCalendarView,
   showParametricView,
   showTableView,
+  submitForm,
   tableSearch,
   waitForDataOutput
 } from '../helpers.ts';
@@ -661,16 +665,14 @@ test('Purchase Orders - Receive Items', async ({ browser }) => {
   const quantity = Number.parseInt(await quantityInput.inputValue());
   await quantityInput.fill((quantity + 100).toString());
 
-  await page.getByRole('button', { name: 'Submit' }).click();
-  await page.getByText('Item Updated').waitFor();
+  await submitForm(page, 'Item Updated');
 
   // Now, receive the items
   await clickOnRowMenu(cell);
   await page.getByRole('menuitem', { name: 'Receive line item' }).click();
 
   // Select destination location
-  await page.getByLabel('tree-field-location').fill('factory');
-  await page.getByText('Factory', { exact: true }).click();
+  await selectTreeFieldOption(page, 'location', 'factory', 'Factory');
 
   // Receive only a *single* item
   await page.getByLabel('number-field-quantity').fill('1');
@@ -731,8 +733,7 @@ test('Purchase Orders - Custom Location', async ({ browser }) => {
   const quantity = Number.parseInt(await quantityInput.inputValue());
   await quantityInput.fill((quantity + 100).toString());
 
-  await page.getByRole('button', { name: 'Submit' }).click();
-  await page.getByText('Item Updated').waitFor();
+  await submitForm(page, 'Item Updated');
 
   // Now, receive a single unit into a location *different* from the
   // order's default destination ("Mechanical Lab")
@@ -840,8 +841,7 @@ test('Purchase Orders - Receive Virtual Items', async ({ browser }) => {
     .getByRole('button', { name: 'action-button-receive-items' })
     .click();
 
-  await page.getByLabel('tree-field-location').fill('factory');
-  await page.getByText('Factory', { exact: true }).click();
+  await selectTreeFieldOption(page, 'location', 'factory', 'Factory');
 
   await page.getByRole('button', { name: 'Submit' }).click();
 
@@ -1125,16 +1125,24 @@ test('Purchase Orders - Receive Plugin Validation', async ({ browser }) => {
       .click();
 
     // PO0016 has no destination, so a location must be selected
-    await page.getByLabel('tree-field-location').fill('factory');
-    await page.getByText('Factory', { exact: true }).click();
+    await selectTreeFieldOption(page, 'location', 'factory', 'Factory');
 
     // Submit without a batch code - the plugin should reject the line item
     await page.getByRole('button', { name: 'Submit' }).click();
 
-    await page
+    // Fail fast (with the reported errors) if the form reports any other error
+    await getFormErrorAlert(page).waitFor();
+    const batchError = page
       .getByText(`A batch code is required to receive '${partName}'`)
-      .first()
-      .waitFor();
+      .first();
+
+    await expect(batchError)
+      .toBeVisible({ timeout: 5000 })
+      .catch(async () => {
+        throw new Error(
+          `Expected batch code error, but the form reported: ${(await getFormErrors(page)).join('; ')}`
+        );
+      });
 
     // The form remains open, and nothing has been received
     await expect(page.getByRole('button', { name: 'Submit' })).toBeVisible();
