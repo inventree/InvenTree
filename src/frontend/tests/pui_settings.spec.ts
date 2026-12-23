@@ -112,8 +112,12 @@ test('Settings - User', async ({ browser }) => {
   await page.getByRole('option', { name: '日本語' }).waitFor();
 
   await loadTab(page, 'Security');
-  await page.getByRole('button', { name: 'Single Sign On' }).waitFor();
-  await page.getByRole('button', { name: 'Access Tokens' }).waitFor();
+  await page
+    .getByRole('button', { name: 'Single Sign-On', exact: true })
+    .waitFor();
+  await page
+    .getByRole('button', { name: 'Access Tokens', exact: true })
+    .waitFor();
 
   await loadTab(page, 'Display Options');
   await page
@@ -736,7 +740,9 @@ test('Settings - Auth - Tokens', async ({ browser }) => {
   const tokenName = `testtoken-${Date.now()}`;
 
   await page.getByRole('tab', { name: 'Security' }).click();
-  await page.getByRole('button', { name: 'Access Tokens' }).click();
+  await page
+    .getByRole('button', { name: 'Access Tokens', exact: true })
+    .click();
   await page
     .getByRole('button', { name: 'action-button-generate-token' })
     .click();
@@ -761,7 +767,9 @@ test('Settings - Auth - Tokens - Non-staff user', async ({ browser }) => {
   const tokenName = `reader-token-${Date.now()}`;
 
   await page.getByRole('tab', { name: 'Security' }).click();
-  await page.getByRole('button', { name: 'Access Tokens' }).click();
+  await page
+    .getByRole('button', { name: 'Access Tokens', exact: true })
+    .click();
   await page
     .getByRole('button', { name: 'action-button-generate-token' })
     .click();

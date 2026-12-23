@@ -1307,6 +1307,7 @@ SCHEMA_VENDOREXTENSION_LEVEL = get_setting(
 )
 
 OAUTH2_PROVIDER = {
+    'OAUTH2_VALIDATOR_CLASS': 'users.oauth2.InvenTreeOAuth2Validator',
     # default scopes
     'SCOPES': oauth2_scopes,
     # OIDC

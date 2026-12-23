@@ -138,6 +138,7 @@ class StockLocationReportContext(report.mixins.BaseReportContext):
 
 
 class StockLocation(
+    InvenTreeAuditMixin,
     InvenTreePluginValidationMixin,
     InvenTreeParameterMixin,
     InvenTreeBarcodeMixin,
@@ -156,6 +157,13 @@ class StockLocation(
     ITEM_PARENT_KEY = 'location'
     EXTRA_PATH_FIELDS = ['icon']
     IMPORT_ID_FIELDS = ['pathstring', 'name']
+
+    AUDIT_EXCLUDE_FIELDS = (
+        # Derived - recalculated (in bulk) when a location is renamed or moved
+        'pathstring',
+        # Derived from 'barcode_data'
+        'barcode_hash',
+    )
 
     objects = TreeManager()
 

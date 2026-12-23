@@ -134,9 +134,15 @@ def is_pkg_installer(content: Optional[dict] = None, load_content: bool = False)
 
 
 def is_pkg_installer_by_path():
-    """Check if the current environment is a package installer by checking the path."""
-    return len(sys.argv) >= 1 and sys.argv[0].startswith(
-        '/opt/inventree/env/bin/invoke'
+    """Check if invoke was called directly from the package installer's python environment.
+
+    Bare metal installs may use the same paths as the package installer,
+    so the VERSION file must also identify this as a package install.
+    """
+    return (
+        len(sys.argv) >= 1
+        and sys.argv[0].startswith('/opt/inventree/env/bin/invoke')
+        and is_pkg_installer(load_content=True)
     )
 
 
@@ -145,6 +151,35 @@ def get_installer(content: Optional[dict] = None):
     if content is None:
         content = dict(os.environ)
     return content.get('INVENTREE_PKG_INSTALLER')
+
+
+def get_install_type() -> Optional[str]:
+    """Return the type of the current installation.
+
+    This is the single place where tasks.py determines the install type.
+    It mirrors InvenTree.config.inventreeInstaller() in the backend,
+    which cannot import this file - keep the two in step.
+    Known (intended) differences:
+    - The backend reports 'GIT' for a plain git checkout, where this returns None
+    - Only this function reports 'RTD' (ReadTheDocs builds do not run the backend)
+
+    Returns:
+        'PKG' (package installer), 'DEV' (devcontainer), 'DOC' (docker),
+        'RTD' (ReadTheDocs) or None (bare metal / unknown).
+    """
+    if installer := get_installer() or get_installer(get_version_vals()):
+        return str(installer)
+
+    if is_devcontainer_environment():
+        return 'DEV'
+
+    if is_docker_environment():
+        return 'DOC'
+
+    if is_rtd_environment():
+        return 'RTD'
+
+    return None
 
 
 # region execution logging helpers
@@ -307,9 +342,10 @@ def envcheck_invoke_cmd():
     intendded = ['/bin/invoke', '/bin/inv']
 
     correct_cmd: Optional[str] = None
-    if is_rtd_environment() or is_docker_environment() or is_devcontainer_environment():
+    install_type = get_install_type()
+    if install_type in ['RTD', 'DOC', 'DEV']:
         return  # Skip invoke command check for Docker/RTD/DevContainer environments
-    elif is_pkg_installer(load_content=True) and not is_pkg_installer_by_path():
+    elif install_type == 'PKG' and not is_pkg_installer_by_path():
         correct_cmd = 'inventree run invoke'
     else:
         warning('Unknown environment, not checking used invoke command')
@@ -1781,7 +1817,7 @@ def gunicorn(c, address='0.0.0.0:8000', workers=None):
 
     Note: This server will not auto-reload in response to code changes.
     """
-    config_file = local_dir().joinpath('contrib', 'container', 'gunicorn.conf.py')
+    config_file = manage_py_dir().joinpath('gunicorn.conf.py')
     cmd = f'gunicorn -c {config_file} InvenTree.wsgi -b {address} --chdir {manage_py_dir()}'
 
     if workers:
@@ -2316,16 +2352,13 @@ def version(c):
     NOT_SPECIFIED = wrap_color('NOT SPECIFIED', '91')
     NA = wrap_color('N/A', '93')
 
-    platform = NOT_SPECIFIED
-
-    if is_pkg_installer():
-        platform = 'Package Installer'
-    elif is_docker_environment():
-        platform = 'Docker'
-    elif is_devcontainer_environment():
-        platform = 'Devcontainer'
-    elif is_rtd_environment():
-        platform = 'ReadTheDocs'
+    # Packages mark themselves in the VERSION file, which get_install_type() also checks
+    platform = {
+        'PKG': 'Package Installer',
+        'DOC': 'Docker',
+        'DEV': 'Devcontainer',
+        'RTD': 'ReadTheDocs',
+    }.get(get_install_type(), NOT_SPECIFIED)
 
     print(
         f"""
@@ -2723,6 +2756,7 @@ def doc_checks(c):
         'address': 'Host and port to run the server on (default: localhost:8080)',
         'compile_schema': 'Compile the API schema documentation first (default: False)',
         'export_settings': 'Export settings definitions before starting the server (default: True)',
+        'skip_link_check': 'Do not check that source file links exist on GitHub (default: False)',
     }
 )
 def docs_server(
@@ -2730,8 +2764,12 @@ def docs_server(
     address='localhost:8080',
     compile_schema: bool = False,
     export_settings: bool = True,
+    skip_link_check: bool = False,
 ):
     """Start a local zensical server to view the documentation."""
+    if skip_link_check:
+        os.environ['INVENTREE_DOCS_SKIP_LINK_CHECK'] = 'True'
+
     # Extract settings definitions
     if export_settings:
         export_definitions(c, basedir='docs')
@@ -2746,10 +2784,14 @@ def docs_server(
     help={
         'build': 'Build the documentation using zensical at the end (default: False)',
         'clean': 'Clear the zensical build cache first (default: False)',
+        'skip_link_check': 'Do not check that source file links exist on GitHub (default: False)',
     }
 )
-def build_docs(c, build=False, clean=False):
+def build_docs(c, build=False, clean=False, skip_link_check=False):
     """Build the required documents for building the docs. Optionally build the documentation using zensical."""
+    if skip_link_check:
+        os.environ['INVENTREE_DOCS_SKIP_LINK_CHECK'] = 'True'
+
     migrate(c)
     export_definitions(c, basedir='docs')
     doc_schema(c)
