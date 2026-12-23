@@ -303,7 +303,7 @@ Administrators wishing to update InvenTree to the latest version should follow t
 Ensure the InvenTree server is stopped. This will depend on the particulars of your database installation.
 
 !!! info "Stop Server"
-    The method by which the InvenTree server is stopped depends on your particular installation!
+    The method by which the InvenTree server is stopped depends on your particular installation! If you use the [systemd services](./bare_prod.md#systemd), run `sudo systemctl stop inventree`.
 
 ### Update Source Code
 
@@ -338,4 +338,4 @@ This command performs the following steps:
 
 ### Restart Server
 
-Ensure the InvenTree server is restarted. This will depend on the particulars of your database installation.
+Ensure the InvenTree server is restarted. This will depend on the particulars of your database installation. If you use the [systemd services](./bare_prod.md#systemd), run `sudo systemctl start inventree`.

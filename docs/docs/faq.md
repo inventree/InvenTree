@@ -162,8 +162,8 @@ From the top-level source directory, run the following command from a separate t
 invoke worker
 ```
 
-!!! info "Supervisor"
-    A better option is to manage the background worker process using a process manager such as supervisor. Refer to the [production server guide](./start/bare_prod.md).
+!!! info "Process Manager"
+    A better option is to manage the background worker process using a process manager such as systemd. Refer to the [production server guide](./start/bare_prod.md#systemd).
 
 ## Docker Issues
 

@@ -1,0 +1,14 @@
+# InvenTree worker process group - see inventree.service for details
+
+[Unit]
+Description=InvenTree worker processes
+StopWhenUnneeded=true
+Requires=inventree.service
+After=inventree.service
+
+[Service]
+# This service is just a placeholder which groups the InvenTree worker process(es)
+ExecStart=/bin/sleep infinity
+
+[Install]
+WantedBy=inventree.service
