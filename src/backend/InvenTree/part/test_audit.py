@@ -1,7 +1,14 @@
 """Audit log tests for the Part and PartCategory models."""
 
+import io
+import os
+
 from django.contrib.contenttypes.models import ContentType
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
+
+from PIL import Image
+from rest_framework.test import APIClient
 
 from audit.models import AuditLogEntry
 from InvenTree.unit_test import InvenTreeAPITestCase
@@ -33,6 +40,19 @@ class PartAuditTest(InvenTreeAPITestCase):
         cls.category = PartCategory.objects.create(name='Resistors', parent=cls.top)
         cls.part = Part.objects.create(
             name='R_10K', description='10k resistor', category=cls.category
+        )
+
+        cls.upload_client = APIClient()
+        cls.upload_client.force_authenticate(user=cls.user)
+
+    def upload_part_image(self, color):
+        """Return a small in-memory image suitable for a multipart API upload."""
+        image = Image.new('RGB', (32, 32), color=color)
+        image_data = io.BytesIO()
+        image.save(image_data, format='PNG')
+
+        return SimpleUploadedFile(
+            'part_image.png', image_data.getvalue(), content_type='image/png'
         )
 
     def entries(self, model, pk, **filters):
@@ -76,6 +96,69 @@ class PartAuditTest(InvenTreeAPITestCase):
         )
         self.assertEqual(entry.changes_dict['IPN'], [None, 'RES-10K'])
         self.assertEqual(entry.changes_dict['active'], [True, False])
+
+    def test_part_image_upload_is_audited(self):
+        """Uploading an image to a Part creates an image field audit change."""
+        url = reverse('api-part-detail', kwargs={'pk': self.part.pk})
+        response = self.upload_client.patch(
+            url, {'image': self.upload_part_image('red')}, format='multipart'
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.part.refresh_from_db()
+        entry = self.entries(Part, self.part.pk, action=ACTION.UPDATE).get()
+
+        self.assertEqual(entry.actor, self.user)
+        self.assertEqual(
+            entry.changes_dict['image'], [None, os.path.basename(self.part.image.name)]
+        )
+
+    def test_part_image_replacement_is_audited(self):
+        """Replacing a Part image records the old and new image filenames."""
+        url = reverse('api-part-detail', kwargs={'pk': self.part.pk})
+
+        first_response = self.upload_client.patch(
+            url, {'image': self.upload_part_image('red')}, format='multipart'
+        )
+        self.assertEqual(first_response.status_code, 200)
+
+        self.part.refresh_from_db()
+        first_image = os.path.basename(self.part.image.name)
+
+        second_response = self.upload_client.patch(
+            url, {'image': self.upload_part_image('blue')}, format='multipart'
+        )
+        self.assertEqual(second_response.status_code, 200)
+
+        self.part.refresh_from_db()
+        second_image = os.path.basename(self.part.image.name)
+        entries = self.entries(Part, self.part.pk, action=ACTION.UPDATE).order_by('pk')
+
+        self.assertEqual(entries.count(), 2)
+        self.assertEqual(entries[0].changes_dict['image'], [None, first_image])
+        self.assertEqual(entries[1].changes_dict['image'], [first_image, second_image])
+
+    def test_part_image_removal_is_audited(self):
+        """Removing a Part image records the previous filename and a null value."""
+        url = reverse('api-part-detail', kwargs={'pk': self.part.pk})
+        upload_response = self.upload_client.patch(
+            url, {'image': self.upload_part_image('red')}, format='multipart'
+        )
+        self.assertEqual(upload_response.status_code, 200)
+
+        self.part.refresh_from_db()
+        image_name = os.path.basename(self.part.image.name)
+
+        response = self.patch(url, {'image': None})
+        self.assertEqual(response.status_code, 200)
+
+        self.part.refresh_from_db()
+        self.assertFalse(self.part.image)
+
+        entry = self.entries(Part, self.part.pk, action=ACTION.UPDATE).order_by('pk').last()
+        self.assertEqual(entry.actor, self.user)
+        self.assertEqual(entry.changes_dict['image'], [image_name, None])
 
     def test_bom_validation(self):
         """Validating the BOM is recorded - without the (derived) checksum."""
