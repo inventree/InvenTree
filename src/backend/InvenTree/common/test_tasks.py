@@ -1,15 +1,19 @@
 """Tests for tasks in app common."""
 
+import re
+import tempfile
 from datetime import timedelta
 from unittest.mock import patch
 
 from django.conf import settings
-from django.test import TestCase
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
+from django.test import TestCase, override_settings
 from django.utils import timezone
 
 import requests
 
-from common.models import NewsFeedEntry, NotificationEntry
+from common.models import DataOutput, NewsFeedEntry, NotificationEntry
 from common.settings import set_global_setting
 from InvenTree.tasks import offload_task
 
@@ -58,6 +62,108 @@ class TaskTest(TestCase):
         self.assertEqual(
             list(NotificationEntry.objects.values_list('key', flat=True)), ['recent']
         )
+
+
+class DataOutputStorageTests(TestCase):
+    """Tests for DataOutput file storage paths and cleanup."""
+
+    PATH_REGEX = r'^data_output/[0-9a-f]{32}/%s$'
+
+    def setUp(self):
+        """Use a temporary media directory for each test."""
+        super().setUp()
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        media = override_settings(MEDIA_ROOT=tmp.name)
+        media.enable()
+        self.addCleanup(media.disable)
+
+    def create_output(self, filename: str, data: bytes = b'a,b,c') -> DataOutput:
+        """Create a completed DataOutput with an attached file."""
+        output = DataOutput.objects.create(output_type='export')
+        output.mark_complete(output=ContentFile(data, filename))
+        return output
+
+    def test_filename_preserved(self):
+        """Repeated outputs with the same name keep the exact filename."""
+        outputs = [self.create_output('InvenTree_Part.csv') for _ in range(3)]
+        names = [o.output.name for o in outputs]
+
+        for name in names:
+            self.assertRegex(name, self.PATH_REGEX % re.escape('InvenTree_Part.csv'))
+            self.assertTrue(default_storage.exists(name))
+
+        # Each output lives in its own unique subdirectory
+        self.assertEqual(len(set(names)), 3)
+
+        # Contents are not overwritten by later outputs
+        outputs[0].output.open('rb')
+        self.assertEqual(outputs[0].output.read(), b'a,b,c')
+        outputs[0].output.close()
+
+    def test_directory_components_stripped(self):
+        """Directory components in the requested filename are discarded."""
+        output = self.create_output('../../../etc/evil.csv')
+        self.assertRegex(output.output.name, self.PATH_REGEX % re.escape('evil.csv'))
+
+    def test_long_filename(self):
+        """A long filename fits within the field without truncation."""
+        filename = 'x' * 150 + '.pdf'
+        output = self.create_output(filename)
+        self.assertTrue(output.output.name.endswith(filename))
+
+    def test_cleanup_empty_dirs(self):
+        """Empty output directories are removed; others are kept."""
+        removed = self.create_output('old.csv')
+        kept = self.create_output('kept.csv')
+
+        removed_dir = removed.output.name.rsplit('/', 1)[0]
+        kept_dir = kept.output.name.rsplit('/', 1)[0]
+
+        # django-cleanup removes the file once the transaction commits
+        with self.captureOnCommitCallbacks(execute=True):
+            removed.delete()
+
+        self.assertTrue(default_storage.exists(removed_dir))
+        self.assertEqual(default_storage.listdir(removed_dir), ([], []))
+
+        # Recently created directories are not touched
+        common_tasks.cleanup_empty_data_output_dirs()
+        self.assertTrue(default_storage.exists(removed_dir))
+
+        common_tasks.cleanup_empty_data_output_dirs(min_age=timedelta(0))
+        self.assertFalse(default_storage.exists(removed_dir))
+
+        # Non-empty directory (and its file) remain
+        self.assertTrue(default_storage.exists(kept_dir))
+        self.assertTrue(default_storage.exists(kept.output.name))
+
+    def test_cleanup_no_directory(self):
+        """Cleanup is a no-op when no outputs have been generated yet."""
+        self.assertFalse(default_storage.exists('data_output'))
+        common_tasks.cleanup_empty_data_output_dirs(min_age=timedelta(0))
+
+    def test_cleanup_old_outputs(self):
+        """The daily task removes old outputs, their files and directories."""
+        output = self.create_output('report.pdf')
+        name = output.output.name
+        DataOutput.objects.filter(pk=output.pk).update(
+            created=timezone.now().date() - timedelta(days=10)
+        )
+
+        with (
+            self.captureOnCommitCallbacks(execute=True),
+            patch.object(
+                common_tasks,
+                'cleanup_empty_data_output_dirs',
+                wraps=common_tasks.cleanup_empty_data_output_dirs,
+            ) as cleanup,
+        ):
+            common_tasks.cleanup_old_data_outputs()
+
+        cleanup.assert_called_once()
+        self.assertFalse(DataOutput.objects.filter(pk=output.pk).exists())
+        self.assertFalse(default_storage.exists(name))
 
 
 class NewsFeedTests(TestCase):
