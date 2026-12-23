@@ -4167,8 +4167,6 @@ class ApiCallRecord(models.Model):
         duration_ms: Time taken for the call, in milliseconds
         attempts: Number of requests sent
         user: User whose request triggered the call (if any)
-        model_type: Type of the model instance this call relates to (if any)
-        model_id: ID of the model instance this call relates to (if any)
         created: Date and time the call was made
     """
 
@@ -4265,23 +4263,6 @@ class ApiCallRecord(models.Model):
         related_name='+',
         verbose_name=_('User'),
         help_text=_('User whose request triggered this call'),
-    )
-
-    model_type = models.ForeignKey(
-        ContentType,
-        on_delete=models.SET_NULL,
-        blank=True,
-        null=True,
-        related_name='+',
-        verbose_name=_('Model Type'),
-        help_text=_('Type of the item this call relates to'),
-    )
-
-    model_id = models.CharField(
-        max_length=100,
-        blank=True,
-        verbose_name=_('Model ID'),
-        help_text=_('ID of the item this call relates to'),
     )
 
     created = models.DateTimeField(
