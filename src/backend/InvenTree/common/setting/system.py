@@ -610,6 +610,51 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
         'after_save': reload_plugin_registry,
         'flags': [SettingFlag.TOGGLE],
     },
+    'API_CALL_LOGGING': {
+        'name': _('Record API Calls'),
+        'description': _('Record calls made by plugins to external APIs'),
+        'default': True,
+        'validator': bool,
+        'flags': [SettingFlag.TOGGLE],
+    },
+    'API_CALL_BODY_LOGGING': {
+        'name': _('Record API Call Content'),
+        'description': _(
+            'Record the request and response content of API calls made by plugins'
+        ),
+        'default': 'errors',
+        'choices': [
+            ('all', _('All calls')),
+            ('errors', _('Failed calls only')),
+            ('none', _('Never')),
+        ],
+    },
+    'API_CALL_MAX_BODY_SIZE': {
+        'name': _('API Call Content Size'),
+        'description': _(
+            'Request and response content of API calls is truncated to this size'
+        ),
+        'default': 64,
+        'units': 'KiB',
+        'validator': [int, MinValueValidator(1)],
+    },
+    'API_CALL_RETENTION_DAYS': {
+        'name': _('API Call Retention'),
+        'description': _(
+            'Recorded API calls are deleted after this number of days (0 = keep forever)'
+        ),
+        'default': 10,
+        'units': _('days'),
+        'validator': [int, MinValueValidator(0)],
+    },
+    'API_CALL_ERROR_THRESHOLD': {
+        'name': _('API Call Error Threshold'),
+        'description': _(
+            'Add an entry to the error log after this number of consecutive failed API calls (0 = never)'
+        ),
+        'default': 5,
+        'validator': [int, MinValueValidator(0)],
+    },
     'PROJECT_CODES_ENABLED': {
         'name': _('Enable project codes'),
         'description': _('Enable project codes for tracking projects'),

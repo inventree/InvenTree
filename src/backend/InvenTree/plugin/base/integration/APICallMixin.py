@@ -59,6 +59,7 @@ class APICallMixin:
     - `API_AUTH`: Authentication strategy (see `plugin.mixins.api`), e.g. `api.HeaderAuth('X-Api-Key', api.Setting('API_KEY'))`
     - `API_TIMEOUT`: Request timeout in seconds - defaults to 10
     - `API_ALLOW_PRIVATE_NETWORK`: Allow calls to private / local network addresses - defaults to False
+    - `API_LOG_CALLS`: Record calls in the database - defaults to True (subject to the API_CALL_LOGGING setting)
 
     Hooks (override in the plugin to change behaviour):
     - `api_url` / `get_api_url()`: Base URL for calls
@@ -117,6 +118,9 @@ class APICallMixin:
 
     # Allow calls to private, loopback and link-local addresses (e.g. an API on the local network)
     API_ALLOW_PRIVATE_NETWORK: bool = False
+
+    # Record calls made by this plugin in the database (subject to the API_CALL_LOGGING setting)
+    API_LOG_CALLS: bool = True
 
     class MixinMeta:
         """Meta options for this mixin."""
@@ -234,7 +238,25 @@ class APICallMixin:
 
         Called once for every call made with api_call(), whatever its outcome.
         Secrets in result.request must be read via safe_url() / safe_headers().
+
+        By default, the call is:
+        - written to the server log (failures as warnings)
+        - stored as an ApiCallRecord (unless disabled by API_LOG_CALLS, log=False or the API_CALL_LOGGING setting)
+        - counted towards the error log threshold (API_CALL_ERROR_THRESHOLD)
         """
+        import common.api_calls
+
+        self._log_api_call(result)
+
+        slug = getattr(self, 'slug', None) or self.__class__.__name__
+
+        if result.request.log and getattr(self, 'API_LOG_CALLS', True):
+            common.api_calls.record_call(slug, result)
+
+        common.api_calls.track_failures(slug, result)
+
+    def _log_api_call(self, result: ApiCallResult) -> None:
+        """Write the outcome of an API call to the server log."""
         log_data = {
             'plugin': getattr(self, 'slug', None),
             'key': result.request.key,
@@ -281,6 +303,8 @@ class APICallMixin:
         key: Optional[str] = None,
         context: Any = None,
         allow_private: Optional[bool] = None,
+        log: bool = True,
+        log_error: bool = False,
         **kwargs,
     ) -> ApiRequest:
         """Build a request from the plugin configuration and the provided arguments.
@@ -352,6 +376,8 @@ class APICallMixin:
             allow_private=(
                 self.api_allow_private if allow_private is None else allow_private
             ),
+            log=log,
+            log_error=log_error,
         )
 
         # Legacy token headers (added by api_headers)
@@ -377,6 +403,8 @@ class APICallMixin:
         context: Any = None,
         raise_for_status: bool = False,
         allow_private: Optional[bool] = None,
+        log: bool = True,
+        log_error: bool = False,
         **kwargs,
     ) -> Any:
         """Do an API call.
@@ -402,6 +430,8 @@ class APICallMixin:
             context (Model, optional): Model instance this call relates to (e.g. a SupplierPart), used when the call is recorded.
             raise_for_status (bool, optional): Raise an ApiHttpError for 4xx / 5xx responses, and ApiResponseError if check_api_response() reports an error. Defaults to False.
             allow_private (bool, optional): Allow calls to private / local network addresses. Defaults to API_ALLOW_PRIVATE_NETWORK.
+            log (bool, optional): Record this call in the database. Defaults to True.
+            log_error (bool, optional): Add an entry to the error log straight away if this call fails (rather than after repeated failures). Defaults to False.
             **kwargs (Any): Any other keyword arguments are passed through to `requests.request`. If `timeout` is not provided, `API_TIMEOUT` is used (pass `timeout=None` to wait indefinitely).
 
         Returns:
@@ -429,6 +459,8 @@ class APICallMixin:
             key=key,
             context=context,
             allow_private=allow_private,
+            log=log,
+            log_error=log_error,
             **kwargs,
         )
 

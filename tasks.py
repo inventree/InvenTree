@@ -422,6 +422,7 @@ def content_excludes(
         'django_q.task',
         'django_q.ormq',
         'common.dataoutput',
+        'common.apicallrecord',
         'common.newsfeedentry',
         'common.notificationentry',
         'common.notificationmessage',

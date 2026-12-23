@@ -226,3 +226,23 @@ class ReadOnlyAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
 admin.site.register(common.models.WebhookMessage, ReadOnlyAdmin)
 admin.site.register(common.models.EmailMessage, ReadOnlyAdmin)
 admin.site.register(common.models.EmailThread, ReadOnlyAdmin)
+
+
+@admin.register(common.models.ApiCallRecord)
+class ApiCallRecordAdmin(NoEditAdminMixin, admin.ModelAdmin):
+    """Admin settings for ApiCallRecord - view and delete only."""
+
+    list_display = (
+        'created',
+        'plugin',
+        'key',
+        'method',
+        'url',
+        'status',
+        'status_code',
+        'duration_ms',
+    )
+
+    list_filter = ('status', 'plugin')
+
+    search_fields = ('plugin', 'key', 'url', 'error')

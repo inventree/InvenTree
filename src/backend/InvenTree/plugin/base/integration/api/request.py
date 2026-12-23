@@ -25,7 +25,9 @@ ALWAYS_MASKED_PARAMS = frozenset({
     'apikey',
     'client_secret',
     'key',
+    'id_token',
     'password',
+    'refresh_token',
     'secret',
     'token',
 })
@@ -67,6 +69,8 @@ class ApiRequest:
         allow_private: Allow calls to private / reserved network addresses
         masked_headers: Header names (lower case) whose values are masked when the call is logged
         masked_params: Query parameter names (lower case) whose values are masked when the call is logged
+        log: Record this call in the database (subject to the API_CALL_LOGGING setting)
+        log_error: Add an entry to the error log straight away if this call fails
     """
 
     method: str
@@ -82,6 +86,8 @@ class ApiRequest:
     allow_private: bool = False
     masked_headers: set = field(default_factory=set)
     masked_params: set = field(default_factory=set)
+    log: bool = True
+    log_error: bool = False
 
     def mask_header(self, name: str) -> None:
         """Mask the value of a header when this request is logged."""
