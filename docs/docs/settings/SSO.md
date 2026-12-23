@@ -1,8 +1,8 @@
 ---
-title: InvenTree Single Sign On
+title: InvenTree Single Sign-On
 ---
 
-## Single Sign On
+## Single Sign-On
 
 InvenTree provides the possibility to use 3rd party services to authenticate users. This functionality makes use of [django-allauth](https://docs.allauth.org/en/latest/) and supports a wide array of OpenID and OAuth [providers](https://docs.allauth.org/en/latest/socialaccount/providers/index.html).
 
@@ -11,6 +11,9 @@ InvenTree provides the possibility to use 3rd party services to authenticate use
 
 !!! warning "Advanced Users"
     The SSO functionality provided by django-allauth is powerful, but can prove challenging to configure. Please ensure that you understand the implications of enabling SSO for your InvenTree instance. Specific technical details of each available SSO provider are beyond the scope of this documentation - please refer to the [django-allauth documentation](https://docs.allauth.org/en/latest/socialaccount/providers/index.html) for more information.
+
+!!! info "Connecting a user account"
+    Once SSO is configured, users can connect or remove external accounts in the *Single Sign-On* section of the [Security settings](./user.md#security-settings).
 
 ## SSO Configuration
 
