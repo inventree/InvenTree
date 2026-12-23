@@ -5,6 +5,7 @@ import { stevenuser } from './defaults';
 import {
   clickOnRowMenu,
   deletePart,
+  getDetailsValue,
   loadTab,
   navigate,
   openDetailAction
@@ -123,7 +124,7 @@ test('Forms - Stock Item Validation', async ({ browser }) => {
   await page.getByText('$151.8435').waitFor();
   await page.getByText('$151.8435').waitFor();
   await page.getByText('a box').waitFor();
-  await page.getByRole('cell', { name: 'Electronics Lab' }).waitFor();
+  await getDetailsValue(page, 'Electronics Lab').waitFor();
 });
 
 test('Forms - Supplier Validation', async ({ browser }) => {
