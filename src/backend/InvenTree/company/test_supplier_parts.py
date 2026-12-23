@@ -1,8 +1,10 @@
 """Unit tests specific to the SupplierPart model."""
 
 from decimal import Decimal
+from unittest import mock
 
 from django.core.exceptions import ValidationError
+from django.test import override_settings
 
 from company.models import Company, SupplierPart
 from InvenTree.unit_test import InvenTreeTestCase
@@ -93,3 +95,94 @@ class SupplierPartPackUnitsTests(InvenTreeTestCase):
             sp.pack_quantity = test
             with self.assertRaises(ValidationError):
                 sp.full_clean()
+
+
+@override_settings(TESTING_PRICING=True)
+class SupplierPartPricingUpdateTests(InvenTreeTestCase):
+    """Saving a SupplierPart only schedules a pricing update when pricing could change."""
+
+    @classmethod
+    def setUpTestData(cls):
+        """Create parts and a supplier."""
+        super().setUpTestData()
+
+        cls.part = Part.objects.create(
+            name='Pricing Part', description='Test part', purchaseable=True
+        )
+        cls.other_part = Part.objects.create(
+            name='Other Part', description='Test part', purchaseable=True
+        )
+        cls.supplier = Company.objects.create(name='Supplier', is_supplier=True)
+
+    def setUp(self):
+        """Watch for pricing updates on any Part."""
+        super().setUp()
+
+        patcher = mock.patch.object(Part, 'schedule_pricing_update')
+        self.schedule = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def create(self):
+        """Create a supplier part, and reset the mock."""
+        sp = SupplierPart.objects.create(
+            part=self.part, supplier=self.supplier, SKU='SKU-1'
+        )
+        self.schedule.reset_mock()
+        return sp
+
+    def test_create(self):
+        """Creating a SupplierPart schedules a pricing update."""
+        SupplierPart.objects.create(part=self.part, supplier=self.supplier, SKU='NEW')
+        self.schedule.assert_called_once()
+
+    def test_availability(self):
+        """Updating the available quantity does not schedule a pricing update."""
+        sp = self.create()
+
+        sp.update_available_quantity(100)
+
+        self.schedule.assert_not_called()
+        sp.refresh_from_db()
+        self.assertEqual(sp.available, 100)
+        self.assertIsNotNone(sp.availability_updated)
+
+    def test_other_fields(self):
+        """Changes to fields which do not affect pricing do not schedule an update."""
+        sp = self.create()
+
+        sp.note = 'Checked'
+        sp.description = 'Updated description'
+        sp.save()
+
+        sp.save(update_fields=['note'])
+
+        self.schedule.assert_not_called()
+
+    def test_pack_quantity(self):
+        """Changing the pack quantity schedules a pricing update."""
+        sp = self.create()
+
+        sp.pack_quantity = '10'
+        sp.save()
+        self.schedule.assert_called_once()
+
+        # Saving again with no change does not
+        self.schedule.reset_mock()
+        sp.save()
+        self.schedule.assert_not_called()
+
+    def test_part(self):
+        """Moving the SupplierPart to another Part schedules a pricing update."""
+        sp = self.create()
+
+        sp.part = self.other_part
+        sp.save()
+        self.schedule.assert_called_once()
+
+    def test_update_fields(self):
+        """update_fields which include a pricing field still schedule an update."""
+        sp = self.create()
+
+        sp.pack_quantity = '5'
+        sp.save(update_fields=['pack_quantity', 'pack_quantity_native'])
+        self.schedule.assert_called_once()
