@@ -27,9 +27,8 @@ InvenTree provides multiple administration interfaces with different safety leve
 The Admin Center is the main interface for managing InvenTree. It provides a user-friendly interface for managing all aspects of the system, including:
 
 - [Users / Groups](./permissions.md#managing-users-and-groups)
-- Data import / export
-- Customisation (e.g. project codes, custom states, parameters and units)
-- Operational controls (e.g. currencies, identity federation controls)
+- Data management (e.g. data import, companies, currencies, project codes, custom states and units, parameters, selection lists, location types and stocktake)
+- Operational controls (e.g. identity federation controls)
 - Logs (audit log, error reports, API calls, barcode scans, background tasks, email and data export)
 - Integration with external services (via machines and plugins)
 - Reporting and statistics

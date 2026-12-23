@@ -329,7 +329,7 @@ export default function AdminCenter() {
       {
         id: 'ops',
         label: t`Operations`,
-        panelIDs: ['user', 'identity', 'companies', 'currencies']
+        panelIDs: ['user', 'identity']
       },
       {
         id: 'logs',
@@ -347,17 +347,13 @@ export default function AdminCenter() {
       {
         id: 'data',
         label: t`Data Management`,
-        panelIDs: ['import', 'project-codes', 'custom-states', 'custom-units']
-      },
-      {
-        id: 'reporting',
-        label: t`Reporting`,
-        panelIDs: ['labels', 'reports', 'snippets', 'assets']
-      },
-      {
-        id: 'plm',
-        label: t`PLM`,
         panelIDs: [
+          'import',
+          'companies',
+          'currencies',
+          'project-codes',
+          'custom-states',
+          'custom-units',
           'selection-lists',
           'parameters',
           'category-parameters',
@@ -365,6 +361,11 @@ export default function AdminCenter() {
           'location-types',
           'stocktake'
         ]
+      },
+      {
+        id: 'reporting',
+        label: t`Reporting`,
+        panelIDs: ['labels', 'reports', 'snippets', 'assets']
       },
       {
         id: 'extend',

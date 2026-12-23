@@ -224,7 +224,7 @@ Each selection list contains a number of *entries*, which define the allowed val
 
 ### Managing Selection Lists
 
-Selection lists are managed via the *Selection Lists* panel (in the *PLM* group) of the [Admin Center](../settings/admin.md#admin-center). Only staff users can create, edit or delete selection lists and their entries - all other users have read-only access.
+Selection lists are managed via the *Selection Lists* panel (in the *Data Management* group) of the [Admin Center](../settings/admin.md#admin-center). Only staff users can create, edit or delete selection lists and their entries - all other users have read-only access.
 
 - To create a new list, click the {{ icon("plus") }} button above the table and fill out the list attributes.
 - Click on a list to open it. From here, the list attributes can be edited, and entries can be added, edited and deleted.
