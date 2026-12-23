@@ -8,6 +8,7 @@ import {
   clearTableFilters,
   clickButtonIfVisible,
   clickOnRowMenu,
+  getDetailsItem,
   loadTab,
   navigate,
   openDetailAction,
@@ -348,9 +349,7 @@ test('Purchase Orders - Table', async ({ browser }) => {
   await page.getByText('2025-07-17').waitFor(); // Target Date
 
   // Creator of the order should be displayed
-  await expect(page.getByRole('row', { name: 'Created By' })).toContainText(
-    'steven'
-  );
+  await expect(getDetailsItem(page, 'Created By')).toContainText('steven');
 });
 
 test('Purchase Orders - Calendar', async ({ browser }) => {
