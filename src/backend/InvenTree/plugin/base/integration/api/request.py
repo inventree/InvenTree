@@ -6,6 +6,7 @@ from typing import Any, Optional
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import requests
+import requests.auth
 
 # Replacement value for masked secrets
 MASK = '********'

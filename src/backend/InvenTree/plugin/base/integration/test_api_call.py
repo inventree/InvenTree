@@ -6,6 +6,7 @@ from unittest.mock import patch
 from django.test import TestCase
 
 import requests
+import requests.auth
 import requests_mock
 
 from plugin import InvenTreePlugin
