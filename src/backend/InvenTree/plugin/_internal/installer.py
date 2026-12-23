@@ -1,8 +1,10 @@
 """Install a plugin into the python virtual environment."""
 
+import json
 import re
 import subprocess
 import sys
+from importlib import metadata
 from pathlib import Path
 from typing import Optional
 
@@ -12,6 +14,8 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
 import structlog
+from packaging.requirements import InvalidRequirement, Requirement
+from packaging.utils import canonicalize_name
 
 import plugin.models
 import plugin.staticfiles
@@ -224,8 +228,30 @@ def install_plugins_file():
     return True
 
 
+def _installed_vcs_reference(package_name: str) -> Optional[str]:
+    """Recover the original VCS requirement from pip's direct URL metadata."""
+    try:
+        raw = metadata.distribution(package_name).read_text('direct_url.json')
+        if not raw:
+            return None
+        source = json.loads(raw)
+    except (metadata.PackageNotFoundError, OSError, ValueError):
+        logger.warning('Could not read plugin source for %s', package_name)
+        return None
+
+    match source:
+        case {'url': str(url), 'vcs_info': {'vcs': str(vcs)} as info}:
+            reference = f'{vcs}+{url}'
+            if revision := info.get('requested_revision'):
+                reference += f'@{revision}'
+            if subdirectory := source.get('subdirectory'):
+                reference += f'#subdirectory={subdirectory}'
+            return reference
+    return None
+
+
 def update_plugins_file(package_reference: str, remove: bool = False):
-    """Add a plugin to the plugins file."""
+    """Add or remove a plugin in the plugins file."""
     if remove:
         logger.info('Removing plugin from plugins file: %s', package_reference)
     else:
@@ -237,8 +263,22 @@ def update_plugins_file(package_reference: str, remove: bool = False):
         logger.warning('Plugin file %s does not exist', pf)
         return
 
+    def package_name(reference: str) -> str:
+        """Keep non-package references, such as bare VCS URLs, intact."""
+        try:
+            return canonicalize_name(Requirement(reference).name)
+        except InvalidRequirement:
+            return reference
+
+    if remove:
+        target = package_name(package_reference)
+        vcs_reference = _installed_vcs_reference(target)
+
     def compare_line(line: str):
-        """Check if a line in the file matches the installname."""
+        """Match named requirements by distribution and bare URLs by source."""
+        if remove:
+            requirement = re.split(r'\s+#', line.strip(), maxsplit=1)[0]
+            return requirement == vcs_reference or package_name(requirement) == target
         return re.match(rf'^{re.escape(package_reference)}(?:[\s=@]|$)', line.strip())
 
     # First, read in existing plugin file
@@ -363,7 +403,7 @@ def install_plugin(
     except Exception:
         log_error('install_plugin', scope='plugins')
 
-    if version := ret.get('version'):
+    if ret.get('version') or (not packagename and ret.get('success')):
         # Save plugin to plugins file
         update_plugins_file(package_reference=package_ref)
 
@@ -442,20 +482,26 @@ def uninstall_plugin(cfg: plugin.models.PluginConfig, user=None, delete_config=T
     pkg_info = get_install_info(package_name)
 
     if path := pkg_info.get('location'):
+        # Resolve the source before pip removes direct_url.json. Keep the
+        # original file so a failed uninstall can restore the exact entries.
+        pf = settings.PLUGIN_FILE
+        original = pf.read_bytes() if pf and pf.exists() else None
+        update_plugins_file(package_reference=package_name, remove=True)
+
         # Uninstall the plugin using pip
         logger.info('Uninstalling plugin: %s from %s', package_name, path)
         try:
             pip_command('uninstall', '-y', package_name)
-        except subprocess.CalledProcessError as error:
-            handle_pip_error(error, 'plugin_uninstall')
-        except Exception:
+        except Exception as error:
+            if original is not None:
+                pf.write_bytes(original)
+            if isinstance(error, subprocess.CalledProcessError):
+                handle_pip_error(error, 'plugin_uninstall')
             log_error('uninstall_plugin', scope='plugins')
+            raise
     else:
         # No matching install target found
         raise ValidationError(_('Plugin installation not found'))
-
-    # Update the plugins file
-    update_plugins_file(package_reference=package_name, remove=True)
 
     if delete_config:
         logger.info('Deleting plugin configuration from database: %s', cfg.key)

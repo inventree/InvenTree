@@ -18,7 +18,11 @@ from django.test import TestCase, override_settings
 import plugin.templatetags.plugin_extras as plugin_tags
 from InvenTree.unit_test import PluginRegistryMixin, TestQueryMixin
 from plugin import InvenTreePlugin, PluginMixinEnum, registry
-from plugin._internal.installer import install_plugin, update_plugins_file
+from plugin._internal.installer import (
+    install_plugin,
+    uninstall_plugin,
+    update_plugins_file,
+)
 from plugin.samples.integration.another_sample import (
     NoIntegrationPlugin,
     WrongIntegrationPlugin,
@@ -1536,6 +1540,65 @@ class InstallerTests(TestCase):
         self.assertIn(
             'Only superuser accounts can administer plugins', str(e.exception)
         )
+
+    @override_settings(PLUGINS_INSTALL_DISABLED=False)
+    def test_uninstall_vcs_plugin(self):
+        """Remove only the installed repository, preserving forks and comments."""
+        url = 'git+https://github.com/inventree/inventree-brother-plugin'
+        other = 'git+https://github.com/other/inventree-brother-plugin'
+        cfg = mock.Mock(active=False, package_name='inventree-brother-plugin')
+        cfg.is_mandatory.return_value = False
+        cfg.is_sample.return_value = False
+        cfg.is_builtin.return_value = False
+
+        with (
+            tempfile.TemporaryDirectory() as tmpdir,
+            override_settings(PLUGIN_FILE=Path(tmpdir) / 'plugins.txt'),
+            patch('plugin._internal.installer.pip_command') as pip,
+            patch('plugin._internal.installer.metadata.distribution') as distribution,
+            patch.object(registry, 'reload_plugins'),
+            patch('plugin.staticfiles.collect_plugins_static_files'),
+            patch('plugin.staticfiles.clear_plugin_static_files'),
+        ):
+            pf = Path(tmpdir) / 'plugins.txt'
+            original = f'# {url}\n{other}\n'
+            pf.write_text(original)
+            pip.return_value = 'Location: /tmp/plugins\nVersion: 1.0'
+            distribution.return_value.read_text.return_value = (
+                '{"url":"https://github.com/inventree/inventree-brother-plugin",'
+                '"vcs_info":{"vcs":"git","commit_id":"abc123"}}'
+            )
+            install_plugin(url=url)
+            self.assertEqual(pf.read_text(), f'{original}{url}\n')
+
+            pip.side_effect = [
+                pip.return_value,
+                subprocess.CalledProcessError(1, 'pip', output=b'uninstall failed'),
+            ]
+            with (
+                patch('plugin._internal.installer.log_error'),
+                self.assertRaises(ValidationError),
+            ):
+                uninstall_plugin(cfg)
+            self.assertEqual(pf.read_text(), f'{original}{url}\n')
+            cfg.delete.assert_not_called()
+
+            pip.side_effect = None
+            uninstall_plugin(cfg)
+            self.assertEqual(pf.read_text(), original)
+
+    def test_remove_named_plugin_requirements(self):
+        """Uninstall matches normalized names, including extras and versions."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            pf = Path(tmpdir) / 'plugins.txt'
+            pf.write_text(
+                'InvenTree_Brother_Plugin[extra]>=1.0\n'
+                'inventree-brother-plugin@git+https://example.org/repo\n'
+                'inventree-brother-plugin-other\n'
+            )
+            with override_settings(PLUGIN_FILE=pf):
+                update_plugins_file('inventree-brother-plugin', remove=True)
+            self.assertEqual(pf.read_text(), 'inventree-brother-plugin-other\n')
 
     def test_update_plugins_file_no_duplicates(self):
         """Test that update_plugins_file() does not duplicate existing entries."""
