@@ -93,6 +93,13 @@ _ssrf_guard_active = contextvars.ContextVar('ssrf_guard_active', default=False)
 _real_getaddrinfo = socket.getaddrinfo
 
 
+class SSRFBlockedError(socket.gaierror):
+    """A hostname resolved to a private or reserved address while the SSRF guard was active.
+
+    Subclasses socket.gaierror, so HTTP clients treat it like any other resolution failure.
+    """
+
+
 def _is_unsafe_ip(host: str) -> bool:
     """Return True if the given (already-resolved) address string is not safe to connect to.
 
@@ -139,7 +146,7 @@ def _guarded_getaddrinfo(host, *args, **kwargs):
     if _ssrf_guard_active.get():
         for _family, _type, _proto, _canonname, sockaddr in result:
             if _is_unsafe_ip(sockaddr[0]):
-                raise socket.gaierror(
+                raise SSRFBlockedError(
                     f'Host {host!r} resolved to a private or reserved address'
                 )
 
@@ -165,6 +172,21 @@ def ssrf_safe_context():
         yield
     finally:
         _ssrf_guard_active.reset(token)
+
+
+def hostname_is_unsafe(hostname: str) -> Optional[bool]:
+    """Check whether a hostname resolves to a private or reserved address.
+
+    Returns:
+        True if any resolved address is unsafe, False if all are safe,
+        None if the hostname could not be resolved
+    """
+    try:
+        addrinfo = _real_getaddrinfo(hostname, None)
+    except (socket.gaierror, UnicodeError):
+        return None
+
+    return any(_is_unsafe_ip(sockaddr[0]) for *_ignored, sockaddr in addrinfo)
 
 
 def validate_url_no_ssrf(url):
