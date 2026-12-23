@@ -1,10 +1,14 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 607
+INVENTREE_API_VERSION = 608
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v608 -> 2026-12-23 : https://github.com/inventree/InvenTree/pull/13640
+    - Adds /api/admin/api-calls/ endpoint, listing calls made by plugins to external APIs (staff users with the admin role)
+    - Adds /api/admin/api-calls/summary/ endpoint, summarizing recorded API calls
 
 v607 -> 2026-12-22 : https://github.com/inventree/InvenTree/pull/13626
     - StockLocation changes are now recorded in the audit log, and reported with the "history" model feature
