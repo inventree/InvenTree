@@ -2733,6 +2733,7 @@ def doc_checks(c):
         'address': 'Host and port to run the server on (default: localhost:8080)',
         'compile_schema': 'Compile the API schema documentation first (default: False)',
         'export_settings': 'Export settings definitions before starting the server (default: True)',
+        'skip_link_check': 'Do not check that source file links exist on GitHub (default: False)',
     }
 )
 def docs_server(
@@ -2740,8 +2741,12 @@ def docs_server(
     address='localhost:8080',
     compile_schema: bool = False,
     export_settings: bool = True,
+    skip_link_check: bool = False,
 ):
     """Start a local zensical server to view the documentation."""
+    if skip_link_check:
+        os.environ['INVENTREE_DOCS_SKIP_LINK_CHECK'] = 'True'
+
     # Extract settings definitions
     if export_settings:
         export_definitions(c, basedir='docs')
@@ -2756,10 +2761,14 @@ def docs_server(
     help={
         'build': 'Build the documentation using zensical at the end (default: False)',
         'clean': 'Clear the zensical build cache first (default: False)',
+        'skip_link_check': 'Do not check that source file links exist on GitHub (default: False)',
     }
 )
-def build_docs(c, build=False, clean=False):
+def build_docs(c, build=False, clean=False, skip_link_check=False):
     """Build the required documents for building the docs. Optionally build the documentation using zensical."""
+    if skip_link_check:
+        os.environ['INVENTREE_DOCS_SKIP_LINK_CHECK'] = 'True'
+
     migrate(c)
     export_definitions(c, basedir='docs')
     doc_schema(c)
