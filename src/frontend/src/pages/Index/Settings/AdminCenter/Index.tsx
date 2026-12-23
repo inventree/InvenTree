@@ -4,7 +4,6 @@ import type { PanelGroupType, PanelType } from '@lib/types/Panel';
 import { t } from '@lingui/core/macro';
 import { Stack } from '@mantine/core';
 import {
-  IconApi,
   IconBuilding,
   IconCoins,
   IconCpu,
@@ -18,6 +17,7 @@ import {
   IconList,
   IconListDetails,
   IconMail,
+  IconNetwork,
   IconNotes,
   IconPackages,
   IconPhoto,
@@ -303,7 +303,7 @@ export default function AdminCenter() {
       {
         name: 'api-calls',
         label: t`API Calls`,
-        icon: <IconApi />,
+        icon: <IconNetwork />,
         content: <ApiCallManagementPanel />,
         hidden: !user.isStaff() || !user.hasViewRole(UserRoles.admin)
       },
