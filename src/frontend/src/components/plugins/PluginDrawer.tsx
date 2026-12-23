@@ -1,16 +1,23 @@
 import { t } from '@lingui/core/macro';
 import { Accordion, Alert, Card, Stack, Text } from '@mantine/core';
 import { IconExclamationCircle } from '@tabler/icons-react';
-import { useEffect, useMemo } from 'react';
+import { lazy, useEffect, useMemo } from 'react';
 import { useParams } from 'react-router';
 
 import { StylishText } from '@lib/components/StylishText';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
+import { UserRoles } from '@lib/enums/Roles';
+import { Loadable } from '../../functions/loading';
 import { useInstance } from '../../hooks/UseInstance';
+import { useUserState } from '../../states/UserState';
 import { InfoItem } from '../items/InfoItem';
 import { PluginSettingList } from '../settings/SettingList';
 import type { PluginInterface } from './PluginInterface';
 import PluginSettingsPanel from './PluginSettingsPanel';
+
+const PluginApiCallsPanel = Loadable(
+  lazy(() => import('./PluginApiCallsPanel'))
+);
 
 /**
  * Displays a drawer with detailed information on a specific plugin
@@ -54,6 +61,17 @@ export default function PluginDrawer({
   const hasSettings: boolean = useMemo(() => {
     return !!plugin?.mixins?.settings;
   }, [plugin]);
+
+  const user = useUserState();
+
+  // Recorded API calls are visible to staff users with the admin role
+  const hasApiCalls: boolean = useMemo(() => {
+    return (
+      !!plugin?.mixins?.api_call &&
+      user.isStaff() &&
+      user.hasViewRole(UserRoles.admin)
+    );
+  }, [plugin, user]);
 
   if (isFetching || !plugin) {
     return null;
@@ -159,6 +177,16 @@ export default function PluginDrawer({
             <Card withBorder>
               <PluginSettingList pluginKey={pluginPrimaryKey} />
             </Card>
+          </Accordion.Panel>
+        </Accordion.Item>
+      )}
+      {hasApiCalls && (
+        <Accordion.Item value='plugin-api-calls'>
+          <Accordion.Control>
+            <StylishText size='lg'>{t`API Calls`}</StylishText>
+          </Accordion.Control>
+          <Accordion.Panel>
+            <PluginApiCallsPanel plugin={plugin.key} />
           </Accordion.Panel>
         </Accordion.Item>
       )}
