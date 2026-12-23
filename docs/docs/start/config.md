@@ -208,6 +208,19 @@ Proxy configuration can be complex, and any configuration beyond the basic setup
 
 Refer to the [proxy server documentation](./processes.md#proxy-server) for more information.
 
+## Web Server Options
+
+Every installation method runs the [web server](./processes.md#web-server) with the same [gunicorn configuration file]({{ sourcefile("src/backend/InvenTree/gunicorn.conf.py") }}). Adjust it with the following environment variables, rather than editing the file (which is replaced when InvenTree is updated):
+
+| Environment Variable | Default | Description |
+| --- | --- | --- |
+| `INVENTREE_GUNICORN_WORKERS` | 2 × CPU cores + 1 (4 in the Docker image) | Number of gunicorn worker processes |
+| `INVENTREE_GUNICORN_TIMEOUT` | 90 | Seconds before an unresponsive worker is restarted |
+| `INVENTREE_GUNICORN_ACCESS_LOG` | True | Write the gunicorn access log to the console |
+| `INVENTREE_GUNICORN_ERROR_LOG` | True | Write the gunicorn error log to the console |
+
+Each worker runs 4 threads.
+
 ## Admin Site
 
 Django provides a powerful [administrator interface]({% include "django.html" %}/ref/contrib/admin/) which can be used to manage the InvenTree database. This interface is enabled by default, and available at the `/admin/` URL.
