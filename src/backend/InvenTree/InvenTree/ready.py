@@ -60,6 +60,8 @@ ARGV_COMMANDS: dict[str, tuple[str, ...]] = {
     'import_data': ('flush', 'loaddata', 'bulkloaddata', 'dumpdata', 'bulkdumpdata'),
     # Running database migrations
     'migrations': ('migrate', 'makemigrations', 'showmigrations', 'runmigrations'),
+    # Applying database migrations
+    'apply_migrations': ('migrate', 'runmigrations'),
     # Rebuilding database records
     'rebuild_data': (
         'rebuild',
@@ -151,6 +153,9 @@ def _introspectCommands(argv: list[str]):
     # The development server is running without the auto-reloader
     _context['noreload'] = '--noreload' in args
 
+    # Merging conflicting database migrations
+    _context['merge_migrations'] = 'makemigrations' in args and '--merge' in args
+
     return _context
 
 
@@ -170,6 +175,14 @@ def isWaitingForDatabase():
 def isImportingData():
     """Returns True if the database is currently importing (or exporting) data, e.g. 'loaddata' command is performed."""
     return cmd_context['import_data']
+
+
+def isChangingMigrationState():
+    """Return True if database migrations are being applied, or conflicting migrations merged.
+
+    These commands must not run if the migration files do not match the release (INVE-E22).
+    """
+    return cmd_context['apply_migrations'] or cmd_context['merge_migrations']
 
 
 def isRunningMigrations():
