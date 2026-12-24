@@ -133,6 +133,30 @@ An API request attempted to modify an object that is currently locked by another
 
 The request will return a `409 Conflict` response. Retry the request after the other process has completed its operation.
 
+#### INVE-E22
+**Database migration files do not match this release - Backend**
+
+The database migration files on disk do not match the list of migration files which ship with this version of InvenTree. To protect your database, InvenTree refuses to run database migrations (or to merge conflicting migrations) until this is resolved.
+
+The error message lists each affected file:
+
+- **Unexpected migration files** are not part of this InvenTree release. They are typically created locally by running `makemigrations` or `makemigrations --merge`, or were generated automatically by the update process of older InvenTree versions (before `1.5.0`). Such files can silently corrupt the migration history.
+- **Missing migration files** are part of this release, but were not found on disk. This indicates an incomplete or modified installation.
+
+!!! danger "Do not merge migrations"
+    Do not run `makemigrations --merge` to resolve a migration conflict on an InvenTree installation, even if a log message suggests it. A migration conflict means that unexpected migration files are present.
+
+To resolve this error:
+
+1. Make a backup of your database
+2. Move each listed unexpected file out of the `migrations` directory (keep a copy, rather than deleting it)
+3. If files are missing, reinstall the current InvenTree version
+4. Run the update again (e.g. `invoke update`)
+
+Migration files which have been applied to the database are tracked in the `django_migrations` database table. Removing an unexpected migration file which was already applied leaves its entry in this table, which is ignored. If an unexpected migration file made changes to the database schema, ask for help on [GitHub](https://github.com/inventree/InvenTree/issues) before removing it.
+
+If you are developing InvenTree, run `invoke migrate --detect` to update the migration manifest after creating migration files - see [migration files](../develop/contributing.md#migration-files).
+
 ## Warning Codes
 
 These are non-critical errors which should be addressed when possible.

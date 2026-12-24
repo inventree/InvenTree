@@ -56,6 +56,7 @@ from order.status_codes import (
 )
 from part.serializers import PartBriefSerializer
 from plugin.base.event.events import batch_events
+from stock.allocations import StockAllocationUpdateMixin, record_allocations_created
 from stock.status_codes import StockStatus
 from users.serializers import OwnerSerializer, UserSerializer
 
@@ -1682,7 +1683,10 @@ class SalesOrderShipmentSerializer(
 
 
 class SalesOrderAllocationSerializer(
-    DataExportSerializerMixin, FilterableSerializerMixin, InvenTreeModelSerializer
+    StockAllocationUpdateMixin,
+    DataExportSerializerMixin,
+    FilterableSerializerMixin,
+    InvenTreeModelSerializer,
 ):
     """Serializer for the SalesOrderAllocation model.
 
@@ -3005,7 +3009,7 @@ class TransferOrderLineItemAllocationSerializer(serializers.Serializer):
 
 
 class TransferOrderAllocationSerializer(
-    FilterableSerializerMixin, InvenTreeModelSerializer
+    StockAllocationUpdateMixin, FilterableSerializerMixin, InvenTreeModelSerializer
 ):
     """Serializer for the TransferOrderAllocation model.
 
@@ -3176,9 +3180,9 @@ class TransferOrderSerialAllocationSerializer(serializers.Serializer):
         for serial in serials:
             serial = str(serial).strip()
 
-            items = stock.models.StockItem.objects.filter(
-                part=part, serial=serial, quantity=1
-            )
+            items = stock.models.StockItem.objects.select_related(
+                'part', 'location', 'purchase_order__supplier'
+            ).filter(part=part, serial=serial, quantity=1)
 
             if not items.exists():
                 serials_not_exist.add(str(serial))
@@ -3220,3 +3224,4 @@ class TransferOrderSerialAllocationSerializer(serializers.Serializer):
             raise ValidationError({'serial_numbers': error_msg})
 
         order.models.TransferOrderAllocation.objects.bulk_create(allocations)
+        record_allocations_created(allocations)

@@ -22,6 +22,7 @@ from error_report.models import Error
 
 import InvenTree.tasks
 from common.models import InvenTreeSetting, InvenTreeUserSetting
+from InvenTree import migration_manifest
 from InvenTree.unit_test import PluginRegistryMixin
 
 threshold = timezone.now() - timedelta(days=30)
@@ -734,8 +735,12 @@ class InvenTreeTaskTests(PluginRegistryMixin, TestCase):
         self.assertEqual(len(InvenTree.tasks.get_migration_plan()), 1)
 
         # Run with migrations - catch no foreigner error
+        # The new migration file is not in the migration manifest - skip that check (INVE-E22)
         try:
-            InvenTree.tasks.check_for_migrations()
+            with patch.object(
+                migration_manifest, 'check_migration_files', return_value=([], [])
+            ):
+                InvenTree.tasks.check_for_migrations()
         except NotSupportedError as e:  # pragma: no cover
             if settings.DATABASES['default']['ENGINE'] != 'django.db.backends.sqlite3':
                 raise e
