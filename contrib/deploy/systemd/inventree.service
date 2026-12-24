@@ -8,7 +8,7 @@
 #   sudo systemctl restart inventree
 #
 # Paths assume the layout from the bare metal installation guide:
-#   user 'inventree', source code in /home/inventree/src, python environment in /home/inventree/env
+#   user 'inventree', source code in /opt/inventree, python environment in /opt/inventree/env
 # Adjust the paths in inventree-web.service and inventree-worker.service if your installation differs.
 #
 # Logs are written to the systemd journal, e.g.: journalctl -u inventree-web -f

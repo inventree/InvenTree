@@ -14,8 +14,8 @@ Wants=network-online.target
 [Service]
 User=inventree
 Group=inventree
-WorkingDirectory=/home/inventree/src/src/backend/InvenTree
-ExecStart=/home/inventree/env/bin/gunicorn -c gunicorn.conf.py InvenTree.wsgi
+WorkingDirectory=/opt/inventree/src/backend/InvenTree
+ExecStart=/opt/inventree/env/bin/gunicorn -c gunicorn.conf.py InvenTree.wsgi
 Restart=always
 RestartSec=5
 

@@ -45,7 +45,7 @@ The [background task manager](./processes.md#background-worker) must also be sta
 ### Activate Virtual Environment
 
 ```
-cd /home/inventree
+cd /opt/inventree
 source ./env/bin/activate
 ```
 

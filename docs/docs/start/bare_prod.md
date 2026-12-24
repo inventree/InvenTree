@@ -35,11 +35,11 @@ First, let's confirm that the gunicorn server is operational.
     Don't forget to activate the python virtual environment
 
 ```
-cd /home/inventree
+cd /opt/inventree
 source ./env/bin/activate
 
-cd src/src/backend/InvenTree
-/home/inventree/env/bin/gunicorn -c gunicorn.conf.py InvenTree.wsgi -b 127.0.0.1:8000
+cd src/backend/InvenTree
+/opt/inventree/env/bin/gunicorn -c gunicorn.conf.py InvenTree.wsgi -b 127.0.0.1:8000
 ```
 
 This should start the gunicorn server as a foreground process.
@@ -69,12 +69,12 @@ InvenTree provides systemd unit files in the `contrib/deploy/systemd` directory 
 
 The `inventree` service name matches the [package installer](./installer.md), so the same `systemctl` commands work for both.
 
-The unit files assume the paths from the [installation guide](./install.md): the `inventree` user, source code in `/home/inventree/src` and the python virtual environment in `/home/inventree/env`. If your installation uses different paths, edit the `inventree-web.service` and `inventree-worker.service` files after copying them.
+The unit files assume the paths from the [installation guide](./install.md): the `inventree` user, source code in `/opt/inventree` and the python virtual environment in `/opt/inventree/env`. If your installation uses different paths, edit the `inventree-web.service` and `inventree-worker.service` files after copying them.
 
 Copy the unit files, then enable and start InvenTree:
 
 ```
-sudo cp /home/inventree/src/contrib/deploy/systemd/*.service /etc/systemd/system/
+sudo cp /opt/inventree/contrib/deploy/systemd/*.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now inventree
 ```
@@ -126,6 +126,9 @@ Earlier versions of this guide used [supervisor](http://supervisord.org/) to man
 1. Install and start the systemd services as described above
 
 Log files are no longer written to `/home/inventree/log` - use `journalctl` to view the logs instead.
+
+!!! warning "Existing Installation Paths"
+    Earlier versions of this guide installed InvenTree under `/home/inventree` (source code in `/home/inventree/src`, virtual environment in `/home/inventree/env`). If your installation uses these paths, there is no need to move it: edit the `WorkingDirectory` and `ExecStart` lines in `inventree-web.service` and `inventree-worker.service` to match, then run `sudo systemctl daemon-reload`.
 
 ## Production Ready
 

@@ -43,13 +43,21 @@ sudo apt-get install \
 !!! warning "Running as Root"
     It is highly recommended that the InvenTree server is not run under root. The deployment instructions assume that InvenTree is installed and run from a different user account.
 
-Create a user account from which we will run the server:
+Create a user account from which we will run the server, with `/opt/inventree` as its home directory:
 
 ```
-sudo useradd -m -d /home/inventree -s /bin/bash inventree
+sudo useradd --system --no-create-home --home-dir /opt/inventree --shell /bin/bash inventree
+sudo mkdir /opt/inventree
+sudo chown inventree:inventree /opt/inventree
 ```
 
-InvenTree source code, log files, etc will be located under the `/home/inventree/` directory.
+InvenTree uses the same directory layout as the [package installer](./installer.md):
+
+| Path | Contents |
+| --- | --- |
+| `/opt/inventree` | InvenTree source code |
+| `/opt/inventree/env` | Python virtual environment |
+| `/opt/inventree/data` | Data files - static files, uploaded media files and backups |
 
 Switch to the `inventree` user so commands are performed in the correct context:
 
@@ -60,6 +68,8 @@ sudo su inventree
 ### Create Required Directories
 
 In addition to the location where the InvenTree source code is located, you will need to create some directories for storing data which will be served to the user (and thus must be available to the webserver). The location of these directories must be provided to the server via the [configuration options](./config.md).
+
+These directories are created under `/opt/inventree/data` once the source code has been downloaded (see below).
 
 #### Static Files
 
@@ -81,11 +91,15 @@ Location for storing [database backups](./config.md#backup-file-storage)
 
 ### Download Source Code
 
-Download InvenTree source code, into the `./src` directory:
+Download InvenTree source code into the `/opt/inventree` directory, and create the data directories:
 
 ```
-git clone https://github.com/inventree/inventree src
+cd /opt/inventree
+git clone https://github.com/inventree/inventree .
+mkdir -p data/static data/media data/backup
 ```
+
+The `env` and `data` directories are ignored by git, so they do not interfere with updating the source code.
 
 !!! info "Main Branch = Development"
     The "main" branch of the InvenTree code base represents the "latest" (development) code. If you would like to use most recent "stable" release, target the `stable` branch.
@@ -95,6 +109,7 @@ git clone https://github.com/inventree/inventree src
 Create a python virtual environment for installing required Python packages and binaries:
 
 ```
+cd /opt/inventree
 python3 -m venv env
 source ./env/bin/activate
 ```
@@ -244,6 +259,9 @@ Once the required software packages are installed and the database has been crea
 !!! info "Config Guidelines"
     Refer to the [configuration guidelines](./config.md) for full details.
 
+!!! info "Data Directories"
+    Set the `static_root`, `media_root` and `backup_dir` options (or the `INVENTREE_STATIC_ROOT`, `INVENTREE_MEDIA_ROOT` and `INVENTREE_BACKUP_DIR` environment variables) to `/opt/inventree/data/static`, `/opt/inventree/data/media` and `/opt/inventree/data/backup`.
+
 !!! warning "Configure Database"
     Ensure database settings are correctly configured before proceeding to the next step! In particular, check that the database connection settings match the database you have created in the previous step.
 
@@ -256,10 +274,10 @@ The database has been configured above, but is currently empty.
 Run the following command to initialize the database with the required tables.
 
 ```
-cd /home/inventree/src
+cd /opt/inventree
 invoke update
 ```
-NOTE: If you are on Debian, and get "No module named 'django', it might be that `/usr/bin/invoke` are used. Make sure that the python environment (`/home/inventree/env/bin`) is ahead in the PATH variable.
+NOTE: If you are on Debian, and get "No module named 'django', it might be that `/usr/bin/invoke` are used. Make sure that the python environment (`/opt/inventree/env/bin`) is ahead in the PATH variable.
 
 ### Create Admin Account
 
