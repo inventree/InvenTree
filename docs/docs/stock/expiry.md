@@ -46,7 +46,7 @@ The stock item detail page displays an *Expired* or *Stale* badge where applicab
 
 ### Filter Expired Stock
 
-Stock item tables display a column for the expiry date of each stock item, and can be filtered by *Expired* and *Stale* status (or by a range of expiry dates).
+Stock item tables can be filtered by *Expired* and *Stale* status (or by a range of expiry dates). The *Expiry Date* column is hidden by default, and can be displayed using the [column selection](../concepts/ui/tables.md#column-selection) menu.
 
 {{ image("stock/stock_table_expiry.png", title="Filter by stock expiry") }}
 
