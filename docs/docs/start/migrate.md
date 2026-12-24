@@ -146,6 +146,9 @@ Download the specific version of InvenTree you wish to update to.
 
 Run the update and migration script using `invoke update`. This ensures that the database schema and records are updated in the correct order.
 
+!!! warning "Migration errors"
+    Never create or merge migration files on an InvenTree installation (e.g. with `makemigrations --merge`), even if an error message suggests it. If the update reports a migration conflict, or the error [INVE-E22](../settings/error_codes.md#inve-e22), follow the instructions for that error.
+
 ### Restart Server
 
 Once the migration process completes, the database records are now updated! Restart the server and the process is complete.
