@@ -1,7 +1,6 @@
 import { systemKey, test } from './baseFixtures.js';
 import { adminuser } from './defaults.js';
 import { doCachedLogin } from './login.js';
-import { setPluginState } from './settings.js';
 
 test('Modals - Admin', async ({ browser }) => {
   const page = await doCachedLogin(browser, {
@@ -55,8 +54,7 @@ test('Modals - Admin', async ({ browser }) => {
 });
 
 test('Spotlight - Check Actions', async ({ browser }) => {
-  // Enable the UI sample plugin
-  await setPluginState({ plugin: 'sampleui', state: true });
+  // Note: the SampleUI plugin is enabled globally, see global-setup.ts
 
   const page = await doCachedLogin(browser);
 

@@ -810,6 +810,40 @@ class SupplierPart(
                     )
                 })
 
+    # Fields which affect the pricing of the linked Part
+    # - 'pack_quantity_native' is derived from 'pack_quantity'
+    # - price breaks trigger their own pricing updates
+    PRICING_FIELDS = ('part', 'pack_quantity')
+
+    def pricing_fields_changed(self, update_fields=None) -> bool:
+        """Return True if saving this SupplierPart could change the linked Part's pricing.
+
+        Arguments:
+            update_fields: The 'update_fields' passed to save(), if any
+
+        Returns:
+            True for a new SupplierPart, or if any of PRICING_FIELDS differ from the stored values
+        """
+        if not self.pk:
+            return True
+
+        # Compare by attribute name (e.g. 'part_id'), so that foreign keys are
+        # compared as stored ids rather than as model instances
+        attnames = [self._meta.get_field(f).attname for f in self.PRICING_FIELDS]
+
+        # update_fields may name a foreign key either way ('part' or 'part_id')
+        if update_fields is not None and not {
+            self._meta.get_field(f).name for f in update_fields
+        } & set(self.PRICING_FIELDS):
+            return False
+
+        stored = SupplierPart.objects.filter(pk=self.pk).values_list(*attnames).first()
+
+        if stored is None:
+            return True
+
+        return stored != tuple(getattr(self, a) for a in attnames)
+
     def save(self, *args, **kwargs):
         """Overriding save method to connect an existing ManufacturerPart."""
         manufacturer_part = None
@@ -838,6 +872,12 @@ class SupplierPart(
 
         self.clean()
         self.validate_unique()
+
+        # Record whether this save changes anything which affects Part pricing,
+        # so that the post_save handler can skip needless pricing updates
+        self._pricing_changed = self.pricing_fields_changed(
+            update_fields=kwargs.get('update_fields')
+        )
 
         # Ensure that only one SupplierPart is marked as "primary" for a given Part
         others = SupplierPart.objects.filter(part=self.part).exclude(pk=self.pk)
@@ -1148,7 +1188,13 @@ def after_save_supplier_part(sender, instance, created, **kwargs):
 
     Triggers a pricing update for the linked Part, so that changes to
     pack_quantity are reflected in Part pricing and BOM cost rollups.
+
+    Saves which change nothing that affects pricing (e.g. only the supplier
+    'available' quantity) do not trigger a pricing update.
     """
+    if not created and not getattr(instance, '_pricing_changed', True):
+        return
+
     if (
         InvenTree.ready.canAppAccessDatabase(allow_test=settings.TESTING_PRICING)
         and not InvenTree.ready.isImportingData()

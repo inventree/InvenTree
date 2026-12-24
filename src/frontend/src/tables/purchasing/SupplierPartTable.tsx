@@ -301,7 +301,7 @@ export function SupplierPartTable({
     ];
   }, []);
 
-  const editSupplierPartFields = useSupplierPartFields({});
+  const editSupplierPartFields = useSupplierPartFields({ editing: true });
 
   const [selectedSupplierPart, setSelectedSupplierPart] =
     useState<any>(undefined);

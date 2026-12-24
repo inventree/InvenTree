@@ -1,6 +1,9 @@
 """Unit testing for the company app API functions."""
 
+from unittest import mock
+
 from django.contrib.contenttypes.models import ContentType
+from django.test import override_settings
 from django.urls import reverse
 
 from common.models import Note
@@ -881,6 +884,21 @@ class SupplierPartTest(InvenTreeAPITestCase):
         sp.refresh_from_db()
         self.assertIsNotNone(sp.availability_updated)
         self.assertEqual(sp.available, 1234)
+
+        # Updating only the available quantity does not trigger a pricing update
+        with (
+            override_settings(TESTING_PRICING=True),
+            mock.patch.object(Part, 'schedule_pricing_update') as schedule,
+        ):
+            self.patch(
+                reverse('api-supplier-part-detail', kwargs={'pk': sp.pk}),
+                {'available': 4321},
+                expected_code=200,
+            )
+
+        schedule.assert_not_called()
+        sp.refresh_from_db()
+        self.assertEqual(sp.available, 4321)
 
         # We should also be able to create a SupplierPart with initial 'available' quantity
         response = self.post(
