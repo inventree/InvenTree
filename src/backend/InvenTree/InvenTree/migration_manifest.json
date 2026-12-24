@@ -53,7 +53,8 @@
       "0081_remove_company_notes_remove_manufacturerpart_notes_and_more",
       "0082_address_phone_email",
       "0083_company_is_internal",
-      "0084_upload_size_validator"
+      "0084_upload_size_validator",
+      "0085_supplierpart_lead_time_days"
     ],
     "data_exporter": [],
     "importer": [

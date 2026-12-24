@@ -713,6 +713,7 @@ class SupplierPart(
         packaging: packaging that the part is supplied in, e.g. "Reel"
         pack_quantity: Quantity of item supplied in a single pack (e.g. 30ml in a single tube)
         pack_quantity_native: Pack quantity, converted to "native" units of the referenced part
+        lead_time_days: Supplier lead time, in days
         updated: Date that the SupplierPart was last updated
     """
 
@@ -1012,8 +1013,12 @@ class SupplierPart(
         help_text=_('Order multiple'),
     )
 
-    # TODO - Reimplement lead-time as a charfield with special validation (pattern matching).
-    # lead_time = models.DurationField(blank=True, null=True)
+    lead_time_days = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        verbose_name=_('Lead Time'),
+        help_text=_('Supplier lead time, in days'),
+    )
 
     available = models.DecimalField(
         max_digits=10,

@@ -82,6 +82,23 @@ Availability information can be manually updated via the user interface:
 
 {{ image("purchasing/update_availability.png", "Update Availability") }}
 
+#### Supplier Part Lead Time
+
+Each supplier part can record the supplier's lead time: the number of days between placing an order and the supplier dispatching the parts. Lead times often differ between suppliers of the same part, so the lead time is stored against each supplier part rather than against the part itself.
+
+To set the lead time, [edit the supplier part](#edit-supplier-part) and enter a whole number of days in the *Lead Time* field:
+
+| Value | Meaning |
+| --- | --- |
+| *(blank)* | The lead time is not known |
+| `0` | The supplier can dispatch the part immediately |
+| `1` or more | The number of days before the supplier dispatches the part |
+
+Enter lead times quoted in weeks or months as days: for example, enter "6 weeks" as `42`. Ranges and descriptive text (such as "4-6 weeks") are not accepted. Where a supplier quotes a range, enter the value you plan around, which is usually the upper end.
+
+If a lead time is set, it is displayed in the availability section of the Supplier Part detail page.
+
+
 ## Supplier Part Pack Size
 
 Supplier parts can have a pack size defined, using the *Pack Quantity* field. This value is defined when creating or editing a supplier part. If left blank, the pack size is 1 - each item purchased from the supplier is a single unit of the base part.
