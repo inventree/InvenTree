@@ -214,6 +214,16 @@ export function SupplierPartTable({
 
           return <TableHoverCard value={availability} extra={extra} />;
         }
+      },
+      {
+        accessor: 'lead_time_days',
+        title: t`Lead Time`,
+        sortable: true,
+        defaultVisible: false,
+        render: (record: any) =>
+          record.lead_time_days === null || record.lead_time_days === undefined
+            ? '-'
+            : t`${record.lead_time_days} days`
       }
     ];
   }, [partId]);
