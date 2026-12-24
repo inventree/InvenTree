@@ -25,7 +25,7 @@ The InvenTree web server is hosted using [Gunicorn](https://gunicorn.org/). Guni
 
 Gunicorn should have already been installed (within the python virtual environment) as part of the installation procedure.
 
-A simple gunicorn configuration file is also provided. This configuration file can be edited if different server settings are required
+InvenTree provides a gunicorn configuration file, which is shared with the other installation methods. To change the server settings, use the [web server options](./config.md#web-server-options) rather than editing the file.
 
 ### Test Gunicorn Server
 

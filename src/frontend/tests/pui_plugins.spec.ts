@@ -4,6 +4,7 @@ import { adminuser } from './defaults.js';
 import {
   clearTableFilters,
   clickOnRowMenu,
+  getDetailsItem,
   loadTab,
   navigate,
   setTableChoiceFilter,
@@ -224,8 +225,8 @@ test('Plugins - Panels', async ({ browser }) => {
   // Plugin panel which renders part data in the standard details layout
   await loadTab(page, 'Plugin Part Details');
   await page.getByText('Plugin Part Details').last().waitFor();
-  await page.getByRole('cell', { name: 'In Stock' }).waitFor();
-  await page.getByRole('cell', { name: 'Category' }).waitFor();
+  await getDetailsItem(page, 'In Stock').waitFor();
+  await getDetailsItem(page, 'Category').waitFor();
 
   // Disable the plugin, and ensure it is no longer visible
   await setPluginState({

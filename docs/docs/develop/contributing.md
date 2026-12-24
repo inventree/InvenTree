@@ -53,7 +53,12 @@ Run the following command to set up the tools required for development.
 invoke dev.setup-dev
 ```
 
-*We recommend you run this command before starting to contribute. This will install and set up `pre-commit` to run some checks before each commit and help reduce errors.*
+We recommend you run this command before starting to contribute. It installs the Python development dependencies (including [prek](https://prek.j178.dev/)) and installs a git hook, so code style checks run automatically every time you commit.
+
+!!! info "pre-commit using prek"
+    InvenTree uses [prek](https://prek.j178.dev/) to run its git hooks. prek is a faster, drop-in replacement for [pre-commit](https://pre-commit.com/), and reads the same `.pre-commit-config.yaml` file. You do not need to install `pre-commit` itself. If you previously ran `pre-commit install` in your checkout, run `prek install` to replace the old hook.
+
+Refer to the [code style](#code-style) section below for more information on the checks which are run, and how to run them manually.
 
 ## Branches and Versioning
 
@@ -263,7 +268,35 @@ A developer can use this to profile a specific code block, and the number of que
 
 ## Code Style
 
-Code style is automatically checked as part of the project's CI pipeline on GitHub. This means that any pull requests which do not conform to the style guidelines will fail CI checks.
+Code formatting and linting is handled by [prek](https://prek.j178.dev/), which runs a set of checks defined in the `.pre-commit-config.yaml` file at the root of the repository. The same checks are run as part of the project's CI pipeline on GitHub (the *Style [prek]* job), so any pull request which does not conform to the style guidelines will fail CI checks.
+
+### Installing the Git Hook
+
+If you have followed the [setup devtools](#setup-devtools) procedure, the prek git hook is already installed. Otherwise, you can install it manually (from within your development environment):
+
+```bash
+invoke dev.setup-dev
+```
+
+Once installed, the checks run automatically against your staged files whenever you run `git commit`. If any check fails, or a formatter changes a file, the commit is aborted. Review the changes, stage them with `git add`, and commit again.
+
+!!! warning "Do not skip the checks"
+    Avoid bypassing the hook with `git commit --no-verify`. Any style errors will still be caught by CI, and your pull request will not be merged until they are fixed.
+
+### Running Checks Manually
+
+You can also run the checks at any time without committing:
+
+```bash
+# Run all checks against all files in the repository
+prek run --all-files
+
+# Run all checks against the currently staged files only
+prek run
+
+# Run a single check (e.g. the ruff linter) against all files
+prek run ruff-check --all-files
+```
 
 ### Backend Code
 
@@ -271,15 +304,11 @@ Backend code (Python) is checked against the [PEP style guidelines](https://peps
 
 ### Frontend Code
 
-Frontend code (Javascript) is checked using [eslint](https://eslint.org/). While docstrings are not enforced for front-end code, good code documentation is encouraged!
-
-### Running Checks Locally
-
-If you have followed the setup devtools procedure, then code style checking is performed automatically whenever you commit changes to the code.
+Frontend code (TypeScript / JavaScript) is checked using [biome](https://biomejs.dev/). While docstrings are not enforced for front-end code, good code documentation is encouraged!
 
 ### Django templates
 
-Django are checked by [djlint](https://github.com/Riverside-Healthcare/djlint) through pre-commit.
+Django templates are checked by [djlint](https://github.com/Riverside-Healthcare/djlint) through prek.
 
 The following rules out of the default set of djlint rules are not applied:
 ```bash
