@@ -67,14 +67,16 @@ test('API Calls - Admin Center', async ({ browser }) => {
   // Open the detail view of the most recent call
   await page.getByRole('cell', { name: PLUGIN }).first().click();
 
-  const dialog = page.getByRole('dialog', { name: 'api-call-detail' });
-  await dialog.waitFor();
-  await dialog.getByText('Request Headers').waitFor();
-  await dialog.getByText('Response Content').waitFor();
-  await expect(dialog.getByText(/api\.frankfurter\.app/).first()).toBeVisible();
+  // Detail view opens in a drawer (named by its title)
+  const drawer = page.getByRole('dialog', { name: 'API Call', exact: true });
+  await drawer.waitFor();
+  await drawer.getByText('Request Headers').waitFor();
+  await drawer.getByText('Response Content').waitFor();
+  await expect(drawer.getByText(/api\.frankfurter\.app/).first()).toBeVisible();
 
-  await dialog.getByText('Content-Type').first().waitFor();
+  await drawer.getByText('Content-Type').first().waitFor();
   await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
 
   // Settings are available from the panel
   await page.getByRole('button', { name: 'API Call Settings' }).click();

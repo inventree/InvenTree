@@ -365,7 +365,6 @@ export default function ApiCallTable({
         position='right'
         size='xl'
         title={<StylishText size='xl'>{t`API Call`}</StylishText>}
-        aria-label='api-call-detail'
       >
         {selected.pk && <ApiCallDetail pk={selected.pk} />}
       </Drawer>
