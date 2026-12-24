@@ -621,7 +621,7 @@ test('Settings - Admin - Parameter', async ({ browser }) => {
       })
       .click();
 
-    await page.getByText('Add Parameter').waitFor();
+    await page.getByRole('banner').getByText('Add Parameter').first().waitFor();
 
     // Select the new template
     const templateField = page.getByRole('combobox', {
