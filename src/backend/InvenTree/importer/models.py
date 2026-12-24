@@ -69,6 +69,13 @@ class DataImportSession(models.Model):
         """Save the DataImportSession object."""
         initial = self.pk is None
 
+        # Retrieve any dataset already parsed from the provided file (e.g. during validation)
+        # This must happen *before* saving, as self.data_file is then replaced
+        # with a new reference to the stored file (which would need to be parsed again)
+        dataset = (
+            importer.operations.get_cached_dataset(self.data_file) if initial else None
+        )
+
         self.clean()
 
         super().save(*args, **kwargs)
@@ -77,7 +84,7 @@ class DataImportSession(models.Model):
             # New object - run initial setup
             self.status = DataImportStatusCode.INITIAL.value
             self.progress = 0
-            self.extract_columns()
+            self.extract_columns(dataset=dataset)
 
     timestamp = models.DateTimeField(auto_now_add=True, verbose_name=_('Timestamp'))
 
@@ -253,7 +260,7 @@ class DataImportSession(models.Model):
         except (AttributeError, FieldDoesNotExist):
             return None
 
-    def extract_columns(self) -> None:
+    def extract_columns(self, dataset=None) -> None:
         """Run initial column extraction and mapping.
 
         This method is called when the import session is first created.
@@ -261,9 +268,15 @@ class DataImportSession(models.Model):
         - Extract column names from the data file
         - Create a default mapping for each field in the serializer
         - Find a default "backup" value for each field (if one exists)
+
+        Arguments:
+            dataset: Optional dataset already parsed from the data file (otherwise the file is loaded)
         """
         # Extract list of column names from the file
-        self.columns = importer.operations.extract_column_names(self.data_file)
+        if dataset is not None:
+            self.columns = importer.operations.normalize_headers(dataset.headers)
+        else:
+            self.columns = importer.operations.extract_column_names(self.data_file)
 
         serializer_fields = self.available_fields()
 
