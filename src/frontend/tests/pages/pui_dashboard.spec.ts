@@ -4,7 +4,6 @@ import { createApi } from '../api.js';
 import { test } from '../baseFixtures.js';
 import { allaccessuser } from '../defaults.js';
 import { doCachedLogin } from '../login.js';
-import { setPluginState } from '../settings.js';
 
 const resetDashboard = async (page: Page) => {
   await page.getByLabel('dashboard-menu').click();
@@ -83,11 +82,7 @@ test('Dashboard - Stocktake', async ({ browser }) => {
 });
 
 test('Dashboard - Plugins', async ({ browser }) => {
-  // Ensure that the "SampleUI" plugin is enabled
-  await setPluginState({
-    plugin: 'sampleui',
-    state: true
-  });
+  // Note: the SampleUI plugin is enabled globally, see global-setup.ts
 
   const page = await doCachedLogin(browser);
 

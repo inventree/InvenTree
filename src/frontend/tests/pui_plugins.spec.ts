@@ -185,11 +185,7 @@ test('Plugins - Panels', async ({ browser }) => {
     value: true
   });
 
-  // Ensure that the SampleUI plugin is enabled
-  await setPluginState({
-    plugin: 'sampleui',
-    state: true
-  });
+  // Note: the SampleUI plugin is enabled globally (see global-setup.ts)
 
   // Navigate to the "part" page
   await navigate(page, 'part/69/');
@@ -227,12 +223,6 @@ test('Plugins - Panels', async ({ browser }) => {
   await page.getByText('Plugin Part Details').last().waitFor();
   await getDetailsItem(page, 'In Stock').waitFor();
   await getDetailsItem(page, 'Category').waitFor();
-
-  // Disable the plugin, and ensure it is no longer visible
-  await setPluginState({
-    plugin: 'sampleui',
-    state: false
-  });
 });
 
 /**
@@ -243,18 +233,10 @@ test('Plugins - Custom Admin', async ({ browser }) => {
     user: adminuser
   });
 
-  // Ensure that the SampleUI plugin is enabled, and open the plugin drawer.
-  // Note: other tests (running concurrently) may toggle this plugin,
-  // which reloads the plugin registry - so retry if required
-  await expect(async () => {
-    await setPluginState({
-      plugin: 'sampleui',
-      state: true
-    });
-
-    await navigate(page, 'settings/admin/plugin/');
-    await page.getByText('SampleUI').first().click({ timeout: 10000 });
-  }).toPass({ timeout: 60000 });
+  // Open the plugin drawer for the SampleUI plugin
+  // (which is enabled globally, see global-setup.ts)
+  await navigate(page, 'settings/admin/plugin/');
+  await page.getByText('SampleUI').first().click();
 
   // Ensure that the custom admin elements are visible
   await page.getByRole('button', { name: 'Plugin Information' }).click();
@@ -277,7 +259,6 @@ test('Plugins - Table Actions', async ({ browser }) => {
   const page = await doCachedLogin(browser, { user: adminuser });
 
   await setSettingState({ setting: 'ENABLE_PLUGINS_INTERFACE', value: true });
-  await setPluginState({ plugin: 'sampleui', state: true });
 
   const stockItemsResponse = page.waitForResponse((response) => {
     const url = new URL(response.url());
@@ -324,15 +305,12 @@ test('Plugins - Table Actions', async ({ browser }) => {
       await dialog.accept();
     })
   ]);
-
-  await setPluginState({ plugin: 'sampleui', state: false });
 });
 
 test('Plugins - Routes', async ({ browser }) => {
   const page = await doCachedLogin(browser, { user: adminuser });
 
   await setSettingState({ setting: 'ENABLE_PLUGINS_INTERFACE', value: true });
-  await setPluginState({ plugin: 'sampleui', state: true });
 
   // Basic route, without parameters
   await navigate(page, 'plugin/sampleui/test/');
@@ -346,15 +324,12 @@ test('Plugins - Routes', async ({ browser }) => {
   // Unknown plugin route
   await navigate(page, 'plugin/sampleui/does-not-exist/');
   await expect(page.getByText('Sample Plugin Route')).toHaveCount(0);
-
-  await setPluginState({ plugin: 'sampleui', state: false });
 });
 
 test('Plugins - Table Actions Disabled', async ({ browser }) => {
   const page = await doCachedLogin(browser, { user: adminuser });
 
   await setSettingState({ setting: 'ENABLE_PLUGINS_INTERFACE', value: true });
-  await setPluginState({ plugin: 'sampleui', state: true });
 
   try {
     await navigate(page, 'stock/location/index/');
@@ -389,7 +364,6 @@ test('Plugins - Table Actions Disabled', async ({ browser }) => {
     await expect(action).toHaveCount(0);
   } finally {
     await setSettingState({ setting: 'ENABLE_PLUGINS_INTERFACE', value: true });
-    await setPluginState({ plugin: 'sampleui', state: false });
   }
 });
 

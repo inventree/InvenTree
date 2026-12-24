@@ -8,7 +8,8 @@ import {
   getDetailsValue,
   loadTab,
   navigate,
-  openDetailAction
+  openDetailAction,
+  submitForm
 } from './helpers';
 import { doCachedLogin } from './login';
 import { setSettingState } from './settings';
@@ -117,8 +118,7 @@ test('Forms - Stock Item Validation', async ({ browser }) => {
 
   // Correct the price
   await page.getByLabel('number-field-purchase_price').fill('1.2345');
-  await page.getByRole('button', { name: 'Submit' }).click();
-  await page.getByText('Item Updated').waitFor();
+  await submitForm(page, 'Item Updated');
 
   // Ensure the stock item has been updated correctly
   await page.getByText('$151.8435').waitFor();
@@ -370,8 +370,7 @@ test('Forms - Nested Object Field', async ({ browser }) => {
     .getByLabel('text-field-initial_supplier.sku', { exact: true })
     .fill(skuValue);
 
-  await page.getByRole('button', { name: 'Submit' }).click();
-  await page.getByText('Item Created').waitFor();
+  await submitForm(page, 'Item Created');
 
   // Confirm the part was created with the expected name
   await page.getByText(partName).first().waitFor();
@@ -409,8 +408,7 @@ test('Forms - Initial Stock Field', async ({ browser }) => {
       .fill('production');
     await page.getByText('Electronics production facility').click();
 
-    await page.getByRole('button', { name: 'Submit' }).click();
-    await page.getByText('Item Created').waitFor();
+    await submitForm(page, 'Item Created');
 
     await page.getByText(partName).first().click();
     await page
@@ -448,8 +446,7 @@ test('Forms - Default Part Location', async ({ browser }) => {
   await page.getByLabel('tree-field-default_location').fill('production');
   await page.getByText('Electronics production facility').click();
 
-  await page.getByRole('button', { name: 'Submit' }).click();
-  await page.getByText('Item Created').waitFor();
+  await submitForm(page, 'Item Created');
 
   // Check that the part's default location is selected when adding a stock item
   await page
@@ -544,8 +541,7 @@ test('Forms - Default Category Location', async ({ browser }) => {
     // Change the part's default stock location to "Electornics Lab/Reel Storage"
     await page.getByLabel('tree-field-default_location').fill('Reel Storage');
     await page.getByText('Storage for component reels').click();
-    await page.getByRole('button', { name: 'Submit' }).click();
-    await page.getByText('Item Updated').waitFor();
+    await submitForm(page, 'Item Updated');
 
     await page
       .getByLabel('panel-tabs-part')

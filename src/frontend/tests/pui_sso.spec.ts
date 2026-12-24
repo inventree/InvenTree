@@ -145,6 +145,12 @@ test('SSO - Deep Link Redirect Target', async ({ page }) => {
   await navigate(page, logoutUrl, { waitUntil: 'load' });
   await page.waitForURL('**/web/login');
 
+  // Wait for the login page to finish loading before navigating away.
+  // Navigating while the logout / login requests are still in flight aborts
+  // them, which logs a console error (in Firefox) and fails the test.
+  await page.getByRole('button', { name: 'Mock SSO' }).waitFor();
+  await page.waitForLoadState('networkidle');
+
   // The CUI compatibility redirect only exists on the backend
   const backendUrl = new URL('/', apiUrl).toString();
 
