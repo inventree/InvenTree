@@ -38,7 +38,8 @@
       "0052_remove_notesimage_model_id_and_more",
       "0053_inventreesetting_touched_inventreesetting_updated_and_more",
       "0054_upload_size_validator",
-      "0055_data_output_subdir"
+      "0055_data_output_subdir",
+      "0056_api_call_record"
     ],
     "company": [
       "0001_initial",
