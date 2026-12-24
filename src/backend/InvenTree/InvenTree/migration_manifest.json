@@ -37,7 +37,8 @@
       "0051_auto_20260525_0956",
       "0052_remove_notesimage_model_id_and_more",
       "0053_inventreesetting_touched_inventreesetting_updated_and_more",
-      "0054_upload_size_validator"
+      "0054_upload_size_validator",
+      "0055_data_output_subdir"
     ],
     "company": [
       "0001_initial",
