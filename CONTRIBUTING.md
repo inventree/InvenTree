@@ -101,7 +101,7 @@ src/frontend/src/
 The project uses [Invoke](https://www.pyinvoketasks.com/) (`tasks.py`) as the task runner.
 
 ```bash
-# One-time setup: creates venv at dev/venv/, installs deps, sets up pre-commit hooks
+# One-time setup: creates venv at dev/venv/, installs deps, sets up prek git hooks
 invoke dev.setup-dev
 
 # Apply database migrations (and detect/create new migration files if required)
@@ -166,7 +166,9 @@ Locally, tests run with a single worker (required for Vite HMR compatibility). I
 
 ## Code Style and Linting
 
-All formatting and linting runs automatically on commit via pre-commit hooks. Never skip them.
+All formatting and linting runs automatically on commit via [prek](https://prek.j178.dev/) git hooks (configured in `.pre-commit-config.yaml`). Run `prek run --all-files` to check everything manually. Never skip them.
+
+Submitted pull requests will fail if they do not pass the code style and linting checks. Ensure all code is properly formatted and linted before committing. Follow the [development setup](#development-setup) instructions to run code formatting automatically on commit.
 
 ### Python (Backend)
 
@@ -223,7 +225,7 @@ yarn biome format .     # Format only
 
 ### Dependencies
 
-**Python:** Add packages to `src/backend/requirements.in` (or `requirements-dev.in` for dev-only tools). The pre-commit hook runs `pip-compile` automatically on commit to regenerate `requirements.txt`. Never edit `requirements.txt` directly.
+**Python:** Add packages to `src/backend/requirements.in` (or `requirements-dev.in` for dev-only tools). The prek hook runs `pip-compile` automatically on commit to regenerate `requirements.txt`. Never edit `requirements.txt` directly.
 
 **Frontend:** Add packages with `yarn add <package>` from `src/frontend/`.
 
@@ -250,7 +252,7 @@ CI uses path-based filtering — only affected jobs run per PR. Coverage tracked
 
 - **REST API versioning:** Endpoint changes must not break the published API schema. Run `invoke dev.schema` and check the diff before opening a PR.
 - **Plugin safety:** The plugin system (`plugin/`) is a public extension point; avoid breaking its interfaces.
-- **No hardcoded secrets:** gitleaks runs in pre-commit and CI — any credential-shaped string will block merges.
+- **No hardcoded secrets:** gitleaks runs in prek and CI — any credential-shaped string will block merges.
 - **Database portability:** Code must work on PostgreSQL, MySQL/MariaDB, and SQLite. Avoid database-specific SQL or ORM features.
 - **Frontend translations:** Every user-visible string must be wrapped in a Lingui `t` macro or `<Trans>` component.
 - **Test tagging:** Tag slow or special tests (`@tag('migration_test')`, `@tag('performance_test')`) so CI can filter them selectively.

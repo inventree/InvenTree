@@ -208,8 +208,8 @@ nav:
     - Database Admin Interface: settings/db_admin.md
     - Setup:
       - User Permissions: settings/permissions.md
-      - Single Sign on: settings/SSO.md
-      - Multi Factor Authentication: settings/MFA.md
+      - Single Sign-On: settings/SSO.md
+      - Multi-Factor Authentication: settings/MFA.md
       - SCIM Provisioning: settings/SCIM.md
       - Email Settings: settings/email.md
     - Operations:

@@ -701,7 +701,7 @@ export function handleVerifyTotp(
     }).then(() => {
       showNotification({
         title: t`MFA Setup successful`,
-        message: t`MFA via TOTP has been set up successfully; you will need to login again.`,
+        message: t`Authenticator app registered successfully; you will need to log in again.`,
         color: 'green'
       });
       doLogout(navigate);

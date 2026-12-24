@@ -15,6 +15,7 @@ import {
   showCalendarView,
   showParametricView,
   showTableView,
+  submitForm,
   tableSearch,
   waitForDataOutput
 } from '../helpers.ts';
@@ -199,8 +200,7 @@ test('Build Order - Reference', async ({ browser }) => {
   await page.getByText('MAST | Master Assembly').click();
 
   // Submit the form
-  await page.getByRole('button', { name: 'Submit' }).click();
-  await page.getByText('Item Created').waitFor();
+  await submitForm(page, 'Item Created');
 
   // Back to the "build order" page - to create a new order
   await navigate(page, 'manufacturing/index/buildorders');
@@ -579,8 +579,7 @@ test('Build Order - Consume Stock', async ({ browser }) => {
   // Duplicate this build order, to ensure a fresh run each time
   await page.getByRole('button', { name: 'action-menu-build-order-' }).click();
   await page.getByRole('menuitem', { name: 'Duplicate' }).click();
-  await page.getByRole('button', { name: 'Submit' }).click();
-  await page.getByText('Item Created').waitFor();
+  await submitForm(page, 'Item Created');
 
   // Issue the order
   await page.getByRole('button', { name: 'Issue Order' }).click();
