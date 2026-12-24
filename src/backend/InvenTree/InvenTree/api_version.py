@@ -6,7 +6,7 @@ INVENTREE_API_VERSION = 608
 
 INVENTREE_API_TEXT = """
 
-v608 -> 2026-12-24 : https://github.com/inventree/InvenTree/pull/XXXXX
+v608 -> 2026-12-24 : https://github.com/inventree/InvenTree/pull/13647
     - Adds "lead_time_days" field to the SupplierPart API
     - Adds API endpoint to refresh a SupplierPart from its supplier, using a SupplierDataMixin plugin
 
