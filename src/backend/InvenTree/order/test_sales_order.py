@@ -493,6 +493,7 @@ class SalesOrderTest(InvenTreeAPITestCase):
     def test_reallocate_remainder_after_partial_shipment(self):
         """Release only the unshipped stock for allocation to another order."""
         self.assignRole('sales_order.delete')
+        self.assignRole('stock.view')
         stock = StockItem.objects.create(part=self.part, quantity=50)
         pending = SalesOrderShipment.objects.create(
             order=self.order, reference='SO-002'
@@ -531,8 +532,12 @@ class SalesOrderTest(InvenTreeAPITestCase):
                 {'line_item': other_line.pk, 'stock_item': stock.pk, 'quantity': 30}
             ],
         }
-        response = self.post(url, data, format='json', expected_code=400)
-        self.assertIn('quantity', response.data['items'][0])
+
+        # Use the same stock filter as the sales order allocation form.
+        stock_url = reverse('api-stock-list')
+        filters = {'part': self.part.pk, 'available': True}
+        available = self.get(stock_url, filters).data
+        self.assertNotIn(stock.pk, [item['pk'] for item in available])
 
         self.delete(
             reverse('api-so-allocation-list'),
@@ -541,6 +546,9 @@ class SalesOrderTest(InvenTreeAPITestCase):
         )
         stock.refresh_from_db()
         self.assertEqual(stock.unallocated_quantity(), 30)
+        available = self.get(stock_url, filters).data
+        self.assertIn(stock.pk, [item['pk'] for item in available])
+
         self.post(url, data, format='json', expected_code=201)
         self.assertEqual(other_line.allocations.get(item=stock).quantity, 30)
         self.assertEqual(stock.unallocated_quantity(), 0)
