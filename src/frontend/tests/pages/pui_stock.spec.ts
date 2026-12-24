@@ -568,8 +568,11 @@ test('Stock - Stock Actions', async ({ browser }) => {
   await page.getByText('Scanned stock item into location').waitFor();
 
   // Add "zero" stock - ensure the quantity stays the same
+  // Pressing "Enter" in the quantity field submits the form
   await launchStockAction('add');
-  await page.getByRole('button', { name: 'Submit' }).click();
+  await expect(page.getByLabel('number-field-quantity')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Submit' })).toBeHidden();
   await page.getByText('Quantity: 123').first().waitFor();
 
   // Add stock, and change status
@@ -584,7 +587,9 @@ test('Stock - Stock Actions', async ({ browser }) => {
 
   // Remove "zero" stock - ensure the quantity stays the same
   await launchStockAction('remove');
-  await page.getByRole('button', { name: 'Submit' }).click();
+  await expect(page.getByLabel('number-field-quantity')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Submit' })).toBeHidden();
   await page.getByText('Quantity: 135').first().waitFor();
 
   // Remove stock, and change status
@@ -596,9 +601,20 @@ test('Stock - Stock Actions', async ({ browser }) => {
   await page.getByText('36').first().waitFor();
   await page.getByText('Damaged').first().waitFor();
 
-  // Count stock and change status (reverting to original value)
+  // Count stock using only the keyboard: type the quantity and press "Enter"
   await launchStockAction('count');
-  await page.getByLabel('number-field-quantity').fill('123');
+  await expect(page.getByLabel('number-field-quantity')).toBeFocused();
+  await page.keyboard.type('50');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Submit' })).toBeHidden();
+  await page.getByText('Quantity: 50').first().waitFor();
+
+  // Count stock and change status (reverting to original value)
+  // The quantity field is focused and selected, so typing replaces the value
+  await launchStockAction('count');
+  await expect(page.getByLabel('number-field-quantity')).toBeFocused();
+  await page.keyboard.type('123');
+  await expect(page.getByLabel('number-field-quantity')).toHaveValue('123');
   await setStockStatus('Incoming goods inspection');
   await page.getByRole('button', { name: 'Submit' }).click();
 
