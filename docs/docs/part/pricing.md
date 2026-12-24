@@ -31,7 +31,7 @@ Additionally, the following information is stored for each part, in relation to 
 
 ## Pricing Permissions
 
-Access to part pricing data is controlled by the dedicated *Pricing* [user role](../settings/permissions.md#roles). This role is separate from the *Parts* role, allowing pricing information to be restricted (or granted) independently of general part data. For example, a group may be allowed to view and edit parts, without being able to see what those parts cost.
+Access to part pricing data is controlled by the dedicated *Pricing* [user role](../concepts/permissions.md#roles). This role is separate from the *Parts* role, allowing pricing information to be restricted (or granted) independently of general part data. For example, a group may be allowed to view and edit parts, without being able to see what those parts cost.
 
 The *Pricing* role covers the following data:
 

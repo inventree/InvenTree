@@ -34,7 +34,7 @@ This mixin allows you to define [custom database models](../models.md) within yo
 
 ### Model Permissions
 
-Some database operations within the InvenTree ecosystem may require custom permissions checks - to determine which actions a user can perform against a given model. As models defined by plugins are not part of the InvenTree [role system](../../settings/permissions.md), you may need to implement a custom permission check method on your model class.
+Some database operations within the InvenTree ecosystem may require custom permissions checks - to determine which actions a user can perform against a given model. As models defined by plugins are not part of the InvenTree [role system](../../concepts/permissions.md), you may need to implement a custom permission check method on your model class.
 
 Each model class can implement a `check_user_permission` classmethod, which will be called by the InvenTree permission system when checking permissions for that model. This method should return `True` if the user has the required permission, and `False` otherwise.
 
