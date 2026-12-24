@@ -190,13 +190,53 @@ export const useLocalState = create<LocalStateProps>()(
   )
 );
 
+type ProfileKey = 'language' | 'theme' | 'widgets';
+
+// Per-key queue of profile updates.
+// Each PATCH replaces the whole value for its key, and several can be
+// triggered in quick succession (e.g. adding a dashboard widget updates both
+// the widget list and the layouts). Sent concurrently, the server may apply
+// them out of order and keep a stale value. So, per key, only one request is
+// in flight at a time, and only the most recent pending value is sent next.
+const profilePatchQueue: Partial<
+  Record<ProfileKey, { inFlight: boolean; pending?: { value: any } }>
+> = {};
+
+function flushProfilePatch(key: ProfileKey) {
+  const entry = profilePatchQueue[key];
+
+  if (!entry) return;
+
+  if (!entry.pending) {
+    entry.inFlight = false;
+    return;
+  }
+
+  const { value } = entry.pending;
+  entry.pending = undefined;
+  entry.inFlight = true;
+
+  api
+    .patch(apiUrl(ApiEndpoints.user_me_profile), { [key]: value })
+    .catch((error) => {
+      console.error(`Failed to update user profile '${key}':`, error);
+    })
+    .finally(() => flushProfilePatch(key));
+}
+
 /*
 pushes changes in user profile to backend
 */
-export function patchUser(key: 'language' | 'theme' | 'widgets', val: any) {
+export function patchUser(key: ProfileKey, val: any) {
   const uid = useUserState.getState().userId();
   if (uid) {
-    api.patch(apiUrl(ApiEndpoints.user_me_profile), { [key]: val });
+    const entry = profilePatchQueue[key] ?? { inFlight: false };
+    entry.pending = { value: val };
+    profilePatchQueue[key] = entry;
+
+    if (!entry.inFlight) {
+      flushProfilePatch(key);
+    }
   } else {
     console.warn('user not logged in, not patching');
   }
