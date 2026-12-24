@@ -4,7 +4,6 @@ import { createApi } from '../api.js';
 import { test } from '../baseFixtures.js';
 import { allaccessuser } from '../defaults.js';
 import { doCachedLogin } from '../login.js';
-import { setPluginState } from '../settings.js';
 
 const resetDashboard = async (page: Page) => {
   await page.getByLabel('dashboard-menu').click();
@@ -83,11 +82,7 @@ test('Dashboard - Stocktake', async ({ browser }) => {
 });
 
 test('Dashboard - Plugins', async ({ browser }) => {
-  // Ensure that the "SampleUI" plugin is enabled
-  await setPluginState({
-    plugin: 'sampleui',
-    state: true
-  });
+  // Note: the SampleUI plugin is enabled globally, see global-setup.ts
 
   const page = await doCachedLogin(browser);
 
@@ -129,6 +124,30 @@ test('Dashboard - Preserve widget sizes', async ({ browser }) => {
     user: user
   });
   await resetDashboard(page);
+  await page.getByText('Use the menu to add widgets').waitFor();
+
+  // Adding a widget sends several profile PATCHes in quick succession.
+  // Hold back the first one, so it reaches the server last unless the app
+  // sends them in order (previously a stale value could win the race).
+  let delayedPatch = false;
+  let delayedPatchDone: () => void = () => {};
+  const delayedPatchFinished = new Promise<void>((resolve) => {
+    delayedPatchDone = resolve;
+  });
+
+  await page.route('**/api/user/me/profile/', async (route) => {
+    if (route.request().method() !== 'PATCH' || delayedPatch) {
+      await route.continue();
+      return;
+    }
+
+    delayedPatch = true;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    // Send it, and wait for the server to apply it
+    const response = await route.fetch();
+    await route.fulfill({ response });
+    delayedPatchDone();
+  });
 
   // Add widget A; this also persists to the backend user profile.
   await page.getByLabel('dashboard-menu').click();
@@ -137,11 +156,54 @@ test('Dashboard - Preserve widget sizes', async ({ browser }) => {
   await page.getByLabel('add-widget-ovr-so').click();
   await page.getByRole('banner').getByRole('button').click();
   await page.getByText('Overdue Sales Orders').waitFor();
-  await page.waitForTimeout(100);
 
-  // Inflate widget A on the backend profile and reload. The auth flow on
-  // page load rehydrates layouts from the profile, not localStorage, so a
-  // localStorage-only edit would be wiped out on reload.
+  // Return the (w, h) of widget A for each breakpoint, or null if any
+  // breakpoint is missing it
+  const sizesOf = (layouts: Record<string, any[]>) => {
+    const bps = Object.keys(layouts);
+    if (bps.length == 0) return null;
+    const sizes: Record<string, [number, number]> = {};
+    for (const bp of bps) {
+      const entry = (layouts[bp] ?? []).find((i: any) => i?.i === 'ovr-so');
+      if (!entry) return null;
+      sizes[bp] = [entry.w, entry.h];
+    }
+    return sizes;
+  };
+
+  const allTarget = (sizes: Record<string, [number, number]> | null) =>
+    !!sizes &&
+    Object.values(sizes).every(([w, h]) => w === TARGET_W && h === TARGET_H);
+
+  // The grid layout is written to localStorage asynchronously, once the
+  // widget has rendered - wait until it contains widget A
+  await expect
+    .poll(async () => sizesOf(await readLayouts(page)), { timeout: 10000 })
+    .not.toBeNull();
+
+  const api = await createApi({
+    username: user.username,
+    password: user.testcred
+  });
+
+  // Wait for the held-back PATCH (and so every PATCH from the app) to land,
+  // so they can't race with (and overwrite) the PATCH below
+  await delayedPatchFinished;
+  await page.unrouteAll({ behavior: 'wait' });
+
+  await expect
+    .poll(
+      async () => {
+        const profile = await (await api.get('user/me/profile/')).json();
+        const widgets = profile?.widgets?.widgets ?? [];
+        return widgets.includes('ovr-so')
+          ? sizesOf(profile?.widgets?.layouts ?? {})
+          : null;
+      },
+      { timeout: 10000 }
+    )
+    .not.toBeNull();
+
   const current = await readLayouts(page);
   const inflated: Record<string, any[]> = {};
   for (const bp of Object.keys(current)) {
@@ -150,31 +212,33 @@ test('Dashboard - Preserve widget sizes', async ({ browser }) => {
     );
   }
 
-  const api = createApi({
-    username: user.username,
-    password: user.testcred
-  });
-
-  await (await api).patch('user/me/profile/', {
-    data: {
-      widgets: {
-        widgets: ['ovr-so'],
-        layouts: inflated
+  // Inflate widget A on the backend profile and reload. The auth flow on
+  // page load rehydrates layouts from the profile, not localStorage, so a
+  // localStorage-only edit would be wiped out on reload.
+  // Retried as a block, in case a late PATCH from the page clobbers ours.
+  await expect(async () => {
+    const response = await api.patch('user/me/profile/', {
+      data: {
+        widgets: {
+          widgets: ['ovr-so'],
+          layouts: inflated
+        }
       }
-    }
-  });
+    });
+    expect(response.ok()).toBeTruthy();
 
-  await page.reload();
-  await page.getByText('Overdue Sales Orders').waitFor();
-  await page.waitForTimeout(100);
+    await page.reload();
+    await page.getByText('Overdue Sales Orders').waitFor();
 
-  // Sanity: profile rehydration produced the inflated values.
-  for (const [bp, items] of Object.entries(await readLayouts(page))) {
-    const entry = (items as any[]).find((i) => i?.i === 'ovr-so');
+    // Sanity: profile rehydration produced the inflated values.
+    await expect
+      .poll(async () => allTarget(sizesOf(await readLayouts(page))), {
+        timeout: 5000
+      })
+      .toBe(true);
+  }).toPass({ timeout: 30000 });
 
-    expect(entry?.w, `${bp}: ovr-so missing or wrong w`).toBe(TARGET_W);
-    expect(entry?.h, `${bp}: ovr-so missing or wrong h`).toBe(TARGET_H);
-  }
+  await api.dispose();
 
   // Add widget B. With the bug, this clobbered widget A back to minW/minH.
   await page.getByLabel('dashboard-menu').click();
@@ -183,11 +247,19 @@ test('Dashboard - Preserve widget sizes', async ({ browser }) => {
   await page.getByLabel('add-widget-ovr-po').click();
   await page.getByRole('banner').getByRole('button').click();
   await page.getByText('Overdue Purchase Orders').waitFor();
-  await page.waitForTimeout(100);
 
-  for (const [bp, items] of Object.entries(await readLayouts(page))) {
-    const entry = (items as any[]).find((i) => i?.i === 'ovr-so');
-    expect(entry?.w, `${bp}: ovr-so width was reset`).toBe(TARGET_W);
-    expect(entry?.h, `${bp}: ovr-so height was reset`).toBe(TARGET_H);
+  // addWidget updates the layouts in the same render that shows widget B,
+  // so any reset of widget A has happened by now. Allow a short settle for
+  // any follow-up layout callback from react-grid-layout.
+  // Note: widget B itself is not written to the stored layouts until the
+  // grid reports a layout change, so it can't be waited on here.
+  await page.waitForTimeout(500);
+
+  const finalSizes = sizesOf(await readLayouts(page));
+  expect(finalSizes, 'ovr-so missing from layouts').not.toBeNull();
+
+  for (const [bp, [w, h]] of Object.entries(finalSizes ?? {})) {
+    expect(w, `${bp}: ovr-so width was reset`).toBe(TARGET_W);
+    expect(h, `${bp}: ovr-so height was reset`).toBe(TARGET_H);
   }
 });

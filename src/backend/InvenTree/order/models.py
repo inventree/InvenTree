@@ -18,6 +18,7 @@ from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
 import structlog
+from auditlog.context import disable_auditlog
 from djmoney.contrib.exchange.exceptions import MissingRate
 from djmoney.contrib.exchange.models import convert_money
 from djmoney.money import Money
@@ -101,6 +102,7 @@ from order.status_codes import (
 from part import models as PartModels
 from plugin.base.integration.AllocateMixin import apply_allocate_mixin
 from plugin.events import bulk_trigger_event, trigger_event
+from stock.allocations import record_allocations_created
 from stock.events import StockEvents
 from stock.status_codes import StockHistoryCode, StockStatus
 from users.ruleset import RuleSetEnum
@@ -1758,7 +1760,9 @@ class SalesOrder(SalesOrderFeatureMixin, AuditedOrderMixin, TotalPriceMixin, Ord
             if unallocated <= 0:
                 continue
 
-            available_stock = stock.models.StockItem.objects.filter(
+            available_stock = stock.models.StockItem.objects.select_related(
+                'part', 'location', 'purchase_order__supplier'
+            ).filter(
                 stock.models.StockItem.IN_STOCK_FILTER,
                 stock.models.StockItem.allowed_expiry_filter(
                     'STOCK_ALLOW_EXPIRED_SALE'
@@ -1842,6 +1846,7 @@ class SalesOrder(SalesOrderFeatureMixin, AuditedOrderMixin, TotalPriceMixin, Ord
                     break
 
         SalesOrderAllocation.objects.bulk_create(new_allocations, batch_size=250)
+        record_allocations_created(new_allocations)
 
     @transaction.atomic
     def allocate_serial_numbers(
@@ -1883,9 +1888,9 @@ class SalesOrder(SalesOrderFeatureMixin, AuditedOrderMixin, TotalPriceMixin, Ord
         # rather than querying once per requested serial number
         candidate_items = {}
 
-        for item in stock.models.StockItem.objects.filter(
-            part=part, serial__in=serials, quantity=1
-        ):
+        for item in stock.models.StockItem.objects.select_related(
+            'part', 'location', 'purchase_order__supplier'
+        ).filter(part=part, serial__in=serials, quantity=1):
             candidate_items.setdefault(item.serial, item)
 
         for serial in serials:
@@ -1949,6 +1954,7 @@ class SalesOrder(SalesOrderFeatureMixin, AuditedOrderMixin, TotalPriceMixin, Ord
         ]
 
         SalesOrderAllocation.objects.bulk_create(allocations, batch_size=250)
+        record_allocations_created(allocations)
 
         return allocations
 
@@ -3443,8 +3449,12 @@ class SalesOrderAllocation(SalesOrderFeatureMixin, models.Model):
         except PartModels.Part.DoesNotExist:
             errors['line'] = _('Cannot allocate stock to a line without a part')
 
-        if self.quantity > self.item.quantity:
-            errors['quantity'] = _('Allocation quantity cannot exceed stock quantity')
+        # Editing an active (unshipped) allocation to zero is permitted (it will be deleted)
+        deleting = (
+            not self._state.adding
+            and self.quantity == 0
+            and not (self.shipment_id and self.shipment.shipment_date is not None)
+        )
 
         # Expired stock may only be newly allocated if permitted
         # (existing allocations of since-expired stock remain editable)
@@ -3454,28 +3464,34 @@ class SalesOrderAllocation(SalesOrderFeatureMixin, models.Model):
             except ValidationError as exc:
                 errors['item'] = exc.messages
 
-        # Ensure that we do not 'over allocate' a stock item
-        build_allocation_count = self.item.build_allocation_count()
-        sales_allocation_count = self.item.sales_order_allocation_count(
-            exclude_allocations={'pk': self.pk}
-        )
-        transfer_allocation_count = self.item.transfer_order_allocation_count()
+        if not deleting:
+            if self.quantity > self.item.quantity:
+                errors['quantity'] = _(
+                    'Allocation quantity cannot exceed stock quantity'
+                )
 
-        total_allocation = (
-            build_allocation_count
-            + sales_allocation_count
-            + transfer_allocation_count
-            + self.quantity
-        )
+            # Ensure that we do not 'over allocate' a stock item
+            build_allocation_count = self.item.build_allocation_count()
+            sales_allocation_count = self.item.sales_order_allocation_count(
+                exclude_allocations={'pk': self.pk}
+            )
+            transfer_allocation_count = self.item.transfer_order_allocation_count()
 
-        if total_allocation > self.item.quantity:
-            errors['quantity'] = _('Stock item is over-allocated')
+            total_allocation = (
+                build_allocation_count
+                + sales_allocation_count
+                + transfer_allocation_count
+                + self.quantity
+            )
 
-        if self.quantity <= 0:
-            errors['quantity'] = _('Allocation quantity must be greater than zero')
+            if total_allocation > self.item.quantity:
+                errors['quantity'] = _('Stock item is over-allocated')
 
-        if self.item.serial and self.quantity != 1:
-            errors['quantity'] = _('Quantity must be 1 for serialized stock item')
+            if self.quantity <= 0:
+                errors['quantity'] = _('Allocation quantity must be greater than zero')
+
+            if self.item.serial and self.quantity != 1:
+                errors['quantity'] = _('Quantity must be 1 for serialized stock item')
 
         if self.shipment and self.line.order != self.shipment.order:
             errors['line'] = _('Sales order does not match shipment')
@@ -4511,33 +4527,43 @@ class TransferOrderAllocation(TransferOrderFeatureMixin, models.Model):
         except PartModels.Part.DoesNotExist:
             errors['line'] = _('Cannot allocate stock to a line without a part')
 
-        if self.quantity > self.item.quantity:
-            errors['quantity'] = _('Allocation quantity cannot exceed stock quantity')
-
-        # Ensure that we do not 'over allocate' a stock item
-        build_allocation_count = self.item.build_allocation_count()
-        sales_allocation_count = self.item.sales_order_allocation_count(
-            exclude_allocations={'pk': self.pk}
-        )
-        transfer_allocation_count = self.item.transfer_order_allocation_count(
-            exclude_allocations={'pk': self.pk}
+        # Editing an active (open) allocation to zero is permitted (it will be deleted)
+        deleting = (
+            not self._state.adding
+            and self.quantity == 0
+            and bool(self.line_id and self.line.order.is_open)
         )
 
-        total_allocation = (
-            build_allocation_count
-            + sales_allocation_count
-            + transfer_allocation_count
-            + self.quantity
-        )
+        if not deleting:
+            if self.quantity > self.item.quantity:
+                errors['quantity'] = _(
+                    'Allocation quantity cannot exceed stock quantity'
+                )
 
-        if total_allocation > self.item.quantity:
-            errors['quantity'] = _('Stock item is over-allocated')
+            # Ensure that we do not 'over allocate' a stock item
+            build_allocation_count = self.item.build_allocation_count()
+            sales_allocation_count = self.item.sales_order_allocation_count(
+                exclude_allocations={'pk': self.pk}
+            )
+            transfer_allocation_count = self.item.transfer_order_allocation_count(
+                exclude_allocations={'pk': self.pk}
+            )
 
-        if self.quantity <= 0:
-            errors['quantity'] = _('Allocation quantity must be greater than zero')
+            total_allocation = (
+                build_allocation_count
+                + sales_allocation_count
+                + transfer_allocation_count
+                + self.quantity
+            )
 
-        if self.item.serial and self.quantity != 1:
-            errors['quantity'] = _('Quantity must be 1 for serialized stock item')
+            if total_allocation > self.item.quantity:
+                errors['quantity'] = _('Stock item is over-allocated')
+
+            if self.quantity <= 0:
+                errors['quantity'] = _('Allocation quantity must be greater than zero')
+
+            if self.item.serial and self.quantity != 1:
+                errors['quantity'] = _('Quantity must be 1 for serialized stock item')
 
         if len(errors) > 0:
             raise ValidationError(errors)
@@ -4643,8 +4669,10 @@ class TransferOrderAllocation(TransferOrderFeatureMixin, models.Model):
                 )
 
             # update our own reference to the StockItem which was split
+            # Suppress allocation audit events: the split/transfer is already recorded above
             self.item = new_item
-            self.save()
+            with disable_auditlog():
+                self.save()
         else:
             # move item directly, we don't have to split
             if not self.item.move(

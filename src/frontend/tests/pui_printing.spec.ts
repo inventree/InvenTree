@@ -9,7 +9,6 @@ import {
   waitForDataOutput
 } from './helpers.js';
 import { doCachedLogin } from './login.js';
-import { setPluginState } from './settings.js';
 
 // Test for the label editing interface
 test('Printing - Label Editing', async ({ browser }) => {
@@ -143,11 +142,8 @@ test('Printing - Report Printing', async ({ browser }) => {
 });
 
 test('Printing - Report Editing', async ({ browser }) => {
-  // activate the sample plugin for this test
-  await setPluginState({
-    plugin: 'sampleui',
-    state: true
-  });
+  // Note: the SampleUI plugin (which provides the custom template editors)
+  // is enabled globally, see global-setup.ts
 
   const page = await doCachedLogin(browser, {
     user: adminuser
@@ -208,12 +204,6 @@ test('Printing - Report Editing', async ({ browser }) => {
   const msg = (await consoleLogPromise).args();
   expect(await msg[0].jsonValue()).toBe('updatePreview');
   expect(await msg[1].jsonValue()).toBe(newTextareaValue);
-
-  // deactivate the sample plugin again after the test
-  await setPluginState({
-    plugin: 'sampleui',
-    state: false
-  });
 });
 
 // Test report printing with an intentionally broken template, to verify that errors are handled gracefully

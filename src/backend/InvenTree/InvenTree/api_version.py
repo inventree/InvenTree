@@ -1,14 +1,18 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 608
+INVENTREE_API_VERSION = 609
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
 
-v608 -> 2026-12-23 : https://github.com/inventree/InvenTree/pull/13640
+v609 -> 2026-12-23 : https://github.com/inventree/InvenTree/pull/13640
     - Adds /api/admin/api-calls/ endpoint, listing calls made by plugins to external APIs (staff users with the admin role)
     - Adds /api/admin/api-calls/summary/ endpoint, summarizing recorded API calls
+
+v608 -> 2026-12-24 : https://github.com/inventree/InvenTree/pull/13647
+    - Adds "lead_time_days" field to the SupplierPart API
+    - Adds API endpoint to refresh a SupplierPart from its supplier, using a SupplierDataMixin plugin
 
 v607 -> 2026-12-22 : https://github.com/inventree/InvenTree/pull/13626
     - StockLocation changes are now recorded in the audit log, and reported with the "history" model feature

@@ -1144,12 +1144,33 @@ def listbackups(c):
     manage(c, 'listbackups')
 
 
+def update_migration_manifest():
+    """Regenerate the manifest of migration files which ship with InvenTree.
+
+    The manifest is used to detect migration files which are not part of a release (INVE-E22).
+    It is loaded directly from its file, as it does not depend on Django.
+    """
+    import importlib.util
+
+    module_path = manage_py_dir().joinpath('InvenTree', 'migration_manifest.py')
+    spec = importlib.util.spec_from_file_location('migration_manifest', module_path)
+    migration_manifest = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration_manifest)
+
+    if migration_manifest.write_manifest():
+        warning(
+            f'Updated migration manifest: {migration_manifest.MANIFEST_FILE} - commit this file along with the migration files'
+        )
+    else:
+        info('Migration manifest is up to date')
+
+
 @task(
     pre=[wait],
     post=[rebuild_models, rebuild_thumbnails],
     help={
         'verbose': 'Print verbose output from migration commands',
-        'detect': 'Detect and create new migrations based on changes to models',
+        'detect': 'Detect and create new migrations based on changes to models, and update the migration manifest (development only)',
     },
 )
 @state_logger
@@ -1158,13 +1179,15 @@ def migrate(c, detect: bool = False, verbose: bool = False):
 
     Arguments:
         c: Command line context.
-        detect: Whether to detect and create new migrations based on changes to models. Default is False.
+        detect: Whether to detect and create new migrations based on changes to models,
+            and update the migration manifest. Development use only. Default is False.
         verbose: Whether to print verbose output from migration commands. Default is False.
     """
     info('Running InvenTree database migrations...')
 
     if detect:
         manage(c, 'makemigrations --traceback', verbose=verbose)
+        update_migration_manifest()
 
     manage(c, 'runmigrations', pty=True, verbose=verbose)
     manage(c, 'migrate --run-syncdb --traceback', verbose=verbose)
@@ -1795,7 +1818,7 @@ def gunicorn(c, address='0.0.0.0:8000', workers=None):
 
     Note: This server will not auto-reload in response to code changes.
     """
-    config_file = local_dir().joinpath('contrib', 'container', 'gunicorn.conf.py')
+    config_file = manage_py_dir().joinpath('gunicorn.conf.py')
     cmd = f'gunicorn -c {config_file} InvenTree.wsgi -b {address} --chdir {manage_py_dir()}'
 
     if workers:
