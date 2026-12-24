@@ -7,7 +7,7 @@ title: Manufacturers
 A manufacturer is a [company](../concepts/company.md) which acts as an external producer of parts and raw materials. A manufacturer may or may not also be a [supplier](./supplier.md) of those parts.
 
 !!! info
-	**Viewing**, **adding**, **editing** and **deleting** manufacturers require the corresponding [Purchase Orders user permissions](../settings/permissions.md)
+	**Viewing**, **adding**, **editing** and **deleting** manufacturers require the corresponding [Purchase Orders user permissions](../concepts/permissions.md)
 
 To access the list of manufacturers , click on the <span class="badge inventree nav main">{{ icon("shopping-cart") }} Buy</span> navigation tab and click on <span class="badge inventree nav main">{{ icon("building-factory-2") }} Manufacturers</span> option in the dropdown list.
 
@@ -26,7 +26,7 @@ Once the manufacturer page is loaded, click on the <span class="badge inventree 
 Manufacturer parts are linked to a manufacturer and defined as manufacturable items.
 
 !!! warning
-    **Viewing**, **adding**, **editing** and **deleting** manufacturer parts require the corresponding [Purchase Orders user permissions](../settings/permissions.md)
+    **Viewing**, **adding**, **editing** and **deleting** manufacturer parts require the corresponding [Purchase Orders user permissions](../concepts/permissions.md)
 
 #### Add Manufacturer Part
 

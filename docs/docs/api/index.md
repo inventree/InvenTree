@@ -191,7 +191,7 @@ The general scopes `g:read` and `g:write` cover endpoints which are not associat
 
 ### User Roles
 
-Users can only perform REST API actions which align with their assigned [role permissions](../settings/permissions.md#roles).
+Users can only perform REST API actions which align with their assigned [role permissions](../concepts/permissions.md#roles).
 Once a user has *authenticated* via the API, a list of the available roles can be retrieved from:
 
 `/api/user/me/roles/`
