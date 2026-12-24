@@ -150,7 +150,7 @@ export default function SupplierPartDetail() {
     ];
   }, [featureActions, user, supplierPart]);
 
-  const supplierPartFields = useSupplierPartFields({});
+  const supplierPartFields = useSupplierPartFields({ editing: true });
 
   const editSupplierPart = useEditApiFormModal({
     url: ApiEndpoints.supplier_part_list,
