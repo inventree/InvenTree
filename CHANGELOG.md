@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#13509](https://github.com/inventree/InvenTree/pull/13509) Adds an optional "build quantity" to build order auto-allocation (`quantity` field of the auto-allocate API endpoint), to allocate untracked stock for a number of additional build outputs rather than the entire build. Leaving it blank fully allocates the build, as before. When a build quantity is specified, the BOM setup quantity is ignored.
 - [#13509](https://github.com/inventree/InvenTree/pull/13509) Adds an option to automatically allocate untracked stock when completing build outputs (`auto_allocate_stock` and nested `allocation_options` fields of the build output complete API endpoint). Stock is allocated for the completed quantity, in addition to any existing allocations. Disabled by default. The `allow_over_allocation` option allows the allocated stock to exceed the quantity required for the build order.
 - [#13535](https://github.com/inventree/InvenTree/pull/13535) enables plugins to validate receipt of purchase order line items, and optionally prevent receipt with an error message.
+- [#13647](https://github.com/inventree/InvenTree/pull/13647) Adds an optional `lead_time_days` field to the SupplierPart model and API, recording the supplier lead time as a whole number of days. The field is displayed on the supplier part detail page, and is available as a sortable column in the supplier part table.
 
 ### Changed
 
