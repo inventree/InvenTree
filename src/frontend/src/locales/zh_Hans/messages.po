@@ -8,7 +8,7 @@ msgstr ""
 "Language: zh\n"
 "Project-Id-Version: inventree\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-17 09:47\n"
+"PO-Revision-Date: 2026-12-24 08:22\n"
 "Last-Translator: \n"
 "Language-Team: Chinese Simplified\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
@@ -22,29 +22,29 @@ msgstr ""
 #~ msgid "An error occurred while rendering this component. Refer to the console for more information."
 #~ msgstr "An error occurred while rendering this component. Refer to the console for more information."
 
-#: lib/components/Boundary.tsx:60
+#: lib/components/Boundary.tsx:138
 msgid "Error rendering component"
 msgstr "渲染组件出错"
 
-#: lib/components/Boundary.tsx:64
+#: lib/components/Boundary.tsx:142
 msgid "An error occurred while rendering this component."
 msgstr "渲染此组件时发生错误。"
 
-#: lib/components/Boundary.tsx:67
+#: lib/components/Boundary.tsx:145
 msgid "Try reloading the page, or contact your administrator if the problem persists."
 msgstr "如果问题仍然存在，请尝试重新加载页面，或联系管理员。"
 
-#: lib/components/Boundary.tsx:72
+#: lib/components/Boundary.tsx:150
 #: src/tables/settings/ErrorTable.tsx:147
 #: src/tables/settings/FailedTasksTable.tsx:65
 msgid "Error Details"
 msgstr "错误详情"
 
-#: lib/components/Boundary.tsx:79
+#: lib/components/Boundary.tsx:157
 msgid "Copy error information"
 msgstr "复制错误信息"
 
-#: lib/components/Boundary.tsx:80
+#: lib/components/Boundary.tsx:158
 msgid "Copy full error information to the clipboard"
 msgstr "将完整错误信息复制到剪贴板"
 
@@ -80,7 +80,7 @@ msgstr "删除"
 
 #: lib/components/RowActions.tsx:79
 #: src/components/details/DetailsImage.tsx:83
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:323
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:326
 #: src/components/items/ActionDropdown.tsx:284
 #: src/components/items/ActionDropdown.tsx:285
 #: src/components/modals/ReauthenticateModal.tsx:140
@@ -88,8 +88,9 @@ msgstr "删除"
 #: src/components/tables/FilterSelectDrawer.tsx:731
 #: src/contexts/ThemeContext.tsx:96
 #: src/hooks/UseForm.tsx:39
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:141
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:232
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:140
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:234
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:588
 #: src/tables/build/BuildOutputTable.tsx:666
 #: src/tables/settings/ApiTokenTable.tsx:297
 msgid "Cancel"
@@ -105,18 +106,18 @@ msgstr "取消"
 #: src/forms/StockForms.tsx:1692
 #: src/forms/StockForms.tsx:1731
 #: src/forms/StockForms.tsx:1846
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:774
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:903
 msgid "Actions"
 msgstr "操作"
 
 #: lib/components/SearchInput.tsx:34
-#: src/components/forms/fields/RelatedModelField.tsx:553
+#: src/components/forms/fields/RelatedModelField.tsx:562
 #: src/components/nav/FirstUseTour.tsx:60
 #: src/components/nav/Header.tsx:190
 #: src/components/wizards/ImportPartWizard.tsx:200
 #: src/components/wizards/ImportPartWizard.tsx:233
 #: src/pages/Index/Settings/UserSettings.tsx:80
-#: src/pages/part/PartDetail.tsx:722
+#: src/pages/part/PartDetail.tsx:729
 msgid "Search"
 msgstr "搜索"
 
@@ -160,6 +161,7 @@ msgstr "否"
 
 #: lib/enums/ModelInformation.tsx:60
 #: src/components/details/LineItemOverviewTable.tsx:80
+#: src/components/previews/models/PartPreview.tsx:13
 #: src/components/tables/ColumnRenderers.tsx:84
 #: src/components/wizards/OrderPartsWizard.tsx:291
 #: src/forms/BuildForms.tsx:409
@@ -183,12 +185,12 @@ msgstr "否"
 #: src/forms/StockForms.tsx:1933
 #: src/forms/TransferOrderForms.tsx:257
 #: src/pages/build/BuildOrderDetailsPanel.tsx:45
-#: src/pages/part/PartDetail.tsx:777
+#: src/pages/part/PartDetail.tsx:784
 #: src/pages/part/bom/BomCompare.tsx:203
 #: src/tables/build/BuildOrderParametricTable.tsx:29
-#: src/tables/general/AuditLogTable.tsx:313
+#: src/tables/general/AuditLogTable.tsx:315
 #: src/tables/part/PartTestResultTable.tsx:251
-#: src/tables/part/RelatedPartTable.tsx:53
+#: src/tables/part/RelatedPartTable.tsx:54
 msgid "Part"
 msgstr "零件"
 
@@ -196,12 +198,12 @@ msgstr "零件"
 #: lib/enums/Roles.tsx:38
 #: src/components/nav/NavigationDrawer.tsx:70
 #: src/defaults/links.tsx:39
-#: src/pages/Index/Settings/SystemSettings.tsx:223
+#: src/pages/Index/Settings/SystemSettings.tsx:227
 #: src/pages/part/CategoryDetail.tsx:211
 #: src/pages/part/CategoryDetail.tsx:266
 #: src/pages/part/CategoryDetail.tsx:313
 #: src/pages/part/PartCategoryDetailsPanel.tsx:73
-#: src/pages/part/PartDetail.tsx:494
+#: src/pages/part/PartDetail.tsx:501
 msgid "Parts"
 msgstr "零件"
 
@@ -214,7 +216,7 @@ msgstr "参数"
 #: src/components/panels/ParametersPanel.tsx:26
 #: src/components/wizards/ImportPartWizard.tsx:807
 #: src/pages/Index/Settings/AdminCenter/Index.tsx:234
-#: src/pages/Index/Settings/SystemSettings.tsx:217
+#: src/pages/Index/Settings/SystemSettings.tsx:221
 msgid "Parameters"
 msgstr "参数"
 
@@ -279,11 +281,12 @@ msgstr "零件类别"
 #: lib/enums/Roles.tsx:40
 #: src/pages/part/CategoryDetail.tsx:205
 #: src/pages/part/CategoryDetail.tsx:300
-#: src/pages/part/PartDetail.tsx:763
+#: src/pages/part/PartDetail.tsx:770
 msgid "Part Categories"
 msgstr "零件类别"
 
 #: lib/enums/ModelInformation.tsx:121
+#: src/components/previews/models/StockPreview.tsx:15
 #: src/components/tables/ColumnRenderers.tsx:142
 #: src/forms/BuildForms.tsx:613
 #: src/forms/BuildForms.tsx:834
@@ -291,7 +294,7 @@ msgstr "零件类别"
 #: src/forms/SalesOrderForms.tsx:455
 #: src/forms/TransferOrderForms.tsx:259
 #: src/pages/stock/StockDetail.tsx:765
-#: src/tables/general/AuditLogTable.tsx:319
+#: src/tables/general/AuditLogTable.tsx:325
 #: src/tables/part/PartTestResultTable.tsx:260
 #: src/tables/stock/InstalledItemsTable.tsx:72
 msgid "Stock Item"
@@ -341,7 +344,7 @@ msgid "Stock Location Types"
 msgstr "库存地点类型"
 
 #: lib/enums/ModelInformation.tsx:148
-#: src/pages/part/PartDetail.tsx:435
+#: src/pages/part/PartDetail.tsx:442
 msgid "Stock History"
 msgstr "库存历史记录"
 
@@ -355,7 +358,7 @@ msgstr "库存历史记录"
 #: src/pages/stock/StockDetailsPanel.tsx:298
 #: src/tables/build/BuildAllocatedStockTable.tsx:88
 #: src/tables/general/AuditLogTable.tsx:309
-#: src/tables/general/AuditLogTable.tsx:310
+#: src/tables/general/AuditLogTable.tsx:311
 #: src/tables/part/PartBuildAllocationsTable.tsx:46
 #: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:169
 msgid "Build Order"
@@ -364,9 +367,9 @@ msgstr "生产订单"
 #: lib/enums/ModelInformation.tsx:155
 #: lib/enums/Roles.tsx:36
 #: src/defaults/actions.tsx:182
-#: src/pages/Index/Settings/SystemSettings.tsx:320
+#: src/pages/Index/Settings/SystemSettings.tsx:324
 #: src/pages/build/BuildIndex.tsx:87
-#: src/pages/part/PartDetail.tsx:417
+#: src/pages/part/PartDetail.tsx:424
 #: src/pages/sales/SalesOrderDetail.tsx:214
 msgid "Build Orders"
 msgstr "生产订单"
@@ -428,7 +431,7 @@ msgstr "项目代码"
 #: src/pages/part/pricing/PurchaseHistoryPanel.tsx:34
 #: src/pages/purchasing/PurchaseOrderDetail.tsx:346
 #: src/pages/stock/StockDetailsPanel.tsx:306
-#: src/tables/general/AuditLogTable.tsx:314
+#: src/tables/general/AuditLogTable.tsx:319
 #: src/tables/part/PartPurchaseOrdersTable.tsx:40
 #: src/tables/stock/StockItemTable.tsx:138
 msgid "Purchase Order"
@@ -437,10 +440,10 @@ msgstr "采购订单"
 #: lib/enums/ModelInformation.tsx:192
 #: lib/enums/Roles.tsx:44
 #: src/defaults/actions.tsx:133
-#: src/pages/Index/Settings/SystemSettings.tsx:348
+#: src/pages/Index/Settings/SystemSettings.tsx:352
 #: src/pages/company/CompanyDetail.tsx:120
 #: src/pages/company/SupplierPartDetail.tsx:97
-#: src/pages/part/PartDetail.tsx:387
+#: src/pages/part/PartDetail.tsx:394
 #: src/pages/purchasing/PurchasingIndex.tsx:95
 msgid "Purchase Orders"
 msgstr "采购订单"
@@ -458,10 +461,10 @@ msgstr "采购订单行"
 #: src/pages/build/BuildOrderDetailsPanel.tsx:143
 #: src/pages/part/pricing/SaleHistoryPanel.tsx:25
 #: src/pages/sales/SalesOrderDetail.tsx:396
-#: src/pages/sales/SalesOrderShipmentDetail.tsx:252
+#: src/pages/sales/SalesOrderShipmentDetail.tsx:254
 #: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:58
 #: src/pages/stock/StockDetailsPanel.tsx:315
-#: src/tables/general/AuditLogTable.tsx:318
+#: src/tables/general/AuditLogTable.tsx:323
 #: src/tables/part/PartSalesAllocationsTable.tsx:43
 #: src/tables/part/PartSalesOrdersTable.tsx:39
 #: src/tables/sales/SalesOrderAllocationTable.tsx:118
@@ -472,9 +475,9 @@ msgstr "销售订单"
 #: lib/enums/ModelInformation.tsx:208
 #: lib/enums/Roles.tsx:50
 #: src/defaults/actions.tsx:143
-#: src/pages/Index/Settings/SystemSettings.tsx:369
+#: src/pages/Index/Settings/SystemSettings.tsx:373
 #: src/pages/company/CompanyDetail.tsx:142
-#: src/pages/part/PartDetail.tsx:399
+#: src/pages/part/PartDetail.tsx:406
 #: src/pages/sales/SalesIndex.tsx:109
 msgid "Sales Orders"
 msgstr "销售订单"
@@ -491,16 +494,16 @@ msgstr "销售订单发货"
 #: lib/enums/ModelInformation.tsx:227
 #: src/components/previews/models/ReturnOrderPreview.tsx:15
 #: src/pages/sales/ReturnOrderDetail.tsx:328
-#: src/tables/general/AuditLogTable.tsx:317
+#: src/tables/general/AuditLogTable.tsx:322
 msgid "Return Order"
 msgstr "退货订单"
 
 #: lib/enums/ModelInformation.tsx:228
 #: lib/enums/Roles.tsx:46
 #: src/defaults/actions.tsx:163
-#: src/pages/Index/Settings/SystemSettings.tsx:382
+#: src/pages/Index/Settings/SystemSettings.tsx:386
 #: src/pages/company/CompanyDetail.tsx:150
-#: src/pages/part/PartDetail.tsx:410
+#: src/pages/part/PartDetail.tsx:417
 #: src/pages/sales/SalesIndex.tsx:150
 msgid "Return Orders"
 msgstr "退货订单"
@@ -516,7 +519,7 @@ msgstr "退货订单行项目"
 #: lib/enums/ModelInformation.tsx:243
 #: src/components/previews/models/TransferOrderPreview.tsx:15
 #: src/pages/stock/TransferOrderDetail.tsx:348
-#: src/tables/general/AuditLogTable.tsx:320
+#: src/tables/general/AuditLogTable.tsx:326
 #: src/tables/stock/TransferOrderAllocationTable.tsx:98
 msgid "Transfer Order"
 msgstr "调拨单"
@@ -524,8 +527,8 @@ msgstr "调拨单"
 #: lib/enums/ModelInformation.tsx:244
 #: lib/enums/Roles.tsx:48
 #: src/defaults/actions.tsx:153
-#: src/pages/Index/Settings/SystemSettings.tsx:302
-#: src/pages/part/PartDetail.tsx:424
+#: src/pages/Index/Settings/SystemSettings.tsx:306
+#: src/pages/part/PartDetail.tsx:431
 #: src/pages/stock/LocationDetail.tsx:166
 msgid "Transfer Orders"
 msgstr "调拨单"
@@ -584,11 +587,11 @@ msgstr "所有者"
 #: src/components/tables/Filter.tsx:465
 #: src/pages/Auth/ChangePassword.tsx:36
 #: src/pages/core/UserDetail.tsx:77
-#: src/tables/general/AuditLogTable.tsx:603
-#: src/tables/general/AuditLogTable.tsx:693
+#: src/tables/general/AuditLogTable.tsx:609
+#: src/tables/general/AuditLogTable.tsx:699
 #: src/tables/settings/ApiTokenTable.tsx:153
 #: src/tables/settings/ApiTokenTable.tsx:173
-#: src/tables/settings/BarcodeScanHistoryTable.tsx:79
+#: src/tables/settings/BarcodeScanHistoryTable.tsx:81
 #: src/tables/settings/ExportSessionTable.tsx:44
 #: src/tables/settings/ImportSessionTable.tsx:88
 msgid "User"
@@ -684,13 +687,13 @@ msgstr "入选"
 
 #: lib/enums/ModelInformation.tsx:342
 #: src/components/barcodes/BarcodeInput.tsx:122
-#: src/components/buttons/StarredToggleButton.tsx:46
-#: src/components/dashboard/DashboardLayout.tsx:299
+#: src/components/buttons/StarredToggleButton.tsx:53
+#: src/components/dashboard/DashboardLayout.tsx:309
 #: src/components/editors/NotesEditor.tsx:404
 #: src/components/editors/NotesEditor.tsx:435
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:293
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:421
-#: src/components/forms/fields/ApiFormField.tsx:312
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:296
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:424
+#: src/components/forms/fields/ApiFormField.tsx:328
 #: src/components/forms/fields/TableField.tsx:63
 #: src/components/importer/ImportDataSelector.tsx:250
 #: src/components/importer/ImporterColumnSelector.tsx:349
@@ -704,20 +707,20 @@ msgstr "入选"
 #: src/components/wizards/ImportPartWizard.tsx:574
 #: src/components/wizards/ImportPartWizard.tsx:719
 #: src/forms/BomForms.tsx:92
-#: src/functions/auth.tsx:682
-#: src/functions/auth.tsx:799
+#: src/functions/auth.tsx:686
+#: src/functions/auth.tsx:803
 #: src/hooks/UseAdminMessages.tsx:58
 #: src/pages/ErrorPage.tsx:11
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:135
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:226
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:456
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:635
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:187
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:134
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:228
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:509
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:753
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:227
 #: src/pages/Index/Settings/AdminCenter/HomePanel.tsx:116
 #: src/pages/part/PartPricingPanel.tsx:71
 #: src/states/IconState.tsx:46
 #: src/states/IconState.tsx:76
-#: src/tables/bom/BomTable.tsx:712
+#: src/tables/bom/BomTable.tsx:720
 #: src/tables/settings/EmailTable.tsx:109
 #: src/tables/stock/StockItemTestResultTable.tsx:342
 msgid "Error"
@@ -754,7 +757,7 @@ msgid "Admin"
 msgstr "管理员"
 
 #: lib/enums/Roles.tsx:42
-#: src/pages/Index/Settings/SystemSettings.tsx:163
+#: src/pages/Index/Settings/SystemSettings.tsx:167
 msgid "Pricing"
 msgstr "定价"
 
@@ -846,7 +849,7 @@ msgstr "开始扫描"
 
 #: src/components/barcodes/BarcodeInput.tsx:35
 #: src/tables/general/BarcodeScanTable.tsx:58
-#: src/tables/settings/BarcodeScanHistoryTable.tsx:64
+#: src/tables/settings/BarcodeScanHistoryTable.tsx:66
 msgid "Barcode"
 msgstr "条形码"
 
@@ -903,7 +906,7 @@ msgstr "条形码与预期型号不匹配"
 #: src/components/wizards/ImportPartWizard.tsx:691
 #: src/hooks/UseAdminMessages.tsx:65
 #: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:45
-#: src/tables/bom/BomTable.tsx:703
+#: src/tables/bom/BomTable.tsx:711
 #: src/tables/settings/PendingTasksTable.tsx:68
 msgid "Success"
 msgstr "操作成功"
@@ -921,43 +924,47 @@ msgstr "扫描条形码失败"
 msgid "Keep dialog open for multiple scans"
 msgstr "保持弹窗打开以便连续扫描"
 
-#: src/components/barcodes/QRCode.tsx:94
+#: src/components/barcodes/QRCode.tsx:53
+msgid "Data is too long to generate a QR code."
+msgstr "数据过长，无法生成二维码。"
+
+#: src/components/barcodes/QRCode.tsx:104
 msgid "Low (7%)"
 msgstr "低 (7%)"
 
-#: src/components/barcodes/QRCode.tsx:95
+#: src/components/barcodes/QRCode.tsx:105
 msgid "Medium (15%)"
 msgstr "中 (15%)"
 
-#: src/components/barcodes/QRCode.tsx:96
+#: src/components/barcodes/QRCode.tsx:106
 msgid "Quartile (25%)"
 msgstr "四分之一（25%）"
 
-#: src/components/barcodes/QRCode.tsx:97
+#: src/components/barcodes/QRCode.tsx:107
 msgid "High (30%)"
 msgstr "高 (30%)"
 
-#: src/components/barcodes/QRCode.tsx:107
+#: src/components/barcodes/QRCode.tsx:117
 msgid "Custom barcode"
 msgstr "自定义条形码"
 
-#: src/components/barcodes/QRCode.tsx:108
+#: src/components/barcodes/QRCode.tsx:118
 msgid "A custom barcode is registered for this item. The shown code is not that custom barcode."
 msgstr "此条目注册了自定义条形码。显示的码並非该条码。"
 
-#: src/components/barcodes/QRCode.tsx:127
+#: src/components/barcodes/QRCode.tsx:137
 msgid "Barcode Data:"
 msgstr "条形码数据："
 
-#: src/components/barcodes/QRCode.tsx:138
+#: src/components/barcodes/QRCode.tsx:148
 msgid "Select Error Correction Level"
 msgstr "选择错误纠正级别"
 
-#: src/components/barcodes/QRCode.tsx:170
+#: src/components/barcodes/QRCode.tsx:180
 msgid "Failed to link barcode"
 msgstr "链接条形码失败"
 
-#: src/components/barcodes/QRCode.tsx:179
+#: src/components/barcodes/QRCode.tsx:189
 #: src/pages/part/PartDetailsPanel.tsx:160
 #: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:153
 #: src/pages/sales/ReturnOrderDetailsPanel.tsx:127
@@ -968,11 +975,11 @@ msgstr "链接条形码失败"
 msgid "Link"
 msgstr "链接"
 
-#: src/components/barcodes/QRCode.tsx:200
+#: src/components/barcodes/QRCode.tsx:210
 msgid "This will remove the link to the associated barcode"
 msgstr "这将删除关联条形码的链接"
 
-#: src/components/barcodes/QRCode.tsx:205
+#: src/components/barcodes/QRCode.tsx:215
 #: src/components/items/ActionDropdown.tsx:197
 #: src/forms/PurchaseOrderForms.tsx:750
 msgid "Unlink Barcode"
@@ -1088,15 +1095,15 @@ msgstr "打开条码扫描器"
 msgid "Open spotlight"
 msgstr "打开聚焦"
 
-#: src/components/buttons/StarredToggleButton.tsx:36
+#: src/components/buttons/StarredToggleButton.tsx:44
 msgid "Subscription Updated"
 msgstr "订阅已更新"
 
-#: src/components/buttons/StarredToggleButton.tsx:38
+#: src/components/buttons/StarredToggleButton.tsx:45
 msgid "Subscription removed"
 msgstr "订阅已移除"
 
-#: src/components/buttons/StarredToggleButton.tsx:38
+#: src/components/buttons/StarredToggleButton.tsx:45
 msgid "Subscription added"
 msgstr "订阅已添加"
 
@@ -1104,11 +1111,11 @@ msgstr "订阅已添加"
 #~ msgid "Unsubscribe from part"
 #~ msgstr "Unsubscribe from part"
 
-#: src/components/buttons/StarredToggleButton.tsx:66
+#: src/components/buttons/StarredToggleButton.tsx:73
 msgid "Unsubscribe from notifications"
 msgstr "取消订阅通知"
 
-#: src/components/buttons/StarredToggleButton.tsx:67
+#: src/components/buttons/StarredToggleButton.tsx:74
 msgid "Subscribe to notifications"
 msgstr "订阅通知"
 
@@ -1194,19 +1201,19 @@ msgstr "预计日期"
 msgid "Responsible"
 msgstr "责任人"
 
-#: src/components/dashboard/DashboardLayout.tsx:68
+#: src/components/dashboard/DashboardLayout.tsx:78
 msgid "Toggle dashboard edit mode"
 msgstr "切换仪表盘编辑模式"
 
-#: src/components/dashboard/DashboardLayout.tsx:300
+#: src/components/dashboard/DashboardLayout.tsx:310
 msgid "Failed to load dashboard widgets."
 msgstr "仪表板组件加载失败。"
 
-#: src/components/dashboard/DashboardLayout.tsx:311
+#: src/components/dashboard/DashboardLayout.tsx:321
 msgid "No Widgets Selected"
 msgstr "未选中小组件"
 
-#: src/components/dashboard/DashboardLayout.tsx:314
+#: src/components/dashboard/DashboardLayout.tsx:324
 msgid "Use the menu to add widgets to the dashboard"
 msgstr "使用菜单将小组件添加到面板"
 
@@ -1526,7 +1533,7 @@ msgstr "库存盘点"
 msgid "Generate a new stocktake report"
 msgstr "生成新的盘点报告"
 
-#: src/components/details/Details.tsx:75
+#: src/components/details/Details.tsx:76
 #: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:77
 #: src/pages/core/UserDetail.tsx:58
 #: src/pages/core/UserDetailsPanel.tsx:68
@@ -1534,7 +1541,7 @@ msgstr "生成新的盘点报告"
 msgid "Superuser"
 msgstr "超级用户"
 
-#: src/components/details/Details.tsx:77
+#: src/components/details/Details.tsx:78
 #: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:73
 #: src/pages/core/UserDetail.tsx:55
 #: src/pages/core/UserDetailsPanel.tsx:62
@@ -1543,7 +1550,7 @@ msgstr "超级用户"
 msgid "Administrator"
 msgstr "管理员"
 
-#: src/components/details/Details.tsx:80
+#: src/components/details/Details.tsx:81
 #: src/components/render/Part.tsx:28
 #: src/components/render/Plugin.tsx:17
 #: src/components/render/User.tsx:37
@@ -1551,7 +1558,7 @@ msgstr "管理员"
 #: src/pages/company/CompanyDetail.tsx:255
 #: src/pages/company/SupplierPartDetail.tsx:203
 #: src/pages/core/UserDetail.tsx:66
-#: src/pages/part/PartDetail.tsx:589
+#: src/pages/part/PartDetail.tsx:596
 msgid "Inactive"
 msgstr "未启用"
 
@@ -1570,7 +1577,7 @@ msgstr "未启用"
 #~ msgid "Email: "
 #~ msgstr "Email: "
 
-#: src/components/details/Details.tsx:382
+#: src/components/details/Details.tsx:383
 msgid "No name defined"
 msgstr "未定义名称"
 
@@ -1584,11 +1591,11 @@ msgstr "删除与此项关联的图片？"
 
 #: src/components/details/DetailsImage.tsx:83
 #: src/forms/StockForms.tsx:1645
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:144
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:235
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:703
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:722
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:270
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:143
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:237
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:831
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:850
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:310
 #: src/tables/build/BuildAllocatedStockTable.tsx:183
 #: src/tables/build/BuildAllocatedStockTable.tsx:274
 #: src/tables/build/BuildLineTable.tsx:173
@@ -1643,7 +1650,7 @@ msgstr "清除"
 #: src/components/forms/ApiForm.tsx:989
 #: src/components/modals/ReauthenticateModal.tsx:143
 #: src/contexts/ThemeContext.tsx:95
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:387
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:393
 msgid "Submit"
 msgstr "提交"
 
@@ -1731,7 +1738,7 @@ msgstr "查看全部 {count} 个行项目"
 #: src/pages/part/pricing/BomPricingPanel.tsx:160
 #: src/pages/part/pricing/VariantPricingPanel.tsx:54
 #: src/tables/general/AuditLogTable.tsx:83
-#: src/tables/general/AuditLogTable.tsx:597
+#: src/tables/general/AuditLogTable.tsx:603
 #: src/tables/purchasing/SupplierPartTable.tsx:210
 msgid "Updated"
 msgstr "已更新"
@@ -1941,11 +1948,11 @@ msgstr "继续编辑"
 #~ msgid "Save & Reload preview?"
 #~ msgstr "Save & Reload preview?"
 
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:243
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:246
 msgid "Error loading template"
 msgstr "加载模板时出错"
 
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:255
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:258
 msgid "Error saving template"
 msgstr "保存模板时出错"
 
@@ -1953,68 +1960,68 @@ msgstr "保存模板时出错"
 #~ msgid "Save & Reload preview"
 #~ msgstr "Save & Reload preview"
 
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:294
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:297
 msgid "Could not load the template from the server."
 msgstr "无法从服务器上加载模板。"
 
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:311
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:507
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:314
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:518
 msgid "Save & Reload Preview"
 msgstr "保存并重新加载预览"
 
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:316
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:319
 msgid "Are you sure you want to Save & Reload the preview?"
 msgstr "您确定要保存并重新加载预览吗？"
 
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:318
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:321
 msgid "To render the preview the current template needs to be replaced on the server with your modifications which may break the label if it is under active use. Do you want to proceed?"
 msgstr "要渲染预览效果，需要在服务器上用您的修改替换当前模板，如果标签正在使用中，可能会损坏标签。您想继续吗？"
-
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:322
-msgid "Save & Reload"
-msgstr "保存并重新加载"
 
 #: src/components/editors/TemplateEditor/TemplateEditor.tsx:322
 #~ msgid "to preview"
 #~ msgstr "to preview"
 
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:363
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:325
+msgid "Save & Reload"
+msgstr "保存并重新加载"
+
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:366
 msgid "Preview updated"
 msgstr "预览已更新"
 
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:364
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:367
 msgid "The preview has been updated successfully."
 msgstr "预览已成功更新。"
 
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:380
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:383
 msgid "An unknown error occurred while rendering the preview."
 msgstr "渲染预览时发生未知错误。"
 
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:412
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:415
 msgid "Saved"
 msgstr "已保存"
 
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:413
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:416
 msgid "Template file has been updated"
 msgstr "模板文件已更新"
 
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:422
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:425
 msgid "Could not save the template to the server."
 msgstr "无法将模板保存至服务器。"
 
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:499
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:510
 msgid "Reload preview"
 msgstr "重新加载预览"
 
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:500
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:511
 msgid "Use the currently stored template from the server"
 msgstr "使用当前存储服务器的模板"
 
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:508
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:519
 msgid "Save the current template and reload the preview"
 msgstr "保存当前模板并重新加载预览"
 
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:521
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:532
 #: src/components/forms/HostOptionsForm.tsx:90
 #: src/components/items/RoleTable.tsx:223
 #: src/components/items/TransferList.tsx:219
@@ -2023,11 +2030,11 @@ msgstr "保存当前模板并重新加载预览"
 msgid "Save"
 msgstr "保存"
 
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:578
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:599
 msgid "Select instance to preview"
 msgstr "选择预览实例"
 
-#: src/components/editors/TemplateEditor/TemplateEditor.tsx:622
+#: src/components/editors/TemplateEditor/TemplateEditor.tsx:643
 msgid "Error rendering template"
 msgstr "渲染模板时出错"
 
@@ -2374,7 +2381,7 @@ msgstr "保存主机选择"
 #~ msgstr "State: <0>worker</0> ({0}), <1>plugins</1>{1}"
 
 #: src/components/forms/InstanceOptions.tsx:119
-#: src/pages/Index/Settings/SystemSettings.tsx:41
+#: src/pages/Index/Settings/SystemSettings.tsx:42
 msgid "Server"
 msgstr "服务器"
 
@@ -2395,7 +2402,7 @@ msgstr "API 版本"
 #: src/defaults/actions.tsx:230
 #: src/pages/Index/Settings/AdminCenter/Index.tsx:293
 #: src/pages/Index/Settings/AdminCenter/PluginManagementPanel.tsx:56
-#: src/pages/Index/Settings/SystemSettings.tsx:395
+#: src/pages/Index/Settings/SystemSettings.tsx:399
 msgid "Plugins"
 msgstr "插件"
 
@@ -2430,31 +2437,31 @@ msgstr "运行中"
 
 #: src/components/forms/SelectedItems.tsx:67
 msgid "Excluded Items"
-msgstr ""
+msgstr "已排除的条目"
 
 #: src/components/forms/SelectedItems.tsx:69
 msgid "Some of the selected items cannot be processed, and are not included:"
-msgstr ""
+msgstr "部分所选条目无法处理，未包含在内："
 
 #: src/components/forms/SelectedItems.tsx:104
 msgid "Fully Allocated Lines"
-msgstr ""
+msgstr "已完全分配的行项目"
 
 #: src/components/forms/SelectedItems.tsx:106
 msgid "Some of the selected lines do not require any further allocation. Lines with a quantity of zero will be skipped - enter a quantity to allocate additional stock."
-msgstr ""
+msgstr "部分所选行无需进一步分配。数量为零的行将被跳过——请输入数量以分配额外库存。"
 
-#: src/components/forms/fields/ApiFormField.tsx:151
+#: src/components/forms/fields/ApiFormField.tsx:167
 msgid "Select location"
 msgstr "选择库存地点"
 
-#: src/components/forms/fields/ApiFormField.tsx:167
-#: src/components/forms/fields/IconField.tsx:235
+#: src/components/forms/fields/ApiFormField.tsx:183
+#: src/components/forms/fields/IconField.tsx:233
 #: src/components/wizards/ImportPartWizard.tsx:304
 msgid "Select category"
 msgstr "选择类别"
 
-#: src/components/forms/fields/ApiFormField.tsx:257
+#: src/components/forms/fields/ApiFormField.tsx:273
 msgid "Select file to upload"
 msgstr "选择要上传的文件"
 
@@ -2474,40 +2481,40 @@ msgstr "未选择图标"
 msgid "Uncategorized"
 msgstr "未分类"
 
-#: src/components/forms/fields/IconField.tsx:221
+#: src/components/forms/fields/IconField.tsx:219
 #: src/components/nav/Layout.tsx:144
 #: src/tables/part/PartThumbTable.tsx:209
 msgid "Search..."
 msgstr "搜索..."
 
-#: src/components/forms/fields/IconField.tsx:244
+#: src/components/forms/fields/IconField.tsx:242
 msgid "Select pack"
 msgstr "选择包"
 
 #. placeholder {0}: filteredIcons.length
-#: src/components/forms/fields/IconField.tsx:249
+#: src/components/forms/fields/IconField.tsx:247
 msgid "{0} icons"
 msgstr "{0} 个图标"
 
-#: src/components/forms/fields/RelatedModelField.tsx:554
+#: src/components/forms/fields/RelatedModelField.tsx:563
 #: src/components/modals/AboutInvenTreeModal.tsx:92
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:386
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:426
 msgid "Loading"
 msgstr "正在加载"
 
-#: src/components/forms/fields/RelatedModelField.tsx:556
+#: src/components/forms/fields/RelatedModelField.tsx:565
 #: src/components/forms/fields/TreeField.tsx:419
 #: src/components/nav/NavigationTree.tsx:446
 msgid "No results found"
 msgstr "未找到结果"
 
-#: src/components/forms/fields/RelatedModelField.tsx:608
-#: src/tables/general/AuditLogTable.tsx:653
+#: src/components/forms/fields/RelatedModelField.tsx:617
+#: src/tables/general/AuditLogTable.tsx:659
 #: src/tables/general/BarcodeScanTable.tsx:38
 msgid "Item"
 msgstr "项目"
 
-#: src/components/forms/fields/RelatedModelField.tsx:609
+#: src/components/forms/fields/RelatedModelField.tsx:618
 msgid "Create New {model}"
 msgstr "创建新的 {model}"
 
@@ -2526,7 +2533,7 @@ msgstr "添加新行"
 #: src/components/forms/fields/TreeField.tsx:330
 #: src/components/render/Instance.tsx:147
 #: src/components/render/ModelHoverCard.tsx:73
-#: src/components/tables/InvenTreeTable.tsx:1206
+#: src/components/tables/InvenTreeTable.tsx:1276
 msgid "View details"
 msgstr "查看详情"
 
@@ -2612,7 +2619,7 @@ msgstr "按行完成状态筛选"
 
 #: src/components/importer/ImportDataSelector.tsx:476
 msgid "Import Selected Rows"
-msgstr ""
+msgstr "导入所选行"
 
 #: src/components/importer/ImportDataSelector.tsx:488
 msgid "Processing Data"
@@ -2717,15 +2724,15 @@ msgstr "正在导入数据"
 
 #: src/components/importer/ImporterDrawer.tsx:127
 msgid "Loading data from the provided file"
-msgstr ""
+msgstr "正在从提供的文件加载数据"
 
 #: src/components/importer/ImporterDrawer.tsx:137
 msgid "Import Failed"
-msgstr ""
+msgstr "导入失败"
 
 #: src/components/importer/ImporterDrawer.tsx:142
 msgid "Failed to import data from the provided file. Check the error log for details, or try again."
-msgstr ""
+msgstr "无法从提供的文件导入数据。请查看错误日志了解详情，或重试。"
 
 #: src/components/importer/ImporterDrawer.tsx:160
 msgid "Import Complete"
@@ -2740,7 +2747,7 @@ msgstr "数据已成功导入"
 #: src/components/modals/ServerInfoModal.tsx:134
 #: src/components/wizards/ImportPartWizard.tsx:773
 #: src/forms/BomForms.tsx:155
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:504
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:622
 msgid "Close"
 msgstr "关闭"
 
@@ -2879,8 +2886,8 @@ msgid "Import Parts"
 msgstr "导入零件"
 
 #: src/components/items/PartCreationMenu.tsx:62
-#: src/pages/part/PartDetail.tsx:632
-#: src/tables/part/PartTable.tsx:200
+#: src/pages/part/PartDetail.tsx:639
+#: src/tables/part/PartTable.tsx:203
 msgid "Add Part"
 msgstr "添加零件"
 
@@ -2897,7 +2904,7 @@ msgid "Create a new part"
 msgstr "创建一个新零件"
 
 #: src/components/items/PartCreationMenu.tsx:92
-#: src/tables/bom/BomTable.tsx:790
+#: src/tables/bom/BomTable.tsx:843
 #: src/tables/general/ParameterTable.tsx:204
 msgid "Import from File"
 msgstr "从文件导入"
@@ -2939,7 +2946,7 @@ msgid "Role"
 msgstr "角色"
 
 #: src/components/items/RoleTable.tsx:139
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:711
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:839
 msgid "View"
 msgstr "视图"
 
@@ -2973,7 +2980,7 @@ msgstr "没有项目"
 #: src/components/render/Stock.tsx:98
 #: src/components/tables/ColumnRenderers.tsx:256
 #: src/components/tables/PartStockCell.tsx:85
-#: src/pages/part/PartDetail.tsx:537
+#: src/pages/part/PartDetail.tsx:544
 #: src/pages/stock/StockDetail.tsx:673
 #: src/pages/stock/StockDetailsPanel.tsx:201
 #: src/tables/build/BuildAllocatedStockTable.tsx:128
@@ -3140,12 +3147,23 @@ msgstr "输入您的密码"
 
 #: src/components/modals/ReauthenticateModal.tsx:211
 #: src/pages/Auth/MFA.tsx:43
-msgid "TOTP Code"
-msgstr "TOTP 代码"
+#: src/pages/Index/Settings/AccountSettings/QrRegistrationForm.tsx:46
+msgid "Authentication Code"
+msgstr "认证码"
+
+#: src/components/modals/ReauthenticateModal.tsx:211
+#: src/pages/Auth/MFA.tsx:43
+#~ msgid "TOTP Code"
+#~ msgstr "TOTP Code"
 
 #: src/components/modals/ReauthenticateModal.tsx:213
-msgid "Enter one of your TOTP codes"
-msgstr "输入您的 TOTP 代码"
+#: src/pages/Auth/MFA.tsx:48
+msgid "Enter the code from your authenticator app, or one of your recovery codes"
+msgstr "请输入身份验证器应用中的认证码，或您的恢复码之一"
+
+#: src/components/modals/ReauthenticateModal.tsx:213
+#~ msgid "Enter one of your TOTP codes"
+#~ msgstr "Enter one of your TOTP codes"
 
 #: src/components/modals/ServerInfoModal.tsx:22
 msgid "Instance Name"
@@ -3346,7 +3364,7 @@ msgstr "可使用设备摄像头或手持扫码枪快速扫描条码。"
 #: src/components/nav/Header.tsx:212
 #: src/components/nav/NavigationDrawer.tsx:134
 #: src/components/nav/NotificationDrawer.tsx:205
-#: src/pages/Index/Settings/SystemSettings.tsx:151
+#: src/pages/Index/Settings/SystemSettings.tsx:155
 #: src/pages/Index/Settings/UserSettings.tsx:113
 #: src/pages/Notifications.tsx:45
 #: src/pages/Notifications.tsx:130
@@ -3477,8 +3495,8 @@ msgstr "无结果..."
 #: src/components/nav/NavigationDrawer.tsx:146
 #: src/components/nav/SettingsHeader.tsx:41
 #: src/defaults/actions.tsx:191
-#: src/pages/Index/Settings/SystemSettings.tsx:414
-#: src/pages/Index/Settings/SystemSettings.tsx:419
+#: src/pages/Index/Settings/SystemSettings.tsx:418
+#: src/pages/Index/Settings/SystemSettings.tsx:423
 msgid "System Settings"
 msgstr "系统设置"
 
@@ -3508,8 +3526,8 @@ msgstr "退出"
 #: src/components/wizards/ImportPartWizard.tsx:808
 #: src/defaults/links.tsx:47
 #: src/forms/StockForms.tsx:1533
-#: src/pages/Index/Settings/SystemSettings.tsx:264
-#: src/pages/part/PartDetail.tsx:301
+#: src/pages/Index/Settings/SystemSettings.tsx:268
+#: src/pages/part/PartDetail.tsx:308
 #: src/pages/stock/LocationDetail.tsx:389
 #: src/pages/stock/LocationDetail.tsx:434
 #: src/pages/stock/LocationTypeDetail.tsx:114
@@ -3521,15 +3539,15 @@ msgstr "库存"
 
 #: src/components/nav/NavigationDrawer.tsx:84
 #: src/defaults/links.tsx:56
-#: src/pages/Index/Settings/SystemSettings.tsx:315
-#: src/pages/build/BuildDetail.tsx:572
+#: src/pages/Index/Settings/SystemSettings.tsx:319
+#: src/pages/build/BuildDetail.tsx:576
 #: src/pages/build/BuildIndex.tsx:123
 msgid "Manufacturing"
 msgstr "生产"
 
 #: src/components/nav/NavigationDrawer.tsx:91
 #: src/defaults/links.tsx:62
-#: src/pages/Index/Settings/SystemSettings.tsx:344
+#: src/pages/Index/Settings/SystemSettings.tsx:348
 #: src/pages/company/ManufacturerDetail.tsx:9
 #: src/pages/company/ManufacturerPartDetail.tsx:179
 #: src/pages/company/SupplierDetail.tsx:9
@@ -3541,12 +3559,12 @@ msgstr "采购"
 
 #: src/components/nav/NavigationDrawer.tsx:98
 #: src/defaults/links.tsx:68
-#: src/pages/Index/Settings/SystemSettings.tsx:364
+#: src/pages/Index/Settings/SystemSettings.tsx:368
 #: src/pages/company/CustomerDetail.tsx:9
 #: src/pages/sales/ReturnOrderDetail.tsx:333
 #: src/pages/sales/SalesIndex.tsx:214
 #: src/pages/sales/SalesOrderDetail.tsx:401
-#: src/pages/sales/SalesOrderShipmentDetail.tsx:254
+#: src/pages/sales/SalesOrderShipmentDetail.tsx:258
 msgid "Sales"
 msgstr "销售"
 
@@ -3599,7 +3617,7 @@ msgstr "通知加载错误。"
 #~ msgid "Edit {title}"
 #~ msgstr "Edit {title}"
 
-#: src/components/nav/PageDetail.tsx:283
+#: src/components/nav/PageDetail.tsx:289
 msgid "Primary Action"
 msgstr "主操作"
 
@@ -3625,7 +3643,7 @@ msgstr "移除搜索组"
 
 #: src/components/nav/SearchDrawer.tsx:322
 #: src/pages/company/ManufacturerPartDetail.tsx:90
-#: src/pages/part/PartDetail.tsx:374
+#: src/pages/part/PartDetail.tsx:381
 #: src/pages/part/PartSupplierDetail.tsx:15
 #: src/pages/purchasing/PurchasingIndex.tsx:123
 msgid "Suppliers"
@@ -3777,7 +3795,7 @@ msgstr "作者"
 #: src/components/tables/ColumnRenderers.tsx:765
 #: src/pages/part/pricing/PurchaseHistoryPanel.tsx:42
 #: src/pages/part/pricing/SaleHistoryPanel.tsx:39
-#: src/tables/general/AuditLogTable.tsx:636
+#: src/tables/general/AuditLogTable.tsx:642
 #: src/tables/part/PartTestResultTable.tsx:226
 msgid "Date"
 msgstr "日期"
@@ -3798,7 +3816,7 @@ msgstr "日期"
 #: src/tables/plugin/PluginListTable.tsx:101
 #: src/tables/plugin/PluginListTable.tsx:431
 #: src/tables/purchasing/SupplierPartTable.tsx:140
-#: src/tables/purchasing/SupplierPartTable.tsx:273
+#: src/tables/purchasing/SupplierPartTable.tsx:283
 #: src/tables/settings/ApiTokenTable.tsx:89
 #: src/tables/settings/ProjectCodeTable.tsx:104
 #: src/tables/settings/UserTable.tsx:402
@@ -3914,13 +3932,14 @@ msgstr "该模型暂无预览。"
 
 #: src/components/previews/models/SalesOrderShipmentPreview.tsx:15
 #: src/components/render/Order.tsx:122
+#: src/tables/general/AuditLogTable.tsx:324
 #: src/tables/sales/SalesOrderAllocationTable.tsx:182
 msgid "Shipment"
 msgstr "发货"
 
 #: src/components/render/Company.tsx:95
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:230
-#: src/tables/purchasing/SupplierPartTable.tsx:278
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:270
+#: src/tables/purchasing/SupplierPartTable.tsx:288
 msgid "Primary"
 msgstr "主要的"
 
@@ -3954,7 +3973,7 @@ msgstr "未知模型: {model_name}"
 #~ msgstr "Unknown Models"
 
 #: src/components/render/Part.tsx:31
-#: src/pages/part/PartDetail.tsx:596
+#: src/pages/part/PartDetail.tsx:603
 #: src/tables/part/PartTableFilters.tsx:103
 #: src/tables/part/PartVariantTable.tsx:25
 msgid "Virtual"
@@ -3962,7 +3981,7 @@ msgstr "虚拟"
 
 #: src/components/render/Part.tsx:34
 #: src/components/tables/PartStockCell.tsx:113
-#: src/tables/bom/BomTable.tsx:429
+#: src/tables/bom/BomTable.tsx:437
 msgid "No stock"
 msgstr "无库存"
 
@@ -3971,20 +3990,20 @@ msgstr "无库存"
 #: src/components/wizards/OrderPartsWizard.tsx:141
 #: src/pages/company/SupplierPartDetail.tsx:227
 #: src/pages/company/SupplierPartDetailsPanel.tsx:151
-#: src/pages/part/PartDetail.tsx:568
+#: src/pages/part/PartDetail.tsx:575
 #: src/pages/part/PartDetailsPanel.tsx:186
-#: src/tables/bom/BomTable.tsx:593
+#: src/tables/bom/BomTable.tsx:601
 #: src/tables/build/BuildLineTable.tsx:290
 #: src/tables/part/PartTable.tsx:82
 #: src/tables/part/PartTableFilters.tsx:149
 #: src/tables/purchasing/SupplierPartTable.tsx:152
-#: src/tables/purchasing/SupplierPartTable.tsx:298
+#: src/tables/purchasing/SupplierPartTable.tsx:308
 msgid "On Order"
 msgstr "订购中"
 
 #: src/components/render/Part.tsx:59
 #: src/components/wizards/OrderPartsWizard.tsx:147
-#: src/pages/part/PartDetail.tsx:575
+#: src/pages/part/PartDetail.tsx:582
 #: src/pages/part/PartDetailsPanel.tsx:225
 #: src/pages/stock/StockDetail.tsx:653
 #: src/tables/part/PartTestResultTable.tsx:316
@@ -4029,7 +4048,7 @@ msgstr "类别"
 #: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:93
 #: src/pages/core/UserDetailsPanel.tsx:136
 #: src/pages/stock/StockDetailsPanel.tsx:234
-#: src/tables/general/AuditLogTable.tsx:312
+#: src/tables/general/AuditLogTable.tsx:313
 msgid "Location"
 msgstr "位置"
 
@@ -4068,7 +4087,7 @@ msgstr "序列号"
 #: src/pages/stock/StockDetail.tsx:666
 #: src/pages/stock/StockDetailsPanel.tsx:194
 #: src/tables/build/BuildLineTable.tsx:143
-#: src/tables/general/AuditLogTable.tsx:315
+#: src/tables/general/AuditLogTable.tsx:320
 #: src/tables/part/PartPurchaseOrdersTable.tsx:103
 #: src/tables/part/PartTestResultTable.tsx:282
 #: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:187
@@ -4185,15 +4204,15 @@ msgstr "您想继续更改此设置吗？"
 #~ msgid "{0} updated successfully"
 #~ msgstr "{0} updated successfully"
 
-#: src/components/settings/SettingItem.tsx:214
+#: src/components/settings/SettingItem.tsx:227
 msgid "Security relevant setting"
 msgstr "与安全相关的设置"
 
-#: src/components/settings/SettingItem.tsx:218
+#: src/components/settings/SettingItem.tsx:231
 msgid "Function Toggle - effects system behavior and/or feature visibility"
 msgstr "功能开关：影响系统行为和/或功能可见性"
 
-#: src/components/settings/SettingItem.tsx:238
+#: src/components/settings/SettingItem.tsx:258
 msgid "This setting requires confirmation"
 msgstr "此设置需要确认"
 
@@ -4239,7 +4258,7 @@ msgid "Part is not active"
 msgstr "零件未启用"
 
 #: src/components/tables/ColumnRenderers.tsx:66
-#: src/tables/bom/BomTable.tsx:852
+#: src/tables/bom/BomTable.tsx:906
 #: src/tables/part/PartTestTemplateTable.tsx:262
 msgid "Part is Locked"
 msgstr "零件已锁定"
@@ -4255,7 +4274,7 @@ msgstr "您已订阅此零件的通知"
 #: src/pages/company/SupplierPartDetailsPanel.tsx:50
 #: src/pages/part/PartDetailsPanel.tsx:83
 #: src/pages/stock/StockDetailsPanel.tsx:88
-#: src/tables/part/RelatedPartTable.tsx:73
+#: src/tables/part/RelatedPartTable.tsx:68
 #: src/tables/stock/TransferOrderAllocationTable.tsx:123
 #: src/tables/stock/TransferOrderLineItemTable.tsx:98
 msgid "IPN"
@@ -4265,7 +4284,7 @@ msgstr "内部零件编码 IPN"
 #: src/pages/build/BuildOrderDetailsPanel.tsx:60
 #: src/pages/part/PartDetailsPanel.tsx:107
 #: src/pages/stock/StockDetailsPanel.tsx:96
-#: src/tables/bom/BomTable.tsx:192
+#: src/tables/bom/BomTable.tsx:195
 #: src/tables/bom/UsedInTable.tsx:56
 #: src/tables/build/BuildOrderTable.tsx:66
 #: src/tables/stock/StockItemTable.tsx:83
@@ -4329,7 +4348,7 @@ msgstr "库存项已耗尽"
 
 #: src/components/tables/ColumnRenderers.tsx:292
 #: src/components/tables/PartStockCell.tsx:134
-#: src/tables/bom/BomTable.tsx:480
+#: src/tables/bom/BomTable.tsx:488
 #: src/tables/sales/SalesOrderLineItemTable.tsx:230
 #: src/tables/stock/TransferOrderLineItemTable.tsx:172
 msgid "Stock Information"
@@ -4420,7 +4439,7 @@ msgstr "货币"
 #: src/components/tables/ColumnRenderers.tsx:861
 #: src/pages/part/pricing/BomPricingPanel.tsx:61
 #: src/pages/part/pricing/BomPricingPanel.tsx:144
-#: src/tables/bom/BomTable.tsx:366
+#: src/tables/bom/BomTable.tsx:374
 #: src/tables/general/ExtraLineItemTable.tsx:86
 #: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:279
 #: src/tables/purchasing/PurchaseOrderTable.tsx:101
@@ -4472,9 +4491,9 @@ msgstr "按批号筛选项目"
 #: src/forms/StockForms.tsx:1936
 #: src/pages/company/SupplierPartDetail.tsx:209
 #: src/pages/company/SupplierPartDetailsPanel.tsx:144
-#: src/pages/part/PartDetail.tsx:530
+#: src/pages/part/PartDetail.tsx:537
 #: src/pages/part/PartDetailsPanel.tsx:172
-#: src/tables/purchasing/SupplierPartTable.tsx:293
+#: src/tables/purchasing/SupplierPartTable.tsx:303
 msgid "In Stock"
 msgstr "入库"
 
@@ -4762,7 +4781,7 @@ msgstr "按制造商筛选"
 #: src/pages/company/SupplierDetail.tsx:8
 #: src/pages/company/SupplierPartDetail.tsx:194
 #: src/pages/company/SupplierPartDetailsPanel.tsx:84
-#: src/pages/company/SupplierPartDetailsPanel.tsx:183
+#: src/pages/company/SupplierPartDetailsPanel.tsx:191
 #: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:61
 #: src/tables/company/CompanyTable.tsx:92
 #: src/tables/company/CompanyTable.tsx:161
@@ -4895,25 +4914,25 @@ msgstr "保存筛选条件"
 #~ msgid "Select from the available filters"
 #~ msgstr "Select from the available filters"
 
-#: src/components/tables/InvenTreeTable.tsx:87
-#: src/components/tables/InvenTreeTable.tsx:785
+#: src/components/tables/InvenTreeTable.tsx:150
+#: src/components/tables/InvenTreeTable.tsx:855
 msgid "No records found"
 msgstr "没有找到记录"
 
-#: src/components/tables/InvenTreeTable.tsx:234
+#: src/components/tables/InvenTreeTable.tsx:297
 msgid "Error loading table options"
 msgstr "表格选项加载错误"
 
-#: src/components/tables/InvenTreeTable.tsx:830
+#: src/components/tables/InvenTreeTable.tsx:900
 msgid "Server returned incorrect data type"
 msgstr "服务器返回了错误的数据类型"
 
-#: src/components/tables/InvenTreeTable.tsx:864
-#: src/components/tables/InvenTreeTable.tsx:1024
+#: src/components/tables/InvenTreeTable.tsx:934
+#: src/components/tables/InvenTreeTable.tsx:1094
 msgid "Error loading table data"
 msgstr "表格数据加载错误"
 
-#: src/components/tables/InvenTreeTable.tsx:1209
+#: src/components/tables/InvenTreeTable.tsx:1279
 msgid "View {model}"
 msgstr "{model} 视图"
 
@@ -4972,7 +4991,7 @@ msgid "Active Filters"
 msgstr "当前生效的筛选条件"
 
 #: src/components/tables/PartStockCell.tsx:11
-#: src/tables/bom/BomTable.tsx:424
+#: src/tables/bom/BomTable.tsx:432
 #: src/tables/sales/SalesOrderLineItemTable.tsx:182
 #: src/tables/sales/SalesOrderLineItemTable.tsx:240
 #: src/tables/sales/SalesOrderLineItemTable.tsx:257
@@ -4991,7 +5010,7 @@ msgid "Maximum stock"
 msgstr "最大库存"
 
 #: src/components/tables/PartStockCell.tsx:62
-#: src/tables/bom/BomTable.tsx:471
+#: src/tables/bom/BomTable.tsx:479
 msgid "Building"
 msgstr "正在生产"
 
@@ -5008,13 +5027,13 @@ msgid "Sales Order Allocations"
 msgstr "分配销售订单"
 
 #: src/components/tables/PartStockCell.tsx:93
-#: src/tables/bom/BomTable.tsx:437
+#: src/tables/bom/BomTable.tsx:445
 #: src/tables/build/BuildLineTable.tsx:344
 msgid "External stock"
 msgstr "外部库存"
 
 #: src/components/tables/PartStockCell.tsx:101
-#: src/tables/bom/BomTable.tsx:454
+#: src/tables/bom/BomTable.tsx:462
 #: src/tables/build/BuildLineTable.tsx:317
 #: src/tables/sales/SalesOrderLineItemTable.tsx:207
 #: src/tables/stock/TransferOrderLineItemTable.tsx:149
@@ -5435,7 +5454,7 @@ msgid "Next"
 msgstr "下一个"
 
 #: src/components/wizards/ImportPartWizard.tsx:540
-#: src/pages/part/PartDetail.tsx:620
+#: src/pages/part/PartDetail.tsx:627
 #: src/tables/part/PartTable.tsx:160
 msgid "Edit Part"
 msgstr "编辑零件"
@@ -5536,8 +5555,8 @@ msgid "New Supplier Part"
 msgstr "新增供应商零件"
 
 #: src/components/wizards/OrderPartsWizard.tsx:229
-#: src/tables/purchasing/SupplierPartTable.tsx:237
-#: src/tables/purchasing/SupplierPartTable.tsx:335
+#: src/tables/purchasing/SupplierPartTable.tsx:247
+#: src/tables/purchasing/SupplierPartTable.tsx:345
 msgid "Supplier part created"
 msgstr "供应商零件已更新"
 
@@ -5612,19 +5631,19 @@ msgstr "请修正所选零件中的错误"
 
 #: src/components/wizards/OrderPartsWizard.tsx:642
 #: src/tables/build/BuildLineTable.tsx:990
-#: src/tables/part/PartTable.tsx:268
-#: src/tables/sales/SalesOrderLineItemTable.tsx:460
+#: src/tables/part/PartTable.tsx:271
+#: src/tables/sales/SalesOrderLineItemTable.tsx:461
 #: src/tables/stock/TransferOrderLineItemTable.tsx:331
 msgid "Order Parts"
 msgstr "订购零件"
 
 #: src/components/wizards/OrderPartsWizard.tsx:661
 msgid "Inactive parts"
-msgstr ""
+msgstr "已停用的零件"
 
 #: src/components/wizards/OrderPartsWizard.tsx:663
 msgid "Parts which are not purchaseable"
-msgstr ""
+msgstr "不可采购的零件"
 
 #: src/contexts/LanguageContext.tsx:22
 #~ msgid "Arabic"
@@ -6212,6 +6231,7 @@ msgstr "替代项已添加"
 #: src/forms/BuildForms.tsx:894
 #: src/tables/build/BuildAllocatedStockTable.tsx:150
 #: src/tables/build/BuildOutputTable.tsx:689
+#: src/tables/general/AuditLogTable.tsx:310
 #: src/tables/part/PartTestResultTable.tsx:285
 msgid "Build Output"
 msgstr "生产产出"
@@ -6226,8 +6246,8 @@ msgstr "待完成数量"
 #: src/tables/build/BuildLineTable.tsx:971
 #: src/tables/build/BuildOutputTable.tsx:254
 #: src/tables/build/BuildOutputTable.tsx:537
-#: src/tables/sales/SalesOrderLineItemTable.tsx:409
-#: src/tables/sales/SalesOrderLineItemTable.tsx:481
+#: src/tables/sales/SalesOrderLineItemTable.tsx:410
+#: src/tables/sales/SalesOrderLineItemTable.tsx:482
 msgid "Auto Allocate Stock"
 msgstr "自动分配库存量"
 
@@ -6294,15 +6314,15 @@ msgstr "完全分配"
 
 #: src/forms/BuildForms.tsx:801
 msgid "Consumable items"
-msgstr ""
+msgstr "消耗品"
 
 #: src/forms/BuildForms.tsx:804
 msgid "Untracked parts, which are allocated against the build order"
-msgstr ""
+msgstr "未追踪的零件，按生产订单分配"
 
 #: src/forms/BuildForms.tsx:808
 msgid "Tracked parts, which are allocated against individual build outputs"
-msgstr ""
+msgstr "可追踪的零件，按各个产出物分配"
 
 #: src/forms/BuildForms.tsx:817
 #: src/forms/BuildForms.tsx:918
@@ -6314,11 +6334,11 @@ msgstr ""
 #: src/forms/BuildForms.tsx:1108
 #: src/forms/SalesOrderForms.tsx:454
 #: src/forms/TransferOrderForms.tsx:258
-#: src/pages/part/PartDetail.tsx:554
+#: src/pages/part/PartDetail.tsx:561
 #: src/pages/stock/StockDetail.tsx:684
 #: src/tables/build/BuildAllocatedStockTable.tsx:132
 #: src/tables/build/BuildLineTable.tsx:245
-#: src/tables/sales/SalesOrderLineItemTable.tsx:429
+#: src/tables/sales/SalesOrderLineItemTable.tsx:430
 #: src/tables/stock/StockItemTable.tsx:247
 #: src/tables/stock/TransferOrderLineItemTable.tsx:489
 msgid "Allocated"
@@ -6353,8 +6373,8 @@ msgstr "选择分配库存的源位置"
 #: src/tables/build/BuildLineTable.tsx:899
 #: src/tables/build/BuildLineTable.tsx:999
 #: src/tables/build/BuildOutputTable.tsx:240
-#: src/tables/sales/SalesOrderLineItemTable.tsx:470
-#: src/tables/sales/SalesOrderLineItemTable.tsx:514
+#: src/tables/sales/SalesOrderLineItemTable.tsx:471
+#: src/tables/sales/SalesOrderLineItemTable.tsx:515
 #: src/tables/stock/TransferOrderLineItemTable.tsx:341
 #: src/tables/stock/TransferOrderLineItemTable.tsx:365
 msgid "Allocate Stock"
@@ -6368,7 +6388,7 @@ msgstr "分配的库存项"
 
 #: src/forms/BuildForms.tsx:935
 msgid "Tracked parts, which are consumed when build outputs are completed"
-msgstr ""
+msgstr "可追踪的零件，在产出物完成时消耗"
 
 #: src/forms/BuildForms.tsx:1028
 #: src/forms/BuildForms.tsx:1128
@@ -6404,7 +6424,7 @@ msgstr "选择该条目的项目代码"
 #~ msgstr "Select project code for this line item"
 
 #: src/forms/CommonForms.tsx:317
-#: src/tables/general/AuditLogTable.tsx:613
+#: src/tables/general/AuditLogTable.tsx:619
 #: src/tables/general/ParameterTemplateTable.tsx:153
 #: src/tables/settings/ImportSessionTable.tsx:129
 #: src/tables/settings/TemplateTable.tsx:422
@@ -6435,8 +6455,8 @@ msgstr "可选：用现有模板预填此备注"
 #~ msgid "Part updated"
 #~ msgstr "Part updated"
 
-#: src/forms/PartForms.tsx:150
-#: src/forms/PartForms.tsx:293
+#: src/forms/PartForms.tsx:153
+#: src/forms/PartForms.tsx:302
 #: src/pages/part/PartCategoryDetailsPanel.tsx:62
 #: src/pages/part/PartDetailsPanel.tsx:282
 #: src/tables/part/PartCategoryTable.tsx:95
@@ -6444,15 +6464,15 @@ msgstr "可选：用现有模板预填此备注"
 msgid "Subscribed"
 msgstr "已订阅"
 
-#: src/forms/PartForms.tsx:151
+#: src/forms/PartForms.tsx:154
 msgid "Subscribe to notifications for this part"
 msgstr "订阅此零件的通知"
 
-#: src/forms/PartForms.tsx:279
+#: src/forms/PartForms.tsx:288
 msgid "Parent part category"
 msgstr "上级零件类别"
 
-#: src/forms/PartForms.tsx:294
+#: src/forms/PartForms.tsx:303
 msgid "Subscribe to notifications for this category"
 msgstr "订阅此类别的通知"
 
@@ -6499,8 +6519,8 @@ msgstr "已选择默认位置"
 
 #: src/forms/PurchaseOrderForms.tsx:634
 #: src/pages/part/PartDetailsPanel.tsx:280
-#: src/tables/bom/BomTable.tsx:332
-#: src/tables/bom/BomTable.tsx:583
+#: src/tables/bom/BomTable.tsx:340
+#: src/tables/bom/BomTable.tsx:591
 msgid "Virtual Part"
 msgstr "虚拟零件"
 
@@ -6510,7 +6530,7 @@ msgstr "该零件为虚拟件，不会接收实物库存。"
 
 #: src/forms/PurchaseOrderForms.tsx:651
 msgid "Fully received"
-msgstr ""
+msgstr "已全部收货"
 
 #: src/forms/PurchaseOrderForms.tsx:658
 #~ msgid "Receive line items"
@@ -6591,7 +6611,7 @@ msgstr "输入接收项目的到期日期"
 #: src/forms/PurchaseOrderForms.tsx:915
 #: src/forms/StockForms.tsx:1461
 #: src/pages/company/SupplierPartDetailsPanel.tsx:126
-#: src/pages/company/SupplierPartDetailsPanel.tsx:184
+#: src/pages/company/SupplierPartDetailsPanel.tsx:192
 #: src/pages/stock/StockDetailsPanel.tsx:368
 #: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:238
 msgid "Packaging"
@@ -6623,11 +6643,11 @@ msgstr "接收行项目"
 
 #: src/forms/PurchaseOrderForms.tsx:1108
 msgid "Fully Received Lines"
-msgstr ""
+msgstr "已全部收货的行"
 
 #: src/forms/PurchaseOrderForms.tsx:1110
 msgid "Some of the selected lines have already been fully received. Lines with a quantity of zero will be skipped - enter a quantity to receive additional stock."
-msgstr ""
+msgstr "部分所选行已全部收货。数量为零的行将被跳过——请输入数量以接收额外库存。"
 
 #: src/forms/PurchaseOrderForms.tsx:1118
 msgid "Items received"
@@ -6635,7 +6655,7 @@ msgstr "物料已收货"
 
 #: src/forms/ReturnOrderForms.tsx:224
 msgid "Items which have already been received"
-msgstr ""
+msgstr "已收货的条目"
 
 #: src/forms/ReturnOrderForms.tsx:271
 msgid "Receive Items"
@@ -6694,7 +6714,7 @@ msgstr "完成发货"
 #: src/forms/SalesOrderForms.tsx:420
 #: src/forms/TransferOrderForms.tsx:220
 msgid "Virtual parts"
-msgstr ""
+msgstr "虚拟零件"
 
 #: src/forms/SalesOrderForms.tsx:578
 msgid "Leave blank to use the order address"
@@ -6792,7 +6812,7 @@ msgstr "单位数量"
 #: src/pages/part/pricing/PurchaseHistoryPanel.tsx:129
 #: src/pages/part/pricing/SupplierPricingPanel.tsx:67
 #: src/pages/stock/StockDetailsPanel.tsx:341
-#: src/tables/bom/BomTable.tsx:356
+#: src/tables/bom/BomTable.tsx:364
 #: src/tables/general/ExtraLineItemTable.tsx:73
 #: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:270
 #: src/tables/purchasing/SupplierPriceBreakTable.tsx:93
@@ -6848,7 +6868,7 @@ msgstr "总计"
 
 #: src/forms/StockForms.tsx:2020
 msgid "Serialized stock items"
-msgstr ""
+msgstr "序列化库存项"
 
 #: src/forms/StockForms.tsx:2031
 #: src/hooks/UseStockAdjustActions.tsx:112
@@ -6865,7 +6885,7 @@ msgstr "按指定数量增加选定库存项的存量。"
 
 #: src/forms/StockForms.tsx:2048
 msgid "Stock items with no remaining quantity"
-msgstr ""
+msgstr "无剩余数量的库存项"
 
 #: src/forms/StockForms.tsx:2053
 #: src/hooks/UseStockAdjustActions.tsx:122
@@ -6895,7 +6915,7 @@ msgstr "将选定物料转移至指定位置。"
 
 #: src/forms/StockForms.tsx:2095
 msgid "Items which are already in stock"
-msgstr ""
+msgstr "已在库存中的条目"
 
 #: src/forms/StockForms.tsx:2100
 #: src/hooks/UseStockAdjustActions.tsx:182
@@ -6971,7 +6991,7 @@ msgstr "合并操作可能导致供应商信息丢失"
 
 #: src/forms/StockForms.tsx:2203
 msgid "Parts which are not salable"
-msgstr ""
+msgstr "不可销售的零件"
 
 #: src/forms/StockForms.tsx:2208
 msgid "Assign Stock to Customer"
@@ -7119,7 +7139,7 @@ msgid "Your active theme has been changed to the one set in your profile"
 msgstr "您的活动主题已被更改为您个人资料中设置的主题"
 
 #: src/functions/auth.tsx:358
-#: src/functions/auth.tsx:725
+#: src/functions/auth.tsx:729
 msgid "Reset failed"
 msgstr "重置失败"
 
@@ -7135,61 +7155,65 @@ msgstr "您已经登陆了"
 msgid "There is a conflicting session on the server for this browser. Please logout of that first."
 msgstr "此浏览器的服务器上存在冲突会话。请先退出该会话。"
 
-#: src/functions/auth.tsx:458
+#: src/functions/auth.tsx:460
 msgid "Logged In"
 msgstr "已登录"
 
-#: src/functions/auth.tsx:459
+#: src/functions/auth.tsx:461
 msgid "Successfully logged in"
 msgstr "已成功登入"
 
-#: src/functions/auth.tsx:651
+#: src/functions/auth.tsx:655
 #: src/pages/Auth/MFASetup.tsx:132
 msgid "Failed to set up MFA"
 msgstr "设置 MFA 失败"
 
-#: src/functions/auth.tsx:652
+#: src/functions/auth.tsx:656
 msgid "An unknown error occurred"
 msgstr "发生未知错误"
 
-#: src/functions/auth.tsx:676
+#: src/functions/auth.tsx:680
 msgid "Verification email sent"
 msgstr "验证邮件已发送"
 
-#: src/functions/auth.tsx:677
+#: src/functions/auth.tsx:681
 msgid "Check your inbox for a link to verify your email address"
 msgstr "请查看收件箱中的链接以验证您的电子邮件地址"
 
-#: src/functions/auth.tsx:683
+#: src/functions/auth.tsx:687
 msgid "Verification email could not be sent"
 msgstr "无法发送验证邮件"
 
-#: src/functions/auth.tsx:699
+#: src/functions/auth.tsx:700
+#~ msgid "MFA via TOTP has been set up successfully; you will need to login again."
+#~ msgstr "MFA via TOTP has been set up successfully; you will need to login again."
+
+#: src/functions/auth.tsx:703
 msgid "MFA Setup successful"
 msgstr "MFA 设置成功"
 
-#: src/functions/auth.tsx:700
-msgid "MFA via TOTP has been set up successfully; you will need to login again."
-msgstr "基于 TOTP 的多因素认证（MFA）设置成功；您需要重新登录。"
+#: src/functions/auth.tsx:704
+msgid "Authenticator app registered successfully; you will need to log in again."
+msgstr "身份验证器应用注册成功；您需要重新登录。"
 
-#: src/functions/auth.tsx:715
+#: src/functions/auth.tsx:719
 msgid "Password set"
 msgstr "密码已设置"
 
-#: src/functions/auth.tsx:716
-#: src/functions/auth.tsx:825
+#: src/functions/auth.tsx:720
+#: src/functions/auth.tsx:829
 msgid "The password was set successfully. You can now login with your new password"
 msgstr "密码设置成功。您现在可以使用新密码登录"
 
-#: src/functions/auth.tsx:790
+#: src/functions/auth.tsx:794
 msgid "Password could not be changed"
 msgstr "无法更改密码"
 
-#: src/functions/auth.tsx:808
+#: src/functions/auth.tsx:812
 msgid "The two password fields didn’t match"
 msgstr "两个密码不匹配"
 
-#: src/functions/auth.tsx:824
+#: src/functions/auth.tsx:828
 msgid "Password Changed"
 msgstr "密码已更改"
 
@@ -7326,7 +7350,7 @@ msgstr "删除选中的库存项"
 
 #: src/hooks/UseStockAdjustActions.tsx:219
 #: src/pages/Index/Scan.tsx:273
-#: src/pages/part/PartDetail.tsx:704
+#: src/pages/part/PartDetail.tsx:711
 msgid "Stock Actions"
 msgstr "库存操作"
 
@@ -7367,35 +7391,35 @@ msgstr "确认"
 msgid "Log off"
 msgstr "注销登录"
 
-#: src/pages/Auth/LoggedIn.tsx:16
+#: src/pages/Auth/LoggedIn.tsx:17
 msgid "Registration via SSO is currently disabled."
 msgstr "目前未启用通过 SSO 注册。"
 
-#: src/pages/Auth/LoggedIn.tsx:18
+#: src/pages/Auth/LoggedIn.tsx:19
 msgid "Login was cancelled."
 msgstr "登录已取消。"
 
-#: src/pages/Auth/LoggedIn.tsx:20
+#: src/pages/Auth/LoggedIn.tsx:21
 msgid "Access was denied by the identity provider."
 msgstr "身份提供商拒绝了访问。"
 
-#: src/pages/Auth/LoggedIn.tsx:22
+#: src/pages/Auth/LoggedIn.tsx:23
 msgid "You do not have permission to log in this way."
 msgstr "您没有以此方式登录的权限。"
 
-#: src/pages/Auth/LoggedIn.tsx:24
+#: src/pages/Auth/LoggedIn.tsx:25
 msgid "You need to reauthenticate to continue."
 msgstr "您需要重新认证才能继续。"
 
-#: src/pages/Auth/LoggedIn.tsx:26
+#: src/pages/Auth/LoggedIn.tsx:27
 msgid "An error occurred during SSO login ({error})."
 msgstr "SSO 登录时发生错误（{error}）。"
 
-#: src/pages/Auth/LoggedIn.tsx:51
+#: src/pages/Auth/LoggedIn.tsx:52
 msgid "SSO Login Failed"
 msgstr "SSO 登录失败"
 
-#: src/pages/Auth/LoggedIn.tsx:63
+#: src/pages/Auth/LoggedIn.tsx:68
 msgid "Checking if you are already logged in"
 msgstr "检查您是否已经登录"
 
@@ -7437,23 +7461,31 @@ msgstr "没有帐户？"
 #~ msgstr "Enter your TOTP or recovery code"
 
 #: src/pages/Auth/MFA.tsx:39
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:79
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:117
 msgid "Multi-Factor Authentication"
 msgstr "多因素认证"
 
 #: src/pages/Auth/MFA.tsx:45
-msgid "Enter one of your codes: {mfa_types}"
-msgstr "输入您的其中一个验证码：{mfa_types}"
+#~ msgid "Enter one of your codes: {mfa_types}"
+#~ msgstr "Enter one of your codes: {mfa_types}"
 
-#: src/pages/Auth/MFA.tsx:52
+#: src/pages/Auth/MFA.tsx:49
+msgid "Enter the code from your authenticator app"
+msgstr "请输入身份验证器应用中的认证码"
+
+#: src/pages/Auth/MFA.tsx:50
+msgid "Enter one of your recovery codes"
+msgstr "请输入您的恢复码之一"
+
+#: src/pages/Auth/MFA.tsx:58
 msgid "Remember this device"
 msgstr "记住此设备"
 
-#: src/pages/Auth/MFA.tsx:54
+#: src/pages/Auth/MFA.tsx:60
 msgid "If enabled, you will not be asked for MFA on this device for 30 days."
 msgstr "启用后，30天内在此设备登录免MFA验证。"
 
-#: src/pages/Auth/MFA.tsx:63
+#: src/pages/Auth/MFA.tsx:69
 msgid "Log in"
 msgstr "登录"
 
@@ -7502,9 +7534,18 @@ msgstr "重试"
 msgid "The authenticator registration could not be started."
 msgstr "无法启动身份验证器注册。"
 
+#: src/pages/Auth/MFASetup.tsx:154
+msgid "This server requires multi-factor authentication. Register an authenticator app to continue."
+msgstr "此服务器要求多因素认证。请注册身份验证器应用以继续。"
+
 #: src/pages/Auth/MFASetup.tsx:163
-msgid "Add TOTP"
-msgstr "添加 TOTP"
+#~ msgid "Add TOTP"
+#~ msgstr "Add TOTP"
+
+#: src/pages/Auth/MFASetup.tsx:169
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:375
+msgid "Register Authenticator App"
+msgstr "注册身份验证器应用"
 
 #: src/pages/Auth/ProviderSignup.tsx:44
 msgid "your provider"
@@ -7834,8 +7875,8 @@ msgstr "条形码输入"
 #~ msgstr "This page can be used for continuously scanning items and taking actions on them."
 
 #: src/pages/Index/Scan.tsx:303
-#: src/tables/general/AuditLogTable.tsx:592
-#: src/tables/general/AuditLogTable.tsx:642
+#: src/tables/general/AuditLogTable.tsx:598
+#: src/tables/general/AuditLogTable.tsx:648
 msgid "Action"
 msgstr "操作"
 
@@ -8029,7 +8070,6 @@ msgid "Position"
 msgstr "位置"
 
 #: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:95
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:765
 msgid "Type"
 msgstr "类型"
 
@@ -8076,24 +8116,24 @@ msgstr "编辑个人资料"
 msgid "{0}"
 msgstr "{0}"
 
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:91
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:90
 msgid "WebAuthn Credential Removed"
 msgstr "WebAuthn 凭据已移除"
 
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:92
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:91
 msgid "WebAuthn credential removed successfully."
 msgstr "WebAuthn 凭据删除成功。"
 
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:101
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:100
 msgid "Error removing WebAuthn credential"
 msgstr "删除 WebAuthn 凭证出错"
 
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:122
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:121
 msgid "Remove WebAuthn Credential"
 msgstr "移除 WebAuthn 凭据"
 
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:130
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:221
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:129
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:220
 #: src/tables/build/BuildAllocatedStockTable.tsx:186
 #: src/tables/build/BuildLineTable.tsx:806
 #: src/tables/sales/SalesOrderAllocationTable.tsx:229
@@ -8101,7 +8141,7 @@ msgstr "移除 WebAuthn 凭据"
 msgid "Confirm Removal"
 msgstr "确认移除"
 
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:132
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:131
 msgid "Confirm removal of webauth credential"
 msgstr "确认移除 webauth 凭据"
 
@@ -8109,185 +8149,321 @@ msgstr "确认移除 webauth 凭据"
 #~ msgid "Reauthentiction is required to continue."
 #~ msgstr "Reauthentiction is required to continue."
 
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:184
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:183
 msgid "TOTP Removed"
 msgstr "TOTP 已移除"
 
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:185
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:184
 msgid "TOTP token removed successfully."
 msgstr "TOTP 令牌删除成功。"
 
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:195
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:194
 msgid "Error removing TOTP token"
 msgstr "移除 TOTP 令牌时出错"
 
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:213
+msgid "Remove Authenticator App"
+msgstr "移除身份验证器应用"
+
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:214
-msgid "Remove TOTP Token"
-msgstr "移除 TOTP 令牌"
+#~ msgid "Remove TOTP Token"
+#~ msgstr "Remove TOTP Token"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:222
+msgid "Remove the authenticator app from this account? Codes generated by the app will no longer be accepted."
+msgstr "要从该账户移除身份验证器应用吗？该应用生成的代码将不再被接受。"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:223
-msgid "Confirm removal of TOTP code"
-msgstr "确认移除 TOTP 代码"
+#~ msgid "Confirm removal of TOTP code"
+#~ msgstr "Confirm removal of TOTP code"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:283
-msgid "TOTP Already Registered"
-msgstr "已经注册了 TOTP"
+#~ msgid "TOTP Already Registered"
+#~ msgstr "TOTP Already Registered"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:284
-msgid "A TOTP token is already registered for this account."
-msgstr "此账户已经注册了TOTP 令牌。"
+#~ msgid "A TOTP token is already registered for this account."
+#~ msgstr "A TOTP token is already registered for this account."
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:285
+msgid "Authenticator App Already Registered"
+msgstr "身份验证器应用已注册"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:286
+msgid "An authenticator app is already registered for this account."
+msgstr "此账户已注册身份验证器应用。"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:299
-msgid "Error Fetching TOTP Registration"
-msgstr "获取TOTP注册时出错"
+#~ msgid "Error Fetching TOTP Registration"
+#~ msgstr "Error Fetching TOTP Registration"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:301
+msgid "Error Fetching Authenticator App Registration"
+msgstr "获取身份验证器应用注册信息时出错"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:341
-msgid "TOTP Registered"
-msgstr "TOTP 注册成功"
+#~ msgid "TOTP Registered"
+#~ msgstr "TOTP Registered"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:342
-msgid "TOTP token registered successfully."
-msgstr "TOTP 令牌注册成功。"
+#~ msgid "TOTP token registered successfully."
+#~ msgstr "TOTP token registered successfully."
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:343
+msgid "Authenticator App Registered"
+msgstr "身份验证器应用已注册"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:344
+msgid "Authenticator app registered successfully."
+msgstr "身份验证器应用注册成功。"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:351
-msgid "Error registering TOTP token"
-msgstr "注册TOTP 令牌时出错"
+#~ msgid "Error registering TOTP token"
+#~ msgstr "Error registering TOTP token"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:354
+msgid "Error registering authenticator app"
+msgstr "注册身份验证器应用时出错"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:370
-msgid "Register TOTP Token"
-msgstr "注册TOTP 令牌"
+#~ msgid "Register TOTP Token"
+#~ msgstr "Register TOTP Token"
 
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:415
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:458
 msgid "Error fetching recovery codes"
 msgstr "获取恢复码时出错"
 
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:451
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:467
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:671
-msgid "Recovery Codes"
-msgstr "恢复代码"
-
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:469
-msgid "The following one time recovery codes are available for use"
-msgstr "以下一次性恢复码可供使用"
+#~ msgid "The following one time recovery codes are available for use"
+#~ msgstr "The following one time recovery codes are available for use"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:477
+msgid "Recovery Codes Generated"
+msgstr "恢复码已生成"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:478
+msgid "Save your new recovery codes somewhere safe."
+msgstr "请将新的恢复码保存在安全的地方。"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:481
 #~ msgid "An unexpected error occurred while fetching TOTP registration data."
 #~ msgstr "An unexpected error occurred while fetching TOTP registration data."
 
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:486
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:485
+msgid "Error generating recovery codes"
+msgstr "生成恢复码时出错"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:498
+#~ msgid "There are no available recovery codes"
+#~ msgstr "There are no available recovery codes"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:504
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:520
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:781
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:799
+msgid "Recovery Codes"
+msgstr "恢复代码"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:522
+msgid "Each recovery code can be used once, in place of your authenticator app or security key. Store them somewhere safe."
+msgstr "每个恢复码只能使用一次，可替代身份验证器应用或安全密钥。请妥善保存。"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:540
 msgid "Copy recovery codes to clipboard"
 msgstr "复制恢复码到剪贴板"
 
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:496
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:550
 msgid "No Unused Codes"
 msgstr "没有未使用的代码"
 
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:498
-msgid "There are no available recovery codes"
-msgstr "没有可用的恢复码"
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:552
+msgid "All of your recovery codes have been used. Generate a new set to keep a backup login method."
+msgstr "您的恢复码已全部用完。请生成一组新的恢复码，以保留备用登录方式。"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:561
+msgid "No Recovery Codes"
+msgstr "无恢复码"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:563
+msgid "No recovery codes have been generated for this account yet."
+msgstr "此账户尚未生成恢复码。"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:572
+msgid "Replace Recovery Codes"
+msgstr "替换恢复码"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:574
+msgid "Generating new codes replaces your current recovery codes. Any codes you have saved will stop working."
+msgstr "生成新代码将替换当前的恢复码。您已保存的任何代码都将失效。"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:587
-msgid "WebAuthn Registered"
-msgstr "WebAuthn 注册成功"
+#~ msgid "WebAuthn Registered"
+#~ msgstr "WebAuthn Registered"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:588
-msgid "WebAuthn credential registered successfully"
-msgstr "WebAuthn 凭据注册成功"
+#~ msgid "WebAuthn credential registered successfully"
+#~ msgstr "WebAuthn credential registered successfully"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:596
+msgid "Replace Codes"
+msgstr "替换代码"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:597
-msgid "Error registering WebAuthn credential"
-msgstr "注册 WebAuthn 凭据时出错"
+#~ msgid "Error registering WebAuthn credential"
+#~ msgstr "Error registering WebAuthn credential"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:600
-msgid "WebAuthn Registration Failed"
-msgstr "WebAuthn 注册失败"
+#~ msgid "WebAuthn Registration Failed"
+#~ msgstr "WebAuthn Registration Failed"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:601
-msgid "Failed to register WebAuthn credential"
-msgstr "注册 WebAuthn 凭证失败"
+#~ msgid "Failed to register WebAuthn credential"
+#~ msgstr "Failed to register WebAuthn credential"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:615
+msgid "Generate New Codes"
+msgstr "生成新代码"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:617
+msgid "Generate Codes"
+msgstr "生成代码"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:624
-msgid "Error fetching WebAuthn registration"
-msgstr "获取 WebAuthn 注册出错"
+#~ msgid "Error fetching WebAuthn registration"
+#~ msgstr "Error fetching WebAuthn registration"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:664
-msgid "TOTP"
-msgstr "TOTP"
+#~ msgid "TOTP"
+#~ msgstr "TOTP"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:665
-msgid "Time-based One-Time Password"
-msgstr "基于时间的一次性密码"
+#~ msgid "Time-based One-Time Password"
+#~ msgstr "Time-based One-Time Password"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:672
-msgid "One-Time pre-generated recovery codes"
-msgstr "预生成的一次性恢复代码"
+#~ msgid "One-Time pre-generated recovery codes"
+#~ msgstr "One-Time pre-generated recovery codes"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:678
-msgid "WebAuthn"
-msgstr "WebAuthn"
+#~ msgid "WebAuthn"
+#~ msgstr "WebAuthn"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:679
-msgid "Web Authentication (WebAuthn) is a web standard for secure authentication"
-msgstr "Web 身份验证 (WebAuthn) 是一个安全身份验证的网络标准"
+#~ msgid "Web Authentication (WebAuthn) is a web standard for secure authentication"
+#~ msgstr "Web Authentication (WebAuthn) is a web standard for secure authentication"
 
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:768
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:705
+msgid "Security Key or Passkey Registered"
+msgstr "安全密钥或通行密钥已注册"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:706
+msgid "Security key or passkey registered successfully"
+msgstr "安全密钥或通行密钥注册成功"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:715
+msgid "Error registering security key or passkey"
+msgstr "注册安全密钥或通行密钥时出错"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:718
+msgid "Security Key or Passkey Registration Failed"
+msgstr "安全密钥或通行密钥注册失败"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:719
+msgid "Failed to register security key or passkey"
+msgstr "注册安全密钥或通行密钥失败"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:742
+msgid "Error fetching security key or passkey registration"
+msgstr "获取安全密钥或通行密钥注册信息时出错"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:780
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:792
+msgid "Authenticator App"
+msgstr "身份验证器应用"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:782
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:806
+msgid "Security Key or Passkey"
+msgstr "安全密钥或通行密钥"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:786
+#~ msgid "No multi-factor tokens configured for this account"
+#~ msgstr "No multi-factor tokens configured for this account"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:793
+msgid "Enter a six-digit code from an authenticator app (TOTP)"
+msgstr "输入身份验证器应用中的六位认证码（TOTP）"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:800
+msgid "Single-use backup codes for when your other methods are unavailable."
+msgstr "在其他验证方式不可用时使用的单次备用码。"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:807
+msgid "Use a hardware security key, your device's fingerprint or face unlock, or a passkey (WebAuthn)"
+msgstr "使用硬件安全密钥、设备的指纹或面容解锁，或通行密钥（WebAuthn）"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:894
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:177
+msgid "Method"
+msgstr "认证方式"
+
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:897
 msgid "Last used at"
 msgstr "最近使用"
 
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:771
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:900
 msgid "Created at"
 msgstr "创建于"
 
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:782
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:206
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:351
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:912
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:246
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:391
 msgid "Not Configured"
 msgstr "未配置"
 
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:786
-msgid "No multi-factor tokens configured for this account"
-msgstr "该账户未配置多因素认证令牌"
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:916
+msgid "No multi-factor authentication methods are registered for this account"
+msgstr "此账户未注册任何多因素认证方式"
 
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:791
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:925
 msgid "Register Authentication Method"
 msgstr "注册认证方式"
 
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:807
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:944
 msgid "No MFA Methods Available"
 msgstr "无可用的 MFA 方法"
 
-#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:811
+#: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:948
 msgid "There are no MFA methods available for configuration"
 msgstr "没有可供配置的 MFA 方法"
 
-#: src/pages/Index/Settings/AccountSettings/QrRegistrationForm.tsx:27
+#: src/pages/Index/Settings/AccountSettings/QrRegistrationForm.tsx:24
+msgid "Scan this QR code with an authenticator app, or enter the secret below manually."
+msgstr "使用身份验证器应用扫描此二维码，或手动输入下方的密钥。"
+
+#: src/pages/Index/Settings/AccountSettings/QrRegistrationForm.tsx:33
 msgid "Secret"
 msgstr "密钥"
 
 #: src/pages/Index/Settings/AccountSettings/QrRegistrationForm.tsx:40
-msgid "One-Time Password"
-msgstr "动态密码"
+#~ msgid "One-Time Password"
+#~ msgstr "One-Time Password"
 
-#: src/pages/Index/Settings/AccountSettings/QrRegistrationForm.tsx:41
+#: src/pages/Index/Settings/AccountSettings/QrRegistrationForm.tsx:47
 msgid "Enter the TOTP code to ensure it registered correctly"
 msgstr "输入TOTP 代码以确保正确注册"
-
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:53
-msgid "Email Addresses"
-msgstr "电子邮件地址"
 
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:55
 #~ msgid "Single Sign On Accounts"
 #~ msgstr "Single Sign On Accounts"
 
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:61
-msgid "Single Sign On"
-msgstr "单点登录"
+#~ msgid "Single Sign On"
+#~ msgstr "Single Sign On"
 
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:69
-msgid "Not enabled"
-msgstr "未启用"
+msgid "About {title}"
+msgstr "关于 {title}"
 
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:69
 #~ msgid "Multifactor"
@@ -8298,76 +8474,80 @@ msgstr "未启用"
 #~ msgstr "Single Sign On is not enabled for this server"
 
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:72
-msgid "Single Sign On is not enabled for this server "
-msgstr "此服务器未启用单点登录 "
+#~ msgid "Single Sign On is not enabled for this server "
+#~ msgstr "Single Sign On is not enabled for this server "
 
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:83
 #~ msgid "Multifactor authentication is not configured for your account"
 #~ msgstr "Multifactor authentication is not configured for your account"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:87
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:90
+msgid "Email Addresses"
+msgstr "电子邮件地址"
+
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:98
+msgid "Single Sign-On"
+msgstr "单点登录"
+
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:99
+msgid "Single sign-on (SSO) lets you log in using an account from an external provider, such as your organization's identity service."
+msgstr "单点登录（SSO）允许您使用外部提供商（例如您所在组织的身份服务）的账户登录。"
+
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:107
+msgid "Not enabled"
+msgstr "未启用"
+
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:110
+msgid "Single Sign-On is not enabled for this server"
+msgstr "此服务器未启用单点登录"
+
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:118
+msgid "Multi-factor authentication (MFA) protects your account by asking for a second proof of identity after your password, such as a code from an authenticator app or a security key."
+msgstr "多因素认证（MFA）通过要求您在密码之外提供第二重身份证明（例如身份验证器应用中的代码或安全密钥）来保护您的账户。"
+
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:126
 msgid "Access Tokens"
 msgstr "访问令牌"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:98
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:127
+msgid "Access tokens let external apps connect to the InvenTree API on your behalf, with the same permissions as your account."
+msgstr "访问令牌允许外部应用代表您连接 InvenTree API，并拥有与您账户相同的权限。"
+
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:138
 msgid "Session Information"
 msgstr "会话信息"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:136
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:176
 #: src/tables/general/BarcodeScanTable.tsx:63
-#: src/tables/settings/BarcodeScanHistoryTable.tsx:75
+#: src/tables/settings/BarcodeScanHistoryTable.tsx:77
 #: src/tables/settings/EmailTable.tsx:131
 #: src/tables/settings/ErrorTable.tsx:59
 msgid "Timestamp"
 msgstr "时间戳"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:137
-msgid "Method"
-msgstr "认证方式"
-
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:191
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:231
 msgid "Error while updating email"
 msgstr "更新电子邮件时出错"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:209
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:249
 msgid "Currently no email addresses are registered."
 msgstr "当前未注册任何电子邮件地址。"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:217
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:257
 msgid "The following email addresses are associated with your account:"
 msgstr "以下电子邮件地址与您的账户相关联："
-
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:235
-msgid "Verified"
-msgstr "已验证"
-
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:239
-msgid "Unverified"
-msgstr "未验证"
-
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:257
-msgid "Make Primary"
-msgstr "设为首选"
-
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:263
-msgid "Re-send Verification"
-msgstr "重新发送验证"
 
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:270
 #~ msgid "Provider has not been configured"
 #~ msgstr "Provider has not been configured"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:277
-msgid "Add Email Address"
-msgstr "添加电子邮件地址"
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:275
+msgid "Verified"
+msgstr "已验证"
 
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:279
-msgid "E-Mail"
-msgstr "邮箱"
-
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:280
-msgid "E-Mail address"
-msgstr "邮箱地址"
+msgid "Unverified"
+msgstr "未验证"
 
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:280
 #~ msgid "Error while adding email"
@@ -8381,23 +8561,43 @@ msgstr "邮箱地址"
 #~ msgid "There are no social network accounts connected to this account."
 #~ msgstr "There are no social network accounts connected to this account."
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:290
-msgid "Add Email"
-msgstr "添加电子邮件"
-
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:293
 #~ msgid "You can sign in to your account using any of the following third party accounts"
 #~ msgstr "You can sign in to your account using any of the following third party accounts"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:354
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:297
+msgid "Make Primary"
+msgstr "设为首选"
+
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:303
+msgid "Re-send Verification"
+msgstr "重新发送验证"
+
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:317
+msgid "Add Email Address"
+msgstr "添加电子邮件地址"
+
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:319
+msgid "E-Mail"
+msgstr "邮箱"
+
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:320
+msgid "E-Mail address"
+msgstr "邮箱地址"
+
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:330
+msgid "Add Email"
+msgstr "添加电子邮件"
+
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:394
 msgid "There are no providers connected to this account."
 msgstr "没有供应商连接到此帐户。"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:363
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:403
 msgid "You can sign in to your account using any of the following providers"
 msgstr "您可以使用以下任何供应商登录到您的帐户"
 
-#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:376
+#: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:416
 msgid "Remove Provider Link"
 msgstr "删除供应商链接"
 
@@ -8863,7 +9063,7 @@ msgid "Register these URLs with your SAML identity provider."
 msgstr "请将这些 URL 注册到您的 SAML 身份提供商。"
 
 #: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:537
-#: src/tables/settings/BarcodeScanHistoryTable.tsx:85
+#: src/tables/settings/BarcodeScanHistoryTable.tsx:87
 msgid "Endpoint"
 msgstr "端点"
 
@@ -8884,7 +9084,7 @@ msgid "Metadata"
 msgstr "元数据"
 
 #: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:567
-#: src/pages/Index/Settings/SystemSettings.tsx:96
+#: src/pages/Index/Settings/SystemSettings.tsx:97
 msgid "Single Sign-On (SSO) Settings"
 msgstr "单点登录 (SSO) 设置"
 
@@ -8897,7 +9097,7 @@ msgid "Copy these values now. The client secret is only shown once."
 msgstr "请立即复制这些值，客户端密钥仅显示一次。"
 
 #: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:628
-#: src/tables/general/AuditLogTable.tsx:486
+#: src/tables/general/AuditLogTable.tsx:492
 msgid "Field"
 msgstr "字段"
 
@@ -9108,7 +9308,7 @@ msgid "Data Management"
 msgstr "数据管理"
 
 #: src/pages/Index/Settings/AdminCenter/Index.tsx:345
-#: src/pages/Index/Settings/SystemSettings.tsx:199
+#: src/pages/Index/Settings/SystemSettings.tsx:203
 #: src/pages/Index/Settings/UserSettings.tsx:131
 msgid "Reporting"
 msgstr "报告"
@@ -9248,7 +9448,7 @@ msgstr "待完成任务"
 
 #: src/pages/Index/Settings/AdminCenter/TaskManagementPanel.tsx:69
 #: src/pages/Index/Settings/AdminCenter/TaskManagementPanel.tsx:85
-#: src/pages/Index/Settings/SystemSettings.tsx:64
+#: src/pages/Index/Settings/SystemSettings.tsx:63
 msgid "Scheduled Tasks"
 msgstr "计划任务"
 
@@ -9318,14 +9518,14 @@ msgid "The settings below are specific to each available plugin"
 msgstr "以下设置项为各插件的专属配置"
 
 #: src/pages/Index/Settings/SystemSettings.tsx:46
-msgid "Server Settings"
-msgstr "服务器设置"
+#~ msgid "Server Settings"
+#~ msgstr "Server Settings"
 
-#: src/pages/Index/Settings/SystemSettings.tsx:81
+#: src/pages/Index/Settings/SystemSettings.tsx:82
 msgid "Authentication"
 msgstr "身份验证"
 
-#: src/pages/Index/Settings/SystemSettings.tsx:114
+#: src/pages/Index/Settings/SystemSettings.tsx:115
 msgid "Barcodes"
 msgstr "条形码"
 
@@ -9337,7 +9537,7 @@ msgstr "条形码"
 #~ msgid "This panel is a placeholder."
 #~ msgstr "This panel is a placeholder."
 
-#: src/pages/Index/Settings/SystemSettings.tsx:131
+#: src/pages/Index/Settings/SystemSettings.tsx:132
 msgid "Display"
 msgstr "显示"
 
@@ -9345,7 +9545,7 @@ msgstr "显示"
 #~ msgid "Exchange Rates"
 #~ msgstr "Exchange Rates"
 
-#: src/pages/Index/Settings/SystemSettings.tsx:157
+#: src/pages/Index/Settings/SystemSettings.tsx:161
 #: src/pages/Index/Settings/UserSettings.tsx:124
 msgid "The settings below are specific to each available notification method"
 msgstr "以下设置专属于每种可用的通知方式"
@@ -9354,15 +9554,15 @@ msgstr "以下设置专属于每种可用的通知方式"
 #~ msgid "Labels"
 #~ msgstr "Labels"
 
-#: src/pages/Index/Settings/SystemSettings.tsx:242
+#: src/pages/Index/Settings/SystemSettings.tsx:246
 msgid "Part Creation"
 msgstr "零件创建"
 
-#: src/pages/Index/Settings/SystemSettings.tsx:283
+#: src/pages/Index/Settings/SystemSettings.tsx:287
 msgid "Stock Expiry"
 msgstr "库存到期"
 
-#: src/pages/Index/Settings/SystemSettings.tsx:292
+#: src/pages/Index/Settings/SystemSettings.tsx:296
 msgid "Part Stocktake"
 msgstr "零件盘点"
 
@@ -9376,7 +9576,7 @@ msgstr "零件盘点"
 #~ msgid "Switch to User Setting"
 #~ msgstr "Switch to User Setting"
 
-#: src/pages/Index/Settings/SystemSettings.tsx:333
+#: src/pages/Index/Settings/SystemSettings.tsx:337
 msgid "External Build Orders"
 msgstr "外部生产订单"
 
@@ -9437,14 +9637,14 @@ msgstr "该装配件可能未定义物料清单（BOM），或BOM为空。"
 #~ msgstr "Build Status"
 
 #: src/pages/build/BuildDetail.tsx:112
-#: src/pages/part/PartDetail.tsx:347
+#: src/pages/part/PartDetail.tsx:354
 #: src/pages/part/bom/BomActions.tsx:115
 #: src/pages/part/bom/BomActions.tsx:120
 msgid "BOM Not Validated"
 msgstr "物料清单未验证"
 
 #: src/pages/build/BuildDetail.tsx:114
-#: src/pages/part/PartDetail.tsx:349
+#: src/pages/part/PartDetail.tsx:356
 msgid "The Bill of Materials for this assembly has not been validated."
 msgstr "该装配的物料清单尚未经过验证。"
 
@@ -9518,7 +9718,7 @@ msgid "Child Build Orders"
 msgstr "子生产订单"
 
 #: src/pages/build/BuildDetail.tsx:345
-#: src/pages/part/PartDetail.tsx:464
+#: src/pages/part/PartDetail.tsx:471
 #: src/pages/stock/StockDetail.tsx:260
 #: src/tables/build/BuildOutputTable.tsx:761
 #: src/tables/stock/StockItemTestResultTable.tsx:177
@@ -9742,7 +9942,7 @@ msgstr "参数视图"
 #: src/pages/build/BuildOrderDetailsPanel.tsx:68
 #: src/pages/company/SupplierPartDetailsPanel.tsx:58
 #: src/tables/build/BuildOrderTable.tsx:72
-#: src/tables/part/RelatedPartTable.tsx:83
+#: src/tables/part/RelatedPartTable.tsx:78
 msgid "Part Description"
 msgstr "零件描述"
 
@@ -9765,8 +9965,8 @@ msgstr "生产数量"
 
 #: src/pages/build/BuildOrderDetailsPanel.tsx:129
 #: src/pages/part/PartDetailsPanel.tsx:236
-#: src/tables/bom/BomTable.tsx:487
-#: src/tables/bom/BomTable.tsx:550
+#: src/tables/bom/BomTable.tsx:495
+#: src/tables/bom/BomTable.tsx:558
 msgid "Can Build"
 msgstr "可以创建"
 
@@ -9783,7 +9983,7 @@ msgstr "目标地点"
 #: src/pages/build/BuildOrderDetailsPanel.tsx:213
 #: src/pages/stock/StockDetailsPanel.tsx:375
 #: src/tables/general/AuditLogTable.tsx:81
-#: src/tables/general/AuditLogTable.tsx:596
+#: src/tables/general/AuditLogTable.tsx:602
 #: src/tables/settings/ApiTokenTable.tsx:124
 #: src/tables/settings/PendingTasksTable.tsx:41
 #: src/tables/stock/StockItemTable.tsx:194
@@ -9793,7 +9993,7 @@ msgstr "已创建"
 #: src/pages/build/BuildOrderDetailsPanel.tsx:237
 #: src/tables/build/BuildOrderTable.tsx:82
 #: src/tables/part/PartSalesOrdersTable.tsx:98
-#: src/tables/sales/SalesOrderLineItemTable.tsx:434
+#: src/tables/sales/SalesOrderLineItemTable.tsx:435
 #: src/tables/stock/TransferOrderLineItemTable.tsx:494
 msgid "Completed"
 msgstr "已完成"
@@ -9868,7 +10068,7 @@ msgstr "默认货币单位"
 #: src/pages/stock/StockDetailsPanel.tsx:324
 #: src/tables/company/CompanyTable.tsx:110
 #: src/tables/company/CompanyTable.tsx:171
-#: src/tables/general/AuditLogTable.tsx:311
+#: src/tables/general/AuditLogTable.tsx:312
 #: src/tables/part/PartSalesOrdersTable.tsx:51
 #: src/tables/sales/ReturnOrderParametricTable.tsx:25
 #: src/tables/sales/ReturnOrderTable.tsx:64
@@ -9938,8 +10138,8 @@ msgid "Manufacturer Details"
 msgstr "制造商详情"
 
 #: src/pages/company/ManufacturerPartDetailsPanel.tsx:112
-#: src/pages/company/SupplierPartDetailsPanel.tsx:199
-#: src/pages/part/PartDetail.tsx:288
+#: src/pages/company/SupplierPartDetailsPanel.tsx:207
+#: src/pages/part/PartDetail.tsx:295
 msgid "Part Details"
 msgstr "零件详情"
 
@@ -9959,18 +10159,18 @@ msgid "Supplier Part Actions"
 msgstr "供应商零件操作"
 
 #: src/pages/company/SupplierPartDetail.tsx:158
-#: src/tables/purchasing/SupplierPartTable.tsx:312
+#: src/tables/purchasing/SupplierPartTable.tsx:322
 msgid "Edit Supplier Part"
 msgstr "编辑供应商零件"
 
 #: src/pages/company/SupplierPartDetail.tsx:166
-#: src/tables/purchasing/SupplierPartTable.tsx:341
+#: src/tables/purchasing/SupplierPartTable.tsx:351
 msgid "Delete Supplier Part"
 msgstr "删除供应商零件"
 
 #: src/pages/company/SupplierPartDetail.tsx:178
-#: src/tables/purchasing/SupplierPartTable.tsx:227
-#: src/tables/purchasing/SupplierPartTable.tsx:325
+#: src/tables/purchasing/SupplierPartTable.tsx:237
+#: src/tables/purchasing/SupplierPartTable.tsx:335
 msgid "Add Supplier Part"
 msgstr "添加供应商零件"
 
@@ -9983,7 +10183,7 @@ msgid "Quantity of this supplier part in stock"
 msgstr "此供应商零件的库存数量"
 
 #: src/pages/company/SupplierPartDetail.tsx:220
-#: src/pages/part/PartDetail.tsx:547
+#: src/pages/part/PartDetail.tsx:554
 msgid "No Stock"
 msgstr "无库存"
 
@@ -9992,7 +10192,7 @@ msgid "There is no stock available for this supplier part"
 msgstr "此供应商零件暂无可用库存"
 
 #: src/pages/company/SupplierPartDetail.tsx:228
-#: src/pages/part/PartDetail.tsx:569
+#: src/pages/part/PartDetail.tsx:576
 msgid "Quantity on order from outstanding purchase orders"
 msgstr "未完成采购订单中的在订数量"
 
@@ -10005,14 +10205,26 @@ msgid "Pack Quantity"
 msgstr "包装数量"
 
 #: src/pages/company/SupplierPartDetailsPanel.tsx:158
+#: src/tables/purchasing/SupplierPartTable.tsx:220
+msgid "Lead Time"
+msgstr ""
+
+#. placeholder {0}: data.lead_time_days
+#. placeholder {0}: record.lead_time_days
+#: src/pages/company/SupplierPartDetailsPanel.tsx:159
+#: src/tables/purchasing/SupplierPartTable.tsx:226
+msgid "{0} days"
+msgstr ""
+
+#: src/pages/company/SupplierPartDetailsPanel.tsx:166
 msgid "Supplier Availability"
 msgstr "供应商可用性"
 
-#: src/pages/company/SupplierPartDetailsPanel.tsx:166
+#: src/pages/company/SupplierPartDetailsPanel.tsx:174
 msgid "Availability Updated"
 msgstr "可用性已更新"
 
-#: src/pages/company/SupplierPartDetailsPanel.tsx:185
+#: src/pages/company/SupplierPartDetailsPanel.tsx:193
 msgid "Availability"
 msgstr "可用性"
 
@@ -10135,7 +10347,7 @@ msgstr "默认位置"
 #~ msgid "Bill of materials scheduled for validation"
 #~ msgstr "Bill of materials scheduled for validation"
 
-#: src/pages/part/PartDetail.tsx:275
+#: src/pages/part/PartDetail.tsx:282
 msgid "Select Part Revision"
 msgstr "选择零件版本"
 
@@ -10147,40 +10359,40 @@ msgstr "选择零件版本"
 #~ msgid "Edit part"
 #~ msgstr "Edit part"
 
-#: src/pages/part/PartDetail.tsx:320
-msgid "Variants"
-msgstr "变体"
-
 #: src/pages/part/PartDetail.tsx:322
 #~ msgid "Duplicate part"
 #~ msgstr "Duplicate part"
 
 #: src/pages/part/PartDetail.tsx:327
-#: src/pages/stock/StockDetail.tsx:191
-msgid "Allocations"
-msgstr "分配"
+msgid "Variants"
+msgstr "变体"
 
 #: src/pages/part/PartDetail.tsx:327
 #~ msgid "Delete part"
 #~ msgstr "Delete part"
 
 #: src/pages/part/PartDetail.tsx:334
+#: src/pages/stock/StockDetail.tsx:191
+msgid "Allocations"
+msgstr "分配"
+
+#: src/pages/part/PartDetail.tsx:341
 msgid "Bill of Materials"
 msgstr "物料清单"
 
-#: src/pages/part/PartDetail.tsx:360
+#: src/pages/part/PartDetail.tsx:367
 msgid "Used In"
 msgstr "用于"
 
-#: src/pages/part/PartDetail.tsx:367
+#: src/pages/part/PartDetail.tsx:374
 msgid "Part Pricing"
 msgstr "零件价格"
 
-#: src/pages/part/PartDetail.tsx:450
+#: src/pages/part/PartDetail.tsx:457
 msgid "Test Templates"
 msgstr "测试模板"
 
-#: src/pages/part/PartDetail.tsx:475
+#: src/pages/part/PartDetail.tsx:482
 msgid "Related Parts"
 msgstr "关联零件"
 
@@ -10192,61 +10404,61 @@ msgstr "关联零件"
 #~ msgid "Stocktake By"
 #~ msgstr "Stocktake By"
 
-#: src/pages/part/PartDetail.tsx:531
+#: src/pages/part/PartDetail.tsx:538
 msgid "Total quantity of this part in stock"
 msgstr "此零件的库存总量"
 
-#: src/pages/part/PartDetail.tsx:538
+#: src/pages/part/PartDetail.tsx:545
 msgid "Quantity of stock which is not allocated to orders"
 msgstr "未分配给订单的库存数量"
 
-#: src/pages/part/PartDetail.tsx:548
+#: src/pages/part/PartDetail.tsx:555
 msgid "There is no stock available for this part"
 msgstr "此零件暂无可用库存"
 
-#: src/pages/part/PartDetail.tsx:555
+#: src/pages/part/PartDetail.tsx:562
 msgid "Quantity of stock allocated to orders"
 msgstr "已分配给订单的库存数量"
 
-#: src/pages/part/PartDetail.tsx:561
+#: src/pages/part/PartDetail.tsx:568
 #: src/tables/part/PartTestTemplateTable.tsx:116
 #: src/tables/stock/StockItemTestResultTable.tsx:409
 msgid "Required"
 msgstr "必填"
 
-#: src/pages/part/PartDetail.tsx:562
+#: src/pages/part/PartDetail.tsx:569
 msgid "Quantity required for outstanding orders"
 msgstr "未完成订单所需数量"
 
-#: src/pages/part/PartDetail.tsx:576
+#: src/pages/part/PartDetail.tsx:583
 msgid "Quantity scheduled to be built by outstanding build orders"
 msgstr "未完成生产订单计划生产的数量"
 
-#: src/pages/part/PartDetail.tsx:582
+#: src/pages/part/PartDetail.tsx:589
 msgid "Deficit"
 msgstr "不足"
 
-#: src/pages/part/PartDetail.tsx:583
+#: src/pages/part/PartDetail.tsx:590
 msgid "Shortfall between total stock and required quantity"
 msgstr "库存总量与所需数量之间的缺口"
 
-#: src/pages/part/PartDetail.tsx:590
+#: src/pages/part/PartDetail.tsx:597
 msgid "This part is inactive"
 msgstr "此零件已停用"
 
-#: src/pages/part/PartDetail.tsx:597
+#: src/pages/part/PartDetail.tsx:604
 msgid "This is a virtual part, which is not tracked in stock"
 msgstr "这是虚拟零件，不进行库存跟踪"
 
-#: src/pages/part/PartDetail.tsx:603
+#: src/pages/part/PartDetail.tsx:610
 #: src/pages/part/bom/BomCompare.tsx:38
-#: src/tables/bom/BomTable.tsx:618
+#: src/tables/bom/BomTable.tsx:626
 #: src/tables/build/BuildLineTable.tsx:260
 #: src/tables/part/PartTableFilters.tsx:109
 msgid "Consumable"
 msgstr "消耗品"
 
-#: src/pages/part/PartDetail.tsx:604
+#: src/pages/part/PartDetail.tsx:611
 msgid "This is a consumable part"
 msgstr "这是消耗性零件"
 
@@ -10254,11 +10466,11 @@ msgstr "这是消耗性零件"
 #~ msgid "Scheduling"
 #~ msgstr "Scheduling"
 
-#: src/pages/part/PartDetail.tsx:646
+#: src/pages/part/PartDetail.tsx:653
 msgid "Delete Part"
 msgstr "删除零件"
 
-#: src/pages/part/PartDetail.tsx:655
+#: src/pages/part/PartDetail.tsx:662
 msgid "Deleting this part cannot be reversed"
 msgstr "删除此零件无法撤销"
 
@@ -10266,31 +10478,34 @@ msgstr "删除此零件无法撤销"
 #~ msgid "Default Supplier"
 #~ msgstr "Default Supplier"
 
-#: src/pages/part/PartDetail.tsx:710
+#: src/pages/part/PartDetail.tsx:717
 #: src/pages/stock/StockDetail.tsx:583
 msgid "Order"
 msgstr "订单"
 
-#: src/pages/part/PartDetail.tsx:711
+#: src/pages/part/PartDetail.tsx:718
 #: src/pages/stock/StockDetail.tsx:584
+#: src/tables/bom/BomTable.tsx:789
+#: src/tables/bom/BomTable.tsx:814
 #: src/tables/build/BuildLineTable.tsx:928
 msgid "Order Stock"
 msgstr "订单库存"
 
-#: src/pages/part/PartDetail.tsx:723
+#: src/pages/part/PartDetail.tsx:730
 msgid "Search by serial number"
 msgstr "按序列号搜索"
 
-#: src/pages/part/PartDetail.tsx:731
-#: src/tables/part/PartTable.tsx:252
+#: src/pages/part/PartDetail.tsx:738
+#: src/tables/bom/BomTable.tsx:807
+#: src/tables/part/PartTable.tsx:255
 msgid "Part Actions"
 msgstr "零件选项"
 
-#: src/pages/part/PartDetail.tsx:801
+#: src/pages/part/PartDetail.tsx:808
 msgid "Part locked"
 msgstr "零件已锁定"
 
-#: src/pages/part/PartDetail.tsx:802
+#: src/pages/part/PartDetail.tsx:809
 msgid "Part unlocked"
 msgstr "零件已解锁"
 
@@ -10324,7 +10539,7 @@ msgid "Keywords"
 msgstr "关键词"
 
 #: src/pages/part/PartDetailsPanel.tsx:180
-#: src/tables/bom/BomTable.tsx:588
+#: src/tables/bom/BomTable.tsx:596
 #: src/tables/build/BuildLineTable.tsx:374
 #: src/tables/part/PartTableFilters.tsx:143
 #: src/tables/sales/SalesOrderLineItemTable.tsx:179
@@ -10364,7 +10579,7 @@ msgid "Template Part"
 msgstr "模板零件"
 
 #: src/pages/part/PartDetailsPanel.tsx:264
-#: src/tables/bom/BomTable.tsx:578
+#: src/tables/bom/BomTable.tsx:586
 msgid "Assembled Part"
 msgstr "组装零件"
 
@@ -10373,12 +10588,12 @@ msgid "Component Part"
 msgstr "组件零件"
 
 #: src/pages/part/PartDetailsPanel.tsx:269
-#: src/tables/bom/BomTable.tsx:563
+#: src/tables/bom/BomTable.tsx:571
 msgid "Testable Part"
 msgstr "可测试零件"
 
 #: src/pages/part/PartDetailsPanel.tsx:272
-#: src/tables/bom/BomTable.tsx:568
+#: src/tables/bom/BomTable.tsx:576
 msgid "Trackable Part"
 msgstr "可追溯零件"
 
@@ -10587,18 +10802,18 @@ msgid "Validated By"
 msgstr "验证人"
 
 #: src/pages/part/bom/BomCompare.tsx:35
-#: src/tables/bom/BomTable.tsx:608
+#: src/tables/bom/BomTable.tsx:616
 msgid "Allow Variants"
 msgstr "允许变体"
 
 #: src/pages/part/bom/BomCompare.tsx:36
-#: src/tables/bom/BomTable.tsx:603
+#: src/tables/bom/BomTable.tsx:611
 #: src/tables/bom/UsedInTable.tsx:92
 msgid "Inherited"
 msgstr "继承项"
 
 #: src/pages/part/bom/BomCompare.tsx:37
-#: src/tables/bom/BomTable.tsx:613
+#: src/tables/bom/BomTable.tsx:621
 #: src/tables/bom/UsedInTable.tsx:102
 #: src/tables/build/BuildLineTable.tsx:265
 msgid "Optional"
@@ -10632,7 +10847,7 @@ msgid "Part added to BOM"
 msgstr "从物料清单中添加的零件"
 
 #: src/pages/part/bom/BomCompare.tsx:205
-#: src/tables/general/AuditLogTable.tsx:684
+#: src/tables/general/AuditLogTable.tsx:690
 msgid "Changes"
 msgstr "变化"
 
@@ -11736,15 +11951,15 @@ msgstr "服务器图标包加载错误"
 #~ msgid "Upload Data"
 #~ msgstr "Upload Data"
 
-#: src/tables/bom/BomTable.tsx:153
+#: src/tables/bom/BomTable.tsx:156
 msgid "This BOM item is defined for a different parent"
 msgstr "此物料清单项目是为另一个上级定义的"
 
-#: src/tables/bom/BomTable.tsx:160
+#: src/tables/bom/BomTable.tsx:163
 msgid "This BOM item has not been validated"
 msgstr "该物料清单物料未经验证"
 
-#: src/tables/bom/BomTable.tsx:180
+#: src/tables/bom/BomTable.tsx:183
 msgid "Part Information"
 msgstr "零件信息"
 
@@ -11756,7 +11971,7 @@ msgstr "零件信息"
 #~ msgid "Show asssmbled items"
 #~ msgstr "Show asssmbled items"
 
-#: src/tables/bom/BomTable.tsx:318
+#: src/tables/bom/BomTable.tsx:321
 #: src/tables/build/BuildLineTable.tsx:452
 #: src/tables/build/BuildLineTable.tsx:462
 msgid "Substitutes"
@@ -11786,183 +12001,188 @@ msgstr "替代料"
 #~ msgid "Validate BOM line"
 #~ msgstr "Validate BOM line"
 
-#: src/tables/bom/BomTable.tsx:445
+#: src/tables/bom/BomTable.tsx:453
 #: src/tables/build/BuildLineTable.tsx:307
 msgid "Includes substitute stock"
 msgstr "包括替代库存"
 
-#: src/tables/bom/BomTable.tsx:463
+#: src/tables/bom/BomTable.tsx:471
 #: src/tables/build/BuildLineTable.tsx:335
 #: src/tables/sales/SalesOrderLineItemTable.tsx:221
 #: src/tables/stock/TransferOrderLineItemTable.tsx:163
 msgid "On order"
 msgstr "订购中"
 
-#: src/tables/bom/BomTable.tsx:539
+#: src/tables/bom/BomTable.tsx:547
 #: src/tables/build/BuildLineTable.tsx:604
 #: src/tables/build/BuildLineTable.tsx:649
 msgid "Consumable item"
 msgstr "可耗物品"
 
-#: src/tables/bom/BomTable.tsx:542
+#: src/tables/bom/BomTable.tsx:550
 msgid "No available stock"
 msgstr "无可用库存"
 
-#: src/tables/bom/BomTable.tsx:564
+#: src/tables/bom/BomTable.tsx:572
 #: src/tables/build/BuildLineTable.tsx:276
 msgid "Show testable items"
 msgstr "显示可跟踪项目"
 
-#: src/tables/bom/BomTable.tsx:569
+#: src/tables/bom/BomTable.tsx:577
 msgid "Show trackable items"
 msgstr "显示可跟踪项目"
 
-#: src/tables/bom/BomTable.tsx:573
+#: src/tables/bom/BomTable.tsx:581
 #: src/tables/purchasing/ManufacturerPartParametricTable.tsx:46
 #: src/tables/purchasing/ManufacturerPartTable.tsx:161
-#: src/tables/purchasing/SupplierPartTable.tsx:283
+#: src/tables/purchasing/SupplierPartTable.tsx:293
 msgid "Active Part"
 msgstr "启用的零件"
 
-#: src/tables/bom/BomTable.tsx:574
+#: src/tables/bom/BomTable.tsx:582
 #: src/tables/settings/ProjectCodeTable.tsx:105
 msgid "Show active items"
 msgstr "显示有效项"
 
-#: src/tables/bom/BomTable.tsx:579
+#: src/tables/bom/BomTable.tsx:587
 #: src/tables/build/BuildLineTable.tsx:271
 msgid "Show assembled items"
 msgstr "显示已装配的项目"
 
-#: src/tables/bom/BomTable.tsx:584
+#: src/tables/bom/BomTable.tsx:592
 msgid "Show virtual items"
 msgstr "显示虚拟项"
 
-#: src/tables/bom/BomTable.tsx:589
+#: src/tables/bom/BomTable.tsx:597
 msgid "Show items with available stock"
 msgstr "显示有可用库存的项目"
 
-#: src/tables/bom/BomTable.tsx:594
+#: src/tables/bom/BomTable.tsx:602
 msgid "Show items on order"
 msgstr "按顺序显示项目"
 
-#: src/tables/bom/BomTable.tsx:598
+#: src/tables/bom/BomTable.tsx:606
 msgid "Validated"
 msgstr "已验证"
 
-#: src/tables/bom/BomTable.tsx:599
+#: src/tables/bom/BomTable.tsx:607
 msgid "Show validated items"
 msgstr "显示已验证的项目"
 
-#: src/tables/bom/BomTable.tsx:604
+#: src/tables/bom/BomTable.tsx:612
 #: src/tables/bom/UsedInTable.tsx:93
 msgid "Show inherited items"
 msgstr "显示继承的项目"
 
-#: src/tables/bom/BomTable.tsx:609
+#: src/tables/bom/BomTable.tsx:617
 msgid "Show items which allow variant substitution"
 msgstr "显示允许变体替换的项目"
 
-#: src/tables/bom/BomTable.tsx:614
+#: src/tables/bom/BomTable.tsx:622
 #: src/tables/bom/UsedInTable.tsx:103
 msgid "Show optional items"
 msgstr "显示可选项目"
 
-#: src/tables/bom/BomTable.tsx:619
+#: src/tables/bom/BomTable.tsx:627
 msgid "Show consumable items"
 msgstr "显示可消耗项目"
 
-#: src/tables/bom/BomTable.tsx:623
+#: src/tables/bom/BomTable.tsx:631
 #: src/tables/part/PartTableFilters.tsx:137
 msgid "Has Pricing"
 msgstr "是否有价格"
 
-#: src/tables/bom/BomTable.tsx:624
+#: src/tables/bom/BomTable.tsx:632
 msgid "Show items with pricing"
 msgstr "显示带定价的项目"
 
-#: src/tables/bom/BomTable.tsx:628
+#: src/tables/bom/BomTable.tsx:636
 #: src/tables/build/BuildLineTable.tsx:285
 msgid "Has Substitutes"
 msgstr "有替代品"
 
-#: src/tables/bom/BomTable.tsx:629
+#: src/tables/bom/BomTable.tsx:637
 #: src/tables/build/BuildLineTable.tsx:286
 msgid "Show items which have substitute parts"
 msgstr "显示有替代零件的条目"
 
-#: src/tables/bom/BomTable.tsx:651
+#: src/tables/bom/BomTable.tsx:659
 msgid "Import BOM Data"
 msgstr "导入物料清单数据"
 
-#: src/tables/bom/BomTable.tsx:662
-#: src/tables/bom/BomTable.tsx:784
+#: src/tables/bom/BomTable.tsx:670
+#: src/tables/bom/BomTable.tsx:837
 msgid "Add BOM Item"
 msgstr "添加物料清单项"
 
-#: src/tables/bom/BomTable.tsx:667
+#: src/tables/bom/BomTable.tsx:675
 msgid "BOM item created"
 msgstr "BOM 项目已创建"
 
-#: src/tables/bom/BomTable.tsx:674
+#: src/tables/bom/BomTable.tsx:682
 #: src/tables/bom/UsedInTable.tsx:123
 msgid "Edit BOM Item"
 msgstr "编辑物料清单项目"
 
-#: src/tables/bom/BomTable.tsx:676
+#: src/tables/bom/BomTable.tsx:684
 #: src/tables/bom/UsedInTable.tsx:127
 msgid "BOM item updated"
 msgstr "物料清单 项目已更新"
 
-#: src/tables/bom/BomTable.tsx:683
+#: src/tables/bom/BomTable.tsx:691
 msgid "Delete BOM Item"
 msgstr "删除物料清单项目"
 
-#: src/tables/bom/BomTable.tsx:684
+#: src/tables/bom/BomTable.tsx:692
 msgid "BOM item deleted"
 msgstr "物料清单项目已删除"
 
-#: src/tables/bom/BomTable.tsx:704
+#: src/tables/bom/BomTable.tsx:712
 msgid "BOM item validated"
 msgstr "物料清单项目已验证"
 
-#: src/tables/bom/BomTable.tsx:713
+#: src/tables/bom/BomTable.tsx:721
 msgid "Failed to validate BOM item"
 msgstr "验证物料清单项目失败"
 
-#: src/tables/bom/BomTable.tsx:725
+#: src/tables/bom/BomTable.tsx:740
 msgid "View BOM"
 msgstr "查看 物料清单"
 
-#: src/tables/bom/BomTable.tsx:736
+#: src/tables/bom/BomTable.tsx:751
 msgid "Validate BOM Line"
 msgstr "验证物料清单行"
 
-#: src/tables/bom/BomTable.tsx:753
+#: src/tables/bom/BomTable.tsx:771
 msgid "Edit Substitutes"
 msgstr "编辑替代零件"
 
-#: src/tables/bom/BomTable.tsx:778
+#: src/tables/bom/BomTable.tsx:816
+#: src/tables/part/PartTable.tsx:273
+msgid "Order selected parts"
+msgstr "订购选定的零件"
+
+#: src/tables/bom/BomTable.tsx:831
 msgid "Add BOM Items"
 msgstr "添加物料清单项目"
 
-#: src/tables/bom/BomTable.tsx:786
+#: src/tables/bom/BomTable.tsx:839
 msgid "Add a single BOM item"
 msgstr "添加单个物料清单项目"
 
-#: src/tables/bom/BomTable.tsx:792
+#: src/tables/bom/BomTable.tsx:845
 msgid "Import BOM items from a file"
 msgstr "从文件导入物料清单项目"
 
-#: src/tables/bom/BomTable.tsx:800
+#: src/tables/bom/BomTable.tsx:853
 msgid "Edit BOM"
 msgstr "编辑物料清单"
 
-#: src/tables/bom/BomTable.tsx:810
+#: src/tables/bom/BomTable.tsx:863
 msgid "Finish Editing BOM"
 msgstr "完成物料清单编辑"
 
-#: src/tables/bom/BomTable.tsx:857
+#: src/tables/bom/BomTable.tsx:911
 msgid "Bill of materials cannot be edited, as the part is locked"
 msgstr "无法编辑材料清单，因为零件已锁定"
 
@@ -12180,7 +12400,7 @@ msgstr "物料清单信息"
 #~ msgstr "Automatically allocate stock to this build according to the selected options"
 
 #: src/tables/build/BuildLineTable.tsx:675
-#: src/tables/sales/SalesOrderLineItemTable.tsx:354
+#: src/tables/sales/SalesOrderLineItemTable.tsx:355
 #: src/tables/stock/TransferOrderLineItemTable.tsx:249
 msgid "Create Build Order"
 msgstr "创建生产订单"
@@ -12192,7 +12412,7 @@ msgstr "正在为生产订单分配库存"
 
 #: src/tables/build/BuildLineTable.tsx:691
 #: src/tables/build/BuildOutputTable.tsx:231
-#: src/tables/sales/SalesOrderLineItemTable.tsx:378
+#: src/tables/sales/SalesOrderLineItemTable.tsx:379
 msgid "Stock allocation complete"
 msgstr "库存分配完成"
 
@@ -12238,7 +12458,7 @@ msgid "Build Stock"
 msgstr "生产库存"
 
 #: src/tables/build/BuildLineTable.tsx:951
-#: src/tables/sales/SalesOrderLineItemTable.tsx:595
+#: src/tables/sales/SalesOrderLineItemTable.tsx:596
 #: src/tables/stock/TransferOrderLineItemTable.tsx:446
 msgid "View Part"
 msgstr "查看零件"
@@ -12571,7 +12791,7 @@ msgid "Drag attachment file here to upload"
 msgstr "拖拽附件文件到此处上传"
 
 #: src/tables/general/AuditLogTable.tsx:85
-#: src/tables/general/AuditLogTable.tsx:598
+#: src/tables/general/AuditLogTable.tsx:604
 msgid "Deleted"
 msgstr "已删除"
 
@@ -12585,70 +12805,86 @@ msgid "Added"
 msgstr "已添加"
 
 #: src/tables/general/AuditLogTable.tsx:238
-#: src/tables/general/AuditLogTable.tsx:316
+#: src/tables/general/AuditLogTable.tsx:321
 msgid "Removed"
 msgstr "已删除"
 
 #: src/tables/general/AuditLogTable.tsx:241
-#: src/tables/general/AuditLogTable.tsx:384
+#: src/tables/general/AuditLogTable.tsx:390
 msgid "Hidden"
 msgstr "已隐藏"
 
-#: src/tables/general/AuditLogTable.tsx:426
+#: src/tables/general/AuditLogTable.tsx:314
+msgid "New Quantity"
+msgstr ""
+
+#: src/tables/general/AuditLogTable.tsx:316
+msgid "Previous Build Output"
+msgstr ""
+
+#: src/tables/general/AuditLogTable.tsx:317
+msgid "Previous Quantity"
+msgstr ""
+
+#: src/tables/general/AuditLogTable.tsx:318
+msgid "Previous Shipment"
+msgstr ""
+
+#: src/tables/general/AuditLogTable.tsx:432
 msgid "Object was deleted"
 msgstr "对象已被删除"
 
-#: src/tables/general/AuditLogTable.tsx:442
+#: src/tables/general/AuditLogTable.tsx:448
 msgid "No changes recorded"
 msgstr "未记录变更"
 
 #. placeholder {0}: changes.length - MAX_INLINE_CHANGES
-#: src/tables/general/AuditLogTable.tsx:460
+#: src/tables/general/AuditLogTable.tsx:466
 msgid "+ {0} more (expand row to view)"
 msgstr "另有 {0} 项（展开行查看）"
 
-#: src/tables/general/AuditLogTable.tsx:487
+#: src/tables/general/AuditLogTable.tsx:493
 msgid "Old Value"
 msgstr "旧值"
 
-#: src/tables/general/AuditLogTable.tsx:488
+#: src/tables/general/AuditLogTable.tsx:494
 msgid "New Value"
 msgstr "新值"
 
-#: src/tables/general/AuditLogTable.tsx:593
+#: src/tables/general/AuditLogTable.tsx:599
 msgid "Filter by action type"
 msgstr "按操作类型筛选"
 
-#: src/tables/general/AuditLogTable.tsx:604
+#: src/tables/general/AuditLogTable.tsx:610
 msgid "Filter by the user who made the change"
 msgstr "按操作人筛选"
 
-#: src/tables/general/AuditLogTable.tsx:614
+#: src/tables/general/AuditLogTable.tsx:620
 msgid "Filter by the type of item which was changed"
 msgstr "按被修改对象的类型筛选"
 
-#: src/tables/general/AuditLogTable.tsx:623
+#: src/tables/general/AuditLogTable.tsx:629
 msgid "Include Related"
 msgstr "包含关联对象"
 
-#: src/tables/general/AuditLogTable.tsx:624
+#: src/tables/general/AuditLogTable.tsx:630
 msgid "Include changes to related items (e.g. line items)"
 msgstr "包含关联对象（如行项目）的变更"
 
 #. placeholder {0}: record.actor_username
-#: src/tables/general/AuditLogTable.tsx:705
+#: src/tables/general/AuditLogTable.tsx:711
 msgid "{0} (deleted)"
 msgstr "{0}（已删除）"
 
-#: src/tables/general/AuditLogTable.tsx:718
+#: src/tables/general/AuditLogTable.tsx:724
 msgid "System"
 msgstr "系统"
 
-#: src/tables/general/AuditLogTable.tsx:723
+#: src/tables/general/AuditLogTable.tsx:729
 msgid "IP Address"
 msgstr "IP 地址"
 
-#: src/tables/general/AuditLogTable.tsx:759
+#: src/tables/general/AuditLogTable.tsx:765
 msgid "No history found"
 msgstr "未找到历史记录"
 
@@ -12669,48 +12905,48 @@ msgstr "折扣"
 
 #: src/tables/general/ExtraLineItemTable.tsx:108
 #: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:317
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:416
 #: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:417
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:418
 #: src/tables/sales/ReturnOrderLineItemTable.tsx:91
 #: src/tables/sales/ReturnOrderLineItemTable.tsx:239
 #: src/tables/sales/ReturnOrderLineItemTable.tsx:240
 #: src/tables/sales/SalesOrderLineItemTable.tsx:293
-#: src/tables/sales/SalesOrderLineItemTable.tsx:444
 #: src/tables/sales/SalesOrderLineItemTable.tsx:445
+#: src/tables/sales/SalesOrderLineItemTable.tsx:446
 #: src/tables/stock/TransferOrderLineItemTable.tsx:264
 #: src/tables/stock/TransferOrderLineItemTable.tsx:318
 msgid "Add Line Item"
 msgstr "添加行项目"
 
-#: src/tables/general/ExtraLineItemTable.tsx:121
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:340
+#: src/tables/general/ExtraLineItemTable.tsx:122
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:341
 #: src/tables/sales/ReturnOrderLineItemTable.tsx:104
-#: src/tables/sales/SalesOrderLineItemTable.tsx:312
+#: src/tables/sales/SalesOrderLineItemTable.tsx:313
 #: src/tables/stock/TransferOrderLineItemTable.tsx:281
 msgid "Edit Line Item"
 msgstr "编辑行项目"
 
-#: src/tables/general/ExtraLineItemTable.tsx:130
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:349
+#: src/tables/general/ExtraLineItemTable.tsx:131
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:350
 #: src/tables/sales/ReturnOrderLineItemTable.tsx:113
-#: src/tables/sales/SalesOrderLineItemTable.tsx:321
+#: src/tables/sales/SalesOrderLineItemTable.tsx:322
 #: src/tables/stock/TransferOrderLineItemTable.tsx:290
 msgid "Delete Line Item"
 msgstr "删除行项目"
 
-#: src/tables/general/ExtraLineItemTable.tsx:151
-#: src/tables/general/ExtraLineItemTable.tsx:198
+#: src/tables/general/ExtraLineItemTable.tsx:152
+#: src/tables/general/ExtraLineItemTable.tsx:199
 #: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:111
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:418
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:419
 #: src/tables/sales/ReturnOrderLineItemTable.tsx:136
 #: src/tables/sales/ReturnOrderLineItemTable.tsx:241
 #: src/tables/sales/SalesOrderLineItemTable.tsx:106
-#: src/tables/sales/SalesOrderLineItemTable.tsx:446
+#: src/tables/sales/SalesOrderLineItemTable.tsx:447
 msgid "Import Line Items"
 msgstr "导入行项目"
 
-#: src/tables/general/ExtraLineItemTable.tsx:196
 #: src/tables/general/ExtraLineItemTable.tsx:197
+#: src/tables/general/ExtraLineItemTable.tsx:198
 msgid "Add Extra Line Item"
 msgstr "添加额外行项目"
 
@@ -13102,7 +13338,7 @@ msgid "Required Stock"
 msgstr "所需库存"
 
 #: src/tables/part/PartBuildAllocationsTable.tsx:125
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:401
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:402
 msgid "View Build Order"
 msgstr "查看生产订单"
 
@@ -13216,18 +13452,14 @@ msgstr "显示未完成的订单"
 msgid "Show completed line items"
 msgstr "显示已完成的行项目"
 
-#: src/tables/part/PartTable.tsx:215
-#: src/tables/part/PartTable.tsx:258
+#: src/tables/part/PartTable.tsx:218
+#: src/tables/part/PartTable.tsx:261
 msgid "Set Category"
 msgstr "设置类别"
 
-#: src/tables/part/PartTable.tsx:260
+#: src/tables/part/PartTable.tsx:263
 msgid "Set category for selected parts"
 msgstr "设置所选零件的类别"
-
-#: src/tables/part/PartTable.tsx:270
-msgid "Order selected parts"
-msgstr "订购选定的零件"
 
 #: src/tables/part/PartTable.tsx:287
 #~ msgid "Not Virtual"
@@ -13522,8 +13754,8 @@ msgstr "显示虚拟变体"
 msgid "Show trackable variants"
 msgstr "显示可跟踪变体"
 
-#: src/tables/part/RelatedPartTable.tsx:105
-#: src/tables/part/RelatedPartTable.tsx:138
+#: src/tables/part/RelatedPartTable.tsx:100
+#: src/tables/part/RelatedPartTable.tsx:134
 msgid "Add Related Part"
 msgstr "添加关联零件"
 
@@ -13531,11 +13763,11 @@ msgstr "添加关联零件"
 #~ msgid "Add related part"
 #~ msgstr "Add related part"
 
-#: src/tables/part/RelatedPartTable.tsx:120
+#: src/tables/part/RelatedPartTable.tsx:116
 msgid "Delete Related Part"
 msgstr "删除关联零件"
 
-#: src/tables/part/RelatedPartTable.tsx:127
+#: src/tables/part/RelatedPartTable.tsx:123
 msgid "Edit Related Part"
 msgstr "编辑关联零件"
 
@@ -13841,11 +14073,11 @@ msgstr "显示已收到的行项目"
 #~ msgid "Add line item"
 #~ msgstr "Add line item"
 
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:370
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:371
 msgid "Receive line item"
 msgstr "接收这行项目"
 
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:430
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:431
 msgid "Receive items"
 msgstr "收到项目"
 
@@ -13865,39 +14097,39 @@ msgstr "基础单位"
 #~ msgid "Are you sure you want to remove this supplier part?"
 #~ msgstr "Are you sure you want to remove this supplier part?"
 
-#: src/tables/purchasing/SupplierPartTable.tsx:250
+#: src/tables/purchasing/SupplierPartTable.tsx:260
 msgid "Add supplier part"
 msgstr "添加供应商零件"
 
-#: src/tables/purchasing/SupplierPartTable.tsx:258
+#: src/tables/purchasing/SupplierPartTable.tsx:268
 msgid "Import supplier part"
 msgstr "导入供应商零件"
 
-#: src/tables/purchasing/SupplierPartTable.tsx:274
+#: src/tables/purchasing/SupplierPartTable.tsx:284
 msgid "Show active supplier parts"
 msgstr "显示活动供应商零件"
 
-#: src/tables/purchasing/SupplierPartTable.tsx:279
+#: src/tables/purchasing/SupplierPartTable.tsx:289
 msgid "Show primary supplier parts"
 msgstr "显示主要供应商零件"
 
-#: src/tables/purchasing/SupplierPartTable.tsx:284
+#: src/tables/purchasing/SupplierPartTable.tsx:294
 msgid "Show active internal parts"
 msgstr "显示活动内部零件"
 
-#: src/tables/purchasing/SupplierPartTable.tsx:288
+#: src/tables/purchasing/SupplierPartTable.tsx:298
 msgid "Active Supplier"
 msgstr "活跃的供应商"
 
-#: src/tables/purchasing/SupplierPartTable.tsx:289
+#: src/tables/purchasing/SupplierPartTable.tsx:299
 msgid "Show active suppliers"
 msgstr "显示活跃供应商"
 
-#: src/tables/purchasing/SupplierPartTable.tsx:294
+#: src/tables/purchasing/SupplierPartTable.tsx:304
 msgid "Show supplier parts with stock"
 msgstr "显示供应商零件库存"
 
-#: src/tables/purchasing/SupplierPartTable.tsx:299
+#: src/tables/purchasing/SupplierPartTable.tsx:309
 msgid "Show supplier parts on order"
 msgstr "显示已订购的供应商零件"
 
@@ -13991,7 +14223,7 @@ msgstr "查看发货"
 
 #: src/tables/sales/SalesOrderAllocationTable.tsx:319
 msgid "Items which have already been shipped"
-msgstr ""
+msgstr "已发货的条目"
 
 #: src/tables/sales/SalesOrderAllocationTable.tsx:329
 msgid "Assign to Shipment"
@@ -13999,7 +14231,7 @@ msgstr "安排发货"
 
 #: src/tables/sales/SalesOrderAllocationTable.tsx:332
 msgid "Assign the selected items to a shipment"
-msgstr ""
+msgstr "将所选条目分配到发货单"
 
 #: src/tables/sales/SalesOrderAllocationTable.tsx:351
 msgid "Assign to shipment"
@@ -14013,48 +14245,48 @@ msgstr "安排发货"
 #~ msgid "Allocate Serials"
 #~ msgstr "Allocate Serials"
 
-#: src/tables/sales/SalesOrderLineItemTable.tsx:334
+#: src/tables/sales/SalesOrderLineItemTable.tsx:335
 #: src/tables/stock/TransferOrderLineItemTable.tsx:303
 msgid "Allocate Serial Numbers"
 msgstr "分配序列号"
 
-#: src/tables/sales/SalesOrderLineItemTable.tsx:342
+#: src/tables/sales/SalesOrderLineItemTable.tsx:343
 msgid "Stock allocated successfully"
 msgstr "库存分配成功"
 
-#: src/tables/sales/SalesOrderLineItemTable.tsx:377
+#: src/tables/sales/SalesOrderLineItemTable.tsx:378
 msgid "Allocating stock to sales order"
 msgstr "为销售订单分配库存"
 
-#: src/tables/sales/SalesOrderLineItemTable.tsx:394
+#: src/tables/sales/SalesOrderLineItemTable.tsx:395
 msgid "{count} line item(s) selected — only these lines will be allocated"
 msgstr "已选中 {count} 条明细条目，仅对选中行执行库存分配操作"
 
-#: src/tables/sales/SalesOrderLineItemTable.tsx:401
+#: src/tables/sales/SalesOrderLineItemTable.tsx:402
 msgid "All unallocated line items will be allocated"
 msgstr "将对所有未分配库存的明细条目执行库存分配"
 
-#: src/tables/sales/SalesOrderLineItemTable.tsx:430
+#: src/tables/sales/SalesOrderLineItemTable.tsx:431
 #: src/tables/stock/TransferOrderLineItemTable.tsx:490
 msgid "Show lines which are fully allocated"
 msgstr "显示已完全分配的行"
 
-#: src/tables/sales/SalesOrderLineItemTable.tsx:435
+#: src/tables/sales/SalesOrderLineItemTable.tsx:436
 #: src/tables/stock/TransferOrderLineItemTable.tsx:495
 msgid "Show lines which are completed"
 msgstr "显示已完成的行"
 
-#: src/tables/sales/SalesOrderLineItemTable.tsx:529
+#: src/tables/sales/SalesOrderLineItemTable.tsx:530
 #: src/tables/stock/TransferOrderLineItemTable.tsx:380
 msgid "Allocate serials"
 msgstr "分配序列号"
 
-#: src/tables/sales/SalesOrderLineItemTable.tsx:547
+#: src/tables/sales/SalesOrderLineItemTable.tsx:548
 #: src/tables/stock/TransferOrderLineItemTable.tsx:398
 msgid "Build stock"
 msgstr "生产库存"
 
-#: src/tables/sales/SalesOrderLineItemTable.tsx:565
+#: src/tables/sales/SalesOrderLineItemTable.tsx:566
 #: src/tables/stock/TransferOrderLineItemTable.tsx:416
 msgid "Order stock"
 msgstr "订单库存"
@@ -14200,37 +14432,37 @@ msgstr "资源"
 msgid "Assets are files (such as images) which can be used when rendering reports and labels."
 msgstr "资源为可用于渲染报表与标签的文件（例如图片）。"
 
-#: src/tables/settings/BarcodeScanHistoryTable.tsx:60
+#: src/tables/settings/BarcodeScanHistoryTable.tsx:62
 msgid "Barcode Information"
 msgstr "条形码信息"
 
-#: src/tables/settings/BarcodeScanHistoryTable.tsx:89
-#: src/tables/settings/BarcodeScanHistoryTable.tsx:208
+#: src/tables/settings/BarcodeScanHistoryTable.tsx:91
+#: src/tables/settings/BarcodeScanHistoryTable.tsx:210
 #: src/tables/stock/StockItemTestResultTable.tsx:195
 msgid "Result"
 msgstr "结果"
 
-#: src/tables/settings/BarcodeScanHistoryTable.tsx:97
+#: src/tables/settings/BarcodeScanHistoryTable.tsx:99
 msgid "Context"
 msgstr "内容"
 
-#: src/tables/settings/BarcodeScanHistoryTable.tsx:118
+#: src/tables/settings/BarcodeScanHistoryTable.tsx:120
 msgid "Response"
 msgstr "响应"
 
-#: src/tables/settings/BarcodeScanHistoryTable.tsx:209
+#: src/tables/settings/BarcodeScanHistoryTable.tsx:211
 msgid "Filter by result"
 msgstr "按结果过滤"
 
-#: src/tables/settings/BarcodeScanHistoryTable.tsx:223
+#: src/tables/settings/BarcodeScanHistoryTable.tsx:225
 msgid "Delete Barcode Scan Record"
 msgstr "删除条形码扫描记录"
 
-#: src/tables/settings/BarcodeScanHistoryTable.tsx:249
+#: src/tables/settings/BarcodeScanHistoryTable.tsx:251
 msgid "Barcode Scan Details"
 msgstr "条码扫描详情"
 
-#: src/tables/settings/BarcodeScanHistoryTable.tsx:259
+#: src/tables/settings/BarcodeScanHistoryTable.tsx:261
 msgid "Logging Disabled"
 msgstr "日志已禁用"
 
@@ -14238,13 +14470,21 @@ msgstr "日志已禁用"
 #~ msgid "Barcode logging is not enabled"
 #~ msgstr "Barcode logging is not enabled"
 
-#: src/tables/settings/BarcodeScanHistoryTable.tsx:262
+#: src/tables/settings/BarcodeScanHistoryTable.tsx:264
 msgid "Barcode logging is not enabled."
 msgstr "条码录入功能未启用"
 
-#: src/tables/settings/BarcodeScanHistoryTable.tsx:263
+#: src/tables/settings/BarcodeScanHistoryTable.tsx:265
 msgid "No barcode scan history will be recorded."
 msgstr "不会记录任何条码扫码操作日志。"
+
+#: src/tables/settings/BarcodeScanHistoryTable.tsx:281
+msgid "Scan History"
+msgstr "扫描历史"
+
+#: src/tables/settings/BarcodeScanHistoryTable.tsx:303
+msgid "Barcode Scan Settings"
+msgstr "条形码扫描设置"
 
 #: src/tables/settings/CustomStateTable.tsx:63
 msgid "Status Group"

@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: inventree\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 08:31+0000\n"
-"PO-Revision-Date: 2026-12-17 08:35\n"
+"POT-Creation-Date: 2026-12-24 20:34+0000\n"
+"PO-Revision-Date: 2026-12-24 20:38\n"
 "Last-Translator: \n"
 "Language-Team: Italian\n"
 "Language: it_IT\n"
@@ -86,8 +86,8 @@ msgid "No value provided"
 msgstr "Nessun valore specificato"
 
 #: InvenTree/conversion.py:358 InvenTree/conversion.py:372
-#: InvenTree/helpers.py:733 order/models.py:973 order/models.py:1278
-#: part/models.py:3125 stock/models.py:2236
+#: InvenTree/helpers.py:733 order/models.py:975 order/models.py:1280
+#: part/models.py:3125 stock/models.py:2244
 msgid "Invalid quantity provided"
 msgstr "Quantità inserita non valida"
 
@@ -95,11 +95,11 @@ msgstr "Quantità inserita non valida"
 msgid "INVE-E21: This item is currently being updated by another process - please try again"
 msgstr "INVE-E21: Questo elemento è attualmente in fase di aggiornamento da un altro processo - si prega di riprovare"
 
-#: InvenTree/exceptions.py:144
+#: InvenTree/exceptions.py:164
 msgid "Server is temporarily reloading, please retry the request"
 msgstr ""
 
-#: InvenTree/exceptions.py:177 importer/models.py:1322
+#: InvenTree/exceptions.py:197 importer/models.py:1336
 msgid "Error details can be found in the admin panel"
 msgstr "I dettagli dell'errore possono essere trovati nel pannello di amministrazione"
 
@@ -111,14 +111,14 @@ msgstr "Inserisci la data"
 msgid "Invalid decimal value"
 msgstr "Valore decimale non valido"
 
-#: InvenTree/fields.py:286 audit/models.py:465 build/serializers.py:563
-#: build/serializers.py:767 build/serializers.py:1978 common/models.py:3282
-#: company/models.py:928 order/models.py:2370
+#: InvenTree/fields.py:286 audit/models.py:472 build/serializers.py:564
+#: build/serializers.py:768 build/serializers.py:1994 common/models.py:3282
+#: company/models.py:969 order/models.py:2376
 #: report/templates/report/inventree_build_order_report.html:171
-#: stock/models.py:3921 stock/serializers.py:866 stock/serializers.py:1060
+#: stock/models.py:3929 stock/serializers.py:866 stock/serializers.py:1060
 #: stock/serializers.py:1253 stock/serializers.py:1431
 #: stock/serializers.py:1742 stock/serializers.py:1832
-#: stock/serializers.py:2116
+#: stock/serializers.py:2121
 msgid "Notes"
 msgstr "Note"
 
@@ -198,11 +198,11 @@ msgstr "Il server remoto ha restituito una risposta vuota"
 msgid "Supplied URL is not a valid image file"
 msgstr "L'URL fornito non è un file immagine valido"
 
-#: InvenTree/magic_login.py:56
+#: InvenTree/magic_login.py:60
 msgid "Log in to the app"
 msgstr "Accedi all'app"
 
-#: InvenTree/magic_login.py:66 company/models.py:221 company/models.py:543
+#: InvenTree/magic_login.py:70 company/models.py:221 company/models.py:543
 #: users/serializers.py:244 users/serializers.py:578
 msgid "Email"
 msgstr "Email"
@@ -223,83 +223,83 @@ msgstr "Errore del server"
 msgid "An error has been logged by the server."
 msgstr "Un errore è stato loggato dal server."
 
-#: InvenTree/serializers.py:699
+#: InvenTree/serializers.py:764
 msgid "Must be a valid number"
 msgstr "Deve essere un numero valido"
 
-#: InvenTree/serializers.py:741 company/models.py:269 pricing/models.py:713
+#: InvenTree/serializers.py:806 company/models.py:269 pricing/models.py:713
 msgid "Currency"
 msgstr "Valuta"
 
-#: InvenTree/serializers.py:744
+#: InvenTree/serializers.py:809
 msgid "Select currency from available options"
 msgstr "Selezionare la valuta dalle opzioni disponibili"
 
-#: InvenTree/serializers.py:1112
+#: InvenTree/serializers.py:1177
 msgid "This field may not be null."
 msgstr "Questo campo non può essere nullo."
 
-#: InvenTree/serializers.py:1118
+#: InvenTree/serializers.py:1183
 msgid "Invalid value"
 msgstr "Valore non valido"
 
-#: InvenTree/serializers.py:1249
+#: InvenTree/serializers.py:1314
 msgid "Invalid content type format"
 msgstr "Formato tipo di contenuto non valido"
 
-#: InvenTree/serializers.py:1252
+#: InvenTree/serializers.py:1317
 msgid "Content type not found"
 msgstr "Tipo di Contenuto non trovato"
 
-#: InvenTree/serializers.py:1258
+#: InvenTree/serializers.py:1323
 msgid "Content type does not match required mixin class"
 msgstr "Il tipo di contenuto non corrisponde alla classe mixin richiesta"
 
-#: InvenTree/serializers.py:1275
+#: InvenTree/serializers.py:1340
 msgid "Copy Parameters"
 msgstr "Copia parametri"
 
-#: InvenTree/serializers.py:1276
+#: InvenTree/serializers.py:1341
 msgid "Copy parameters from the original item"
 msgstr ""
 
-#: InvenTree/serializers.py:1278 part/serializers.py:932
+#: InvenTree/serializers.py:1343 part/serializers.py:932
 msgid "Copy Notes"
 msgstr "Copia note"
 
-#: InvenTree/serializers.py:1278
+#: InvenTree/serializers.py:1343
 msgid "Copy notes from the original item"
 msgstr ""
 
-#: InvenTree/serializers.py:1279
+#: InvenTree/serializers.py:1344
 msgid "Copy Lines"
 msgstr "Copia Linee"
 
-#: InvenTree/serializers.py:1279
+#: InvenTree/serializers.py:1344
 msgid "Copy line items from the original order"
 msgstr "Copia gli elementi di riga dall'ordine originale"
 
-#: InvenTree/serializers.py:1282
+#: InvenTree/serializers.py:1347
 msgid "Copy Extra Lines"
 msgstr "Copia Linee Extra"
 
-#: InvenTree/serializers.py:1283
+#: InvenTree/serializers.py:1348
 msgid "Copy extra line items from the original order"
 msgstr "Copia gli elementi di riga extra dall'ordine originale"
 
-#: InvenTree/serializers.py:1306
+#: InvenTree/serializers.py:1371
 msgid "Duplication Options"
 msgstr ""
 
-#: InvenTree/serializers.py:1308
+#: InvenTree/serializers.py:1373
 msgid "Specify options for duplicating this item"
 msgstr ""
 
-#: InvenTree/serializers.py:1346
+#: InvenTree/serializers.py:1411
 msgid "Original"
 msgstr ""
 
-#: InvenTree/serializers.py:1347
+#: InvenTree/serializers.py:1412
 msgid "Select instance to duplicate"
 msgstr ""
 
@@ -477,7 +477,7 @@ msgstr "Non è un codice valuta valido"
 
 #: audit/api.py:92 audit/serializers.py:117 common/serializers.py:955
 #: common/serializers.py:1126 common/serializers.py:1172
-#: common/serializers.py:1243 importer/models.py:109 report/api.py:42
+#: common/serializers.py:1243 importer/models.py:116 report/api.py:42
 #: report/models.py:400 report/serializers.py:69
 msgid "Model Type"
 msgstr "Tipo di modello"
@@ -486,7 +486,7 @@ msgstr "Tipo di modello"
 msgid "Model type (e.g. \"order.purchaseorder\" or \"purchaseorder\")"
 msgstr ""
 
-#: audit/api.py:98 common/api.py:499 common/models.py:3217
+#: audit/api.py:98 common/api.py:497 common/models.py:3217
 msgid "Model ID"
 msgstr "ID Modello"
 
@@ -518,35 +518,35 @@ msgstr ""
 msgid "Invalid model type"
 msgstr ""
 
-#: audit/models.py:420
+#: audit/models.py:427
 msgid "Audit Log Entry"
 msgstr ""
 
-#: audit/models.py:421
+#: audit/models.py:428
 msgid "Audit Log Entries"
 msgstr ""
 
-#: audit/models.py:444
+#: audit/models.py:451
 msgid "Parent Content Type"
 msgstr ""
 
-#: audit/models.py:448
+#: audit/models.py:455
 msgid "Parent Object PK"
 msgstr ""
 
-#: audit/models.py:453
+#: audit/models.py:460
 msgid "Actor Username"
 msgstr ""
 
-#: audit/models.py:458
+#: audit/models.py:465
 msgid "Event Type"
 msgstr ""
 
-#: audit/models.py:466
+#: audit/models.py:473
 msgid "Notes associated with this entry"
 msgstr ""
 
-#: audit/serializers.py:30 importer/models.py:735
+#: audit/serializers.py:30 importer/models.py:749
 msgid "Field"
 msgstr "Campo"
 
@@ -595,7 +595,7 @@ msgstr ""
 msgid "Deltas"
 msgstr ""
 
-#: audit/serializers.py:151 common/models.py:3650 order/models.py:2430
+#: audit/serializers.py:151 common/models.py:3650 order/models.py:2436
 #: plugin/serializers.py:93
 msgid "Context"
 msgstr "Contesto"
@@ -613,11 +613,11 @@ msgid "Deleted"
 msgstr ""
 
 #: build/api.py:74 order/api.py:132 order/api.py:301 order/api.py:1547
-#: order/serializers.py:100
+#: order/serializers.py:101
 msgid "Order Status"
 msgstr "Stato dell'ordine"
 
-#: build/api.py:100 build/models.py:350
+#: build/api.py:100 build/models.py:352
 msgid "Parent Build"
 msgstr "Produzione Genitore"
 
@@ -627,16 +627,16 @@ msgstr "Produzione Genitore"
 msgid "Include Variants"
 msgstr "Includi Varianti"
 
-#: build/api.py:120 build/api.py:509 build/api.py:1168 build/models.py:356
-#: build/serializers.py:1412 build/serializers.py:1591
-#: build/serializers.py:1703 company/models.py:1141 company/serializers.py:484
+#: build/api.py:120 build/api.py:509 build/api.py:1168 build/models.py:358
+#: build/serializers.py:1428 build/serializers.py:1607
+#: build/serializers.py:1719 company/models.py:1186 company/serializers.py:485
 #: order/api.py:329 order/api.py:333 order/api.py:1005 order/api.py:1350
 #: order/api.py:1353 order/api.py:2222 order/api.py:2225 order/api.py:2380
-#: order/models.py:2557 order/models.py:2762 order/models.py:2763
-#: order/models.py:4416 order/models.py:4417 part/api.py:1133 part/api.py:1136
+#: order/models.py:2563 order/models.py:2768 order/models.py:2769
+#: order/models.py:4432 order/models.py:4433 part/api.py:1133 part/api.py:1136
 #: part/api.py:1367 part/models.py:551 part/models.py:2683 part/models.py:2740
-#: part/models.py:2881 part/models.py:3219 part/models.py:3761
-#: part/serializers.py:1307 part/serializers.py:1790 pricing/models.py:724
+#: part/models.py:2881 part/models.py:3219 part/models.py:3763
+#: part/serializers.py:1344 part/serializers.py:1827 pricing/models.py:724
 #: pricing/models.py:878 pricing/models.py:905
 #: report/templates/report/inventree_bill_of_materials_report.html:110
 #: report/templates/report/inventree_bill_of_materials_report.html:137
@@ -659,9 +659,9 @@ msgstr "Includi Varianti"
 msgid "Part"
 msgstr "Articolo"
 
-#: build/api.py:140 build/api.py:143 build/serializers.py:1717 part/api.py:965
+#: build/api.py:140 build/api.py:143 build/serializers.py:1733 part/api.py:965
 #: part/api.py:1378 part/models.py:426 part/models.py:1222 part/models.py:2768
-#: part/serializers.py:1317 part/serializers.py:1556 stock/api.py:1064
+#: part/serializers.py:1354 part/serializers.py:1593 stock/api.py:1064
 msgid "Category"
 msgstr "Categoria"
 
@@ -725,17 +725,17 @@ msgstr "Escludi Albero"
 msgid "Build must be cancelled before it can be deleted"
 msgstr "La produzione deve essere annullata prima di poter essere eliminata"
 
-#: build/api.py:479 build/serializers.py:1625 part/models.py:1389
+#: build/api.py:479 build/serializers.py:1641 part/models.py:1389
 #: part/models.py:3261
 msgid "Consumable"
 msgstr "Consumabile"
 
-#: build/api.py:495 build/serializers.py:1628 part/models.py:3255
+#: build/api.py:495 build/serializers.py:1644 part/models.py:3255
 msgid "Optional"
 msgstr "Opzionale"
 
-#: build/api.py:498 build/serializers.py:1689 part/models.py:1337
-#: part/serializers.py:1502 part/serializers.py:1527 part/system_settings.py:96
+#: build/api.py:498 build/serializers.py:1705 part/models.py:1337
+#: part/serializers.py:1539 part/serializers.py:1564 part/system_settings.py:96
 #: stock/api.py:829
 msgid "Assembly"
 msgstr "Assemblaggio"
@@ -744,7 +744,7 @@ msgstr "Assemblaggio"
 msgid "Tracked"
 msgstr "Monitorato"
 
-#: build/api.py:504 build/serializers.py:1631 part/models.py:1355
+#: build/api.py:504 build/serializers.py:1647 part/models.py:1355
 msgid "Testable"
 msgstr "Testabile"
 
@@ -752,16 +752,16 @@ msgstr "Testabile"
 msgid "Order Outstanding"
 msgstr "Ordine In Corso"
 
-#: build/api.py:524 build/serializers.py:1746 order/api.py:1028
+#: build/api.py:524 build/serializers.py:1762 order/api.py:1028
 #: order/api.py:2403
 msgid "Allocated"
 msgstr "Allocato"
 
-#: build/api.py:549 build/models.py:2494 build/serializers.py:1645
+#: build/api.py:549 build/models.py:2538 build/serializers.py:1661
 msgid "Consumed"
 msgstr "Utilizzato"
 
-#: build/api.py:558 company/models.py:983 company/serializers.py:461
+#: build/api.py:558 company/models.py:1028 company/serializers.py:462
 #: templates/email/build_order_required_stock.html:19
 #: templates/email/low_stock_notification.html:17
 #: templates/email/part_event_notification.html:18
@@ -772,10 +772,10 @@ msgstr "Disponibile"
 msgid "Has Substitutes"
 msgstr ""
 
-#: build/api.py:614 build/serializers.py:1748 company/api.py:340
-#: company/serializers.py:458 order/serializers.py:1519
-#: order/serializers.py:2872 part/serializers.py:799 part/serializers.py:1168
-#: part/serializers.py:1565 templates/email/low_stock_notification.html:18
+#: build/api.py:614 build/serializers.py:1764 company/api.py:340
+#: company/serializers.py:459 order/serializers.py:1520
+#: order/serializers.py:2876 part/serializers.py:799 part/serializers.py:1185
+#: part/serializers.py:1602 templates/email/low_stock_notification.html:18
 msgid "On Order"
 msgstr "Ordinato"
 
@@ -783,28 +783,28 @@ msgstr "Ordinato"
 msgid "Build not found"
 msgstr ""
 
-#: build/api.py:1191 build/models.py:182 order/models.py:2590
+#: build/api.py:1191 build/models.py:184 order/models.py:2596
 #: report/templates/report/inventree_build_order_report.html:104
 #: stock/serializers.py:93 templates/email/build_order_completed.html:16
 #: templates/email/overdue_build_order.html:15
 msgid "Build Order"
 msgstr "Ordine di Produzione"
 
-#: build/api.py:1205 build/api.py:1209 build/serializers.py:441
-#: build/serializers.py:551 build/serializers.py:744 build/serializers.py:1464
-#: build/serializers.py:1470 order/api.py:1397 order/api.py:1402
-#: order/api.py:2261 order/api.py:2266 order/serializers.py:888
-#: order/serializers.py:1041 order/serializers.py:2431 part/serializers.py:1327
+#: build/api.py:1205 build/api.py:1209 build/serializers.py:442
+#: build/serializers.py:552 build/serializers.py:745 build/serializers.py:1480
+#: build/serializers.py:1486 order/api.py:1397 order/api.py:1402
+#: order/api.py:2261 order/api.py:2266 order/serializers.py:889
+#: order/serializers.py:1042 order/serializers.py:2435 part/serializers.py:1364
 #: stock/api.py:1172 stock/serializers.py:111 stock/serializers.py:716
 #: stock/serializers.py:858 stock/serializers.py:1054 stock/serializers.py:1177
 #: stock/serializers.py:1245 stock/serializers.py:1824
-#: stock/serializers.py:2180 stock/serializers.py:2325
-#: stock/serializers.py:2450 templates/email/purchase_order_received.html:17
+#: stock/serializers.py:2185 stock/serializers.py:2365
+#: stock/serializers.py:2490 templates/email/purchase_order_received.html:17
 #: templates/email/stale_stock_notification.html:18 users/models.py:815
 msgid "Location"
 msgstr "Posizione"
 
-#: build/api.py:1217 part/serializers.py:1352
+#: build/api.py:1217 part/serializers.py:1389
 msgid "Output"
 msgstr "Output"
 
@@ -812,49 +812,49 @@ msgstr "Output"
 msgid "Filter by output stock item ID. Use 'null' to find uninstalled build items."
 msgstr "Filtra per ID articolo stock di output. Usa 'null' per trovare elementi di produzione disinstallati."
 
-#: build/models.py:183 users/ruleset.py:51
+#: build/models.py:185 users/ruleset.py:51
 msgid "Build Orders"
 msgstr "Ordini di Produzione"
 
-#: build/models.py:243
+#: build/models.py:245
 msgid "Assembly BOM has not been validated"
 msgstr "Assembly BOM non è stato convalidato"
 
-#: build/models.py:250
+#: build/models.py:252
 msgid "Build order cannot be created for an inactive part"
 msgstr "L'ordine di generazione non può essere creato per una parte inattiva"
 
-#: build/models.py:257
+#: build/models.py:259
 msgid "Build order cannot be created for an unlocked part"
 msgstr "L'ordine di compilazione non può essere creato per una parte sbloccata"
 
-#: build/models.py:275
+#: build/models.py:277
 msgid "Build orders can only be externally fulfilled for purchaseable parts"
 msgstr "Gli ordini di costruzione possono essere eseguiti solo esternamente per gli articoli acquistabili"
 
-#: build/models.py:287
+#: build/models.py:289
 msgid "External build orders are not enabled"
 msgstr ""
 
-#: build/models.py:293 order/models.py:510
+#: build/models.py:295 order/models.py:512
 msgid "Responsible user or group must be specified"
 msgstr "L'utente o il gruppo responsabile deve essere specificato"
 
-#: build/models.py:298
+#: build/models.py:300
 msgid "Build order part cannot be changed"
 msgstr "L'ordine di costruzione della parte non può essere cambiata"
 
-#: build/models.py:303 order/models.py:528
+#: build/models.py:305 order/models.py:530
 msgid "Target date must be after start date"
 msgstr "La data di scadenza deve essere successiva alla data d'inizio"
 
-#: build/models.py:331
+#: build/models.py:333
 msgid "Build Order Reference"
 msgstr "Riferimento Ordine Di Produzione"
 
-#: build/models.py:332 build/serializers.py:1622 order/models.py:840
-#: order/models.py:1639 order/models.py:2363 order/models.py:3632
-#: order/models.py:4121 part/models.py:3311
+#: build/models.py:334 build/serializers.py:1638 order/models.py:842
+#: order/models.py:1641 order/models.py:2369 order/models.py:3648
+#: order/models.py:4137 part/models.py:3311
 #: report/templates/report/inventree_bill_of_materials_report.html:139
 #: report/templates/report/inventree_purchase_order_report.html:34
 #: report/templates/report/inventree_return_order_report.html:25
@@ -863,10 +863,10 @@ msgstr "Riferimento Ordine Di Produzione"
 msgid "Reference"
 msgstr "Riferimento"
 
-#: build/models.py:338 common/models.py:197 common/models.py:2596
+#: build/models.py:340 common/models.py:197 common/models.py:2596
 #: common/models.py:2737 common/models.py:2923 common/models.py:3550
-#: company/models.py:648 company/models.py:919
-#: generic/models/modelmixins.py:1022 order/models.py:596 order/models.py:2423
+#: company/models.py:648 company/models.py:960
+#: generic/models/modelmixins.py:1022 order/models.py:598 order/models.py:2429
 #: part/models.py:1204 report/models.py:240 report/models.py:990
 #: report/models.py:1017
 #: report/templates/report/inventree_build_order_report.html:116
@@ -874,240 +874,240 @@ msgstr "Riferimento"
 msgid "Description"
 msgstr "Descrizione"
 
-#: build/models.py:341
+#: build/models.py:343
 msgid "Brief description of the build (optional)"
 msgstr "Breve descrizione della build (facoltativo)"
 
-#: build/models.py:351
+#: build/models.py:353
 msgid "Build Order to which this build is allocated"
 msgstr "Ordine di produzione a cui questa produzione viene assegnata"
 
-#: build/models.py:360
+#: build/models.py:362
 msgid "Select part to build"
 msgstr "Selezionare parte da produrre"
 
-#: build/models.py:365
+#: build/models.py:367
 msgid "Sales Order Reference"
 msgstr "Numero di riferimento ordine di vendita"
 
-#: build/models.py:370
+#: build/models.py:372
 msgid "Sales Order to which this build is allocated"
 msgstr "Ordine di vendita a cui questa produzione viene assegnata"
 
-#: build/models.py:375 build/serializers.py:606 order/models.py:4141
-#: order/serializers.py:2165
+#: build/models.py:377 build/serializers.py:607 order/models.py:4157
+#: order/serializers.py:2169
 msgid "Source Location"
 msgstr "Posizione Di Origine"
 
-#: build/models.py:381
+#: build/models.py:383
 msgid "Select location to take stock from for this build (leave blank to take from any stock location)"
 msgstr "Seleziona la posizione da cui prelevare la giacenza (lasciare vuoto per prelevare da qualsiasi posizione di magazzino)"
 
-#: build/models.py:387
+#: build/models.py:389
 msgid "External Build"
 msgstr "Build Esterno"
 
-#: build/models.py:388
+#: build/models.py:390
 msgid "This build order is fulfilled externally"
 msgstr "Questo ordine di produzione è eseguito esternamente"
 
-#: build/models.py:393 order/models.py:4151
+#: build/models.py:395 order/models.py:4167
 msgid "Destination Location"
 msgstr "Posizione Della Destinazione"
 
-#: build/models.py:398
+#: build/models.py:400
 msgid "Select location where the completed items will be stored"
 msgstr "Seleziona il luogo in cui gli articoli completati saranno immagazzinati"
 
-#: build/models.py:402 build/serializers.py:1304
+#: build/models.py:404 build/serializers.py:1317
 msgid "Build Quantity"
 msgstr "Quantità Produzione"
 
-#: build/models.py:405
+#: build/models.py:407
 msgid "Number of stock items to build"
 msgstr "Numero di articoli da costruire"
 
-#: build/models.py:409
+#: build/models.py:411
 msgid "Completed items"
 msgstr "Articoli completati"
 
-#: build/models.py:411
+#: build/models.py:413
 msgid "Number of stock items which have been completed"
 msgstr "Numero di articoli di magazzino che sono stati completati"
 
-#: build/models.py:415
+#: build/models.py:417
 msgid "Build Status"
 msgstr "Stato Produzione"
 
-#: build/models.py:420
+#: build/models.py:422
 msgid "Build status code"
 msgstr "Codice stato di produzione"
 
-#: build/models.py:429 build/serializers.py:428 order/serializers.py:905
-#: order/serializers.py:1047 stock/models.py:1380 stock/serializers.py:85
-#: stock/serializers.py:2076
+#: build/models.py:431 build/serializers.py:429 order/serializers.py:906
+#: order/serializers.py:1048 stock/models.py:1388 stock/serializers.py:85
+#: stock/serializers.py:2081
 msgid "Batch Code"
 msgstr "Codice Lotto"
 
-#: build/models.py:433 build/serializers.py:429
+#: build/models.py:435 build/serializers.py:430
 msgid "Batch code for this build output"
 msgstr "Codice del lotto per questa produzione"
 
-#: build/models.py:437 order/models.py:633 order/serializers.py:167
-#: part/models.py:1424 stock/models.py:1461
+#: build/models.py:439 order/models.py:635 order/serializers.py:168
+#: part/models.py:1424 stock/models.py:1469
 msgid "Creation Date"
 msgstr "Data di creazione"
 
-#: build/models.py:443
+#: build/models.py:445
 msgid "Build start date"
 msgstr "Data inizio produzione"
 
-#: build/models.py:444
+#: build/models.py:446
 msgid "Scheduled start date for this build order"
 msgstr "Data d'inizio programmata per questo ordine di produzione"
 
-#: build/models.py:450
+#: build/models.py:452
 msgid "Target completion date"
 msgstr "Data completamento obiettivo"
 
-#: build/models.py:452
+#: build/models.py:454
 msgid "Target date for build completion. Build will be overdue after this date."
 msgstr "Data di completamento della produzione. Dopo tale data la produzione sarà in ritardo."
 
-#: build/models.py:457 order/models.py:898 order/models.py:3671
-#: order/models.py:4170
+#: build/models.py:459 order/models.py:900 order/models.py:3687
+#: order/models.py:4186
 msgid "Completion Date"
 msgstr "Data di completamento"
 
-#: build/models.py:465
+#: build/models.py:467
 msgid "completed by"
 msgstr "Completato da"
 
-#: build/models.py:474
+#: build/models.py:476
 msgid "Issued by"
 msgstr "Rilasciato da"
 
-#: build/models.py:475
+#: build/models.py:477
 msgid "User who issued this build order"
 msgstr "Utente che ha emesso questo ordine di costruzione"
 
-#: build/models.py:492 common/models.py:212 order/api.py:200
-#: order/models.py:665 part/models.py:1441
+#: build/models.py:494 common/models.py:212 order/api.py:200
+#: order/models.py:667 part/models.py:1441
 #: report/templates/report/inventree_build_order_report.html:157
 msgid "Responsible"
 msgstr "Responsabile"
 
-#: build/models.py:493
+#: build/models.py:495
 msgid "User or group responsible for this build order"
 msgstr "Utente o gruppo responsabile di questo ordine di produzione"
 
-#: build/models.py:498 stock/models.py:1373
+#: build/models.py:500 stock/models.py:1381
 msgid "External Link"
 msgstr "Collegamento esterno"
 
-#: build/models.py:500 common/models.py:2272 part/models.py:1256
-#: stock/models.py:1375
+#: build/models.py:502 common/models.py:2272 part/models.py:1256
+#: stock/models.py:1383
 msgid "Link to external URL"
 msgstr "Link a URL esterno"
 
-#: build/models.py:505
+#: build/models.py:507
 msgid "Build Priority"
 msgstr "Priorità di produzione"
 
-#: build/models.py:508
+#: build/models.py:510
 msgid "Priority of this build order"
 msgstr "Priorità di questo ordine di produzione"
 
-#: build/models.py:516 common/models.py:172 common/models.py:190
-#: order/api.py:186 order/models.py:605 order/models.py:2395
-#: order/serializers.py:953 order/serializers.py:1061 stock/api.py:749
-#: stock/models.py:1507
+#: build/models.py:518 common/models.py:172 common/models.py:190
+#: order/api.py:186 order/models.py:607 order/models.py:2401
+#: order/serializers.py:954 order/serializers.py:1062 stock/api.py:749
+#: stock/models.py:1515
 msgid "Project Code"
 msgstr "Codice del progetto"
 
-#: build/models.py:517
+#: build/models.py:519
 msgid "Project code for this build order"
 msgstr "Codice del progetto per questo ordine di produzione"
 
-#: build/models.py:1089
+#: build/models.py:1093
 msgid "Cannot complete build order with open child builds"
 msgstr "Impossibile finalizzare l'ordine di produzione con ordini secondari aperti"
 
-#: build/models.py:1094
+#: build/models.py:1098
 msgid "Cannot complete build order with incomplete outputs"
 msgstr "Impossibile finalizzare l'ordine di produzione con articolo incompleti"
 
-#: build/models.py:1236
+#: build/models.py:1249
 msgid "Serial numbers must be provided for trackable parts"
 msgstr "Deve essere fornita un numero di serie per gli articoli rintracciabili"
 
-#: build/models.py:1323 build/models.py:1409
+#: build/models.py:1337 build/models.py:1430
 msgid "No build output specified"
 msgstr "Nessun output di produzione specificato"
 
-#: build/models.py:1326
+#: build/models.py:1340
 msgid "Build output is already completed"
 msgstr "La produzione è stata completata"
 
-#: build/models.py:1329 build/models.py:1418 build/models.py:1583
+#: build/models.py:1343 build/models.py:1439 build/models.py:1605
 msgid "Build output does not match Build Order"
 msgstr "L'output della produzione non corrisponde all'ordine di compilazione"
 
-#: build/models.py:1415 build/models.py:1580
+#: build/models.py:1436 build/models.py:1602
 msgid "Build output has already been completed"
 msgstr ""
 
-#: build/models.py:1427 build/models.py:1613 build/serializers.py:342
-#: build/serializers.py:403 build/serializers.py:1131 build/serializers.py:1313
-#: build/serializers.py:1929 order/models.py:970 order/serializers.py:663
-#: order/serializers.py:899 part/models.py:3109
-#: plugin/base/barcodes/serializers.py:259 stock/models.py:1220
-#: stock/models.py:1634 stock/models.py:1718 stock/models.py:2028
-#: stock/models.py:2239 stock/models.py:2612 stock/serializers.py:836
+#: build/models.py:1448 build/models.py:1635 build/serializers.py:343
+#: build/serializers.py:404 build/serializers.py:1132 build/serializers.py:1326
+#: build/serializers.py:1945 order/models.py:972 order/serializers.py:664
+#: order/serializers.py:900 part/models.py:3109
+#: plugin/base/barcodes/serializers.py:259 stock/models.py:1228
+#: stock/models.py:1642 stock/models.py:1726 stock/models.py:2036
+#: stock/models.py:2247 stock/models.py:2620 stock/serializers.py:836
 #: stock/serializers.py:1168 stock/serializers.py:1230
-#: stock/serializers.py:2065
+#: stock/serializers.py:2070
 msgid "Quantity must be greater than zero"
 msgstr "La quantità deve essere maggiore di zero"
 
-#: build/models.py:1431 build/models.py:1618 build/serializers.py:347
+#: build/models.py:1452 build/models.py:1640 build/serializers.py:348
 msgid "Quantity cannot be greater than the output quantity"
 msgstr "La quantità non può essere maggiore della quantità in uscita"
 
-#: build/models.py:1482 build/models.py:1592
+#: build/models.py:1504 build/models.py:1614
 msgid "Build output has stock allocated from a different build order"
 msgstr ""
 
-#: build/models.py:1596
+#: build/models.py:1618
 msgid "Build output has not passed all required tests"
 msgstr "La produzione non ha superati tutti i test richiesti"
 
-#: build/models.py:1600
+#: build/models.py:1622
 msgid "Allocated stock items are still in production"
 msgstr ""
 
-#: build/models.py:1607
+#: build/models.py:1629
 msgid "Cannot partially complete a build output with allocated items"
 msgstr "Impossibile completare parzialmente un build output con gli elementi assegnati"
 
-#: build/models.py:1794 order/models.py:4603 order/serializers.py:2129
-#: order/serializers.py:2993 stock/models.py:1624 stock/models.py:2020
-#: stock/models.py:2243 stock/models.py:2616 stock/models.py:2893
+#: build/models.py:1826 order/models.py:4629 order/serializers.py:2133
+#: order/serializers.py:2997 stock/models.py:1632 stock/models.py:2028
+#: stock/models.py:2251 stock/models.py:2624 stock/models.py:2901
 msgid "Stock item no longer exists"
 msgstr ""
 
-#: build/models.py:2448
+#: build/models.py:2492
 msgid "Build Order Line Item"
 msgstr "Elemento di Riga Ordine di Produzione"
 
-#: build/models.py:2473
+#: build/models.py:2517
 msgid "Build object"
 msgstr "Crea oggetto"
 
-#: build/models.py:2485 build/models.py:2788 build/serializers.py:328
-#: build/serializers.py:388 build/serializers.py:1643 common/models.py:1476
-#: order/models.py:2326 order/models.py:3523 order/models.py:4570
-#: order/serializers.py:2016 order/serializers.py:2529
-#: order/serializers.py:3120 part/models.py:2697 part/models.py:3249
+#: build/models.py:2529 build/models.py:2836 build/serializers.py:329
+#: build/serializers.py:389 build/serializers.py:1659 common/models.py:1476
+#: order/models.py:2332 order/models.py:3539 order/models.py:4596
+#: order/serializers.py:2020 order/serializers.py:2533
+#: order/serializers.py:3124 part/models.py:2697 part/models.py:3249
 #: report/templates/report/inventree_bill_of_materials_report.html:138
 #: report/templates/report/inventree_build_order_report.html:112
 #: report/templates/report/inventree_purchase_order_report.html:35
@@ -1128,492 +1128,492 @@ msgstr "Crea oggetto"
 msgid "Quantity"
 msgstr "Quantità"
 
-#: build/models.py:2486
+#: build/models.py:2530
 msgid "Required quantity for build order"
 msgstr "Quantità richiesta per l'ordine di costruzione"
 
-#: build/models.py:2495
+#: build/models.py:2539
 msgid "Quantity of consumed stock"
 msgstr "Quantità di articoli magazzino consumate"
 
-#: build/models.py:2596
+#: build/models.py:2640
 msgid "Build item must specify a build output, as master part is marked as trackable"
 msgstr "L'elemento di compilazione deve specificare un output poiché la parte principale è contrassegnata come rintracciabile"
 
-#: build/models.py:2607 build/serializers.py:281 build/serializers.py:1158
+#: build/models.py:2651 build/serializers.py:282 build/serializers.py:1159
 msgid "Build output does not match the parent build"
 msgstr "L'output generato non corrisponde alla produzione principale"
 
-#: build/models.py:2674 build/serializers.py:1168
+#: build/models.py:2718 build/serializers.py:1169
 msgid "Selected stock item does not match BOM line"
 msgstr "L'articolo in stock selezionato non corrisponde alla voce nella BOM"
 
-#: build/models.py:2693
+#: build/models.py:2741
 msgid "Allocated quantity must be greater than zero"
 msgstr "La quantità assegnata deve essere maggiore di zero"
 
-#: build/models.py:2699
+#: build/models.py:2747
 msgid "Quantity must be 1 for serialized stock"
 msgstr "La quantità deve essere 1 per lo stock serializzato"
 
-#: build/models.py:2734 order/models.py:3472 order/models.py:4534
+#: build/models.py:2782 order/models.py:3488 order/models.py:4560
 msgid "Stock item is over-allocated"
 msgstr "L'articolo in giacenza è sovrallocato"
 
-#: build/models.py:2778 build/serializers.py:1111 build/serializers.py:1429
-#: order/serializers.py:1843 order/serializers.py:1864
-#: order/serializers.py:2895 order/serializers.py:2916
+#: build/models.py:2826 build/serializers.py:1112 build/serializers.py:1445
+#: order/serializers.py:1847 order/serializers.py:1868
+#: order/serializers.py:2899 order/serializers.py:2920
 #: report/templates/report/inventree_sales_order_shipment_report.html:28
-#: stock/api.py:1635 stock/models.py:498 stock/serializers.py:102
+#: stock/api.py:1638 stock/models.py:506 stock/serializers.py:102
 #: stock/serializers.py:960 stock/serializers.py:1675 stock/serializers.py:1792
 msgid "Stock Item"
 msgstr "Articoli in magazzino"
 
-#: build/models.py:2779
+#: build/models.py:2827
 msgid "Source stock item"
 msgstr "Origine giacenza articolo"
 
-#: build/models.py:2789
+#: build/models.py:2837
 msgid "Stock quantity to allocate to build"
 msgstr "Quantità di magazzino da assegnare per la produzione"
 
-#: build/models.py:2798
+#: build/models.py:2846
 msgid "Install into"
 msgstr "Installa in"
 
-#: build/models.py:2799
+#: build/models.py:2847
 msgid "Destination stock item"
 msgstr "Destinazione articolo in giacenza"
 
-#: build/serializers.py:120
+#: build/serializers.py:121
 msgid "Build Level"
 msgstr "Livello Produzione"
 
-#: build/serializers.py:134 part/serializers.py:1254
+#: build/serializers.py:135 part/serializers.py:1300
 msgid "Part Name"
 msgstr "Nome Articolo"
 
-#: build/serializers.py:260 build/serializers.py:1141
+#: build/serializers.py:261 build/serializers.py:1142
 msgid "Build Output"
 msgstr "Genera Output"
 
-#: build/serializers.py:285
+#: build/serializers.py:286
 msgid "Output part does not match BuildOrder part"
 msgstr "L'output non corrisponde alle parti dell'ordine di produzione"
 
-#: build/serializers.py:289
+#: build/serializers.py:290
 msgid "This build output has already been completed"
 msgstr "Questa produzione è stata già completata"
 
-#: build/serializers.py:302
+#: build/serializers.py:303
 msgid "This build output is not fully allocated"
 msgstr "Questo output non è stato completamente assegnato"
 
-#: build/serializers.py:329 build/serializers.py:389
+#: build/serializers.py:330 build/serializers.py:390
 msgid "Enter quantity for build output"
 msgstr "Inserisci la quantità per l'output di compilazione"
 
-#: build/serializers.py:411
+#: build/serializers.py:412
 msgid "Integer quantity required for trackable parts"
 msgstr "Quantità totale richiesta per articoli rintracciabili"
 
-#: build/serializers.py:417
+#: build/serializers.py:418
 msgid "Integer quantity required, as the bill of materials contains trackable parts"
 msgstr "Quantità totale richiesta, poiché la fattura dei materiali contiene articoli rintracciabili"
 
-#: build/serializers.py:435 order/serializers.py:921 order/serializers.py:2020
-#: order/serializers.py:3124 stock/serializers.py:847
+#: build/serializers.py:436 order/serializers.py:922 order/serializers.py:2024
+#: order/serializers.py:3128 stock/serializers.py:847
 msgid "Serial Numbers"
 msgstr "Codice Seriale"
 
-#: build/serializers.py:436
+#: build/serializers.py:437
 msgid "Enter serial numbers for build outputs"
 msgstr "Inserisci i numeri di serie per gli output di compilazione (build option)"
 
-#: build/serializers.py:442
+#: build/serializers.py:443
 msgid "Stock location for build output"
 msgstr "Posizione dello stock per l'output della produzione"
 
-#: build/serializers.py:457
+#: build/serializers.py:458
 msgid "Auto Allocate Serial Numbers"
 msgstr "Numeri di Serie Assegnazione automatica"
 
-#: build/serializers.py:459
+#: build/serializers.py:460
 msgid "Automatically allocate required items with matching serial numbers"
 msgstr "Assegna automaticamente gli articoli richiesti con i numeri di serie corrispondenti"
 
-#: build/serializers.py:485 order/serializers.py:1019 stock/api.py:1378
-#: stock/models.py:831 stock/models.py:2639
+#: build/serializers.py:486 order/serializers.py:1020 stock/api.py:1381
+#: stock/models.py:839 stock/models.py:2647
 msgid "The following serial numbers already exist or are invalid"
 msgstr "I seguenti numeri di serie sono già esistenti o non sono validi"
 
-#: build/serializers.py:529 build/serializers.py:576 build/serializers.py:800
+#: build/serializers.py:530 build/serializers.py:577 build/serializers.py:801
 msgid "A list of build outputs must be provided"
 msgstr "Deve essere fornito un elenco dei risultati di produzione"
 
-#: build/serializers.py:552
+#: build/serializers.py:553
 msgid "Stock location for scrapped outputs"
 msgstr "Posizione dello stock per l'output di produzione rimosso"
 
-#: build/serializers.py:558
+#: build/serializers.py:559
 msgid "Discard Allocations"
 msgstr "Scarta Assegnazioni"
 
-#: build/serializers.py:559
+#: build/serializers.py:560
 msgid "Discard any stock allocations for scrapped outputs"
 msgstr "Scartare tutte le assegnazioni di magazzino per gli output rimossi"
 
-#: build/serializers.py:565
+#: build/serializers.py:566
 msgid "Reason for scrapping build output(s)"
 msgstr "Motivo dell'eliminazione degli output di compilazione"
 
-#: build/serializers.py:608
+#: build/serializers.py:609
 msgid "Stock location where parts are to be sourced (leave blank to take from any location)"
 msgstr "Posizione dello stock in cui le parti devono prelevate (lasciare vuoto per prelevare da qualsiasi luogo)"
 
-#: build/serializers.py:617 order/serializers.py:2176
+#: build/serializers.py:618 order/serializers.py:2180
 msgid "Exclude Location"
 msgstr "Escludi Ubicazione"
 
-#: build/serializers.py:618
+#: build/serializers.py:619
 msgid "Exclude stock items from this selected location"
 msgstr "Escludi gli elementi stock da questa ubicazione selezionata"
 
-#: build/serializers.py:623 order/serializers.py:2191
+#: build/serializers.py:624 order/serializers.py:2195
 msgid "Interchangeable Stock"
 msgstr "Scorte Intercambiabili"
 
-#: build/serializers.py:624
+#: build/serializers.py:625
 msgid "Stock items in multiple locations can be used interchangeably"
 msgstr "Gli elementi in magazzino in più sedi possono essere utilizzati in modo intercambiabile"
 
-#: build/serializers.py:629
+#: build/serializers.py:630
 msgid "Substitute Stock"
 msgstr "Sostituisci Giacenze"
 
-#: build/serializers.py:630
+#: build/serializers.py:631
 msgid "Allow allocation of substitute parts"
 msgstr "Consenti l'allocazione delle parti sostitutive"
 
-#: build/serializers.py:635
+#: build/serializers.py:636
 msgid "Optional Items"
 msgstr "Articoli Opzionali"
 
-#: build/serializers.py:636
+#: build/serializers.py:637
 msgid "Allocate optional BOM items to build order"
 msgstr "Assegna gli elementi opzionali della distinta base all'ordine di produzione"
 
-#: build/serializers.py:642 order/serializers.py:2200
+#: build/serializers.py:643 order/serializers.py:2204
 msgid "Stock Priority"
 msgstr ""
 
-#: build/serializers.py:643 order/serializers.py:2201
+#: build/serializers.py:644 order/serializers.py:2205
 msgid "Preferred order in which matching stock items are consumed"
 msgstr ""
 
-#: build/serializers.py:679
+#: build/serializers.py:680
 msgid "Allow Over Allocation"
 msgstr ""
 
-#: build/serializers.py:681
+#: build/serializers.py:682
 msgid "Allocate stock for the completed quantity, even if this exceeds the required quantity for the build order"
 msgstr ""
 
-#: build/serializers.py:745
+#: build/serializers.py:746
 msgid "Location for completed build outputs"
 msgstr "Posizione per gli output di build completati"
 
-#: build/serializers.py:752 stock/serializers.py:1070 stock/serializers.py:2188
-#: stock/serializers.py:2333 stock/serializers.py:2458
+#: build/serializers.py:753 stock/serializers.py:1070 stock/serializers.py:2193
+#: stock/serializers.py:2373 stock/serializers.py:2498
 msgid "Structural locations cannot be assigned stock items"
 msgstr ""
 
-#: build/serializers.py:762 order/serializers.py:2706
+#: build/serializers.py:763 order/serializers.py:2710
 msgid "Accept Incomplete Allocation"
 msgstr "Accetta Assegnazione Incompleta"
 
-#: build/serializers.py:763
+#: build/serializers.py:764
 msgid "Complete outputs if stock has not been fully allocated"
 msgstr "Completa l'output se le scorte non sono state interamente assegnate"
 
-#: build/serializers.py:776
+#: build/serializers.py:777
 msgid "Auto Allocate Stock"
 msgstr ""
 
-#: build/serializers.py:778
+#: build/serializers.py:779
 msgid "Automatically allocate untracked stock to this build for the completed quantity. Warning: this allocates additional stock, and may result in over-allocation if stock has already been allocated for these outputs"
 msgstr ""
 
-#: build/serializers.py:787
+#: build/serializers.py:788
 msgid "Allocation Options"
 msgstr ""
 
-#: build/serializers.py:789
+#: build/serializers.py:790
 msgid "Options for auto-allocating stock (only used if 'auto_allocate_stock' is set)"
 msgstr ""
 
-#: build/serializers.py:859
+#: build/serializers.py:860
 msgid "Consume Allocated Stock"
 msgstr "Consuma Giacenze Allocate"
 
-#: build/serializers.py:860
+#: build/serializers.py:861
 msgid "Consume any stock which has already been allocated to this build"
 msgstr "Consuma tutte le scorte che sono già state assegnate a questa produzione"
 
-#: build/serializers.py:866
+#: build/serializers.py:867
 msgid "Remove Incomplete Outputs"
 msgstr "Rimuovi Output Incompleti"
 
-#: build/serializers.py:867
+#: build/serializers.py:868
 msgid "Delete any build outputs which have not been completed"
 msgstr "Elimina gli output di produzione che non sono stati completati"
 
-#: build/serializers.py:894
+#: build/serializers.py:895
 msgid "Not permitted"
 msgstr "Non permesso"
 
-#: build/serializers.py:895
+#: build/serializers.py:896
 msgid "Accept as consumed by this build order"
 msgstr "Accetta come consumato da questo ordine di produzione"
 
-#: build/serializers.py:896
+#: build/serializers.py:897
 msgid "Deallocate before completing this build order"
 msgstr "Non assegnare prima di aver completato questo ordine di produzione"
 
-#: build/serializers.py:923
+#: build/serializers.py:924
 msgid "Overallocated Stock"
 msgstr "Giacenza in eccesso assegnata"
 
-#: build/serializers.py:926
+#: build/serializers.py:927
 msgid "How do you want to handle extra stock items assigned to the build order"
 msgstr "Come si desidera gestire gli elementi extra giacenza assegnati all'ordine di produzione"
 
-#: build/serializers.py:937
+#: build/serializers.py:938
 msgid "Some stock items have been overallocated"
 msgstr "Alcuni articoli di magazzino sono stati assegnati in eccedenza"
 
-#: build/serializers.py:942
+#: build/serializers.py:943
 msgid "Accept Unallocated"
 msgstr "Accetta Non Assegnato"
 
-#: build/serializers.py:944
+#: build/serializers.py:945
 msgid "Accept that stock items have not been fully allocated to this build order"
 msgstr "Accetta che gli elementi in giacenza non sono stati completamente assegnati a questo ordine di produzione"
 
-#: build/serializers.py:955
+#: build/serializers.py:956
 msgid "Required stock has not been fully allocated"
 msgstr "La giacenza richiesta non è stata completamente assegnata"
 
-#: build/serializers.py:960 order/serializers.py:557 order/serializers.py:1921
+#: build/serializers.py:961 order/serializers.py:558 order/serializers.py:1925
 msgid "Accept Incomplete"
 msgstr "Accetta Incompleta"
 
-#: build/serializers.py:962
+#: build/serializers.py:963
 msgid "Accept that the required number of build outputs have not been completed"
 msgstr "Accetta che il numero richiesto di output di produzione non sia stato completato"
 
-#: build/serializers.py:973
+#: build/serializers.py:974
 msgid "Required build quantity has not been completed"
 msgstr "La quantità di produzione richiesta non è stata completata"
 
-#: build/serializers.py:985
+#: build/serializers.py:986
 msgid "Build order has open child build orders"
 msgstr "L'ordine di costruzione ha ancora degli ordini di costruzione figli"
 
-#: build/serializers.py:988
+#: build/serializers.py:989
 msgid "Build order must be in production state"
 msgstr "L'ordine di costruzione deve essere in stato di produzione"
 
-#: build/serializers.py:991
+#: build/serializers.py:992
 msgid "Build order has incomplete outputs"
 msgstr "L'ordine di produzione ha output incompleti"
 
-#: build/serializers.py:1030
+#: build/serializers.py:1031
 msgid "Build Line"
 msgstr "Linea di produzione"
 
-#: build/serializers.py:1038
+#: build/serializers.py:1039
 msgid "Build output"
 msgstr "Genera Output"
 
-#: build/serializers.py:1046
+#: build/serializers.py:1047
 msgid "Build output must point to the same build"
 msgstr "L'output di produzione deve puntare alla stessa produzione"
 
-#: build/serializers.py:1078
+#: build/serializers.py:1079
 msgid "Build Line Item"
 msgstr "Articolo linea di produzione"
 
-#: build/serializers.py:1087
+#: build/serializers.py:1088
 msgid "Build line does not match the parent build"
 msgstr ""
 
-#: build/serializers.py:1100
+#: build/serializers.py:1101
 msgid "bom_item.part must point to the same part as the build order"
 msgstr "gli elementi degli articoli della distinta base devono puntare alla stessa parte dell'ordine di produzione"
 
-#: build/serializers.py:1117 stock/serializers.py:1688
+#: build/serializers.py:1118 stock/serializers.py:1688
 msgid "Item must be in stock"
 msgstr "L'articolo deve essere disponibile"
 
-#: build/serializers.py:1191
+#: build/serializers.py:1192
 msgid "Build output must be specified for allocation of tracked parts"
 msgstr "L'output di produzione deve essere specificato per l'ubicazione delle parti tracciate"
 
-#: build/serializers.py:1199
+#: build/serializers.py:1200
 msgid "Build output cannot be specified for allocation of untracked parts"
 msgstr "L'output di produzione non deve essere specificato per l'ubicazione delle parti non tracciate"
 
-#: build/serializers.py:1248 order/serializers.py:2109
-#: order/serializers.py:2974
+#: build/serializers.py:1261 order/serializers.py:2113
+#: order/serializers.py:2978
 msgid "Allocation items must be provided"
 msgstr "Deve essere indicata l'allocazione dell'articolo"
 
-#: build/serializers.py:1280
+#: build/serializers.py:1293
 msgid "All Items"
 msgstr ""
 
-#: build/serializers.py:1281
+#: build/serializers.py:1294
 msgid "Untracked Items"
 msgstr ""
 
-#: build/serializers.py:1282
+#: build/serializers.py:1295
 msgid "Tracked Items"
 msgstr ""
 
-#: build/serializers.py:1284
+#: build/serializers.py:1297
 msgid "Item Type"
 msgstr ""
 
-#: build/serializers.py:1285
+#: build/serializers.py:1298
 msgid "Select item type to auto-allocate"
 msgstr ""
 
-#: build/serializers.py:1293
+#: build/serializers.py:1306
 msgid "Build Lines"
 msgstr ""
 
-#: build/serializers.py:1295
+#: build/serializers.py:1308
 msgid "Limit allocation to these build lines (leave blank to allocate all lines)"
 msgstr ""
 
-#: build/serializers.py:1306
+#: build/serializers.py:1319
 msgid "Allocate stock for this number of additional build outputs (leave blank to fully allocate)"
 msgstr ""
 
-#: build/serializers.py:1329
+#: build/serializers.py:1342
 msgid "Build quantity can only be specified for untracked items"
 msgstr ""
 
-#: build/serializers.py:1386
+#: build/serializers.py:1402
 msgid "BOM Reference"
 msgstr "Riferimento BOM"
 
-#: build/serializers.py:1392
+#: build/serializers.py:1408
 msgid "BOM Part ID"
 msgstr "Identificativo dell'Articolo BOM"
 
-#: build/serializers.py:1399
+#: build/serializers.py:1415
 msgid "BOM Part Name"
 msgstr "Nome Articolo BOM"
 
-#: build/serializers.py:1452
+#: build/serializers.py:1468
 msgid "Install Into"
 msgstr ""
 
-#: build/serializers.py:1482 build/serializers.py:1731
+#: build/serializers.py:1498 build/serializers.py:1747
 msgid "Build"
 msgstr "Costruzione"
 
-#: build/serializers.py:1502 company/models.py:737 order/api.py:342
-#: order/api.py:347 order/api.py:552 order/serializers.py:655
-#: stock/models.py:1316 stock/serializers.py:683
+#: build/serializers.py:1518 company/models.py:738 order/api.py:342
+#: order/api.py:347 order/api.py:552 order/serializers.py:656
+#: stock/models.py:1324 stock/serializers.py:683
 msgid "Supplier Part"
 msgstr "Articolo Fornitore"
 
-#: build/serializers.py:1518 stock/serializers.py:746
+#: build/serializers.py:1534 stock/serializers.py:746
 msgid "Allocated Quantity"
 msgstr "Quantità assegnata"
 
-#: build/serializers.py:1586
+#: build/serializers.py:1602
 msgid "Build Reference"
 msgstr "Riferimento Ordine Di Costruzione"
 
-#: build/serializers.py:1596
+#: build/serializers.py:1612
 msgid "Part Category Name"
 msgstr "Nome Categoria Articolo"
 
-#: build/serializers.py:1634 part/models.py:1349 part/system_settings.py:120
+#: build/serializers.py:1650 part/models.py:1349 part/system_settings.py:120
 msgid "Trackable"
 msgstr "Tracciabile"
 
-#: build/serializers.py:1637
+#: build/serializers.py:1653
 msgid "Inherited"
 msgstr "Ereditato"
 
-#: build/serializers.py:1640 part/models.py:3344
+#: build/serializers.py:1656 part/models.py:3344
 msgid "Allow Variants"
 msgstr "Consenti Le Varianti"
 
-#: build/serializers.py:1647 build/serializers.py:1653 part/models.py:2983
-#: part/models.py:3753 stock/api.py:1077 stock/serializers.py:1152
+#: build/serializers.py:1663 build/serializers.py:1669 part/models.py:2983
+#: part/models.py:3755 stock/api.py:1077 stock/serializers.py:1152
 msgid "BOM Item"
 msgstr "Distinta base (Bom)"
 
-#: build/serializers.py:1671
+#: build/serializers.py:1687
 msgid "Substitutes"
 msgstr ""
 
-#: build/serializers.py:1749 order/serializers.py:1520
-#: order/serializers.py:2873 part/serializers.py:1172 part/serializers.py:1569
+#: build/serializers.py:1765 order/serializers.py:1521
+#: order/serializers.py:2877 part/serializers.py:1189 part/serializers.py:1606
 msgid "In Production"
 msgstr "In Produzione"
 
-#: build/serializers.py:1751 part/serializers.py:790 part/serializers.py:1176
+#: build/serializers.py:1767 part/serializers.py:790 part/serializers.py:1193
 msgid "Scheduled to Build"
 msgstr "Pianificato per la produzione"
 
-#: build/serializers.py:1754 part/serializers.py:823
+#: build/serializers.py:1770 part/serializers.py:823
 msgid "External Stock"
 msgstr "Scorte esterne"
 
-#: build/serializers.py:1755 part/serializers.py:1162 part/serializers.py:1637
+#: build/serializers.py:1771 part/serializers.py:1179 part/serializers.py:1674
 msgid "Available Stock"
 msgstr "Disponibilità in magazzino"
 
-#: build/serializers.py:1757
+#: build/serializers.py:1773
 msgid "Available Substitute Stock"
 msgstr "Disponibili scorte alternative"
 
-#: build/serializers.py:1760
+#: build/serializers.py:1776
 msgid "Available Variant Stock"
 msgstr "Disponibili varianti delle scorte"
 
-#: build/serializers.py:1942
+#: build/serializers.py:1958
 msgid "Consumed quantity exceeds allocated quantity"
 msgstr "La quantità consumata supera la quantità assegnata"
 
-#: build/serializers.py:1980
+#: build/serializers.py:1996
 msgid "Optional notes for the stock consumption"
 msgstr "Note facoltative per il consumo di magazzino"
 
-#: build/serializers.py:1997
+#: build/serializers.py:2013
 msgid "Build item must point to the correct build order"
 msgstr "L'articolo prodotto deve puntare all'ordine di produzione corretto"
 
-#: build/serializers.py:2002
+#: build/serializers.py:2018
 msgid "Duplicate build item allocation"
 msgstr "Duplica l'allocazione degli articoli da produrre"
 
-#: build/serializers.py:2020
+#: build/serializers.py:2036
 msgid "Build line must point to the correct build order"
 msgstr "La riga di produzione deve puntare all'ordine di produzione corretto"
 
-#: build/serializers.py:2025
+#: build/serializers.py:2041
 msgid "Duplicate build line allocation"
 msgstr "Duplica l'allocazione della riga di produzione"
 
-#: build/serializers.py:2037
+#: build/serializers.py:2053
 msgid "At least one item or line must be provided"
 msgstr "Deve essere fornita almeno un articolo o riga"
 
@@ -1638,7 +1638,7 @@ msgstr "In Attesa"
 msgid "Cancelled"
 msgstr "Annullato"
 
-#: build/status_codes.py:23 generic/states/tests.py:23 importer/models.py:841
+#: build/status_codes.py:23 generic/states/tests.py:23 importer/models.py:855
 #: importer/status_codes.py:23 order/status_codes.py:24
 #: order/status_codes.py:68 order/status_codes.py:103 order/status_codes.py:153
 msgid "Complete"
@@ -1728,20 +1728,20 @@ msgstr ""
 msgid "Enable build order functionality in the user interface"
 msgstr ""
 
-#: build/tasks.py:429
+#: build/tasks.py:433
 msgid "A build order has been completed"
 msgstr "L'ordine di produzione è stato completato"
 
-#: build/tasks.py:568
+#: build/tasks.py:572
 msgid "Stock required for build order"
 msgstr "Giacenza richiesta per l'ordine di produzione"
 
-#: build/tasks.py:578
+#: build/tasks.py:582
 #, python-brace-format
 msgid "Build order {build} requires additional stock"
 msgstr "L'ordine di produzione {build} richiede articoli aggiuntivi"
 
-#: build/tasks.py:602
+#: build/tasks.py:606
 msgid "Overdue Build Order"
 msgstr "Ordine di produzione in ritardo"
 
@@ -1826,63 +1826,63 @@ msgstr ""
 msgid "Plugin Integration"
 msgstr ""
 
-#: common/api.py:861
+#: common/api.py:859
 msgid "Has Thumbnail"
 msgstr ""
 
-#: common/api.py:870
+#: common/api.py:868
 msgid "Is Link"
 msgstr "È Un Connegamento"
 
-#: common/api.py:878
+#: common/api.py:876
 msgid "Is File"
 msgstr "E' un file"
 
-#: common/api.py:889 common/serializers.py:948
+#: common/api.py:887 common/serializers.py:948
 msgid "Filename"
 msgstr "Nome del file"
 
-#: common/api.py:959
+#: common/api.py:957
 msgid "User does not have permission to delete these attachments"
 msgstr "L'utente non ha il permesso di eliminare questi allegati"
 
-#: common/api.py:972
+#: common/api.py:970
 msgid "User does not have permission to view this attachment"
 msgstr ""
 
-#: common/api.py:983
+#: common/api.py:981
 msgid "User does not have permission to edit this attachment"
 msgstr ""
 
-#: common/api.py:1009
+#: common/api.py:1007
 msgid "User does not have permission to delete this attachment"
 msgstr "L'utente non ha il permesso di eliminare questo allegato"
 
-#: common/api.py:1479
+#: common/api.py:1477
 msgid "User does not have permission to delete these parameters"
 msgstr ""
 
-#: common/api.py:1496
+#: common/api.py:1494
 msgid "User does not have permission to delete this parameter"
 msgstr ""
 
-#: common/api.py:1537 common/api.py:1538
+#: common/api.py:1535 common/api.py:1536
 msgid "This field is required"
 msgstr ""
 
-#: common/api.py:1544
+#: common/api.py:1542
 msgid "Invalid model ID"
 msgstr ""
 
-#: common/api.py:1651 common/serializers.py:1300 common/serializers.py:1348
+#: common/api.py:1649 common/serializers.py:1300 common/serializers.py:1348
 msgid "Selection list is locked"
 msgstr "Lista di selezione bloccata"
 
-#: common/api.py:1871
+#: common/api.py:1869
 msgid "Provider"
 msgstr ""
 
-#: common/api.py:1873 common/models.py:1556 common/models.py:1996
+#: common/api.py:1871 common/models.py:1556 common/models.py:1996
 #: common/models.py:2456 common/models.py:2589 common/models.py:2908
 #: common/serializers.py:785 generic/models/modelmixins.py:1016
 #: generic/states/serializers.py:20 machine/models.py:28 part/models.py:1181
@@ -1890,35 +1890,47 @@ msgstr ""
 msgid "Name"
 msgstr "Nome"
 
-#: common/api.py:1875
+#: common/api.py:1873
 msgid "Human friendly name for the application - will be displayed to users"
 msgstr ""
 
-#: common/api.py:1879
+#: common/api.py:1877
 msgid "Provider ID"
 msgstr ""
 
-#: common/api.py:1881
+#: common/api.py:1879
 msgid "Unique identifier - required for generic providers that can be configured multiple times such as SAML or OpenID Connect"
 msgstr ""
 
-#: common/api.py:1910
+#: common/api.py:1887 common/models.py:1586
+msgid "Secret"
+msgstr "Segreto"
+
+#: common/api.py:1889
+msgid "Client secret for the identity provider - leave blank to keep the existing secret"
+msgstr ""
+
+#: common/api.py:1921
 msgid "Provider is not supported"
 msgstr ""
 
-#: common/api.py:1922
+#: common/api.py:1940
 msgid "A SocialApp with this provider already exists"
 msgstr ""
 
-#: common/api.py:1936
+#: common/api.py:1954
 msgid "Provide an IdP metadata URL, or configure the IdP SSO URL, SLO URL, and X.509 certificate."
 msgstr ""
 
-#: common/api.py:1969
+#: common/api.py:1997
+msgid "The built-in default OIDC client cannot be modified."
+msgstr ""
+
+#: common/api.py:2011
 msgid "The built-in default OIDC client cannot be deleted."
 msgstr ""
 
-#: common/api.py:1982
+#: common/api.py:2024
 msgid "The built-in default OIDC client secret cannot be regenerated."
 msgstr ""
 
@@ -1956,12 +1968,12 @@ msgstr ""
 msgid "Invalid regional locale: %(locale)s"
 msgstr ""
 
-#: common/models.py:118 common/models.py:143 common/models.py:3984
+#: common/models.py:118 common/models.py:143 common/models.py:4000
 #: users/models.py:904
 msgid "Updated"
 msgstr "Aggiornato"
 
-#: common/models.py:119 common/models.py:144 order/models.py:656
+#: common/models.py:119 common/models.py:144 order/models.py:658
 msgid "Timestamp of last update"
 msgstr "Orario dell'ultimo aggiornamento"
 
@@ -1982,7 +1994,7 @@ msgid "Project description"
 msgstr "Descrizione del progetto"
 
 #: common/models.py:203 common/models.py:1561 common/models.py:2609
-#: common/models.py:2744 company/models.py:240 company/models.py:887
+#: common/models.py:2744 company/models.py:240 company/models.py:928
 #: machine/models.py:43 part/models.py:1372 plugin/models.py:68
 #: stock/api.py:832 users/models.py:384 users/models.py:820
 #: users/serializers.py:425 users/serializers.py:596
@@ -2036,8 +2048,8 @@ msgstr "La stringa chiave deve essere univoca"
 #: common/models.py:1454 common/models.py:1455 common/models.py:1569
 #: common/models.py:1570 common/models.py:1817 common/models.py:1818
 #: common/models.py:2288 common/models.py:2289 common/models.py:3630
-#: importer/models.py:120 part/models.py:2747 part/models.py:2775
-#: plugin/models.py:438 plugin/models.py:439
+#: importer/models.py:127 part/models.py:2747 part/models.py:2775
+#: plugin/models.py:447 plugin/models.py:448
 #: report/templates/report/inventree_test_report.html:105 users/models.py:254
 #: users/models.py:748 users/models.py:892
 msgid "User"
@@ -2047,8 +2059,8 @@ msgstr "Utente"
 msgid "Price break quantity"
 msgstr "Quantità prezzo limite"
 
-#: common/models.py:1484 company/serializers.py:361 order/models.py:2440
-#: order/models.py:4006
+#: common/models.py:1484 company/serializers.py:361 order/models.py:2446
+#: order/models.py:4022
 msgid "Price"
 msgstr "Prezzo"
 
@@ -2080,19 +2092,15 @@ msgstr "Token"
 msgid "Token for access"
 msgstr "Token per l'accesso"
 
-#: common/models.py:1586
-msgid "Secret"
-msgstr "Segreto"
-
 #: common/models.py:1587
 msgid "Shared secret for HMAC"
 msgstr "Segreto condiviso per HMAC"
 
-#: common/models.py:1695 common/models.py:3869
+#: common/models.py:1695 common/models.py:3885
 msgid "Message ID"
 msgstr "ID Messaggio"
 
-#: common/models.py:1696 common/models.py:3859
+#: common/models.py:1696 common/models.py:3875
 msgid "Unique identifier for this message"
 msgstr "Identificatore unico per questo messaggio"
 
@@ -2145,8 +2153,8 @@ msgid "Title"
 msgstr "Titolo"
 
 #: common/models.py:1877 common/models.py:2271 company/models.py:234
-#: company/models.py:564 company/models.py:639 company/models.py:910
-#: order/models.py:611 order/models.py:2376 order/models.py:3030
+#: company/models.py:564 company/models.py:639 company/models.py:951
+#: order/models.py:613 order/models.py:2382 order/models.py:3036
 #: part/models.py:1255
 #: report/templates/report/inventree_build_order_report.html:163
 msgid "Link"
@@ -2164,7 +2172,7 @@ msgstr "Autore"
 msgid "Summary"
 msgstr "Riepilogo"
 
-#: common/models.py:1886 common/models.py:3836
+#: common/models.py:1886 common/models.py:3852
 msgid "Read"
 msgstr "Letto"
 
@@ -2217,7 +2225,7 @@ msgstr "Definizione"
 msgid "Unit definition"
 msgstr "Definizione unità"
 
-#: common/models.py:2082 common/models.py:2254 stock/models.py:3915
+#: common/models.py:2082 common/models.py:2254 stock/models.py:3923
 #: stock/serializers.py:259
 msgid "Attachment"
 msgstr "Allegato"
@@ -2335,7 +2343,7 @@ msgid "State logical key that is equal to this custom state in business logic"
 msgstr "Chiave logica dello stato che è uguale a questo stato personalizzato nella logica commerciale"
 
 #: common/models.py:2450 common/models.py:2725 machine/serializers.py:27
-#: report/templates/report/inventree_test_report.html:104 stock/models.py:3907
+#: report/templates/report/inventree_test_report.html:104 stock/models.py:3915
 msgid "Value"
 msgstr "Valore"
 
@@ -2451,7 +2459,7 @@ msgstr "Voce Predefinita"
 msgid "Default entry for this selection list"
 msgstr "Voce predefinita per questo elenco di selezione"
 
-#: common/models.py:2640 common/models.py:3979
+#: common/models.py:2640 common/models.py:3995
 msgid "Created"
 msgstr "Creato"
 
@@ -2622,7 +2630,7 @@ msgstr "Modello"
 msgid "Parameter template"
 msgstr "Modello Parametro"
 
-#: common/models.py:3233 common/models.py:3619 importer/models.py:832
+#: common/models.py:3233 common/models.py:3619 importer/models.py:846
 msgid "Data"
 msgstr "Dati"
 
@@ -2630,9 +2638,9 @@ msgstr "Dati"
 msgid "Parameter Value"
 msgstr "Valore del Parametro"
 
-#: common/models.py:3243 common/models.py:3281 company/models.py:927
-#: order/serializers.py:941 order/serializers.py:2437 part/models.py:3319
-#: part/models.py:3793
+#: common/models.py:3243 common/models.py:3281 company/models.py:968
+#: order/serializers.py:942 order/serializers.py:2441 part/models.py:3319
+#: part/models.py:3795
 #: report/templates/report/inventree_bill_of_materials_report.html:140
 #: report/templates/report/inventree_purchase_order_report.html:38
 #: report/templates/report/inventree_return_order_report.html:26
@@ -2664,7 +2672,7 @@ msgstr ""
 msgid "Target model instance ID for this note"
 msgstr ""
 
-#: common/models.py:3539 company/models.py:893
+#: common/models.py:3539 company/models.py:934
 msgid "Primary"
 msgstr ""
 
@@ -2711,7 +2719,7 @@ msgstr "Dati del Codice a Barre"
 msgid "User who scanned the barcode"
 msgstr "Utente che ha scannerizzato il codice a barre"
 
-#: common/models.py:3636 importer/models.py:86
+#: common/models.py:3636 importer/models.py:93
 msgid "Timestamp"
 msgstr "Data e ora"
 
@@ -2740,7 +2748,7 @@ msgid "Response data from the barcode scan"
 msgstr "Dati di risposta dalla scansione del codice a barre"
 
 #: common/models.py:3665 report/templates/report/inventree_test_report.html:103
-#: stock/models.py:3901
+#: stock/models.py:3909
 msgid "Result"
 msgstr "Risultato"
 
@@ -2748,128 +2756,128 @@ msgstr "Risultato"
 msgid "Was the barcode scan successful?"
 msgstr "La scansione del codice a barre è riuscita?"
 
-#: common/models.py:3750
+#: common/models.py:3766
 msgid "An error occurred"
 msgstr "Si è verificato un errore"
 
-#: common/models.py:3771
+#: common/models.py:3787
 msgid "INVE-E8: Email log deletion is protected. Set INVENTREE_PROTECT_EMAIL_LOG to False to allow deletion."
 msgstr "INVE-E8: La cancellazione del log email è protetta. Imposta INVENTREE_PROTECT_EMAIL_LOG a Falso per consentire la cancellazione."
 
-#: common/models.py:3818
+#: common/models.py:3834
 msgid "Email Message"
 msgstr "Messaggio email"
 
-#: common/models.py:3819
+#: common/models.py:3835
 msgid "Email Messages"
 msgstr "Messaggi email"
 
-#: common/models.py:3826
+#: common/models.py:3842
 msgid "Announced"
 msgstr "Annunciato"
 
-#: common/models.py:3828
+#: common/models.py:3844
 msgid "Sent"
 msgstr "Inviato"
 
-#: common/models.py:3829
+#: common/models.py:3845
 msgid "Failed"
 msgstr "Fallito"
 
-#: common/models.py:3832
+#: common/models.py:3848
 msgid "Delivered"
 msgstr "Consegnato"
 
-#: common/models.py:3840
+#: common/models.py:3856
 msgid "Confirmed"
 msgstr "Confermato"
 
-#: common/models.py:3846
+#: common/models.py:3862
 msgid "Inbound"
 msgstr "Ricevuti"
 
-#: common/models.py:3847
+#: common/models.py:3863
 msgid "Outbound"
 msgstr "In uscita"
 
-#: common/models.py:3852
+#: common/models.py:3868
 msgid "No Reply"
 msgstr "Nessuna risposta"
 
-#: common/models.py:3853
+#: common/models.py:3869
 msgid "Track Delivery"
 msgstr "Traccia La Consegna"
 
-#: common/models.py:3854
+#: common/models.py:3870
 msgid "Track Read"
 msgstr "Conferma di lettura"
 
-#: common/models.py:3855
+#: common/models.py:3871
 msgid "Track Click"
 msgstr "Tracciare i clic delle email"
 
-#: common/models.py:3858 common/models.py:3966
+#: common/models.py:3874 common/models.py:3982
 msgid "Global ID"
 msgstr "ID Globale"
 
-#: common/models.py:3871
+#: common/models.py:3887
 msgid "Identifier for this message (might be supplied by external system)"
 msgstr "Identificatore per questo messaggio (potrebbe essere fornito da un sistema esterno)"
 
-#: common/models.py:3878
+#: common/models.py:3894
 msgid "Thread ID"
 msgstr "ID discussione"
 
-#: common/models.py:3880
+#: common/models.py:3896
 msgid "Identifier for this message thread (might be supplied by external system)"
 msgstr "Identificatore per questo thread del messaggio (potrebbe essere fornito da un sistema esterno)"
 
-#: common/models.py:3889
+#: common/models.py:3905
 msgid "Thread"
 msgstr "Discussione"
 
-#: common/models.py:3890
+#: common/models.py:3906
 msgid "Linked thread for this message"
 msgstr "Thread collegato a questo messaggio"
 
-#: common/models.py:3906
+#: common/models.py:3922
 msgid "Priority"
 msgstr "Priorità"
 
-#: common/models.py:3948
+#: common/models.py:3964
 msgid "Email Thread"
 msgstr "Discussione Email"
 
-#: common/models.py:3949
+#: common/models.py:3965
 msgid "Email Threads"
 msgstr "Discussioni Email"
 
-#: common/models.py:3960 generic/states/serializers.py:16
+#: common/models.py:3976 generic/states/serializers.py:16
 #: machine/serializers.py:24 plugin/models.py:45 users/models.py:239
 msgid "Key"
 msgstr "Chiave"
 
-#: common/models.py:3963
+#: common/models.py:3979
 msgid "Unique key for this thread (used to identify the thread)"
 msgstr "Chiave univoca per questa discussione (usata per identificare la discussione)"
 
-#: common/models.py:3967
+#: common/models.py:3983
 msgid "Unique identifier for this thread"
 msgstr "Identificatore univoco per questa discussione"
 
-#: common/models.py:3974
+#: common/models.py:3990
 msgid "Started Internal"
 msgstr "Avviato internamente"
 
-#: common/models.py:3975
+#: common/models.py:3991
 msgid "Was this thread started internally?"
 msgstr "Questa discussione è iniziata internamente?"
 
-#: common/models.py:3980
+#: common/models.py:3996
 msgid "Date and time that the thread was created"
 msgstr "Data e ora in cui la discussione è stata creata"
 
-#: common/models.py:3985
+#: common/models.py:4001
 msgid "Date and time that the thread was last updated"
 msgstr "Data e ora in cui la discussione è stata aggiornata"
 
@@ -3120,560 +3128,560 @@ msgid "Use the instance name in the title-bar"
 msgstr "Usa il nome dell'istanza nella barra del titolo"
 
 #: common/setting/system.py:227
-msgid "Restrict showing `about`"
+msgid "Restrict version display"
 msgstr ""
 
-#: common/setting/system.py:228
-msgid "Show the `about` modal only to superusers"
+#: common/setting/system.py:229
+msgid "Show the system version information modal only to superusers"
 msgstr ""
 
-#: common/setting/system.py:233
+#: common/setting/system.py:235
 msgid "Show superuser banner"
 msgstr ""
 
-#: common/setting/system.py:234
+#: common/setting/system.py:236
 msgid "Show a warning banner in the UI when logged in as superuser"
 msgstr ""
 
-#: common/setting/system.py:240
+#: common/setting/system.py:242
 msgid "Show admin banner"
 msgstr ""
 
-#: common/setting/system.py:241
+#: common/setting/system.py:243
 msgid "Show a warning banner in the UI when logged in as admin"
 msgstr ""
 
-#: common/setting/system.py:246 company/models.py:193 company/models.py:194
+#: common/setting/system.py:248 company/models.py:193 company/models.py:194
 msgid "Company name"
 msgstr "Nome azienda"
 
-#: common/setting/system.py:247
+#: common/setting/system.py:249
 msgid "Internal company name"
 msgstr "Nome interno dell'azienda"
 
-#: common/setting/system.py:251
+#: common/setting/system.py:253
 msgid "Default internal company"
 msgstr ""
 
-#: common/setting/system.py:252
+#: common/setting/system.py:254
 msgid "Internal company which represents this organization"
 msgstr ""
 
-#: common/setting/system.py:259
+#: common/setting/system.py:261
 msgid "Base URL"
 msgstr "URL Base"
 
-#: common/setting/system.py:260
+#: common/setting/system.py:262
 msgid "Base URL for server instance"
 msgstr "URL di base per l'istanza del server"
 
-#: common/setting/system.py:266 users/models.py:771
+#: common/setting/system.py:268 users/models.py:771
 msgid "Regional Locale"
 msgstr ""
 
-#: common/setting/system.py:268
+#: common/setting/system.py:270
 msgid "Locale for dates, numbers and currency, e.g. en-NL. Leave blank to use the server language."
 msgstr ""
 
-#: common/setting/system.py:275
+#: common/setting/system.py:277
 msgid "Default Currency"
 msgstr "Valuta predefinita"
 
-#: common/setting/system.py:276
+#: common/setting/system.py:278
 msgid "Select base currency for pricing calculations"
 msgstr "Selezionare la valuta di base per i calcoli dei prezzi"
 
-#: common/setting/system.py:282
+#: common/setting/system.py:284
 msgid "Supported Currencies"
 msgstr "Valute Supportate"
 
-#: common/setting/system.py:283
+#: common/setting/system.py:285
 msgid "List of supported currency codes"
 msgstr "Elenco dei codici valuta supportati"
 
-#: common/setting/system.py:289
+#: common/setting/system.py:291
 msgid "Currency Update Interval"
 msgstr "Intervallo Aggiornamento Valuta"
 
-#: common/setting/system.py:290
+#: common/setting/system.py:292
 msgid "How often to update exchange rates (set to zero to disable)"
 msgstr "Quanto spesso aggiornare i tassi di cambio (impostare a zero per disabilitare)"
 
-#: common/setting/system.py:292 common/setting/system.py:321
-#: common/setting/system.py:334 common/setting/system.py:342
-#: common/setting/system.py:349 common/setting/system.py:358
-#: common/setting/system.py:367 common/setting/system.py:655
+#: common/setting/system.py:294 common/setting/system.py:323
+#: common/setting/system.py:336 common/setting/system.py:344
+#: common/setting/system.py:351 common/setting/system.py:360
+#: common/setting/system.py:369 common/setting/system.py:657
 #: part/system_settings.py:205 part/system_settings.py:221
 #: pricing/system_settings.py:66 pricing/system_settings.py:94
 #: stock/system_settings.py:56
 msgid "days"
 msgstr "giorni"
 
-#: common/setting/system.py:296
+#: common/setting/system.py:298
 msgid "Currency Update Plugin"
 msgstr "Plugin di aggiornamento della valuta"
 
-#: common/setting/system.py:297
+#: common/setting/system.py:299
 msgid "Currency update plugin to use"
 msgstr "Plugin di aggiornamento valuta da usare"
 
-#: common/setting/system.py:302
+#: common/setting/system.py:304
 msgid "Upload Size Limit"
 msgstr ""
 
-#: common/setting/system.py:303
+#: common/setting/system.py:305
 msgid "Maximum allowable upload size for images and files"
 msgstr ""
 
-#: common/setting/system.py:310
+#: common/setting/system.py:312
 msgid "Strict URL Validation"
 msgstr "Convalida URL rigoroso"
 
-#: common/setting/system.py:311
+#: common/setting/system.py:313
 msgid "Require schema specification when validating URLs"
 msgstr "Richiede specifico schema quando si convalidano gli URL"
 
-#: common/setting/system.py:317
+#: common/setting/system.py:319
 msgid "Update Check Interval"
 msgstr "Aggiorna intervallo di controllo"
 
-#: common/setting/system.py:318
+#: common/setting/system.py:320
 msgid "How often to check for updates (set to zero to disable)"
 msgstr "Quanto spesso controllare gli aggiornamenti (impostare a zero per disabilitare)"
 
-#: common/setting/system.py:324
+#: common/setting/system.py:326
 msgid "Automatic Backup"
 msgstr "Backup automatico"
 
-#: common/setting/system.py:325
+#: common/setting/system.py:327
 msgid "Enable automatic backup of database and media files"
 msgstr "Abilita il backup automatico di database e file multimediali"
 
-#: common/setting/system.py:330
+#: common/setting/system.py:332
 msgid "Auto Backup Interval"
 msgstr "Intervallo Di Backup Automatico"
 
-#: common/setting/system.py:331
+#: common/setting/system.py:333
 msgid "Specify number of days between automated backup events"
 msgstr "Definisci i giorni intercorrenti tra un backup automatico e l'altro"
 
-#: common/setting/system.py:337
+#: common/setting/system.py:339
 msgid "Task Deletion Interval"
 msgstr "Intervallo Eliminazione Attività"
 
-#: common/setting/system.py:339
+#: common/setting/system.py:341
 msgid "Background task results will be deleted after specified number of days"
 msgstr "I risultati delle attività in background verranno eliminati dopo un determinato numero di giorni"
 
-#: common/setting/system.py:346
+#: common/setting/system.py:348
 msgid "Error Log Deletion Interval"
 msgstr "Intervallo Di Cancellazione Registro Errori"
 
-#: common/setting/system.py:347
+#: common/setting/system.py:349
 msgid "Error logs will be deleted after specified number of days"
 msgstr "I log di errore verranno eliminati dopo il numero specificato di giorni"
 
-#: common/setting/system.py:353
+#: common/setting/system.py:355
 msgid "Notification Deletion Interval"
 msgstr "Intervallo Di Cancellazione Notifica"
 
-#: common/setting/system.py:355
+#: common/setting/system.py:357
 msgid "User notifications will be deleted after specified number of days"
 msgstr "Le notifiche dell'utente verranno eliminate dopo il numero di giorni specificato"
 
-#: common/setting/system.py:362
+#: common/setting/system.py:364
 msgid "Email Deletion Interval"
 msgstr "Intervallo Eliminazione Email"
 
-#: common/setting/system.py:364
+#: common/setting/system.py:366
 msgid "Email messages will be deleted after specified number of days"
 msgstr "I messaggi e-mail verranno eliminati dopo il numero specificato di giorni"
 
-#: common/setting/system.py:371
+#: common/setting/system.py:373
 msgid "Protect Email Log"
 msgstr "Proteggi Log Email"
 
-#: common/setting/system.py:372
+#: common/setting/system.py:374
 msgid "Prevent deletion of email log entries"
 msgstr "Impedisci l'eliminazione delle voci di log email"
 
-#: common/setting/system.py:377
+#: common/setting/system.py:379
 msgid "Barcode Support"
 msgstr "Supporto Codice A Barre"
 
-#: common/setting/system.py:378
+#: common/setting/system.py:380
 msgid "Enable barcode scanner support in the web interface"
 msgstr "Abilita il supporto per lo scanner di codice a barre nell'interfaccia web"
 
-#: common/setting/system.py:384
+#: common/setting/system.py:386
 msgid "Store Barcode Results"
 msgstr "Memorizza Risultati Barcode"
 
-#: common/setting/system.py:385
+#: common/setting/system.py:387
 msgid "Store barcode scan results in the database"
 msgstr "Memorizza i risultati della scansione del codice a barre nel database"
 
-#: common/setting/system.py:391
+#: common/setting/system.py:393
 msgid "Barcode Scans Maximum Count"
 msgstr "Numero Massimo Scansioni Barcode"
 
-#: common/setting/system.py:392
+#: common/setting/system.py:394
 msgid "Maximum number of barcode scan results to store"
 msgstr "Numero massimo di risultati della scansione del codice a barre da memorizzare"
 
-#: common/setting/system.py:397
+#: common/setting/system.py:399
 msgid "Barcode Webcam Support"
 msgstr "Codice a Barre Supporto Webcam"
 
-#: common/setting/system.py:398
+#: common/setting/system.py:400
 msgid "Allow barcode scanning via webcam in browser"
 msgstr "Consenti la scansione del codice a barre tramite webcam nel browser"
 
-#: common/setting/system.py:404
+#: common/setting/system.py:406
 msgid "Barcode Show Data"
 msgstr "Visualizza dati codice a barre"
 
-#: common/setting/system.py:405
+#: common/setting/system.py:407
 msgid "Display barcode data in browser as text"
 msgstr "Visualizza i dati del codice a barre nel browser come testo"
 
-#: common/setting/system.py:411
+#: common/setting/system.py:413
 msgid "Barcode Generation Plugin"
 msgstr "Plugin Generazione Codice A Barre"
 
-#: common/setting/system.py:412
+#: common/setting/system.py:414
 msgid "Plugin to use for internal barcode data generation"
 msgstr "Plugin da usare per la generazione interna di codice a barre"
 
-#: common/setting/system.py:417
+#: common/setting/system.py:419
 msgid "Enforce Parameter Units"
 msgstr "Forza Unità Parametro"
 
-#: common/setting/system.py:419
+#: common/setting/system.py:421
 msgid "If units are provided, parameter values must match the specified units"
 msgstr "Se le unità sono fornite, i valori dei parametri devono corrispondere alle unità specificate"
 
-#: common/setting/system.py:425
+#: common/setting/system.py:427
 msgid "Globally Unique Serials"
 msgstr "Seriali Unici Globali"
 
-#: common/setting/system.py:426
+#: common/setting/system.py:428
 msgid "Serial numbers for stock items must be globally unique"
 msgstr "I numeri di serie per gli articoli di magazzino devono essere univoci"
 
-#: common/setting/system.py:432
+#: common/setting/system.py:434
 msgid "Enable password forgot"
 msgstr "Abilita password dimenticata"
 
-#: common/setting/system.py:433
+#: common/setting/system.py:435
 msgid "Enable password forgot function on the login pages"
 msgstr "Abilita la funzione password dimenticata nelle pagine di accesso"
 
-#: common/setting/system.py:439
+#: common/setting/system.py:441
 msgid "Enable registration"
 msgstr "Abilita registrazione"
 
-#: common/setting/system.py:440
+#: common/setting/system.py:442
 msgid "Enable self-registration for users on the login pages"
 msgstr "Abilita auto-registrazione per gli utenti nelle pagine di accesso"
 
-#: common/setting/system.py:446
+#: common/setting/system.py:448
 msgid "Enable SSO"
 msgstr "SSO abilitato"
 
-#: common/setting/system.py:447
+#: common/setting/system.py:449
 msgid "Enable SSO on the login pages"
 msgstr "Abilita SSO nelle pagine di accesso"
 
-#: common/setting/system.py:453
+#: common/setting/system.py:455
 msgid "Enable SSO registration"
 msgstr "Abilita registrazione SSO"
 
-#: common/setting/system.py:455
+#: common/setting/system.py:457
 msgid "Enable self-registration via SSO for users on the login pages"
 msgstr "Abilita l'auto-registrazione tramite SSO per gli utenti nelle pagine di accesso"
 
-#: common/setting/system.py:462
+#: common/setting/system.py:464
 msgid "Enable SSO group sync"
 msgstr "Abilita sincronizzazione dei gruppi SSO"
 
-#: common/setting/system.py:464
+#: common/setting/system.py:466
 msgid "Enable synchronizing InvenTree groups with groups provided by the IdP"
 msgstr "Abilita la sincronizzazione dei gruppi InvenTree con i gruppi forniti dall'IdP"
 
-#: common/setting/system.py:471
+#: common/setting/system.py:473
 msgid "SSO group key"
 msgstr "Chiave gruppo SSO"
 
-#: common/setting/system.py:472
+#: common/setting/system.py:474
 msgid "The name of the groups claim attribute provided by the IdP"
 msgstr "Il nome dell'attributo di richiesta di gruppi fornito dall'IdP"
 
-#: common/setting/system.py:478
+#: common/setting/system.py:480
 msgid "SSO group map"
 msgstr "Mappa del gruppo SSO"
 
-#: common/setting/system.py:480
+#: common/setting/system.py:482
 msgid "A mapping from SSO groups to local InvenTree groups. If the local group does not exist, it will be created."
 msgstr "Una mappatura dai gruppi SSO ai gruppi InvenTree locali. Se il gruppo locale non esiste, verrà creato."
 
-#: common/setting/system.py:487
+#: common/setting/system.py:489
 msgid "Remove groups outside of SSO"
 msgstr "Rimuovere i gruppi al di fuori dell'SSO"
 
-#: common/setting/system.py:489
+#: common/setting/system.py:491
 msgid "Whether groups assigned to the user should be removed if they are not backend by the IdP. Disabling this setting might cause security issues"
 msgstr "Indica se i gruppi assegnati all'utente debbano essere rimossi se non sono backend dall'IdP. La disattivazione di questa impostazione potrebbe causare problemi di sicurezza"
 
-#: common/setting/system.py:495
+#: common/setting/system.py:497
 msgid "Disabling this setting will stop cleaning up groups that external users no longer belong to. This might cause security issues."
 msgstr ""
 
-#: common/setting/system.py:500
+#: common/setting/system.py:502
 msgid "Email required"
 msgstr "Email richiesta"
 
-#: common/setting/system.py:501
+#: common/setting/system.py:503
 msgid "Require user to supply mail on signup"
 msgstr "Richiedi all'utente di fornire una email al momento dell'iscrizione"
 
-#: common/setting/system.py:506
+#: common/setting/system.py:508
 msgid "Auto-fill SSO users"
 msgstr "Riempimento automatico degli utenti SSO"
 
-#: common/setting/system.py:507
+#: common/setting/system.py:509
 msgid "Automatically fill out user-details from SSO account-data"
 msgstr "Compila automaticamente i dettagli dell'utente dai dati dell'account SSO"
 
-#: common/setting/system.py:512
+#: common/setting/system.py:514
 msgid "Mail twice"
 msgstr "Posta due volte"
 
-#: common/setting/system.py:513
+#: common/setting/system.py:515
 msgid "On signup ask users twice for their mail"
 msgstr "Al momento della registrazione chiedere due volte all'utente l'indirizzo di posta elettronica"
 
-#: common/setting/system.py:518
+#: common/setting/system.py:520
 msgid "Password twice"
 msgstr "Password due volte"
 
-#: common/setting/system.py:519
+#: common/setting/system.py:521
 msgid "On signup ask users twice for their password"
 msgstr "Al momento della registrazione chiedere agli utenti due volte l'inserimento della password"
 
-#: common/setting/system.py:524
+#: common/setting/system.py:526
 msgid "Allowed domains"
 msgstr "Domini consentiti"
 
-#: common/setting/system.py:526
+#: common/setting/system.py:528
 msgid "Restrict signup to certain domains (comma-separated, starting with @)"
 msgstr "Limita la registrazione a determinati domini (separati da virgola, a partire da @)"
 
-#: common/setting/system.py:533
+#: common/setting/system.py:535
 msgid "Group on signup"
 msgstr "Gruppo iscrizione"
 
-#: common/setting/system.py:535
+#: common/setting/system.py:537
 msgid "Group to which new users are assigned on registration. If SSO group sync is enabled, this group is only set if no group can be assigned from the IdP."
 msgstr "Gruppo a cui i nuovi utenti sono assegnati alla registrazione. Se la sincronizzazione di gruppo SSO è abilitata, questo gruppo è impostato solo se nessun gruppo può essere assegnato dall'IdP."
 
-#: common/setting/system.py:542
+#: common/setting/system.py:544
 msgid "Enforce MFA"
 msgstr "Applica MFA"
 
-#: common/setting/system.py:543
-msgid "Users must use multifactor security."
-msgstr "Gli utenti devono utilizzare la sicurezza a due fattori."
-
-#: common/setting/system.py:548
-msgid "Enabling this setting will require all users to set up multifactor authentication. All sessions will be disconnected immediately, and API tokens of users without multifactor authentication will stop working."
+#: common/setting/system.py:545
+msgid "Users must use multi-factor authentication."
 msgstr ""
 
-#: common/setting/system.py:554
+#: common/setting/system.py:550
+msgid "Enabling this setting will require all users to set up multi-factor authentication. All sessions will be disconnected immediately, and API tokens of users without multi-factor authentication will stop working."
+msgstr ""
+
+#: common/setting/system.py:556
 msgid "Check plugins on startup"
 msgstr "Controlla i plugin all'avvio"
 
-#: common/setting/system.py:556
+#: common/setting/system.py:558
 msgid "Check that all plugins are installed on startup - enable in container environments"
 msgstr "Controlla che tutti i plugin siano installati all'avvio - abilita in ambienti contenitore"
 
-#: common/setting/system.py:564
+#: common/setting/system.py:566
 msgid "Enable URL integration"
 msgstr "Abilita l'integrazione URL"
 
-#: common/setting/system.py:565
+#: common/setting/system.py:567
 msgid "Enable plugins to add URL routes"
 msgstr "Attiva plugin per aggiungere percorsi URL"
 
-#: common/setting/system.py:572
+#: common/setting/system.py:574
 msgid "Enable app integration"
 msgstr "Abilita l'app integrata"
 
-#: common/setting/system.py:573
+#: common/setting/system.py:575
 msgid "Enable plugins to add apps"
 msgstr "Abilita plugin per aggiungere applicazioni"
 
-#: common/setting/system.py:580
+#: common/setting/system.py:582
 msgid "Enable schedule integration"
 msgstr "Abilita integrazione pianificazione"
 
-#: common/setting/system.py:581
+#: common/setting/system.py:583
 msgid "Enable plugins to run scheduled tasks"
 msgstr "Abilita i plugin per eseguire le attività pianificate"
 
-#: common/setting/system.py:588
+#: common/setting/system.py:590
 msgid "Enable event integration"
 msgstr "Abilita eventi integrati"
 
-#: common/setting/system.py:589
+#: common/setting/system.py:591
 msgid "Enable plugins to respond to internal events"
 msgstr "Abilita plugin per rispondere agli eventi interni"
 
-#: common/setting/system.py:596
+#: common/setting/system.py:598
 msgid "Enable interface integration"
 msgstr "Abilita integrazione interfaccia"
 
-#: common/setting/system.py:597
+#: common/setting/system.py:599
 msgid "Enable plugins to integrate into the user interface"
 msgstr "Abilita i plugin per l'integrazione nell'interfaccia utente"
 
-#: common/setting/system.py:604
+#: common/setting/system.py:606
 msgid "Enable mail integration"
 msgstr "Abilita integrazione email"
 
-#: common/setting/system.py:605
+#: common/setting/system.py:607
 msgid "Enable plugins to process outgoing/incoming mails"
 msgstr "Abilita i plugin per elaborare le email in uscita/in arrivo"
 
-#: common/setting/system.py:612
+#: common/setting/system.py:614
 msgid "Enable project codes"
 msgstr "Abilita codici progetto"
 
-#: common/setting/system.py:613
+#: common/setting/system.py:615
 msgid "Enable project codes for tracking projects"
 msgstr "Abilita i codici del progetto per tracciare i progetti"
 
-#: common/setting/system.py:619
+#: common/setting/system.py:621
 msgid "Enable Audit Log"
 msgstr ""
 
-#: common/setting/system.py:620
+#: common/setting/system.py:622
 msgid "Record a history of changes made to supported models"
 msgstr ""
 
-#: common/setting/system.py:625
+#: common/setting/system.py:627
 msgid "Enable Audit Log Events"
 msgstr ""
 
-#: common/setting/system.py:627
+#: common/setting/system.py:629
 msgid "Trigger plugin events when audit log entries are created, updated or deleted"
 msgstr ""
 
-#: common/setting/system.py:634
+#: common/setting/system.py:636
 msgid "Delete Old Audit Log Entries"
 msgstr ""
 
-#: common/setting/system.py:636
+#: common/setting/system.py:638
 msgid "Delete audit log entries older than the specified number of days"
 msgstr ""
 
-#: common/setting/system.py:642
+#: common/setting/system.py:644
 msgid "Retain Audit Log Summary"
 msgstr ""
 
-#: common/setting/system.py:644
+#: common/setting/system.py:646
 msgid "When deleting old audit log entries, always keep the creation entry and the most recent entry for each item"
 msgstr ""
 
-#: common/setting/system.py:650
+#: common/setting/system.py:652
 msgid "Audit Log Deletion Interval"
 msgstr ""
 
-#: common/setting/system.py:652
+#: common/setting/system.py:654
 msgid "Audit log entries will be deleted after specified number of days"
 msgstr ""
 
-#: common/setting/system.py:659
+#: common/setting/system.py:661
 msgid "Display Users full names"
 msgstr "Visualizza i nomi completi degli utenti"
 
-#: common/setting/system.py:660
+#: common/setting/system.py:662
 msgid "Display Users full names instead of usernames"
 msgstr "Mostra nomi completi degli utenti invece che nomi utente"
 
-#: common/setting/system.py:665
+#: common/setting/system.py:667
 msgid "Display User Profiles"
 msgstr "Visualizza Profili Utente"
 
-#: common/setting/system.py:666
+#: common/setting/system.py:668
 msgid "Display Users Profiles on their profile page"
 msgstr "Visualizza i profili degli utenti sulla pagina del loro profilo"
 
-#: common/setting/system.py:671
+#: common/setting/system.py:673
 msgid "Week Starts On"
 msgstr ""
 
-#: common/setting/system.py:672
+#: common/setting/system.py:674
 msgid "Starting day of the week, for display in calendar views"
 msgstr ""
 
-#: common/setting/system.py:675 common/setting/user.py:215
+#: common/setting/system.py:677 common/setting/user.py:215
 msgid "Use regional locale"
 msgstr ""
 
-#: common/setting/system.py:676
+#: common/setting/system.py:678
 msgid "Sunday"
 msgstr ""
 
-#: common/setting/system.py:677
+#: common/setting/system.py:679
 msgid "Monday"
 msgstr ""
 
-#: common/setting/system.py:678
+#: common/setting/system.py:680
 msgid "Tuesday"
 msgstr ""
 
-#: common/setting/system.py:679
+#: common/setting/system.py:681
 msgid "Wednesday"
 msgstr ""
 
-#: common/setting/system.py:680
+#: common/setting/system.py:682
 msgid "Thursday"
 msgstr ""
 
-#: common/setting/system.py:681
+#: common/setting/system.py:683
 msgid "Friday"
 msgstr ""
 
-#: common/setting/system.py:682
+#: common/setting/system.py:684
 msgid "Saturday"
 msgstr ""
 
-#: common/setting/system.py:686
+#: common/setting/system.py:688
 msgid "Calendar Horizon"
 msgstr ""
 
-#: common/setting/system.py:688
+#: common/setting/system.py:690
 msgid "Number of months into the future to display in calendar views"
 msgstr ""
 
-#: common/setting/system.py:692
+#: common/setting/system.py:694
 msgid "months"
 msgstr ""
 
-#: common/setting/system.py:695
+#: common/setting/system.py:697
 msgid "Enable Test Station Data"
 msgstr "Abilita Dati Stazione Di Prova"
 
-#: common/setting/system.py:696
+#: common/setting/system.py:698
 msgid "Enable test station data collection for test results"
 msgstr "Abilita la raccolta dati della stazione di prova per i risultati del test"
 
-#: common/setting/system.py:702
+#: common/setting/system.py:704
 msgid "Enable Machine Ping"
 msgstr "Abilita Ping Macchina"
 
-#: common/setting/system.py:704
+#: common/setting/system.py:706
 msgid "Enable periodic ping task of registered machines to check their status"
 msgstr "Abilita l'attività di ping periodico delle macchine registrate per controllarne lo stato"
 
@@ -4098,7 +4106,7 @@ msgstr "L'articolo interno è attivo"
 msgid "Supplier is Active"
 msgstr "Il fornitore è attivo"
 
-#: company/api.py:313 company/models.py:625 company/serializers.py:510
+#: company/api.py:313 company/models.py:625 company/serializers.py:511
 #: part/serializers.py:424
 msgid "Manufacturer"
 msgstr "Produttore"
@@ -4144,8 +4152,8 @@ msgstr "Numero di telefono di contatto"
 msgid "Contact email address"
 msgstr "Indirizzo email"
 
-#: company/models.py:227 company/models.py:370 order/models.py:674
-#: order/models.py:2975 users/models.py:827
+#: company/models.py:227 company/models.py:370 order/models.py:676
+#: order/models.py:2981 users/models.py:827
 msgid "Contact"
 msgstr "Contatto"
 
@@ -4205,7 +4213,7 @@ msgstr "Partita IVA"
 msgid "Company Tax ID"
 msgstr "Codice Fiscale Azienda"
 
-#: company/models.py:418 order/models.py:684 order/models.py:2965
+#: company/models.py:418 order/models.py:686 order/models.py:2971
 msgid "Address"
 msgstr "Indirizzo"
 
@@ -4305,17 +4313,17 @@ msgstr "Note di spedizione per uso interno"
 msgid "Link to address information (external)"
 msgstr "Collegamento alle informazioni sull'indirizzo (esterno)"
 
-#: company/models.py:597 company/models.py:903 company/serializers.py:538
+#: company/models.py:597 company/models.py:944 company/serializers.py:539
 #: stock/api.py:735
 msgid "Manufacturer Part"
 msgstr "Codice articolo produttore"
 
-#: company/models.py:614 company/models.py:865 stock/models.py:1305
+#: company/models.py:614 company/models.py:906 stock/models.py:1313
 #: stock/serializers.py:432
 msgid "Base Part"
 msgstr "Articolo di base"
 
-#: company/models.py:616 company/models.py:867
+#: company/models.py:616 company/models.py:908
 msgid "Select part"
 msgstr "Seleziona articolo"
 
@@ -4323,7 +4331,7 @@ msgstr "Seleziona articolo"
 msgid "Select manufacturer"
 msgstr "Seleziona Produttore"
 
-#: company/models.py:632 company/serializers.py:549 order/serializers.py:784
+#: company/models.py:632 company/serializers.py:550 order/serializers.py:785
 #: part/serializers.py:434
 msgid "MPN"
 msgstr "Codice articolo produttore (MPN)"
@@ -4340,100 +4348,108 @@ msgstr "URL dell'articolo del fornitore"
 msgid "Manufacturer part description"
 msgstr "Descrizione articolo costruttore"
 
-#: company/models.py:788
+#: company/models.py:789
 msgid "Pack units must be compatible with the base part units"
 msgstr "Le unità del pacchetto devono essere compatibili con le unità dell'articolo base"
 
-#: company/models.py:795
+#: company/models.py:796
 msgid "Pack units must be greater than zero"
 msgstr "Le unità del pacchetto devono essere maggiori di zero"
 
-#: company/models.py:809
+#: company/models.py:810
 msgid "Linked manufacturer part must reference the same base part"
 msgstr "L'articolo del costruttore collegato deve riferirsi alla stesso articolo"
 
-#: company/models.py:875 company/serializers.py:497 company/serializers.py:532
-#: order/models.py:860 part/serializers.py:408
+#: company/models.py:916 company/serializers.py:498 company/serializers.py:533
+#: order/models.py:862 part/serializers.py:408
 #: plugin/builtin/suppliers/digikey.py:26 plugin/builtin/suppliers/lcsc.py:27
 #: plugin/builtin/suppliers/mouser.py:25 plugin/builtin/suppliers/tme.py:27
 #: stock/api.py:741 templates/email/overdue_purchase_order.html:16
 msgid "Supplier"
 msgstr "Fornitore"
 
-#: company/models.py:876
+#: company/models.py:917
 msgid "Select supplier"
 msgstr "Seleziona fornitore"
 
-#: company/models.py:882 part/serializers.py:419
+#: company/models.py:923 part/serializers.py:419
 msgid "Supplier stock keeping unit"
 msgstr "Unità di giacenza magazzino fornitore"
 
-#: company/models.py:888
+#: company/models.py:929
 msgid "Is this supplier part active?"
 msgstr "Questo articolo fornitore è attivo?"
 
-#: company/models.py:894
+#: company/models.py:935
 msgid "Is this the primary supplier part for the linked Part?"
 msgstr ""
 
-#: company/models.py:904
+#: company/models.py:945
 msgid "Select manufacturer part"
 msgstr "Selezionare un produttore"
 
-#: company/models.py:911
+#: company/models.py:952
 msgid "URL for external supplier part link"
 msgstr "URL dell'articolo del fornitore"
 
-#: company/models.py:920
+#: company/models.py:961
 msgid "Supplier part description"
 msgstr "Descrizione articolo fornitore"
 
-#: company/models.py:936 part/models.py:2313
+#: company/models.py:977 part/models.py:2313
 msgid "base cost"
 msgstr "costo base"
 
-#: company/models.py:937 part/models.py:2314
+#: company/models.py:978 part/models.py:2314
 msgid "Minimum charge (e.g. stocking fee)"
 msgstr "Onere minimo (ad esempio tassa di stoccaggio)"
 
-#: company/models.py:944 order/serializers.py:932 stock/models.py:1336
-#: stock/serializers.py:2088
+#: company/models.py:985 order/serializers.py:933 stock/models.py:1344
+#: stock/serializers.py:2093
 msgid "Packaging"
 msgstr "Confezionamento"
 
-#: company/models.py:945
+#: company/models.py:986
 msgid "Part packaging"
 msgstr "Imballaggio del pezzo"
 
-#: company/models.py:950
+#: company/models.py:991
 msgid "Pack Quantity"
 msgstr "Quantità Confezione"
 
-#: company/models.py:952
+#: company/models.py:993
 msgid "Total quantity supplied in a single pack. Leave empty for single items."
 msgstr "Quantità totale fornita in una singola confezione. Lasciare vuoto per gli articoli singoli."
 
-#: company/models.py:971 part/models.py:2320
+#: company/models.py:1012 part/models.py:2320
 msgid "multiple"
 msgstr "multiplo"
 
-#: company/models.py:972
+#: company/models.py:1013
 msgid "Order multiple"
 msgstr "Ordine multiplo"
 
-#: company/models.py:984
+#: company/models.py:1019
+msgid "Lead Time"
+msgstr ""
+
+#: company/models.py:1020
+msgid "Supplier lead time, in days"
+msgstr ""
+
+#: company/models.py:1029
 msgid "Quantity available from supplier"
 msgstr "Quantità disponibile dal fornitore"
 
-#: company/models.py:990
+#: company/models.py:1035
 msgid "Availability Updated"
 msgstr "Disponibilità Aggiornata"
 
-#: company/models.py:991
+#: company/models.py:1036
 msgid "Date of last update of availability data"
 msgstr "Data dell’ultimo aggiornamento dei dati sulla disponibilità"
 
-#: company/models.py:1122
+#: company/models.py:1167
 msgid "Supplier Price Break"
 msgstr "Sconto Prezzo Fornitore"
 
@@ -4445,15 +4461,15 @@ msgstr "Valuta predefinita utilizzata per questo fornitore"
 msgid "Company Name"
 msgstr "Nome Azienda"
 
-#: company/serializers.py:454 part/serializers.py:795 stock/serializers.py:458
+#: company/serializers.py:455 part/serializers.py:795 stock/serializers.py:458
 msgid "In Stock"
 msgstr "In magazzino"
 
-#: company/serializers.py:472
+#: company/serializers.py:473
 msgid "Price Breaks"
 msgstr "Sconti a scalare"
 
-#: company/serializers.py:525
+#: company/serializers.py:526
 msgid "Pretty Name"
 msgstr ""
 
@@ -4490,7 +4506,7 @@ msgstr "Scelta non valida"
 msgid "{n} item(s) cannot be deleted"
 msgstr ""
 
-#: generic/models/modelmixins.py:72 order/models.py:2646
+#: generic/models/modelmixins.py:72 order/models.py:2652
 msgid "Error running plugin validation"
 msgstr "Errore nell'eseguire la convalida del plugin"
 
@@ -4602,177 +4618,204 @@ msgstr ""
 msgid "Invalid status code"
 msgstr "Codice di stato non valido"
 
-#: importer/models.py:90
+#: importer/models.py:97
 msgid "Data File"
 msgstr "File dati"
 
-#: importer/models.py:91
+#: importer/models.py:98
 msgid "Data file to import"
 msgstr "File dati da importare"
 
-#: importer/models.py:102
+#: importer/models.py:109
 msgid "Columns"
 msgstr "Colonne"
 
-#: importer/models.py:110
+#: importer/models.py:117
 msgid "Target model type for this import session"
 msgstr "Tipo di modello di destinazione per questa sessione di importazione"
 
-#: importer/models.py:116
+#: importer/models.py:123
 msgid "Import status"
 msgstr "Stato importazione"
 
-#: importer/models.py:126
+#: importer/models.py:133
 msgid "Field Defaults"
 msgstr "Valori predefiniti del campo"
 
-#: importer/models.py:134
+#: importer/models.py:141
 msgid "Field Overrides"
 msgstr "Sostituisci campo"
 
-#: importer/models.py:142
+#: importer/models.py:149
 msgid "Field Filters"
 msgstr "Filtri campo"
 
-#: importer/models.py:149
+#: importer/models.py:156
 msgid "Update Existing Records"
 msgstr "Aggiorna i record esistenti"
 
-#: importer/models.py:150
+#: importer/models.py:157
 msgid "If enabled, existing records will be updated with new data"
 msgstr "Se abilitato, i record esistenti verranno aggiornati con i nuovi dati"
 
-#: importer/models.py:353 importer/models.py:406
+#: importer/models.py:367 importer/models.py:420
 msgid "Data import has already been started for this session"
 msgstr ""
 
-#: importer/models.py:382
+#: importer/models.py:396
 msgid "Some required fields have not been mapped"
 msgstr "Alcuni campi richiesti non sono stati mappati"
 
-#: importer/models.py:420
+#: importer/models.py:434
 msgid "Failed to import data from the provided file"
 msgstr ""
 
-#: importer/models.py:575
+#: importer/models.py:589
 msgid "Completed Row Count History"
 msgstr ""
 
-#: importer/models.py:578
+#: importer/models.py:592
 msgid "Row Count History"
 msgstr ""
 
-#: importer/models.py:601
+#: importer/models.py:615
 msgid "ID"
 msgstr "ID"
 
-#: importer/models.py:602
+#: importer/models.py:616
 msgid "Existing database identifier for the record"
 msgstr "Identificatore del database esistente per il record"
 
-#: importer/models.py:680
+#: importer/models.py:694
 msgid "Column is already mapped to a database field"
 msgstr "La colonna è già mappata a un campo del database"
 
-#: importer/models.py:685
+#: importer/models.py:699
 msgid "Field is already mapped to a data column"
 msgstr "Il campo è già mappato a una colonna di dati"
 
-#: importer/models.py:694
+#: importer/models.py:708
 msgid "Column mapping must be linked to a valid import session"
 msgstr "La mappatura delle colonne deve essere collegata a una sessione di importazione valida"
 
-#: importer/models.py:699
+#: importer/models.py:713
 msgid "Column does not exist in the data file"
 msgstr "La colonna non esiste nel file dati"
 
-#: importer/models.py:706
+#: importer/models.py:720
 msgid "Field does not exist in the target model"
 msgstr "Il campo non esiste nel modello di destinazione"
 
-#: importer/models.py:710
+#: importer/models.py:724
 msgid "Selected field is read-only"
 msgstr "Il campo selezionato è di sola lettura"
 
-#: importer/models.py:716
+#: importer/models.py:730
 msgid "Lookup field can only be set for related (foreign-key) fields"
 msgstr ""
 
-#: importer/models.py:724
+#: importer/models.py:738
 #, python-brace-format
 msgid "Invalid lookup field. Valid options are: {options}"
 msgstr ""
 
-#: importer/models.py:731 importer/models.py:818
+#: importer/models.py:745 importer/models.py:832
 msgid "Import Session"
 msgstr "Sessione d'importazione"
 
-#: importer/models.py:737
+#: importer/models.py:751
 msgid "Column"
 msgstr "Colonna"
 
-#: importer/models.py:743
+#: importer/models.py:757
 msgid "Lookup Field"
 msgstr ""
 
-#: importer/models.py:745
+#: importer/models.py:759
 msgid "Database field to use for foreign-key lookup. Leave blank for automatic lookup."
 msgstr ""
 
-#: importer/models.py:822
+#: importer/models.py:836
 msgid "Row Index"
 msgstr "Indice riga"
 
-#: importer/models.py:827
+#: importer/models.py:841
 msgid "Original row data"
 msgstr "Dati riga originali"
 
-#: importer/models.py:836 machine/models.py:114
+#: importer/models.py:850 machine/models.py:114
 msgid "Errors"
 msgstr "Errori"
 
-#: importer/models.py:839 part/serializers.py:1130
+#: importer/models.py:853 part/serializers.py:1147
 msgid "Valid"
 msgstr "Valido"
 
-#: importer/models.py:1130 importer/models.py:1157
+#: importer/models.py:1144 importer/models.py:1171
 #, python-brace-format
 msgid "Invalid filters for field: {field}"
 msgstr ""
 
-#: importer/models.py:1171
+#: importer/models.py:1185
 msgid "Multiple matches found for value - please ensure the value is unique, or select a specific lookup field"
 msgstr ""
 
-#: importer/models.py:1224
+#: importer/models.py:1238
 msgid "No record found with the provided ID"
 msgstr "Nessun record trovato con l'ID fornito"
 
-#: importer/models.py:1229
+#: importer/models.py:1243
 msgid "Invalid ID format provided"
 msgstr "Formato ID fornito non valido"
 
-#: importer/models.py:1326
+#: importer/models.py:1340
 msgid "Error importing row"
 msgstr ""
 
-#: importer/models.py:1363
+#: importer/models.py:1377
 msgid "ID is required for updating existing records."
 msgstr "L'ID è richiesto per aggiornare i record esistenti."
 
-#: importer/operations.py:31 importer/operations.py:62
+#: importer/operations.py:59 importer/operations.py:127
+#: importer/operations.py:135 importer/validators.py:35
+msgid "Data file contains too many columns"
+msgstr "Il file dati contiene troppe colonne"
+
+#: importer/operations.py:69 importer/operations.py:139
+#: importer/validators.py:38
+msgid "Data file contains too many rows"
+msgstr "Il file di dati contiene troppe righe"
+
+#: importer/operations.py:73
+msgid "Could not parse data file"
+msgstr ""
+
+#: importer/operations.py:103 importer/operations.py:146
+msgid "Could not read Excel file"
+msgstr ""
+
+#: importer/operations.py:108 importer/operations.py:252
+#: importer/validators.py:24
+msgid "Data file exceeds maximum size limit"
+msgstr "Il file di dati supera il limite di dimensione massima"
+
+#: importer/operations.py:120
+msgid "Data file contains no data"
+msgstr ""
+
+#: importer/operations.py:226
 msgid "Unsupported data file format"
 msgstr "Formato file dati non supportato"
 
-#: importer/operations.py:45
+#: importer/operations.py:249
 msgid "Failed to open data file"
 msgstr "Apertura del file dati non riuscita"
 
-#: importer/operations.py:57
+#: importer/operations.py:266
 msgid "Could not decode data file as text"
 msgstr ""
 
-#: importer/operations.py:64
+#: importer/operations.py:270
 msgid "Invalid data file dimensions"
 msgstr "Dimensioni file dati non valida"
 
@@ -4848,38 +4891,26 @@ msgstr ""
 msgid "User not found"
 msgstr ""
 
-#: importer/validators.py:21
-msgid "Data file exceeds maximum size limit"
-msgstr "Il file di dati supera il limite di dimensione massima"
-
-#: importer/validators.py:26
+#: importer/validators.py:32
 msgid "Data file contains no headers"
 msgstr "Il file dati non contiene intestazioni"
 
-#: importer/validators.py:29
-msgid "Data file contains too many columns"
-msgstr "Il file dati contiene troppe colonne"
-
-#: importer/validators.py:32
-msgid "Data file contains too many rows"
-msgstr "Il file di dati contiene troppe righe"
-
-#: importer/validators.py:53 importer/validators.py:56
-#: importer/validators.py:74
+#: importer/validators.py:59 importer/validators.py:62
+#: importer/validators.py:80
 msgid "Value must be a valid dictionary object"
 msgstr "Il valore deve essere un oggetto dizionario valido"
 
-#: importer/validators.py:79
+#: importer/validators.py:85
 #, python-brace-format
 msgid "Filters for field {field} must be a valid dictionary object"
 msgstr ""
 
-#: importer/validators.py:92
+#: importer/validators.py:98
 #, python-brace-format
 msgid "Invalid filter key for field {field}: {key}"
 msgstr ""
 
-#: importer/validators.py:104
+#: importer/validators.py:110
 #, python-brace-format
 msgid "Invalid filter value for field {field}: {key}"
 msgstr ""
@@ -5036,7 +5067,7 @@ msgstr "In Sospeso"
 msgid "Has Project Code"
 msgstr "Ha il codice del progetto"
 
-#: order/api.py:204 order/models.py:642
+#: order/api.py:204 order/models.py:644
 msgid "Created By"
 msgstr "Creato Da"
 
@@ -5101,9 +5132,9 @@ msgid "Purchase order not found"
 msgstr ""
 
 #: order/api.py:535 order/api.py:990 order/api.py:1333 order/api.py:2205
-#: order/api.py:2365 order/models.py:2538 order/models.py:2694
-#: order/models.py:2753 order/models.py:2956 order/models.py:3391
-#: order/models.py:3962 order/models.py:4030 order/models.py:4407
+#: order/api.py:2365 order/models.py:2544 order/models.py:2700
+#: order/models.py:2759 order/models.py:2962 order/models.py:3397
+#: order/models.py:3978 order/models.py:4046 order/models.py:4423
 msgid "Order"
 msgstr "Ordine"
 
@@ -5111,7 +5142,7 @@ msgstr "Ordine"
 msgid "Order Complete"
 msgstr "Ordine completato"
 
-#: order/api.py:571 order/api.py:575 order/serializers.py:795
+#: order/api.py:571 order/api.py:575 order/serializers.py:796
 msgid "Internal Part"
 msgstr "Articolo interno"
 
@@ -5147,15 +5178,15 @@ msgstr ""
 msgid "Transfer order not found"
 msgstr ""
 
-#: order/api.py:2623 order/models.py:748 order/models.py:2539
-#: order/models.py:2695
+#: order/api.py:2623 order/models.py:750 order/models.py:2545
+#: order/models.py:2701
 #: report/templates/report/inventree_purchase_order_report.html:13
 #: stock/serializers.py:129 templates/email/overdue_purchase_order.html:15
 msgid "Purchase Order"
 msgstr "Ordine D'Acquisto"
 
-#: order/api.py:2625 order/models.py:1576 order/models.py:2754
-#: order/models.py:2957 order/models.py:3392
+#: order/api.py:2625 order/models.py:1578 order/models.py:2760
+#: order/models.py:2963 order/models.py:3398
 #: report/templates/report/inventree_build_order_report.html:134
 #: report/templates/report/inventree_sales_order_report.html:13
 #: report/templates/report/inventree_sales_order_shipment_report.html:14
@@ -5163,693 +5194,693 @@ msgstr "Ordine D'Acquisto"
 msgid "Sales Order"
 msgstr "Ordini di Vendita"
 
-#: order/api.py:2627 order/models.py:3566 order/models.py:3963
-#: order/models.py:4031
+#: order/api.py:2627 order/models.py:3582 order/models.py:3979
+#: order/models.py:4047
 #: report/templates/report/inventree_return_order_report.html:12
 #: templates/email/overdue_return_order.html:15
 msgid "Return Order"
 msgstr "Restituisci ordine"
 
-#: order/api.py:2629 order/models.py:4053 order/models.py:4408
+#: order/api.py:2629 order/models.py:4069 order/models.py:4424
 #: report/templates/report/inventree_transfer_order_report.html:11
 msgid "Transfer Order"
 msgstr ""
 
-#: order/models.py:190
+#: order/models.py:192
 #: report/templates/report/inventree_purchase_order_report.html:37
 #: report/templates/report/inventree_sales_order_report.html:30
 msgid "Total Price"
 msgstr "Prezzo Totale"
 
-#: order/models.py:191
+#: order/models.py:193
 msgid "Total price for this order"
 msgstr "Prezzo totale dell'ordine"
 
-#: order/models.py:196 order/serializers.py:72
+#: order/models.py:198 order/serializers.py:73
 msgid "Order Currency"
 msgstr "Valuta ordine"
 
-#: order/models.py:199 order/serializers.py:73
+#: order/models.py:201 order/serializers.py:74
 msgid "Currency for this order (leave blank to use company default)"
 msgstr "Valuta per questo ordine (lasciare vuoto per usare il valore predefinito dell'azienda)"
 
-#: order/models.py:469
+#: order/models.py:471
 msgid "This order is locked and cannot be modified"
 msgstr "Questo ordine è bloccato e non può essere modificato"
 
-#: order/models.py:522
+#: order/models.py:524
 msgid "Contact does not match selected company"
 msgstr "Il contatto non corrisponde all'azienda selezionata"
 
-#: order/models.py:529
+#: order/models.py:531
 msgid "Start date must be before target date"
 msgstr "La data d'inizio deve essere precedente alla data di fine"
 
-#: order/models.py:540
+#: order/models.py:542
 msgid "Address does not match selected company"
 msgstr "L'indirizzo non corrisponde all'azienda selezionata"
 
-#: order/models.py:597
+#: order/models.py:599
 msgid "Order description (optional)"
 msgstr "Descrizione dell'ordine (opzionale)"
 
-#: order/models.py:606 order/models.py:2396
+#: order/models.py:608 order/models.py:2402
 msgid "Select project code for this order"
 msgstr "Seleziona il codice del progetto per questo ordine"
 
-#: order/models.py:612 order/models.py:2377 order/models.py:3031
+#: order/models.py:614 order/models.py:2383 order/models.py:3037
 msgid "Link to external page"
 msgstr "Collegamento a un sito web esterno"
 
-#: order/models.py:619
+#: order/models.py:621
 msgid "Start date"
 msgstr "Data iniziale"
 
-#: order/models.py:620
+#: order/models.py:622
 msgid "Scheduled start date for this order"
 msgstr "Data d'inizio programmata per questo ordine"
 
-#: order/models.py:626 order/models.py:2384 order/serializers.py:319
+#: order/models.py:628 order/models.py:2390 order/serializers.py:320
 #: report/templates/report/inventree_build_order_report.html:124
 msgid "Target Date"
 msgstr "Data scadenza"
 
-#: order/models.py:628
+#: order/models.py:630
 msgid "Expected date for order delivery. Order will be overdue after this date."
 msgstr "Data prevista per la consegna dell'ordine. L'ordine scadrà dopo questa data."
 
-#: order/models.py:648
+#: order/models.py:650
 msgid "Issue Date"
 msgstr "Data di emissione"
 
-#: order/models.py:649
+#: order/models.py:651
 msgid "Date order was issued"
 msgstr "Data di emissione ordine"
 
-#: order/models.py:655
+#: order/models.py:657
 msgid "Updated At"
 msgstr ""
 
-#: order/models.py:664
+#: order/models.py:666
 msgid "User or group responsible for this order"
 msgstr "Utente o gruppo responsabile di questo ordine"
 
-#: order/models.py:675
+#: order/models.py:677
 msgid "Point of contact for this order"
 msgstr "Punto di contatto per questo ordine"
 
-#: order/models.py:685
+#: order/models.py:687
 msgid "Company address for this order"
 msgstr "Indirizzo dell'azienda per questo ordine"
 
-#: order/models.py:756
+#: order/models.py:758
 msgid "Receiving company must be an internal company"
 msgstr ""
 
-#: order/models.py:763
+#: order/models.py:765
 msgid "Receiving company must be specified when a delivery address is provided"
 msgstr ""
 
-#: order/models.py:770
+#: order/models.py:772
 msgid "Delivery address does not match selected receiving company"
 msgstr ""
 
-#: order/models.py:834 order/models.py:1633 order/models.py:4114
+#: order/models.py:836 order/models.py:1635 order/models.py:4130
 msgid "deleted"
 msgstr ""
 
-#: order/models.py:841 order/models.py:1640
+#: order/models.py:843 order/models.py:1642
 msgid "Order reference"
 msgstr "Riferimento ordine"
 
-#: order/models.py:850 order/models.py:1664 order/models.py:3657
-#: order/models.py:4130 stock/serializers.py:1114 users/models.py:808
+#: order/models.py:852 order/models.py:1666 order/models.py:3673
+#: order/models.py:4146 stock/serializers.py:1114 users/models.py:808
 msgid "Status"
 msgstr "Stato"
 
-#: order/models.py:851
+#: order/models.py:853
 msgid "Purchase order status"
 msgstr "Stato ordine d'acquisto"
 
-#: order/models.py:861
+#: order/models.py:863
 msgid "Company from which the items are being ordered"
 msgstr "Azienda da cui sono stati ordinati gli articoli"
 
-#: order/models.py:874
+#: order/models.py:876
 msgid "Supplier Address"
 msgstr ""
 
-#: order/models.py:875
+#: order/models.py:877
 msgid "Supplier address for this order"
 msgstr ""
 
-#: order/models.py:882
+#: order/models.py:884
 msgid "Supplier Reference"
 msgstr "Riferimento fornitore"
 
-#: order/models.py:883
+#: order/models.py:885
 msgid "Supplier order reference code"
 msgstr "Codice di riferimento ordine fornitore"
 
-#: order/models.py:892
+#: order/models.py:894
 msgid "received by"
 msgstr "ricevuto da"
 
-#: order/models.py:899 order/models.py:3672 order/models.py:4171
+#: order/models.py:901 order/models.py:3688 order/models.py:4187
 msgid "Date order was completed"
 msgstr "Data ordine completato"
 
-#: order/models.py:908 order/models.py:2597
+#: order/models.py:910 order/models.py:2603
 msgid "Destination"
 msgstr "Destinazione"
 
-#: order/models.py:909 order/models.py:2601
+#: order/models.py:911 order/models.py:2607
 msgid "Destination for received items"
 msgstr "Destinazione per gli elementi ricevuti"
 
-#: order/models.py:920
+#: order/models.py:922
 msgid "Receiving Company"
 msgstr ""
 
-#: order/models.py:921
+#: order/models.py:923
 msgid "Internal company which is receiving the items"
 msgstr ""
 
-#: order/models.py:930
+#: order/models.py:932
 msgid "Delivery Address"
 msgstr ""
 
-#: order/models.py:931
+#: order/models.py:933
 msgid "Delivery address for this order"
 msgstr ""
 
-#: order/models.py:977
+#: order/models.py:979
 msgid "Part supplier must match PO supplier"
 msgstr "Il fornitore dell'articolo deve corrispondere al fornitore dell'ordine di produzione"
 
-#: order/models.py:1248
+#: order/models.py:1250
 msgid "Line item does not match purchase order"
 msgstr "L'elemento di riga non corrisponde all'ordine di acquisto"
 
-#: order/models.py:1251
+#: order/models.py:1253
 msgid "Line item is missing a linked part"
 msgstr "Manca un elemento collegato"
 
-#: order/models.py:1274
+#: order/models.py:1276
 msgid "Quantity must be a positive number"
 msgstr "La quantità deve essere un numero positivo"
 
-#: order/models.py:1315
+#: order/models.py:1317
 msgid "Serial numbers cannot be assigned to virtual parts"
 msgstr ""
 
-#: order/models.py:1557
+#: order/models.py:1559
 msgid "Allow any stock (serialized or unserialized)"
 msgstr ""
 
-#: order/models.py:1558
+#: order/models.py:1560
 msgid "Serialized stock only"
 msgstr ""
 
-#: order/models.py:1559
+#: order/models.py:1561
 msgid "Unserialized stock only"
 msgstr ""
 
-#: order/models.py:1651 order/models.py:3644 stock/models.py:1358
-#: stock/models.py:1359 stock/serializers.py:1727
+#: order/models.py:1653 order/models.py:3660 stock/models.py:1366
+#: stock/models.py:1367 stock/serializers.py:1727
 #: templates/email/overdue_return_order.html:16
 #: templates/email/overdue_sales_order.html:16
 msgid "Customer"
 msgstr "Cliente"
 
-#: order/models.py:1652
+#: order/models.py:1654
 msgid "Company to which the items are being sold"
 msgstr "Azienda da cui sono stati ordinati gli elementi"
 
-#: order/models.py:1665
+#: order/models.py:1667
 msgid "Sales order status"
 msgstr "Stato ordine di vendita"
 
-#: order/models.py:1671 order/models.py:3664
+#: order/models.py:1673 order/models.py:3680
 msgid "Customer Reference "
 msgstr "Riferimento Cliente "
 
-#: order/models.py:1672 order/models.py:3665
+#: order/models.py:1674 order/models.py:3681
 msgid "Customer order reference code"
 msgstr "Codice di riferimento Ordine del Cliente"
 
-#: order/models.py:1676 order/models.py:2983
+#: order/models.py:1678 order/models.py:2989
 msgid "Shipment Date"
 msgstr "Data di spedizione"
 
-#: order/models.py:1685
+#: order/models.py:1687
 msgid "shipped by"
 msgstr "spedito da"
 
-#: order/models.py:1868 order/serializers.py:1855 order/serializers.py:2011
-#: order/serializers.py:2907 order/serializers.py:3115
+#: order/models.py:1873 order/serializers.py:1859 order/serializers.py:2015
+#: order/serializers.py:2911 order/serializers.py:3119
 msgid "Line item is not associated with this order"
 msgstr "L'elemento di riga non è associato a questo ordine"
 
-#: order/models.py:1931 order/serializers.py:3209
+#: order/models.py:1936 order/serializers.py:3213
 msgid "No match found for the following serial numbers"
 msgstr "Nessuna corrispondenza trovata per i seguenti numeri di serie"
 
-#: order/models.py:1938 order/serializers.py:3216
+#: order/models.py:1943 order/serializers.py:3220
 msgid "The following serial numbers are unavailable"
 msgstr "I seguenti numeri di serie non sono disponibili"
 
-#: order/models.py:1978 order/models.py:4215
+#: order/models.py:1984 order/models.py:4231
 msgid "Order is already complete"
 msgstr "L'ordine è già stato completato"
 
-#: order/models.py:1981 order/models.py:4218
+#: order/models.py:1987 order/models.py:4234
 msgid "Order is already cancelled"
 msgstr "L'ordine è già stato annullato"
 
-#: order/models.py:1985
+#: order/models.py:1991
 msgid "Only an open order can be marked as complete"
 msgstr "Solo un ordine aperto può essere contrassegnato come completo"
 
-#: order/models.py:1989
+#: order/models.py:1995
 msgid "Order cannot be completed as there are incomplete shipments"
 msgstr "L'ordine non può essere completato in quanto ci sono spedizioni incomplete"
 
-#: order/models.py:1994
+#: order/models.py:2000
 msgid "Order cannot be completed as there are incomplete allocations"
 msgstr "L'ordine non può essere completato perché ci sono allocazioni incomplete"
 
-#: order/models.py:2003
+#: order/models.py:2009
 msgid "Order cannot be completed as there are incomplete line items"
 msgstr "L'ordine non può essere completato perché ci sono elementi di riga incompleti"
 
-#: order/models.py:2294 order/models.py:2319
+#: order/models.py:2300 order/models.py:2325
 msgid "The order is locked and cannot be modified"
 msgstr "L'ordine è bloccato e non può essere modificato"
 
-#: order/models.py:2327
+#: order/models.py:2333
 msgid "Item quantity"
 msgstr "Quantità Elementi"
 
-#: order/models.py:2335
+#: order/models.py:2341
 msgid "Discount"
 msgstr ""
 
-#: order/models.py:2336
+#: order/models.py:2342
 msgid "Discount percentage applied to this line item (0-100)"
 msgstr ""
 
-#: order/models.py:2354
+#: order/models.py:2360
 msgid "Line Number"
 msgstr ""
 
-#: order/models.py:2355
+#: order/models.py:2361
 msgid "Line number for this item (optional)"
 msgstr ""
 
-#: order/models.py:2364
+#: order/models.py:2370
 msgid "Line item reference"
 msgstr "Riferimento Linea Elemento"
 
-#: order/models.py:2371
+#: order/models.py:2377
 msgid "Line item notes"
 msgstr "Note linea elemento"
 
-#: order/models.py:2386
+#: order/models.py:2392
 msgid "Target date for this line item (leave blank to use the target date from the order)"
 msgstr "Data di destinazione per questa voce di riga (lasciare vuoto per utilizzare la data di destinazione dall'ordine)"
 
-#: order/models.py:2416
+#: order/models.py:2422
 msgid "Extra line"
 msgstr ""
 
-#: order/models.py:2424
+#: order/models.py:2430
 msgid "Line item description (optional)"
 msgstr "Descrizione della parte (opzionale)"
 
-#: order/models.py:2431
+#: order/models.py:2437
 msgid "Additional context for this line"
 msgstr "Contesto aggiuntivo per questa voce"
 
-#: order/models.py:2441
+#: order/models.py:2447
 msgid "Unit price"
 msgstr "Prezzo unitario"
 
-#: order/models.py:2462
+#: order/models.py:2468
 msgid "Purchase Order Line Item"
 msgstr "Riga ordine d'acquisto"
 
-#: order/models.py:2491
+#: order/models.py:2497
 msgid "Supplier part must match supplier"
 msgstr "L'articolo del fornitore deve corrispondere al fornitore"
 
-#: order/models.py:2499
+#: order/models.py:2505
 msgid "Build order must be marked as external"
 msgstr "L'ordine di produzione deve essere contrassegnato come esterno"
 
-#: order/models.py:2506
+#: order/models.py:2512
 msgid "Build orders can only be linked to assembly parts"
 msgstr "Gli ordini di costruzione possono essere collegati solo alle parti di assemblaggio"
 
-#: order/models.py:2512
+#: order/models.py:2518
 msgid "Build order part must match line item part"
 msgstr "L'articolo dell'ordine di produzione deve corrispondere all'articolo della riga"
 
-#: order/models.py:2522
+#: order/models.py:2528
 msgid "An external build order is required for assembly parts"
 msgstr ""
 
-#: order/models.py:2558
+#: order/models.py:2564
 msgid "Supplier part"
 msgstr "Articolo Fornitore"
 
-#: order/models.py:2565
+#: order/models.py:2571
 msgid "Received"
 msgstr "Ricevuto"
 
-#: order/models.py:2566
+#: order/models.py:2572
 msgid "Number of items received"
 msgstr "Numero di elementi ricevuti"
 
-#: order/models.py:2574 stock/models.py:1488 stock/serializers.py:769
+#: order/models.py:2580 stock/models.py:1496 stock/serializers.py:769
 #: stock/serializers.py:1186
 msgid "Purchase Price"
 msgstr "Prezzo di Acquisto"
 
-#: order/models.py:2575
+#: order/models.py:2581
 msgid "Unit purchase price"
 msgstr "Prezzo di acquisto unitario"
 
-#: order/models.py:2591
+#: order/models.py:2597
 msgid "External Build Order to be fulfilled by this line item"
 msgstr "Ordine di produzione esterno che deve essere eseguito da questo articolo"
 
-#: order/models.py:2683
+#: order/models.py:2689
 msgid "Purchase Order Extra Line"
 msgstr "Riga Extra ordine di acquisto"
 
-#: order/models.py:2712
+#: order/models.py:2718
 msgid "Sales Order Line Item"
 msgstr "Articolo ordine di vendita"
 
-#: order/models.py:2738
+#: order/models.py:2744
 msgid "Only salable parts can be assigned to a sales order"
 msgstr "Solo gli articoli vendibili possono essere assegnati a un ordine di vendita"
 
-#: order/models.py:2745 order/models.py:4399
+#: order/models.py:2751 order/models.py:4415
 msgid "Unknown part"
 msgstr ""
 
-#: order/models.py:2772
+#: order/models.py:2778
 msgid "Sale Price"
 msgstr "Prezzo di Vendita"
 
-#: order/models.py:2773
+#: order/models.py:2779
 msgid "Unit sale price"
 msgstr "Prezzo unitario di vendita"
 
-#: order/models.py:2782 order/status_codes.py:66
+#: order/models.py:2788 order/status_codes.py:66
 msgid "Shipped"
 msgstr "Spedito"
 
-#: order/models.py:2783
+#: order/models.py:2789
 msgid "Shipped quantity"
 msgstr "Quantità spedita"
 
-#: order/models.py:2905
+#: order/models.py:2911
 msgid "Sales Order Shipment"
 msgstr "Spedizione dell'ordine di vendita"
 
-#: order/models.py:2918
+#: order/models.py:2924
 msgid "Shipment address must match the customer"
 msgstr "L'indirizzo di spedizione deve corrispondere al cliente"
 
-#: order/models.py:2924
+#: order/models.py:2930
 msgid "Contact does not match the customer"
 msgstr ""
 
-#: order/models.py:2947 order/models.py:3007 order/models.py:3500
-#: order/serializers.py:2031 order/serializers.py:2084
-#: order/serializers.py:2185
+#: order/models.py:2953 order/models.py:3013 order/models.py:3516
+#: order/serializers.py:2035 order/serializers.py:2088
+#: order/serializers.py:2189
 #: report/templates/report/inventree_sales_order_shipment_report.html:13
 msgid "Shipment"
 msgstr "Spedizione"
 
-#: order/models.py:2966
+#: order/models.py:2972
 msgid "Shipping address for this shipment"
 msgstr "Indirizzo di consegna per questa spedizione"
 
-#: order/models.py:2976
+#: order/models.py:2982
 msgid "Point of contact for this shipment"
 msgstr ""
 
-#: order/models.py:2984
+#: order/models.py:2990
 msgid "Date of shipment"
 msgstr "Data di spedizione"
 
-#: order/models.py:2990
+#: order/models.py:2996
 msgid "Delivery Date"
 msgstr "Data di consegna"
 
-#: order/models.py:2991
+#: order/models.py:2997
 msgid "Date of delivery of shipment"
 msgstr "Data di consegna della spedizione"
 
-#: order/models.py:2999
+#: order/models.py:3005
 msgid "Checked By"
 msgstr "Verificato Da"
 
-#: order/models.py:3000
+#: order/models.py:3006
 msgid "User who checked this shipment"
 msgstr "Utente che ha controllato questa spedizione"
 
-#: order/models.py:3008
+#: order/models.py:3014
 msgid "Shipment number"
 msgstr "Numero di spedizione"
 
-#: order/models.py:3016
+#: order/models.py:3022
 msgid "Tracking Number"
 msgstr "Numero di monitoraggio"
 
-#: order/models.py:3017
+#: order/models.py:3023
 msgid "Shipment tracking information"
 msgstr "Informazioni di monitoraggio della spedizione"
 
-#: order/models.py:3024
+#: order/models.py:3030
 msgid "Invoice Number"
 msgstr "Numero Fattura"
 
-#: order/models.py:3025
+#: order/models.py:3031
 msgid "Reference number for associated invoice"
 msgstr "Numero di riferimento per la fattura associata"
 
-#: order/models.py:3071
+#: order/models.py:3077
 msgid "Shipment has already been sent"
 msgstr "La spedizione è già stata spedita"
 
-#: order/models.py:3074
+#: order/models.py:3080
 msgid "Shipment has no allocated stock items"
 msgstr "La spedizione non ha articoli di stock assegnati"
 
-#: order/models.py:3081
+#: order/models.py:3087
 msgid "Shipment must be checked before it can be completed"
 msgstr "La spedizione deve essere controllata prima che possa essere completata"
 
-#: order/models.py:3380
+#: order/models.py:3386
 msgid "Sales Order Extra Line"
 msgstr "Riga Extra ordine di vendita"
 
-#: order/models.py:3409
+#: order/models.py:3415
 msgid "Sales Order Allocation"
 msgstr "Assegnazione Ordini Di Vendita"
 
-#: order/models.py:3432 order/models.py:3434 order/models.py:4500
-#: order/models.py:4502
+#: order/models.py:3438 order/models.py:3440 order/models.py:4516
+#: order/models.py:4518
 msgid "Stock item has not been assigned"
 msgstr "L'elemento di magazzino non è stato assegnato"
 
-#: order/models.py:3441 order/models.py:4509
+#: order/models.py:3447 order/models.py:4525
 msgid "Cannot allocate stock item to a line with a different part"
 msgstr "Impossibile allocare l'elemento stock a una linea con un articolo diverso"
 
-#: order/models.py:3444 order/models.py:4512
+#: order/models.py:3450 order/models.py:4528
 msgid "Cannot allocate stock to a line without a part"
 msgstr "Impossibile allocare stock a una riga senza un articolo"
 
-#: order/models.py:3447 order/models.py:4515
+#: order/models.py:3470 order/models.py:4540
 msgid "Allocation quantity cannot exceed stock quantity"
 msgstr "La quantità di ripartizione non puo' superare la disponibilità della giacenza"
 
-#: order/models.py:3475 order/models.py:4537
+#: order/models.py:3491 order/models.py:4563
 msgid "Allocation quantity must be greater than zero"
 msgstr "La quantità di assegnazione deve essere maggiore di zero"
 
-#: order/models.py:3478 order/models.py:4540 order/serializers.py:1898
-#: order/serializers.py:2943
+#: order/models.py:3494 order/models.py:4566 order/serializers.py:1902
+#: order/serializers.py:2947
 msgid "Quantity must be 1 for serialized stock item"
 msgstr "La quantità deve essere 1 per l'elemento serializzato"
 
-#: order/models.py:3481
+#: order/models.py:3497
 msgid "Sales order does not match shipment"
 msgstr "L'ordine di vendita non corrisponde alla spedizione"
 
-#: order/models.py:3482 plugin/base/barcodes/api.py:765
+#: order/models.py:3498 plugin/base/barcodes/api.py:765
 msgid "Shipment does not match sales order"
 msgstr "La spedizione non corrisponde all'ordine di vendita"
 
-#: order/models.py:3490 order/models.py:4548
+#: order/models.py:3506 order/models.py:4574
 msgid "Line"
 msgstr "Linea"
 
-#: order/models.py:3501
+#: order/models.py:3517
 msgid "Sales order shipment reference"
 msgstr "Riferimento della spedizione ordine di vendita"
 
-#: order/models.py:3514 order/models.py:3970 order/models.py:4561
+#: order/models.py:3530 order/models.py:3986 order/models.py:4587
 msgid "Item"
 msgstr "Elemento"
 
-#: order/models.py:3515 order/models.py:4562
+#: order/models.py:3531 order/models.py:4588
 msgid "Select stock item to allocate"
 msgstr "Seleziona elemento stock da allocare"
 
-#: order/models.py:3524 order/models.py:4571
+#: order/models.py:3540 order/models.py:4597
 msgid "Enter stock allocation quantity"
 msgstr "Inserisci la quantità assegnata alla giacenza"
 
-#: order/models.py:3626
+#: order/models.py:3642
 msgid "no customer"
 msgstr ""
 
-#: order/models.py:3633
+#: order/models.py:3649
 msgid "Return Order reference"
 msgstr "Riferimento ordine di reso"
 
-#: order/models.py:3645
+#: order/models.py:3661
 msgid "Company from which items are being returned"
 msgstr "Società a cui vengono restituiti gli articoli"
 
-#: order/models.py:3658
+#: order/models.py:3674
 msgid "Return order status"
 msgstr "Stato ordine di reso"
 
-#: order/models.py:3816 order/serializers.py:2403
+#: order/models.py:3832 order/serializers.py:2407
 msgid "Line item does not match return order"
 msgstr "L'elemento di riga non corrisponde all'ordine di reso"
 
-#: order/models.py:3894
+#: order/models.py:3910
 msgid "Return Order Line Item"
 msgstr "Articolo Linea Ordine Reso"
 
-#: order/models.py:3907
+#: order/models.py:3923
 msgid "Stock item must be specified"
 msgstr "L'elemento stock deve essere specificato"
 
-#: order/models.py:3911
+#: order/models.py:3927
 msgid "Return quantity exceeds stock quantity"
 msgstr "Quantità di reso superiore alla quantità di scorta"
 
-#: order/models.py:3916
+#: order/models.py:3932
 msgid "Return quantity must be greater than zero"
 msgstr "La quantità di reso deve essere maggiore di zero"
 
-#: order/models.py:3921
+#: order/models.py:3937
 msgid "Invalid quantity for serialized stock item"
 msgstr "Quantità non valida per l'elemento stock serializzato"
 
-#: order/models.py:3949 order/serializers.py:2410
+#: order/models.py:3965 order/serializers.py:2414
 msgid "Stock item is not assigned to the return order customer"
 msgstr ""
 
-#: order/models.py:3955
+#: order/models.py:3971
 msgid "Unknown item"
 msgstr ""
 
-#: order/models.py:3971
+#: order/models.py:3987
 msgid "Select item to return from customer"
 msgstr "Seleziona l'elemento da restituire dal cliente"
 
-#: order/models.py:3986
+#: order/models.py:4002
 msgid "Received Date"
 msgstr "Data di ricezione"
 
-#: order/models.py:3987
+#: order/models.py:4003
 msgid "The date this return item was received"
 msgstr "La data in cui questo articolo restituito è stato ricevuto"
 
-#: order/models.py:3999
+#: order/models.py:4015
 msgid "Outcome"
 msgstr "Risultati"
 
-#: order/models.py:4000
+#: order/models.py:4016
 msgid "Outcome for this line item"
 msgstr "Risultato per questa voce di riga"
 
-#: order/models.py:4007
+#: order/models.py:4023
 msgid "Cost associated with return or repair for this line item"
 msgstr "Costo associato alla restituzione o riparazione per questa voce di linea"
 
-#: order/models.py:4019
+#: order/models.py:4035
 msgid "Return Order Extra Line"
 msgstr "Riga Extra ordine di reso"
 
-#: order/models.py:4120
+#: order/models.py:4136
 msgid "Transfer Order Reference"
 msgstr ""
 
-#: order/models.py:4131
+#: order/models.py:4147
 msgid "Transfer order status"
 msgstr ""
 
-#: order/models.py:4146
+#: order/models.py:4162
 msgid "Source for transferred items"
 msgstr ""
 
-#: order/models.py:4156
+#: order/models.py:4172
 msgid "Destination for transferred items"
 msgstr ""
 
-#: order/models.py:4161
+#: order/models.py:4177
 msgid "Consume Stock"
 msgstr ""
 
-#: order/models.py:4163
+#: order/models.py:4179
 msgid "Rather than transfer the stock to the destination, \"consume\" it, by removing transferred quantity from the allocated stock item"
 msgstr ""
 
-#: order/models.py:4222
+#: order/models.py:4238
 msgid "Order cannot be completed until a destination location is set"
 msgstr ""
 
-#: order/models.py:4227
+#: order/models.py:4243
 msgid "Order cannot be completed until it is fully allocated"
 msgstr ""
 
-#: order/models.py:4381
+#: order/models.py:4397
 msgid "Transfer Order Line Item"
 msgstr ""
 
-#: order/models.py:4422
+#: order/models.py:4438
 msgid "transferred"
 msgstr ""
 
-#: order/models.py:4423
+#: order/models.py:4439
 msgid "transferred quantity"
 msgstr ""
 
-#: order/models.py:4477
+#: order/models.py:4493
 msgid "Transfer Order Allocation"
 msgstr ""
 
-#: order/models.py:4630
+#: order/models.py:4656
 msgid "Failed to consume stock item against transfer order"
 msgstr ""
 
-#: order/models.py:4642 order/models.py:4654
+#: order/models.py:4668 order/models.py:4682
 msgid "Failed to transfer stock item against transfer order"
 msgstr ""
 
-#: order/serializers.py:91 order/serializers.py:2218
+#: order/serializers.py:92 order/serializers.py:2222
 #: report/templates/report/inventree_purchase_order_report.html:28
 #: report/templates/report/inventree_return_order_report.html:18
 #: report/templates/report/inventree_sales_order_report.html:21
@@ -5857,276 +5888,276 @@ msgstr ""
 msgid "Line Items"
 msgstr "Elementi Riga"
 
-#: order/serializers.py:96
+#: order/serializers.py:97
 msgid "Completed Lines"
 msgstr "Righe Completate"
 
-#: order/serializers.py:104
+#: order/serializers.py:105
 msgid "Custom Status Key"
 msgstr ""
 
-#: order/serializers.py:105
+#: order/serializers.py:106
 msgid "Update order status to a custom value for this logical value"
 msgstr ""
 
-#: order/serializers.py:191
+#: order/serializers.py:192
 msgid "Custom status key must be an integer"
 msgstr ""
 
-#: order/serializers.py:198
+#: order/serializers.py:199
 msgid "Invalid custom status key"
 msgstr ""
 
-#: order/serializers.py:201
+#: order/serializers.py:202
 msgid "Invalid custom status key for this order status"
 msgstr ""
 
-#: order/serializers.py:490
+#: order/serializers.py:491
 msgid "Supplier Name"
 msgstr "Nome Fornitore"
 
-#: order/serializers.py:558 order/serializers.py:1922
+#: order/serializers.py:559 order/serializers.py:1926
 msgid "Allow order to be closed with incomplete line items"
 msgstr "Consenti di chiudere l'ordine con elementi di riga incompleti"
 
-#: order/serializers.py:568 order/serializers.py:1932
+#: order/serializers.py:569 order/serializers.py:1936
 msgid "Order has incomplete line items"
 msgstr "L'ordine ha elementi di riga incompleti"
 
-#: order/serializers.py:670
+#: order/serializers.py:671
 msgid "Order is not open"
 msgstr "L'ordine non è aperto"
 
-#: order/serializers.py:710
+#: order/serializers.py:711
 msgid "Auto Pricing"
 msgstr "Prezzo Automatico"
 
-#: order/serializers.py:712
+#: order/serializers.py:713
 msgid "Automatically calculate purchase price based on supplier part data"
 msgstr "Calcola automaticamente il prezzo di acquisto in base ai dati del fornitore articolo"
 
-#: order/serializers.py:729 stock/serializers.py:1196
+#: order/serializers.py:730 stock/serializers.py:1196
 msgid "Purchase price currency"
 msgstr "Valuta prezzo d'acquisto"
 
-#: order/serializers.py:760
+#: order/serializers.py:761
 msgid "Merge Items"
 msgstr "Unisci elementi"
 
-#: order/serializers.py:762
+#: order/serializers.py:763
 msgid "Merge items with the same part, destination and target date into one line item"
 msgstr "Unisce gli elementi con lo stesso articolo, destinazione e data di destinazione in una riga"
 
-#: order/serializers.py:777 part/serializers.py:418
+#: order/serializers.py:778 part/serializers.py:418
 msgid "SKU"
 msgstr "Codice articolo"
 
-#: order/serializers.py:791 part/models.py:1231 part/serializers.py:336
+#: order/serializers.py:792 part/models.py:1231 part/serializers.py:336
 msgid "Internal Part Number"
 msgstr "Numero Dell'articolo Interno"
 
-#: order/serializers.py:799
+#: order/serializers.py:800
 msgid "Internal Part Name"
 msgstr "Numero Articolo Interno"
 
-#: order/serializers.py:815
+#: order/serializers.py:816
 msgid "Supplier part must be specified"
 msgstr "L'articolo del fornitore deve essere specificato"
 
-#: order/serializers.py:818
+#: order/serializers.py:819
 msgid "Purchase order must be specified"
 msgstr "L'ordine di acquisto deve essere specificato"
 
-#: order/serializers.py:826
+#: order/serializers.py:827
 msgid "Supplier must match purchase order"
 msgstr "Il fornitore deve essere abbinato all'ordine d'acquisto"
 
-#: order/serializers.py:827
+#: order/serializers.py:828
 msgid "Purchase order must match supplier"
 msgstr "L'ordine di acquisto deve essere abbinato al fornitore"
 
-#: order/serializers.py:880 order/serializers.py:2002 order/serializers.py:3106
+#: order/serializers.py:881 order/serializers.py:2006 order/serializers.py:3110
 msgid "Line Item"
 msgstr "Elemento Riga"
 
-#: order/serializers.py:889 order/serializers.py:1042 order/serializers.py:2432
+#: order/serializers.py:890 order/serializers.py:1043 order/serializers.py:2436
 msgid "Select destination location for received items"
 msgstr "Seleziona la posizione di destinazione per gli elementi ricevuti"
 
-#: order/serializers.py:906
+#: order/serializers.py:907
 msgid "Enter batch code for incoming stock items"
 msgstr "Inserisci il codice univoco per gli articoli in arrivo"
 
-#: order/serializers.py:913 stock/models.py:1440
+#: order/serializers.py:914 stock/models.py:1448
 #: templates/email/api_token_issued.html:18
 #: templates/email/stale_stock_notification.html:22 users/models.py:267
 msgid "Expiry Date"
 msgstr "Data di Scadenza"
 
-#: order/serializers.py:914
+#: order/serializers.py:915
 msgid "Enter expiry date for incoming stock items"
 msgstr "Inserisci la data di scadenza per gli articoli in arrivo"
 
-#: order/serializers.py:922
+#: order/serializers.py:923
 msgid "Enter serial numbers for incoming stock items"
 msgstr "Inserisci i numeri di serie per gli articoli stock in arrivo"
 
-#: order/serializers.py:933
+#: order/serializers.py:934
 msgid "Override packaging information for incoming stock items"
 msgstr "Sovrascrivi le informazioni d'imballaggio per gli articoli in arrivo"
 
-#: order/serializers.py:942 order/serializers.py:2438
+#: order/serializers.py:943 order/serializers.py:2442
 msgid "Additional note for incoming stock items"
 msgstr "Nota aggiuntiva per gli articoli in arrivo"
 
-#: order/serializers.py:954
+#: order/serializers.py:955
 msgid "Select project code for incoming stock items"
 msgstr ""
 
-#: order/serializers.py:959
+#: order/serializers.py:960
 msgid "Barcode"
 msgstr "Codice a Barre"
 
-#: order/serializers.py:960
+#: order/serializers.py:961
 msgid "Scanned barcode"
 msgstr "Codice a barre scansionato"
 
-#: order/serializers.py:976
+#: order/serializers.py:977
 msgid "Barcode is already in use"
 msgstr "Il codice a barre è già in uso"
 
-#: order/serializers.py:1049
+#: order/serializers.py:1050
 msgid "Enter batch code for incoming stock items - applied to any line item which does not specify its own batch code"
 msgstr ""
 
-#: order/serializers.py:1063
+#: order/serializers.py:1064
 msgid "Select project code for incoming stock items - applied to any line item which does not specify its own project code"
 msgstr ""
 
-#: order/serializers.py:1084 order/serializers.py:2457
+#: order/serializers.py:1085 order/serializers.py:2461
 #: stock/serializers.py:1288
 msgid "Line items must be provided"
 msgstr "Gli elementi di linea devono essere forniti"
 
-#: order/serializers.py:1110
+#: order/serializers.py:1111
 msgid "Destination location must be specified"
 msgstr "La destinazione deve essere specificata"
 
-#: order/serializers.py:1131
+#: order/serializers.py:1132
 msgid "Supplied barcode values must be unique"
 msgstr "I valori dei codici a barre forniti devono essere univoci"
 
-#: order/serializers.py:1148
+#: order/serializers.py:1149
 msgid "Supplied serial numbers must be unique"
 msgstr ""
 
-#: order/serializers.py:1327
+#: order/serializers.py:1328
 msgid "Shipments"
 msgstr "Spedizioni"
 
-#: order/serializers.py:1331
+#: order/serializers.py:1332
 msgid "Completed Shipments"
 msgstr "Spedizioni Completate"
 
-#: order/serializers.py:1335
+#: order/serializers.py:1336
 msgid "Allocated Lines"
 msgstr ""
 
-#: order/serializers.py:1531
+#: order/serializers.py:1532
 msgid "Sale price currency"
 msgstr "Valuta prezzo di vendita"
 
-#: order/serializers.py:1586
+#: order/serializers.py:1587
 msgid "Allocated Items"
 msgstr "Elementi Assegnati"
 
-#: order/serializers.py:1823
+#: order/serializers.py:1827
 msgid "No shipment details provided"
 msgstr "Nessun dettaglio di spedizione fornito"
 
-#: order/serializers.py:1874 order/serializers.py:2926
+#: order/serializers.py:1878 order/serializers.py:2930
 msgid "Quantity must be positive"
 msgstr "La quantità deve essere positiva"
 
-#: order/serializers.py:1893
+#: order/serializers.py:1897
 msgid "Stock item has not passed all required tests"
 msgstr ""
 
-#: order/serializers.py:2021 order/serializers.py:3125
+#: order/serializers.py:2025 order/serializers.py:3129
 msgid "Enter serial numbers to allocate"
 msgstr "Inserisci i numeri di serie da assegnare"
 
-#: order/serializers.py:2043 order/serializers.py:2092
-#: order/serializers.py:2232
+#: order/serializers.py:2047 order/serializers.py:2096
+#: order/serializers.py:2236
 msgid "Shipment has already been shipped"
 msgstr "La spedizione è già stata spedita"
 
-#: order/serializers.py:2046 order/serializers.py:2095
-#: order/serializers.py:2235
+#: order/serializers.py:2050 order/serializers.py:2099
+#: order/serializers.py:2239
 msgid "Shipment is not associated with this order"
 msgstr "La spedizione non è associata con questo ordine"
 
-#: order/serializers.py:2167
+#: order/serializers.py:2171
 msgid "Stock location where items are sourced (leave blank to use any location)"
 msgstr ""
 
-#: order/serializers.py:2177
+#: order/serializers.py:2181
 msgid "Exclude stock items from this location"
 msgstr ""
 
-#: order/serializers.py:2186
+#: order/serializers.py:2190
 msgid "Assign allocations to this shipment"
 msgstr ""
 
-#: order/serializers.py:2193
+#: order/serializers.py:2197
 msgid "Allow stock to be taken from multiple locations to fulfil a single line item"
 msgstr ""
 
-#: order/serializers.py:2207
+#: order/serializers.py:2211
 msgid "Serialized Stock"
 msgstr ""
 
-#: order/serializers.py:2209
+#: order/serializers.py:2213
 msgid "Control whether serialized stock items are included in auto-allocation"
 msgstr ""
 
-#: order/serializers.py:2220
+#: order/serializers.py:2224
 msgid "Limit allocation to these line items (leave blank to allocate all lines)"
 msgstr ""
 
-#: order/serializers.py:2246
+#: order/serializers.py:2250
 msgid "Line item does not belong to this order"
 msgstr ""
 
-#: order/serializers.py:2393
+#: order/serializers.py:2397
 msgid "Return order line item"
 msgstr "Articoli Linea Ordine Reso"
 
-#: order/serializers.py:2406
+#: order/serializers.py:2410
 msgid "Line item has already been received"
 msgstr "L'elemento di riga è già stato ricevuto"
 
-#: order/serializers.py:2449
+#: order/serializers.py:2453
 msgid "Items can only be received against orders which are in progress"
 msgstr "Gli elementi possono essere ricevuti solo con ordini in corso"
 
-#: order/serializers.py:2529
+#: order/serializers.py:2533
 msgid "Quantity to return"
 msgstr "Quantità da restituire"
 
-#: order/serializers.py:2554
+#: order/serializers.py:2558
 msgid "Line price currency"
 msgstr "Valuta del prezzo"
 
-#: order/serializers.py:2692
+#: order/serializers.py:2696
 msgid "Order cannot be cancelled"
 msgstr "L'ordine non può essere cancellato"
 
-#: order/serializers.py:2707
+#: order/serializers.py:2711
 msgid "Allow order to complete with incomplete allocations"
 msgstr ""
 
-#: order/serializers.py:2717
+#: order/serializers.py:2721
 msgid "Order has incomplete allocations"
 msgstr ""
 
@@ -6484,7 +6515,7 @@ msgstr "Posizione Predefinita"
 msgid "Default location for parts in this category"
 msgstr "Posizione predefinita per gli articoli di questa categoria"
 
-#: part/models.py:131 stock/models.py:220
+#: part/models.py:131 stock/models.py:228
 msgid "Structural"
 msgstr "Strutturale"
 
@@ -6500,12 +6531,12 @@ msgstr "Keywords predefinite"
 msgid "Default keywords for parts in this category"
 msgstr "Parole chiave predefinite per gli articoli in questa categoria"
 
-#: part/models.py:150 stock/models.py:116 stock/models.py:202
+#: part/models.py:150 stock/models.py:116 stock/models.py:210
 msgid "Icon"
 msgstr "Icona"
 
 #: part/models.py:151 part/serializers.py:173 part/serializers.py:207
-#: stock/models.py:203
+#: stock/models.py:211
 msgid "Icon (optional)"
 msgstr "Icona (facoltativa)"
 
@@ -6683,7 +6714,7 @@ msgstr "Unita di misura per questo articolo"
 msgid "Can this part be built from other parts?"
 msgstr "Questo articolo può essere costruito da altri articoli?"
 
-#: part/models.py:1343 part/serializers.py:1536 part/serializers.py:1544
+#: part/models.py:1343 part/serializers.py:1573 part/serializers.py:1581
 #: part/system_settings.py:102
 msgid "Component"
 msgstr "Componente"
@@ -6789,7 +6820,7 @@ msgid "Total available stock at time of stocktake"
 msgstr "Totale delle scorte disponibili al momento dell'inventario"
 
 #: part/models.py:2702 report/templates/report/inventree_test_report.html:106
-#: stock/models.py:3948
+#: stock/models.py:3956
 msgid "Date"
 msgstr "Data"
 
@@ -6913,7 +6944,7 @@ msgstr "Articolo subordinato"
 msgid "Select part to be used in BOM"
 msgstr "Seleziona l'articolo da utilizzare nella Distinta Base"
 
-#: part/models.py:3237 part/serializers.py:1475
+#: part/models.py:3237 part/serializers.py:1512
 msgid "Amount"
 msgstr ""
 
@@ -6935,7 +6966,7 @@ msgstr "Questo elemento della Distinta Base è consumabile (non è tracciato neg
 
 #: part/models.py:3270
 msgid "Setup Quantity"
-msgstr "Imposta quantità"
+msgstr "Quantità extra di setup"
 
 #: part/models.py:3271
 msgid "Extra required quantity for a build, to account for setup losses"
@@ -6957,11 +6988,11 @@ msgstr "Arrotondamento Multiplo"
 msgid "Round up required production quantity to nearest multiple of this value"
 msgstr "Arrotonda la quantità di produzione richiesta al multiplo più vicino di questo valore"
 
-#: part/models.py:3301 part/serializers.py:1493
+#: part/models.py:3301 part/serializers.py:1530
 msgid "Piece Count"
 msgstr ""
 
-#: part/models.py:3303 part/serializers.py:1495
+#: part/models.py:3303 part/serializers.py:1532
 msgid "Number of pieces required (for cut-to-length items). Total material = quantity x piece_count."
 msgstr ""
 
@@ -7001,7 +7032,7 @@ msgstr "Questo elemento della Distinta Base viene ereditato dalle Distinte Base 
 msgid "Stock items for variant parts can be used for this BOM item"
 msgstr "Gli elementi in giacenza per gli articoli varianti possono essere utilizzati per questo elemento Distinta Base"
 
-#: part/models.py:3499 stock/models.py:1205
+#: part/models.py:3499 stock/models.py:1213
 msgid "Quantity must be integer value for trackable parts"
 msgstr "La quantità deve essere un valore intero per gli articoli rintracciabili"
 
@@ -7009,48 +7040,48 @@ msgstr "La quantità deve essere un valore intero per gli articoli rintracciabil
 msgid "Sub part must be specified"
 msgstr "L'articolo subordinato deve essere specificato"
 
-#: part/models.py:3648
+#: part/models.py:3650
 msgid "BOM Item Substitute"
 msgstr "Elemento Distinta Base Sostituito"
 
-#: part/models.py:3655
+#: part/models.py:3657
 #, python-brace-format
 msgid "{substitute} (substitute for {part})"
 msgstr ""
 
-#: part/models.py:3741
+#: part/models.py:3743
 msgid "Substitute part cannot be the same as the master part"
 msgstr "La parte sostituita non può essere la stessa dell'articolo principale"
 
-#: part/models.py:3754
+#: part/models.py:3756
 msgid "Parent BOM item"
 msgstr "Elemento principale Distinta Base"
 
-#: part/models.py:3762
+#: part/models.py:3764
 msgid "Substitute part"
 msgstr "Sostituisci l'Articolo"
 
-#: part/models.py:3778
+#: part/models.py:3780
 msgid "Part 1"
 msgstr "Articolo 1"
 
-#: part/models.py:3786
+#: part/models.py:3788
 msgid "Part 2"
 msgstr "Articolo 2"
 
-#: part/models.py:3787
+#: part/models.py:3789
 msgid "Select Related Part"
 msgstr "Seleziona Prodotto Relativo"
 
-#: part/models.py:3794
+#: part/models.py:3796
 msgid "Note for this relationship"
 msgstr "Nota per questa relazione"
 
-#: part/models.py:3813
+#: part/models.py:3815
 msgid "Part relationship cannot be created between a part and itself"
 msgstr "Non si può creare una relazione tra l'articolo e sé stesso"
 
-#: part/models.py:3818
+#: part/models.py:3820
 msgid "Duplicate relationship already exists"
 msgstr "La relazione duplicata esiste già"
 
@@ -7163,7 +7194,7 @@ msgstr "Articoli in magazzino"
 msgid "Revisions"
 msgstr "Revisioni"
 
-#: part/serializers.py:819 part/serializers.py:1159
+#: part/serializers.py:819 part/serializers.py:1176
 #: templates/email/low_stock_notification.html:16
 #: templates/email/part_event_notification.html:17
 msgid "Total Stock"
@@ -7249,123 +7280,127 @@ msgstr "Nome del file di un'immagine articolo esistente"
 msgid "The IPN of an existing part cannot be changed"
 msgstr ""
 
-#: part/serializers.py:1001
+#: part/serializers.py:1002
+msgid "You do not have permission to copy the bill of materials"
+msgstr ""
+
+#: part/serializers.py:1018
 msgid "Image file does not exist"
 msgstr "Il file immagine non esiste"
 
-#: part/serializers.py:1131
+#: part/serializers.py:1148
 msgid "Validate entire Bill of Materials"
 msgstr "Convalida l'intera Fattura dei Materiali"
 
-#: part/serializers.py:1165 part/serializers.py:1575
+#: part/serializers.py:1182 part/serializers.py:1612
 msgid "Can Build"
 msgstr "Puoi produrre"
 
-#: part/serializers.py:1182
+#: part/serializers.py:1199
 msgid "Required for Build Orders"
 msgstr "Richiesto per gli Ordini di Produzione"
 
-#: part/serializers.py:1187
+#: part/serializers.py:1204
 msgid "Allocated to Build Orders"
 msgstr "Assegnato agli Ordini di Produzione"
 
-#: part/serializers.py:1194
+#: part/serializers.py:1211
 msgid "Required for Sales Orders"
 msgstr "Richiesto per gli Ordini di Vendita"
 
-#: part/serializers.py:1198
+#: part/serializers.py:1215
 msgid "Allocated to Sales Orders"
 msgstr "Assegnato agli Ordini di Vendita"
 
-#: part/serializers.py:1258
+#: part/serializers.py:1304
 msgid "Part IPN"
 msgstr ""
 
-#: part/serializers.py:1265
+#: part/serializers.py:1311
 msgid "Part Description"
 msgstr ""
 
-#: part/serializers.py:1309
+#: part/serializers.py:1346
 msgid "Select a part to generate stocktake information for that part (and any variant parts)"
 msgstr ""
 
-#: part/serializers.py:1319
+#: part/serializers.py:1356
 msgid "Select a category to include all parts within that category (and subcategories)"
 msgstr ""
 
-#: part/serializers.py:1329
+#: part/serializers.py:1366
 msgid "Select a location to include all parts with stock in that location (including sub-locations)"
 msgstr ""
 
-#: part/serializers.py:1336
+#: part/serializers.py:1373
 msgid "Generate Stocktake Entries"
 msgstr ""
 
-#: part/serializers.py:1337
+#: part/serializers.py:1374
 msgid "Save stocktake entries for the selected parts"
 msgstr ""
 
-#: part/serializers.py:1344
+#: part/serializers.py:1381
 msgid "Generate Report"
 msgstr ""
 
-#: part/serializers.py:1345
+#: part/serializers.py:1382
 msgid "Generate a stocktake report for the selected parts"
 msgstr ""
 
-#: part/serializers.py:1476
+#: part/serializers.py:1513
 msgid "Amount required for this item (can include units)"
 msgstr ""
 
-#: part/serializers.py:1503
+#: part/serializers.py:1540
 msgid "Select the parent assembly"
 msgstr "Seleziona l'assemblaggio padre"
 
-#: part/serializers.py:1537
+#: part/serializers.py:1574
 msgid "Select the component part"
 msgstr "Seleziona la componente"
 
-#: part/serializers.py:1662
+#: part/serializers.py:1699
 msgid "Invalid quantity format"
 msgstr ""
 
-#: part/serializers.py:1791
+#: part/serializers.py:1828
 msgid "Select part to copy BOM from"
 msgstr "Seleziona l'articolo da cui copiare la distinta base"
 
-#: part/serializers.py:1799
+#: part/serializers.py:1836
 msgid "Remove Existing Data"
 msgstr "Rimuovi Dati Esistenti"
 
-#: part/serializers.py:1800
+#: part/serializers.py:1837
 msgid "Remove existing BOM items before copying"
 msgstr "Rimuovi elementi distinta base esistenti prima di copiare"
 
-#: part/serializers.py:1805
+#: part/serializers.py:1842
 msgid "Include Inherited"
 msgstr "Includi Ereditato"
 
-#: part/serializers.py:1806
+#: part/serializers.py:1843
 msgid "Include BOM items which are inherited from templated parts"
 msgstr "Includi gli elementi Distinta Base ereditati da prodotti template"
 
-#: part/serializers.py:1811
+#: part/serializers.py:1848
 msgid "Skip Invalid Rows"
 msgstr "Salta Righe Non Valide"
 
-#: part/serializers.py:1812
+#: part/serializers.py:1849
 msgid "Enable this option to skip invalid rows"
 msgstr "Abilita questa opzione per saltare le righe non valide"
 
-#: part/serializers.py:1817
+#: part/serializers.py:1854
 msgid "Copy Substitute Parts"
 msgstr "Copia Articoli sostitutivi"
 
-#: part/serializers.py:1818
+#: part/serializers.py:1855
 msgid "Copy substitute parts when duplicate BOM items"
 msgstr "Copia articoli sostitutivi quando duplichi gli elementi distinta base"
 
-#: part/serializers.py:1832
+#: part/serializers.py:1869
 msgid "You do not have permission to remove existing BOM items"
 msgstr ""
 
@@ -7606,7 +7641,7 @@ msgstr "Scade oggi"
 msgid "Invalid regular expression: {error}"
 msgstr ""
 
-#: plugin/_internal/base.py:392
+#: plugin/_internal/base.py:388
 msgid "No author found"
 msgstr "Nessun autore trovato"
 
@@ -7783,7 +7818,7 @@ msgstr ""
 msgid "Multiple matching line items found"
 msgstr "Trovati più articoli corrispondenti"
 
-#: plugin/base/barcodes/api.py:751 plugin/base/barcodes/mixins.py:401
+#: plugin/base/barcodes/api.py:751 plugin/base/barcodes/mixins.py:423
 msgid "No matching line item found"
 msgstr "Nessun elemento corrispondente trovato"
 
@@ -7815,28 +7850,28 @@ msgstr "Articolo di magazzino assegnato all'ordine di vendita"
 msgid "Not enough information"
 msgstr "Informazioni non sufficienti"
 
-#: plugin/base/barcodes/mixins.py:317
+#: plugin/base/barcodes/mixins.py:339
 #: plugin/builtin/barcodes/inventree_barcode.py:107
 msgid "Found matching item"
 msgstr "Trovato elemento corrispondente"
 
-#: plugin/base/barcodes/mixins.py:405
+#: plugin/base/barcodes/mixins.py:427
 msgid "Supplier part does not match line item"
 msgstr "L'articolo del fornitore non corrisponde alla riga"
 
-#: plugin/base/barcodes/mixins.py:410
+#: plugin/base/barcodes/mixins.py:432
 msgid "Line item is already completed"
 msgstr "La riga è già stata completata"
 
-#: plugin/base/barcodes/mixins.py:448
+#: plugin/base/barcodes/mixins.py:470
 msgid "Further information required to receive line item"
 msgstr "Ulteriori informazioni richieste per ricevere la voce"
 
-#: plugin/base/barcodes/mixins.py:456
+#: plugin/base/barcodes/mixins.py:478
 msgid "Received purchase order line item"
 msgstr "Ricevuta la linea dell'ordine d'acquisto"
 
-#: plugin/base/barcodes/mixins.py:469
+#: plugin/base/barcodes/mixins.py:491
 msgid "Failed to receive line item"
 msgstr "Impossibile ricevere l'elemento della linea"
 
@@ -7924,7 +7959,7 @@ msgstr "Errore nel rendering dell'etichetta in PDF"
 msgid "Error rendering label to HTML"
 msgstr "Errore nel rendering dell'etichetta in HTML"
 
-#: plugin/base/label/mixins.py:161
+#: plugin/base/label/mixins.py:164
 msgid "No items provided to print"
 msgstr "Nessun elemento fornito da stampare"
 
@@ -8541,63 +8576,63 @@ msgstr ""
 msgid "Package Plugin"
 msgstr ""
 
-#: plugin/models.py:344 plugin/models.py:430
+#: plugin/models.py:353 plugin/models.py:439
 msgid "Plugin"
 msgstr "Plugin"
 
-#: plugin/samples/integration/sample.py:52
+#: plugin/samples/integration/sample.py:47
 msgid "User Setting 1"
 msgstr ""
 
-#: plugin/samples/integration/sample.py:53
+#: plugin/samples/integration/sample.py:48
 msgid "A user setting that can be changed by the user"
 msgstr ""
 
-#: plugin/samples/integration/sample.py:57
+#: plugin/samples/integration/sample.py:52
 msgid "User Setting 2"
 msgstr ""
 
-#: plugin/samples/integration/sample.py:58
+#: plugin/samples/integration/sample.py:53
 msgid "Another user setting"
 msgstr ""
 
-#: plugin/samples/integration/sample.py:63
+#: plugin/samples/integration/sample.py:58
 msgid "User Setting 3"
 msgstr ""
 
-#: plugin/samples/integration/sample.py:64
+#: plugin/samples/integration/sample.py:59
 msgid "A user setting with choices"
 msgstr ""
 
-#: plugin/samples/integration/sample.py:72
+#: plugin/samples/integration/sample.py:67
 msgid "Enable PO"
 msgstr "Abilita PO"
 
-#: plugin/samples/integration/sample.py:73
+#: plugin/samples/integration/sample.py:68
 msgid "Enable PO functionality in InvenTree interface"
 msgstr "Abilita funzionalità PO nell'interfaccia InvenTree"
 
-#: plugin/samples/integration/sample.py:78
+#: plugin/samples/integration/sample.py:73
 msgid "API Key"
 msgstr ""
 
-#: plugin/samples/integration/sample.py:79
+#: plugin/samples/integration/sample.py:74
 msgid "Key required for accessing external API"
 msgstr "Key richiesta per accedere alle API esterne"
 
-#: plugin/samples/integration/sample.py:84
+#: plugin/samples/integration/sample.py:79
 msgid "Numerical"
 msgstr "Numerico"
 
-#: plugin/samples/integration/sample.py:85
+#: plugin/samples/integration/sample.py:80
 msgid "A numerical setting"
 msgstr "Un'impostazione numerica"
 
-#: plugin/samples/integration/sample.py:91
+#: plugin/samples/integration/sample.py:86
 msgid "Choice Setting"
 msgstr "Scegli l'impostazione"
 
-#: plugin/samples/integration/sample.py:92
+#: plugin/samples/integration/sample.py:87
 msgid "A setting with multiple choices"
 msgstr "Un'impostazione con scelte multiple"
 
@@ -9386,7 +9421,7 @@ msgstr "Totale"
 #: report/templates/report/inventree_return_order_report.html:24
 #: report/templates/report/inventree_sales_order_shipment_report.html:44
 #: report/templates/report/inventree_stock_report_merge.html:88
-#: report/templates/report/inventree_test_report.html:88 stock/models.py:1363
+#: report/templates/report/inventree_test_report.html:88 stock/models.py:1371
 #: stock/serializers.py:164 templates/email/stale_stock_notification.html:21
 msgid "Serial Number"
 msgstr "Numero Seriale"
@@ -9552,7 +9587,7 @@ msgstr ""
 msgid "Last Used"
 msgstr ""
 
-#: stock/api.py:374 stock/api.py:696 stock/models.py:213 stock/models.py:1497
+#: stock/api.py:374 stock/api.py:696 stock/models.py:221 stock/models.py:1505
 msgid "Owner"
 msgstr "Proprietario"
 
@@ -9636,7 +9671,7 @@ msgstr "Codici di stato"
 msgid "External Location"
 msgstr "Ubicazione Esterna"
 
-#: stock/api.py:897 stock/models.py:235
+#: stock/api.py:897 stock/models.py:243
 msgid "Exclude from Stock"
 msgstr ""
 
@@ -9716,19 +9751,19 @@ msgstr ""
 msgid "Serial numbers cannot be supplied for a non-trackable part"
 msgstr "I numeri di serie non possono essere forniti per un articolo non tracciabile"
 
-#: stock/api.py:1627
+#: stock/api.py:1630
 msgid "Include Installed"
 msgstr ""
 
-#: stock/api.py:1629
+#: stock/api.py:1632
 msgid "If true, include test results for items installed underneath the given stock item"
 msgstr ""
 
-#: stock/api.py:1636
+#: stock/api.py:1639
 msgid "Filter by numeric Stock Item ID"
 msgstr ""
 
-#: stock/api.py:1657
+#: stock/api.py:1660
 #, python-brace-format
 msgid "Stock item with ID {id} does not exist"
 msgstr ""
@@ -9745,351 +9780,351 @@ msgstr ""
 msgid "Default icon for all locations that have no icon set (optional)"
 msgstr ""
 
-#: stock/models.py:165 stock/models.py:1325
+#: stock/models.py:173 stock/models.py:1333
 msgid "Stock Location"
 msgstr "Ubicazione magazzino"
 
-#: stock/models.py:166 users/ruleset.py:49
+#: stock/models.py:174 users/ruleset.py:49
 msgid "Stock Locations"
 msgstr "Posizioni magazzino"
 
-#: stock/models.py:214 stock/models.py:1498
+#: stock/models.py:222 stock/models.py:1506
 msgid "Select Owner"
 msgstr "Seleziona Owner"
 
-#: stock/models.py:222
+#: stock/models.py:230
 msgid "Stock items may not be directly located into a structural stock locations, but may be located to child locations."
 msgstr "Gli elementi di magazzino non possono essere direttamente situati in un magazzino strutturale, ma possono essere situati in ubicazioni secondarie."
 
-#: stock/models.py:229 users/models.py:744
+#: stock/models.py:237 users/models.py:744
 msgid "External"
 msgstr "Esterno"
 
-#: stock/models.py:230
+#: stock/models.py:238
 msgid "This is an external stock location"
 msgstr "Si tratta di una posizione esterna al magazzino"
 
-#: stock/models.py:237
+#: stock/models.py:245
 msgid "If checked, stock items in this location will not be counted in available stock"
 msgstr ""
 
-#: stock/models.py:244
+#: stock/models.py:252
 msgid "Location type"
 msgstr ""
 
-#: stock/models.py:248
+#: stock/models.py:256
 msgid "Stock location type of this location"
 msgstr ""
 
-#: stock/models.py:303
+#: stock/models.py:311
 msgid "You cannot make this stock location structural because some stock items are already located into it!"
 msgstr "Non puoi rendere strutturale questa posizione di magazzino perché alcuni elementi di magazzino sono già posizionati al suo interno!"
 
-#: stock/models.py:420
+#: stock/models.py:428
 msgid "Oldest stock first (FIFO)"
 msgstr ""
 
-#: stock/models.py:421
+#: stock/models.py:429
 msgid "Newest stock first (LIFO)"
 msgstr ""
 
-#: stock/models.py:422
+#: stock/models.py:430
 msgid "Smallest quantity first"
 msgstr ""
 
-#: stock/models.py:423
+#: stock/models.py:431
 msgid "Largest quantity first"
 msgstr ""
 
-#: stock/models.py:424
+#: stock/models.py:432
 msgid "Soonest expiry date first"
 msgstr ""
 
-#: stock/models.py:612
+#: stock/models.py:620
 msgid "Serialized stock items cannot be deleted"
 msgstr ""
 
-#: stock/models.py:773
+#: stock/models.py:781
 msgid "Expired stock cannot be used"
 msgstr ""
 
-#: stock/models.py:910
+#: stock/models.py:918
 msgid "Part must be specified"
 msgstr "L'articolo deve essere specificato"
 
-#: stock/models.py:1165
+#: stock/models.py:1173
 msgid "Stock items cannot be located into structural stock locations!"
 msgstr "Gli articoli di magazzino non possono essere ubicati in posizioni di magazzino strutturali!"
 
-#: stock/models.py:1194
+#: stock/models.py:1202
 msgid "Editing of serial numbers is not allowed - this item has already been assigned a serial number"
 msgstr ""
 
-#: stock/models.py:1211 stock/serializers.py:499
+#: stock/models.py:1219 stock/serializers.py:499
 msgid "Stock item cannot be created for virtual parts"
 msgstr "Non è possibile creare un elemento di magazzino per articoli virtuali"
 
-#: stock/models.py:1238 stock/models.py:1251
+#: stock/models.py:1246 stock/models.py:1259
 msgid "Quantity must be 1 for item with a serial number"
 msgstr "La quantità deve essere 1 per elementi con un numero di serie"
 
-#: stock/models.py:1241
+#: stock/models.py:1249
 msgid "Serial number cannot be set if quantity greater than 1"
 msgstr "Il numero di serie non può essere impostato se la quantità è maggiore di 1"
 
-#: stock/models.py:1263
+#: stock/models.py:1271
 msgid "Item cannot belong to itself"
 msgstr "L'elemento non può appartenere a se stesso"
 
-#: stock/models.py:1268
+#: stock/models.py:1276
 msgid "Item must have a build reference if is_building=True"
 msgstr "L'elemento deve avere un riferimento di costruzione se is_building=True"
 
-#: stock/models.py:1281
+#: stock/models.py:1289
 msgid "Build reference does not point to the same part object"
 msgstr "Il riferimento di costruzione non punta allo stesso oggetto dell'articolo"
 
-#: stock/models.py:1295
+#: stock/models.py:1303
 msgid "Parent Stock Item"
 msgstr "Elemento di magazzino principale"
 
-#: stock/models.py:1307
+#: stock/models.py:1315
 msgid "Base part"
 msgstr "Articolo base"
 
-#: stock/models.py:1317
+#: stock/models.py:1325
 msgid "Select a matching supplier part for this stock item"
 msgstr "Seleziona un fornitore articolo corrispondente per questo elemento di magazzino"
 
-#: stock/models.py:1329
+#: stock/models.py:1337
 msgid "Where is this stock item located?"
 msgstr "Dove si trova questo articolo di magazzino?"
 
-#: stock/models.py:1337 stock/serializers.py:2089
+#: stock/models.py:1345 stock/serializers.py:2094
 msgid "Packaging this stock item is stored in"
 msgstr "Imballaggio di questo articolo di magazzino è collocato in"
 
-#: stock/models.py:1343
+#: stock/models.py:1351
 msgid "Installed In"
 msgstr "Installato In"
 
-#: stock/models.py:1348
+#: stock/models.py:1356
 msgid "Is this item installed in another item?"
 msgstr "Questo elemento è stato installato su un altro elemento?"
 
-#: stock/models.py:1367
+#: stock/models.py:1375
 msgid "Serial number for this item"
 msgstr "Numero di serie per questo elemento"
 
-#: stock/models.py:1384 stock/serializers.py:2077
+#: stock/models.py:1392 stock/serializers.py:2082
 msgid "Batch code for this stock item"
 msgstr "Codice lotto per questo elemento di magazzino"
 
-#: stock/models.py:1389
+#: stock/models.py:1397
 msgid "Stock Quantity"
 msgstr "Quantità disponibile"
 
-#: stock/models.py:1399
+#: stock/models.py:1407
 msgid "Source Build"
 msgstr "Genera Costruzione"
 
-#: stock/models.py:1402
+#: stock/models.py:1410
 msgid "Build for this stock item"
 msgstr "Costruisci per questo elemento di magazzino"
 
-#: stock/models.py:1409 stock/serializers.py:781
+#: stock/models.py:1417 stock/serializers.py:781
 msgid "Consumed By"
 msgstr ""
 
-#: stock/models.py:1412
+#: stock/models.py:1420
 msgid "Build order which consumed this stock item"
 msgstr ""
 
-#: stock/models.py:1421
+#: stock/models.py:1429
 msgid "Source Purchase Order"
 msgstr "Origina Ordine di Acquisto"
 
-#: stock/models.py:1425
+#: stock/models.py:1433
 msgid "Purchase order for this stock item"
 msgstr "Ordine d'acquisto per questo articolo in magazzino"
 
-#: stock/models.py:1431
+#: stock/models.py:1439
 msgid "Destination Sales Order"
 msgstr "Destinazione Ordine di Vendita"
 
-#: stock/models.py:1442
+#: stock/models.py:1450
 msgid "Expiry date for stock item. Stock will be considered expired after this date"
 msgstr "Data di scadenza per l'elemento di magazzino. Le scorte saranno considerate scadute dopo questa data"
 
-#: stock/models.py:1462
+#: stock/models.py:1470
 msgid "Date that this stock item was created"
 msgstr ""
 
-#: stock/models.py:1467
+#: stock/models.py:1475
 msgid "Delete on deplete"
 msgstr "Elimina al esaurimento"
 
-#: stock/models.py:1468
+#: stock/models.py:1476
 msgid "Delete this Stock Item when stock is depleted"
 msgstr "Cancella questo Elemento di Magazzino quando la giacenza è esaurita"
 
-#: stock/models.py:1489
+#: stock/models.py:1497
 msgid "Single unit purchase price at time of purchase"
 msgstr "Prezzo di acquisto unitario al momento dell’acquisto"
 
-#: stock/models.py:1508
+#: stock/models.py:1516
 msgid "Project code for this stock item"
 msgstr ""
 
-#: stock/models.py:1528
+#: stock/models.py:1536
 msgid "Converted to part"
 msgstr "Convertito in articolo"
 
-#: stock/models.py:1723
+#: stock/models.py:1731
 msgid "Quantity exceeds available stock"
 msgstr ""
 
-#: stock/models.py:2025
+#: stock/models.py:2033
 msgid "Invalid quantity value"
 msgstr ""
 
-#: stock/models.py:2092 stock/models.py:2650
+#: stock/models.py:2100 stock/models.py:2658
 msgid "Cannot assign stock to structural location"
 msgstr ""
 
-#: stock/models.py:2247 stock/serializers.py:1234
+#: stock/models.py:2255 stock/serializers.py:1234
 msgid "Quantity must not exceed available stock quantity"
 msgstr ""
 
-#: stock/models.py:2253
+#: stock/models.py:2261
 msgid "Serialized stock item must be disassembled in its entirety"
 msgstr ""
 
-#: stock/models.py:2258
+#: stock/models.py:2266
 msgid "No BOM lines provided"
 msgstr ""
 
-#: stock/models.py:2267
+#: stock/models.py:2275
 msgid "Stock item with installed items must be disassembled in its entirety"
 msgstr ""
 
-#: stock/models.py:2603
+#: stock/models.py:2611
 msgid "Part is not set as trackable"
 msgstr "L'articolo non è impostato come tracciabile"
 
-#: stock/models.py:2609
+#: stock/models.py:2617
 msgid "Quantity must be integer"
 msgstr "La quantità deve essere un numero intero"
 
-#: stock/models.py:2627
+#: stock/models.py:2635
 msgid "Serial numbers must be provided as a list"
 msgstr "I numeri di serie devono essere forniti come elenco"
 
-#: stock/models.py:2632
+#: stock/models.py:2640
 msgid "Quantity does not match serial numbers"
 msgstr "La quantità non corrisponde ai numeri di serie"
 
-#: stock/models.py:2746 stock/models.py:3865
+#: stock/models.py:2754 stock/models.py:3873
 msgid "Test template does not exist"
 msgstr ""
 
-#: stock/models.py:2764
+#: stock/models.py:2772
 msgid "Stock item has been assigned to a sales order"
 msgstr "L'elemento di magazzino è stato assegnato a un ordine di vendita"
 
-#: stock/models.py:2768
+#: stock/models.py:2776
 msgid "Stock item is installed in another item"
 msgstr "L'elemento di magazzino è installato in un altro elemento"
 
-#: stock/models.py:2771
+#: stock/models.py:2779
 msgid "Stock item contains other items"
 msgstr "L'elemento di magazzino contiene altri elementi"
 
-#: stock/models.py:2774
+#: stock/models.py:2782
 msgid "Stock item has been assigned to a customer"
 msgstr "L'elemento di magazzino è stato assegnato a un cliente"
 
-#: stock/models.py:2777 stock/models.py:3046
+#: stock/models.py:2785 stock/models.py:3054
 msgid "Stock item is currently in production"
 msgstr "L'elemento di magazzino è attualmente in produzione"
 
-#: stock/models.py:2780
+#: stock/models.py:2788
 msgid "Serialized stock cannot be merged"
 msgstr "Il magazzino serializzato non può essere unito"
 
-#: stock/models.py:2787 stock/serializers.py:1869
+#: stock/models.py:2795 stock/serializers.py:1869
 msgid "Duplicate stock items"
 msgstr "Duplica elementi di magazzino"
 
-#: stock/models.py:2791
+#: stock/models.py:2799
 msgid "Stock items must refer to the same part"
 msgstr "Gli elementi di magazzino devono riferirsi allo stesso articolo"
 
-#: stock/models.py:2799
+#: stock/models.py:2807
 msgid "Stock items must refer to the same supplier part"
 msgstr "Gli elementi di magazzino devono riferirsi allo stesso articolo fornitore"
 
-#: stock/models.py:2804
+#: stock/models.py:2812
 msgid "Stock status codes must match"
 msgstr "I codici di stato dello stock devono corrispondere"
 
-#: stock/models.py:3259
+#: stock/models.py:3267
 msgid "StockItem cannot be moved as it is not in stock"
 msgstr "Le giacenze non possono essere spostate perché non disponibili"
 
-#: stock/models.py:3835
+#: stock/models.py:3843
 msgid "Stock Item Test Result"
 msgstr ""
 
-#: stock/models.py:3868
+#: stock/models.py:3876
 msgid "Value must be provided for this test"
 msgstr "Il valore deve essere fornito per questo test"
 
-#: stock/models.py:3872
+#: stock/models.py:3880
 msgid "Attachment must be uploaded for this test"
 msgstr "L'allegato deve essere caricato per questo test"
 
-#: stock/models.py:3877
+#: stock/models.py:3885
 msgid "Invalid value for this test"
 msgstr ""
 
-#: stock/models.py:3901
+#: stock/models.py:3909
 msgid "Test result"
 msgstr "Risultato Test"
 
-#: stock/models.py:3908
+#: stock/models.py:3916
 msgid "Test output value"
 msgstr "Test valore output"
 
-#: stock/models.py:3916 stock/serializers.py:260
+#: stock/models.py:3924 stock/serializers.py:260
 msgid "Test result attachment"
 msgstr "Risultato della prova allegato"
 
-#: stock/models.py:3921
+#: stock/models.py:3929
 msgid "Test notes"
 msgstr "Note del test"
 
-#: stock/models.py:3929
+#: stock/models.py:3937
 msgid "Test station"
 msgstr ""
 
-#: stock/models.py:3930
+#: stock/models.py:3938
 msgid "The identifier of the test station where the test was performed"
 msgstr ""
 
-#: stock/models.py:3936
+#: stock/models.py:3944
 msgid "Started"
 msgstr ""
 
-#: stock/models.py:3937
+#: stock/models.py:3945
 msgid "The timestamp of the test start"
 msgstr ""
 
-#: stock/models.py:3943 users/models.py:899
+#: stock/models.py:3951 users/models.py:899
 msgid "Finished"
 msgstr ""
 
-#: stock/models.py:3944
+#: stock/models.py:3952
 msgid "The timestamp of the test finish"
 msgstr ""
 
@@ -10255,8 +10290,8 @@ msgstr "Inserisci il numero di elementi di magazzino da serializzare"
 msgid "No stock item provided"
 msgstr ""
 
-#: stock/serializers.py:859 stock/serializers.py:1825 stock/serializers.py:2326
-#: stock/serializers.py:2451
+#: stock/serializers.py:859 stock/serializers.py:1825 stock/serializers.py:2366
+#: stock/serializers.py:2491
 msgid "Destination stock location"
 msgstr "Posizione magazzino di destinazione"
 
@@ -10428,7 +10463,7 @@ msgstr "L'azienda selezionata non è un cliente"
 msgid "Stock assignment notes"
 msgstr "Note sull'assegnazione delle scorte"
 
-#: stock/serializers.py:1753 stock/serializers.py:2158
+#: stock/serializers.py:1753 stock/serializers.py:2163
 msgid "A list of stock items must be provided"
 msgstr "Deve essere fornito un elenco degli elementi di magazzino"
 
@@ -10466,47 +10501,51 @@ msgstr ""
 msgid "Stock item is allocated: quantity must not exceed the unallocated quantity ({unallocated})"
 msgstr ""
 
-#: stock/serializers.py:2039
+#: stock/serializers.py:2044
 msgid "StockItem primary key value"
 msgstr "Valore di chiave primaria StockItem"
 
-#: stock/serializers.py:2052
+#: stock/serializers.py:2057
 msgid "Stock item is not in stock"
 msgstr ""
 
-#: stock/serializers.py:2054
+#: stock/serializers.py:2059
 msgid "Stock item is already in stock"
 msgstr ""
 
-#: stock/serializers.py:2068
+#: stock/serializers.py:2073
 msgid "Quantity must not be negative"
 msgstr ""
 
-#: stock/serializers.py:2095 stock/serializers.py:2466
+#: stock/serializers.py:2100 stock/serializers.py:2506
 msgid "Merge into existing stock"
 msgstr ""
 
-#: stock/serializers.py:2097
+#: stock/serializers.py:2102
 msgid "Merge this item into existing stock at the destination if possible"
 msgstr ""
 
-#: stock/serializers.py:2117
+#: stock/serializers.py:2122
 msgid "Stock transaction notes"
 msgstr "Note sugli spostamenti di magazzino"
 
-#: stock/serializers.py:2181
+#: stock/serializers.py:2186
 msgid "Set stock location for counted items (optional)"
 msgstr ""
 
-#: stock/serializers.py:2467
+#: stock/serializers.py:2273
+msgid "Quantity actually removed, which may be less than the requested quantity"
+msgstr ""
+
+#: stock/serializers.py:2507
 msgid "Merge returned items into existing stock items if possible"
 msgstr ""
 
-#: stock/serializers.py:2510
+#: stock/serializers.py:2550
 msgid "Next Serial Number"
 msgstr ""
 
-#: stock/serializers.py:2516
+#: stock/serializers.py:2556
 msgid "Previous Serial Number"
 msgstr ""
 
@@ -10534,125 +10573,137 @@ msgstr "Respinto"
 msgid "Quarantined"
 msgstr "In quarantena"
 
-#: stock/status_codes.py:95
+#: stock/status_codes.py:99
 msgid "Legacy stock tracking entry"
 msgstr "Voce di tracciamento stock preesistente"
 
-#: stock/status_codes.py:97
+#: stock/status_codes.py:101
 msgid "Stock item created"
 msgstr "Elemento stock creato"
 
-#: stock/status_codes.py:100
+#: stock/status_codes.py:104
 msgid "Edited stock item"
 msgstr "Elemento stock modificato"
 
-#: stock/status_codes.py:101
+#: stock/status_codes.py:105
 msgid "Assigned serial number"
 msgstr "Numero di serie assegnato"
 
-#: stock/status_codes.py:104
+#: stock/status_codes.py:108
 msgid "Stock counted"
 msgstr "Stock contato"
 
-#: stock/status_codes.py:105
+#: stock/status_codes.py:109
 msgid "Stock manually added"
 msgstr "Stock aggiunto manualmente"
 
-#: stock/status_codes.py:106
+#: stock/status_codes.py:110
 msgid "Stock manually removed"
 msgstr "Stock rimosso manualmente"
 
-#: stock/status_codes.py:107
+#: stock/status_codes.py:111
 msgid "Serialized stock items"
 msgstr ""
 
-#: stock/status_codes.py:109
+#: stock/status_codes.py:113
 msgid "Returned to stock"
 msgstr ""
 
-#: stock/status_codes.py:112
+#: stock/status_codes.py:116
 msgid "Location changed"
 msgstr "Posizione cambiata"
 
-#: stock/status_codes.py:113
+#: stock/status_codes.py:117
 msgid "Stock updated"
 msgstr "Stock aggiornato"
 
-#: stock/status_codes.py:116
+#: stock/status_codes.py:120
 msgid "Installed into assembly"
 msgstr "Installato nell'assemblaggio"
 
-#: stock/status_codes.py:117
+#: stock/status_codes.py:121
 msgid "Removed from assembly"
 msgstr "Rimosso dall'assemblaggio"
 
-#: stock/status_codes.py:119
+#: stock/status_codes.py:123
 msgid "Installed component item"
 msgstr "Componente installato"
 
-#: stock/status_codes.py:120
+#: stock/status_codes.py:124
 msgid "Removed component item"
 msgstr "Elemento componente rimosso"
 
-#: stock/status_codes.py:123
+#: stock/status_codes.py:127
 msgid "Split from parent item"
 msgstr "Diviso dall'elemento genitore"
 
-#: stock/status_codes.py:124
+#: stock/status_codes.py:128
 msgid "Split child item"
 msgstr "Dividi elemento figlio"
 
-#: stock/status_codes.py:127
+#: stock/status_codes.py:131
 msgid "Merged stock items"
 msgstr "Elemento stock raggruppato"
 
-#: stock/status_codes.py:130
+#: stock/status_codes.py:134
 msgid "Disassembled into components"
 msgstr ""
 
-#: stock/status_codes.py:131
+#: stock/status_codes.py:135
 msgid "Created from disassembly"
 msgstr ""
 
-#: stock/status_codes.py:134
+#: stock/status_codes.py:138
 msgid "Converted to variant"
 msgstr "Convertito in variante"
 
-#: stock/status_codes.py:137
+#: stock/status_codes.py:141
 msgid "Build order output created"
 msgstr "Genera l'output dell'ordine creato"
 
-#: stock/status_codes.py:138
+#: stock/status_codes.py:142
 msgid "Build order output completed"
 msgstr "Build order output completato"
 
-#: stock/status_codes.py:139
+#: stock/status_codes.py:143
 msgid "Build order output rejected"
 msgstr "Ordine di costruzione rifiutato"
 
-#: stock/status_codes.py:140
+#: stock/status_codes.py:144
 msgid "Consumed by build order"
 msgstr "Impegnato dall'ordine di costruzione"
 
-#: stock/status_codes.py:143
+#: stock/status_codes.py:147
 msgid "Shipped against Sales Order"
 msgstr "Spedito contro l'ordine di vendita"
 
-#: stock/status_codes.py:146
+#: stock/status_codes.py:150
 msgid "Received against Purchase Order"
 msgstr "Ricevuto contro l'ordine di acquisto"
 
-#: stock/status_codes.py:149
+#: stock/status_codes.py:153
 msgid "Returned against Return Order"
 msgstr "Restituito contro l'ordine di ritorno"
 
-#: stock/status_codes.py:152
+#: stock/status_codes.py:156
 msgid "Sent to customer"
 msgstr "Inviato al cliente"
 
-#: stock/status_codes.py:153
+#: stock/status_codes.py:157
 msgid "Returned from customer"
 msgstr "Restituito dal cliente"
+
+#: stock/status_codes.py:160
+msgid "Stock allocated"
+msgstr ""
+
+#: stock/status_codes.py:161
+msgid "Stock allocation edited"
+msgstr ""
+
+#: stock/status_codes.py:162
+msgid "Stock deallocated"
+msgstr ""
 
 #: stock/system_settings.py:12
 msgid "Delete Depleted Stock"
@@ -10905,23 +10956,23 @@ msgstr ""
 msgid "You are receiving this email because you are subscribed to notifications for these parts"
 msgstr ""
 
-#: users/admin.py:114
+#: users/admin.py:212
 msgid "Users"
 msgstr "Utenti"
 
-#: users/admin.py:115
+#: users/admin.py:213
 msgid "Select which users are assigned to this group"
 msgstr "Selezionare quali utenti sono assegnati a questo gruppo"
 
-#: users/admin.py:149
+#: users/admin.py:247
 msgid "Personal info"
 msgstr "Informazioni personali"
 
-#: users/admin.py:151
+#: users/admin.py:249
 msgid "Permissions"
 msgstr "Permessi"
 
-#: users/admin.py:154
+#: users/admin.py:252
 msgid "Important dates"
 msgstr "Date Importanti"
 
@@ -10933,31 +10984,31 @@ msgstr ""
 msgid "Reauthentication is required to generate a token"
 msgstr ""
 
-#: users/authentication.py:67
+#: users/authentication.py:74
 msgid "INVE-W20: Password authentication not allowed due to MFA"
 msgstr ""
 
-#: users/authentication.py:86
+#: users/authentication.py:93
 msgid "Invalid token."
 msgstr ""
 
-#: users/authentication.py:89
+#: users/authentication.py:96
 msgid "User inactive or deleted."
 msgstr ""
 
-#: users/authentication.py:92 users/models.py:281
+#: users/authentication.py:99 users/models.py:281
 msgid "Token has been revoked"
 msgstr "Il token è stato revocato"
 
-#: users/authentication.py:95
+#: users/authentication.py:102
 msgid "Token has expired"
 msgstr "Il token è scaduto"
 
-#: users/authentication.py:100
+#: users/authentication.py:107
 msgid "Multi-factor authentication must be enabled for this account"
 msgstr ""
 
-#: users/authentication.py:140
+#: users/authentication.py:147
 msgid "OAuth2 tokens are not accepted for this endpoint"
 msgstr ""
 
