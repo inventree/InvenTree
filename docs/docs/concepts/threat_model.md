@@ -16,7 +16,7 @@ Deploying InvenTree to production requires to knowledge of the security assumpti
 
 2. All users are trusted - therefore user uploaded files can be assumed to be safe. There are basic checks in place to ensure that the files are not using common attack vectors but those are not exhaustive.
 
-3. Superuser or staff permissions are only given to trusted users and not used for daily operations. A superuser account can manipulate or extract all files on the server that the InvenTree server process have access to. See [dangerous user flags](../settings/permissions.md#dangerous-user-flags) for more details on user permissions and flags.
+3. Superuser or staff permissions are only given to trusted users and not used for daily operations. A superuser account can manipulate or extract all files on the server that the InvenTree server process have access to. See [dangerous user flags](./permissions.md#dangerous-user-flags) for more details on user permissions and flags.
 
 4. All templates and plugins are trusted.
 
@@ -26,7 +26,7 @@ Deploying InvenTree to production requires to knowledge of the security assumpti
     4. Plugins can access the inventree database and all data in the database
     5. Plugins can access all environment variables that are accessible to the server and worker processes
 
-5. Access to data is controlled by [roles](../settings/permissions.md#roles), which apply to all records of a given type. InvenTree does not provide per-record access control: fields such as the *Owner* of a stock item or location, or the *Responsible* owner of an order, are informational only and do not restrict which users can view or edit that record. See [stock owner](../stock/owner.md).
+5. Access to data is controlled by [roles](./permissions.md#roles), which apply to all records of a given type. InvenTree does not provide per-record access control: fields such as the *Owner* of a stock item or location, or the *Responsible* owner of an order, are informational only and do not restrict which users can view or edit that record. See [stock owner](../stock/owner.md).
 
 ## Possible Attack Vectors
 
