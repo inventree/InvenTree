@@ -224,8 +224,10 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
         'default': False,
     },
     'INVENTREE_RESTRICT_ABOUT': {
-        'name': _('Restrict showing `about`'),
-        'description': _('Show the `about` modal only to superusers'),
+        'name': _('Restrict version display'),
+        'description': _(
+            'Show the system version information modal only to superusers'
+        ),
         'validator': bool,
         'default': False,
     },
@@ -540,12 +542,12 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
     },
     'LOGIN_ENFORCE_MFA': {
         'name': _('Enforce MFA'),
-        'description': _('Users must use multifactor security.'),
+        'description': _('Users must use multi-factor authentication.'),
         'default': False,
         'validator': bool,
         'confirm': True,
         'confirm_text': _(
-            'Enabling this setting will require all users to set up multifactor authentication. All sessions will be disconnected immediately, and API tokens of users without multifactor authentication will stop working.'
+            'Enabling this setting will require all users to set up multi-factor authentication. All sessions will be disconnected immediately, and API tokens of users without multi-factor authentication will stop working.'
         ),
         'flags': [SettingFlag.SECURITY],
         'after_save': enforce_mfa,

@@ -85,6 +85,20 @@ export const getRowFromCell = async (cell) => {
   return cell.locator('xpath=ancestor::tr').first();
 };
 
+/**
+ * Return the item (label and value) with the given label in a details panel
+ */
+export const getDetailsItem = (page: Page, label: string) =>
+  page
+    .locator('dl > div')
+    .filter({ has: page.locator('dt').getByText(label, { exact: true }) });
+
+/**
+ * Return the value(s) in a details panel which contain the given text
+ */
+export const getDetailsValue = (page: Page, value: string | RegExp) =>
+  page.locator('dl dd').filter({ hasText: value });
+
 export const clickOnRowMenu = async (cell) => {
   const row = await getRowFromCell(cell);
 
@@ -167,10 +181,18 @@ export const openInNewTab = async (
  * CLick on the 'tab' element with the provided name
  */
 export const loadTab = async (page: Page, tabName: string, exact?: boolean) => {
-  await page
+  const tab = page
     .getByLabel(/panel-tabs-/)
-    .getByRole('tab', { name: tabName, exact: exact ?? false })
-    .click();
+    .getByRole('tab', { name: tabName, exact: exact ?? false });
+
+  // If the tab is clicked while the page is still loading, the panel selection
+  // may be reset - so retry until the tab is actually selected
+  await expect(async () => {
+    await tab.click({ timeout: 5000 });
+    await expect(tab).toHaveAttribute('aria-selected', 'true', {
+      timeout: 2500
+    });
+  }).toPass({ timeout: 30000 });
 
   await page.waitForLoadState('networkidle');
 };
@@ -288,22 +310,61 @@ export const openDetailAction = async (
     .click();
 };
 
+/**
+ * Trigger a data output (export / print) process, and wait for it to complete.
+ *
+ * On completion, the generated output is opened in a new window. The browser
+ * either downloads it (CSV, XLSX, etc) or displays it (e.g. PDF). This helper
+ * waits until the browser has handled the output, and closes any popup window.
+ *
+ * Note: Firefox hands a download which starts in a popup back to the opener
+ * page (the popup is closed, and may never be reported as a 'popup' event).
+ * If the test navigates before the download has started, the navigation is
+ * aborted with "Download is starting" - so we must wait for the download here.
+ */
 export const waitForDataOutput = async (
   page: Page,
-  trigger: () => Promise<unknown>
+  trigger: () => Promise<unknown>,
+  timeout = 15000
 ) => {
-  const closePopup = async (popup: Page) => {
-    await popup.close();
-    await page.bringToFront();
+  const popups: Page[] = [];
+  let outputHandled: () => void = () => {};
+  const handled = new Promise<void>((resolve) => {
+    outputHandled = resolve;
+  });
+
+  const onPopup = (popup: Page) => {
+    popups.push(popup);
+
+    popup.on('download', outputHandled);
+    popup.on('close', outputHandled);
+    popup.on('load', () => {
+      // A document (e.g. PDF) has been loaded into the popup
+      if (!popup.url().startsWith('about:')) {
+        outputHandled();
+      }
+    });
   };
-  page.on('popup', closePopup);
+
+  page.on('popup', onPopup);
+  page.on('download', outputHandled);
 
   try {
     await page.bringToFront();
     await trigger();
     await page.getByText('Process completed successfully').first().waitFor();
+
+    // Wait for the browser to handle the generated output
+    await Promise.race([handled, page.waitForTimeout(timeout)]);
   } finally {
-    page.off('popup', closePopup);
+    page.off('popup', onPopup);
+    page.off('download', outputHandled);
+
+    for (const popup of popups) {
+      await popup.close().catch(() => {});
+    }
+
+    await page.bringToFront();
   }
 };
 
@@ -329,4 +390,147 @@ export const reauthenticate = async (
   }
 
   return visible;
+};
+
+/**
+ * Return a locator for the "Form Error" alert displayed in a form dialog.
+ */
+export const getFormErrorAlert = (page: Page) =>
+  page.getByRole('alert', { name: 'Form Error' });
+
+/**
+ * Collect the error messages currently displayed in a form dialog
+ * (the non-field error alert, and any field-level errors).
+ */
+export const getFormErrors = async (page: Page): Promise<string[]> => {
+  const dialog = page
+    .getByRole('dialog')
+    .filter({ has: getFormErrorAlert(page) });
+
+  const alertText = await getFormErrorAlert(page)
+    .allInnerTexts()
+    .catch(() => []);
+
+  const fieldErrors = await dialog
+    .locator('.mantine-InputWrapper-error')
+    .allInnerTexts()
+    .catch(() => []);
+
+  return [...alertText, ...fieldErrors]
+    .map((text) => text.replace(/\s+/g, ' ').trim())
+    .filter((text) => !!text);
+};
+
+/**
+ * Wait for a form submission to complete successfully.
+ *
+ * Waits for *either* the provided success indicator *or* the form error alert.
+ * If the form reports an error, fail immediately (rather than waiting for the
+ * test to time out), and include the reported errors in the failure message.
+ */
+export const waitForFormSuccess = async (
+  page: Page,
+  success: Locator | string,
+  options?: { timeout?: number }
+) => {
+  const successLocator =
+    typeof success === 'string' ? page.getByText(success) : success;
+  const formError = getFormErrorAlert(page);
+
+  await expect(successLocator.or(formError).first()).toBeVisible({
+    timeout: options?.timeout ?? 30000
+  });
+
+  if (await formError.first().isVisible()) {
+    const errors = await getFormErrors(page);
+    throw new Error(
+      `Form submission failed with errors:\n - ${errors.join('\n - ')}`
+    );
+  }
+};
+
+/**
+ * Submit the currently open form, and wait for it to complete successfully.
+ *
+ * - Waits for the form dialog to close (or for the form to report an error)
+ * - Fails fast (with the reported errors) if the form returns an error
+ * - Then waits for the success indicator (e.g. the 'Item Created' notification)
+ *
+ * Note: Not suitable for forms which remain open after submission.
+ */
+export const submitForm = async (
+  page: Page,
+  success: Locator | string = 'Item Created',
+  options?: { button?: string; timeout?: number }
+) => {
+  const timeout = options?.timeout ?? 30000;
+  const button = page.getByRole('button', {
+    name: options?.button ?? 'Submit',
+    exact: true
+  });
+  const dialog = page.getByRole('dialog').filter({ has: button });
+  const formError = getFormErrorAlert(page);
+
+  await button.click();
+
+  // Wait for the dialog to close, or for the form to report an error.
+  // Note: A previous success notification may still be visible, so it cannot
+  // be used (on its own) to determine that *this* submission succeeded.
+  await expect
+    .poll(
+      async () => {
+        if (await formError.first().isVisible()) return 'error';
+        if ((await dialog.count()) === 0) return 'closed';
+        return 'pending';
+      },
+      { timeout, message: 'Form was not closed after submission' }
+    )
+    .not.toBe('pending');
+
+  if (await formError.first().isVisible()) {
+    const errors = await getFormErrors(page);
+    throw new Error(
+      `Form submission failed with errors:\n - ${errors.join('\n - ')}`
+    );
+  }
+
+  const successLocator =
+    typeof success === 'string' ? page.getByText(success) : success;
+  await successLocator.first().waitFor({ timeout });
+};
+
+/**
+ * Select an option in a tree field (e.g. a stock location or part category).
+ *
+ * The tree field search is debounced, and the dropdown is re-rendered when the
+ * search results arrive - so a click on an option may be lost. Retry until the
+ * field actually holds the selected value.
+ *
+ * @param fieldName - The name of the form field (e.g. 'location')
+ * @param search - The text to search for
+ * @param option - The (exact) name of the option to select
+ * @param expected - The expected field value after selection (defaults to a path ending in the option name)
+ */
+export const selectTreeFieldOption = async (
+  page: Page,
+  fieldName: string,
+  search: string,
+  option: string,
+  expected?: string | RegExp
+) => {
+  const field = page.getByRole('textbox', { name: `tree-field-${fieldName}` });
+  const escaped = option.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const expectedValue = expected ?? new RegExp(`(^|/)${escaped}$`);
+
+  await expect(async () => {
+    await field.fill(search);
+
+    await page
+      .getByRole('option')
+      .filter({ has: page.getByText(option, { exact: true }) })
+      .first()
+      .click({ timeout: 5000 });
+
+    await expect(field).toHaveValue(expectedValue, { timeout: 2500 });
+  }).toPass({ timeout: 30000 });
 };

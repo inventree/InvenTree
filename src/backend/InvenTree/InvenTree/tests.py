@@ -1586,6 +1586,102 @@ class TestSettings(InvenTreeTestCase):
         # Override always returns the ID
         self.assertEqual(val, version.inventree_identifier(override_announce=True))
 
+    def test_install_type_matches_tasks(self):
+        """The install type detection in tasks.py must match the backend (config.inventreeInstaller)."""
+        import importlib.util
+
+        tasks_file = config.get_root_dir().joinpath('tasks.py')
+
+        if not tasks_file.exists():
+            self.skipTest('tasks.py is not available')
+
+        spec = importlib.util.spec_from_file_location(
+            'inventree_root_tasks', tasks_file
+        )
+        tasks = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(tasks)
+
+        flags = [
+            'INVENTREE_PKG_INSTALLER',
+            'INVENTREE_DEVCONTAINER',
+            'INVENTREE_DOCKER',
+            'READTHEDOCS',
+        ]
+
+        cases = [
+            ({'INVENTREE_PKG_INSTALLER': 'PKG'}, 'PKG'),
+            ({'INVENTREE_PKG_INSTALLER': 'PKG', 'INVENTREE_DOCKER': 'True'}, 'PKG'),
+            ({'INVENTREE_DEVCONTAINER': 'True'}, 'DEV'),
+            ({'INVENTREE_DEVCONTAINER': 'True', 'INVENTREE_DOCKER': 'True'}, 'DEV'),
+            ({'INVENTREE_DOCKER': 'True'}, 'DOC'),
+        ]
+
+        for envs, expected in cases:
+            with (
+                in_env_context({}),
+                mock.patch.object(tasks, 'get_version_vals', return_value={}),
+                mock.patch.object(config, 'load_version_file'),
+            ):
+                for flag in flags:
+                    os.environ.pop(flag, None)
+                os.environ.update(envs)
+
+                self.assertEqual(tasks.get_install_type(), expected, envs)
+                self.assertEqual(config.inventreeInstaller(), expected, envs)
+
+        # Bare metal / unknown: tasks.py reports None, the backend None or 'GIT' (for a git checkout)
+        with (
+            in_env_context({}),
+            override_settings(DOCKER=False),
+            mock.patch.object(tasks, 'get_version_vals', return_value={}),
+            mock.patch.object(config, 'load_version_file'),
+        ):
+            for flag in flags:
+                os.environ.pop(flag, None)
+            self.assertIsNone(tasks.get_install_type())
+            self.assertIn(config.inventreeInstaller(), [None, 'GIT'])
+
+        # ReadTheDocs is only reported by tasks.py
+        with (
+            in_env_context({'READTHEDOCS': 'True'}),
+            mock.patch.object(tasks, 'get_version_vals', return_value={}),
+        ):
+            for flag in flags[:-1]:
+                os.environ.pop(flag, None)
+            self.assertEqual(tasks.get_install_type(), 'RTD')
+
+        # Package installs mark themselves in the VERSION file
+        with (
+            in_env_context({}),
+            mock.patch.object(
+                tasks,
+                'get_version_vals',
+                return_value={'INVENTREE_PKG_INSTALLER': 'PKG'},
+            ),
+        ):
+            for flag in flags:
+                os.environ.pop(flag, None)
+            self.assertEqual(tasks.get_install_type(), 'PKG')
+
+            # ...which is required for path based detection
+            with mock.patch.object(
+                tasks.sys, 'argv', ['/opt/inventree/env/bin/invoke', 'version']
+            ):
+                self.assertTrue(tasks.is_pkg_installer_by_path())
+
+        # A bare metal install at the package installer's path is not a package install
+        with (
+            in_env_context({}),
+            mock.patch.object(tasks, 'get_version_vals', return_value={}),
+            mock.patch.object(
+                tasks.sys, 'argv', ['/opt/inventree/env/bin/invoke', 'version']
+            ),
+        ):
+            for flag in flags:
+                os.environ.pop(flag, None)
+            self.assertIsNone(tasks.get_install_type())
+            self.assertFalse(tasks.is_pkg_installer_by_path())
+
 
 class TestInstanceName(InvenTreeTestCase):
     """Unit tests for instance name."""
@@ -1838,6 +1934,7 @@ class SanitizerTest(TestCase):
 class MagicLoginTest(InvenTreeTestCase):
     """Test magic login token generation."""
 
+    @override_settings(MAGIC_LINK_ENABLED=True)
     def test_generation(self):
         """Test that magic login tokens are generated correctly."""
         # User does not exists
@@ -1868,6 +1965,28 @@ class MagicLoginTest(InvenTreeTestCase):
         # And we should be logged in again
         self.assertEqual(resp.wsgi_request.user, self.user)
 
+    def test_disabled_magic_link(self):
+        """Test that magic login generation and login are rejected when disabled."""
+        with self.settings(MAGIC_LINK_ENABLED=True):
+            resp = self.client.post(
+                reverse('sesame-generate'), {'email': self.user.email}
+            )
+            self.assertEqual(resp.status_code, 200)
+            self.assertEqual(resp.data, {'status': 'ok'})
+            self.assertEqual(len(mail.outbox), 1)
+            token = mail.outbox[0].body.split('/')[-1].split('\n')[0][8:]
+
+        # not login
+        resp = self.client.get(reverse('sesame-login') + '?sesame=' + token)
+        self.assertEqual(resp.status_code, 403)
+
+        # no generation by default
+        resp = self.client.post(reverse('sesame-generate'), {'email': self.user.email})
+        self.assertEqual(resp.status_code, 403)
+        self.assertEqual(resp.data, {'status': 'error'})
+        self.assertEqual(len(mail.outbox), 1)
+
+    @override_settings(MAGIC_LINK_ENABLED=True)
     def test_duplicate_email(self):
         """Test that duplicate email addresses do not raise a server error."""
         User = get_user_model()
@@ -1880,6 +1999,7 @@ class MagicLoginTest(InvenTreeTestCase):
         self.assertEqual(resp.data, {'status': 'ok'})
         self.assertEqual(len(mail.outbox), 0)
 
+    @override_settings(MAGIC_LINK_ENABLED=True)
     def test_forged_host_header(self):
         """Emailed login and password reset links must not use the request Host header.
 
@@ -1978,6 +2098,7 @@ class MagicLoginTest(InvenTreeTestCase):
             self.client.login(username=self.username, password='wrong-password')
         )
 
+    @override_settings(MAGIC_LINK_ENABLED=True)
     def test_backend_token_login(self):
         """The magic login backend still authenticates a valid sesame token."""
         from django.contrib.auth import authenticate

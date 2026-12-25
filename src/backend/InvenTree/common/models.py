@@ -3111,7 +3111,7 @@ class Parameter(InvenTreeAuditMixin, UpdatedUserMixin, InvenTreeMetadataModel):
                         break
             except ValidationError as exc:
                 # Re-throw the ValidationError against the 'data' field
-                raise ValidationError({'data': exc.message})
+                raise InvenTree.exceptions.field_validation_error(exc, 'data')
             except Exception:
                 InvenTree.exceptions.log_error('validate_parameter', plugin=plugin.slug)
 
@@ -3668,6 +3668,20 @@ class BarcodeScanResult(InvenTreeModel):
     )
 
 
+DATA_OUTPUT_DIR = 'data_output'
+
+
+def rename_data_output(instance, filename: str) -> str:
+    """Return the storage path for a DataOutput file.
+
+    Each output file is stored in its own randomly named subdirectory,
+    so that the requested filename is preserved exactly,
+    the resulting URL cannot be guessed by other users,
+    and the file is not overwritten on S3.
+    """
+    return os.path.join(DATA_OUTPUT_DIR, uuid.uuid4().hex, os.path.basename(filename))
+
+
 class DataOutput(models.Model):
     """Model for storing generated data output from various processes.
 
@@ -3714,7 +3728,9 @@ class DataOutput(models.Model):
 
     plugin = models.CharField(max_length=100, blank=True, null=True)
 
-    output = models.FileField(upload_to='data_output', blank=True, null=True)
+    output = models.FileField(
+        upload_to=rename_data_output, max_length=255, blank=True, null=True
+    )
 
     errors = models.JSONField(blank=True, null=True)
 

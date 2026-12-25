@@ -51,7 +51,7 @@ Adds support for use of [generic attachments](../concepts/attachments.md) with a
 
 ### InvenTreeAuditMixin
 
-Adds support for [audit tracking](../concepts/audit.md) of model instances, including API and user interface generation.
+Adds support for [audit tracking](../concepts/audit.md) of model instances, including API and user interface generation. Refer to [Audit History](#audit-history) below for details.
 
 ### InvenTreeBarcodeMixin
 
@@ -98,6 +98,151 @@ An optional constant `REFERENCE_PATTERN_SETTING` on the model class can be point
 ### InvenTreeTagsMixin
 
 Adds the required mechanism for defining [tags](../concepts/tags.md) for model instances.
+
+## Audit History
+
+Custom models can record their change history in the InvenTree [audit log](../concepts/audit.md), in the same way as the built-in models. To opt a model in to the audit log, inherit from `InvenTreeAuditMixin`:
+
+```python
+from django.db import models
+
+from generic.models.modelmixins import InvenTreeAuditMixin
+
+
+class MyModel(InvenTreeAuditMixin, models.Model):
+    name = models.CharField(max_length=100)
+    part = models.ForeignKey('part.Part', on_delete=models.CASCADE)
+```
+
+Every concrete model which inherits from `InvenTreeAuditMixin` is registered with the audit log when the plugin is loaded. No further registration is required. Once registered:
+
+- Each create, update and delete operation against the model is recorded in the audit log
+- The model is available as a model type filter in the audit log API and in the *Audit Log* panel of the [Admin Center](../settings/admin.md)
+- The model reports the `history` [model feature](#generic-model-feature-mixins), which is used by the user interface to display a *History* panel for the model
+
+!!! info "Audit Log Settings"
+    Changes are only recorded while the audit log is enabled, and are subject to the same [settings](../concepts/audit.md#settings) as all other audit entries.
+
+### Configuration
+
+The behavior of the audit log for a model is configured using the following class attributes:
+
+| Attribute | Description |
+| --- | --- |
+| `AUDIT_EXCLUDE_FIELDS` | Fields which are never recorded (e.g. derived or internally calculated values) |
+| `AUDIT_INCLUDE_FIELDS` | If specified, *only* these fields are recorded |
+| `AUDIT_MASK_FIELDS` | Fields whose values are masked - the change is recorded, but the value is not |
+| `AUDIT_M2M_FIELDS` | Many-to-many fields which are tracked (these are not tracked by default) |
+| `AUDIT_PARENT_FIELD` | Name of the field which links to a *parent* object (see [Parent Linkage](#parent-linkage)) |
+| `AUDIT_REQUIRE_PARENT_PERMISSION` | If `True`, entries are only visible to users who may view the *parent* object |
+| `AUDIT_VIEW_RESTRICTION` | Restrict the audit history to `'staff'` or `'superuser'` users |
+| `AUDIT_EVENT_TYPES` | Enumeration of named event types which can be recorded against the model (see [Events](#events)) |
+| `AUDIT_CONTEXT_FIELDS` | Fields whose current values are captured as a snapshot in *every* audit entry, even if they did not change |
+
+Some fields are never recorded for any model, including `metadata`, the tree structure fields of `InvenTreeTree` models, and automatically updated timestamp fields (`updated`, `updated_at` and `last_updated`).
+
+For finer control, the following methods can be overridden:
+
+| Method | Description |
+| --- | --- |
+| `should_audit()` | Return `False` to skip recording audit entries for a particular instance |
+| `is_audit_masked()` | Return `True` to mask *all* values recorded against a particular instance |
+| `get_audit_parent_reference()` | Return a `(ContentType, pk)` reference to the parent object, where the parent is not linked by a foreign key |
+| `get_audit_context(action, changes)` | Return a dict of values to record as a snapshot alongside each audit entry |
+
+```python
+class MyModel(InvenTreeAuditMixin, models.Model):
+
+    # Cached values which are recalculated automatically
+    AUDIT_EXCLUDE_FIELDS = ('cached_total',)
+
+    # Record that the secret changed, but not its value
+    AUDIT_MASK_FIELDS = ('api_secret',)
+```
+
+### Parent Linkage
+
+If a model is a "child" of another object, the changes made to the model can be displayed in the history of the parent object. For example, changes to a purchase order line item are displayed in the history of the purchase order.
+
+Set `AUDIT_PARENT_FIELD` to the name of a foreign key field which links to the parent object:
+
+```python
+class MyModel(InvenTreeAuditMixin, models.Model):
+    AUDIT_PARENT_FIELD = 'part'
+
+    part = models.ForeignKey('part.Part', on_delete=models.CASCADE)
+```
+
+Changes to `MyModel` instances will now appear in the *History* panel of the linked part. The parent may be a built-in model, or another model defined by the plugin.
+
+If the parent is not linked by a foreign key (e.g. it is identified by a generic `model_type` / `model_id` pair), override `get_audit_parent_reference()` instead. The reference is resolved without fetching the parent object, so that it can still be recorded when the parent is deleted.
+
+### Events
+
+In addition to field changes, a model can record named *events* in the audit log - for example, to describe an operation which affects multiple fields or multiple items. Refer to the [audit log documentation](../concepts/audit.md#events) for more information on events.
+
+The event types which can be recorded against a model are defined by the `AUDIT_EVENT_TYPES` attribute, which can be a Django `IntegerChoices` class:
+
+```python
+from django.db import models
+from django.utils.translation import gettext_lazy as _
+
+from audit.helpers import audit_event, log_event
+from generic.models.modelmixins import InvenTreeAuditMixin
+
+
+class CalibrationEvent(models.IntegerChoices):
+    CALIBRATED = 10, _('Calibrated')
+    FAILED = 20, _('Calibration failed')
+
+
+class Instrument(InvenTreeAuditMixin, models.Model):
+    AUDIT_EVENT_TYPES = CalibrationEvent
+
+    calibration_date = models.DateField(null=True)
+
+    def calibrate(self, date, notes=''):
+        # The event is attached to the audit entry recorded when the instance is saved
+        with audit_event(self, CalibrationEvent.CALIBRATED, notes=notes):
+            self.calibration_date = date
+            self.save()
+
+    def report_failure(self, notes=''):
+        # Record an event without saving the instance
+        log_event(self, CalibrationEvent.FAILED, notes=notes, deltas={'reason': 'drift'})
+```
+
+The `audit_event` context manager attaches the event to the first audit entry recorded for the instance within the context. If no entry is recorded (e.g. no fields were changed), a separate entry is created for the event when the context exits. The `log_event` function records an event which does not involve saving the instance.
+
+Both functions accept optional `notes`, `deltas` (a dict of additional information, which may include references to other model instances) and `actor` (the user who performed the event, which defaults to the user of the current request) arguments.
+
+### Bulk Operations
+
+Changes made with `QuerySet.update()`, `bulk_create()` or `bulk_update()` bypass the model signals which the audit log relies on, and so are **not** recorded. To record these changes, use the bulk helper functions provided by the `audit.helpers` module:
+
+| Function | Replaces |
+| --- | --- |
+| `audited_update(queryset, **values)` | `queryset.update(**values)` |
+| `audited_bulk_create(model, objs)` | `Model.objects.bulk_create(objs)` |
+| `audited_bulk_update(model, objs, fields)` | `Model.objects.bulk_update(objs, fields)` |
+
+### Permissions
+
+A user can only view the audit history of a model which they have permission to *view*. As plugin models are not part of the InvenTree [role system](../concepts/permissions.md), the permission check falls back to the standard Django permission (e.g. `my_plugin.view_mymodel`), and then to the `check_user_permission` method of the model class (if defined). Refer to the [model permissions](./mixins/app.md#model-permissions) documentation for more information.
+
+!!! warning "Superuser Only"
+    Unless the model implements a custom `check_user_permission` method (or users are explicitly granted the Django model permission), the audit history of a plugin model is only visible to superusers.
+
+When a model specifies a parent (see [Parent Linkage](#parent-linkage)), the history of the parent object includes entries for the model. These entries are still filtered by the permissions of the user against the model itself.
+
+### User Interface
+
+The *History* panel is displayed automatically on the detail pages of built-in models (such as parts and stock items), and includes entries for any linked child models - including those defined by plugins.
+
+Pages which are rendered by a plugin (e.g. a custom detail page for a plugin model) do **not** display a *History* panel automatically. Use [parent linkage](#parent-linkage) to display the history of a plugin model against a built-in model, or query the audit log API directly to display the history within a custom panel.
+
+!!! info "Deactivating a Plugin"
+    When a plugin is deactivated, existing audit entries for its models are retained in the database. While the plugin is inactive, these entries are only visible to superusers.
 
 ## Generic Model Feature Mixins
 

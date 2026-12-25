@@ -74,7 +74,6 @@ class PluginMixinEnum(StringEnum):
     LOCATE = 'locate'
     MACHINE = 'machine'
     MAIL = 'mail'
-    NAVIGATION = 'navigation'
     NOTIFICATION = 'notification'
     REPORT = 'report'
     SCHEDULE = 'schedule'
@@ -181,10 +180,7 @@ class MetaBase:
     @mark_final
     def is_active(self) -> bool:
         """Return True if this plugin is currently active."""
-        # Mandatory plugins are always considered "active"
-        if self.is_mandatory():
-            return True
-
+        # A single lookup: PluginConfig.is_active() also treats mandatory plugins as active
         config = self.plugin_config()
 
         if config:

@@ -4,6 +4,8 @@ import json
 import re
 from datetime import timedelta
 from http.cookies import SimpleCookie
+from unittest import mock
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -13,9 +15,16 @@ from django.urls import Resolver404, resolve, reverse
 from django.utils import timezone
 
 from allauth.account.models import EmailAddress
+from allauth.mfa.models import Authenticator
 from drf_spectacular.generators import EndpointEnumerator
 from oauth2_provider.contrib.rest_framework.authentication import OAuth2Authentication
-from oauth2_provider.models import AccessToken, Application
+from oauth2_provider.models import (
+    AccessToken,
+    Application,
+    DeviceGrant,
+    Grant,
+    RefreshToken,
+)
 from rest_framework import permissions
 from rest_framework.test import APIClient
 
@@ -24,7 +33,12 @@ from InvenTree.schema import combine_scope_alternatives
 from InvenTree.unit_test import InvenTreeAPITestCase
 from users.authentication import ExtendedOAuth2Authentication
 from users.models import ApiToken
-from users.oauth2_scopes import DEFAULT_READ, DEFAULT_STAFF, oauth2_scopes
+from users.oauth2_scopes import (
+    DEFAULT_READ,
+    DEFAULT_STAFF,
+    DEFAULT_WRITE,
+    oauth2_scopes,
+)
 
 # Any client which is not a browser can set a matching CSRF cookie and header
 CSRF_TOKEN = 'A' * 32
@@ -49,6 +63,7 @@ class OAuth2ScopeTests(InvenTreeAPITestCase):
             client_type=Application.CLIENT_CONFIDENTIAL,
             authorization_grant_type=Application.GRANT_AUTHORIZATION_CODE,
             redirect_uris='https://example.com/callback',
+            algorithm=Application.RS256_ALGORITHM,
         )
 
     def get_token(self, scope: str, user=None) -> AccessToken:
@@ -86,6 +101,203 @@ class OAuth2ScopeTests(InvenTreeAPITestCase):
             HTTP_X_CSRFTOKEN=CSRF_TOKEN,
         )
 
+    def token_request(self, application, **data):
+        """Exchange an OAuth grant without a browser session."""
+        return self.client.post(
+            reverse('oauth2_provider:token'),
+            urlencode({'client_id': application.client_id, **data}),
+            content_type='application/x-www-form-urlencoded',
+        )
+
+    def enroll_mfa(self):
+        """Register an MFA authenticator for the test user."""
+        Authenticator.objects.create(
+            user=self.user, type=Authenticator.Type.TOTP, data={'secret': 'abc'}
+        )
+
+    @override_settings(MFA_ENABLED=True)
+    def test_oauth_token_mfa_enforcement(self):
+        """Existing OAuth bearer tokens follow enrollment and active-user policy."""
+        token = self.get_token(f'openid {DEFAULT_READ}')
+        url = reverse('api-user-profile')
+
+        with mock.patch.dict('os.environ', {'INVENTREE_LOGIN_ENFORCE_MFA': 'False'}):
+            self.assertEqual(self.oauth2_request(token, 'GET', url).status_code, 200)
+
+        with mock.patch.dict('os.environ', {'INVENTREE_LOGIN_ENFORCE_MFA': 'True'}):
+            self.assertEqual(self.oauth2_request(token, 'GET', url).status_code, 401)
+            self.assertEqual(
+                self.oauth2_request(
+                    token, 'GET', reverse('oauth2_provider:user-info')
+                ).status_code,
+                401,
+            )
+            self.assertEqual(
+                self.oauth2_request(token, 'GET', reverse('auth-check')).status_code,
+                401,
+            )
+            with override_settings(MFA_ENABLED=False):
+                self.assertEqual(
+                    self.oauth2_request(token, 'GET', url).status_code, 200
+                )
+            self.enroll_mfa()
+            self.assertEqual(self.oauth2_request(token, 'GET', url).status_code, 200)
+            self.assertEqual(
+                self.oauth2_request(
+                    token, 'GET', reverse('oauth2_provider:user-info')
+                ).status_code,
+                200,
+            )
+            self.user.is_active = False
+            self.user.save()
+            self.assertEqual(self.oauth2_request(token, 'GET', url).status_code, 401)
+
+        with mock.patch.dict('os.environ', {'INVENTREE_LOGIN_ENFORCE_MFA': 'False'}):
+            self.assertEqual(self.oauth2_request(token, 'GET', url).status_code, 401)
+
+    @override_settings(MFA_ENABLED=True)
+    def test_oauth_refresh_mfa_enforcement(self):
+        """Refresh tokens cannot mint credentials for unenrolled or inactive users."""
+        self.application.client_type = Application.CLIENT_PUBLIC
+        self.application.save()
+        access_token = self.get_token(f'openid {DEFAULT_READ}')
+        refresh = RefreshToken.objects.create(
+            user=self.user,
+            application=self.application,
+            access_token=access_token,
+            token='refresh-token-for-mfa-test',
+        )
+        data = {'grant_type': 'refresh_token', 'refresh_token': refresh.token}
+
+        with mock.patch.dict('os.environ', {'INVENTREE_LOGIN_ENFORCE_MFA': 'False'}):
+            response = self.token_request(self.application, **data)
+            self.assertEqual(response.status_code, 200)
+            data['refresh_token'] = response.json()['refresh_token']
+
+        with mock.patch.dict('os.environ', {'INVENTREE_LOGIN_ENFORCE_MFA': 'True'}):
+            token_count = AccessToken.objects.count()
+            response = self.token_request(self.application, **data)
+            self.assertEqual(response.status_code, 400)
+            self.assertEqual(response.json()['error'], 'invalid_grant')
+            self.assertEqual(AccessToken.objects.count(), token_count)
+
+            self.enroll_mfa()
+            self.user.is_active = False
+            self.user.save()
+            self.assertEqual(
+                self.token_request(self.application, **data).status_code, 400
+            )
+
+            self.user.is_active = True
+            self.user.save()
+            self.assertEqual(
+                self.token_request(self.application, **data).status_code, 200
+            )
+
+    @override_settings(MFA_ENABLED=True)
+    def test_oauth_authorization_code_mfa_enforcement(self):
+        """A code issued before enforcement cannot bypass enrollment."""
+        self.application.client_type = Application.CLIENT_PUBLIC
+        self.application.save()
+        verifier = 'a' * 43
+        grant = Grant.objects.create(
+            user=self.user,
+            application=self.application,
+            code='authorization-code-for-mfa-test',
+            expires=timezone.now() + timedelta(minutes=5),
+            redirect_uri='https://example.com/callback',
+            scope=f'openid {DEFAULT_READ}',
+            code_challenge=verifier,
+            code_challenge_method='plain',
+        )
+        data = {
+            'grant_type': 'authorization_code',
+            'code': grant.code,
+            'redirect_uri': grant.redirect_uri,
+            'code_verifier': verifier,
+        }
+
+        with mock.patch.dict('os.environ', {'INVENTREE_LOGIN_ENFORCE_MFA': 'True'}):
+            response = self.token_request(self.application, **data)
+            self.assertEqual(response.status_code, 400)
+            self.assertEqual(response.json()['error'], 'invalid_grant')
+            self.enroll_mfa()
+            self.user.is_active = False
+            self.user.save()
+            self.assertEqual(
+                self.token_request(self.application, **data).status_code, 400
+            )
+            self.user.is_active = True
+            self.user.save()
+            self.assertEqual(
+                self.token_request(self.application, **data).status_code, 200
+            )
+
+    @override_settings(MFA_ENABLED=True)
+    def test_oauth_password_grant_mfa_enforcement(self):
+        """Password grants cannot bypass MFA, including for enrolled users."""
+        self.application.client_type = Application.CLIENT_PUBLIC
+        self.application.authorization_grant_type = Application.GRANT_PASSWORD
+        self.application.save()
+        data = {
+            'grant_type': 'password',
+            'username': self.username,
+            'password': self.password,
+            'scope': DEFAULT_READ,
+        }
+
+        with mock.patch.dict('os.environ', {'INVENTREE_LOGIN_ENFORCE_MFA': 'False'}):
+            self.assertEqual(
+                self.token_request(self.application, **data).status_code, 200
+            )
+            self.enroll_mfa()
+            self.assertEqual(
+                self.token_request(self.application, **data).status_code, 400
+            )
+
+        Authenticator.objects.filter(user=self.user).delete()
+        with mock.patch.dict('os.environ', {'INVENTREE_LOGIN_ENFORCE_MFA': 'True'}):
+            self.assertEqual(
+                self.token_request(self.application, **data).status_code, 400
+            )
+
+    @override_settings(MFA_ENABLED=True, USE_TZ=True)
+    def test_oauth_device_grant_mfa_enforcement(self):
+        """A device grant approved before enforcement cannot bypass enrollment."""
+        self.application.client_type = Application.CLIENT_PUBLIC
+        self.application.authorization_grant_type = Application.GRANT_DEVICE_CODE
+        self.application.save(update_fields=['client_type', 'authorization_grant_type'])
+        device = DeviceGrant.objects.create(
+            user=self.user,
+            client_id=self.application.client_id,
+            device_code='device-code-for-mfa-test',
+            user_code='TEST-CODE',
+            expires=timezone.now() + timedelta(minutes=5),
+            scope=DEFAULT_READ,
+            status=DeviceGrant.AUTHORIZED,
+            interval=0,
+        )
+        data = {
+            'grant_type': Application.GRANT_DEVICE_CODE,
+            'device_code': device.device_code,
+        }
+
+        with mock.patch.dict('os.environ', {'INVENTREE_LOGIN_ENFORCE_MFA': 'True'}):
+            response = self.token_request(self.application, **data)
+            self.assertEqual(response.status_code, 400)
+            self.assertEqual(response.json()['error'], 'access_denied')
+            self.enroll_mfa()
+            self.user.is_active = False
+            self.user.save()
+            self.assertEqual(
+                self.token_request(self.application, **data).status_code, 400
+            )
+            self.user.is_active = True
+            self.user.save()
+            self.assertEqual(
+                self.token_request(self.application, **data).status_code, 200
+            )
+
     def test_reported_user_escalation(self):
         """A read-only token of a staff user must not be able to modify users or their groups."""
         victim = get_user_model().objects.create_user('victim', password='password')
@@ -113,6 +325,61 @@ class OAuth2ScopeTests(InvenTreeAPITestCase):
 
         victim.refresh_from_db()
         self.assertTrue(victim.is_staff)
+
+    def test_staff_endpoints_require_staff_scope(self):
+        """Staff-only endpoints require the staff scope - general read/write scopes are not sufficient."""
+        from error_report.models import Error
+
+        error = Error.objects.create()
+        detail = reverse('api-error-detail', kwargs={'pk': error.pk})
+
+        read_urls = [
+            reverse('api-error-list'),
+            detail,
+            reverse('api-task-overview'),
+            reverse('api-pending-task-list'),
+            reverse('api-scheduled-task-list'),
+            reverse('api-failed-task-list'),
+        ]
+
+        write_requests = [
+            ('DELETE', detail, None),
+            ('DELETE', reverse('api-error-list'), {'items': [error.pk]}),
+            ('DELETE', reverse('api-pending-task-list'), {'items': [1]}),
+            ('DELETE', reverse('api-failed-task-list'), {'items': [1]}),
+            ('POST', reverse('api-currency-refresh'), None),
+        ]
+
+        token = self.get_token(f'openid {DEFAULT_READ} {DEFAULT_WRITE}')
+
+        for url in read_urls:
+            response = self.oauth2_request(token, 'GET', url)
+            self.assertEqual(response.status_code, 403, url)
+
+        for method, url, data in write_requests:
+            response = self.oauth2_request(token, method, url, data)
+            self.assertEqual(response.status_code, 403, f'{method} {url}')
+
+        self.assertTrue(Error.objects.filter(pk=error.pk).exists())
+
+        # With the staff scope, the token can access the endpoints (as the user is staff)
+        token = self.get_token(f'openid {DEFAULT_STAFF}')
+
+        for url in read_urls:
+            response = self.oauth2_request(token, 'GET', url)
+            self.assertEqual(response.status_code, 200, url)
+
+        response = self.oauth2_request(token, 'DELETE', detail)
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(Error.objects.filter(pk=error.pk).exists())
+
+        # A non-staff user cannot access the endpoints, even with the staff scope
+        self.user.is_staff = False
+        self.user.save()
+
+        for url in read_urls:
+            response = self.oauth2_request(token, 'GET', url)
+            self.assertEqual(response.status_code, 403, url)
 
     def test_write_requires_role_scope(self):
         """Creating an object requires the 'add' scopes for the associated roles."""

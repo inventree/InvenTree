@@ -143,6 +143,7 @@ class ImporterTest(ImporterMixin, InvenTreeTestCase):
         # This must not raise: TypeError: Object of type datetime is not JSON serializable
         DataImportRow.objects.bulk_create([row])
         row = DataImportRow.objects.get(session=session, row_index=0)
+        assert row.row_data is not None
         self.assertEqual(row.row_data['COMMENT'], '2024-05-01T12:30:00')
 
     def test_convert_date_field(self):
@@ -250,6 +251,7 @@ class ImporterTest(ImporterMixin, InvenTreeTestCase):
 
         mappings = {m.field: m.column for m in session.column_mappings.all()}
 
+        assert session.columns is not None
         columns = list(session.columns)
         self.assertLess(columns.index('Company name'), columns.index('Contact'))
 
@@ -288,7 +290,7 @@ class ImporterTest(ImporterMixin, InvenTreeTestCase):
         session.extract_columns()
 
         # Extracted column names should have whitespace stripped
-        for col in session.columns:
+        for col in session.columns or []:
             self.assertEqual(col, col.strip())
 
         # Field mappings should be created correctly, against the *stripped* names
@@ -1105,10 +1107,12 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         self.assertFalse(row.valid)
         self.assertFalse(row.complete)
         self.assertIn('part', row.errors)
+        assert row.row_data is not None
         self.assertEqual(row.row_data['Part'], 'unknown-part')
         self.assertEqual(StockItem.objects.count(), initial_count)
 
         original_row_data = row.row_data.copy()
+        assert row.data is not None
         corrected_data = {**row.data, 'part': part.pk}
 
         # Correct the part reference through the same API used by the UI.
@@ -1123,6 +1127,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
 
         # The correction must persist and clear the previous validation error.
         row.refresh_from_db()
+        assert row.data is not None
         self.assertEqual(row.data['part'], part.pk)
         self.assertTrue(row.valid)
         self.assertFalse(row.errors)
@@ -1268,6 +1273,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
 
         self.assertFalse(locked_row.complete)
         self.assertFalse(locked_row.valid)
+        assert locked_row.errors is not None
         self.assertIn('non_field_errors', locked_row.errors)
         self.assertIn('locked', str(locked_row.errors['non_field_errors']))
 
@@ -1345,6 +1351,7 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         # The error is recorded against the failing row
         self.assertFalse(bad_row.complete)
         self.assertFalse(bad_row.valid)
+        assert bad_row.errors is not None
         msg = str(bad_row.errors['non_field_errors'])
         self.assertIn('RuntimeError', msg)
         # Exception details are not exposed outside of DEBUG mode
@@ -2747,3 +2754,329 @@ class ImportFailureTest(ImporterMixin, InvenTreeAPITestCase):
         session.refresh_from_db()
         self.assertEqual(session.status, DataImportStatusCode.PROCESSING.value)
         self.assertEqual(session.rows.count(), 12)
+
+
+class DataFileLimitTest(ImporterMixin, InvenTreeAPITestCase):
+    """Tests for the size and dimension limits applied when loading a data file.
+
+    The limits must be enforced *before* the file is fully parsed,
+    so that a small (or highly compressed) file cannot consume excessive resources.
+    """
+
+    roles = []
+
+    def csv_file(self, rows: int, cols: int = 2, name: str = 'data.csv') -> ContentFile:
+        """Construct a CSV file with a header row and the given number of data rows."""
+        lines = [','.join(f'col{c}' for c in range(cols))]
+        lines += [','.join(str(r) for _ in range(cols)) for r in range(rows)]
+        return ContentFile('\n'.join(lines).encode(), name)
+
+    def xlsx_bytes(self, rows: int, cols: int = 2) -> bytes:
+        """Construct an xlsx file with a header row and the given number of data rows."""
+        import io
+
+        import openpyxl
+
+        workbook = openpyxl.Workbook()
+        sheet = workbook.active
+        sheet.append([f'col{c}' for c in range(cols)])
+
+        for r in range(rows):
+            sheet.append([r] * cols)
+
+        output = io.BytesIO()
+        workbook.save(output)
+        return output.getvalue()
+
+    def rewrite_xlsx(self, data: bytes, func) -> bytes:
+        """Rewrite each member of an xlsx archive with the provided function."""
+        import io
+        import zipfile
+
+        output = io.BytesIO()
+
+        with (
+            zipfile.ZipFile(io.BytesIO(data)) as src,
+            zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as dst,
+        ):
+            for info in src.infolist():
+                dst.writestr(info.filename, func(info.filename, src.read(info)))
+
+        return output.getvalue()
+
+    def sheet_xml(self, func):
+        """Return a rewrite function which modifies only the worksheet XML."""
+
+        def rewrite(filename, content):
+            if filename == 'xl/worksheets/sheet1.xml':
+                return func(content.decode()).encode()
+            return content
+
+        return rewrite
+
+    def assertRejected(self, data_file, message: str, **kwargs):
+        """Assert that the data file is rejected with the provided message."""
+        from django.core.exceptions import ValidationError
+
+        from importer.operations import load_data_file
+
+        with self.assertRaises(ValidationError) as ctx:
+            load_data_file(data_file, **kwargs)
+
+        self.assertIn(message, str(ctx.exception))
+
+    def test_csv_limits(self):
+        """Row and column limits for delimited text files."""
+        from importer.operations import load_data_file
+
+        dataset = load_data_file(self.csv_file(10), max_rows=10)
+        self.assertEqual(len(dataset), 10)
+
+        self.assertRejected(self.csv_file(11), 'too many rows', max_rows=10)
+        self.assertRejected(self.csv_file(1, cols=6), 'too many columns', max_cols=5)
+
+        # Empty rows are ignored by tablib, and so are not counted
+        data = ContentFile(b'a,b\n' + b'1,2\n\n\n\n' * 10, 'data.csv')
+        self.assertEqual(len(load_data_file(data, max_rows=10)), 10)
+
+        # TSV files use a different delimiter
+        data = ContentFile(b'a\tb\n' + b'1\t2\n' * 11, 'data.tsv')
+        self.assertRejected(data, 'too many rows', max_rows=10)
+
+        # An oversized field is reported as a validation error (not a server error)
+        data = ContentFile(b'a,b\n"' + b'x' * 200_000 + b'",1\n', 'data.csv')
+        self.assertRejected(data, 'Could not parse data file')
+
+    def test_xlsx_limits(self):
+        """Row and column limits for Excel files."""
+        from importer.operations import load_data_file
+
+        dataset = load_data_file(
+            ContentFile(self.xlsx_bytes(10), 'data.xlsx'), max_rows=10
+        )
+        self.assertEqual(len(dataset), 10)
+
+        self.assertRejected(
+            ContentFile(self.xlsx_bytes(11), 'data.xlsx'), 'too many rows', max_rows=10
+        )
+
+        self.assertRejected(
+            ContentFile(self.xlsx_bytes(1, cols=6), 'data.xlsx'),
+            'too many columns',
+            max_cols=5,
+        )
+
+    def test_xlsx_sparse_rows(self):
+        """A single cell at a very high row index is rejected without filling every row."""
+        data = self.rewrite_xlsx(
+            self.xlsx_bytes(1),
+            self.sheet_xml(
+                lambda xml: xml.replace(
+                    '</sheetData>',
+                    '<row r="1000000"><c r="A1000000" t="n"><v>1</v></c></row></sheetData>',
+                ).replace('<dimension ref="A1:B2"/>', '')
+            ),
+        )
+
+        self.assertRejected(ContentFile(data, 'data.xlsx'), 'too many rows')
+
+    def test_xlsx_wide_rows(self):
+        """A cell at a very high column index is rejected, with or without a dimension tag."""
+        wide_cell = '<c r="XFD2" t="n"><v>1</v></c></row>'
+
+        # The dimension tag declares the full sheet width
+        data = self.rewrite_xlsx(
+            self.xlsx_bytes(1),
+            self.sheet_xml(
+                lambda xml: xml.replace('A1:B2', 'A1:XFD2').replace(
+                    '</row>', wide_cell, 2
+                )
+            ),
+        )
+        self.assertRejected(ContentFile(data, 'data.xlsx'), 'too many columns')
+
+        # No dimension tag, so the width is only discovered while reading the rows
+        data = self.rewrite_xlsx(
+            self.xlsx_bytes(1),
+            self.sheet_xml(
+                lambda xml: xml.replace('<dimension ref="A1:B2"/>', '').replace(
+                    '</row>', wide_cell
+                )
+            ),
+        )
+        self.assertNotIn(b'<dimension', data)
+        self.assertRejected(ContentFile(data, 'data.xlsx'), 'too many columns')
+
+    def test_xlsx_uncompressed_size(self):
+        """A highly compressed xlsx file is rejected before it is decompressed."""
+        # Pad the shared strings table - which openpyxl loads in full on open
+        data = self.rewrite_xlsx(
+            self.xlsx_bytes(1),
+            lambda filename, content: (
+                content + b' ' * 1_000_000
+                if filename == 'xl/worksheets/sheet1.xml'
+                else content
+            ),
+        )
+
+        # The compressed file is small, but the uncompressed size exceeds the limit
+        self.assertLess(len(data), 50_000)
+
+        with mock.patch('importer.validators.IMPORTER_MAX_UNCOMPRESSED_SIZE', 500_000):
+            self.assertRejected(
+                ContentFile(data, 'data.xlsx'), 'exceeds maximum size limit'
+            )
+
+    def test_invalid_xlsx(self):
+        """Malformed Excel files are reported as validation errors."""
+        self.assertRejected(
+            ContentFile(b'not a zip file', 'data.xlsx'), 'Could not read Excel file'
+        )
+
+        # Valid zip archive, but not a valid workbook
+        data = self.rewrite_xlsx(
+            self.xlsx_bytes(1), self.sheet_xml(lambda xml: xml[: len(xml) // 2])
+        )
+        self.assertRejected(ContentFile(data, 'data.xlsx'), 'Could not read Excel file')
+
+    def test_file_size(self):
+        """The file size limit is enforced on the data actually read."""
+        with mock.patch('importer.validators.IMPORTER_MAX_FILE_SIZE', 100):
+            self.assertRejected(self.csv_file(50), 'exceeds maximum size limit')
+
+    def test_api_row_limit(self):
+        """A user without any roles cannot bypass the row limit via the API.
+
+        'parameter' imports require no role permissions, so this is reachable
+        by any authenticated user.
+        """
+        from importer.validators import IMPORTER_MAX_ROWS
+
+        response = self.post(
+            reverse('api-importer-session-list'),
+            {
+                'model_type': 'parameter',
+                'data_file': ContentFile(
+                    self.xlsx_bytes(IMPORTER_MAX_ROWS + 1), 'data.xlsx'
+                ),
+            },
+            format='multipart',
+            expected_code=400,
+        )
+
+        self.assertIn('too many rows', str(response.data['data_file']))
+        self.assertEqual(DataImportSession.objects.count(), 0)
+
+    def assertDatasetsEqual(self, actual, expected):
+        """Assert that two tablib datasets contain the same headers and rows."""
+        self.assertEqual(actual.headers, expected.headers)
+        self.assertEqual(len(actual), len(expected))
+
+        for a, b in zip(actual, expected, strict=True):
+            self.assertEqual(tuple(a), tuple(b))
+
+    def test_matches_tablib(self):
+        """The streamed dataset matches the dataset produced by tablib directly."""
+        import tablib
+
+        from importer.operations import load_data_file
+
+        files = [
+            # Test data files
+            *[
+                self.helper_file(fn)
+                for fn in os.listdir(
+                    os.path.join(os.path.dirname(__file__), 'test_data')
+                )
+            ],
+            # Short rows (padded), empty rows (skipped), quoted fields
+            ContentFile(b'a,b,c\n1\n\n2,"x,y",3\n\n', 'data.csv'),
+            ContentFile(b'a\tb\n1\t2\n\n3\n', 'data.tsv'),
+            # Non UTF-8 encoding
+            ContentFile(
+                'name,desc\nr\xe9sistance,\xb5F\n'.encode('cp1252'), 'data.csv'
+            ),
+            ContentFile(self.xlsx_bytes(5, cols=3), 'data.xlsx'),
+        ]
+
+        # xlsx with empty rows, and short rows
+        data = self.rewrite_xlsx(
+            self.xlsx_bytes(1),
+            self.sheet_xml(
+                lambda xml: xml.replace('A1:B2', 'A1:B5').replace(
+                    '</sheetData>',
+                    '<row r="5"><c r="A5" t="n"><v>7</v></c></row></sheetData>',
+                )
+            ),
+        )
+        files.append(ContentFile(data, 'data.xlsx'))
+
+        for data_file in files:
+            with self.subTest(name=data_file.name):
+                fmt = data_file.name.split('.')[-1]
+                raw = data_file.read()
+                data_file.seek(0)
+
+                if fmt != 'xlsx' and isinstance(raw, bytes):
+                    try:
+                        raw = raw.decode('utf-8-sig')
+                    except UnicodeDecodeError:
+                        raw = raw.decode('cp1252')
+
+                expected = tablib.Dataset().load(raw, headers=True, format=fmt)
+                self.assertDatasetsEqual(load_data_file(data_file), expected)
+
+    def test_single_parse(self):
+        """Creating an import session via the API parses the data file only once."""
+        import importer.operations
+
+        self.assignRole('part.add')
+
+        for data_file, func in [
+            (self.helper_file('companies.csv'), 'read_text_data'),
+            (ContentFile(self.xlsx_bytes(5), 'data.xlsx'), 'read_xlsx_data'),
+        ]:
+            with (
+                self.subTest(func=func),
+                mock.patch.object(
+                    importer.operations, func, wraps=getattr(importer.operations, func)
+                ) as parser,
+            ):
+                response = self.post(
+                    reverse('api-importer-session-list'),
+                    {'model_type': 'parameter', 'data_file': data_file},
+                    format='multipart',
+                    expected_code=201,
+                )
+
+                self.assertEqual(parser.call_count, 1)
+
+                # Columns were still extracted from the (cached) dataset
+                session = DataImportSession.objects.get(pk=response.data['pk'])
+                self.assertGreater(len(session.columns), 0)
+                self.assertGreater(session.column_mappings.count(), 0)
+
+    def test_cache_key(self):
+        """A cached dataset is only reused for the same load options."""
+        import importer.operations
+
+        data_file = self.csv_file(10)
+
+        with mock.patch.object(
+            importer.operations,
+            'read_text_data',
+            wraps=importer.operations.read_text_data,
+        ) as parser:
+            first = importer.operations.load_data_file(data_file)
+            self.assertIs(importer.operations.load_data_file(data_file), first)
+            self.assertEqual(parser.call_count, 1)
+
+            # Different limits - must be re-parsed (and re-checked)
+            self.assertRejected(data_file, 'too many rows', max_rows=5)
+            self.assertEqual(parser.call_count, 2)
+
+        # An unsaved file reference exposes the cached dataset, without reading the file
+        self.assertIs(importer.operations.get_cached_dataset(data_file), first)
+        self.assertIsNone(
+            importer.operations.get_cached_dataset(self.csv_file(10, name='other.csv'))
+        )

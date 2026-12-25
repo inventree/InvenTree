@@ -296,6 +296,7 @@ export default function SalesOrderLineItemTable({
       ...initialData,
       sale_price_currency: currency
     },
+    keepOpenOption: true,
     onFormSuccess: orderDetailRefresh,
     table: table
   });

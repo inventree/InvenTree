@@ -23,13 +23,13 @@ def plugin_update(queryset, new_status: bool):
         pl_registry.reload_plugins()
 
 
-@admin.action(description='Activate plugin(s)')
+@admin.action(description='Activate plugin(s)', permissions=['activate'])
 def plugin_activate(modeladmin, request, queryset):
     """Activate a set of plugins."""
     plugin_update(queryset, True)
 
 
-@admin.action(description='Deactivate plugin(s)')
+@admin.action(description='Deactivate plugin(s)', permissions=['activate'])
 def plugin_deactivate(modeladmin, request, queryset):
     """Deactivate a set of plugins."""
     plugin_update(queryset, False)
@@ -69,6 +69,23 @@ class PluginConfigAdmin(admin.ModelAdmin):
     inlines = [PluginSettingInline, PluginUserSettingInline]
     exclude = ['metadata']
     search_fields = ['name', 'key']
+
+    def has_activate_permission(self, request):
+        """Only a superuser may activate or deactivate plugins (matches the API)."""
+        return request.user.is_superuser
+
+    def has_delete_permission(self, request, obj=None):
+        """Only a superuser may delete a plugin configuration (matches the API)."""
+        return request.user.is_superuser
+
+    def get_readonly_fields(self, request, obj=None):
+        """Prevent the 'active' field from being edited by non-superusers."""
+        fields = list(super().get_readonly_fields(request, obj))
+
+        if not self.has_activate_permission(request):
+            fields.append('active')
+
+        return fields
 
 
 admin.site.register(models.PluginConfig, PluginConfigAdmin)

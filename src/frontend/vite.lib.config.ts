@@ -14,9 +14,9 @@ import { resolve } from 'node:path';
 import { defineConfig, mergeConfig } from 'vite';
 import dts from 'vite-plugin-dts';
 import { viteExternalsPlugin } from 'vite-plugin-externals';
-import viteConfig from './vite.config';
+import viteConfig from './vite.config.ts';
 
-import { __INVENTREE_VERSION_INFO__ } from './version-info';
+import { __INVENTREE_VERSION_INFO__ } from './version-info.ts';
 
 export default defineConfig((cfg) =>
   mergeConfig(
@@ -52,9 +52,9 @@ export default defineConfig((cfg) =>
         },
         lib: {
           entry: {
-            index: resolve(__dirname, 'lib/index.ts'),
+            index: resolve(import.meta.dirname, 'lib/index.ts'),
             'plugin/InventreeHmrPlugin': resolve(
-              __dirname,
+              import.meta.dirname,
               'lib/plugin/InventreeHmrPlugin.tsx'
             )
           },

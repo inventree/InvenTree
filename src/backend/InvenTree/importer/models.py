@@ -73,6 +73,13 @@ class DataImportSession(models.Model):
         """Save the DataImportSession object."""
         initial = self.pk is None
 
+        # Retrieve any dataset already parsed from the provided file (e.g. during validation)
+        # This must happen *before* saving, as self.data_file is then replaced
+        # with a new reference to the stored file (which would need to be parsed again)
+        dataset = (
+            importer.operations.get_cached_dataset(self.data_file) if initial else None
+        )
+
         self.clean()
 
         super().save(*args, **kwargs)
@@ -81,7 +88,7 @@ class DataImportSession(models.Model):
             # New object - run initial setup
             self.status = DataImportStatusCode.INITIAL.value
             self.progress = 0
-            self.extract_columns()
+            self.extract_columns(dataset=dataset)
 
     timestamp = models.DateTimeField(auto_now_add=True, verbose_name=_('Timestamp'))
 
@@ -258,7 +265,7 @@ class DataImportSession(models.Model):
         except (AttributeError, FieldDoesNotExist):
             return None
 
-    def extract_columns(self) -> None:
+    def extract_columns(self, dataset=None) -> None:
         """Run initial column extraction and mapping.
 
         This method is called when the import session is first created.
@@ -266,9 +273,15 @@ class DataImportSession(models.Model):
         - Extract column names from the data file
         - Create a default mapping for each field in the serializer
         - Find a default "backup" value for each field (if one exists)
+
+        Arguments:
+            dataset: Optional dataset already parsed from the data file (otherwise the file is loaded)
         """
         # Extract list of column names from the file
-        self.columns = importer.operations.extract_column_names(self.data_file)
+        if dataset is not None:
+            self.columns = importer.operations.normalize_headers(dataset.headers)
+        else:
+            self.columns = importer.operations.extract_column_names(self.data_file)
 
         serializer_fields = self.available_fields()
 
@@ -279,7 +292,8 @@ class DataImportSession(models.Model):
 
         matched_columns = set()
 
-        self.field_defaults = self.field_defaults or {}
+        field_defaults = self.field_defaults or {}
+        self.field_defaults = field_defaults
         field_overrides = self.field_overrides or {}
 
         # Create a default mapping for each available field in the database
@@ -296,7 +310,7 @@ class DataImportSession(models.Model):
             # for fields the user hasn't chosen to map or default
             if (
                 not self.update_records
-                and field not in self.field_defaults
+                and field not in field_defaults
                 and 'default' in field_def
             ):
                 self.field_defaults[field] = field_def['default']
@@ -309,7 +323,7 @@ class DataImportSession(models.Model):
             ]
             column_name = ''
 
-            for column in self.columns:
+            for column in self.columns or []:
                 # No title provided for the column
                 if not column:
                     continue
@@ -694,7 +708,7 @@ class DataImportColumnMap(models.Model):
                 'session': _('Column mapping must be linked to a valid import session')
             })
 
-        if self.column and self.column not in self.session.columns:
+        if self.column and self.column not in (self.session.columns or []):
             raise DjangoValidationError({
                 'column': _('Column does not exist in the data file')
             })
@@ -912,7 +926,7 @@ class DataImportRow(models.Model):
                 data[field] = default_values[field]
 
             # If this field is *not* mapped to any column, skip
-            if not col or col not in self.row_data:
+            if not col or col not in (self.row_data or {}):
                 continue
 
             # Extract field type
