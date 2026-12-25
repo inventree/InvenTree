@@ -1,14 +1,18 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 609
+INVENTREE_API_VERSION = 610
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
 
-v609 -> 2026-12-23 : https://github.com/inventree/InvenTree/pull/13640
+v609 -> 2026-12-26 : https://github.com/inventree/InvenTree/pull/13640
     - Adds /api/admin/api-calls/ endpoint, listing calls made by plugins to external APIs (staff users with the admin role)
     - Adds /api/admin/api-calls/summary/ endpoint, summarizing recorded API calls
+
+v609 -> 2026-12-25 : https://github.com/inventree/InvenTree/pull/13435
+    - API endpoints which use role-based permissions now deny access (for non-superusers) when the required role cannot be determined from the endpoint
+    - Plugin API views without a model-backed serializer must declare "role_required"
 
 v608 -> 2026-12-24 : https://github.com/inventree/InvenTree/pull/13647
     - Adds "lead_time_days" field to the SupplierPart API
