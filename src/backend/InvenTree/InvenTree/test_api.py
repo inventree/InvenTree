@@ -1320,15 +1320,20 @@ class RolePermissionCoverageTests(TestCase):
                 if not cls or not issubclass(cls, APIView):
                     continue
 
-                if not any(
-                    issubclass(pc, RolePermission) for pc in cls.permission_classes
-                ):
+                # ViewSet actions may override class attributes (e.g. serializer_class)
+                initkwargs = getattr(entry.callback, 'initkwargs', {})
+
+                permission_classes = initkwargs.get(
+                    'permission_classes', cls.permission_classes
+                )
+
+                if not any(issubclass(pc, RolePermission) for pc in permission_classes):
                     continue
 
-                if getattr(cls, 'role_required', None):
+                if initkwargs.get('role_required', getattr(cls, 'role_required', None)):
                     continue
 
-                view = cls()
+                view = cls(**initkwargs)
                 view.request = None
                 view.kwargs = {}
                 view.format_kwarg = None
@@ -1342,7 +1347,12 @@ class RolePermissionCoverageTests(TestCase):
                     # Model cannot be determined without a real request
                     continue
 
-                offenders.add(f'{cls.__module__}.{cls.__name__}')
+                name = f'{cls.__module__}.{cls.__name__}'
+
+                if actions := getattr(entry.callback, 'actions', None):
+                    name += f' ({", ".join(sorted(actions.values()))})'
+
+                offenders.add(name)
 
         walk(get_resolver().url_patterns)
 
