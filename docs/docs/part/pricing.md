@@ -71,14 +71,14 @@ At the top of the pricing tab, an *Overview* section shows a synopsis of the ava
 
 {{ image("part/pricing_overview.png", "Pricing Overview") }}
 
-This overview tab provides information on the *range* of pricing data available within each category. If pricing data is not available for a given category, it is marked as *No data*.
+This overview tab provides information on the *range* of pricing data available within each category. Only categories which have pricing data available are displayed.
 
 Each price range is calculated in the [Default Currency](../concepts/pricing.md#default-currency), independent of the currency in which the original pricing information is stored. This is necessary for operations such as data sorting, price comparison, etc. Note that while the *overview* information is calculated in a single currency, the original pricing information is still available in the original currency.
 
 Price range data is [cached in the database](#price-data-caching) when underlying pricing information changes.
 
 !!! tip "Refresh Pricing"
-    While pricing data is [automatically updated](#pricing-updates), the user can also manually refresh the pricing calculations manually, by pressing the "Refresh" button in the overview section.
+    While pricing data is [automatically updated](#pricing-updates), the user can also manually refresh the pricing calculations manually, by selecting *Refresh* from the *Pricing Actions* menu in the overview section. This requires the *change* permission for the *Pricing* role.
 
 #### Overall Pricing
 
@@ -123,7 +123,7 @@ If a Part is designated as an *assembly*, then the [Bill of Materials](../manufa
 
 #### BOM Pricing Chart
 
-The BOM *Pricing Chart* displays two separate "pie charts", with minimum and maximum price data for each item in the BOM. Note that prices are only shown for BOM items which have available pricing information.
+The BOM *Pricing Chart* can be displayed as either a *Pie Chart* or a *Bar Chart*. The pie chart shows the maximum total price of each item in the BOM, while the bar chart shows both the minimum and maximum total price. Note that prices are only shown for BOM items which have available pricing information.
 
 !!! info "Complete Pricing Required"
     If pricing data is not available for all items in the BOM, the assembly pricing will be incomplete
