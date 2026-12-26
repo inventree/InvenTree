@@ -1,5 +1,9 @@
 # Runs the installer script on a clean system, and checks that InvenTree is up and running
 #
+# Two scenarios are tested:
+# - install: New installation of the code in this repository
+# - update: Installation of the latest stable release, which is then updated to the code in this repository
+#
 # The installer script (contrib/install.sh) installs the "inventree" package via apt,
 # and the scripts in that package (contrib/packager.io) then perform the actual setup.
 # To test the code in this repository (and not the latest release), the package is built here,
@@ -23,10 +27,18 @@ permissions:
 
 env:
   INVENTREE_SITE_URL: http://localhost
+  # Custom settings, which must be retained when updating
+  CUSTOM_DB: /opt/inventree/data/custom.sqlite3
+  CUSTOM_BACKUP_DIR: /opt/inventree/data/custom_backup
+  CUSTOM_CHECK: .default_locale == "de" and .customize.login_message == "Custom message"
 
 jobs:
   install:
-    name: Install
+    name: ${{ matrix.scenario }}
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [install, update]
     runs-on: ubuntu-26.04
     timeout-minutes: 30
 
@@ -72,6 +84,27 @@ jobs:
             INVENTREE_PLUGIN_FILE=/opt/inventree/plugins.txt
             INVENTREE_CONFIG_FILE=/opt/inventree/config.yaml
             APP_REPO=inventree/InvenTree
+      - name: Install latest stable release
+        if: matrix.scenario == 'update'
+        # The local apt repository is not available yet, so this installs the published package
+        run: sudo INVENTREE_SITE_URL="$INVENTREE_SITE_URL" INVENTREE_DB_NAME="$CUSTOM_DB" bash contrib/install.sh stable
+      - name: Customize settings
+        if: matrix.scenario == 'update'
+        # Use custom (non-default) values, via both supported methods: the config file, and "inventree config:set"
+        run: |
+          printf 'customize:\n  login_message: Custom message\n' | sudo tee -a /etc/inventree/config.yaml
+          sudo inventree config:set INVENTREE_LANGUAGE=de
+          sudo inventree config:set INVENTREE_BACKUP_DIR="$CUSTOM_BACKUP_DIR"
+          sudo inventree restart
+          # Ensure that the custom values are in use before the update
+          sudo test -s "$CUSTOM_DB"
+          for _ in $(seq 1 30); do
+            if curl -fsS "$INVENTREE_SITE_URL/api/" -o api.json && jq -e "$CUSTOM_CHECK" api.json; then break; fi
+            sleep 5
+          done
+          jq -e "$CUSTOM_CHECK" api.json
+          # Keep track of the files which must not be changed by the update
+          sudo sha256sum /etc/inventree/{config.yaml,conf.d/other,secret_key.txt,admin_password.txt} > retained.sha256
       - name: Add package to local apt repository
         # apt selects the highest version, so this package is preferred over the latest release
         env:
@@ -82,10 +115,20 @@ jobs:
           dpkg-scanpackages . | sudo tee Packages
           echo "deb [trusted=yes] file:/srv/apt ./" | sudo tee /etc/apt/sources.list.d/local.list
       - name: Run installer
+        if: matrix.scenario == 'install'
         env:
           # Clear the environment variable, as the package scripts also check the environment of parent processes
           INVENTREE_SITE_URL: ""
         run: sudo bash contrib/install.sh stable --site-url http://localhost
+      - name: Update to local package
+        if: matrix.scenario == 'update'
+        env:
+          # Clear the environment variable, to ensure that the saved site URL is used
+          INVENTREE_SITE_URL: ""
+        # Same command as documented in docs/docs/start/installer.md
+        run: |
+          sudo apt-get update
+          sudo apt-get install --only-upgrade -y inventree
       - name: Validate - installed package
         # Ensure that the local package was installed, and not the latest release
         run: |
@@ -103,11 +146,26 @@ jobs:
         run: |
           systemctl is-active nginx
           test "$(sudo inventree config:get INVENTREE_SITE_URL)" = "$INVENTREE_SITE_URL"
+      - name: Validate - no failed service starts
+        if: matrix.scenario == 'install'
+        # The services must not be started before the python packages are installed
+        run: |
+          if sudo journalctl --no-pager -u 'inventree*' | grep -E "Failed with result|gunicorn: not found|INVE-E14"; then exit 1; fi
       - name: Validate - API
         run: |
           curl -fsS --retry 30 --retry-delay 5 --retry-all-errors "$INVENTREE_SITE_URL/api/" -o api.json
           jq -e '.server == "InvenTree"' api.json
+      - name: Validate - custom settings
+        if: matrix.scenario == 'update'
+        run: |
+          sudo sha256sum -c retained.sha256
+          jq -e "$CUSTOM_CHECK" api.json
+          # The update creates a backup, which must be stored in the custom directory
+          sudo find "$CUSTOM_BACKUP_DIR" -type f | grep .
+          # The custom database must be used, without creating a new one at the default location
+          sudo test ! -e /opt/inventree/data/database.sqlite3
       - name: Validate - admin login
+        # For the update scenario, this also ensures that the existing database is still in use
         # Login in the same way as the web interface: basic auth is disabled for new installs (see config_template.yaml)
         # Password is passed via stdin, to keep it out of the process list
         run: |
@@ -133,4 +191,5 @@ jobs:
         if: failure()
         run: |
           sudo systemctl --no-pager status 'inventree*' nginx || true
+          sudo tail -n 50 /var/log/nginx/error.log || true
           sudo journalctl --no-pager -n 500
