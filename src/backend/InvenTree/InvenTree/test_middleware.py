@@ -402,6 +402,56 @@ class MiddlewareTests(InvenTreeTestCase):
         self.assertNotContains(response, 'INVE-E7')
         self.assertContains(response, 'window.INVENTREE_SETTINGS')
 
+    def test_log_error_null_bytes(self):
+        """NUL bytes must be escaped by log_error, as PostgreSQL cannot store them."""
+        Error.objects.all().delete()
+
+        try:
+            raise ValueError('bad\x00value')
+        except ValueError:
+            log_error('test\x00path')
+
+        # Explicitly provided values must also be escaped
+        log_error(
+            'test', error_name='na\x00me', error_info='in\x00fo', error_data='da\x00ta'
+        )
+
+        errors = list(Error.objects.order_by('pk'))
+        self.assertEqual(len(errors), 2)
+
+        self.assertEqual(errors[0].path, 'test\\x00path')
+        self.assertEqual(errors[0].kind, 'ValueError')
+        self.assertEqual(errors[0].info, 'bad\\x00value')
+        self.assertIn('Traceback', errors[0].data)
+        self.assertNotIn('\x00', errors[0].data)
+
+        self.assertEqual(errors[1].kind, 'na\\x00me')
+        self.assertEqual(errors[1].info, 'in\\x00fo')
+        self.assertEqual(errors[1].data, 'da\\x00ta')
+
+    def test_null_byte_in_path(self):
+        """Any request with a NUL byte in the URL path must be rejected with a 400 error."""
+        task_id = 'd51fea6314974bb6877ba47b52839c27'
+        task_url = reverse('api-task-detail', kwargs={'task_id': task_id})
+
+        # Without the NUL byte, the request reaches the view
+        self.check_path(task_url, 404)
+
+        for url in [
+            task_url.replace(task_id, f'{task_id}%00'),
+            '/api/metadata/part/name/abc%00/',
+            '/api/part/%00/',
+            '/web/%00',
+        ]:
+            with self.subTest(url=url):
+                response = self.check_path(url, 400)
+                self.assertIn('Null characters', response.json()['detail'])
+
+        # The check also applies to other methods, and unauthenticated requests
+        self.client.logout()
+        response = self.client.post(task_url.replace(task_id, '%00'))
+        self.assertEqual(response.status_code, 400)
+
     def test_site_url_checks(self):
         """Test that the site URL check is correctly working."""
         # simple setup
