@@ -182,7 +182,7 @@ install.sh_usage() {
 
     printf "  %s\n" "SOURCE"
     printf "    Package source that should be used\n"
-    printf "    %s\n" "Allowed: stable, master, main"
+    printf "    %s\n" "Allowed: stable"
     printf "    %s\n" "Default: stable"
     echo
 
@@ -193,8 +193,8 @@ install.sh_usage() {
 
     printf "%s\n" "Examples:"
     printf "  install\n"
-    printf "  install master --no-call\n"
-    printf "  install master matmair --dry-run\n"
+    printf "  install --no-call\n"
+    printf "  install stable matmair --dry-run\n"
     echo
 
   fi
@@ -299,8 +299,8 @@ parse_requirements() {
   [[ -n ${args['source']:-} ]] || args['source']="stable"
   [[ -n ${args['publisher']:-} ]] || args['publisher']="inventree"
 
-  if [[ -n ${args['source']:-} ]] && [[ ! ${args['source']:-} =~ ^(stable|master|main)$ ]]; then
-    printf "%s\n" "source must be one of: stable, master, main" >&2
+  if [[ -n ${args['source']:-} ]] && [[ ! ${args['source']:-} =~ ^(stable)$ ]]; then
+    printf "%s\n" "source must be one of: stable" >&2
     exit 1
   fi
 
