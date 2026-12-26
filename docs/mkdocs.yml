@@ -392,6 +392,7 @@ extra:
   min_python_version: 3.12
   min_invoke_version: 2.0.0
   django_version: 5.2
+  node_version: 24
   docker_postgres_version: 17
   min_postgres_version: 14
   min_mysql_version: 8.0.11

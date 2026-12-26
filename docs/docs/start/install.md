@@ -300,7 +300,7 @@ This command also downloads the user interface, which is provided as a pre-built
 
 *This step is optional for release versions.*
 
-If you prefer, you can build the user interface from the source code instead of downloading it. This requires [Node.js](https://nodejs.org/) and [Yarn](https://classic.yarnpkg.com/).
+If you prefer, you can build the user interface from the source code instead of downloading it. This requires [Node.js](https://nodejs.org/) (version {{ config.extra.node_version }}) and [Yarn](https://classic.yarnpkg.com/).
 
 First, install the versions of Node.js and npm provided by your distribution:
 
@@ -308,11 +308,11 @@ First, install the versions of Node.js and npm provided by your distribution:
 sudo apt-get install curl nodejs npm
 ```
 
-These versions are often too old to build the user interface. Use the [n](https://github.com/tj/n) version manager to install the latest LTS (long-term support) version of Node.js:
+These versions are often too old to build the user interface. Use the [n](https://github.com/tj/n) version manager to install Node.js version {{ config.extra.node_version }}:
 
 ```
 sudo npm install -g n --ignore-scripts
-sudo n lts
+sudo n {{ config.extra.node_version }}
 ```
 
 Then, install Yarn:
@@ -346,7 +346,7 @@ Create an initial superuser account for the InvenTree installation:
 invoke superuser
 ```
 
-## Start Server
+## Start Server Processes
 
 The InvenTree database is now set up and ready to run. The final step is to start the [web server and background worker](./bare_metal.md#architecture), using [systemd](https://systemd.io/) to keep them running.
 
