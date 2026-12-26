@@ -14,9 +14,39 @@ To support install specific settings, a simple configuration file `config.yaml` 
 
 #### Configuration File Location
 
-Refer to [file locations](./manage.md#file-locations) for the default location of the configuration file.
+The default location of the configuration file depends on how InvenTree was installed:
 
-To use a different location, set the `INVENTREE_CONFIG_FILE` environment variable.
+=== "Docker"
+
+    The configuration file is stored in the external data volume, which is set by the `INVENTREE_EXT_VOLUME` variable in the `.env` file:
+
+    ```
+    <INVENTREE_EXT_VOLUME>/config.yaml
+    ```
+
+    Inside the container, this file is located at `/home/inventree/data/config.yaml`.
+
+=== "Package Installer"
+
+    ```
+    /etc/inventree/config.yaml
+    ```
+
+=== "Bare Metal"
+
+    The configuration file is stored in the `config` directory, inside the directory which contains the InvenTree source code:
+
+    ```
+    <inventree directory>/config/config.yaml
+    ```
+
+To use a different location, set the `INVENTREE_CONFIG_FILE` environment variable to the full path of the configuration file.
+
+!!! info "Older Installations"
+    If `INVENTREE_CONFIG_FILE` is not set, and a `config.yaml` file exists in the `src/backend/InvenTree` directory, that file is used instead of the default location.
+
+!!! tip "Config File Location"
+    When the InvenTree server boots, it will report the location where it expects to find the configuration file
 
 #### Configuration File Template
 
