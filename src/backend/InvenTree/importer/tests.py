@@ -693,6 +693,34 @@ class ImporterTest(ImporterMixin, InvenTreeTestCase):
         with self.assertRaises(DjangoValidationError):
             row.lookup_related_field('part', '1', lookup_field='name')
 
+    def test_field_filters_same_field(self):
+        """Test that a field filter can refer to the same field as the value lookup."""
+        from part.models import PartCategory
+
+        category = PartCategory.objects.create(name='Match', description='Test')
+        PartCategory.objects.create(name='Other', description='Test')
+
+        session = DataImportSession.objects.create(
+            data_file=self.helper_file('companies.csv'),
+            model_type='part',
+            field_filters={'category': {'name': 'Match'}},
+        )
+
+        row = DataImportRow(session=session)
+        row.related_field_map = {}
+
+        # Both the automatic lookup, and a specific lookup field
+        for lookup in [None, 'name']:
+            with self.subTest(lookup=lookup):
+                self.assertEqual(
+                    row.lookup_related_field('category', 'Match', lookup), category.pk
+                )
+
+                # This category exists, but is excluded by the filter
+                self.assertEqual(
+                    row.lookup_related_field('category', 'Other', lookup), 'Other'
+                )
+
     def test_lookup_field_validation(self):
         """Test that DataImportColumnMap.clean() validates the lookup_field value."""
         from django.core.exceptions import ValidationError as DjangoValidationError
