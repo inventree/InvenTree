@@ -14,6 +14,8 @@ root_command() {
   # Flags
   no_call=${args[--no-call]}
   dry_run=${args[--dry-run]}
+  # The option takes precedence over the environment variable
+  site_url=${args[--site-url]:-$INVENTREE_SITE_URL}
 
   REQS="curl"
 
@@ -49,6 +51,17 @@ root_command() {
           VER=$(uname -r)
       fi
   }
+
+  # Check the site URL before anything is changed
+  if [[ -n $site_url ]]; then
+      site_url_pattern='^https?://[][A-Za-z0-9._~:/-]+$'
+      if [[ ! $site_url =~ $site_url_pattern ]]; then
+          echo "Invalid site URL: '$site_url' - must start with http:// or https://" >&2
+          exit 1
+      fi
+      # The public IP address is only required to determine a default site URL
+      no_call=1
+  fi
 
   echo "### Installer for InvenTree - source: $publisher/$source_url"
 
@@ -136,7 +149,10 @@ root_command() {
   # Set up environment for install
   echo "### Setting installer args"
   if [[ $no_call ]]; then
-      do_call "export NO_CALL=true"
+      do_call "export SETUP_NO_CALLS=true"
+  fi
+  if [[ -n $site_url ]]; then
+      do_call "export INVENTREE_SITE_URL=$site_url"
   fi
 
   echo "### Installing InvenTree"
@@ -171,6 +187,10 @@ install.sh_usage() {
     printf "    Dry run (do not install anything)\n"
     echo
 
+    printf "  %s\n" "--site-url URL"
+    printf "    URL which is used to access InvenTree, e.g. https://inventree.example.com (implies --no-call)\n"
+    echo
+
     printf "  %s\n" "--help, -h"
     printf "    Show this help\n"
     echo
@@ -194,6 +214,7 @@ install.sh_usage() {
     printf "%s\n" "Examples:"
     printf "  install\n"
     printf "  install --no-call\n"
+    printf "  install --site-url https://inventree.example.com\n"
     printf "  install stable matmair --dry-run\n"
     echo
 
@@ -270,6 +291,18 @@ parse_requirements() {
 
         args['--dry-run']=1
         shift
+        ;;
+
+      --site-url)
+
+        if [[ -n ${2+x} ]]; then
+          args['--site-url']="$2"
+          shift
+          shift
+        else
+          printf "%s\n" "--site-url requires an argument: --site-url URL" >&2
+          exit 1
+        fi
         ;;
 
       -?*)

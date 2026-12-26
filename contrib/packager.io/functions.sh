@@ -413,9 +413,9 @@ function set_env() {
 }
 
 function set_site() {
-  # Ensure IP is known
-  if [[ -z "${INVENTREE_IP}" ]]; then
-    echo "# POI14| No IP address found - skipping"
+  # Ensure that either the site URL or the IP is known
+  if [[ -z "${INVENTREE_SITE_URL}" ]] && [[ -z "${INVENTREE_IP}" ]]; then
+    echo "# POI14| No site URL or IP address found - skipping"
     return
   fi
 

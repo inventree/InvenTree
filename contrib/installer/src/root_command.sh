@@ -4,6 +4,8 @@ publisher=${args[publisher]}
 # Flags
 no_call=${args[--no-call]}
 dry_run=${args[--dry-run]}
+# The option takes precedence over the environment variable
+site_url=${args[--site-url]:-$INVENTREE_SITE_URL}
 
 REQS="curl"
 
@@ -39,6 +41,17 @@ function get_distribution {
         VER=$(uname -r)
     fi
 }
+
+# Check the site URL before anything is changed
+if [[ -n $site_url ]]; then
+    site_url_pattern='^https?://[][A-Za-z0-9._~:/-]+$'
+    if [[ ! $site_url =~ $site_url_pattern ]]; then
+        echo "Invalid site URL: '$site_url' - must start with http:// or https://" >&2
+        exit 1
+    fi
+    # The public IP address is only required to determine a default site URL
+    no_call=1
+fi
 
 echo "### Installer for InvenTree - source: $publisher/$source_url"
 
@@ -126,7 +139,10 @@ do_call "sudo apt-get update"
 # Set up environment for install
 echo "### Setting installer args"
 if [[ $no_call ]]; then
-    do_call "export NO_CALL=true"
+    do_call "export SETUP_NO_CALLS=true"
+fi
+if [[ -n $site_url ]]; then
+    do_call "export INVENTREE_SITE_URL=$site_url"
 fi
 
 echo "### Installing InvenTree"
