@@ -18,6 +18,8 @@
 
 [Unit]
 Description=InvenTree
+# Start the InvenTree processes together with this service
+Wants=inventree-web.service inventree-worker.service
 
 [Service]
 # This service is just a placeholder which groups the InvenTree processes
