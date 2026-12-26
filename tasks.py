@@ -1,6 +1,7 @@
 """Tasks for automating certain actions and interacting with InvenTree from the CLI."""
 
 import datetime
+import importlib
 import json
 import os
 import pathlib
@@ -847,6 +848,235 @@ def install(
         raise FileNotFoundError(f"License file was not generated at '{lic_path}'")
 
     success('Dependency installation complete')
+
+
+# Default locations for InvenTree data files
+DEFAULT_DATA_DIR = '/opt/inventree/data'
+
+# Supported database types: engine -> (required python module, package which provides it)
+DATABASE_TYPES = {
+    'postgresql': ('psycopg', 'psycopg'),
+    'mysql': ('MySQLdb', 'mysqlclient'),
+    'sqlite3': ('sqlite3', None),
+}
+
+# Alternative names which are accepted for each database type
+DATABASE_ALIASES = {'postgres': 'postgresql', 'mariadb': 'mysql', 'sqlite': 'sqlite3'}
+
+
+def validate_database_type(db_type: str) -> str:
+    """Validate a user provided database type, and return the matching database engine."""
+    engine = db_type.strip().lower()
+    engine = DATABASE_ALIASES.get(engine, engine)
+
+    if engine not in DATABASE_TYPES:
+        raise Exit(
+            f"Invalid database type '{db_type}' - select from: {', '.join(DATABASE_TYPES)}",
+            code=1,
+        )
+
+    return engine
+
+
+def create_default_config(
+    config_file: Path, options: dict, database: Optional[dict] = None
+):
+    """Create a new configuration file, based on the provided template.
+
+    Arguments:
+        config_file: Path of the configuration file to create. Must not already exist.
+        options: Mapping of configuration key (e.g. 'static_root') to file or directory path.
+        database: Mapping of database options (e.g. 'engine') to value.
+    """
+    content = (
+        manage_py_dir().joinpath('config_template.yaml').read_text(encoding='utf-8')
+    )
+
+    for key, path in options.items():
+        # A JSON string is also a valid (escaped) YAML string
+        line = f'{key}: {json.dumps(str(path))}'
+        content, count = re.subn(
+            rf'^#\s*{key}:.*$', lambda _, line=line: line, content, flags=re.MULTILINE
+        )
+
+        if count != 1:
+            raise Exit(f"Could not set '{key}' in the configuration template", code=1)
+
+    if database:
+        block = '\n'.join([
+            'database:',
+            *(f'  {key}: {json.dumps(str(value))}' for key, value in database.items()),
+        ])
+        content, count = re.subn(
+            r'^database:[ \t]*$', lambda _: block, content, flags=re.MULTILINE
+        )
+
+        if count != 1:
+            raise Exit('Could not set database options in the template', code=1)
+
+    config_file.parent.mkdir(parents=True, exist_ok=True)
+
+    # Mode 'x' ensures that an existing file is never overwritten
+    with open(config_file, 'x', encoding='utf-8') as f:
+        f.write(content)
+
+
+@task(
+    help={
+        'data_dir': f'Directory for InvenTree data files - static, media and backup (default: {DEFAULT_DATA_DIR})',
+        'db_type': f'Database type - select from: {", ".join(DATABASE_TYPES)}',
+        'config_dir': "Directory for configuration and key files (default: 'config' directory within the source code)",
+        'uv': 'Use UV package manager (experimental)',
+        'verbose': 'Print verbose output from pip install commands',
+    }
+)
+@state_logger
+def setup(
+    c,
+    data_dir: str = DEFAULT_DATA_DIR,
+    config_dir: str = '',
+    db_type: str = '',
+    uv: bool = False,
+    verbose: bool = False,
+):
+    """Perform first-time setup of a bare metal InvenTree installation.
+
+    Installs the required python packages, and creates the configuration file,
+    key files and data directories. Existing files are never overwritten.
+    """
+    if install_type := get_install_type():
+        raise Exit(
+            f"The 'setup' task is only for bare metal installations (detected install type: '{install_type}')",
+            code=1,
+        )
+
+    # Validate user input before making any changes
+    engine = validate_database_type(db_type) if db_type else ''
+
+    data_path = Path(data_dir).expanduser().resolve()
+
+    # Options to write to a new configuration file
+    new_options = {}
+
+    if config_dir:
+        config_path = Path(config_dir).expanduser().resolve()
+        os.environ['INVENTREE_CONFIG_FILE'] = str(config_path.joinpath('config.yaml'))
+
+        # Key files are not stored alongside the configuration file, unless specified.
+        # (The plugins file is always stored alongside the configuration file)
+        for key, env, filename in [
+            ('secret_key_file', 'INVENTREE_SECRET_KEY_FILE', 'secret_key.txt'),
+            ('oidc_private_key_file', 'INVENTREE_OIDC_PRIVATE_KEY_FILE', 'oidc.pem'),
+        ]:
+            if not os.environ.get(env):
+                new_options[key] = config_path.joinpath(filename)
+
+    # Plugins cannot be installed until InvenTree has been configured
+    install(c, uv=uv, skip_plugins=True, verbose=verbose)
+
+    # Python packages may have just been installed into the running environment
+    importlib.invalidate_caches()
+
+    from src.backend.InvenTree.InvenTree.config import (  # type: ignore[import]
+        get_config_file,
+        get_oidc_private_key,
+        get_plugin_file,
+        get_secret_key,
+        get_setting,
+    )
+
+    # Storage directories: config key -> (environment variable, default path)
+    storage = {
+        'static_root': ('INVENTREE_STATIC_ROOT', data_path.joinpath('static')),
+        'media_root': ('INVENTREE_MEDIA_ROOT', data_path.joinpath('media')),
+        'backup_dir': ('INVENTREE_BACKUP_DIR', data_path.joinpath('backup')),
+    }
+
+    # Options which must be provided before InvenTree can start
+    missing = []
+
+    config_file = get_config_file(create=False)
+    config_exists = config_file.exists()
+
+    try:
+        # Create the directories first: if this fails, no configuration file is written,
+        # and the task can be run again with a different location
+        for key, (env, default_path) in storage.items():
+            # Note: get_setting would create a default configuration file if none exists
+            path = get_setting(env, key) if config_exists else os.environ.get(env)
+
+            if not path:
+                path = default_path
+
+                if config_exists:
+                    missing.append(f'{key}: {json.dumps(str(path))}')
+                else:
+                    new_options[key] = path
+
+            path = Path(path).resolve()
+
+            # Backups contain a full copy of the database, so are kept private
+            path.mkdir(
+                mode=0o700 if key == 'backup_dir' else 0o777,
+                parents=True,
+                exist_ok=True,
+            )
+            info(f"Using '{path}' for {key}")
+
+        # Config and key files contain secrets: only the current user may read them.
+        umask = os.umask(0o077)
+
+        try:
+            if config_exists:
+                warning(
+                    f"Configuration file '{config_file}' already exists - not modified"
+                )
+            else:
+                database = {'engine': engine} if engine else {}
+
+                if engine == 'sqlite3':
+                    # The database is a local file, so no further options are required
+                    database['name'] = data_path.joinpath('database.sqlite3')
+
+                create_default_config(config_file, new_options, database)
+                success(f"Created configuration file '{config_file}'")
+
+            # Each of these functions creates the file if it does not already exist
+            get_plugin_file()
+            get_secret_key(return_path=True)
+            get_oidc_private_key(return_path=True)
+        finally:
+            os.umask(umask)
+    except OSError as exc:
+        raise Exit(
+            f"Could not create '{exc.filename}': {exc.strerror} - check that the current user can write to this location, or specify a different location with --data-dir or --config-dir",
+            code=1,
+        )
+
+    # An existing config file (or environment variable) takes priority over --db-type
+    current = str(get_setting('INVENTREE_DB_ENGINE', 'database.engine') or '').lower()
+    current = DATABASE_ALIASES.get(current, current)
+
+    if engine and current and current != engine:
+        warning(
+            f"Database type '{engine}' was not applied - already configured as '{current}'"
+        )
+
+    required = [
+        ('INVENTREE_DB_ENGINE', 'database.engine'),
+        ('INVENTREE_DB_NAME', 'database.name'),
+        ('INVENTREE_SITE_URL', 'site_url'),
+    ]
+
+    if current != 'sqlite3':
+        required[2:2] = [
+            ('INVENTREE_DB_USER', 'database.user'),
+            ('INVENTREE_DB_PASSWORD', 'database.password'),
+        ]
+
+    for env, key in required:
+        if not get_setting(env, key):
+            missing.append(key)
 
 
 @task(
@@ -2873,6 +3103,7 @@ ns = Collection(
     plugins,
     remove_mfa,
     restore,
+    setup,
     static,
     superuser,
     update,
