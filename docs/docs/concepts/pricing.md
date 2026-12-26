@@ -90,6 +90,8 @@ However, the user can configure a custom currency plugin to fetch exchange rate 
 
 Currency exchange rates are updated periodically, using the configured currency plugin. The update frequency can be configured in the InvenTree settings.
 
+Staff users can also request an immediate update, using the *Refresh currency exchange rates* button in the *Currencies* panel of the [Admin Center](../settings/admin.md#admin-center). The update is run by the [background worker](../settings/tasks.md), and the exchange rates are reloaded once it has completed.
+
 ## Pricing Settings
 
 Refer to the [global settings](../settings/global.md#pricing-and-currency) documentation for more information on available currency settings.

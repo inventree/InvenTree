@@ -267,7 +267,7 @@ This warning will not prevent you from restoring the backup but it is recommende
 **Elevated privileges - Backend**
 
 A user is logged in with elevated privileges. This might be a superuser or a administrator user. These types of users have elevated permissions and should not be used for regular usage.
-Use separate accounts for administrative tasks and regular usage to reduce risk. Make sure to review the [permission documentation](../settings/permissions.md#dangerous-user-flags).
+Use separate accounts for administrative tasks and regular usage to reduce risk. Make sure to review the [permission documentation](../concepts/permissions.md#dangerous-user-flags).
 
 ### INVE-W15
 **Process interrupted by user - Backend**

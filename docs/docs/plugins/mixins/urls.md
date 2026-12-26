@@ -71,7 +71,7 @@ Requests to plugin URLs pass through the standard InvenTree middleware:
 - **Login required**: Unauthenticated requests are rejected with a `401` response. A user may authenticate with a browser session, or with an [API token](../../api/index.md#tokens) in the `Authorization` header.
 - **Opt out**: A view decorated with `InvenTree.permissions.auth_exempt` is available *without* authentication. Use this with care, and only for endpoints which do not expose any sensitive data.
 - **CSRF**: Django [CSRF protection]({% include "django.html" %}/ref/csrf/) applies to all unsafe requests (e.g. `POST`, `PUT`, `DELETE`), including token-authenticated requests from external clients. A view which needs to accept such requests from outside the browser must be decorated with `csrf_exempt`.
-- **No role checks**: Plugin views do not apply any [role or permission](../../settings/permissions.md) checks - *any* authenticated user can access them. A view which reads or modifies data must check the permissions of `request.user` itself.
+- **No role checks**: Plugin views do not apply any [role or permission](../../concepts/permissions.md) checks - *any* authenticated user can access them. A view which reads or modifies data must check the permissions of `request.user` itself.
 
 !!! warning "Security"
     Plugin views are not part of the InvenTree API. The plugin is responsible for checking that the user is allowed to perform the requested action.
@@ -83,6 +83,32 @@ A good place to start is the [django documentation]({% include "django.html" %}/
 
 ### Rendering Templates
 
+### API Views
+
+Plugins can also expose API endpoints using [Django REST Framework](https://www.django-rest-framework.org/) views. By default, these use InvenTree's role-based permission checks, which work out the required user role from the model of the view's serializer.
+
+If the serializer is not a `ModelSerializer` (i.e. it has no `Meta.model`), the required role cannot be determined, and access is denied for all users except superusers. In this case, declare the required role on the view with the `role_required` attribute:
+
+```python
+from rest_framework import serializers
+from rest_framework.generics import GenericAPIView
+
+
+class MySerializer(serializers.Serializer):
+    value = serializers.IntegerField()
+
+
+class MyApiView(GenericAPIView):
+    serializer_class = MySerializer
+
+    # Requires the 'part' role, e.g. GET requires 'part.view' and POST requires 'part.add'
+    role_required = 'part'
+
+    # Or require a specific permission, regardless of the request method
+    # role_required = 'part.change'
+```
+
+### Rendering Views
 Rendering templated views is also supported. Templated HTML files should be placed inside your plugin folder in a sub folder called `templates`.
 
 Templates from all plugins (and InvenTree itself) share a single namespace. To avoid name clashes, place your templates in a subdirectory named after the plugin - e.g. `templates/myurls/test.html` - and refer to them by that path:

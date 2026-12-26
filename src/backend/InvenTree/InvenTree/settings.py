@@ -28,6 +28,7 @@ from InvenTree.cache import get_cache_config, is_global_cache_enabled
 from InvenTree.config import (
     ensure_middleware,
     ensure_removed,
+    get_auth_methods,
     get_boolean_setting,
     get_oidc_private_key,
     get_setting,
@@ -602,15 +603,14 @@ TEMPLATES = [
 ]
 
 # Controls for authentication methods
-AUTH_METHODS = {'basic': True, 'magic_link': False}
-if _enabled_auth := get_setting(
-    'INVENTREE_AUTH_METHODS', 'auth_methods', default_value=None, typecast=dict
-):
-    if isinstance(_enabled_auth, dict):
-        AUTH_METHODS.update(_enabled_auth)
-    else:
-        logger.error('INVENTREE_AUTH_METHODS must be a dictionary')
-        exit(1)
+try:
+    AUTH_METHODS = get_auth_methods()
+except ValueError as exc:
+    # Do not fall back to the default values, as this could enable an unwanted method
+    msg = f'Invalid authentication configuration: {exc}. InvenTree server cannot start.'
+    logger.error(msg)
+    print(msg)
+    sys.exit(1)
 
 BASIC_AUTH_ENABLED = AUTH_METHODS.get('basic', True)
 """Basic (username:password) authentication against the API - enabled by default"""
@@ -1115,6 +1115,10 @@ DEFAULT_SOCIAL = ['saml', 'openid_connect']
 
 # region auth
 INSTALLED_APPS.extend(config.get_social_backends(DEFAULT_SOCIAL, SOCIAL_BACKENDS))
+
+# Fixed record of the internal apps (plugins may add to INSTALLED_APPS at runtime)
+# Note: Any further internal apps must be added to INSTALLED_APPS *before* this point
+INTERNAL_APPS = tuple(INSTALLED_APPS)
 
 SOCIALACCOUNT_PROVIDERS = {a: {} for a in DEFAULT_SOCIAL}
 _PROVIDER_SETTINGS = get_setting(

@@ -11,7 +11,7 @@ To create or import a part, navigate to the *Parts* view in the user interface, 
 {{ image("part/new_parts_dropdown.png", "Add parts dropdown") }}
 
 !!! info "Permissions"
-    If the user does not have "create" permission for the *Part* permission group, the *Add Parts* menu will not be available.
+    If the user does not have the *add* permission for the *Parts* [role](../concepts/permissions.md#roles), the *Add Parts* menu will not be available.
 
 ## Create Part Form
 

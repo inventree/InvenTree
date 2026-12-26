@@ -12,7 +12,7 @@ To access the supplier page, click on the <span class="badge inventree nav main"
 {{ image("purchasing/supplier_list.png", "Supplier List") }}
 
 !!! info
-    **Viewing**, **adding**, **editing** and **deleting** suppliers require the corresponding [Purchase Orders user permissions](../settings/permissions.md)
+    **Viewing**, **adding**, **editing** and **deleting** suppliers require the corresponding [Purchase Orders user permissions](../concepts/permissions.md)
 
 ### Add Supplier
 
@@ -26,7 +26,7 @@ Once the supplier page is loaded, click on the <span class="badge inventree add"
 Supplier parts are linked to a supplier and defined as purchasable items.
 
 !!! warning
-    **Viewing**, **adding**, **editing** and **deleting** supplier parts require the corresponding [Purchase Orders user permissions](../settings/permissions.md)
+    **Viewing**, **adding**, **editing** and **deleting** supplier parts require the corresponding [Purchase Orders user permissions](../concepts/permissions.md)
 
 #### Add Supplier Part
 

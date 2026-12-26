@@ -489,7 +489,18 @@ InvenTree provides allowance for additional sign-in options. The following optio
 {{ configsetting("INVENTREE_MFA_ENABLED") }} Enable multi-factor authentication support for the InvenTree server |
 {{ configsetting("INVENTREE_MFA_SUPPORTED_TYPES") }} List of supported [multi-factor authentication methods](../settings/MFA.md#available-methods): `totp` (authenticator app), `webauthn` (security key or passkey) and `recovery_codes` |
 {{ configsetting("INVENTREE_USE_JWT") }} Enable support for JSON Web Tokens (JWT) for authentication |
-{{ configsetting("INVENTREE_AUTH_METHODS") }} Set supported authentication methods |
+{{ configsetting("INVENTREE_AUTH_METHODS") }} Set supported [authentication methods](#authentication-methods) |
+
+### Authentication Methods
+
+The `auth_methods` setting controls the less secure authentication methods. It supports the following keys:
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `basic` | `True` | [Basic authentication](../api/index.md#basic-auth) against the API. This is disabled in the default configuration file, so it is *not* available for new installations unless explicitly enabled. |
+| `magic_link` | `False` | Login via a link which is sent by email |
+
+If the `INVENTREE_AUTH_METHODS` environment variable is used, it must be a valid JSON object, e.g. `{"basic": true}`. Only the specified keys are overridden, any other keys are read from the configuration file. The server will not start if the provided value is invalid.
 
 ### Single Sign-On
 

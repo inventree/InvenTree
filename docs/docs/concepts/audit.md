@@ -50,7 +50,7 @@ Models defined by [plugins](../plugins/models.md) can also be audited. A plugin 
 
 Changes to a custom model may also be linked to a *parent* item. For example, a plugin model which is linked to a part can display its changes in the *History* panel of that part.
 
-Custom models are not part of the InvenTree [role system](../settings/permissions.md). Unless the plugin provides a [custom permission check](../plugins/mixins/app.md#model-permissions) for the model, the audit history of a custom model is only visible to superusers.
+Custom models are not part of the InvenTree [role system](./permissions.md). Unless the plugin provides a [custom permission check](../plugins/mixins/app.md#model-permissions) for the model, the audit history of a custom model is only visible to superusers.
 
 Refer to the [plugin model documentation](../plugins/models.md#audit-history) for details on adding audit support to a custom model.
 
@@ -105,7 +105,7 @@ The audit log table can be filtered by action, user, date range and model type:
 
 Access to the audit log is restricted:
 
-- Audit entries are filtered by the user's [role permissions](../settings/permissions.md). A user can only view audit entries for models which they have permission to view.
+- Audit entries are filtered by the user's [role permissions](./permissions.md). A user can only view audit entries for models which they have permission to view.
 - Some models (e.g. attachments and parameters) require the user to also have permission to view the *parent* model.
 - The history of some models (e.g. global settings) is only available to *staff* users.
 - The remote IP address associated with each entry is only visible to staff users.

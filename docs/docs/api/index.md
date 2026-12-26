@@ -49,8 +49,8 @@ Token authentication is recommended as it provides much faster API access and is
 
 Users can authenticate against the API using basic authentication - specifically a valid combination of `username` and `password` credentials.
 
-!!! warning "Can be disabled"
-    Basic authentication can be disabled. This is controlled by the `basic` key in the `INVENTREE_AUTH_METHODS` / `auth_methods` dict setting in the [configuration file](../start/config.md#authentication)) to `False`. A warning ([INVE-W18](../settings/error_codes.md#inve-w18)) is logged and shown to staff users while it is enabled.
+!!! warning "Disabled for new installations"
+    Basic authentication is disabled in the default configuration file, so it is not available for new installations unless explicitly enabled. This is controlled by the `basic` key of the [`INVENTREE_AUTH_METHODS` / `auth_methods`](../start/config.md#authentication-methods) setting. A warning ([INVE-W18](../settings/error_codes.md#inve-w18)) is logged and shown to staff users while it is enabled.
 
 
 Basic authentication attempts might run into rate limits during authentication on busy instances, as this is a likely place of attacks. Prefer Token or OAuth2 authentication instead.
@@ -191,7 +191,7 @@ The general scopes `g:read` and `g:write` cover endpoints which are not associat
 
 ### User Roles
 
-Users can only perform REST API actions which align with their assigned [role permissions](../settings/permissions.md#roles).
+Users can only perform REST API actions which align with their assigned [role permissions](../concepts/permissions.md#roles).
 Once a user has *authenticated* via the API, a list of the available roles can be retrieved from:
 
 `/api/user/me/roles/`
@@ -203,6 +203,17 @@ For example, when accessing the API from a *superuser* account:
 Or, when accessing the API from an account which has read-only permissions:
 
 {{ image("api/api_roles_2.png", "API user roles") }}
+
+The response also includes a `permissions` object, which lists the permitted actions for each database model. Internal models are identified by name, and models provided by [plugins](../plugins/mixins/app.md) are identified as `app_label.model`:
+
+```json
+{
+    "permissions": {
+        "partcategory": ["view", "change"],
+        "my_plugin.mymodel": ["view"]
+    }
+}
+```
 
 ### Permission Denied
 
