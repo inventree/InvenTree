@@ -4,6 +4,8 @@ publisher=${args[publisher]}
 # Flags
 no_call=${args[--no-call]}
 dry_run=${args[--dry-run]}
+# The option takes precedence over the environment variable
+site_url=${args[--site-url]:-$INVENTREE_SITE_URL}
 
 REQS="curl"
 
@@ -39,6 +41,17 @@ function get_distribution {
         VER=$(uname -r)
     fi
 }
+
+# Check the site URL before anything is changed
+if [[ -n $site_url ]]; then
+    site_url_pattern='^https?://[][A-Za-z0-9._~:/-]+$'
+    if [[ ! $site_url =~ $site_url_pattern ]]; then
+        echo "Invalid site URL: '$site_url' - must start with http:// or https://" >&2
+        exit 1
+    fi
+    # The public IP address is only required to determine a default site URL
+    no_call=1
+fi
 
 echo "### Installer for InvenTree - source: $publisher/$source_url"
 
@@ -115,10 +128,10 @@ for pkg in $REQS; do
 done
 
 echo "### Getting and adding key"
-sudo curl -fsSL "https://go.packager.io/srv/deb/$publisher/InvenTree/gpg-key.gpg" -o /usr/share/keyrings/InvenTree.gpg
+do_call "sudo curl -fsSL https://go.packager.io/srv/deb/$publisher/InvenTree/gpg-key.gpg -o /usr/share/keyrings/InvenTree.gpg"
 echo "### Adding package source"
 SOURCE_URL="https://go.packager.io/srv/$publisher/InvenTree/$source_url/installer/$DIST_OS/$DIST_VER.list"
-sudo curl -fsSL "$SOURCE_URL" > /etc/apt/sources.list.d/inventree.list
+do_call "sudo curl -fsSL $SOURCE_URL -o /etc/apt/sources.list.d/inventree.list"
 
 echo "### Updating package lists"
 do_call "sudo apt-get update"
@@ -128,8 +141,15 @@ echo "### Setting installer args"
 if [[ $no_call ]]; then
     do_call "export SETUP_NO_CALLS=true"
 fi
+if [[ -n $site_url ]]; then
+    do_call "export INVENTREE_SITE_URL=$site_url"
+fi
 
 echo "### Installing InvenTree"
 do_call "sudo apt-get install inventree -y"
 
-echo "### Install done!"
+if [[ $dry_run ]]; then
+    echo "### Dry run done - no changes have been made"
+else
+    echo "### Install done!"
+fi

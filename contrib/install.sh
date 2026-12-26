@@ -14,6 +14,8 @@ root_command() {
   # Flags
   no_call=${args[--no-call]}
   dry_run=${args[--dry-run]}
+  # The option takes precedence over the environment variable
+  site_url=${args[--site-url]:-$INVENTREE_SITE_URL}
 
   REQS="curl"
 
@@ -49,6 +51,17 @@ root_command() {
           VER=$(uname -r)
       fi
   }
+
+  # Check the site URL before anything is changed
+  if [[ -n $site_url ]]; then
+      site_url_pattern='^https?://[][A-Za-z0-9._~:/-]+$'
+      if [[ ! $site_url =~ $site_url_pattern ]]; then
+          echo "Invalid site URL: '$site_url' - must start with http:// or https://" >&2
+          exit 1
+      fi
+      # The public IP address is only required to determine a default site URL
+      no_call=1
+  fi
 
   echo "### Installer for InvenTree - source: $publisher/$source_url"
 
@@ -125,10 +138,10 @@ root_command() {
   done
 
   echo "### Getting and adding key"
-  sudo curl -fsSL "https://go.packager.io/srv/deb/$publisher/InvenTree/gpg-key.gpg" -o /usr/share/keyrings/InvenTree.gpg
+  do_call "sudo curl -fsSL https://go.packager.io/srv/deb/$publisher/InvenTree/gpg-key.gpg -o /usr/share/keyrings/InvenTree.gpg"
   echo "### Adding package source"
   SOURCE_URL="https://go.packager.io/srv/$publisher/InvenTree/$source_url/installer/$DIST_OS/$DIST_VER.list"
-  sudo curl -fsSL "$SOURCE_URL" > /etc/apt/sources.list.d/inventree.list
+  do_call "sudo curl -fsSL $SOURCE_URL -o /etc/apt/sources.list.d/inventree.list"
 
   echo "### Updating package lists"
   do_call "sudo apt-get update"
@@ -138,11 +151,18 @@ root_command() {
   if [[ $no_call ]]; then
       do_call "export SETUP_NO_CALLS=true"
   fi
+  if [[ -n $site_url ]]; then
+      do_call "export INVENTREE_SITE_URL=$site_url"
+  fi
 
   echo "### Installing InvenTree"
   do_call "sudo apt-get install inventree -y"
 
-  echo "### Install done!"
+  if [[ $dry_run ]]; then
+      echo "### Dry run done - no changes have been made"
+  else
+      echo "### Install done!"
+  fi
 
 }
 
@@ -171,6 +191,10 @@ install.sh_usage() {
     printf "    Dry run (do not install anything)\n"
     echo
 
+    printf "  %s\n" "--site-url URL"
+    printf "    URL which is used to access InvenTree, e.g. https://inventree.example.com (implies --no-call)\n"
+    echo
+
     printf "  %s\n" "--help, -h"
     printf "    Show this help\n"
     echo
@@ -182,7 +206,7 @@ install.sh_usage() {
 
     printf "  %s\n" "SOURCE"
     printf "    Package source that should be used\n"
-    printf "    %s\n" "Allowed: stable, master, main"
+    printf "    %s\n" "Allowed: stable"
     printf "    %s\n" "Default: stable"
     echo
 
@@ -193,8 +217,9 @@ install.sh_usage() {
 
     printf "%s\n" "Examples:"
     printf "  install\n"
-    printf "  install master --no-call\n"
-    printf "  install master matmair --dry-run\n"
+    printf "  install --no-call\n"
+    printf "  install --site-url https://inventree.example.com\n"
+    printf "  install stable matmair --dry-run\n"
     echo
 
   fi
@@ -272,6 +297,18 @@ parse_requirements() {
         shift
         ;;
 
+      --site-url)
+
+        if [[ -n ${2+x} ]]; then
+          args['--site-url']="$2"
+          shift
+          shift
+        else
+          printf "%s\n" "--site-url requires an argument: --site-url URL" >&2
+          exit 1
+        fi
+        ;;
+
       -?*)
         printf "invalid option: %s\n" "$key" >&2
         exit 1
@@ -299,8 +336,8 @@ parse_requirements() {
   [[ -n ${args['source']:-} ]] || args['source']="stable"
   [[ -n ${args['publisher']:-} ]] || args['publisher']="inventree"
 
-  if [[ -n ${args['source']:-} ]] && [[ ! ${args['source']:-} =~ ^(stable|master|main)$ ]]; then
-    printf "%s\n" "source must be one of: stable, master, main" >&2
+  if [[ -n ${args['source']:-} ]] && [[ ! ${args['source']:-} =~ ^(stable)$ ]]; then
+    printf "%s\n" "source must be one of: stable" >&2
     exit 1
   fi
 

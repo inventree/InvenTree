@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#13369](https://github.com/inventree/InvenTree/pull/13369) The `STOCK_ALLOW_EXPIRED_BUILD` and `STOCK_ALLOW_EXPIRED_SALE` settings are enforced again (they had no effect since the legacy user interface was removed). When stock expiry is enabled, expired stock can no longer be allocated to build orders or sales orders (manually, by serial number, or by auto-allocation) unless the corresponding setting is enabled. Existing allocations are not affected.
 - [#13369](https://github.com/inventree/InvenTree/pull/13369) The `PART_ALLOW_EDIT_IPN` setting is enforced again: when disabled, the IPN of an existing part cannot be changed.
 - [#13369](https://github.com/inventree/InvenTree/pull/13369) The `PART_COPY_TESTS`, `PART_CATEGORY_PARAMETERS` and `PART_CREATE_SUPPLIER` settings control the defaults of the part creation and duplication forms again.
+- [#13663](https://github.com/inventree/InvenTree/pull/13663) Models provided by plugins are now identified as `app_label.model` (e.g. `my_plugin.mymodel` rather than `mymodel`) in the `permissions` data returned by the user and group API endpoints, so that they cannot be confused with internal models of the same name. Internal models are still identified by model name only (e.g. `partcategory`). Plugins which check permissions for their own models in the user interface must use the full name.
 
 ### Removed
 
