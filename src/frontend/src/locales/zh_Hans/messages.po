@@ -8,7 +8,7 @@ msgstr ""
 "Language: zh\n"
 "Project-Id-Version: inventree\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-24 08:22\n"
+"PO-Revision-Date: 2026-12-26 01:33\n"
 "Last-Translator: \n"
 "Language-Team: Chinese Simplified\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
@@ -905,7 +905,7 @@ msgstr "条形码与预期型号不匹配"
 #: src/components/wizards/ImportPartWizard.tsx:566
 #: src/components/wizards/ImportPartWizard.tsx:691
 #: src/hooks/UseAdminMessages.tsx:65
-#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:45
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:83
 #: src/tables/bom/BomTable.tsx:711
 #: src/tables/settings/PendingTasksTable.tsx:68
 msgid "Success"
@@ -4432,7 +4432,7 @@ msgid "Shipment Date"
 msgstr "发货日期"
 
 #: src/components/tables/ColumnRenderers.tsx:847
-#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:28
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:29
 msgid "Currency"
 msgstr "货币"
 
@@ -8743,27 +8743,43 @@ msgstr "审计日志"
 msgid "Audit Log Settings"
 msgstr "审计日志设置"
 
-#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:33
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:34
 msgid "Rate"
 msgstr "汇率"
 
-#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:46
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:47
+msgid "Exchange Rates"
+msgstr ""
+
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:48
+msgid "Updating exchange rates"
+msgstr ""
+
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:49
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:84
 msgid "Exchange rates updated"
 msgstr "汇率已更新"
 
-#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:53
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:50
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:90
+msgid "Exchange rate update failed"
+msgstr ""
+
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:51
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:89
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:99
 msgid "Exchange rate update error"
 msgstr "汇率更新错误"
 
-#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:63
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:110
 msgid "Refresh currency exchange rates"
 msgstr "刷新货币汇率"
 
-#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:99
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:146
 msgid "Last fetched"
 msgstr "上次获取时间"
 
-#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:100
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:147
 msgid "Base currency"
 msgstr "基准货币"
 
@@ -9540,10 +9556,6 @@ msgstr "条形码"
 #: src/pages/Index/Settings/SystemSettings.tsx:132
 msgid "Display"
 msgstr "显示"
-
-#: src/pages/Index/Settings/SystemSettings.tsx:135
-#~ msgid "Exchange Rates"
-#~ msgstr "Exchange Rates"
 
 #: src/pages/Index/Settings/SystemSettings.tsx:161
 #: src/pages/Index/Settings/UserSettings.tsx:124
