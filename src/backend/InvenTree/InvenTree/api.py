@@ -33,6 +33,7 @@ import InvenTree.version
 from audit.helpers import write_batched
 from common.locales import RegionalLocaleInfo, get_regional_locale_info
 from common.settings import get_global_setting
+from generic.models.modelmixins import InvenTreeMetadataMixin
 from generic.search import get_search_filters, get_search_providers
 from InvenTree import helpers, ready
 from InvenTree.auth_overrides import registration_enabled
@@ -921,7 +922,11 @@ class GenericMetadataView(RetrieveUpdateAPI):
     ALLOWED_LOOKUP_FIELDS = {'pk', 'key'}
 
     def get_permission_model(self):
-        """Return the 'permission' model associated with this view."""
+        """Return the 'permission' model associated with this view.
+
+        Raises:
+            ValidationError: If the model does not exist, or does not support metadata
+        """
         model_name = self.kwargs.get('model', None)
 
         if model_name is None:
@@ -929,18 +934,31 @@ class GenericMetadataView(RetrieveUpdateAPI):
                 "GenericMetadataView called without 'model' URL parameter"
             )  # pragma: no cover
 
-        model = ContentType.objects.filter(model=model_name).first()
+        content_type = ContentType.objects.filter(model=model_name).first()
+
+        # Note: model_class() returns None for a 'stale' content type
+        model = content_type.model_class() if content_type else None
 
         if model is None:
             raise ValidationError(
                 f"GenericMetadataView called with invalid model '{model_name}'"
-            )  # pragma: no cover
+            )
 
-        return model.model_class()
+        if not issubclass(model, InvenTreeMetadataMixin):
+            raise ValidationError(f"Model '{model_name}' does not support metadata")
+
+        return model
 
     def get_queryset(self):
         """Return the queryset for this endpoint."""
         model = self.get_permission_model()
+
+        # An allowed lookup field may still not exist on this particular model
+        if self.lookup_field != 'pk' and not any(
+            field.name == self.lookup_field for field in model._meta.fields
+        ):
+            raise ValidationError(f"Invalid lookup field '{self.lookup_field}'")
+
         return model.objects.all()
 
     def get_serializer(self, *args, **kwargs):
