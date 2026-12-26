@@ -246,7 +246,28 @@ function detect_envs() {
   echo "# POI03|    INVENTREE_SITE_URL=${INVENTREE_SITE_URL}"
 }
 
+function disable_default_site() {
+  # Disable the default nginx site - only if it is the unmodified site which is provided by the nginx package
+  local enabled=/etc/nginx/sites-enabled/default
+  local available=/etc/nginx/sites-available/default
+
+  if [[ ! -e "${enabled}" ]]; then
+    return
+  fi
+
+  if [[ ! -L "${enabled}" ]] || [[ "$(readlink -f "${enabled}")" != "${available}" ]] || ! dpkg-query -S "${available}" >/dev/null 2>&1 || dpkg --verify nginx-common | grep -qF " ${available}"; then
+    echo "# POI09| The default nginx site has been modified - not disabling"
+    echo "# POI09| InvenTree might not be reachable until ${enabled} is disabled, or uses a different port"
+    return
+  fi
+
+  echo "# POI09| Disabling default nginx site - the file is still available in ${available}"
+  unlink "${enabled}"
+}
+
 function setup_environment() {
+  # Usage: setup_environment [<old version>] - the old version is only set when updating
+  local old_version=$1
 
   # Make sure python env exists
   if [[ -f "${APP_HOME}/env" ]]; then
@@ -273,11 +294,9 @@ function setup_environment() {
     fi
   fi
 
-  # Unlink default config if it exists
-  if [[ -f "/etc/nginx/sites-enabled/default" ]]; then
-    echo "# POI09| Unlinking default nginx config\n# POI09| Old file still in /etc/nginx/sites-available/default"
-    sudo unlink /etc/nginx/sites-enabled/default
-    echo "# POI09| Unlinked default nginx config"
+  # The default nginx site uses the same port as InvenTree
+  if [[ -z "${old_version}" ]]; then
+    disable_default_site
   fi
 
   # Create InvenTree specific nginx config

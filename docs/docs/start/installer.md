@@ -13,6 +13,9 @@ The installer supports the following Linux distributions:
 
 Support for other OS versions is not currently planned. If you are using a different distribution, you can still follow the [docker](./docker.md) or [bare metal](./install.md) installation instructions.
 
+!!! warning "Select a Database First"
+    By default, the installer uses a SQLite database, which is not recommended for production use. To use PostgreSQL or MySQL / MariaDB instead, refer to [changing the database backend](#changing-database-backend) *before* you run the installer.
+
 ### Quick Script
 
 ```bash
@@ -118,7 +121,7 @@ Set the options at the start of the install command, directly after `sudo`. Mult
     sudo INVENTREE_SITE_URL=https://inventree.example.com INVENTREE_ADMIN_USER=myadmin apt-get install inventree
     ```
 
-Most options are only used for the first installation, and have no effect when InvenTree is updated. The exceptions are `SETUP_NGINX_FILE` and `SETUP_DEBUG`, which are not saved and must be set again for each update.
+Most options are only required for the first installation. However, `SETUP_NGINX_FILE`, `SETUP_ADMIN_NOCREATION` and `SETUP_DEBUG` are not saved, and must be set again for each update.
 
 #### Debug Outputs
 
@@ -133,8 +136,8 @@ If no site URL is provided, the public IP address of the server is used. This is
 These options only apply to a new installation. To change the site URL of an existing installation, run the following commands:
 
 ```bash
-inventree config:set INVENTREE_SITE_URL=https://inventree.example.com
-inventree restart
+sudo inventree config:set INVENTREE_SITE_URL=https://inventree.example.com
+sudo inventree restart
 ```
 
 !!! info "HTTPS"
@@ -168,15 +171,139 @@ To stop the automatic generation of an admin user, set the environment variable 
 By default, InvenTree is served internally on port 6000 and then proxied via Nginx. The config is placed in `/etc/nginx/sites-enabled/inventree.conf` and overwritten on each update. The location can be set with the environment variable `SETUP_NGINX_FILE`.
 This only serves an HTTP version of InvenTree. Refer to the instructions to [enable HTTPS](./processes.md#enable-https) (recommended for production). To customize any further, an additional config file should be used.
 
+When InvenTree is first installed, the default Nginx site is disabled, as it uses the same port. If the default site has been modified, it is not changed - in this case, disable it manually, or [change the port](./processes.md#change-the-port) of one of the sites.
+
 #### Extra Python Packages
 Extra python packages can be installed by setting the environment variable `SETUP_EXTRA_PIP` when the installer is run. For an existing installation, refer to [additional packages](../plugins/install.md#additional-packages).
 
 #### Database Options
 
-By default, the installer uses a SQLite database, stored at `/opt/inventree/data/database.sqlite3`. For production use, we recommend that you select a different database. The database backend can be configured with environment variables (before the first setup) or in the config file after the installation. Check the [configuration section](./config.md#database-options) for more information.
+By default, the installer uses a SQLite database, stored at `/opt/inventree/data/database.sqlite3`. For production use, we recommend that you select a different database. Refer to [changing the database backend](#changing-database-backend) for instructions, and to the [configuration section](./config.md#database-options) for all available database options.
 
 !!! warning "SQLite Performance"
     SQLite is not recommended for production use, as it is not designed for high concurrency. Refer to the [database concurrency](../concepts/concurrency.md#sqlite-limitations) documentation for more information.
+
+## Changing Database Backend
+
+The installer uses a SQLite database, unless a different database is specified when InvenTree is first installed. It is simplest to select the database before the first installation, as no data has to be moved.
+
+### Prepare the Database
+
+The installer does not install a database server, or create the database. First, follow the [create database](./install.md#create-database) instructions to install the database server, and to create a database and user.
+
+Then, install the system packages which InvenTree requires to connect to the database, and to create backups. If the database is on a separate server, install these packages on the machine where InvenTree is running:
+
+=== "PostgreSQL"
+
+    ```bash
+    sudo apt-get install postgresql-client
+    ```
+
+=== "MySQL / MariaDB"
+
+    ```bash
+    sudo apt-get install default-mysql-client default-libmysqlclient-dev pkg-config build-essential
+    ```
+
+InvenTree also requires the Python bindings for the database, which are installed in the steps below:
+
+| Database | Python Package |
+| --- | --- |
+| PostgreSQL | `psycopg` |
+| MySQL / MariaDB | `mysqlclient` |
+
+### New Installation
+
+Provide the database details when the package is installed. The `SETUP_EXTRA_PIP` option installs the Python bindings:
+
+=== "PostgreSQL"
+
+    ```bash
+    sudo INVENTREE_DB_ENGINE=postgresql \
+        INVENTREE_DB_NAME=inventree \
+        INVENTREE_DB_USER=myuser \
+        INVENTREE_DB_PASSWORD=mypass \
+        INVENTREE_DB_HOST=localhost \
+        INVENTREE_DB_PORT=5432 \
+        SETUP_EXTRA_PIP=psycopg \
+        apt-get install inventree
+    ```
+
+=== "MySQL / MariaDB"
+
+    ```bash
+    sudo INVENTREE_DB_ENGINE=mysql \
+        INVENTREE_DB_NAME=inventree \
+        INVENTREE_DB_USER=myuser \
+        INVENTREE_DB_PASSWORD=mypass \
+        INVENTREE_DB_HOST=127.0.0.1 \
+        INVENTREE_DB_PORT=3306 \
+        SETUP_EXTRA_PIP=mysqlclient \
+        apt-get install inventree
+    ```
+
+If you are using the [quick script](#quick-script), replace the last line with `bash install.sh`.
+
+!!! warning "Database Password"
+    Use a database password which contains only letters and numbers, as the installer may not handle other characters correctly.
+
+### Existing Installation
+
+To move an existing installation to a different database:
+
+**1. Install the Python bindings**
+
+Add the Python package (`psycopg` or `mysqlclient`) to the plugins file at `/etc/inventree/plugins.txt`, and then install it:
+
+```bash
+{{ invoke("plugins", "installer") }}
+```
+
+**2. Export the existing data**
+
+Stop InvenTree, create a [backup](./backup.md), and then export the data from the existing database:
+
+```bash
+sudo systemctl stop inventree
+{{ invoke("backup", "installer") }}
+{{ invoke("export-records -f data/backup/data.json", "installer") }}
+```
+
+**3. Edit the configuration file**
+
+Change the `database` section of `/etc/inventree/config.yaml` to match the new database:
+
+```yaml
+database:
+  engine: postgresql  # or 'mysql'
+  name: inventree
+  user: myuser
+  password: mypass
+  host: localhost
+  port: 5432  # 3306 for MySQL
+```
+
+**4. Import the data**
+
+Create the tables in the new database, and then import the data:
+
+!!! danger "Data Loss"
+    The `-c` option deletes all existing data from the new database. Check that the configuration file specifies the new database before you run these commands.
+
+```bash
+{{ invoke("migrate", "installer") }}
+{{ invoke("import-records -c -f data/backup/data.json", "installer") }}
+```
+
+**5. Start InvenTree**
+
+```bash
+sudo systemctl start inventree
+```
+
+Check that your data is displayed correctly, and then delete the exported file (`/opt/inventree/data/backup/data.json`), as it contains user accounts and hashed passwords. The uploaded media files do not need to be moved.
+
+Refer to the [data migration guide](./migrate.md#migrating-data-to-a-different-database) for more information on the export and import options.
 
 ## Migrating Data
 
@@ -212,7 +339,7 @@ sudo inventree scale worker=3
 
 The `inventree config:set` command can be used to permanently modify the environment variables used by InvenTree. Refer to [changing configuration options](./config.md#using-environment-variables) for instructions.
 
-Use the configuration file where possible, as it is kept on uninstall and can easily be synced across instances. Environment variables are a good place for passwords (but not the secret_key).
+Use the configuration file where possible, as it can easily be synced across instances. Environment variables are a good place for passwords (but not the secret_key).
 
 ### Invoke
 

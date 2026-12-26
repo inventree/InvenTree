@@ -84,8 +84,8 @@ To set an option as an environment variable (in this example, `INVENTREE_LOG_LEV
 
     To display all variables, run `sudo inventree config`.
 
-    !!! warning "Uninstalling"
-        Variables which are set using this command are lost when the package is uninstalled. The configuration file is kept.
+    !!! info "Uninstalling"
+        Variables which are set using this command are stored in `/etc/inventree/conf.d/other`. This file and the configuration file are both kept when the package is uninstalled.
 
 === "Bare Metal"
 
