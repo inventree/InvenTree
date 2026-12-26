@@ -130,9 +130,15 @@ If external calls are disabled and no site URL is provided, the first local IP a
 
 #### Admin User
 
-By default, an admin user is automatically generated with username `admin`, mail `admin@example.com` and a dynamic password that is saved to `/etc/inventree/admin_password`.
-These values can be customized with the environment variables `INVENTREE_ADMIN_USER`, `INVENTREE_ADMIN_EMAIL` and `INVENTREE_ADMIN_PASSWORD`.
-To stop the automatic generation of an admin user, generate an empty file needs to be placed at `/etc/inventree/admin_password`.
+By default, an admin user is automatically generated with username `admin`, mail `admin@example.com` and a random password. The password is not displayed by the installer - it is saved to `/etc/inventree/admin_password.txt`, which can only be read by the root user:
+
+```bash
+sudo cat /etc/inventree/admin_password.txt
+```
+
+These values can be customized with the environment variables `INVENTREE_ADMIN_USER`, `INVENTREE_ADMIN_EMAIL` and `INVENTREE_ADMIN_PASSWORD`. A password which is provided this way is not saved to the file.
+To stop the automatic generation of an admin user, set the environment variable `SETUP_ADMIN_NOCREATION` to `true`.
+
 
 #### Web Config
 
@@ -151,6 +157,20 @@ sudo systemctl reload nginx
 ```
 
 The Nginx config only has to be edited when the port is changed. Updates use the configured port.
+
+##### Direct Access
+
+Port 6000 only accepts connections from the server itself, so InvenTree can only be reached via Nginx. If a proxy on another machine has to connect directly to port 6000, set the environment variable `INVENTREE_WEB_ADDR`:
+
+```bash
+inventree config:set INVENTREE_WEB_ADDR=0.0.0.0
+inventree restart
+```
+
+Use `0.0.0.0` (all network interfaces) rather than the address of a single interface, as Nginx connects via `127.0.0.1`. To return to the default, run `inventree config:unset INVENTREE_WEB_ADDR` and restart InvenTree.
+
+!!! warning "Unencrypted Connections"
+    Port 6000 does not use HTTPS, and requests to this port bypass Nginx - including any access rules configured there. If direct access is enabled, use a firewall to ensure that only the proxy server can connect to this port.
 
 #### Extra Python Packages
 Extra python packages can be installed by setting the environment variable `SETUP_EXTRA_PIP`.
