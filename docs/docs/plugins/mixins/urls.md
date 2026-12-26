@@ -83,6 +83,32 @@ A good place to start is the [django documentation]({% include "django.html" %}/
 
 ### Rendering Templates
 
+### API Views
+
+Plugins can also expose API endpoints using [Django REST Framework](https://www.django-rest-framework.org/) views. By default, these use InvenTree's role-based permission checks, which work out the required user role from the model of the view's serializer.
+
+If the serializer is not a `ModelSerializer` (i.e. it has no `Meta.model`), the required role cannot be determined, and access is denied for all users except superusers. In this case, declare the required role on the view with the `role_required` attribute:
+
+```python
+from rest_framework import serializers
+from rest_framework.generics import GenericAPIView
+
+
+class MySerializer(serializers.Serializer):
+    value = serializers.IntegerField()
+
+
+class MyApiView(GenericAPIView):
+    serializer_class = MySerializer
+
+    # Requires the 'part' role, e.g. GET requires 'part.view' and POST requires 'part.add'
+    role_required = 'part'
+
+    # Or require a specific permission, regardless of the request method
+    # role_required = 'part.change'
+```
+
+### Rendering Views
 Rendering templated views is also supported. Templated HTML files should be placed inside your plugin folder in a sub folder called `templates`.
 
 Templates from all plugins (and InvenTree itself) share a single namespace. To avoid name clashes, place your templates in a subdirectory named after the plugin - e.g. `templates/myurls/test.html` - and refer to them by that path:
