@@ -4140,6 +4140,147 @@ def handle_event(sender, event, esp_name, **kwargs):
 
 # endregion Email
 
+# region API calls
+
+
+class ApiCallRecord(models.Model):
+    """A record of an outgoing API call, made by a plugin with the APICallMixin.
+
+    Records are written by common.api_calls.record_call(), and deleted after
+    API_CALL_RETENTION_DAYS by a scheduled task.
+    Secrets (auth headers, query parameters, body fields) are masked before a record is stored.
+
+    Attributes:
+        id: Unique identifier for this record
+        plugin: Slug of the plugin which made the call
+        key: Label for the call, provided by the plugin (e.g. 'pricing')
+        method: HTTP method
+        url: Request URL (secrets masked)
+        request_headers: Request headers (secrets masked)
+        request_body: Request body (truncated, secrets masked; only stored per API_CALL_BODY_LOGGING)
+        status_code: HTTP status code of the response (if any)
+        response_headers: Response headers (secrets masked)
+        response_body: Response body (truncated, secrets masked; only stored per API_CALL_BODY_LOGGING)
+        content_type: Content type of the response
+        status: Outcome of the call
+        error: Error message (empty on success)
+        duration_ms: Time taken for the call, in milliseconds
+        attempts: Number of requests sent
+        user: User whose request triggered the call (if any)
+        created: Date and time the call was made
+    """
+
+    class Status(models.TextChoices):
+        """Outcome of an API call (matches plugin.base.integration.api.ApiCallStatus)."""
+
+        SUCCESS = 'success', _('Success')
+        HTTP_ERROR = 'http_error', _('HTTP Error')
+        API_ERROR = 'api_error', _('API Error')
+        DECODE_ERROR = 'decode_error', _('Decode Error')
+        TIMEOUT = 'timeout', _('Timeout')
+        CONNECTION_ERROR = 'connection_error', _('Connection Error')
+        BLOCKED = 'blocked', _('Blocked')
+        CONFIG_ERROR = 'config_error', _('Configuration Error')
+        EXCEPTION = 'exception', _('Exception')
+
+    class Meta:
+        """Metaclass options for ApiCallRecord."""
+
+        verbose_name = _('API Call')
+        verbose_name_plural = _('API Calls')
+        ordering = ['-created']
+        indexes = [models.Index(fields=['plugin', 'key', 'created'])]
+
+    id = InvenTree.fields.InvenTreeUUIDField(
+        primary_key=True, default=uuid.uuid4, editable=False, verbose_name=_('ID')
+    )
+
+    plugin = models.CharField(
+        max_length=255,
+        db_index=True,
+        verbose_name=_('Plugin'),
+        help_text=_('Plugin which made this call'),
+    )
+
+    key = models.CharField(
+        max_length=100,
+        blank=True,
+        verbose_name=_('Key'),
+        help_text=_('Label for this call, provided by the plugin'),
+    )
+
+    method = models.CharField(max_length=10, verbose_name=_('Method'))
+
+    url = models.TextField(verbose_name=_('URL'), help_text=_('Request URL'))
+
+    request_headers = models.JSONField(
+        default=dict, blank=True, verbose_name=_('Request Headers')
+    )
+
+    request_body = models.TextField(blank=True, verbose_name=_('Request Body'))
+
+    status_code = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        verbose_name=_('Status Code'),
+        help_text=_('HTTP status code of the response'),
+    )
+
+    response_headers = models.JSONField(
+        default=dict, blank=True, verbose_name=_('Response Headers')
+    )
+
+    response_body = models.TextField(blank=True, verbose_name=_('Response Body'))
+
+    content_type = models.CharField(
+        max_length=255, blank=True, verbose_name=_('Content Type')
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.SUCCESS,
+        db_index=True,
+        verbose_name=_('Status'),
+        help_text=_('Outcome of this call'),
+    )
+
+    error = models.TextField(blank=True, verbose_name=_('Error'))
+
+    duration_ms = models.PositiveIntegerField(
+        default=0, verbose_name=_('Duration'), help_text=_('Duration in milliseconds')
+    )
+
+    attempts = models.PositiveSmallIntegerField(
+        default=1, verbose_name=_('Attempts'), help_text=_('Number of requests sent')
+    )
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name='+',
+        verbose_name=_('User'),
+        help_text=_('User whose request triggered this call'),
+    )
+
+    created = models.DateTimeField(
+        default=now, db_index=True, verbose_name=_('Created')
+    )
+
+    def __str__(self) -> str:
+        """String representation of the record."""
+        return f'{self.plugin} {self.method} {self.url} ({self.status})'
+
+    @property
+    def ok(self) -> bool:
+        """Return True if the call succeeded."""
+        return self.status == self.Status.SUCCESS
+
+
+# endregion API calls
+
 # region tracing for django q
 if TRACE_PROC:  # pragma: no cover
 

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking Changes
 
+- [#13640](https://github.com/inventree/InvenTree/pull/13640) The `APICallMixin` plugin class refuses calls to private, loopback and link-local network addresses (raising `ApiBlockedError`, a subclass of `requests.ConnectionError`). Plugins which call an API on the local network must set `API_ALLOW_PRIVATE_NETWORK = True`, or pass `allow_private=True` to `api_call`. Values passed via `url_args` are now URL-encoded (commas and `%` are kept as-is).
 - [#13594](https://github.com/inventree/InvenTree/pull/13594) Removes the `NavigationMixin` plugin class (and the `navigation` mixin type), which has had no effect since the legacy user interface was removed. Plugins which import `NavigationMixin` will fail to load - remove the mixin (and the `NAVIGATION`, `NAVIGATION_TAB_NAME` and `NAVIGATION_TAB_ICON` attributes) from the plugin class. To add custom navigation items to the user interface, use the `get_ui_navigation_items` method of the `UserInterfaceMixin` instead.
 - [#13271](https://github.com/inventree/InvenTree/pull/13271) makes a number of API fields read-only, as they are managed by dedicated endpoints and must not be edited directly: `consumed` (BuildLine), `received_date` (ReturnOrderLineItem), `barcode_hash` (ManufacturerPart, SalesOrderShipment), `issue_date` (SalesOrder, ReturnOrder, TransferOrder) and `complete_date` (ReturnOrder, TransferOrder). Values provided for these fields are now ignored.
 - [#13485](https://github.com/inventree/InvenTree/pull/13485) The `model_type` and `model_id` fields of attachments, notes and parameters (and the `template` field of notes) are now read-only after creation, so these objects can no longer be moved to a different linked item via the API. Values provided for these fields on update are now ignored.
@@ -20,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- [#13640](https://github.com/inventree/InvenTree/pull/13640) The `APICallMixin` plugin class supports authentication strategies (`API_AUTH`: token, header, query parameter, basic, OAuth2 client credentials, or a custom function), hooks to override authentication and request preparation (`get_api_auth`, `prepare_api_request`, `check_api_response`), specific exceptions for each kind of failure (`raise_for_status=True`), and records the outcome of every call (`record_api_call`). `API_URL_SETTING` and `API_TOKEN_SETTING` are no longer required, so plugins can provide the URL and credentials dynamically.
 - [#13664](https://github.com/inventree/InvenTree/pull/13664) The builtin *InvenTree Currency Exchange* plugin uses the current frankfurter API (`api.frankfurter.dev/v2`) and adds a *Rate Provider* setting, to select the central bank (or a blend of providers) which publishes the exchange rates. Currencies which are not available from the provider are skipped (and logged) rather than failing the update. The default provider (European Central Bank) matches the previous behaviour.
 - The *Refresh currency exchange rates* action in the Admin Center now runs as a background task: the `/api/currency/refresh/` endpoint returns the details of the task, and the exchange rates are reloaded once it has completed.
 - [#13562](https://github.com/inventree/InvenTree/pull/13562) Adds a read-only `protected` field to the settings API endpoints. The edit dialog for a protected setting is now empty, rather than displaying the masked value.
@@ -55,7 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#13404](https://github.com/inventree/InvenTree/pull/13404) Removes the `ENABLE_PLUGINS_NAVIGATION` setting, which had no effect since the legacy user interface was removed.
 - [#13369](https://github.com/inventree/InvenTree/pull/13369) Removes settings which have had no effect since the legacy user interface was removed (or were never implemented): `STOCK_SHOW_INSTALLED_ITEMS`, `PART_SHOW_RELATED`, `BARCODE_INPUT_DELAY` and `PLUGIN_UPDATE_CHECK` (global), and `REPORT_INLINE` and `LABEL_INLINE` (user).
 
-## 1.7.0 - 2026-11.03
+## 1.7.0 - 2026-11-03
 
 ### Breaking Changes
 

@@ -932,6 +932,7 @@ class SuperuserTargetAdminTest(AdminTestCase):
         # Models where a 'user' field only records data attribution or
         # per-user preferences, and cannot be used to act as that user
         not_credentials = {
+            'common_apicallrecord',
             'common_barcodescanresult',
             'common_dataoutput',
             'common_inventreeusersetting',

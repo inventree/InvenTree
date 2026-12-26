@@ -17,6 +17,7 @@ import {
   IconList,
   IconListDetails,
   IconMail,
+  IconNetwork,
   IconNotes,
   IconPackages,
   IconPhoto,
@@ -71,6 +72,10 @@ const UnitManagementPanel = Loadable(
 
 const PluginManagementPanel = Loadable(
   lazy(() => import('./PluginManagementPanel'))
+);
+
+const ApiCallManagementPanel = Loadable(
+  lazy(() => import('./ApiCallManagementPanel'))
 );
 
 const MachineManagementPanel = Loadable(
@@ -148,7 +153,7 @@ export default function AdminCenter() {
       },
       {
         name: 'email',
-        label: t`Email Settings`,
+        label: t`Email`,
         icon: <IconMail />,
         content: <EmailManagementPanel />,
         hidden: !user.isSuperuser()
@@ -296,6 +301,13 @@ export default function AdminCenter() {
         hidden: !user.hasViewRole(UserRoles.admin)
       },
       {
+        name: 'api-calls',
+        label: t`API Calls`,
+        icon: <IconNetwork />,
+        content: <ApiCallManagementPanel />,
+        hidden: !user.isStaff() || !user.hasViewRole(UserRoles.admin)
+      },
+      {
         name: 'machine',
         label: t`Machines`,
         icon: <IconDevicesPc />,
@@ -317,16 +329,19 @@ export default function AdminCenter() {
       {
         id: 'ops',
         label: t`Operations`,
+        panelIDs: ['user', 'identity']
+      },
+      {
+        id: 'logs',
+        label: t`Logs`,
         panelIDs: [
-          'user',
-          'identity',
+          'audit-log',
+          'errors',
+          'api-calls',
           'barcode-history',
           'background',
-          'errors',
-          'audit-log',
-          'companies',
-          'currencies',
-          'email'
+          'email',
+          'export'
         ]
       },
       {
@@ -334,21 +349,11 @@ export default function AdminCenter() {
         label: t`Data Management`,
         panelIDs: [
           'import',
-          'export',
+          'companies',
+          'currencies',
           'project-codes',
           'custom-states',
-          'custom-units'
-        ]
-      },
-      {
-        id: 'reporting',
-        label: t`Reporting`,
-        panelIDs: ['labels', 'reports', 'snippets', 'assets']
-      },
-      {
-        id: 'plm',
-        label: t`PLM`,
-        panelIDs: [
+          'custom-units',
           'selection-lists',
           'parameters',
           'category-parameters',
@@ -356,6 +361,11 @@ export default function AdminCenter() {
           'location-types',
           'stocktake'
         ]
+      },
+      {
+        id: 'reporting',
+        label: t`Reporting`,
+        panelIDs: ['labels', 'reports', 'snippets', 'assets']
       },
       {
         id: 'extend',

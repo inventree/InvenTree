@@ -286,6 +286,18 @@ Refer to the [return order settings](../sales/return_order.md#return-order-setti
 {{ globalsetting("ENABLE_PLUGINS_MAILS") }}
 {{ globalsetting("PLUGIN_ON_STARTUP") }}
 
+#### API Call Settings
+
+Calls made by plugins to external APIs (using the [APICallMixin](../plugins/mixins/api.md)) are recorded according to the following settings:
+
+| Name | Description | Default | Units |
+| ---- | ----------- | ------- | ----- |
+{{ globalsetting("API_CALL_LOGGING") }}
+{{ globalsetting("API_CALL_BODY_LOGGING") }}
+{{ globalsetting("API_CALL_MAX_BODY_SIZE") }}
+{{ globalsetting("API_CALL_RETENTION_DAYS") }}
+{{ globalsetting("API_CALL_ERROR_THRESHOLD") }}
+
 ## Admin Center
 
 The following options are configured from the *Admin Center*, rather than the *System Settings* page.

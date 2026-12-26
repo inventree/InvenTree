@@ -267,6 +267,8 @@ export enum ApiEndpoints {
   scim_disable = 'admin/scim/disable/',
   config_list = 'admin/config/',
   sso_list = 'admin/sso/',
+  api_call_list = 'admin/api-calls/',
+  api_call_summary = 'admin/api-calls/summary/',
   parameter_list = 'parameter/',
   parameter_template_list = 'parameter/template/',
   tag_list = 'tag/',
