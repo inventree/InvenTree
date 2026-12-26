@@ -126,7 +126,7 @@ do_call "sudo apt-get update"
 # Set up environment for install
 echo "### Setting installer args"
 if [[ $no_call ]]; then
-    do_call "export NO_CALL=true"
+    do_call "export SETUP_NO_CALLS=true"
 fi
 
 echo "### Installing InvenTree"
