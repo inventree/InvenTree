@@ -122,11 +122,7 @@ To export the database to a JSON file instead, refer to [migrating data](./migra
 
 ## Managing InvenTree
 
-Refer to [managing InvenTree](./manage.md) for instructions on starting, stopping and restarting the InvenTree containers.
-
-## Viewing Logs
-
-Refer to the [server logs](./manage.md#server-logs) documentation for instructions on viewing the InvenTree logs.
+Refer to [managing InvenTree](./manage.md) for instructions on starting, stopping and restarting the InvenTree containers, and viewing the logs.
 
 ## Container Health Checks
 
@@ -145,7 +141,7 @@ Health checks also control service startup order. Dependent services wait until 
 | `inventree-proxy` | `wget --spider` to `http://127.0.0.1:9090/api/system/health/` | Web server and worker must be healthy |
 
 !!! info "Health Endpoint"
-    The web server exposes a lightweight, unauthenticated health endpoint at `/api/system/health/`. The reverse-proxy health check probes this endpoint through Caddy on port `9090`. External monitoring systems can use the same path.
+    The reverse-proxy health check probes the InvenTree [health endpoint](./manage.md#external-monitoring) through Caddy on port `9090`.
 
 ### View Container Health
 
@@ -165,24 +161,7 @@ Look for the `Health` section in the output.
 
 ### Manual Health Checks
 
-The InvenTree invoke tool provides commands for manually checking service health inside a running container. These commands match the Docker health checks for the web server and background worker.
-
-Check the web server:
-
-```bash
-docker compose exec inventree-server {{ invoke('server-health --address "http://localhost:8000"') }}
-```
-
-Check the background worker:
-
-```bash
-docker compose exec inventree-worker {{ invoke("worker-health") }}
-```
-
-Both commands exit with status code `0` when healthy, or `1` when unhealthy. Refer to the [invoke tool documentation](./invoke.md) for additional options (such as custom timeout values).
-
-!!! tip "Stalled Worker Detection"
-    The worker health check reads a heartbeat timestamp file written every minute by the background worker process. If the worker stalls (for example, due to a backlog of pending tasks), the health check will fail even though the container process is still running.
+To run the web server and background worker health checks manually, refer to [health checks](./manage.md#health-checks).
 
 ## Further Configuration
 

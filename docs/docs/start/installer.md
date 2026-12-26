@@ -35,13 +35,7 @@ If you encounter any issues during the installation process, please refer first 
 
 ### File Locations
 
-The installer creates the following directories:
-
-| Directory | Description |
-| --- | --- |
-| `/etc/inventree/` | Configuration files |
-| `/opt/inventree/` | InvenTree application files |
-| `/opt/inventree/data/` | InvenTree data files |
+Refer to [file locations](./manage.md#file-locations) for the default location of the configuration, data and other files.
 
 #### Performed Steps
 
@@ -166,7 +160,7 @@ InvenTree installs multiple services that can be controlled with your local syst
 - `inventree-web` - The InvenTree [web server](./processes.md#web-server) process(es)
 - `inventree-worker` - The InvenTree [background worker(s)](./processes.md#background-worker) process(es)
 
-Refer to [managing InvenTree](./manage.md) for instructions on starting, stopping and restarting these services.
+Refer to [managing InvenTree](./manage.md) for instructions on starting, stopping and restarting these services, and viewing the logs.
 
 ### Scaling Workers
 
@@ -187,10 +181,6 @@ Use the configuration file where possible, as it is kept on uninstall and can ea
 ### Invoke
 
 Many InvenTree administration operations run using the `invoke` tool. When installed via the package installer, all `invoke` commands need the `sudo inventree run` prefix - refer to [running invoke commands](./invoke.md#running-invoke-commands).
-
-### Viewing Logs
-
-Refer to the [server logs](./manage.md#server-logs) documentation for instructions on viewing the InvenTree logs.
 
 ## Architecture
 

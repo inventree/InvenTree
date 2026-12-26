@@ -17,8 +17,9 @@ Restart=always
 RestartSec=5
 
 # Hardening
+# Note: PrivateTmp is not enabled, as the 'invoke worker-health' command must be able to
+# read the heartbeat file, which the worker writes to the system temporary directory
 NoNewPrivileges=true
-PrivateTmp=true
 ProtectSystem=full
 
 [Install]

@@ -59,19 +59,7 @@ The following options are available:
 
 ### Backup Location
 
-By default, backup files are stored in the InvenTree data directory:
-
-=== "Docker"
-
-    The `backup` directory, in the external volume specified by the `INVENTREE_EXT_VOLUME` variable in the `.env` file.
-
-=== "Package Installer"
-
-    `/opt/inventree/data/backup`
-
-=== "Bare Metal"
-
-    `/opt/inventree/data/backup`
+By default, backup files are stored in the InvenTree data directory. Refer to [file locations](./manage.md#file-locations) for the default backup directory.
 
 !!! warning "Store Backups Separately"
     Backups which are stored on the same machine as InvenTree do not protect against hardware failure. Copy the backup files to a separate location, or use an external [storage backend](#storage-backend).

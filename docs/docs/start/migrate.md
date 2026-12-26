@@ -116,19 +116,7 @@ Then, run the following command to load the file into the new database:
 
 ### Copy Media Files
 
-Any media files (images, documents, etc) that were stored in the original database must be copied to the new database. These files are stored in the following location:
-
-=== "Docker"
-
-    The `media` directory, in the external volume specified by the `INVENTREE_EXT_VOLUME` variable in the `.env` file.
-
-=== "Package Installer"
-
-    `/opt/inventree/data/media`
-
-=== "Bare Metal"
-
-    `/opt/inventree/data/media`
+Any media files (images, documents, etc) that were stored in the original database must be copied to the new database. Refer to [file locations](./manage.md#file-locations) for the default media directory.
 
 Copy the entire directory tree from the original InvenTree installation to the new InvenTree installation.
 

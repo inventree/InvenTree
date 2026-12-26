@@ -13,6 +13,8 @@ This guide describes how to update an existing InvenTree installation to a newer
 
 ### Check the Current Version
 
+Check which version of InvenTree is [currently installed](./manage.md#version-information).
+
 !!! danger "Updating from Pre 1.0.0"
     If your installation is running a version of InvenTree older than `1.0.0`, you cannot update directly to the current release. See [Updating from Pre 1.0.0](./migrate.md#updating-from-pre-100) for the required intermediate step.
 
@@ -155,7 +157,7 @@ Once the update command has completed successfully, start InvenTree again:
 
 ### Check the Installation
 
-Open InvenTree in your web browser, and check that the new version is displayed in the *About InvenTree* dialog.
+Open InvenTree in your web browser, and check that the [new version is displayed](./manage.md#version-information).
 
 If the update was not successful, check the [server logs](./manage.md#server-logs) for errors. Refer to the [update issues](../faq.md#update-issues) section of the FAQ for solutions to common problems.
 

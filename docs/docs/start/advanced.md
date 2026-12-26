@@ -4,7 +4,7 @@ title: Advanced Topics
 
 ## Version Information
 
-To view InvenTree version information, navigate to the "About" page in the top menu bar and select "copy version information" on the bottom corner.
+This section describes the version details which can be copied from the user interface. Refer to [managing InvenTree](./manage.md#version-information) for instructions on viewing the version information.
 
 ### Contained Information
 

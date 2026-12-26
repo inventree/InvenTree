@@ -41,21 +41,7 @@ InvenTree run-time configuration options described in the [configuration documen
 
 ### Persistent Data
 
-As docker containers are ephemeral, any *persistent* data must be stored in an external [volume](https://docs.docker.com/storage/volumes/). To simplify installation / implementation, all external data are stored in a single volume, arranged as follows:
-
-#### Media Files
-
-Uploaded media files are stored in the `media/` subdirectory of the external data volume.
-
-#### Static Files
-
-Static files required by the webserver are stored in the `static/` subdirectory of the external data volume.
-
-#### Configuration File
-
-As discussed in the [configuration documentation](./config.md), InvenTree run-time settings can be provided in a configuration file.
-
-By default, this file will be created as `config.yaml` in the external data volume.
+As docker containers are ephemeral, any *persistent* data must be stored in an external [volume](https://docs.docker.com/storage/volumes/). To simplify installation / implementation, all external data (including the configuration file, media files and static files) are stored in a single volume. Refer to [file locations](./manage.md#file-locations) for the layout of this volume.
 
 #### Secret Key
 
