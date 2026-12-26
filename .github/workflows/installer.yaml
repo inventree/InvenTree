@@ -1,0 +1,120 @@
+# Runs the installer script on a clean system, and checks that InvenTree is up and running
+#
+# The installer script (contrib/install.sh) installs the "inventree" package via apt,
+# and the scripts in that package (contrib/packager.io) then perform the actual setup.
+# To test the code in this repository (and not the latest release), the package is built here,
+# and provided to the installer script via a local apt repository.
+
+name: Installer
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/installer.yaml"
+      - "contrib/install.sh"
+      - "contrib/installer/**"
+      - "contrib/packager.io/**"
+      - ".pkgr.yml"
+      - "tasks.py"
+      - "src/backend/InvenTree/config_template.yaml"
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  INVENTREE_SITE_URL: http://localhost
+
+jobs:
+  install:
+    name: Install
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare package
+        id: prepare
+        run: |
+          VERSION=$(grep -oP "^INVENTREE_SW_VERSION = '\K[^']+" src/backend/InvenTree/InvenTree/version.py)
+          # Debian version, e.g. '1.8.0 dev' -> '1.8.0~dev'
+          echo "version=${VERSION// /\~}" >> "$GITHUB_OUTPUT"
+          {
+            echo "$VERSION"
+            echo "INVENTREE_COMMIT_HASH='${GITHUB_SHA::7}'"
+            echo "INVENTREE_COMMIT_SHA='${GITHUB_SHA}'"
+            echo "INVENTREE_PKG_INSTALLER='PKG'"
+          } > VERSION
+          # The frontend is not included - mark it as up to date, so that the installer does not try to download it
+          mkdir -p src/backend/InvenTree/web/static/web/.vite
+          echo "$GITHUB_SHA" > src/backend/InvenTree/web/static/web/.vite/sha.txt
+          # Replaced by the steps above, same as in release.yaml
+          echo "#!/bin/bash" > contrib/packager.io/before.sh
+      - name: Build package
+        uses: pkgr/action/package@6920e31910ddb146cbb7196826b080bdc491c15f # v2.0.1
+        id: package
+        with:
+          name: inventree
+          target: ubuntu:26.04
+          version: ${{ steps.prepare.outputs.version }}
+          debug: true
+          cache_prefix: installer
+          # Keep in sync with release.yaml
+          env: |
+            INVENTREE_DB_ENGINE=sqlite3
+            INVENTREE_DB_NAME=database.sqlite3
+            INVENTREE_PLUGINS_ENABLED=true
+            INVENTREE_MEDIA_ROOT=/opt/inventree/media
+            INVENTREE_STATIC_ROOT=/opt/inventree/static
+            INVENTREE_BACKUP_DIR=/opt/inventree/backup
+            INVENTREE_PLUGIN_FILE=/opt/inventree/plugins.txt
+            INVENTREE_CONFIG_FILE=/opt/inventree/config.yaml
+            APP_REPO=inventree/InvenTree
+      - name: Add package to local apt repository
+        # apt selects the highest version, so this package is preferred over the latest release
+        env:
+          PACKAGE_PATH: ${{ steps.package.outputs.package_path }}
+        run: |
+          sudo install -D -m 644 "$PACKAGE_PATH" /srv/apt/inventree.deb
+          cd /srv/apt
+          dpkg-scanpackages . | sudo tee Packages
+          echo "deb [trusted=yes] file:/srv/apt ./" | sudo tee /etc/apt/sources.list.d/local.list
+      - name: Run installer
+        run: sudo INVENTREE_SITE_URL="$INVENTREE_SITE_URL" bash contrib/install.sh stable
+      - name: Validate - installed package
+        # Ensure that the local package was installed, and not the latest release
+        run: |
+          test "$(dpkg-query -W -f='${Status}' inventree)" = "install ok installed"
+          test "$(dpkg-query -W -f='${Version}' inventree)" = "$(dpkg-deb -f /srv/apt/inventree.deb Version)"
+      - name: Validate - services
+        run: |
+          systemctl is-active nginx
+          test "$(sudo inventree config:get INVENTREE_SITE_URL)" = "$INVENTREE_SITE_URL"
+      - name: Validate - API
+        run: |
+          curl -fsS --retry 30 --retry-delay 5 --retry-all-errors "$INVENTREE_SITE_URL/api/" -o api.json
+          jq -e '.server == "InvenTree"' api.json
+      - name: Validate - admin login
+        # Password is passed via stdin, to keep it out of the process list
+        run: |
+          sudo sed 's/.*/user = "admin:&"/' /etc/inventree/admin_password.txt \
+            | curl -fsS -K - "$INVENTREE_SITE_URL/api/user/me/" -o user.json
+          jq -e '.username == "admin"' user.json
+      - name: Validate - background worker
+        # The worker may take some time to write the first heartbeat
+        run: |
+          for _ in $(seq 1 18); do
+            if sudo inventree run invoke worker-health; then exit 0; fi
+            sleep 10
+          done
+          exit 1
+      - name: Show logs
+        if: failure()
+        run: |
+          sudo systemctl --no-pager status 'inventree*' nginx || true
+          sudo journalctl --no-pager -n 500
