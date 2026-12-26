@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: inventree\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 20:34+0000\n"
-"PO-Revision-Date: 2026-12-24 20:38\n"
+"POT-Creation-Date: 2026-12-26 04:18+0000\n"
+"PO-Revision-Date: 2026-12-26 04:22\n"
 "Last-Translator: \n"
 "Language-Team: German\n"
 "Language: de_DE\n"
@@ -203,7 +203,7 @@ msgid "Log in to the app"
 msgstr "Bei der App anmelden"
 
 #: InvenTree/magic_login.py:70 company/models.py:221 company/models.py:543
-#: users/serializers.py:244 users/serializers.py:578
+#: users/serializers.py:255 users/serializers.py:589
 msgid "Email"
 msgstr "Email"
 
@@ -486,7 +486,7 @@ msgstr "Modelltyp"
 msgid "Model type (e.g. \"order.purchaseorder\" or \"purchaseorder\")"
 msgstr ""
 
-#: audit/api.py:98 common/api.py:497 common/models.py:3217
+#: audit/api.py:98 common/api.py:508 common/models.py:3217
 msgid "Model ID"
 msgstr ""
 
@@ -909,7 +909,7 @@ msgstr ""
 
 #: build/models.py:390
 msgid "This build order is fulfilled externally"
-msgstr ""
+msgstr "Dieser Bauauftrag wird extern erfüllt"
 
 #: build/models.py:395 order/models.py:4167
 msgid "Destination Location"
@@ -1055,7 +1055,7 @@ msgstr "Endprodukt stimmt nicht mit dem Bauauftrag überein"
 
 #: build/models.py:1436 build/models.py:1602
 msgid "Build output has already been completed"
-msgstr ""
+msgstr "Bauprodukt wurde bereits fertiggestellt"
 
 #: build/models.py:1448 build/models.py:1635 build/serializers.py:343
 #: build/serializers.py:404 build/serializers.py:1132 build/serializers.py:1326
@@ -1826,63 +1826,63 @@ msgstr ""
 msgid "Plugin Integration"
 msgstr ""
 
-#: common/api.py:859
+#: common/api.py:870
 msgid "Has Thumbnail"
 msgstr ""
 
-#: common/api.py:868
+#: common/api.py:879
 msgid "Is Link"
 msgstr "Link"
 
-#: common/api.py:876
+#: common/api.py:887
 msgid "Is File"
 msgstr "Datei"
 
-#: common/api.py:887 common/serializers.py:948
+#: common/api.py:898 common/serializers.py:948
 msgid "Filename"
 msgstr "Dateiname"
 
-#: common/api.py:957
+#: common/api.py:968
 msgid "User does not have permission to delete these attachments"
 msgstr "Benutzer hat keine Berechtigung zum Löschen der Anhänge"
 
-#: common/api.py:970
+#: common/api.py:981
 msgid "User does not have permission to view this attachment"
 msgstr ""
 
-#: common/api.py:981
+#: common/api.py:992
 msgid "User does not have permission to edit this attachment"
 msgstr ""
 
-#: common/api.py:1007
+#: common/api.py:1018
 msgid "User does not have permission to delete this attachment"
 msgstr "Benutzer hat keine Berechtigung zum Löschen des Anhangs"
 
-#: common/api.py:1477
+#: common/api.py:1488
 msgid "User does not have permission to delete these parameters"
 msgstr ""
 
-#: common/api.py:1494
+#: common/api.py:1505
 msgid "User does not have permission to delete this parameter"
 msgstr ""
 
-#: common/api.py:1535 common/api.py:1536
+#: common/api.py:1546 common/api.py:1547
 msgid "This field is required"
 msgstr "Dieses Feld ist erforderlich"
 
-#: common/api.py:1542
+#: common/api.py:1553
 msgid "Invalid model ID"
 msgstr ""
 
-#: common/api.py:1649 common/serializers.py:1300 common/serializers.py:1348
+#: common/api.py:1660 common/serializers.py:1300 common/serializers.py:1348
 msgid "Selection list is locked"
 msgstr ""
 
-#: common/api.py:1869
+#: common/api.py:1880
 msgid "Provider"
 msgstr "Anbieter"
 
-#: common/api.py:1871 common/models.py:1556 common/models.py:1996
+#: common/api.py:1882 common/models.py:1556 common/models.py:1996
 #: common/models.py:2456 common/models.py:2589 common/models.py:2908
 #: common/serializers.py:785 generic/models/modelmixins.py:1016
 #: generic/states/serializers.py:20 machine/models.py:28 part/models.py:1181
@@ -1890,47 +1890,47 @@ msgstr "Anbieter"
 msgid "Name"
 msgstr "Name"
 
-#: common/api.py:1873
+#: common/api.py:1884
 msgid "Human friendly name for the application - will be displayed to users"
 msgstr ""
 
-#: common/api.py:1877
+#: common/api.py:1888
 msgid "Provider ID"
 msgstr ""
 
-#: common/api.py:1879
+#: common/api.py:1890
 msgid "Unique identifier - required for generic providers that can be configured multiple times such as SAML or OpenID Connect"
 msgstr ""
 
-#: common/api.py:1887 common/models.py:1586
+#: common/api.py:1898 common/models.py:1586
 msgid "Secret"
 msgstr "Geheimnis"
 
-#: common/api.py:1889
+#: common/api.py:1900
 msgid "Client secret for the identity provider - leave blank to keep the existing secret"
 msgstr ""
 
-#: common/api.py:1921
+#: common/api.py:1932
 msgid "Provider is not supported"
 msgstr "Anbieter wird nicht unterstützt"
 
-#: common/api.py:1940
+#: common/api.py:1951
 msgid "A SocialApp with this provider already exists"
 msgstr ""
 
-#: common/api.py:1954
+#: common/api.py:1965
 msgid "Provide an IdP metadata URL, or configure the IdP SSO URL, SLO URL, and X.509 certificate."
 msgstr ""
 
-#: common/api.py:1997
+#: common/api.py:2008
 msgid "The built-in default OIDC client cannot be modified."
 msgstr ""
 
-#: common/api.py:2011
+#: common/api.py:2022
 msgid "The built-in default OIDC client cannot be deleted."
 msgstr ""
 
-#: common/api.py:2024
+#: common/api.py:2035
 msgid "The built-in default OIDC client secret cannot be regenerated."
 msgstr ""
 
@@ -1997,7 +1997,7 @@ msgstr "Projektbeschreibung"
 #: common/models.py:2744 company/models.py:240 company/models.py:928
 #: machine/models.py:43 part/models.py:1372 plugin/models.py:68
 #: stock/api.py:832 users/models.py:384 users/models.py:820
-#: users/serializers.py:425 users/serializers.py:596
+#: users/serializers.py:436 users/serializers.py:607
 msgid "Active"
 msgstr "Aktiv"
 
@@ -2276,7 +2276,7 @@ msgstr "Datei zum Anhängen auswählen"
 
 #: common/models.py:2262
 msgid "Thumbnail"
-msgstr ""
+msgstr "Thumbnail"
 
 #: common/models.py:2263
 msgid "Thumbnail image for this attachment"
@@ -2521,7 +2521,7 @@ msgstr ""
 
 #: common/models.py:2804
 msgid "Globally unique"
-msgstr ""
+msgstr "Global einzigartig"
 
 #: common/models.py:2839
 msgid "Checkbox parameters cannot have units"
@@ -2590,7 +2590,7 @@ msgstr ""
 
 #: common/models.py:2960
 msgid "Uniqueness"
-msgstr ""
+msgstr "Einzigartigkeit"
 
 #: common/models.py:2962
 msgid "Enforce uniqueness of linked parameter values against this template"
@@ -2717,7 +2717,7 @@ msgstr "Barcode-Daten"
 
 #: common/models.py:3631
 msgid "User who scanned the barcode"
-msgstr ""
+msgstr "Benutzer, der den Barcode gescannt hat"
 
 #: common/models.py:3636 importer/models.py:93
 msgid "Timestamp"
@@ -2725,7 +2725,7 @@ msgstr "Zeitstempel"
 
 #: common/models.py:3637
 msgid "Date and time of the barcode scan"
-msgstr ""
+msgstr "Datum und Uhrzeit des Barcode-Scans"
 
 #: common/models.py:3642 generic/models/modelmixins.py:1038
 msgid "Path"
@@ -2733,11 +2733,11 @@ msgstr "Pfad"
 
 #: common/models.py:3643
 msgid "URL endpoint which processed the barcode"
-msgstr ""
+msgstr "URL-Endpunkt, der den Barcode verarbeitet hat"
 
 #: common/models.py:3651
 msgid "Context data for the barcode scan"
-msgstr ""
+msgstr "Kontext-Daten für den Barcode-Scan"
 
 #: common/models.py:3658
 msgid "Response"
@@ -2745,7 +2745,7 @@ msgstr "Antwort"
 
 #: common/models.py:3659
 msgid "Response data from the barcode scan"
-msgstr ""
+msgstr "Antwortdaten vom Barcode-Scan"
 
 #: common/models.py:3665 report/templates/report/inventree_test_report.html:103
 #: stock/models.py:3909
@@ -2754,7 +2754,7 @@ msgstr "Ergebnis"
 
 #: common/models.py:3666
 msgid "Was the barcode scan successful?"
-msgstr ""
+msgstr "War der Barcode-Scan erfolgreich?"
 
 #: common/models.py:3766
 msgid "An error occurred"
@@ -2806,7 +2806,7 @@ msgstr "Keine Rückmeldung"
 
 #: common/models.py:3869
 msgid "Track Delivery"
-msgstr ""
+msgstr "Zustellung verfolgen"
 
 #: common/models.py:3870
 msgid "Track Read"
@@ -2818,7 +2818,7 @@ msgstr ""
 
 #: common/models.py:3874 common/models.py:3982
 msgid "Global ID"
-msgstr ""
+msgstr "Globale ID"
 
 #: common/models.py:3887
 msgid "Identifier for this message (might be supplied by external system)"
@@ -3089,7 +3089,7 @@ msgstr ""
 
 #: common/setting/system.py:193
 msgid "Instance ID"
-msgstr ""
+msgstr "Instanz-ID"
 
 #: common/setting/system.py:194
 msgid "Unique identifier for this InvenTree instance"
@@ -3145,7 +3145,7 @@ msgstr ""
 
 #: common/setting/system.py:242
 msgid "Show admin banner"
-msgstr ""
+msgstr "Admin-Banner anzeigen"
 
 #: common/setting/system.py:243
 msgid "Show a warning banner in the UI when logged in as admin"
@@ -3323,11 +3323,11 @@ msgstr ""
 
 #: common/setting/system.py:393
 msgid "Barcode Scans Maximum Count"
-msgstr ""
+msgstr "Maximale Anzahl der Barcode-Scans"
 
 #: common/setting/system.py:394
 msgid "Maximum number of barcode scan results to store"
-msgstr ""
+msgstr "Maximale Anzahl der zu speichernden Barcode-Scan-Ergebnisse"
 
 #: common/setting/system.py:399
 msgid "Barcode Webcam Support"
@@ -3339,7 +3339,7 @@ msgstr "Barcode-Scannen über Webcam im Browser erlauben"
 
 #: common/setting/system.py:406
 msgid "Barcode Show Data"
-msgstr ""
+msgstr "Barcode Daten anzeigen"
 
 #: common/setting/system.py:407
 msgid "Display barcode data in browser as text"
@@ -3563,7 +3563,7 @@ msgstr ""
 
 #: common/setting/system.py:621
 msgid "Enable Audit Log"
-msgstr ""
+msgstr "Audit-Log aktivieren"
 
 #: common/setting/system.py:622
 msgid "Record a history of changes made to supported models"
@@ -3587,7 +3587,7 @@ msgstr ""
 
 #: common/setting/system.py:644
 msgid "Retain Audit Log Summary"
-msgstr ""
+msgstr "Audit-Log-Zusammenfassung behalten"
 
 #: common/setting/system.py:646
 msgid "When deleting old audit log entries, always keep the creation entry and the most recent entry for each item"
@@ -3595,7 +3595,7 @@ msgstr ""
 
 #: common/setting/system.py:652
 msgid "Audit Log Deletion Interval"
-msgstr ""
+msgstr "Löschintervall für Audit-Log"
 
 #: common/setting/system.py:654
 msgid "Audit log entries will be deleted after specified number of days"
@@ -3871,7 +3871,7 @@ msgstr "Suchabfragen liefern Ergebnisse für ganze Wortkombinationen"
 
 #: common/setting/user.py:167
 msgid "Search Notes"
-msgstr ""
+msgstr "Notizen durchsuchen"
 
 #: common/setting/user.py:169
 msgid "Search queries return results for matches from the item's notes"
@@ -4039,7 +4039,7 @@ msgstr ""
 
 #: common/test_audit.py:117
 msgid "Generated"
-msgstr ""
+msgstr "Generiert"
 
 #: common/validators.py:59
 msgid "Invalid content type"
@@ -4195,7 +4195,7 @@ msgstr "Produziert diese Firma Teile?"
 
 #: company/models.py:263
 msgid "Is internal"
-msgstr ""
+msgstr "Ist intern"
 
 #: company/models.py:264
 msgid "Does this company represent your own organization?"
@@ -4582,7 +4582,7 @@ msgstr "Eindeutiger Hash der Barcode-Daten"
 msgid "Existing barcode found"
 msgstr "Bestehender Barcode gefunden"
 
-#: generic/states/api_helpers.py:430
+#: generic/states/api_helpers.py:438
 msgid "User does not have permission to view or change this object"
 msgstr ""
 
@@ -4680,7 +4680,7 @@ msgstr ""
 
 #: importer/models.py:615
 msgid "ID"
-msgstr ""
+msgstr "ID"
 
 #: importer/models.py:616
 msgid "Existing database identifier for the record"
@@ -4869,7 +4869,7 @@ msgstr "Zeile wurde bereits abgeschlossen"
 
 #: importer/status_codes.py:19
 msgid "Initializing"
-msgstr ""
+msgstr "Initialisieren"
 
 #: importer/status_codes.py:20
 msgid "Mapping Columns"
@@ -5081,15 +5081,15 @@ msgstr "Erstellt nach"
 
 #: order/api.py:216
 msgid "Has Start Date"
-msgstr ""
+msgstr "Hat Startdatum"
 
 #: order/api.py:224
 msgid "Start Date Before"
-msgstr ""
+msgstr "Startdatum vorher"
 
 #: order/api.py:228
 msgid "Start Date After"
-msgstr ""
+msgstr "Startdatum nachher"
 
 #: order/api.py:232
 msgid "Has Target Date"
@@ -5125,7 +5125,7 @@ msgstr "Abgeschlossen nach"
 
 #: order/api.py:368 order/api.py:372
 msgid "External Build Order"
-msgstr ""
+msgstr "Externer Bauauftrag"
 
 #: order/api.py:468 order/api.py:473
 msgid "Purchase order not found"
@@ -5307,7 +5307,7 @@ msgstr ""
 
 #: order/models.py:836 order/models.py:1635 order/models.py:4130
 msgid "deleted"
-msgstr ""
+msgstr "gelöscht"
 
 #: order/models.py:843 order/models.py:1642
 msgid "Order reference"
@@ -5750,7 +5750,7 @@ msgstr "Anzahl für Bestandszuordnung eingeben"
 
 #: order/models.py:3642
 msgid "no customer"
-msgstr ""
+msgstr "Kein Kunde"
 
 #: order/models.py:3649
 msgid "Return Order reference"
@@ -5794,7 +5794,7 @@ msgstr ""
 
 #: order/models.py:3971
 msgid "Unknown item"
-msgstr ""
+msgstr "Unbekannter Gegenstand"
 
 #: order/models.py:3987
 msgid "Select item to return from customer"
@@ -6700,11 +6700,11 @@ msgstr "Minimal zulässiger Bestand"
 
 #: part/models.py:1321 part/serializers.py:843
 msgid "Maximum Stock"
-msgstr ""
+msgstr "Maximalbestand"
 
 #: part/models.py:1322
 msgid "Maximum allowed stock level"
-msgstr ""
+msgstr "Minimal zulässiger Bestand"
 
 #: part/models.py:1331
 msgid "Units of measure for this part"
@@ -6753,7 +6753,7 @@ msgstr "Ist dieses Teil aktiv?"
 
 #: part/models.py:1378
 msgid "Locked parts cannot be edited"
-msgstr ""
+msgstr "Gesperrte Teile können nicht bearbeitet werden"
 
 #: part/models.py:1383 part/system_settings.py:126
 msgid "Virtual"
@@ -6765,7 +6765,7 @@ msgstr "Ist dieses Teil virtuell, wie zum Beispiel eine Software oder Lizenz?"
 
 #: part/models.py:1390
 msgid "Is this part consumable, such as glue or a fastener?"
-msgstr ""
+msgstr "Ist dieses Teil verbrauchbar, wie z. B. Kleber?"
 
 #: part/models.py:1395
 msgid "BOM Validated"
@@ -6946,7 +6946,7 @@ msgstr "Teil für die Nutzung in der Stückliste auswählen"
 
 #: part/models.py:3237 part/serializers.py:1512
 msgid "Amount"
-msgstr ""
+msgstr "Menge"
 
 #: part/models.py:3238
 msgid "Amount of sub-part consumed to produce one part"
@@ -7123,7 +7123,7 @@ msgstr "Anzahl der Ergebnisse, die in dieser Vorlage aufgezeichnet wurden"
 
 #: part/serializers.py:277
 msgid "File is not an image"
-msgstr ""
+msgstr "Datei ist kein Bild"
 
 #: part/serializers.py:382
 msgid "Initial Stock Quantity"
@@ -7630,7 +7630,7 @@ msgstr ""
 
 #: part/tasks.py:92
 msgid "No expiry date"
-msgstr ""
+msgstr "Kein Ablaufdatum"
 
 #: part/tasks.py:102
 msgid "Expires today"
@@ -7647,12 +7647,12 @@ msgstr "Kein Autor gefunden"
 
 #: plugin/_internal/installer.py:45
 msgid "Pip is not installed in the current environment"
-msgstr ""
+msgstr "Pip ist in der aktuellen Umgebung nicht installiert"
 
 #: plugin/_internal/installer.py:305 plugin/_internal/installer.py:410
 #: plugin/serializers.py:169 plugin/serializers.py:275
 msgid "Only superuser accounts can administer plugins"
-msgstr ""
+msgstr "Nur Superuser-Accounts können Plugins verwalten"
 
 #: plugin/_internal/installer.py:308
 msgid "Plugin installation is disabled"
@@ -7660,11 +7660,11 @@ msgstr "Plugin-Installation ist deaktiviert"
 
 #: plugin/_internal/installer.py:329
 msgid "Invalid URL and no package name provided"
-msgstr ""
+msgstr "Ungültige URL und kein Paketname angegeben"
 
 #: plugin/_internal/installer.py:338
 msgid "No package name or URL provided for installation"
-msgstr ""
+msgstr "Kein Paketname oder URL für die Installation angegeben"
 
 #: plugin/_internal/installer.py:342
 msgid "Invalid characters in package name or URL"
@@ -8019,7 +8019,7 @@ msgstr "Bietet native Unterstützung für Barcodes"
 #: plugin/builtin/integration/core_notifications.py:85
 #: plugin/builtin/integration/core_notifications.py:160
 #: plugin/builtin/integration/core_wellknown.py:25
-#: plugin/builtin/integration/currency_exchange.py:21
+#: plugin/builtin/integration/currency_exchange.py:107
 #: plugin/builtin/integration/machine_types.py:18
 #: plugin/builtin/integration/part_notifications.py:21
 #: plugin/builtin/labels/inventree_label.py:27
@@ -8357,13 +8357,25 @@ msgstr ""
 msgid "Built-in well-known URLs for InvenTree"
 msgstr ""
 
-#: plugin/builtin/integration/currency_exchange.py:22
+#: plugin/builtin/integration/currency_exchange.py:56
+msgid "Blend of all providers (widest currency coverage)"
+msgstr ""
+
+#: plugin/builtin/integration/currency_exchange.py:108
 msgid "InvenTree Currency Exchange"
 msgstr "InvenTree Währungsumstellung"
 
-#: plugin/builtin/integration/currency_exchange.py:23
+#: plugin/builtin/integration/currency_exchange.py:109
 msgid "Default currency exchange integration"
 msgstr "Standard-Wechselkursintegration"
+
+#: plugin/builtin/integration/currency_exchange.py:114
+msgid "Rate Provider"
+msgstr ""
+
+#: plugin/builtin/integration/currency_exchange.py:116
+msgid "Central bank or institution which publishes the exchange rates"
+msgstr ""
 
 #: plugin/builtin/integration/machine_types.py:16
 msgid "InvenTree Machines"
@@ -11268,111 +11280,111 @@ msgstr "Rücksendeaufträge"
 msgid "Transfer Orders"
 msgstr ""
 
-#: users/serializers.py:233 users/serializers.py:572
+#: users/serializers.py:244 users/serializers.py:583
 msgid "Username"
 msgstr "Benutzername"
 
-#: users/serializers.py:236
+#: users/serializers.py:247
 msgid "First Name"
 msgstr "Vorname"
 
-#: users/serializers.py:236
+#: users/serializers.py:247
 msgid "First name of the user"
 msgstr "Vorname des Benutzers"
 
-#: users/serializers.py:240
+#: users/serializers.py:251
 msgid "Last Name"
 msgstr "Nachname"
 
-#: users/serializers.py:240
+#: users/serializers.py:251
 msgid "Last name of the user"
 msgstr "Nachname des Benutzers"
 
-#: users/serializers.py:244 users/serializers.py:578
+#: users/serializers.py:255 users/serializers.py:589
 msgid "Email address of the user"
 msgstr "E-Mailadresse des Benutzers"
 
-#: users/serializers.py:301
+#: users/serializers.py:312
 msgid "Expiry date cannot be in the past"
 msgstr ""
 
-#: users/serializers.py:305
+#: users/serializers.py:316
 msgid "Expiry date cannot be more than 365 days in the future"
 msgstr ""
 
-#: users/serializers.py:315
+#: users/serializers.py:326
 msgid "User must be authenticated"
 msgstr ""
 
-#: users/serializers.py:324
+#: users/serializers.py:335
 msgid "Only a superuser can create a token for another user"
 msgstr ""
 
-#: users/serializers.py:415
+#: users/serializers.py:426
 msgid "Administrator"
 msgstr "Administrator"
 
-#: users/serializers.py:416
+#: users/serializers.py:427
 msgid "Does this user have administrative permissions"
 msgstr ""
 
-#: users/serializers.py:421 users/serializers.py:589
+#: users/serializers.py:432 users/serializers.py:600
 msgid "Superuser"
 msgstr "Administrator"
 
-#: users/serializers.py:421 users/serializers.py:590
+#: users/serializers.py:432 users/serializers.py:601
 msgid "Is this user a superuser"
 msgstr "Ist dieser Benutzer ein Administrator"
 
-#: users/serializers.py:425 users/serializers.py:597
+#: users/serializers.py:436 users/serializers.py:608
 msgid "Is this user account active"
 msgstr "Ist dieses Benutzerkonto aktiv"
 
-#: users/serializers.py:446
+#: users/serializers.py:457
 msgid "Only a superuser can adjust this field"
 msgstr ""
 
-#: users/serializers.py:472
+#: users/serializers.py:483
 msgid "A user with this email address already exists"
 msgstr ""
 
-#: users/serializers.py:500
+#: users/serializers.py:511
 msgid "Password"
 msgstr "Passwort"
 
-#: users/serializers.py:501
+#: users/serializers.py:512
 msgid "Password for the user"
 msgstr ""
 
-#: users/serializers.py:507
+#: users/serializers.py:518
 msgid "Override warning"
 msgstr ""
 
-#: users/serializers.py:508
+#: users/serializers.py:519
 msgid "Override the warning about password rules"
 msgstr ""
 
-#: users/serializers.py:582
+#: users/serializers.py:593
 msgid "Staff"
 msgstr ""
 
-#: users/serializers.py:583
+#: users/serializers.py:594
 msgid "Does this user have staff permissions"
 msgstr ""
 
-#: users/serializers.py:633
+#: users/serializers.py:644
 msgid "You do not have permission to create users"
 msgstr ""
 
-#: users/serializers.py:671
+#: users/serializers.py:682
 msgid "Your account has been created."
 msgstr "Ihr Konto wurde erstellt."
 
-#: users/serializers.py:673
+#: users/serializers.py:684
 msgid "Please use the password reset function to login"
 msgstr "Bitte benutzen Sie die Passwort-zurücksetzen-Funktion, um sich anzumelden"
 
-#: users/serializers.py:679
+#: users/serializers.py:690
 msgid "Welcome to InvenTree"
 msgstr "Willkommen bei InvenTree"
 

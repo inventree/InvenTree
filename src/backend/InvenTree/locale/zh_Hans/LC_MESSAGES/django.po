@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: inventree\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 20:34+0000\n"
-"PO-Revision-Date: 2026-12-24 20:38\n"
+"POT-Creation-Date: 2026-12-26 04:18+0000\n"
+"PO-Revision-Date: 2026-12-26 04:22\n"
 "Last-Translator: \n"
 "Language-Team: Chinese Simplified\n"
 "Language: zh_CN\n"
@@ -203,7 +203,7 @@ msgid "Log in to the app"
 msgstr "登录应用程序"
 
 #: InvenTree/magic_login.py:70 company/models.py:221 company/models.py:543
-#: users/serializers.py:244 users/serializers.py:578
+#: users/serializers.py:255 users/serializers.py:589
 msgid "Email"
 msgstr "电子邮件"
 
@@ -486,7 +486,7 @@ msgstr "模型类型"
 msgid "Model type (e.g. \"order.purchaseorder\" or \"purchaseorder\")"
 msgstr "模型类型（例如 \"order.purchaseorder\" 或 \"purchaseorder\"）"
 
-#: audit/api.py:98 common/api.py:497 common/models.py:3217
+#: audit/api.py:98 common/api.py:508 common/models.py:3217
 msgid "Model ID"
 msgstr "型号ID"
 
@@ -1826,63 +1826,63 @@ msgstr "API 已启用基本认证（用户名:密码）。"
 msgid "Plugin Integration"
 msgstr "插件集成"
 
-#: common/api.py:859
+#: common/api.py:870
 msgid "Has Thumbnail"
 msgstr "存在缩略图"
 
-#: common/api.py:868
+#: common/api.py:879
 msgid "Is Link"
 msgstr "是否链接"
 
-#: common/api.py:876
+#: common/api.py:887
 msgid "Is File"
 msgstr "是否为文件"
 
-#: common/api.py:887 common/serializers.py:948
+#: common/api.py:898 common/serializers.py:948
 msgid "Filename"
 msgstr "文件名"
 
-#: common/api.py:957
+#: common/api.py:968
 msgid "User does not have permission to delete these attachments"
 msgstr "用户没有权限删除此附件"
 
-#: common/api.py:970
+#: common/api.py:981
 msgid "User does not have permission to view this attachment"
 msgstr "用户没有权限查看此附件"
 
-#: common/api.py:981
+#: common/api.py:992
 msgid "User does not have permission to edit this attachment"
 msgstr "用户没有编辑此附件的权限"
 
-#: common/api.py:1007
+#: common/api.py:1018
 msgid "User does not have permission to delete this attachment"
 msgstr "用户没有权限删除此附件"
 
-#: common/api.py:1477
+#: common/api.py:1488
 msgid "User does not have permission to delete these parameters"
 msgstr "用户无权删除这些参数"
 
-#: common/api.py:1494
+#: common/api.py:1505
 msgid "User does not have permission to delete this parameter"
 msgstr "用户无权删除此参数"
 
-#: common/api.py:1535 common/api.py:1536
+#: common/api.py:1546 common/api.py:1547
 msgid "This field is required"
 msgstr "该字段为必填项"
 
-#: common/api.py:1542
+#: common/api.py:1553
 msgid "Invalid model ID"
 msgstr "无效的模型 ID"
 
-#: common/api.py:1649 common/serializers.py:1300 common/serializers.py:1348
+#: common/api.py:1660 common/serializers.py:1300 common/serializers.py:1348
 msgid "Selection list is locked"
 msgstr "选择列表已锁定"
 
-#: common/api.py:1869
+#: common/api.py:1880
 msgid "Provider"
 msgstr "提供商"
 
-#: common/api.py:1871 common/models.py:1556 common/models.py:1996
+#: common/api.py:1882 common/models.py:1556 common/models.py:1996
 #: common/models.py:2456 common/models.py:2589 common/models.py:2908
 #: common/serializers.py:785 generic/models/modelmixins.py:1016
 #: generic/states/serializers.py:20 machine/models.py:28 part/models.py:1181
@@ -1890,47 +1890,47 @@ msgstr "提供商"
 msgid "Name"
 msgstr "名称"
 
-#: common/api.py:1873
+#: common/api.py:1884
 msgid "Human friendly name for the application - will be displayed to users"
 msgstr "供用户查看的应用易读名称"
 
-#: common/api.py:1877
+#: common/api.py:1888
 msgid "Provider ID"
 msgstr "提供商 ID"
 
-#: common/api.py:1879
+#: common/api.py:1890
 msgid "Unique identifier - required for generic providers that can be configured multiple times such as SAML or OpenID Connect"
 msgstr "唯一标识符：对于 SAML、OpenID Connect 等可重复配置的通用提供商为必填项"
 
-#: common/api.py:1887 common/models.py:1586
+#: common/api.py:1898 common/models.py:1586
 msgid "Secret"
 msgstr "密钥"
 
-#: common/api.py:1889
+#: common/api.py:1900
 msgid "Client secret for the identity provider - leave blank to keep the existing secret"
 msgstr "身份提供商的客户端密钥——留空则保留现有密钥"
 
-#: common/api.py:1921
+#: common/api.py:1932
 msgid "Provider is not supported"
 msgstr "不支持该提供商"
 
-#: common/api.py:1940
+#: common/api.py:1951
 msgid "A SocialApp with this provider already exists"
 msgstr "该提供商对应的 SocialApp 已存在"
 
-#: common/api.py:1954
+#: common/api.py:1965
 msgid "Provide an IdP metadata URL, or configure the IdP SSO URL, SLO URL, and X.509 certificate."
 msgstr "请提供 IdP 元数据 URL，或配置 IdP 的 SSO URL、SLO URL 和 X.509 证书。"
 
-#: common/api.py:1997
+#: common/api.py:2008
 msgid "The built-in default OIDC client cannot be modified."
 msgstr "内置的默认 OIDC 客户端不能修改。"
 
-#: common/api.py:2011
+#: common/api.py:2022
 msgid "The built-in default OIDC client cannot be deleted."
 msgstr "内置的默认 OIDC 客户端不能删除。"
 
-#: common/api.py:2024
+#: common/api.py:2035
 msgid "The built-in default OIDC client secret cannot be regenerated."
 msgstr "内置的默认 OIDC 客户端密钥不能重新生成。"
 
@@ -1997,7 +1997,7 @@ msgstr "项目描述"
 #: common/models.py:2744 company/models.py:240 company/models.py:928
 #: machine/models.py:43 part/models.py:1372 plugin/models.py:68
 #: stock/api.py:832 users/models.py:384 users/models.py:820
-#: users/serializers.py:425 users/serializers.py:596
+#: users/serializers.py:436 users/serializers.py:607
 msgid "Active"
 msgstr "启用"
 
@@ -4584,7 +4584,7 @@ msgstr "条码数据的唯一哈希值"
 msgid "Existing barcode found"
 msgstr "检测到已存在条码"
 
-#: generic/states/api_helpers.py:430
+#: generic/states/api_helpers.py:438
 msgid "User does not have permission to view or change this object"
 msgstr "用户无权查看或修改此对象"
 
@@ -8021,7 +8021,7 @@ msgstr "提供条形码本地支持"
 #: plugin/builtin/integration/core_notifications.py:85
 #: plugin/builtin/integration/core_notifications.py:160
 #: plugin/builtin/integration/core_wellknown.py:25
-#: plugin/builtin/integration/currency_exchange.py:21
+#: plugin/builtin/integration/currency_exchange.py:107
 #: plugin/builtin/integration/machine_types.py:18
 #: plugin/builtin/integration/part_notifications.py:21
 #: plugin/builtin/labels/inventree_label.py:27
@@ -8359,13 +8359,25 @@ msgstr "InvenTree 常用 URL"
 msgid "Built-in well-known URLs for InvenTree"
 msgstr "内置 InvenTree 常用 URL"
 
-#: plugin/builtin/integration/currency_exchange.py:22
+#: plugin/builtin/integration/currency_exchange.py:56
+msgid "Blend of all providers (widest currency coverage)"
+msgstr ""
+
+#: plugin/builtin/integration/currency_exchange.py:108
 msgid "InvenTree Currency Exchange"
 msgstr "InvenTree 货币兑换"
 
-#: plugin/builtin/integration/currency_exchange.py:23
+#: plugin/builtin/integration/currency_exchange.py:109
 msgid "Default currency exchange integration"
 msgstr "默认货币兑换集成"
+
+#: plugin/builtin/integration/currency_exchange.py:114
+msgid "Rate Provider"
+msgstr ""
+
+#: plugin/builtin/integration/currency_exchange.py:116
+msgid "Central bank or institution which publishes the exchange rates"
+msgstr ""
 
 #: plugin/builtin/integration/machine_types.py:16
 msgid "InvenTree Machines"
@@ -11270,111 +11282,111 @@ msgstr "退货订单"
 msgid "Transfer Orders"
 msgstr "调拨单"
 
-#: users/serializers.py:233 users/serializers.py:572
+#: users/serializers.py:244 users/serializers.py:583
 msgid "Username"
 msgstr "用户名"
 
-#: users/serializers.py:236
+#: users/serializers.py:247
 msgid "First Name"
 msgstr "名"
 
-#: users/serializers.py:236
+#: users/serializers.py:247
 msgid "First name of the user"
 msgstr "用户的名字（不包括姓氏）"
 
-#: users/serializers.py:240
+#: users/serializers.py:251
 msgid "Last Name"
 msgstr "姓"
 
-#: users/serializers.py:240
+#: users/serializers.py:251
 msgid "Last name of the user"
 msgstr "用户的姓氏"
 
-#: users/serializers.py:244 users/serializers.py:578
+#: users/serializers.py:255 users/serializers.py:589
 msgid "Email address of the user"
 msgstr "用户的电子邮件地址"
 
-#: users/serializers.py:301
+#: users/serializers.py:312
 msgid "Expiry date cannot be in the past"
 msgstr "过期日期不能早于当前时间"
 
-#: users/serializers.py:305
+#: users/serializers.py:316
 msgid "Expiry date cannot be more than 365 days in the future"
 msgstr "过期日期不能超过未来 365 天"
 
-#: users/serializers.py:315
+#: users/serializers.py:326
 msgid "User must be authenticated"
 msgstr "用户必须经过身份验证"
 
-#: users/serializers.py:324
+#: users/serializers.py:335
 msgid "Only a superuser can create a token for another user"
 msgstr "只有超级用户可以为另一个用户创建令牌"
 
-#: users/serializers.py:415
+#: users/serializers.py:426
 msgid "Administrator"
 msgstr "管理员"
 
-#: users/serializers.py:416
+#: users/serializers.py:427
 msgid "Does this user have administrative permissions"
 msgstr "该用户是否拥有管理员权限"
 
-#: users/serializers.py:421 users/serializers.py:589
+#: users/serializers.py:432 users/serializers.py:600
 msgid "Superuser"
 msgstr "超级用户"
 
-#: users/serializers.py:421 users/serializers.py:590
+#: users/serializers.py:432 users/serializers.py:601
 msgid "Is this user a superuser"
 msgstr "此用户是否为超级用户"
 
-#: users/serializers.py:425 users/serializers.py:597
+#: users/serializers.py:436 users/serializers.py:608
 msgid "Is this user account active"
 msgstr "此用户帐户是否已启用"
 
-#: users/serializers.py:446
+#: users/serializers.py:457
 msgid "Only a superuser can adjust this field"
 msgstr "只有超级用户可以调整此字段"
 
-#: users/serializers.py:472
+#: users/serializers.py:483
 msgid "A user with this email address already exists"
 msgstr "该电子邮件地址的用户已存在"
 
-#: users/serializers.py:500
+#: users/serializers.py:511
 msgid "Password"
 msgstr "密码"
 
-#: users/serializers.py:501
+#: users/serializers.py:512
 msgid "Password for the user"
 msgstr "用户密码"
 
-#: users/serializers.py:507
+#: users/serializers.py:518
 msgid "Override warning"
 msgstr "覆盖警告"
 
-#: users/serializers.py:508
+#: users/serializers.py:519
 msgid "Override the warning about password rules"
 msgstr "覆盖有关密码规则的警告"
 
-#: users/serializers.py:582
+#: users/serializers.py:593
 msgid "Staff"
 msgstr "管理员"
 
-#: users/serializers.py:583
+#: users/serializers.py:594
 msgid "Does this user have staff permissions"
 msgstr "该用户是否拥有管理员权限"
 
-#: users/serializers.py:633
+#: users/serializers.py:644
 msgid "You do not have permission to create users"
 msgstr "你没有权限创建用户"
 
-#: users/serializers.py:671
+#: users/serializers.py:682
 msgid "Your account has been created."
 msgstr "您的账户已创建。"
 
-#: users/serializers.py:673
+#: users/serializers.py:684
 msgid "Please use the password reset function to login"
 msgstr "请使用密码重置功能登录"
 
-#: users/serializers.py:679
+#: users/serializers.py:690
 msgid "Welcome to InvenTree"
 msgstr "欢迎使用 InvenTree"
 

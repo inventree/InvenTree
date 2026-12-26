@@ -8,7 +8,7 @@ msgstr ""
 "Language: es_MX\n"
 "Project-Id-Version: inventree\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-24 08:22\n"
+"PO-Revision-Date: 2026-12-26 01:33\n"
 "Last-Translator: \n"
 "Language-Team: Spanish, Mexico\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
@@ -905,7 +905,7 @@ msgstr "Código de barras no coincide con el modelo esperado"
 #: src/components/wizards/ImportPartWizard.tsx:566
 #: src/components/wizards/ImportPartWizard.tsx:691
 #: src/hooks/UseAdminMessages.tsx:65
-#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:45
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:83
 #: src/tables/bom/BomTable.tsx:711
 #: src/tables/settings/PendingTasksTable.tsx:68
 msgid "Success"
@@ -4432,7 +4432,7 @@ msgid "Shipment Date"
 msgstr ""
 
 #: src/components/tables/ColumnRenderers.tsx:847
-#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:28
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:29
 msgid "Currency"
 msgstr "Moneda"
 
@@ -8743,27 +8743,43 @@ msgstr ""
 msgid "Audit Log Settings"
 msgstr ""
 
-#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:33
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:34
 msgid "Rate"
 msgstr "Tarifa"
 
-#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:46
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:47
+msgid "Exchange Rates"
+msgstr ""
+
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:48
+msgid "Updating exchange rates"
+msgstr ""
+
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:49
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:84
 msgid "Exchange rates updated"
 msgstr "Tipos de cambio actualizados"
 
-#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:53
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:50
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:90
+msgid "Exchange rate update failed"
+msgstr ""
+
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:51
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:89
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:99
 msgid "Exchange rate update error"
 msgstr "Error de actualización del tipo de cambio"
 
-#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:63
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:110
 msgid "Refresh currency exchange rates"
 msgstr "Actualizar los tipos de cambio"
 
-#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:99
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:146
 msgid "Last fetched"
 msgstr "Última búsqueda"
 
-#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:100
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:147
 msgid "Base currency"
 msgstr "Divisa principal"
 
@@ -9540,10 +9556,6 @@ msgstr "Códigos de barras"
 #: src/pages/Index/Settings/SystemSettings.tsx:132
 msgid "Display"
 msgstr ""
-
-#: src/pages/Index/Settings/SystemSettings.tsx:135
-#~ msgid "Exchange Rates"
-#~ msgstr "Exchange Rates"
 
 #: src/pages/Index/Settings/SystemSettings.tsx:161
 #: src/pages/Index/Settings/UserSettings.tsx:124
