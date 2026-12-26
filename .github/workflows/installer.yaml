@@ -17,9 +17,6 @@ on:
       - ".pkgr.yml"
       - "tasks.py"
       - "src/backend/InvenTree/config_template.yaml"
-  schedule:
-    - cron: "17 3 * * *"
-  workflow_dispatch:
 
 permissions:
   contents: read
