@@ -35,7 +35,7 @@ sudo wget -qO install.sh https://get.inventree.org && sudo bash install.sh
 
 If you encounter any issues during the installation process, please refer first to the [FAQ](../faq.md) for common problems and solutions.
 
-### File Locations
+#### File Locations
 
 Refer to [file locations](./manage.md#file-locations) for the default location of the configuration, data and other files.
 
@@ -98,7 +98,27 @@ Install the InvenTree package itself. This step might take multiple minutes:
 sudo apt-get install inventree
 ```
 
-### Options
+### Installer Options
+
+The options below customize how InvenTree is set up. They are environment variables, which are read while the `inventree` package is being installed. This is the final step of both the [quick script](#quick-script) and the [manual install](#manual-install), so the same options apply to both methods.
+
+Set the options at the start of the install command, directly after `sudo`. Multiple options are separated by spaces, and any value which contains spaces must be quoted.
+
+=== "Quick Script"
+
+    ```bash
+    sudo INVENTREE_SITE_URL=https://inventree.example.com INVENTREE_ADMIN_USER=myadmin bash install.sh
+    ```
+
+=== "Manual Install"
+
+    Only the last command of the manual steps needs the options:
+
+    ```bash
+    sudo INVENTREE_SITE_URL=https://inventree.example.com INVENTREE_ADMIN_USER=myadmin apt-get install inventree
+    ```
+
+Most options are only used for the first installation, and have no effect when InvenTree is updated. The exceptions are `SETUP_NGINX_FILE` and `SETUP_DEBUG`, which are not saved and must be set again for each update.
 
 #### Debug Outputs
 
