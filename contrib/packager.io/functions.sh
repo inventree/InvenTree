@@ -287,9 +287,13 @@ function setup_environment() {
   echo "# POI09| Setting up nginx to ${SETUP_NGINX_FILE}"
   # Always use the latest nginx config; important if new headers are added / needed for security
   cp ${APP_HOME}/contrib/packager.io/nginx.prod.conf ${SETUP_NGINX_FILE}
+  # Use the same port as the web process - this can be changed with 'inventree config:set PORT=<port>'
+  local web_port=$(inventree config:get PORT)
+  if [[ ! "${web_port}" =~ ^[0-9]+$ ]]; then web_port=6000; fi
+  echo "# POI09| Using port ${web_port} for the InvenTree web server"
   # Do not use 'localhost' here: if it resolves to multiple addresses (IPv4 and IPv6), nginx handles these as separate servers,
   # and does not try them again for 10 seconds after a failed connection - e.g. while InvenTree is starting
-  sed -i s/inventree-server:8000/127.0.0.1:6000/g ${SETUP_NGINX_FILE}
+  sed -i s/inventree-server:8000/127.0.0.1:${web_port}/g ${SETUP_NGINX_FILE}
   sed -i s=var/www=opt/inventree/data=g ${SETUP_NGINX_FILE}
   # Start nginx
   echo "# POI09| Starting nginx"

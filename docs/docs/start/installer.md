@@ -145,6 +145,19 @@ To stop the automatic generation of an admin user, set the environment variable 
 By default, InvenTree is served internally on port 6000 and then proxied via Nginx. The config is placed in `/etc/nginx/sites-enabled/inventree.conf` and overwritten on each update. The location can be set with the environment variable `SETUP_NGINX_FILE`.
 This only serves an HTTP version of InvenTree, to use HTTPS (recommended for production) or customize any further an additional config file should be used.
 
+##### Internal Port
+
+If port 6000 is already used by another program, set a different port:
+
+```bash
+sudo inventree config:set PORT=7000
+sudo sed -i 's/127.0.0.1:6000/127.0.0.1:7000/g' /etc/nginx/sites-enabled/inventree.conf
+sudo inventree restart
+sudo systemctl reload nginx
+```
+
+The Nginx config only has to be edited when the port is changed. Updates use the configured port.
+
 ##### Direct Access
 
 Port 6000 only accepts connections from the server itself, so InvenTree can only be reached via Nginx. If a proxy on another machine has to connect directly to port 6000, set the environment variable `INVENTREE_WEB_ADDR`:
