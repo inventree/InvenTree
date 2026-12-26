@@ -14,13 +14,21 @@ To support install specific settings, a simple configuration file `config.yaml` 
 
 #### Configuration File Location
 
-The InvenTree server tries to locate the `config.yaml` configuration file on startup, in the following locations:
+The location of the configuration file depends on how InvenTree was installed:
 
-1. Location is specified by the `INVENTREE_CONFIG_FILE` environment variable
-2. Located in the same local directory as the InvenTree source code
+=== "Docker"
 
-!!! tip "Config File Location"
-    When the InvenTree server boots, it will report the location where it expects to find the configuration file
+    The `config.yaml` file, in the external volume specified by the `INVENTREE_EXT_VOLUME` variable in the `.env` file.
+
+=== "Package Installer"
+
+    `/etc/inventree/config.yaml`
+
+=== "Bare Metal"
+
+    `/opt/inventree/config/config.yaml`
+
+To use a different location, set the `INVENTREE_CONFIG_FILE` environment variable.
 
 #### Configuration File Template
 
@@ -30,9 +38,6 @@ The configuration file *template* can be found on [GitHub]({{ sourcefile("src/ba
 
 !!! info "Template File"
     The default configuration file (as defined by the template linked above) will be copied to the specified configuration file location on first run, if a configuration file is not found in that location.
-
-!!! tip "Restart Server"
-    The contents of the configuration file are read when the InvenTree server first launches. If any changes are made to the configuration file, ensure that the server is restarted, so that the changes can be made operational.
 
 ### Environment Variables
 
@@ -56,6 +61,71 @@ To specify a list value in an environment variable, use a comma-separated list. 
 ```bash
 INVENTREE_TRUSTED_ORIGINS='https://inventree.example.com:8443,https://stock.example.com:8443'
 ```
+
+### Changing Configuration Options
+
+Configuration options are read when InvenTree starts, so InvenTree must be restarted to apply any changes.
+
+#### Using the Configuration File
+
+Edit the [configuration file](#configuration-file-location), and then [restart InvenTree](./manage.md#restart-inventree).
+
+#### Using Environment Variables
+
+To set an option as an environment variable (in this example, `INVENTREE_LOG_LEVEL`):
+
+=== "Docker"
+
+    Add the variable to the `.env` file, in the same directory as the `docker-compose.yml` file:
+
+    ```
+    INVENTREE_LOG_LEVEL=INFO
+    ```
+
+    Then, recreate the containers to apply the change:
+
+    ```
+    docker compose up -d
+    ```
+
+=== "Package Installer"
+
+    Set the variable using the `inventree` command, and then restart InvenTree:
+
+    ```
+    sudo inventree config:set INVENTREE_LOG_LEVEL=INFO
+    sudo systemctl restart inventree
+    ```
+
+    To display all variables, run `inventree config`.
+
+    !!! warning "Uninstalling"
+        Variables which are set using this command are lost when the package is uninstalled. The configuration file is kept.
+
+=== "Bare Metal"
+
+    Add the variable to a drop-in file for each service:
+
+    ```
+    sudo systemctl edit inventree-web
+    sudo systemctl edit inventree-worker
+    ```
+
+    Enter the following text in each file:
+
+    ```
+    [Service]
+    Environment=INVENTREE_LOG_LEVEL=INFO
+    ```
+
+    Then, restart InvenTree:
+
+    ```
+    sudo systemctl restart inventree
+    ```
+
+    !!! warning "Invoke Commands"
+        These variables only apply to the services, and are not used by `invoke` commands (such as `invoke update`). Use the configuration file for any options which are required by both, such as the database settings.
 
 ## Basic Options
 

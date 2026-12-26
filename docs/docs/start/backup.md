@@ -297,31 +297,13 @@ As a starting point, refer to the external documentation for django-dbbackup: ht
 
 ### Install Dependencies
 
-Google Cloud Storage requires additional Python packages. Add the following line to the [plugins file](../plugins/install.md#plugin-installation-file-pip) (`plugins.txt`), so that the packages are also installed whenever InvenTree is updated:
+Google Cloud Storage requires the following additional Python package:
 
 ```
 django-storages[google]
 ```
 
-Then, install the packages:
-
-=== "Docker"
-
-    ```
-    docker compose run --rm inventree-server invoke install
-    ```
-
-=== "Package Installer"
-
-    ```
-    inventree run invoke install
-    ```
-
-=== "Bare Metal"
-
-    ```
-    invoke install
-    ```
+Refer to the instructions to [install additional packages](../plugins/install.md#additional-packages) for your installation method. For docker installations, a custom docker image is required, as the storage backend must be available before any plugins are loaded.
 
 ### Select Storage Backend
 

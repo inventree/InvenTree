@@ -29,20 +29,7 @@ Some updates may include breaking changes which require additional steps to reso
 
 If you have recently installed or updated your InvenTree instance, make sure that you have run the `invoke update` command, which will perform any required database migrations and other update tasks. This is a *critical step* after any system update.
 
-#### Docker
-
-If you are have installed InvenTree via Docker:
-
-```bash
-docker-compose exec inventree-server invoke update
-```
-#### Installer
-
-If you have installed InvenTree via the installer script:
-
-```bash
-inventree run invoke update
-```
+Refer to the [update guide](./start/update.md#run-the-update-command) for the command to use for your installation method.
 
 ### Logged Errors
 

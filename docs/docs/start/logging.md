@@ -40,7 +40,7 @@ To view the logs for all InvenTree processes:
     ```
 
     !!! info "Service Manager"
-        This command assumes that you are using the [systemd services](./install.md#manage-services). If you manage the InvenTree processes in a different way, refer to the documentation for your process manager.
+        This command assumes that you are using the [systemd services](./install.md#install-service-files). If you manage the InvenTree processes in a different way, refer to the documentation for your process manager.
 
 ### Follow Logs
 
@@ -122,7 +122,7 @@ To view the logs for a single process:
 
 ## Logging Options
 
-The [logging options](./config.md#debugging-and-logging-options) control which messages are logged, and how they are formatted. For example, to display more detailed messages, set the `INVENTREE_LOG_LEVEL` option to `INFO` or `DEBUG` (the default is `WARNING`), and then restart InvenTree.
+The [logging options](./config.md#debugging-and-logging-options) control which messages are logged, and how they are formatted. For example, to display more detailed messages, set the `INVENTREE_LOG_LEVEL` option to `INFO` or `DEBUG` (the default is `WARNING`), and then restart InvenTree. Refer to [changing configuration options](./config.md#changing-configuration-options) for instructions.
 
 ### Log Files
 

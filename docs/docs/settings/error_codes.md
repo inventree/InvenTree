@@ -13,7 +13,7 @@ If you want to use the frontend panel, you can either:
 
 - use a docker image that is version-tagged or the stable version
 - use a package version that is from the stable or version stream - if you are and it is not working, run `sudo inventree run invoke update` to re-run the upgrade
-- for a bare metal installation, use a release version (e.g. the `stable` branch) and run `invoke update` to download the frontend, or [build the frontend](../start/install.md#build-user-interface) yourself - and then restart InvenTree
+- for a bare metal installation, use a release version (e.g. the `stable` branch) and run `invoke update` to download the frontend, or [build the frontend](../start/install.md#build-user-interface) yourself - and then [restart InvenTree](../start/manage.md#restart-inventree)
 
 Raise an issue if none of these options work.
 
@@ -89,7 +89,7 @@ An error occurred while reading the InvenTree configuration file. This might be 
 ### INVE-E14
 **Could not import Django**
 
-Django is not installed in the current Python environment. This means that the InvenTree backend is not running within the correct [python virtual environment](../start/index.md#virtual-environment) or that the required Python packages were not installed correctly.
+Django is not installed in the current Python environment. This means that the InvenTree backend is not running within the correct [python virtual environment](../start/install.md#create-virtual-environment) or that the required Python packages were not installed correctly.
 
 ### INVE-E15
 **Python version not supported**
@@ -124,7 +124,7 @@ If your installation is currently running a version of InvenTree older than `1.0
 
 An InvenTree process (web server or background worker) reloaded its plugins, but could not reproduce the plugin registry state published by another process. This typically means that the processes have loaded different plugins, or different versions of the same plugin - e.g. after a plugin (or one of its dependencies) was updated outside of InvenTree.
 
-The affected process stops reloading its plugins to prevent an endless reload loop. Restart all InvenTree server and background worker processes to resolve this error. See [reloading plugins](../plugins/install.md#reloading-plugins) for further information.
+The affected process stops reloading its plugins to prevent an endless reload loop. [Restart InvenTree](../start/manage.md#restart-inventree) to resolve this error. See [reloading plugins](../plugins/install.md#reloading-plugins) for further information.
 
 ### INVE-E21
 **Resource locked by another process - Backend**
@@ -217,7 +217,7 @@ See [Background Worker Information](../start/processes.md#background-worker).
 ### INVE-W6
 **Server restart required - Backend**
 
-The server needs a restart due to changes in settings. Steps very between deployment methods.
+The server needs a restart due to changes in settings. Refer to the instructions to [restart InvenTree](../start/manage.md#restart-inventree) for your installation method.
 
 
 ### INVE-W7

@@ -50,7 +50,7 @@ Stop the InvenTree [web server](./processes.md#web-server) and [background worke
     ```
 
     !!! info "Service Manager"
-        This command assumes that you are using the [systemd services](./install.md#manage-services). If you manage the InvenTree processes in a different way, ensure that both processes are stopped.
+        This command assumes that you are using the [systemd services](./install.md#install-service-files). If you manage the InvenTree processes in a different way, ensure that both processes are stopped.
 
 ### Update Software
 

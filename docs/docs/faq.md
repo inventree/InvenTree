@@ -50,11 +50,11 @@ Either the named modules are not installed, or the virtual environment is not co
 
 **Check Virtual Environment**
 
-Ensure that the virtual environment is correctly activated before running any InvenTree commands.
+Ensure that you are [running the command](./start/invoke.md#running-invoke-commands) in the correct way for your installation method. For a bare metal installation, the virtual environment must be activated before running any InvenTree commands.
 
 **Check Invoke Tool**
 
-Ensure that the invoke tool is correctly installed inside the virtual environment, with:
+For a bare metal installation, ensure that the invoke tool is correctly installed inside the virtual environment, with:
 
 ```bash
 pip install --upgrade --ignore-installed invoke
@@ -128,7 +128,7 @@ ImportError: cannot import name 'get_storage_class' from 'django.core.files.stor
 
 In such a situation, it is likely that the automatic backup procedure is unable to run, as the required python packages are not yet installed or are unavailable.
 
-To proceed in this case, you can skip the backup procedure by running the `invoke update` command with the `--skip-backup` flag:
+To proceed in this case, you can skip the backup procedure by [running](./start/invoke.md#running-invoke-commands) the `invoke update` command with the `--skip-backup` flag:
 
 ```bash
 invoke update --skip-backup
@@ -153,16 +153,11 @@ or
 
 ### Background Worker "Not Running"
 
-The [background worker process](./start/processes.md#background-worker) must be started separately to the web-server application.
+The [background worker process](./start/processes.md#background-worker) runs separately to the web server. If it is not running:
 
-From the top-level source directory, run the following command from a separate terminal, while the server is already running:
-
-```
-invoke worker
-```
-
-!!! info "Process Manager"
-    A better option is to manage the background worker process using a process manager such as systemd. Refer to the [bare metal installation guide](./start/install.md#start-server-processes).
+1. [Check the status](./start/manage.md#check-status) of the InvenTree processes
+1. Check the [server logs](./start/logging.md#single-process) of the background worker for errors
+1. [Restart the background worker](./start/manage.md#restart-a-single-process)
 
 ## Docker Issues
 
@@ -203,11 +198,11 @@ In either case, ensure that the directory is available *on your local machine* a
 
 If you want to serve InvenTree on a port other than 80/443 (for example, because those ports are already used by another service on your host), or you want to place InvenTree behind an existing reverse proxy which already handles SSL for other services, refer to:
 
-- [Proxy (external) port configuration](./start/docker_install.md#proxy-external-port) - the `INVENTREE_HTTP_PORT` / `INVENTREE_HTTPS_PORT` variables
+- [Change the port](./start/processes.md#change-the-port) which is used to access InvenTree
 - [Integrating with an existing reverse proxy](./start/processes.md#integrating-with-existing-proxy) - a worked example, including the required `INVENTREE_TRUSTED_ORIGINS` setting
 
 !!! tip "Automatic HTTPS"
-    The bundled Caddy proxy's [Automatic HTTPS](./start/docker.md#ssl-certificates) only works if it is reachable on the standard ports 80/443, for the Let's Encrypt ACME challenge. If that is not the case for your setup, terminate SSL at your external proxy instead.
+    The bundled Caddy proxy's [Automatic HTTPS](./start/processes.md#enable-https) only works if it is reachable on the standard ports 80/443, for the Let's Encrypt ACME challenge. If that is not the case for your setup, terminate SSL at your external proxy instead.
 
 
 ## Error Rendering Component

@@ -139,6 +139,7 @@ nav:
     - Bare Metal:
         - Introduction: start/bare_metal.md
         - Installation: start/install.md
+    - Managing InvenTree: start/manage.md
     - User Accounts: start/accounts.md
     - Data Backup: start/backup.md
     - Server Logs: start/logging.md

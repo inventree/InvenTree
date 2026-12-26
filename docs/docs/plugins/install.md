@@ -44,7 +44,7 @@ Builtin plugins ship in `src/backend/InvenTree/plugin/builtin`. To achieve full 
 
 Plugins installation can be simplified by providing a list of plugins in a plugin configuration file. This file (by default, *plugins.txt* in the same directory as the server configuration file) contains a list of required plugin packages.
 
-Plugins can be then installed from this file by simply running the command `invoke plugins`.
+Plugins can be then installed from this file by simply [running the command](../start/invoke.md#running-invoke-commands) `invoke plugins`.
 
 Installation via PIP (using the *plugins.txt* file) provides a number of advantages:
 
@@ -96,6 +96,43 @@ To achieve this, set the `INVENTREE_PLUGIN_DIR` environment variable to the dire
 !!! info "Docker"
     When running InvenTree in docker, a *plugins* directory is automatically created in the mounted data volume. Any plugins can be placed there, and will be automatically loaded when the server is started.
 
+## Additional Packages
+
+Some plugins and InvenTree features require extra packages, which are not included with InvenTree. Any packages which are listed as dependencies of a plugin are installed automatically with the plugin. To install other packages:
+
+=== "Docker"
+
+    Packages which are installed inside a container are lost when the container is removed. There are two ways to install additional packages permanently:
+
+    - **Python packages used by plugins** - add the packages to the [plugins file](#plugin-installation-file-pip), and enable the [Check Plugins on Startup](#container-environments) option. The packages are installed each time that a container is started.
+    - **All other packages** - build a [custom docker image](../start/docker_install.md#install-custom-packages). This is required for system packages, and for Python packages which are used by the InvenTree configuration (such as storage backends).
+
+=== "Package Installer"
+
+    Add the Python packages to the [plugins file](#plugin-installation-file-pip) (`/etc/inventree/plugins.txt`), and then install them:
+
+    ```
+    inventree run invoke plugins
+    ```
+
+    System packages can be installed using `apt-get`.
+
+    Then, [restart InvenTree](../start/manage.md#restart-inventree).
+
+=== "Bare Metal"
+
+    Add the Python packages to the [plugins file](#plugin-installation-file-pip) (`/opt/inventree/config/plugins.txt`), and then install them:
+
+    ```
+    invoke plugins
+    ```
+
+    System packages can be installed using `apt-get`.
+
+    Then, [restart InvenTree](../start/manage.md#restart-inventree).
+
+Packages in the plugins file are also installed each time that InvenTree is updated.
+
 ## Reloading Plugins
 
 When the plugin configuration is changed from within InvenTree, the plugin registry is reloaded automatically - there is no need to restart the server.
@@ -119,7 +156,7 @@ The following changes are applied automatically, without restarting the server:
 
 ### Restart Required
 
-The following changes are *not* detected automatically. After making any of these changes, restart both the web server and the background worker:
+The following changes are *not* detected automatically. After making any of these changes, [restart InvenTree](../start/manage.md#restart-inventree) (both the web server and the background worker):
 
 | Change | Reason |
 | --- | --- |
@@ -136,7 +173,7 @@ If a server process reloads its plugins, but still cannot reproduce the plugin r
 
 The error data lists the plugins (and versions) which are loaded by the affected process. After reporting the error, the affected process stops reloading its plugins until the registry state changes again, which prevents an endless reload loop between processes.
 
-To resolve this error, restart all InvenTree server and background worker processes.
+To resolve this error, [restart InvenTree](../start/manage.md#restart-inventree).
 
 !!! tip "Reload Plugins"
     The *Reload Plugins* button in the plugin settings view reloads the plugin registry for the web server process which handles the request. Other server processes only follow if the reload changes the plugin registry state (see above). If in doubt, restart the server.

@@ -39,7 +39,7 @@ If you wish to install the demo dataset locally (for initial testing), you can r
 invoke dev.setup-test -i
 ```
 
-*(Note: The command above may be slightly different if you are running in docker.)*
+Refer to [running invoke commands](./start/invoke.md#running-invoke-commands) for the command to use for your installation method.
 
 This will install the demo dataset into your local InvenTree instance.
 

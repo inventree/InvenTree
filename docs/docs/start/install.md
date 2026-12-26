@@ -376,35 +376,11 @@ The user interface cannot be used until the [proxy server](#configure-proxy-serv
 
 ### Service Environment Variables
 
-The services read their settings from the [configuration file](./config.md#configuration-file). To set [configuration options](./config.md) as environment variables instead, add them to a drop-in file for each process:
-
-```
-sudo systemctl edit inventree-web
-sudo systemctl edit inventree-worker
-```
-
-For example:
-
-```
-[Service]
-Environment=INVENTREE_DB_PASSWORD=mypassword
-```
-
-Systemd restricts drop-in files to root, so passwords placed there are not readable by other users. Restart InvenTree to apply any changes.
+The services read their settings from the [configuration file](./config.md#configuration-file). To set options as environment variables instead, refer to [changing configuration options](./config.md#using-environment-variables).
 
 ### Manage Services
 
-```
-# Status of all InvenTree processes
-systemctl status 'inventree*'
-
-# Stop, start or restart all InvenTree processes
-sudo systemctl stop inventree
-sudo systemctl start inventree
-sudo systemctl restart inventree
-```
-
-Refer to the [server logs](./logging.md) documentation for instructions on viewing the InvenTree logs.
+Refer to [managing InvenTree](./manage.md) for instructions on starting, stopping and restarting InvenTree, and to the [server logs](./logging.md) documentation for instructions on viewing the logs.
 
 ## Configure Proxy Server
 
@@ -443,7 +419,7 @@ Open the `site_url` address from your [configuration file](#edit-configuration-f
     The example file assumes that the data directory is `/opt/inventree/data`, and that the InvenTree web server uses port 8000. If your installation is different, edit `/etc/nginx/sites-enabled/inventree.conf` to match.
 
 !!! warning "Use HTTPS"
-    The example file only provides an unencrypted (HTTP) connection, on port 80. If the server can be accessed from the internet, [configure nginx to use HTTPS](https://nginx.org/en/docs/http/configuring_https_servers.html), and update the `site_url` option to match.
+    The example file only provides an unencrypted (HTTP) connection, on port 80. If the server can be accessed from the internet, you must [enable HTTPS](./processes.md#enable-https).
 
 !!! warning "Restrict Direct Access"
     By default, the web server accepts unencrypted connections from any address, on port 8000. If the proxy server runs on the same machine, set `INVENTREE_WEB_ADDR=127.0.0.1` as an [environment variable](#service-environment-variables) for the `inventree-web` service, so that InvenTree can only be accessed via the proxy server.

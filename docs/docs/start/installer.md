@@ -115,10 +115,10 @@ To stop the automatic generation of an admin user, generate an empty file needs 
 #### Web Config
 
 By default, InvenTree is served internally on port 6000 and then proxied via Nginx. The config is placed in `/etc/nginx/sites-enabled/inventree.conf` and overwritten on each update. The location can be set with the environment variable `SETUP_NGINX_FILE`.
-This only serves an HTTP version of InvenTree, to use HTTPS (recommended for production) or customize any further an additional config file should be used.
+This only serves an HTTP version of InvenTree. Refer to the instructions to [enable HTTPS](./processes.md#enable-https) (recommended for production). To customize any further, an additional config file should be used.
 
 #### Extra Python Packages
-Extra python packages can be installed by setting the environment variable `SETUP_EXTRA_PIP`.
+Extra python packages can be installed by setting the environment variable `SETUP_EXTRA_PIP` when the installer is run. For an existing installation, refer to [additional packages](../plugins/install.md#additional-packages).
 
 #### Database Options
 
@@ -152,20 +152,7 @@ InvenTree installs multiple services that can be controlled with your local syst
 - `inventree-web` - The InvenTree [web server](./processes.md#web-server) process(es)
 - `inventree-worker` - The InvenTree [background worker(s)](./processes.md#background-worker) process(es)
 
-#### Restarting Services
-
-To restart the InvenTree services, use the following commands as necessary:
-
-```bash
-# Restart all InvenTree services
-inventree restart
-
-# Restart the web server only
-inventree restart web
-
-# Restart the worker only
-inventree restart worker
-```
+Refer to [managing InvenTree](./manage.md) for instructions on starting, stopping and restarting these services.
 
 ### Scaling Workers
 
@@ -179,35 +166,13 @@ inventree scale worker=3
 
 ### Environment Variables
 
-The CLI can be used to permanently modify the environment variables used while executing the app server or workers.
+The `inventree config:set` command can be used to permanently modify the environment variables used by InvenTree. Refer to [changing configuration options](./config.md#using-environment-variables) for instructions.
 
-To set variables use
-```bash
-inventree config:set ENV_VAR=123
-```
-
-To read out all variables use
-```bash
-inventree config
-```
-
-!!! warning "Keep things repeatable"
-    All CLI settings are lost when the package is uninstalled.
-    Use the config file where possible as it is kept on uninstall and can easily be synced across instances. Environment variables are a good place for passwords (but not the secret_key).
+Use the configuration file where possible, as it is kept on uninstall and can easily be synced across instances. Environment variables are a good place for passwords (but not the secret_key).
 
 ### Invoke
 
-Many InvenTree administration operations run using the `invoke` tool. When installed via the package installer, these commands can be called as follows:
-
-```bash
-inventree run invoke <command>
-```
-
-For example, to print InvenTree version information:
-
-```bash
-inventree run invoke version
-```
+Many InvenTree administration operations run using the `invoke` tool. When installed via the package installer, all `invoke` commands need the `inventree run` prefix - refer to [running invoke commands](./invoke.md#running-invoke-commands).
 
 ### Viewing Logs
 

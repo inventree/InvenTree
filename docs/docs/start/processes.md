@@ -112,11 +112,198 @@ You may wish to integrate the InvenTree web server with an existing reverse prox
 
 The pattern below outlines the InvenTree-side configuration that this setup always requires, regardless of which proxy software sits in front of it:
 
-- Leave the bundled `inventree-proxy` (Caddy) container serving plain **HTTP** - do not enable [Automatic HTTPS](./docker.md#ssl-certificates), as Caddy will not be reachable directly for the ACME challenge. SSL termination is handled entirely by your existing external proxy instead.
-- Publish the `inventree-proxy` container's HTTP port (`INVENTREE_HTTP_PORT`, see [docker_install.md](./docker_install.md#proxy-external-port)) on an address/port that your external proxy can reach, and point the external proxy's upstream/backend at that address.
+- Leave the bundled `inventree-proxy` (Caddy) container serving plain **HTTP** - do not enable [Automatic HTTPS](#enable-https), as Caddy will not be reachable directly for the ACME challenge. SSL termination is handled entirely by your existing external proxy instead.
+- Publish the `inventree-proxy` container's HTTP port (`INVENTREE_HTTP_PORT`, see [change the port](#change-the-port)) on an address/port that your external proxy can reach, and point the external proxy's upstream/backend at that address.
 - Set `INVENTREE_SITE_URL` to the externally-visible URL that users and the external proxy will actually use to reach InvenTree (e.g. `https://inventree.example.com`), even though InvenTree itself is only ever served over plain HTTP internally.
 - If the external proxy's public URL differs from `INVENTREE_SITE_URL` (for example, if `INVENTREE_SITE_URL` is set to an internal address rather than the public domain), explicitly add the public URL to [`INVENTREE_TRUSTED_ORIGINS`](./config.md#server-access) - otherwise, form submissions (including login) will fail CSRF validation.
 - The forwarded-header settings `INVENTREE_USE_X_FORWARDED_HOST`, `INVENTREE_USE_X_FORWARDED_PORT`, and `INVENTREE_USE_X_FORWARDED_PROTO` (see [Server Access](./config.md#server-access)) are enabled by default in the provided `.env` file, so that InvenTree correctly reports its own HTTPS URL even though it only ever receives plain HTTP traffic from your external proxy. Ensure your external proxy actually sets the corresponding `X-Forwarded-*` headers when forwarding requests.
+
+### Change the Site Address
+
+The [site URL](./config.md#site-url) must match the address which users enter in their browser to access InvenTree. This is the address of the proxy server, not of the InvenTree web server. To change the address:
+
+=== "Docker"
+
+    Edit the `INVENTREE_SITE_URL` variable in the `.env` file:
+
+    ```
+    INVENTREE_SITE_URL="http://inventree.example.com"
+    ```
+
+    Then, recreate the containers to apply the change:
+
+    ```
+    docker compose up -d
+    ```
+
+=== "Package Installer"
+
+    ```
+    sudo inventree config:set INVENTREE_SITE_URL=http://inventree.example.com
+    sudo systemctl restart inventree
+    ```
+
+    !!! info "Configuration File"
+        The installer sets this variable automatically, and it takes priority over the `site_url` value in the configuration file.
+
+=== "Bare Metal"
+
+    Edit the `site_url` option in the [configuration file](./config.md#configuration-file-location):
+
+    ```yaml
+    site_url: 'http://inventree.example.com'
+    ```
+
+    Then, restart InvenTree:
+
+    ```
+    sudo systemctl restart inventree
+    ```
+
+### Enable HTTPS
+
+By default, InvenTree is served over an unencrypted (HTTP) connection. We recommend that HTTPS is enabled for any production installation, and it should always be enabled if the server can be accessed from the internet.
+
+=== "Docker"
+
+    The provided `Caddyfile` supports [Automatic HTTPS](https://caddyserver.com/docs/automatic-https), which generates and renews certificates automatically. [Change the site address](#change-the-site-address) to a URL which starts with `https://`, and recreate the containers.
+
+    The certificates are stored in the `caddy` directory, within the external volume.
+
+    !!! warning "Standard Ports Required"
+        Automatic HTTPS requires that the proxy server can be reached from the internet on the standard ports (80 and 443), to complete a Let's Encrypt ACME challenge. This does not work if InvenTree uses a non-standard port, or is running behind another proxy server. In these cases, handle HTTPS in the external proxy instead - refer to [integrating with an existing proxy](#integrating-with-existing-proxy).
+
+=== "Package Installer"
+
+    You need a certificate for your domain name, e.g. from [Let's Encrypt](https://letsencrypt.org/).
+
+    Edit the nginx configuration to add an HTTPS server. First, create a separate configuration file, based on the existing file:
+
+    ```
+    sudo cp /etc/nginx/sites-enabled/inventree.conf /etc/nginx/sites-enabled/inventree-https.conf
+    ```
+
+    In the new file, replace the `listen 80;` line with the following lines, using your own domain name and certificate files:
+
+    ```nginx
+    listen 443 ssl;
+    server_name inventree.example.com;
+
+    ssl_certificate     /path/to/certificate.pem;
+    ssl_certificate_key /path/to/private_key.pem;
+    ```
+
+    Then, add the following section to the end of the new file, to redirect HTTP requests to HTTPS:
+
+    ```nginx
+    server {
+        listen 80;
+        server_name inventree.example.com;
+        return 301 https://$host$request_uri;
+    }
+    ```
+
+    Check that the configuration is valid, and restart nginx:
+
+    ```
+    sudo nginx -t
+    sudo systemctl restart nginx
+    ```
+
+    Finally, update the InvenTree configuration to match:
+
+    ```
+    sudo inventree config:set INVENTREE_SITE_URL=https://inventree.example.com
+    sudo inventree config:set INVENTREE_USE_X_FORWARDED_PROTO=True
+    sudo systemctl restart inventree
+    ```
+
+    !!! warning "Use a Separate File"
+        Do not add your changes to the `inventree.conf` file, as it is overwritten each time that InvenTree is updated.
+
+=== "Bare Metal"
+
+    You need a certificate for your domain name, e.g. from [Let's Encrypt](https://letsencrypt.org/).
+
+    Edit the nginx configuration to add an HTTPS server. First, create a separate configuration file, based on the existing file:
+
+    ```
+    sudo cp /etc/nginx/sites-enabled/inventree.conf /etc/nginx/sites-enabled/inventree-https.conf
+    ```
+
+    In the new file, replace the `listen 80;` line with the following lines, using your own domain name and certificate files:
+
+    ```nginx
+    listen 443 ssl;
+    server_name inventree.example.com;
+
+    ssl_certificate     /path/to/certificate.pem;
+    ssl_certificate_key /path/to/private_key.pem;
+    ```
+
+    Then, add the following section to the end of the new file, to redirect HTTP requests to HTTPS:
+
+    ```nginx
+    server {
+        listen 80;
+        server_name inventree.example.com;
+        return 301 https://$host$request_uri;
+    }
+    ```
+
+    Check that the configuration is valid, and restart nginx:
+
+    ```
+    sudo nginx -t
+    sudo systemctl restart nginx
+    ```
+
+    Finally, update the following options in the InvenTree [configuration file](./config.md#configuration-file-location) to match, and then restart InvenTree:
+
+    ```yaml
+    site_url: 'https://inventree.example.com'
+    use_x_forwarded_proto: true
+    ```
+
+    ```
+    sudo systemctl restart inventree
+    ```
+
+### Change the Port
+
+By default, the proxy server uses the standard ports (80 for HTTP, and 443 for HTTPS). To use a different port, e.g. if another service on the same machine already uses these ports:
+
+=== "Docker"
+
+    Edit the following variables in the `.env` file:
+
+    | Environment Variable | Default |
+    | --- | --- |
+    | `INVENTREE_HTTP_PORT` | 80 |
+    | `INVENTREE_HTTPS_PORT` | 443 |
+
+    These variables are different to `INVENTREE_WEB_PORT`, which is only used internally between the containers.
+
+=== "Package Installer"
+
+    Change the `listen 80;` line in `/etc/nginx/sites-enabled/inventree.conf` to the new port number, and then restart nginx:
+
+    ```
+    sudo systemctl restart nginx
+    ```
+
+    !!! warning "Updating InvenTree"
+        This file is overwritten each time that InvenTree is updated, so the port must be changed again after each update.
+
+=== "Bare Metal"
+
+    Change the `listen 80;` line in `/etc/nginx/sites-enabled/inventree.conf` to the new port number, and then restart nginx:
+
+    ```
+    sudo systemctl restart nginx
+    ```
+
+Then, [change the site address](#change-the-site-address) to include the new port number, e.g. `http://192.168.1.10:5143`.
 
 ### Background Worker
 
