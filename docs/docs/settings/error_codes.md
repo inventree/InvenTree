@@ -13,7 +13,7 @@ If you want to use the frontend panel, you can either:
 
 - use a docker image that is version-tagged or the stable version
 - use a package version that is from the stable or version stream - if you are and it is not working, run `sudo inventree run invoke update` to re-run the upgrade
-- install node and yarn on the server to build the frontend with the [invoke](../start/invoke.md) task `int.frontend-build`
+- for a bare metal installation, use a release version (e.g. the `stable` branch) and run `invoke update` to download the frontend, or [build the frontend](../start/install.md#build-user-interface) yourself - and then restart InvenTree
 
 Raise an issue if none of these options work.
 

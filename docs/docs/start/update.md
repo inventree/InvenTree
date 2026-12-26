@@ -111,6 +111,9 @@ Run the `invoke update` command, to update the InvenTree database and other file
     invoke update
     ```
 
+    !!! info "User Interface"
+        For release versions, the matching user interface is downloaded automatically. For any other version, [Node.js and Yarn](./install.md#build-user-interface) must be installed to build it.
+
 This command performs the following steps:
 
 - Installs any new or updated Python packages (including plugins)

@@ -2687,6 +2687,20 @@ def frontend_test(c, host: str = '0.0.0.0'):
     run(c, cmd, path=frontend_path)
 
 
+def get_release_tag() -> Optional[str]:
+    """Return the release tag (e.g. '1.2.3') of the current git commit, if there is one."""
+    try:
+        tags = subprocess.check_output(
+            ['git', 'tag', '--points-at', 'HEAD', '--sort=-version:refname'],
+            cwd=local_dir(),
+            encoding='utf-8',
+        ).split()
+    except Exception:
+        return None
+
+    return next((tag for tag in tags if re.fullmatch(r'v?\d+\.\d+\.\d+', tag)), None)
+
+
 @task(
     help={
         'ref': 'git ref, default: current git ref',
@@ -2711,7 +2725,8 @@ def frontend_download(
 
     There are 3 possibilities to install the frontend:
     1. invoke frontend-download --ref 01f2aa5f746a36706e9a5e588c4242b7bf1996d5
-       if ref is omitted, it tries to auto detect the current git ref via `git rev-parse HEAD`.
+       if ref is omitted, and the current git commit is a tagged release, the matching release is downloaded (see option 2).
+       Otherwise, it tries to auto detect the current git ref via `git rev-parse HEAD`.
        Note: GitHub doesn't allow workflow artifacts to be downloaded from anonymous users, so
              this will output a link where you can download the frontend with a signed in browser
              and then continue with option 3
@@ -2816,6 +2831,13 @@ def frontend_download(
     if ref is not None and tag is not None:
         error('ERROR: Do not set ref and tag.')
         return
+
+    if ref is None and tag is None:
+        # Release builds can be downloaded without a GitHub account
+        tag = get_release_tag()
+
+        if tag:
+            info(f"Detected release version '{tag}'")
 
     if ref is None and tag is None:
         try:

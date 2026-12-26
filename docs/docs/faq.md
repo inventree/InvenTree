@@ -33,6 +33,9 @@ If the installed version of invoke is too old, users may see error messages duri
 ### INVE-E1 - No frontend included
 
 Make sure you are running a stable or production release of InvenTree. The frontend panel is not included in development releases.
+
+For a bare metal installation, run the `invoke update` command to download the frontend. If you are not using a release version, you must [build the frontend](./start/install.md#build-user-interface) yourself.
+
 More Information: [Error Codes - INVE-E1](./settings/error_codes.md#inve-e1)
 
 ### No module named xyz

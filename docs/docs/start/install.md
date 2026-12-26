@@ -67,13 +67,13 @@ Download InvenTree source code into the `/opt/inventree` directory:
 
 ```
 cd /opt/inventree
-git clone https://github.com/inventree/inventree .
+git clone --branch stable https://github.com/inventree/inventree .
 ```
 
 The `env` and `data` directories are ignored by git, so they do not interfere with updating the source code.
 
-!!! info "main / stable Branch"
-    The "main" branch of the InvenTree code base represents the "latest" (development) code. If you would like to use most recent "stable" release, target the `stable` branch.
+!!! info "Stable Branch"
+    The `stable` branch contains the most recent release of InvenTree. The `master` branch contains the latest development code, and is not recommended for production use.
 
 
 ### Create Virtual Environment
@@ -281,16 +281,62 @@ The file already contains an entry for each of these options. Edit the existing 
 
 The database has been configured above, but is currently empty.
 
-### Schema Migrations
+### Run Update Command
 
-Run the following command to initialize the database with the required tables.
+Run the following command to create the required database tables, install the user interface and collect the static files:
 
 ```
 cd /opt/inventree
 source env/bin/activate
-invoke update
+invoke update --skip-backup
 ```
-NOTE: If you are on Debian, and get "No module named 'django', it might be that `/usr/bin/invoke` are used. Make sure that the python environment (`/opt/inventree/env/bin`) is ahead in the PATH variable.
+
+This command also downloads the user interface, which is provided as a pre-built file for each InvenTree release.
+
+!!! warning "Release Versions Only"
+    The pre-built user interface is only available for release versions (e.g. the `stable` branch). For any other version, you must [build the user interface](#build-user-interface) yourself, otherwise InvenTree displays an [INVE-E1](../settings/error_codes.md#inve-e1) error.
+
+### Build User Interface
+
+*This step is optional for release versions.*
+
+If you prefer, you can build the user interface from the source code instead of downloading it. This requires [Node.js](https://nodejs.org/) and [Yarn](https://classic.yarnpkg.com/).
+
+First, install the versions of Node.js and npm provided by your distribution:
+
+```
+sudo apt-get install curl nodejs npm
+```
+
+These versions are often too old to build the user interface. Use the [n](https://github.com/tj/n) version manager to install the latest LTS (long-term support) version of Node.js:
+
+```
+sudo npm install -g n --ignore-scripts
+sudo n lts
+```
+
+Then, install Yarn:
+
+```
+sudo npm install -g yarn
+```
+
+Check that both tools are available:
+
+```
+hash -r
+node --version
+yarn --version
+```
+
+Finally, run the update task again. If Node.js is installed, the user interface is built from the source code each time this command is run.
+
+```
+su inventree
+cd /opt/inventree
+source env/bin/activate
+invoke update --skip-backup
+```
 
 ### Create Superuser Account
 
