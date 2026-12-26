@@ -318,7 +318,7 @@ The file already contains an entry for each of these options. Edit the existing 
 Run the following command to create the required database tables, install the user interface and collect the static files:
 
 ```
-invoke update --skip-backup
+invoke update --skip-backup --frontend
 ```
 
 This command also downloads the user interface, which is provided as a pre-built file for each InvenTree release.

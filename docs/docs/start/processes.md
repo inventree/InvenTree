@@ -8,6 +8,14 @@ InvenTree is a complex application, and there are a number of processes which mu
 
 System administrators should be aware of the following processes when configuring an InvenTree installation:
 
+| Process | Description | Required |
+| --- | --- | --- |
+| [Database](#database) | Stores all persistent InvenTree data | Yes |
+| [Web Server](#web-server) | Serves the web interface and the API | Yes |
+| [Proxy Server](#proxy-server) | Serves static and media files, and forwards all other requests to the web server | Yes |
+| [Background Worker](#background-worker) | Runs long-running and scheduled tasks | Yes |
+| [Cache Server](#cache-server) | Stores temporary data shared between the other processes, to improve performance | Optional |
+
 ### Database
 
 At the core of the InvenTree application is the SQL database. The database is responsible for storing all of the persistent data which is used by the InvenTree application.
@@ -118,49 +126,7 @@ The pattern below outlines the InvenTree-side configuration that this setup alwa
 - If the external proxy's public URL differs from `INVENTREE_SITE_URL` (for example, if `INVENTREE_SITE_URL` is set to an internal address rather than the public domain), explicitly add the public URL to [`INVENTREE_TRUSTED_ORIGINS`](./config.md#server-access) - otherwise, form submissions (including login) will fail CSRF validation.
 - The forwarded-header settings `INVENTREE_USE_X_FORWARDED_HOST`, `INVENTREE_USE_X_FORWARDED_PORT`, and `INVENTREE_USE_X_FORWARDED_PROTO` (see [Server Access](./config.md#server-access)) are enabled by default in the provided `.env` file, so that InvenTree correctly reports its own HTTPS URL even though it only ever receives plain HTTP traffic from your external proxy. Ensure your external proxy actually sets the corresponding `X-Forwarded-*` headers when forwarding requests.
 
-### Change the Site Address
-
-The [site URL](./config.md#site-url) must match the address which users enter in their browser to access InvenTree. This is the address of the proxy server, not of the InvenTree web server. To change the address:
-
-=== "Docker"
-
-    Edit the `INVENTREE_SITE_URL` variable in the `.env` file:
-
-    ```
-    INVENTREE_SITE_URL="http://inventree.example.com"
-    ```
-
-    Then, recreate the containers to apply the change:
-
-    ```
-    docker compose up -d
-    ```
-
-=== "Package Installer"
-
-    ```
-    sudo inventree config:set INVENTREE_SITE_URL=http://inventree.example.com
-    sudo systemctl restart inventree
-    ```
-
-    !!! info "Configuration File"
-        The installer sets this variable automatically, and it takes priority over the `site_url` value in the configuration file.
-
-=== "Bare Metal"
-
-    Edit the `site_url` option in the [configuration file](./config.md#configuration-file-location):
-
-    ```yaml
-    site_url: 'http://inventree.example.com'
-    ```
-
-    Then, restart InvenTree:
-
-    ```
-    sudo systemctl restart inventree
-    ```
-
-### Enable HTTPS
+#### Enable HTTPS
 
 By default, InvenTree is served over an unencrypted (HTTP) connection. We recommend that HTTPS is enabled for any production installation, and it should always be enabled if the server can be accessed from the internet.
 
@@ -269,7 +235,7 @@ By default, InvenTree is served over an unencrypted (HTTP) connection. We recomm
     sudo systemctl restart inventree
     ```
 
-### Change the Port
+#### Change the Port
 
 By default, the proxy server uses the standard ports (80 for HTTP, and 443 for HTTPS). To use a different port, e.g. if another service on the same machine already uses these ports:
 
@@ -326,6 +292,10 @@ If the [cache server](#cache-server) is not running, the background worker will 
 
 Additionally, if you are running SQLite as the database backend, the background worker will be limited to a single thread, due to database locking issues which can occur with SQLite when multiple threads are accessing the database concurrently.
 
+#### Configuration
+
+Refer to the [background worker configuration options](./config.md#background-worker-options) for more information on configuring the background worker process.
+
 ### Cache Server
 
 The InvenTree cache server is used to store temporary data which is shared between the InvenTree web server and the background worker processes. The cache server is also used to store task information, and to manage task locking between the background worker processes.
@@ -340,7 +310,3 @@ InvenTree uses the [Redis](https://redis.io/) cache server to manage cache data.
 
 !!! tip "Enable Cache"
     While a redis container is provided in the default configuration, by default it is not enabled in the InvenTree server. You can enable redis cache support by following the [caching configuration guide](./config.md#caching)
-
-### Configuration
-
-Refer to the [background worker configuration options](./config.md#background-worker-options) for more information on configuring the background worker process.
