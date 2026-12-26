@@ -3,7 +3,7 @@
 import copy
 import decimal
 from collections.abc import Iterable
-from contextlib import ExitStack
+from contextlib import ExitStack, nullcontext
 from dataclasses import dataclass
 from typing import Optional, TypedDict
 
@@ -20,6 +20,7 @@ from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
 import structlog
+from auditlog.context import disable_auditlog, set_actor
 from mptt.models import TreeForeignKey
 from rest_framework import serializers
 
@@ -75,6 +76,7 @@ from generic.states import (
 from InvenTree.helpers_db import bulk_create_and_fetch
 from plugin.base.integration.AllocateMixin import apply_allocate_mixin
 from plugin.events import bulk_trigger_event, trigger_event
+from stock.allocations import record_allocations_created, record_allocations_edited
 from stock.events import StockEvents
 from stock.status_codes import StockHistoryCode, StockStatus
 from users.ruleset import RuleSetEnum
@@ -1016,7 +1018,9 @@ class Build(
         BuildItem.objects.bulk_update(build_items_to_update, ['quantity', 'stock_item'])
 
         # Remove build items in "build_items_to_remove"
-        BuildItem.objects.filter(pk__in=build_items_to_remove).delete()
+        # Suppress deallocation audit events: these items were consumed above
+        with disable_auditlog():
+            BuildItem.objects.filter(pk__in=build_items_to_remove).delete()
 
         # Queue the ITEM_SPLIT / ITEM_INSTALLED_INTO_ASSEMBLY plugin events in bulk,
         # rather than one offload_task() call (and one OrmQ insert) per item
@@ -1189,12 +1193,21 @@ class Build(
             build_line: Specify a particular BuildLine instance to un-allocate stock against
             output: Specify a particular StockItem (output) to un-allocate stock against
         """
-        allocations = self.allocated_stock.filter(install_into=output)
+        allocations = self.allocated_stock.filter(install_into=output).select_related(
+            'build_line__build',
+            'stock_item__part',
+            'stock_item__location',
+            'stock_item__purchase_order__supplier',
+            'install_into__part',
+            'install_into__location',
+            'install_into__purchase_order__supplier',
+        )
 
         if build_line:
             allocations = allocations.filter(build_line=build_line)
 
-        allocations.delete()
+        with write_batched():
+            allocations.delete()
 
     @transaction.atomic
     def create_build_output(self, quantity, **kwargs) -> QuerySet:
@@ -1276,6 +1289,7 @@ class Build(
 
             # Generate stock allocations
             BuildItem.objects.bulk_create(allocations, batch_size=250)
+            record_allocations_created(allocations, actor=user)
 
         else:
             """Create a single build output of the given quantity."""
@@ -1342,6 +1356,7 @@ class Build(
         # Only need to worry about untracked stock here
 
         items_to_save = []
+        items_with_previous = []
         items_to_delete = []
 
         lines = self.untracked_line_items.all()
@@ -1374,6 +1389,7 @@ class Build(
 
                 # Easy case - this item can just be reduced.
                 if item.quantity > reduce_by:
+                    items_with_previous.append((item, item.quantity))
                     item.quantity -= reduce_by
                     items_to_save.append(item)
                     break
@@ -1386,8 +1402,13 @@ class Build(
         # Save the updated BuildItem objects
         BuildItem.objects.bulk_update(items_to_save, ['quantity'])
 
-        # Delete the remaining BuildItem objects
-        BuildItem.objects.filter(pk__in=[item.pk for item in items_to_delete]).delete()
+        with write_batched():
+            record_allocations_edited(items_with_previous)
+
+            # Delete the remaining BuildItem objects
+            BuildItem.objects.filter(
+                pk__in=[item.pk for item in items_to_delete]
+            ).delete()
 
     @property
     def allocated_stock(self) -> QuerySet:
@@ -1466,7 +1487,8 @@ class Build(
                 self.complete_allocations(build_items=allocated_items, user=user)
 
             # Delete allocations
-            allocated_items.all().delete()
+            with set_actor(user) if user else nullcontext(), write_batched():
+                allocated_items.all().delete()
 
     def check_output_allocations(self, output: stock.models.StockItem) -> None:
         """Ensure that all stock allocated to a build output belongs to this build.
@@ -1713,6 +1735,7 @@ class Build(
         """
         to_create = {}
         to_update = {}
+        previous_quantities = {}
 
         # Lock this build's database row: allocation requests are serialized
         # against each other (and against consume / complete operations),
@@ -1729,7 +1752,15 @@ class Build(
                 existing.stock_item_id,
                 existing.install_into_id,
             ): existing
-            for existing in BuildItem.objects.filter(
+            for existing in BuildItem.objects.select_related(
+                'build_line__build',
+                'stock_item__part',
+                'stock_item__location',
+                'stock_item__purchase_order__supplier',
+                'install_into__part',
+                'install_into__location',
+                'install_into__purchase_order__supplier',
+            ).filter(
                 build_line__in={item['build_line'] for item in items},
                 stock_item__in={item['stock_item'] for item in items},
             )
@@ -1760,6 +1791,7 @@ class Build(
 
             # If a BuildItem already exists for this allocation, update it
             if build_item := existing_items.get(key):
+                previous_quantities.setdefault(build_item.pk, build_item.quantity)
                 build_item.quantity += quantity
                 to_update[build_item.pk] = build_item
             elif build_item := to_create.get(key):
@@ -1814,6 +1846,12 @@ class Build(
 
         BuildItem.objects.bulk_create(to_create.values(), batch_size=250)
         BuildItem.objects.bulk_update(to_update.values(), ['quantity'], batch_size=250)
+
+        with write_batched():
+            record_allocations_created(to_create.values())
+            record_allocations_edited([
+                (item, previous_quantities[item.pk]) for item in to_update.values()
+            ])
 
     @transaction.atomic
     def auto_allocate_stock(
@@ -1884,12 +1922,17 @@ class Build(
             )
 
             # Find stock items which match the output serial number
-            available_stock = stock.models.StockItem.objects.filter(
-                part__in=list(available_parts),
-                part__active=True,
-                part__virtual=False,
-                serial=output.serial,
-            ).exclude(Q(serial=None) | Q(serial=''))
+            available_stock = (
+                stock.models.StockItem.objects
+                .select_related('part', 'location', 'purchase_order__supplier')
+                .filter(
+                    part__in=list(available_parts),
+                    part__active=True,
+                    part__virtual=False,
+                    serial=output.serial,
+                )
+                .exclude(Q(serial=None) | Q(serial=''))
+            )
 
             available_stock = available_stock.filter(expiry_filter)
 
@@ -1951,6 +1994,7 @@ class Build(
 
         # Bulk-create the new BuildItem objects
         BuildItem.objects.bulk_create(new_items, batch_size=250)
+        record_allocations_created(new_items)
 
     def auto_allocate_untracked_stock(self, **kwargs):
         """Automatically allocate untracked stock items against this build order.
@@ -2074,10 +2118,9 @@ class Build(
             )
 
             # Look for available stock items
-            # select_related('part') avoids a per-item query in the stock_sort() key
-            # function below, which inspects item.part for every candidate.
+            # select_related(...) avoids per-item queries in stock_sort() and StockItem.__str__()
             available_stock = stock.models.StockItem.objects.select_related(
-                'part'
+                'part', 'location', 'purchase_order__supplier'
             ).filter(stock.models.StockItem.IN_STOCK_FILTER, expiry_filter)
 
             # Filter by list of available parts
@@ -2187,6 +2230,7 @@ class Build(
 
         # Bulk-create the new BuildItem objects
         BuildItem.objects.bulk_create(new_items, batch_size=250)
+        record_allocations_created(new_items)
 
     def unallocated_lines(self, tracked: Optional[bool] = None) -> QuerySet:
         """Returns a list of BuildLine objects which have not been fully allocated."""
@@ -2686,6 +2730,10 @@ class BuildItem(BuildFeatureMixin, InvenTreeMetadataModel):
             ValidationError: If the allocated quantity is invalid and raise_error is True
         """
         error = None
+
+        # Editing an existing allocation to zero is permitted (it will be deleted)
+        if not self._state.adding and self.quantity == 0:
+            return
 
         # Allocated quantity must be positive
         if self.quantity <= 0:

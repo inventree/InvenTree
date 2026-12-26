@@ -49,35 +49,35 @@ Token authentication is recommended as it provides much faster API access and is
 
 Users can authenticate against the API using basic authentication - specifically a valid combination of `username` and `password` credentials.
 
-!!! warning "Can be disabled"
-    Basic authentication can be disabled. This is controlled by the `basic` key in the `INVENTREE_AUTH_METHODS` / `auth_methods` dict setting in the [configuration file](../start/config.md#authentication)) to `False`. A warning ([INVE-W18](../settings/error_codes.md#inve-w18)) is logged and shown to staff users while it is enabled.
+!!! warning "Disabled for new installations"
+    Basic authentication is disabled in the default configuration file, so it is not available for new installations unless explicitly enabled. This is controlled by the `basic` key of the [`INVENTREE_AUTH_METHODS` / `auth_methods`](../start/config.md#authentication-methods) setting. A warning ([INVE-W18](../settings/error_codes.md#inve-w18)) is logged and shown to staff users while it is enabled.
 
 
 Basic authentication attempts might run into rate limits during authentication on busy instances, as this is a likely place of attacks. Prefer Token or OAuth2 authentication instead.
 
-!!! warning "Multi factor authentication"
-    Basic authentication is a single factor, so it is refused for users who have [multi factor authentication](../settings/MFA.md) configured, and for all users while MFA is enforced. These users must use a token (generated in the user interface) or OAuth2 instead. See [error code INVE-W20](../settings/error_codes.md#inve-w20).
+!!! warning "Multi-factor authentication"
+    Basic authentication is a single factor, so it is refused for users who have [multi-factor authentication](../settings/MFA.md) configured, and for all users while MFA is enforced. These users must use a token (generated in the user interface) or OAuth2 instead. See [error code INVE-W20](../settings/error_codes.md#inve-w20).
 
 ### Tokens
 
-Each user is assigned an authentication token which can be used to access the API. This token is persistent for that user (unless invalidated by an administrator) and can be used across multiple sessions.
+Each user can create authentication tokens (shown as *Access Tokens* in the user interface, and also referred to as API tokens) which can be used to access the API. This token is persistent for that user (unless invalidated by an administrator) and can be used across multiple sessions.
 
 !!! info "Token Administration"
     User tokens can be created and/or invalidated via the user settings, [Admin Center](../settings/admin.md#admin-center), or the [Database Admin interface](../settings/db_admin.md).
 
 #### Requesting a Token
 
-If a user does not already have an access token, they can request one via the user interface under the security user settings or the API interface, using a basic authentication request (only if [basic authentication](#basic-auth) is enabled).
+If a user does not already have an access token, they can request one via the *Access Tokens* section of the [Security settings](../settings/user.md#security-settings) or the API interface, using a basic authentication request (only if [basic authentication](#basic-auth) is enabled).
 
 !!! warning "Tokens are only available once"
     Regardless of the request path used to obtain the token, it will only be displayed or provided once. Ensure that you copy and store it securely when it is first issued. Requesting a token with the same name will re-issue a new token, invalidating all previous ones of the same name.
 
-There is a guided process to generate, view and revoke access tokens in the `Security` section of the user settings.
+There is a guided process to generate, view and revoke access tokens in the *Access Tokens* section of the [Security settings](../settings/user.md#security-settings).
 
 Alternatively the API also issues tokens. Perform a GET request to `/api/user/me/token/`. No data are required, but a valid username / password combination must be supplied in the authentication headers. It is recommended to also send a name that identifies the token. The Name is also used for re-issuance of tokens when tokens are re-requested.
 
-!!! warning "Users with multi factor authentication"
-    Requesting a token with a basic authentication request is not possible for users with [MFA](../settings/MFA.md) configured, or while MFA is enforced (see [Basic Auth](#basic-auth)). These users should generate a token in the `Security` section of the user settings.
+!!! warning "Users with multi-factor authentication"
+    Requesting a token with a basic authentication request is not possible for users with [MFA](../settings/MFA.md) configured, or while MFA is enforced (see [Basic Auth](#basic-auth)). These users should generate a token in the *Access Tokens* section of the [Security settings](../settings/user.md#security-settings).
 
     Calls to this endpoint by a user with MFA configured also require a recent login, so a token cannot be used to issue a new token. Otherwise, the server responds with `HTTP 401` and the id `reauthentication_required`.
 
@@ -191,7 +191,7 @@ The general scopes `g:read` and `g:write` cover endpoints which are not associat
 
 ### User Roles
 
-Users can only perform REST API actions which align with their assigned [role permissions](../settings/permissions.md#roles).
+Users can only perform REST API actions which align with their assigned [role permissions](../concepts/permissions.md#roles).
 Once a user has *authenticated* via the API, a list of the available roles can be retrieved from:
 
 `/api/user/me/roles/`
@@ -203,6 +203,17 @@ For example, when accessing the API from a *superuser* account:
 Or, when accessing the API from an account which has read-only permissions:
 
 {{ image("api/api_roles_2.png", "API user roles") }}
+
+The response also includes a `permissions` object, which lists the permitted actions for each database model. Internal models are identified by name, and models provided by [plugins](../plugins/mixins/app.md) are identified as `app_label.model`:
+
+```json
+{
+    "permissions": {
+        "partcategory": ["view", "change"],
+        "my_plugin.mymodel": ["view"]
+    }
+}
+```
 
 ### Permission Denied
 

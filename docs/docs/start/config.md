@@ -208,6 +208,19 @@ Proxy configuration can be complex, and any configuration beyond the basic setup
 
 Refer to the [proxy server documentation](./processes.md#proxy-server) for more information.
 
+## Web Server Options
+
+Every installation method runs the [web server](./processes.md#web-server) with the same [gunicorn configuration file]({{ sourcefile("src/backend/InvenTree/gunicorn.conf.py") }}). Adjust it with the following environment variables, rather than editing the file (which is replaced when InvenTree is updated):
+
+| Environment Variable | Default | Description |
+| --- | --- | --- |
+| `INVENTREE_GUNICORN_WORKERS` | 2 × CPU cores + 1 (4 in the Docker image) | Number of gunicorn worker processes |
+| `INVENTREE_GUNICORN_TIMEOUT` | 90 | Seconds before an unresponsive worker is restarted |
+| `INVENTREE_GUNICORN_ACCESS_LOG` | True | Write the gunicorn access log to the console |
+| `INVENTREE_GUNICORN_ERROR_LOG` | True | Write the gunicorn error log to the console |
+
+Each worker runs 4 threads.
+
 ## Admin Site
 
 Django provides a powerful [administrator interface]({% include "django.html" %}/ref/contrib/admin/) which can be used to manage the InvenTree database. This interface is enabled by default, and available at the `/admin/` URL.
@@ -474,13 +487,24 @@ InvenTree provides allowance for additional sign-in options. The following optio
 
 {{ configtable() }}
 {{ configsetting("INVENTREE_MFA_ENABLED") }} Enable multi-factor authentication support for the InvenTree server |
-{{ configsetting("INVENTREE_MFA_SUPPORTED_TYPES") }} List of supported multi-factor authentication types |
+{{ configsetting("INVENTREE_MFA_SUPPORTED_TYPES") }} List of supported [multi-factor authentication methods](../settings/MFA.md#available-methods): `totp` (authenticator app), `webauthn` (security key or passkey) and `recovery_codes` |
 {{ configsetting("INVENTREE_USE_JWT") }} Enable support for JSON Web Tokens (JWT) for authentication |
-{{ configsetting("INVENTREE_AUTH_METHODS") }} Set supported authentication methods |
+{{ configsetting("INVENTREE_AUTH_METHODS") }} Set supported [authentication methods](#authentication-methods) |
 
-### Single Sign On
+### Authentication Methods
 
-Single Sign On (SSO) allows users to sign in to InvenTree using a third-party authentication provider. This functionality is provided by the [django-allauth](https://docs.allauth.org/en/latest/) package.
+The `auth_methods` setting controls the less secure authentication methods. It supports the following keys:
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `basic` | `True` | [Basic authentication](../api/index.md#basic-auth) against the API. This is disabled in the default configuration file, so it is *not* available for new installations unless explicitly enabled. |
+| `magic_link` | `False` | Login via a link which is sent by email |
+
+If the `INVENTREE_AUTH_METHODS` environment variable is used, it must be a valid JSON object, e.g. `{"basic": true}`. Only the specified keys are overridden, any other keys are read from the configuration file. The server will not start if the provided value is invalid.
+
+### Single Sign-On
+
+Single Sign-On (SSO) allows users to sign in to InvenTree using a third-party authentication provider. This functionality is provided by the [django-allauth](https://docs.allauth.org/en/latest/) package.
 
 There are multiple configuration parameters which must be specified (either in your configuration file, or via environment variables) to enable SSO functionality. Refer to the [SSO documentation](../settings/SSO.md) for a guide on SSO configuration.
 

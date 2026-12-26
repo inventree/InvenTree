@@ -9,7 +9,9 @@ from audit.models import AuditLogEntry
 from order import models
 from order.status_codes import PurchaseOrderStatus
 from order.test_api import OrderTest
-from stock.models import StockLocation
+from part.models import Part
+from stock.models import StockItem, StockLocation
+from stock.status_codes import StockHistoryCode
 
 ACTION = AuditLogEntry.Action
 
@@ -34,6 +36,50 @@ class OrderAuditTestBase(OrderTest):
             content_type=ContentType.objects.get_for_model(model),
             object_pk=str(pk),
             **filters,
+        )
+
+    def stock_entries(self, item, n=0):
+        """Return audit entries for a StockItem (oldest first), after the first n entries."""
+        return list(self.entries(StockItem, item.pk).order_by('pk')[n:])
+
+    def assert_stock_event(self, entry, event_type, actor=None, **deltas):
+        """Assert event type, optional actor, and expected delta values on a StockItem entry."""
+        self.assertEqual(entry.event_type, event_type)
+        if actor is not None:
+            self.assertEqual(entry.actor, actor)
+
+        actual = entry.additional_data['deltas']
+        for key, expected in deltas.items():
+            value = actual[key]
+            if hasattr(expected, 'pk'):
+                self.assertEqual(value['pk'], expected.pk)
+            elif (
+                isinstance(value, dict) and 'pk' in value and isinstance(expected, int)
+            ):
+                self.assertEqual(value['pk'], expected)
+            else:
+                self.assertEqual(value, expected)
+
+    def check_delete_allocation_on_zero(self, url_name, alloc, order_key, order):
+        """Editing an active allocation to zero deletes it and logs STOCK_DEALLOCATED."""
+        model = type(alloc)
+        n = len(self.stock_entries(alloc.item))
+        qty = float(alloc.quantity)
+
+        self.patch(
+            reverse(url_name, kwargs={'pk': alloc.pk}),
+            {'quantity': 0},
+            expected_code=200,
+        )
+        self.assertFalse(model.objects.filter(pk=alloc.pk).exists())
+
+        [entry] = self.stock_entries(alloc.item, n)
+        self.assert_stock_event(
+            entry,
+            StockHistoryCode.STOCK_DEALLOCATED,
+            actor=self.user,
+            quantity=qty,
+            **{order_key: order},
         )
 
     def history(self, model_type: str, pk, **params):
@@ -304,6 +350,17 @@ class SalesOrderAuditTest(OrderAuditTestBase):
             customer=cls.customer, reference='SO-9001'
         )
 
+    def _make_order(self, ref, part=None, qty=10, shipment_ref='SHIP'):
+        """Create a SalesOrder with one line item and one shipment."""
+        order = models.SalesOrder.objects.create(customer=self.customer, reference=ref)
+        line = models.SalesOrderLineItem.objects.create(
+            order=order, part=part or self.part, quantity=qty
+        )
+        shipment = models.SalesOrderShipment.objects.create(
+            order=order, reference=shipment_ref
+        )
+        return order, line, shipment
+
     def test_order_edit(self):
         """Order edits are recorded - without the (derived) total price."""
         self.patch(
@@ -429,13 +486,22 @@ class SalesOrderAuditTest(OrderAuditTestBase):
 
         self.assertIsNone(shipment_entry.changes_dict['shipment_date'][0])
 
-        # Stock items record a single entry each
+        # Stock items record the allocation and shipment events (no spurious edit/deallocation)
         from stock.models import StockItem
         from stock.status_codes import StockHistoryCode
 
-        [source_entry] = self.entries(
-            StockItem, self.stock.pk, event_type__isnull=False
-        ).exclude(event_type=StockHistoryCode.CREATED)
+        [alloc_entry, source_entry] = list(
+            self
+            .entries(StockItem, self.stock.pk, event_type__isnull=False)
+            .exclude(event_type=StockHistoryCode.CREATED)
+            .order_by('pk')
+        )
+
+        self.assertEqual(alloc_entry.event_type, StockHistoryCode.STOCK_ALLOCATED)
+        self.assertEqual(
+            alloc_entry.additional_data['deltas']['salesorder']['pk'], self.order.pk
+        )
+        self.assertEqual(alloc_entry.additional_data['deltas']['quantity'], 4.0)
 
         self.assertEqual(source_entry.event_type, StockHistoryCode.SPLIT_CHILD_ITEM)
         self.assertEqual(source_entry.actor, self.user)
@@ -449,6 +515,209 @@ class SalesOrderAuditTest(OrderAuditTestBase):
             shipped_entry.event_type, StockHistoryCode.SHIPPED_AGAINST_SALES_ORDER
         )
         self.assertEqual(shipped_entry.changes_dict['customer'][1], self.customer.pk)
+
+        # Returning shipped stock clears historical allocations without logging STOCK_DEALLOCATED
+        shipped.clearAllocations()
+        self.assertFalse(
+            self.entries(
+                StockItem, shipped.pk, event_type=StockHistoryCode.STOCK_DEALLOCATED
+            ).exists()
+        )
+
+    def test_allocations(self):
+        """Sales order allocations record allocated, edited and deallocated events on the stock item."""
+        line = models.SalesOrderLineItem.objects.create(
+            order=self.order, part=self.part, quantity=20
+        )
+        ship_a = models.SalesOrderShipment.objects.create(
+            order=self.order, reference='SHIP-A'
+        )
+        ship_b = models.SalesOrderShipment.objects.create(
+            order=self.order, reference='SHIP-B'
+        )
+
+        n = len(self.stock_entries(self.stock))
+
+        self.post(
+            reverse('api-so-allocate', kwargs={'pk': self.order.pk}),
+            {
+                'items': [
+                    {'line_item': line.pk, 'stock_item': self.stock.pk, 'quantity': 5}
+                ],
+                'shipment': ship_a.pk,
+            },
+            expected_code=201,
+        )
+
+        allocation = models.SalesOrderAllocation.objects.get(line=line, item=self.stock)
+        detail_url = reverse('api-so-allocation-detail', kwargs={'pk': allocation.pk})
+
+        self.patch(detail_url, {'quantity': 12})
+        self.patch(detail_url, {'shipment': ship_b.pk})
+        self.delete(detail_url)
+
+        allocated, edited_qty, edited_ship, deallocated = self.stock_entries(
+            self.stock, n
+        )
+
+        self.assert_stock_event(
+            allocated,
+            StockHistoryCode.STOCK_ALLOCATED,
+            actor=self.user,
+            salesorder=self.order,
+            shipment=ship_a,
+            quantity=5.0,
+        )
+        self.assert_stock_event(
+            edited_qty,
+            StockHistoryCode.STOCK_ALLOCATION_EDITED,
+            actor=self.user,
+            previous_quantity=5.0,
+            new_quantity=12.0,
+        )
+        self.assert_stock_event(
+            edited_ship,
+            StockHistoryCode.STOCK_ALLOCATION_EDITED,
+            previous_shipment=ship_a,
+            shipment=ship_b,
+            quantity=12.0,
+        )
+        self.assert_stock_event(
+            deallocated,
+            StockHistoryCode.STOCK_DEALLOCATED,
+            actor=self.user,
+            salesorder=self.order,
+            shipment=ship_b,
+            quantity=12.0,
+        )
+
+    def test_auto_allocate_and_cancel(self):
+        """Auto-allocating and cancelling a sales order record allocation events."""
+        order, _, _ = self._make_order('SO-AUTO-1', qty=7)
+        n = len(self.stock_entries(self.stock))
+
+        order.auto_allocate_stock()
+        order.cancel_order()
+
+        allocated, deallocated = self.stock_entries(self.stock, n)
+        self.assert_stock_event(
+            allocated, StockHistoryCode.STOCK_ALLOCATED, salesorder=order, quantity=7.0
+        )
+        self.assert_stock_event(
+            deallocated,
+            StockHistoryCode.STOCK_DEALLOCATED,
+            salesorder=order,
+            quantity=7.0,
+        )
+
+    def test_delete_sales_order_logs_deallocated(self):
+        """Deleting an open sales order with allocations logs STOCK_DEALLOCATED on surviving stock."""
+        order, line, shipment = self._make_order(
+            'SO-DEL-1', qty=5, shipment_ref='S-DEL'
+        )
+        models.SalesOrderAllocation.objects.create(
+            line=line, shipment=shipment, item=self.stock, quantity=5
+        )
+
+        n = len(self.stock_entries(self.stock))
+        order_pk, shipment_pk = order.pk, shipment.pk
+        order.delete()
+
+        [entry] = self.stock_entries(self.stock, n)
+        self.assert_stock_event(
+            entry,
+            StockHistoryCode.STOCK_DEALLOCATED,
+            salesorder=order_pk,
+            shipment=shipment_pk,
+            quantity=5.0,
+        )
+
+    def test_edit_allocation_to_zero(self):
+        """Editing an active sales order allocation to zero deletes it; shipped allocations are protected."""
+        order, line, shipment = self._make_order(
+            'SO-ZERO-1', qty=20, shipment_ref='S-ZERO'
+        )
+        active = models.SalesOrderAllocation.objects.create(
+            line=line, shipment=shipment, item=self.stock, quantity=6
+        )
+        self.check_delete_allocation_on_zero(
+            'api-so-allocation-detail', active, 'salesorder', order
+        )
+
+        # Already-shipped allocations cannot be deleted by editing quantity to 0
+        order.issue_order()
+        shipped = models.SalesOrderAllocation.objects.create(
+            line=line, shipment=shipment, item=self.stock, quantity=3
+        )
+        shipment.complete_shipment(self.user)
+        self.patch(
+            reverse('api-so-allocation-detail', kwargs={'pk': shipped.pk}),
+            {'quantity': 0},
+            expected_code=400,
+        )
+        self.assertTrue(
+            models.SalesOrderAllocation.objects.filter(pk=shipped.pk).exists()
+        )
+
+    def test_allocate_serial_numbers(self):
+        """Allocating serialized stock via allocate_serial_numbers records STOCK_ALLOCATED events."""
+        trackable = Part.objects.create(
+            name='Serialized Audit Widget',
+            description='Trackable widget',
+            salable=True,
+            trackable=True,
+        )
+        items = [
+            StockItem.objects.create(part=trackable, quantity=1, serial=s)
+            for s in ('SO-S-1', 'SO-S-2')
+        ]
+        order, line, _ = self._make_order('SO-SER-1', part=trackable, qty=2)
+
+        order.allocate_serial_numbers(line, 2, 'SO-S-1,SO-S-2')
+
+        for item in items:
+            entry = self.entries(
+                StockItem, item.pk, event_type=StockHistoryCode.STOCK_ALLOCATED
+            ).get()
+            self.assert_stock_event(
+                entry, StockHistoryCode.STOCK_ALLOCATED, salesorder=order, quantity=1.0
+            )
+
+    def test_allocation_edge_cases(self):
+        """Sales order allocation audit handles stale deletions and inactive reassignments."""
+        order, line, shipment = self._make_order(
+            'SO-EDGE-1', qty=10, shipment_ref='S-EDGE'
+        )
+        alloc = models.SalesOrderAllocation.objects.create(
+            line=line, shipment=shipment, item=self.stock, quantity=2
+        )
+
+        # Deleting a stale allocation whose shipment was deleted in DB is a safe no-op
+        stale_alloc = models.SalesOrderAllocation.objects.get(pk=alloc.pk)
+        models.SalesOrderShipment.objects.filter(pk=shipment.pk).delete()
+        n = len(self.stock_entries(self.stock))
+        stale_alloc.delete()
+        self.assertEqual(self.stock_entries(self.stock, n), [])
+
+        # Reassigning item on an already-shipped allocation does not log STOCK_DEALLOCATED
+        shipped_shipment = models.SalesOrderShipment.objects.create(
+            order=order, reference='SHIP-DONE'
+        )
+        order.issue_order()
+        other_stock = StockItem.objects.create(part=self.part, quantity=10)
+        shipped_alloc = models.SalesOrderAllocation.objects.create(
+            line=line, shipment=shipped_shipment, item=self.stock, quantity=2
+        )
+        shipped_shipment.complete_shipment(self.user)
+
+        n_old = len(self.stock_entries(self.stock))
+        n_new = len(self.stock_entries(other_stock))
+        shipped_alloc.item = other_stock
+        shipped_alloc.save()
+
+        self.assertEqual(self.stock_entries(self.stock, n_old), [])
+        [new_entry] = self.stock_entries(other_stock, n_new)
+        self.assert_stock_event(new_entry, StockHistoryCode.STOCK_ALLOCATED)
 
 
 class ReturnOrderAuditTest(OrderAuditTestBase):
@@ -576,6 +845,16 @@ class TransferOrderAuditTest(OrderAuditTestBase):
             reference='TO-9001', take_from=cls.source, destination=cls.target
         )
 
+    def _make_order(self, ref, part=None, qty=10):
+        """Create a TransferOrder with one line item."""
+        order = models.TransferOrder.objects.create(
+            reference=ref, take_from=self.source, destination=self.target
+        )
+        line = models.TransferOrderLineItem.objects.create(
+            order=order, part=part or self.part, quantity=qty
+        )
+        return order, line
+
     def test_order_edit(self):
         """Order edits are recorded."""
         self.patch(
@@ -648,3 +927,118 @@ class TransferOrderAuditTest(OrderAuditTestBase):
         self.assertEqual(
             created.additional_data['deltas']['transferorder']['pk'], self.order.pk
         )
+
+    def test_allocations(self):
+        """Transfer order allocations record allocated, edited and deallocated events."""
+        line = models.TransferOrderLineItem.objects.create(
+            order=self.order, part=self.part, quantity=15
+        )
+        n = len(self.stock_entries(self.stock))
+
+        allocation = models.TransferOrderAllocation.objects.create(
+            line=line, item=self.stock, quantity=5
+        )
+        detail_url = reverse(
+            'api-transfer-order-allocation-detail', kwargs={'pk': allocation.pk}
+        )
+        self.patch(detail_url, {'quantity': 11})
+        self.delete(detail_url)
+
+        allocated, edited, deallocated = self.stock_entries(self.stock, n)
+        self.assert_stock_event(
+            allocated,
+            StockHistoryCode.STOCK_ALLOCATED,
+            transferorder=self.order,
+            quantity=5.0,
+        )
+        self.assert_stock_event(
+            edited,
+            StockHistoryCode.STOCK_ALLOCATION_EDITED,
+            actor=self.user,
+            previous_quantity=5.0,
+            new_quantity=11.0,
+        )
+        self.assert_stock_event(
+            deallocated,
+            StockHistoryCode.STOCK_DEALLOCATED,
+            actor=self.user,
+            transferorder=self.order,
+            quantity=11.0,
+        )
+
+    def test_completed_transfer_delete_does_not_log_deallocated(self):
+        """Deleting a completed transfer order does not log STOCK_DEALLOCATED for completed allocations."""
+        order, line = self._make_order('TO-9002', qty=5)
+        order.issue_order()
+        models.TransferOrderAllocation.objects.create(
+            line=line, item=self.stock, quantity=5
+        )
+        order.complete_order(self.user)
+
+        moved = StockItem.objects.get(parent=self.stock)
+        order.delete()
+
+        self.assertFalse(
+            self.entries(
+                StockItem, moved.pk, event_type=StockHistoryCode.STOCK_DEALLOCATED
+            ).exists()
+        )
+
+    def test_edit_allocation_to_zero(self):
+        """Editing an active transfer order allocation to zero deletes it; completed allocations are protected."""
+        order, line = self._make_order('TO-9003', qty=10)
+        active = models.TransferOrderAllocation.objects.create(
+            line=line, item=self.stock, quantity=8
+        )
+        self.check_delete_allocation_on_zero(
+            'api-transfer-order-allocation-detail', active, 'transferorder', order
+        )
+
+        # Completed transfer order allocations cannot be deleted by editing quantity to 0
+        order.issue_order()
+        completed = models.TransferOrderAllocation.objects.create(
+            line=line, item=self.stock, quantity=10
+        )
+        order.complete_order(self.user)
+        self.patch(
+            reverse(
+                'api-transfer-order-allocation-detail', kwargs={'pk': completed.pk}
+            ),
+            {'quantity': 0},
+            expected_code=400,
+        )
+        self.assertTrue(
+            models.TransferOrderAllocation.objects.filter(pk=completed.pk).exists()
+        )
+
+    def test_allocate_serial_numbers_api(self):
+        """Allocating serialized stock to a TransferOrder via API records STOCK_ALLOCATED events."""
+        trackable = Part.objects.create(
+            name='Serialized Transfer Audit Widget',
+            description='Trackable widget',
+            trackable=True,
+        )
+        items = [
+            StockItem.objects.create(
+                part=trackable, quantity=1, serial=s, location=self.source
+            )
+            for s in ('TO-S-1', 'TO-S-2')
+        ]
+        order, line = self._make_order('TO-SER-1', part=trackable, qty=2)
+
+        self.post(
+            reverse('api-transfer-order-allocate-serials', kwargs={'pk': order.pk}),
+            {'line_item': line.pk, 'quantity': 2, 'serial_numbers': 'TO-S-1,TO-S-2'},
+            expected_code=201,
+        )
+
+        for item in items:
+            entry = self.entries(
+                StockItem, item.pk, event_type=StockHistoryCode.STOCK_ALLOCATED
+            ).get()
+            self.assert_stock_event(
+                entry,
+                StockHistoryCode.STOCK_ALLOCATED,
+                transferorder=order,
+                quantity=1.0,
+            )

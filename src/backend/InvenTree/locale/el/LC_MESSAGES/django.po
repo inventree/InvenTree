@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: inventree\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 08:31+0000\n"
-"PO-Revision-Date: 2026-12-17 08:35\n"
+"POT-Creation-Date: 2026-12-24 20:34+0000\n"
+"PO-Revision-Date: 2026-12-24 20:38\n"
 "Last-Translator: \n"
 "Language-Team: Greek\n"
 "Language: el_GR\n"
@@ -86,8 +86,8 @@ msgid "No value provided"
 msgstr "Δεν εισήχθη τιμή"
 
 #: InvenTree/conversion.py:358 InvenTree/conversion.py:372
-#: InvenTree/helpers.py:733 order/models.py:973 order/models.py:1278
-#: part/models.py:3125 stock/models.py:2236
+#: InvenTree/helpers.py:733 order/models.py:975 order/models.py:1280
+#: part/models.py:3125 stock/models.py:2244
 msgid "Invalid quantity provided"
 msgstr "Μη έγκυρη ποσότητα"
 
@@ -95,11 +95,11 @@ msgstr "Μη έγκυρη ποσότητα"
 msgid "INVE-E21: This item is currently being updated by another process - please try again"
 msgstr ""
 
-#: InvenTree/exceptions.py:144
+#: InvenTree/exceptions.py:164
 msgid "Server is temporarily reloading, please retry the request"
 msgstr ""
 
-#: InvenTree/exceptions.py:177 importer/models.py:1322
+#: InvenTree/exceptions.py:197 importer/models.py:1336
 msgid "Error details can be found in the admin panel"
 msgstr "Μπορείτε να βρείτε λεπτομέρειες σφάλματος στον πίνακα διαχείρισης"
 
@@ -111,14 +111,14 @@ msgstr "Εισάγετε ημερομηνία"
 msgid "Invalid decimal value"
 msgstr "Μη έγκυρη δεκαδική τιμή"
 
-#: InvenTree/fields.py:286 audit/models.py:465 build/serializers.py:563
-#: build/serializers.py:767 build/serializers.py:1978 common/models.py:3282
-#: company/models.py:928 order/models.py:2370
+#: InvenTree/fields.py:286 audit/models.py:472 build/serializers.py:564
+#: build/serializers.py:768 build/serializers.py:1994 common/models.py:3282
+#: company/models.py:969 order/models.py:2376
 #: report/templates/report/inventree_build_order_report.html:171
-#: stock/models.py:3921 stock/serializers.py:866 stock/serializers.py:1060
+#: stock/models.py:3929 stock/serializers.py:866 stock/serializers.py:1060
 #: stock/serializers.py:1253 stock/serializers.py:1431
 #: stock/serializers.py:1742 stock/serializers.py:1832
-#: stock/serializers.py:2116
+#: stock/serializers.py:2121
 msgid "Notes"
 msgstr "Σημειώσεις"
 
@@ -198,11 +198,11 @@ msgstr "Ο διακομιστής επέστρεψε σφάλμα %1$d %2$s"
 msgid "Supplied URL is not a valid image file"
 msgstr "Το URL δεν είναι έγκυρο αρχείο εικόνας"
 
-#: InvenTree/magic_login.py:56
+#: InvenTree/magic_login.py:60
 msgid "Log in to the app"
 msgstr "Σύνδεση στην εφαρμογή"
 
-#: InvenTree/magic_login.py:66 company/models.py:221 company/models.py:543
+#: InvenTree/magic_login.py:70 company/models.py:221 company/models.py:543
 #: users/serializers.py:244 users/serializers.py:578
 msgid "Email"
 msgstr "Email"
@@ -223,83 +223,83 @@ msgstr "Σφάλμα διακομιστή"
 msgid "An error has been logged by the server."
 msgstr "Ένα σφάλμα έχει καταγραφεί από το διακομιστή."
 
-#: InvenTree/serializers.py:699
+#: InvenTree/serializers.py:764
 msgid "Must be a valid number"
 msgstr "Πρέπει να είναι αριθμός"
 
-#: InvenTree/serializers.py:741 company/models.py:269 pricing/models.py:713
+#: InvenTree/serializers.py:806 company/models.py:269 pricing/models.py:713
 msgid "Currency"
 msgstr "Νόμισμα"
 
-#: InvenTree/serializers.py:744
+#: InvenTree/serializers.py:809
 msgid "Select currency from available options"
 msgstr "Επιλέξτε νόμισμα από τις διαθέσιμες επιλογές"
 
-#: InvenTree/serializers.py:1112
+#: InvenTree/serializers.py:1177
 msgid "This field may not be null."
 msgstr ""
 
-#: InvenTree/serializers.py:1118
+#: InvenTree/serializers.py:1183
 msgid "Invalid value"
 msgstr "Μη έγκυρη τιμή"
 
-#: InvenTree/serializers.py:1249
+#: InvenTree/serializers.py:1314
 msgid "Invalid content type format"
 msgstr ""
 
-#: InvenTree/serializers.py:1252
+#: InvenTree/serializers.py:1317
 msgid "Content type not found"
 msgstr ""
 
-#: InvenTree/serializers.py:1258
+#: InvenTree/serializers.py:1323
 msgid "Content type does not match required mixin class"
 msgstr ""
 
-#: InvenTree/serializers.py:1275
+#: InvenTree/serializers.py:1340
 msgid "Copy Parameters"
 msgstr "Αντιγραφή παραμέτρων"
 
-#: InvenTree/serializers.py:1276
+#: InvenTree/serializers.py:1341
 msgid "Copy parameters from the original item"
 msgstr ""
 
-#: InvenTree/serializers.py:1278 part/serializers.py:932
+#: InvenTree/serializers.py:1343 part/serializers.py:932
 msgid "Copy Notes"
 msgstr "Αντιγραφή σημειώσεων"
 
-#: InvenTree/serializers.py:1278
+#: InvenTree/serializers.py:1343
 msgid "Copy notes from the original item"
 msgstr ""
 
-#: InvenTree/serializers.py:1279
+#: InvenTree/serializers.py:1344
 msgid "Copy Lines"
 msgstr "Αντιγραφή γραμμών"
 
-#: InvenTree/serializers.py:1279
+#: InvenTree/serializers.py:1344
 msgid "Copy line items from the original order"
 msgstr "Αντιγραφή γραμμών από την αρχική παραγγελία"
 
-#: InvenTree/serializers.py:1282
+#: InvenTree/serializers.py:1347
 msgid "Copy Extra Lines"
 msgstr "Αντιγραφή επιπλέον γραμμών"
 
-#: InvenTree/serializers.py:1283
+#: InvenTree/serializers.py:1348
 msgid "Copy extra line items from the original order"
 msgstr "Αντιγραφή επιπλέον γραμμών από την αρχική παραγγελία"
 
-#: InvenTree/serializers.py:1306
+#: InvenTree/serializers.py:1371
 msgid "Duplication Options"
 msgstr ""
 
-#: InvenTree/serializers.py:1308
+#: InvenTree/serializers.py:1373
 msgid "Specify options for duplicating this item"
 msgstr ""
 
-#: InvenTree/serializers.py:1346
+#: InvenTree/serializers.py:1411
 msgid "Original"
 msgstr ""
 
-#: InvenTree/serializers.py:1347
+#: InvenTree/serializers.py:1412
 msgid "Select instance to duplicate"
 msgstr ""
 
@@ -477,7 +477,7 @@ msgstr "Μη έγκυρος κωδικός συναλλάγματος"
 
 #: audit/api.py:92 audit/serializers.py:117 common/serializers.py:955
 #: common/serializers.py:1126 common/serializers.py:1172
-#: common/serializers.py:1243 importer/models.py:109 report/api.py:42
+#: common/serializers.py:1243 importer/models.py:116 report/api.py:42
 #: report/models.py:400 report/serializers.py:69
 msgid "Model Type"
 msgstr "Τύπος μοντέλου"
@@ -486,7 +486,7 @@ msgstr "Τύπος μοντέλου"
 msgid "Model type (e.g. \"order.purchaseorder\" or \"purchaseorder\")"
 msgstr ""
 
-#: audit/api.py:98 common/api.py:499 common/models.py:3217
+#: audit/api.py:98 common/api.py:497 common/models.py:3217
 msgid "Model ID"
 msgstr ""
 
@@ -518,35 +518,35 @@ msgstr ""
 msgid "Invalid model type"
 msgstr ""
 
-#: audit/models.py:420
+#: audit/models.py:427
 msgid "Audit Log Entry"
 msgstr ""
 
-#: audit/models.py:421
+#: audit/models.py:428
 msgid "Audit Log Entries"
 msgstr ""
 
-#: audit/models.py:444
+#: audit/models.py:451
 msgid "Parent Content Type"
 msgstr ""
 
-#: audit/models.py:448
+#: audit/models.py:455
 msgid "Parent Object PK"
 msgstr ""
 
-#: audit/models.py:453
+#: audit/models.py:460
 msgid "Actor Username"
 msgstr ""
 
-#: audit/models.py:458
+#: audit/models.py:465
 msgid "Event Type"
 msgstr ""
 
-#: audit/models.py:466
+#: audit/models.py:473
 msgid "Notes associated with this entry"
 msgstr ""
 
-#: audit/serializers.py:30 importer/models.py:735
+#: audit/serializers.py:30 importer/models.py:749
 msgid "Field"
 msgstr "Πεδίο"
 
@@ -595,7 +595,7 @@ msgstr ""
 msgid "Deltas"
 msgstr ""
 
-#: audit/serializers.py:151 common/models.py:3650 order/models.py:2430
+#: audit/serializers.py:151 common/models.py:3650 order/models.py:2436
 #: plugin/serializers.py:93
 msgid "Context"
 msgstr "Πλαίσιο"
@@ -613,11 +613,11 @@ msgid "Deleted"
 msgstr ""
 
 #: build/api.py:74 order/api.py:132 order/api.py:301 order/api.py:1547
-#: order/serializers.py:100
+#: order/serializers.py:101
 msgid "Order Status"
 msgstr "Κατάσταση παραγγελίας"
 
-#: build/api.py:100 build/models.py:350
+#: build/api.py:100 build/models.py:352
 msgid "Parent Build"
 msgstr "Γονική Κατασκευή"
 
@@ -627,16 +627,16 @@ msgstr "Γονική Κατασκευή"
 msgid "Include Variants"
 msgstr "Συμπερίληψη παραλλαγών"
 
-#: build/api.py:120 build/api.py:509 build/api.py:1168 build/models.py:356
-#: build/serializers.py:1412 build/serializers.py:1591
-#: build/serializers.py:1703 company/models.py:1141 company/serializers.py:484
+#: build/api.py:120 build/api.py:509 build/api.py:1168 build/models.py:358
+#: build/serializers.py:1428 build/serializers.py:1607
+#: build/serializers.py:1719 company/models.py:1186 company/serializers.py:485
 #: order/api.py:329 order/api.py:333 order/api.py:1005 order/api.py:1350
 #: order/api.py:1353 order/api.py:2222 order/api.py:2225 order/api.py:2380
-#: order/models.py:2557 order/models.py:2762 order/models.py:2763
-#: order/models.py:4416 order/models.py:4417 part/api.py:1133 part/api.py:1136
+#: order/models.py:2563 order/models.py:2768 order/models.py:2769
+#: order/models.py:4432 order/models.py:4433 part/api.py:1133 part/api.py:1136
 #: part/api.py:1367 part/models.py:551 part/models.py:2683 part/models.py:2740
-#: part/models.py:2881 part/models.py:3219 part/models.py:3761
-#: part/serializers.py:1307 part/serializers.py:1790 pricing/models.py:724
+#: part/models.py:2881 part/models.py:3219 part/models.py:3763
+#: part/serializers.py:1344 part/serializers.py:1827 pricing/models.py:724
 #: pricing/models.py:878 pricing/models.py:905
 #: report/templates/report/inventree_bill_of_materials_report.html:110
 #: report/templates/report/inventree_bill_of_materials_report.html:137
@@ -659,9 +659,9 @@ msgstr "Συμπερίληψη παραλλαγών"
 msgid "Part"
 msgstr "Εξάρτημα"
 
-#: build/api.py:140 build/api.py:143 build/serializers.py:1717 part/api.py:965
+#: build/api.py:140 build/api.py:143 build/serializers.py:1733 part/api.py:965
 #: part/api.py:1378 part/models.py:426 part/models.py:1222 part/models.py:2768
-#: part/serializers.py:1317 part/serializers.py:1556 stock/api.py:1064
+#: part/serializers.py:1354 part/serializers.py:1593 stock/api.py:1064
 msgid "Category"
 msgstr "Κατηγορία"
 
@@ -725,17 +725,17 @@ msgstr "Εξαίρεση δέντρου"
 msgid "Build must be cancelled before it can be deleted"
 msgstr "Η έκδοση πρέπει να ακυρωθεί πριν διαγραφεί"
 
-#: build/api.py:479 build/serializers.py:1625 part/models.py:1389
+#: build/api.py:479 build/serializers.py:1641 part/models.py:1389
 #: part/models.py:3261
 msgid "Consumable"
 msgstr "Αναλώσιμο"
 
-#: build/api.py:495 build/serializers.py:1628 part/models.py:3255
+#: build/api.py:495 build/serializers.py:1644 part/models.py:3255
 msgid "Optional"
 msgstr "Προαιρετικό"
 
-#: build/api.py:498 build/serializers.py:1689 part/models.py:1337
-#: part/serializers.py:1502 part/serializers.py:1527 part/system_settings.py:96
+#: build/api.py:498 build/serializers.py:1705 part/models.py:1337
+#: part/serializers.py:1539 part/serializers.py:1564 part/system_settings.py:96
 #: stock/api.py:829
 msgid "Assembly"
 msgstr "Συναρμολόγηση"
@@ -744,7 +744,7 @@ msgstr "Συναρμολόγηση"
 msgid "Tracked"
 msgstr "Υπό παρακολούθηση"
 
-#: build/api.py:504 build/serializers.py:1631 part/models.py:1355
+#: build/api.py:504 build/serializers.py:1647 part/models.py:1355
 msgid "Testable"
 msgstr "Υπό δοκιμή"
 
@@ -752,16 +752,16 @@ msgstr "Υπό δοκιμή"
 msgid "Order Outstanding"
 msgstr "Εκκρεμής παραγγελία"
 
-#: build/api.py:524 build/serializers.py:1746 order/api.py:1028
+#: build/api.py:524 build/serializers.py:1762 order/api.py:1028
 #: order/api.py:2403
 msgid "Allocated"
 msgstr "Κατανεμημένο"
 
-#: build/api.py:549 build/models.py:2494 build/serializers.py:1645
+#: build/api.py:549 build/models.py:2538 build/serializers.py:1661
 msgid "Consumed"
 msgstr "Καταναλωμένο"
 
-#: build/api.py:558 company/models.py:983 company/serializers.py:461
+#: build/api.py:558 company/models.py:1028 company/serializers.py:462
 #: templates/email/build_order_required_stock.html:19
 #: templates/email/low_stock_notification.html:17
 #: templates/email/part_event_notification.html:18
@@ -772,10 +772,10 @@ msgstr "Διαθέσιμο"
 msgid "Has Substitutes"
 msgstr ""
 
-#: build/api.py:614 build/serializers.py:1748 company/api.py:340
-#: company/serializers.py:458 order/serializers.py:1519
-#: order/serializers.py:2872 part/serializers.py:799 part/serializers.py:1168
-#: part/serializers.py:1565 templates/email/low_stock_notification.html:18
+#: build/api.py:614 build/serializers.py:1764 company/api.py:340
+#: company/serializers.py:459 order/serializers.py:1520
+#: order/serializers.py:2876 part/serializers.py:799 part/serializers.py:1185
+#: part/serializers.py:1602 templates/email/low_stock_notification.html:18
 msgid "On Order"
 msgstr "Σε παραγγελία"
 
@@ -783,28 +783,28 @@ msgstr "Σε παραγγελία"
 msgid "Build not found"
 msgstr ""
 
-#: build/api.py:1191 build/models.py:182 order/models.py:2590
+#: build/api.py:1191 build/models.py:184 order/models.py:2596
 #: report/templates/report/inventree_build_order_report.html:104
 #: stock/serializers.py:93 templates/email/build_order_completed.html:16
 #: templates/email/overdue_build_order.html:15
 msgid "Build Order"
 msgstr "Σειρά Κατασκευής"
 
-#: build/api.py:1205 build/api.py:1209 build/serializers.py:441
-#: build/serializers.py:551 build/serializers.py:744 build/serializers.py:1464
-#: build/serializers.py:1470 order/api.py:1397 order/api.py:1402
-#: order/api.py:2261 order/api.py:2266 order/serializers.py:888
-#: order/serializers.py:1041 order/serializers.py:2431 part/serializers.py:1327
+#: build/api.py:1205 build/api.py:1209 build/serializers.py:442
+#: build/serializers.py:552 build/serializers.py:745 build/serializers.py:1480
+#: build/serializers.py:1486 order/api.py:1397 order/api.py:1402
+#: order/api.py:2261 order/api.py:2266 order/serializers.py:889
+#: order/serializers.py:1042 order/serializers.py:2435 part/serializers.py:1364
 #: stock/api.py:1172 stock/serializers.py:111 stock/serializers.py:716
 #: stock/serializers.py:858 stock/serializers.py:1054 stock/serializers.py:1177
 #: stock/serializers.py:1245 stock/serializers.py:1824
-#: stock/serializers.py:2180 stock/serializers.py:2325
-#: stock/serializers.py:2450 templates/email/purchase_order_received.html:17
+#: stock/serializers.py:2185 stock/serializers.py:2365
+#: stock/serializers.py:2490 templates/email/purchase_order_received.html:17
 #: templates/email/stale_stock_notification.html:18 users/models.py:815
 msgid "Location"
 msgstr "Τοποθεσία"
 
-#: build/api.py:1217 part/serializers.py:1352
+#: build/api.py:1217 part/serializers.py:1389
 msgid "Output"
 msgstr "Έξοδος"
 
@@ -812,49 +812,49 @@ msgstr "Έξοδος"
 msgid "Filter by output stock item ID. Use 'null' to find uninstalled build items."
 msgstr "Φιλτράρισμα με βάση το ID του αποθέματος εξόδου. Χρησιμοποιήστε 'null' για να βρείτε μη εγκατεστημένα στοιχεία κατασκευής"
 
-#: build/models.py:183 users/ruleset.py:51
+#: build/models.py:185 users/ruleset.py:51
 msgid "Build Orders"
 msgstr "Δημιουργία Παραγγελιών"
 
-#: build/models.py:243
+#: build/models.py:245
 msgid "Assembly BOM has not been validated"
 msgstr "Το BOM της συναρμολόγησης δεν έχει επικυρωθεί"
 
-#: build/models.py:250
+#: build/models.py:252
 msgid "Build order cannot be created for an inactive part"
 msgstr "Δεν μπορεί να δημιουργηθεί εντολή κατασκευής για ανενεργό Aντικειμένου"
 
-#: build/models.py:257
+#: build/models.py:259
 msgid "Build order cannot be created for an unlocked part"
 msgstr "Δεν μπορεί να δημιουργηθεί εντολή κατασκευής για μη κλειδωμένο Aντικειμένου"
 
-#: build/models.py:275
+#: build/models.py:277
 msgid "Build orders can only be externally fulfilled for purchaseable parts"
 msgstr "Οι εντολές κατασκευής μπορούν να εκτελεστούν εξωτερικά μόνο για Προϊόντα που μπορούν να αγοραστούν"
 
-#: build/models.py:287
+#: build/models.py:289
 msgid "External build orders are not enabled"
 msgstr ""
 
-#: build/models.py:293 order/models.py:510
+#: build/models.py:295 order/models.py:512
 msgid "Responsible user or group must be specified"
 msgstr "Πρέπει να οριστεί υπεύθυνος χρήστης ή ομάδα"
 
-#: build/models.py:298
+#: build/models.py:300
 msgid "Build order part cannot be changed"
 msgstr "Εξάρτημα από εντολή κατασκευής δεν μπορεί να αλλάξει"
 
-#: build/models.py:303 order/models.py:528
+#: build/models.py:305 order/models.py:530
 msgid "Target date must be after start date"
 msgstr "Η ημερομηνία στόχος πρέπει να είναι μετά την ημερομηνία έναρξης"
 
-#: build/models.py:331
+#: build/models.py:333
 msgid "Build Order Reference"
 msgstr "Αναφορά Παραγγελίας Κατασκευής"
 
-#: build/models.py:332 build/serializers.py:1622 order/models.py:840
-#: order/models.py:1639 order/models.py:2363 order/models.py:3632
-#: order/models.py:4121 part/models.py:3311
+#: build/models.py:334 build/serializers.py:1638 order/models.py:842
+#: order/models.py:1641 order/models.py:2369 order/models.py:3648
+#: order/models.py:4137 part/models.py:3311
 #: report/templates/report/inventree_bill_of_materials_report.html:139
 #: report/templates/report/inventree_purchase_order_report.html:34
 #: report/templates/report/inventree_return_order_report.html:25
@@ -863,10 +863,10 @@ msgstr "Αναφορά Παραγγελίας Κατασκευής"
 msgid "Reference"
 msgstr "Αναφορά"
 
-#: build/models.py:338 common/models.py:197 common/models.py:2596
+#: build/models.py:340 common/models.py:197 common/models.py:2596
 #: common/models.py:2737 common/models.py:2923 common/models.py:3550
-#: company/models.py:648 company/models.py:919
-#: generic/models/modelmixins.py:1022 order/models.py:596 order/models.py:2423
+#: company/models.py:648 company/models.py:960
+#: generic/models/modelmixins.py:1022 order/models.py:598 order/models.py:2429
 #: part/models.py:1204 report/models.py:240 report/models.py:990
 #: report/models.py:1017
 #: report/templates/report/inventree_build_order_report.html:116
@@ -874,240 +874,240 @@ msgstr "Αναφορά"
 msgid "Description"
 msgstr "Περιγραφή"
 
-#: build/models.py:341
+#: build/models.py:343
 msgid "Brief description of the build (optional)"
 msgstr "Σύντομη περιγραφή της κατασκευής (προαιρετικό)"
 
-#: build/models.py:351
+#: build/models.py:353
 msgid "Build Order to which this build is allocated"
 msgstr ""
 
-#: build/models.py:360
+#: build/models.py:362
 msgid "Select part to build"
 msgstr "Επιλέξτε τμήμα για κατασκευή"
 
-#: build/models.py:365
+#: build/models.py:367
 msgid "Sales Order Reference"
 msgstr "Κωδικός Παραγγελίας Πωλήσεων"
 
-#: build/models.py:370
+#: build/models.py:372
 msgid "Sales Order to which this build is allocated"
 msgstr ""
 
-#: build/models.py:375 build/serializers.py:606 order/models.py:4141
-#: order/serializers.py:2165
+#: build/models.py:377 build/serializers.py:607 order/models.py:4157
+#: order/serializers.py:2169
 msgid "Source Location"
 msgstr "Τοποθεσία Προέλευσης"
 
-#: build/models.py:381
+#: build/models.py:383
 msgid "Select location to take stock from for this build (leave blank to take from any stock location)"
 msgstr "Επιλέξτε τοποθεσία από την οποία θα γίνει απόθεμα, για αυτή την κατασκευή (αφήστε κενό για να πάρετε από οποιαδήποτε θέση αποθήκευσης)"
 
-#: build/models.py:387
+#: build/models.py:389
 msgid "External Build"
 msgstr "Εξωτερική κατασκευή"
 
-#: build/models.py:388
+#: build/models.py:390
 msgid "This build order is fulfilled externally"
 msgstr "Αυτή η εντολή κατασκευής εκτελείται εξωτερικά"
 
-#: build/models.py:393 order/models.py:4151
+#: build/models.py:395 order/models.py:4167
 msgid "Destination Location"
 msgstr "Τοποθεσία Προορισμού"
 
-#: build/models.py:398
+#: build/models.py:400
 msgid "Select location where the completed items will be stored"
 msgstr "Επιλέξτε την τοποθεσία όπου θα αποθηκευτούν τα ολοκληρωμένα στοιχεία"
 
-#: build/models.py:402 build/serializers.py:1304
+#: build/models.py:404 build/serializers.py:1317
 msgid "Build Quantity"
 msgstr "Ποσότητα Κατασκευής"
 
-#: build/models.py:405
+#: build/models.py:407
 msgid "Number of stock items to build"
 msgstr "Αριθμός αντικειμένων για κατασκευή"
 
-#: build/models.py:409
+#: build/models.py:411
 msgid "Completed items"
 msgstr "Ολοκληρωμένα αντικείμενα"
 
-#: build/models.py:411
+#: build/models.py:413
 msgid "Number of stock items which have been completed"
 msgstr "Αριθμός αντικειμένων αποθέματος που έχουν ολοκληρωθεί"
 
-#: build/models.py:415
+#: build/models.py:417
 msgid "Build Status"
 msgstr "Κατάσταση Κατασκευής"
 
-#: build/models.py:420
+#: build/models.py:422
 msgid "Build status code"
 msgstr "Κωδικός κατάστασης κατασκευής"
 
-#: build/models.py:429 build/serializers.py:428 order/serializers.py:905
-#: order/serializers.py:1047 stock/models.py:1380 stock/serializers.py:85
-#: stock/serializers.py:2076
+#: build/models.py:431 build/serializers.py:429 order/serializers.py:906
+#: order/serializers.py:1048 stock/models.py:1388 stock/serializers.py:85
+#: stock/serializers.py:2081
 msgid "Batch Code"
 msgstr "Κωδικός Παρτίδας"
 
-#: build/models.py:433 build/serializers.py:429
+#: build/models.py:435 build/serializers.py:430
 msgid "Batch code for this build output"
 msgstr "Κωδικός παρτίδας για αυτήν την κατασκευή"
 
-#: build/models.py:437 order/models.py:633 order/serializers.py:167
-#: part/models.py:1424 stock/models.py:1461
+#: build/models.py:439 order/models.py:635 order/serializers.py:168
+#: part/models.py:1424 stock/models.py:1469
 msgid "Creation Date"
 msgstr "Ημερομηνία Δημιουργίας"
 
-#: build/models.py:443
+#: build/models.py:445
 msgid "Build start date"
 msgstr "Ημερομηνία έναρξης κατασκευής"
 
-#: build/models.py:444
+#: build/models.py:446
 msgid "Scheduled start date for this build order"
 msgstr "Προγραμματισμένη ημερομηνία έναρξης για αυτή την εντολή κατασκευής"
 
-#: build/models.py:450
+#: build/models.py:452
 msgid "Target completion date"
 msgstr "Ημερομηνία ολοκλήρωσης στόχου"
 
-#: build/models.py:452
+#: build/models.py:454
 msgid "Target date for build completion. Build will be overdue after this date."
 msgstr "Ημερομηνία ολοκλήρωσης της κατασκευής. Η κατασκευή θα καθυστερήσει μετά από αυτή την ημερομηνία."
 
-#: build/models.py:457 order/models.py:898 order/models.py:3671
-#: order/models.py:4170
+#: build/models.py:459 order/models.py:900 order/models.py:3687
+#: order/models.py:4186
 msgid "Completion Date"
 msgstr "Ημερομηνία ολοκλήρωσης"
 
-#: build/models.py:465
+#: build/models.py:467
 msgid "completed by"
 msgstr "ολοκληρώθηκε από"
 
-#: build/models.py:474
+#: build/models.py:476
 msgid "Issued by"
 msgstr "Εκδόθηκε από"
 
-#: build/models.py:475
+#: build/models.py:477
 msgid "User who issued this build order"
 msgstr "Χρήστης που εξέδωσε αυτήν την παραγγελία κατασκευής"
 
-#: build/models.py:492 common/models.py:212 order/api.py:200
-#: order/models.py:665 part/models.py:1441
+#: build/models.py:494 common/models.py:212 order/api.py:200
+#: order/models.py:667 part/models.py:1441
 #: report/templates/report/inventree_build_order_report.html:157
 msgid "Responsible"
 msgstr "Υπεύθυνος"
 
-#: build/models.py:493
+#: build/models.py:495
 msgid "User or group responsible for this build order"
 msgstr "Χρήστης ή ομάδα υπεύθυνη για αυτή την εντολή κατασκευής"
 
-#: build/models.py:498 stock/models.py:1373
+#: build/models.py:500 stock/models.py:1381
 msgid "External Link"
 msgstr "Εξωτερικοί σύνδεσμοι"
 
-#: build/models.py:500 common/models.py:2272 part/models.py:1256
-#: stock/models.py:1375
+#: build/models.py:502 common/models.py:2272 part/models.py:1256
+#: stock/models.py:1383
 msgid "Link to external URL"
 msgstr "Σύνδεσμος προς εξωτερική διεύθυνση URL"
 
-#: build/models.py:505
+#: build/models.py:507
 msgid "Build Priority"
 msgstr "Προτεραιότητα Κατασκευής"
 
-#: build/models.py:508
+#: build/models.py:510
 msgid "Priority of this build order"
 msgstr "Προτεραιότητα αυτής της εντολής κατασκευής"
 
-#: build/models.py:516 common/models.py:172 common/models.py:190
-#: order/api.py:186 order/models.py:605 order/models.py:2395
-#: order/serializers.py:953 order/serializers.py:1061 stock/api.py:749
-#: stock/models.py:1507
+#: build/models.py:518 common/models.py:172 common/models.py:190
+#: order/api.py:186 order/models.py:607 order/models.py:2401
+#: order/serializers.py:954 order/serializers.py:1062 stock/api.py:749
+#: stock/models.py:1515
 msgid "Project Code"
 msgstr "Κωδικός Έργου"
 
-#: build/models.py:517
+#: build/models.py:519
 msgid "Project code for this build order"
 msgstr "Κωδικός έργου για αυτήν την εντολή κατασκευής"
 
-#: build/models.py:1089
+#: build/models.py:1093
 msgid "Cannot complete build order with open child builds"
 msgstr "Δεν είναι δυνατή η ολοκλήρωση της εντολής κατασκευής με ανοιχτές θυγατρικές κατασκευές"
 
-#: build/models.py:1094
+#: build/models.py:1098
 msgid "Cannot complete build order with incomplete outputs"
 msgstr "Δεν είναι δυνατή η ολοκλήρωση της εντολής κατασκευής με μη ολοκληρωμένα προϊόντα"
 
-#: build/models.py:1236
+#: build/models.py:1249
 msgid "Serial numbers must be provided for trackable parts"
 msgstr "Πρέπει να δοθούν σειριακοί αριθμοί για τα ανιχνεύσιμα Προϊόντα"
 
-#: build/models.py:1323 build/models.py:1409
+#: build/models.py:1337 build/models.py:1430
 msgid "No build output specified"
 msgstr "Δεν καθορίστηκε έξοδος κατασκευής"
 
-#: build/models.py:1326
+#: build/models.py:1340
 msgid "Build output is already completed"
 msgstr "Η παραγγελία κατασκευής έχει ολοκληρωθεί"
 
-#: build/models.py:1329 build/models.py:1418 build/models.py:1583
+#: build/models.py:1343 build/models.py:1439 build/models.py:1605
 msgid "Build output does not match Build Order"
 msgstr "Η έξοδος κατασκευής δεν ταιριάζει με την παραγγελία κατασκευής"
 
-#: build/models.py:1415 build/models.py:1580
+#: build/models.py:1436 build/models.py:1602
 msgid "Build output has already been completed"
 msgstr ""
 
-#: build/models.py:1427 build/models.py:1613 build/serializers.py:342
-#: build/serializers.py:403 build/serializers.py:1131 build/serializers.py:1313
-#: build/serializers.py:1929 order/models.py:970 order/serializers.py:663
-#: order/serializers.py:899 part/models.py:3109
-#: plugin/base/barcodes/serializers.py:259 stock/models.py:1220
-#: stock/models.py:1634 stock/models.py:1718 stock/models.py:2028
-#: stock/models.py:2239 stock/models.py:2612 stock/serializers.py:836
+#: build/models.py:1448 build/models.py:1635 build/serializers.py:343
+#: build/serializers.py:404 build/serializers.py:1132 build/serializers.py:1326
+#: build/serializers.py:1945 order/models.py:972 order/serializers.py:664
+#: order/serializers.py:900 part/models.py:3109
+#: plugin/base/barcodes/serializers.py:259 stock/models.py:1228
+#: stock/models.py:1642 stock/models.py:1726 stock/models.py:2036
+#: stock/models.py:2247 stock/models.py:2620 stock/serializers.py:836
 #: stock/serializers.py:1168 stock/serializers.py:1230
-#: stock/serializers.py:2065
+#: stock/serializers.py:2070
 msgid "Quantity must be greater than zero"
 msgstr "Η ποσότητα πρέπει να είναι μεγαλύτερη από 0"
 
-#: build/models.py:1431 build/models.py:1618 build/serializers.py:347
+#: build/models.py:1452 build/models.py:1640 build/serializers.py:348
 msgid "Quantity cannot be greater than the output quantity"
 msgstr "Η ποσότητα δεν μπορεί να είναι μεγαλύτερη από την παραγόμενη ποσότητα"
 
-#: build/models.py:1482 build/models.py:1592
+#: build/models.py:1504 build/models.py:1614
 msgid "Build output has stock allocated from a different build order"
 msgstr ""
 
-#: build/models.py:1596
+#: build/models.py:1618
 msgid "Build output has not passed all required tests"
 msgstr "Η έξοδος κατασκευής δεν έχει περάσει όλες τις απαιτούμενες δοκιμές"
 
-#: build/models.py:1600
+#: build/models.py:1622
 msgid "Allocated stock items are still in production"
 msgstr ""
 
-#: build/models.py:1607
+#: build/models.py:1629
 msgid "Cannot partially complete a build output with allocated items"
 msgstr "Δεν είναι δυνατή η μερική ολοκλήρωση προϊόντος κατασκευής με δεσμευμένα στοιχεία"
 
-#: build/models.py:1794 order/models.py:4603 order/serializers.py:2129
-#: order/serializers.py:2993 stock/models.py:1624 stock/models.py:2020
-#: stock/models.py:2243 stock/models.py:2616 stock/models.py:2893
+#: build/models.py:1826 order/models.py:4629 order/serializers.py:2133
+#: order/serializers.py:2997 stock/models.py:1632 stock/models.py:2028
+#: stock/models.py:2251 stock/models.py:2624 stock/models.py:2901
 msgid "Stock item no longer exists"
 msgstr ""
 
-#: build/models.py:2448
+#: build/models.py:2492
 msgid "Build Order Line Item"
 msgstr "Γραμμή εντολής κατασκευής"
 
-#: build/models.py:2473
+#: build/models.py:2517
 msgid "Build object"
 msgstr "Αντικείμενο κατασκευής"
 
-#: build/models.py:2485 build/models.py:2788 build/serializers.py:328
-#: build/serializers.py:388 build/serializers.py:1643 common/models.py:1476
-#: order/models.py:2326 order/models.py:3523 order/models.py:4570
-#: order/serializers.py:2016 order/serializers.py:2529
-#: order/serializers.py:3120 part/models.py:2697 part/models.py:3249
+#: build/models.py:2529 build/models.py:2836 build/serializers.py:329
+#: build/serializers.py:389 build/serializers.py:1659 common/models.py:1476
+#: order/models.py:2332 order/models.py:3539 order/models.py:4596
+#: order/serializers.py:2020 order/serializers.py:2533
+#: order/serializers.py:3124 part/models.py:2697 part/models.py:3249
 #: report/templates/report/inventree_bill_of_materials_report.html:138
 #: report/templates/report/inventree_build_order_report.html:112
 #: report/templates/report/inventree_purchase_order_report.html:35
@@ -1128,492 +1128,492 @@ msgstr "Αντικείμενο κατασκευής"
 msgid "Quantity"
 msgstr "Ποσότητα"
 
-#: build/models.py:2486
+#: build/models.py:2530
 msgid "Required quantity for build order"
 msgstr "Απαιτούμενη ποσότητα για την εντολή κατασκευής"
 
-#: build/models.py:2495
+#: build/models.py:2539
 msgid "Quantity of consumed stock"
 msgstr "Ποσότητα καταναλωμένου αποθέματος"
 
-#: build/models.py:2596
+#: build/models.py:2640
 msgid "Build item must specify a build output, as master part is marked as trackable"
 msgstr "Το στοιχείο κατασκευής πρέπει να ορίζει μια έξοδο κατασκευής, καθώς το κύριο τμήμα επισημαίνεται ως ανιχνεύσιμο"
 
-#: build/models.py:2607 build/serializers.py:281 build/serializers.py:1158
+#: build/models.py:2651 build/serializers.py:282 build/serializers.py:1159
 msgid "Build output does not match the parent build"
 msgstr "Η έξοδος κατασκευής δεν ταιριάζει με την παραγγελία κατασκευής"
 
-#: build/models.py:2674 build/serializers.py:1168
+#: build/models.py:2718 build/serializers.py:1169
 msgid "Selected stock item does not match BOM line"
 msgstr "Το επιλεγμένο στοιχείο αποθέματος δεν ταιριάζει με τη γραμμή ΤΥ"
 
-#: build/models.py:2693
+#: build/models.py:2741
 msgid "Allocated quantity must be greater than zero"
 msgstr ""
 
-#: build/models.py:2699
+#: build/models.py:2747
 msgid "Quantity must be 1 for serialized stock"
 msgstr "Η ποσότητα πρέπει να είναι 1 για σειριακό απόθεμα"
 
-#: build/models.py:2734 order/models.py:3472 order/models.py:4534
+#: build/models.py:2782 order/models.py:3488 order/models.py:4560
 msgid "Stock item is over-allocated"
 msgstr "Στοιχείο αποθέματος είναι υπερ-κατανεμημένο"
 
-#: build/models.py:2778 build/serializers.py:1111 build/serializers.py:1429
-#: order/serializers.py:1843 order/serializers.py:1864
-#: order/serializers.py:2895 order/serializers.py:2916
+#: build/models.py:2826 build/serializers.py:1112 build/serializers.py:1445
+#: order/serializers.py:1847 order/serializers.py:1868
+#: order/serializers.py:2899 order/serializers.py:2920
 #: report/templates/report/inventree_sales_order_shipment_report.html:28
-#: stock/api.py:1635 stock/models.py:498 stock/serializers.py:102
+#: stock/api.py:1638 stock/models.py:506 stock/serializers.py:102
 #: stock/serializers.py:960 stock/serializers.py:1675 stock/serializers.py:1792
 msgid "Stock Item"
 msgstr "Στοιχείο Αποθέματος"
 
-#: build/models.py:2779
+#: build/models.py:2827
 msgid "Source stock item"
 msgstr "Στοιχείο πηγαίου αποθέματος"
 
-#: build/models.py:2789
+#: build/models.py:2837
 msgid "Stock quantity to allocate to build"
 msgstr "Ποσότητα αποθέματος για διάθεση για κατασκευή"
 
-#: build/models.py:2798
+#: build/models.py:2846
 msgid "Install into"
 msgstr "Εγκατάσταση σε"
 
-#: build/models.py:2799
+#: build/models.py:2847
 msgid "Destination stock item"
 msgstr "Αποθήκη προορισμού"
 
-#: build/serializers.py:120
+#: build/serializers.py:121
 msgid "Build Level"
 msgstr "Επίπεδο κατασκευής"
 
-#: build/serializers.py:134 part/serializers.py:1254
+#: build/serializers.py:135 part/serializers.py:1300
 msgid "Part Name"
 msgstr "Όνομα Προϊόντος"
 
-#: build/serializers.py:260 build/serializers.py:1141
+#: build/serializers.py:261 build/serializers.py:1142
 msgid "Build Output"
 msgstr "Κατασκευή Εξόδου"
 
-#: build/serializers.py:285
+#: build/serializers.py:286
 msgid "Output part does not match BuildOrder part"
 msgstr "Το εξερχόμενο μέρος δεν ταιριάζει με το μέρος BuildOrder"
 
-#: build/serializers.py:289
+#: build/serializers.py:290
 msgid "This build output has already been completed"
 msgstr "Η παραγγελία κατασκευής έχει ολοκληρωθεί"
 
-#: build/serializers.py:302
+#: build/serializers.py:303
 msgid "This build output is not fully allocated"
 msgstr "Αυτή η έξοδος κατασκευής δεν έχει εκχωρηθεί πλήρως"
 
-#: build/serializers.py:329 build/serializers.py:389
+#: build/serializers.py:330 build/serializers.py:390
 msgid "Enter quantity for build output"
 msgstr "Εισάγετε ποσότητα για την έξοδο κατασκευής"
 
-#: build/serializers.py:411
+#: build/serializers.py:412
 msgid "Integer quantity required for trackable parts"
 msgstr "Ακέραιη ποσότητα που απαιτείται για ανιχνεύσιμα μέρη"
 
-#: build/serializers.py:417
+#: build/serializers.py:418
 msgid "Integer quantity required, as the bill of materials contains trackable parts"
 msgstr "Ακέραιη ποσότητα που απαιτείται, καθώς ο λογαριασμός των υλικών περιέχει ανιχνεύσιμα μέρη"
 
-#: build/serializers.py:435 order/serializers.py:921 order/serializers.py:2020
-#: order/serializers.py:3124 stock/serializers.py:847
+#: build/serializers.py:436 order/serializers.py:922 order/serializers.py:2024
+#: order/serializers.py:3128 stock/serializers.py:847
 msgid "Serial Numbers"
 msgstr "Σειριακοί αριθμοί"
 
-#: build/serializers.py:436
+#: build/serializers.py:437
 msgid "Enter serial numbers for build outputs"
 msgstr "Εισάγετε ποσότητα για την έξοδο κατασκευής"
 
-#: build/serializers.py:442
+#: build/serializers.py:443
 msgid "Stock location for build output"
 msgstr "Τοποθεσία αποθέματος για την έξοδο κατασκευής"
 
-#: build/serializers.py:457
+#: build/serializers.py:458
 msgid "Auto Allocate Serial Numbers"
 msgstr "Αυτόματη Κατανομή Σειριακών Αριθμών"
 
-#: build/serializers.py:459
+#: build/serializers.py:460
 msgid "Automatically allocate required items with matching serial numbers"
 msgstr "Αυτόματη κατανομή των απαιτούμενων στοιχείων με τους αντίστοιχους σειριακούς αριθμούς"
 
-#: build/serializers.py:485 order/serializers.py:1019 stock/api.py:1378
-#: stock/models.py:831 stock/models.py:2639
+#: build/serializers.py:486 order/serializers.py:1020 stock/api.py:1381
+#: stock/models.py:839 stock/models.py:2647
 msgid "The following serial numbers already exist or are invalid"
 msgstr "Οι παρακάτω σειριακοί αριθμοί υπάρχουν ήδη ή δεν είναι έγκυροι"
 
-#: build/serializers.py:529 build/serializers.py:576 build/serializers.py:800
+#: build/serializers.py:530 build/serializers.py:577 build/serializers.py:801
 msgid "A list of build outputs must be provided"
 msgstr "Πρέπει να παρέχεται μια λίστα με τα αποτελέσματα κατασκευής"
 
-#: build/serializers.py:552
+#: build/serializers.py:553
 msgid "Stock location for scrapped outputs"
 msgstr "Θέση αποθέματος για απορριφθείσες παραγωγές"
 
-#: build/serializers.py:558
+#: build/serializers.py:559
 msgid "Discard Allocations"
 msgstr "Απόρριψη Κατανομών"
 
-#: build/serializers.py:559
+#: build/serializers.py:560
 msgid "Discard any stock allocations for scrapped outputs"
 msgstr "Απορρίψτε τυχόν κατανομές αποθέματος για παραγωγές που έχουν απορριφθεί"
 
-#: build/serializers.py:565
+#: build/serializers.py:566
 msgid "Reason for scrapping build output(s)"
 msgstr "Αιτία απόρριψης προϊόντων κατασκευής"
 
-#: build/serializers.py:608
+#: build/serializers.py:609
 msgid "Stock location where parts are to be sourced (leave blank to take from any location)"
 msgstr "Τοποθεσία αποθέματος από την οποία θα ληφθούν τα Προϊόντα (αφήστε κενό για λήψη από οποιαδήποτε τοποθεσία)"
 
-#: build/serializers.py:617 order/serializers.py:2176
+#: build/serializers.py:618 order/serializers.py:2180
 msgid "Exclude Location"
 msgstr "Εξαίρεση τοποθεσίας"
 
-#: build/serializers.py:618
+#: build/serializers.py:619
 msgid "Exclude stock items from this selected location"
 msgstr "Εξαιρέστε στοιχεία αποθέματος από αυτή την επιλεγμένη τοποθεσία"
 
-#: build/serializers.py:623 order/serializers.py:2191
+#: build/serializers.py:624 order/serializers.py:2195
 msgid "Interchangeable Stock"
 msgstr "Εναλλάξιμο απόθεμα"
 
-#: build/serializers.py:624
+#: build/serializers.py:625
 msgid "Stock items in multiple locations can be used interchangeably"
 msgstr "Στοιχεία αποθέματος σε πολλές τοποθεσίες μπορούν να χρησιμοποιηθούν εναλλάξ"
 
-#: build/serializers.py:629
+#: build/serializers.py:630
 msgid "Substitute Stock"
 msgstr "Εναλλακτικό απόθεμα"
 
-#: build/serializers.py:630
+#: build/serializers.py:631
 msgid "Allow allocation of substitute parts"
 msgstr "Να επιτρέπεται η κατανομή εναλλακτικών Προϊόντων"
 
-#: build/serializers.py:635
+#: build/serializers.py:636
 msgid "Optional Items"
 msgstr "Προαιρετικά στοιχεία"
 
-#: build/serializers.py:636
+#: build/serializers.py:637
 msgid "Allocate optional BOM items to build order"
 msgstr "Κατανομή προαιρετικών στοιχείων BOM στην εντολή κατασκευής"
 
-#: build/serializers.py:642 order/serializers.py:2200
+#: build/serializers.py:643 order/serializers.py:2204
 msgid "Stock Priority"
 msgstr ""
 
-#: build/serializers.py:643 order/serializers.py:2201
+#: build/serializers.py:644 order/serializers.py:2205
 msgid "Preferred order in which matching stock items are consumed"
 msgstr ""
 
-#: build/serializers.py:679
+#: build/serializers.py:680
 msgid "Allow Over Allocation"
 msgstr ""
 
-#: build/serializers.py:681
+#: build/serializers.py:682
 msgid "Allocate stock for the completed quantity, even if this exceeds the required quantity for the build order"
 msgstr ""
 
-#: build/serializers.py:745
+#: build/serializers.py:746
 msgid "Location for completed build outputs"
 msgstr "Τοποθεσία για ολοκληρωμένα προϊόντα κατασκευής"
 
-#: build/serializers.py:752 stock/serializers.py:1070 stock/serializers.py:2188
-#: stock/serializers.py:2333 stock/serializers.py:2458
+#: build/serializers.py:753 stock/serializers.py:1070 stock/serializers.py:2193
+#: stock/serializers.py:2373 stock/serializers.py:2498
 msgid "Structural locations cannot be assigned stock items"
 msgstr ""
 
-#: build/serializers.py:762 order/serializers.py:2706
+#: build/serializers.py:763 order/serializers.py:2710
 msgid "Accept Incomplete Allocation"
 msgstr "Αποδοχή Ελλιπούς Δέσμευσης"
 
-#: build/serializers.py:763
+#: build/serializers.py:764
 msgid "Complete outputs if stock has not been fully allocated"
 msgstr "Ολοκλήρωσε τα προϊόντα εάν το απόθεμα δεν έχει δεσμευτεί πλήρως"
 
-#: build/serializers.py:776
+#: build/serializers.py:777
 msgid "Auto Allocate Stock"
 msgstr ""
 
-#: build/serializers.py:778
+#: build/serializers.py:779
 msgid "Automatically allocate untracked stock to this build for the completed quantity. Warning: this allocates additional stock, and may result in over-allocation if stock has already been allocated for these outputs"
 msgstr ""
 
-#: build/serializers.py:787
+#: build/serializers.py:788
 msgid "Allocation Options"
 msgstr ""
 
-#: build/serializers.py:789
+#: build/serializers.py:790
 msgid "Options for auto-allocating stock (only used if 'auto_allocate_stock' is set)"
 msgstr ""
 
-#: build/serializers.py:859
+#: build/serializers.py:860
 msgid "Consume Allocated Stock"
 msgstr "Κατανάλωση δεσμευμένου αποθέματος"
 
-#: build/serializers.py:860
+#: build/serializers.py:861
 msgid "Consume any stock which has already been allocated to this build"
 msgstr "Κατανάλωση οποιουδήποτε αποθέματος έχει ήδη δεσμευτεί για αυτή την κατασκευή"
 
-#: build/serializers.py:866
+#: build/serializers.py:867
 msgid "Remove Incomplete Outputs"
 msgstr "Αφαίρεση Ατελείωτων Προϊόντων"
 
-#: build/serializers.py:867
+#: build/serializers.py:868
 msgid "Delete any build outputs which have not been completed"
 msgstr "Διαγράψτε τυχόν προϊόντα κατασκευής που δεν έχουν ολοκληρωθεί"
 
-#: build/serializers.py:894
+#: build/serializers.py:895
 msgid "Not permitted"
 msgstr "Δεν επιτρέπεται"
 
-#: build/serializers.py:895
+#: build/serializers.py:896
 msgid "Accept as consumed by this build order"
 msgstr "Αποδοχή ως κατανάλωση για αυτή την παραγγελία κατασκευής"
 
-#: build/serializers.py:896
+#: build/serializers.py:897
 msgid "Deallocate before completing this build order"
 msgstr "Αποδέσμευση πριν από την ολοκλήρωση αυτής της παραγγελίας κατασκευής"
 
-#: build/serializers.py:923
+#: build/serializers.py:924
 msgid "Overallocated Stock"
 msgstr "Υπερ-δεσμευμένο Απόθεμα"
 
-#: build/serializers.py:926
+#: build/serializers.py:927
 msgid "How do you want to handle extra stock items assigned to the build order"
 msgstr "Πώς θέλετε να χειριστείτε το επιπλέον απόθεμα που έχει δεσμευτεί στην παραγγελία κατασκευής"
 
-#: build/serializers.py:937
+#: build/serializers.py:938
 msgid "Some stock items have been overallocated"
 msgstr "Μερικά στοιχεία αποθέματος έχουν υπερ-δεσμευτεί"
 
-#: build/serializers.py:942
+#: build/serializers.py:943
 msgid "Accept Unallocated"
 msgstr "Αποδοχή Μη Δεσμευμένων"
 
-#: build/serializers.py:944
+#: build/serializers.py:945
 msgid "Accept that stock items have not been fully allocated to this build order"
 msgstr "Αποδεχτείτε ότι αντικείμενα αποθέματος δεν έχουν δεσμευτεί πλήρως σε αυτή την παραγγελία κατασκευής"
 
-#: build/serializers.py:955
+#: build/serializers.py:956
 msgid "Required stock has not been fully allocated"
 msgstr "Το απαιτούμενο απόθεμα δεν έχει δεσμευτεί πλήρως"
 
-#: build/serializers.py:960 order/serializers.py:557 order/serializers.py:1921
+#: build/serializers.py:961 order/serializers.py:558 order/serializers.py:1925
 msgid "Accept Incomplete"
 msgstr "Αποδοχή Μη Ολοκληρωμένων"
 
-#: build/serializers.py:962
+#: build/serializers.py:963
 msgid "Accept that the required number of build outputs have not been completed"
 msgstr "Αποδεχτείτε ότι ο απαιτούμενος αριθμός προϊόντων κατασκευής δεν έχει ολοκληρωθεί"
 
-#: build/serializers.py:973
+#: build/serializers.py:974
 msgid "Required build quantity has not been completed"
 msgstr "Ο απαιτούμενος αριθμός προϊόντων δεν έχει ολοκληρωθεί"
 
-#: build/serializers.py:985
+#: build/serializers.py:986
 msgid "Build order has open child build orders"
 msgstr "Η εντολή κατασκευής έχει ανοιχτές θυγατρικές εντολές κατασκευής"
 
-#: build/serializers.py:988
+#: build/serializers.py:989
 msgid "Build order must be in production state"
 msgstr "Η εντολή κατασκευής πρέπει να βρίσκεται σε κατάσταση παραγωγής"
 
-#: build/serializers.py:991
+#: build/serializers.py:992
 msgid "Build order has incomplete outputs"
 msgstr "Η παραγγελία κατασκευής έχει ελλιπή προϊόντα"
 
-#: build/serializers.py:1030
+#: build/serializers.py:1031
 msgid "Build Line"
 msgstr "Γραμμή Κατασκευής"
 
-#: build/serializers.py:1038
+#: build/serializers.py:1039
 msgid "Build output"
 msgstr "Προϊόν Κατασκευής"
 
-#: build/serializers.py:1046
+#: build/serializers.py:1047
 msgid "Build output must point to the same build"
 msgstr "Το προϊόν κατασκευής πρέπει να δείχνει στην ίδια κατασκευή"
 
-#: build/serializers.py:1078
+#: build/serializers.py:1079
 msgid "Build Line Item"
 msgstr "Αντικείμενο Γραμμής Κατασκευής"
 
-#: build/serializers.py:1087
+#: build/serializers.py:1088
 msgid "Build line does not match the parent build"
 msgstr ""
 
-#: build/serializers.py:1100
+#: build/serializers.py:1101
 msgid "bom_item.part must point to the same part as the build order"
 msgstr "bom_item.part πρέπει να δείχνει στο ίδιο εξάρτημα με τη εντολή κατασκευής"
 
-#: build/serializers.py:1117 stock/serializers.py:1688
+#: build/serializers.py:1118 stock/serializers.py:1688
 msgid "Item must be in stock"
 msgstr "Το στοιχείο πρέπει να υπάρχει στο απόθεμα"
 
-#: build/serializers.py:1191
+#: build/serializers.py:1192
 msgid "Build output must be specified for allocation of tracked parts"
 msgstr "Πρέπει να καθοριστεί έξοδος κατασκευής για την κατανομή ανιχνεύσιμων Προϊόντων"
 
-#: build/serializers.py:1199
+#: build/serializers.py:1200
 msgid "Build output cannot be specified for allocation of untracked parts"
 msgstr "Δεν μπορεί να καθοριστεί έξοδος κατασκευής για την κατανομή μη ανιχνεύσιμων Προϊόντων"
 
-#: build/serializers.py:1248 order/serializers.py:2109
-#: order/serializers.py:2974
+#: build/serializers.py:1261 order/serializers.py:2113
+#: order/serializers.py:2978
 msgid "Allocation items must be provided"
 msgstr "Πρέπει να δοθούν στοιχεία κατανομής"
 
-#: build/serializers.py:1280
+#: build/serializers.py:1293
 msgid "All Items"
 msgstr ""
 
-#: build/serializers.py:1281
+#: build/serializers.py:1294
 msgid "Untracked Items"
 msgstr ""
 
-#: build/serializers.py:1282
+#: build/serializers.py:1295
 msgid "Tracked Items"
 msgstr ""
 
-#: build/serializers.py:1284
+#: build/serializers.py:1297
 msgid "Item Type"
 msgstr ""
 
-#: build/serializers.py:1285
+#: build/serializers.py:1298
 msgid "Select item type to auto-allocate"
 msgstr ""
 
-#: build/serializers.py:1293
+#: build/serializers.py:1306
 msgid "Build Lines"
 msgstr ""
 
-#: build/serializers.py:1295
+#: build/serializers.py:1308
 msgid "Limit allocation to these build lines (leave blank to allocate all lines)"
 msgstr ""
 
-#: build/serializers.py:1306
+#: build/serializers.py:1319
 msgid "Allocate stock for this number of additional build outputs (leave blank to fully allocate)"
 msgstr ""
 
-#: build/serializers.py:1329
+#: build/serializers.py:1342
 msgid "Build quantity can only be specified for untracked items"
 msgstr ""
 
-#: build/serializers.py:1386
+#: build/serializers.py:1402
 msgid "BOM Reference"
 msgstr "Αναφορά BOM"
 
-#: build/serializers.py:1392
+#: build/serializers.py:1408
 msgid "BOM Part ID"
 msgstr "ID Προϊόντος BOM"
 
-#: build/serializers.py:1399
+#: build/serializers.py:1415
 msgid "BOM Part Name"
 msgstr "Όνομα Προϊόντος BOM"
 
-#: build/serializers.py:1452
+#: build/serializers.py:1468
 msgid "Install Into"
 msgstr ""
 
-#: build/serializers.py:1482 build/serializers.py:1731
+#: build/serializers.py:1498 build/serializers.py:1747
 msgid "Build"
 msgstr "Κατασκευή"
 
-#: build/serializers.py:1502 company/models.py:737 order/api.py:342
-#: order/api.py:347 order/api.py:552 order/serializers.py:655
-#: stock/models.py:1316 stock/serializers.py:683
+#: build/serializers.py:1518 company/models.py:738 order/api.py:342
+#: order/api.py:347 order/api.py:552 order/serializers.py:656
+#: stock/models.py:1324 stock/serializers.py:683
 msgid "Supplier Part"
 msgstr "Aντικειμένου προμηθευτή"
 
-#: build/serializers.py:1518 stock/serializers.py:746
+#: build/serializers.py:1534 stock/serializers.py:746
 msgid "Allocated Quantity"
 msgstr "Δεσμευμένη ποσότητα"
 
-#: build/serializers.py:1586
+#: build/serializers.py:1602
 msgid "Build Reference"
 msgstr "Αναφορά κατασκευής"
 
-#: build/serializers.py:1596
+#: build/serializers.py:1612
 msgid "Part Category Name"
 msgstr "Όνομα κατηγορίας Προϊόντος"
 
-#: build/serializers.py:1634 part/models.py:1349 part/system_settings.py:120
+#: build/serializers.py:1650 part/models.py:1349 part/system_settings.py:120
 msgid "Trackable"
 msgstr "Ανιχνεύσιμο"
 
-#: build/serializers.py:1637
+#: build/serializers.py:1653
 msgid "Inherited"
 msgstr "Κληρονομημένο"
 
-#: build/serializers.py:1640 part/models.py:3344
+#: build/serializers.py:1656 part/models.py:3344
 msgid "Allow Variants"
 msgstr "Να επιτρέπονται παραλλαγές"
 
-#: build/serializers.py:1647 build/serializers.py:1653 part/models.py:2983
-#: part/models.py:3753 stock/api.py:1077 stock/serializers.py:1152
+#: build/serializers.py:1663 build/serializers.py:1669 part/models.py:2983
+#: part/models.py:3755 stock/api.py:1077 stock/serializers.py:1152
 msgid "BOM Item"
 msgstr "Στοιχείο BOM"
 
-#: build/serializers.py:1671
+#: build/serializers.py:1687
 msgid "Substitutes"
 msgstr ""
 
-#: build/serializers.py:1749 order/serializers.py:1520
-#: order/serializers.py:2873 part/serializers.py:1172 part/serializers.py:1569
+#: build/serializers.py:1765 order/serializers.py:1521
+#: order/serializers.py:2877 part/serializers.py:1189 part/serializers.py:1606
 msgid "In Production"
 msgstr "Σε παραγωγή"
 
-#: build/serializers.py:1751 part/serializers.py:790 part/serializers.py:1176
+#: build/serializers.py:1767 part/serializers.py:790 part/serializers.py:1193
 msgid "Scheduled to Build"
 msgstr "Προγραμματισμένο για κατασκευή"
 
-#: build/serializers.py:1754 part/serializers.py:823
+#: build/serializers.py:1770 part/serializers.py:823
 msgid "External Stock"
 msgstr "Εξωτερικό απόθεμα"
 
-#: build/serializers.py:1755 part/serializers.py:1162 part/serializers.py:1637
+#: build/serializers.py:1771 part/serializers.py:1179 part/serializers.py:1674
 msgid "Available Stock"
 msgstr "Διαθέσιμο απόθεμα"
 
-#: build/serializers.py:1757
+#: build/serializers.py:1773
 msgid "Available Substitute Stock"
 msgstr "Διαθέσιμο εναλλακτικό απόθεμα"
 
-#: build/serializers.py:1760
+#: build/serializers.py:1776
 msgid "Available Variant Stock"
 msgstr "Διαθέσιμο απόθεμα παραλλαγών"
 
-#: build/serializers.py:1942
+#: build/serializers.py:1958
 msgid "Consumed quantity exceeds allocated quantity"
 msgstr "Η καταναλωμένη ποσότητα υπερβαίνει τη δεσμευμένη ποσότητα"
 
-#: build/serializers.py:1980
+#: build/serializers.py:1996
 msgid "Optional notes for the stock consumption"
 msgstr "Προαιρετικές σημειώσεις για την κατανάλωση αποθέματος"
 
-#: build/serializers.py:1997
+#: build/serializers.py:2013
 msgid "Build item must point to the correct build order"
 msgstr "Το στοιχείο κατασκευής πρέπει να αντιστοιχεί στη σωστή εντολή κατασκευής"
 
-#: build/serializers.py:2002
+#: build/serializers.py:2018
 msgid "Duplicate build item allocation"
 msgstr "Διπλή κατανομή στοιχείου κατασκευής"
 
-#: build/serializers.py:2020
+#: build/serializers.py:2036
 msgid "Build line must point to the correct build order"
 msgstr "Η γραμμή κατασκευής πρέπει να αντιστοιχεί στη σωστή εντολή κατασκευής"
 
-#: build/serializers.py:2025
+#: build/serializers.py:2041
 msgid "Duplicate build line allocation"
 msgstr "Διπλή κατανομή γραμμής κατασκευής"
 
-#: build/serializers.py:2037
+#: build/serializers.py:2053
 msgid "At least one item or line must be provided"
 msgstr "Πρέπει να δοθεί τουλάχιστον ένα στοιχείο ή μία γραμμή"
 
@@ -1638,7 +1638,7 @@ msgstr "Σε αναμονή"
 msgid "Cancelled"
 msgstr "Ακυρώθηκε"
 
-#: build/status_codes.py:23 generic/states/tests.py:23 importer/models.py:841
+#: build/status_codes.py:23 generic/states/tests.py:23 importer/models.py:855
 #: importer/status_codes.py:23 order/status_codes.py:24
 #: order/status_codes.py:68 order/status_codes.py:103 order/status_codes.py:153
 msgid "Complete"
@@ -1728,20 +1728,20 @@ msgstr ""
 msgid "Enable build order functionality in the user interface"
 msgstr ""
 
-#: build/tasks.py:429
+#: build/tasks.py:433
 msgid "A build order has been completed"
 msgstr "Η παραγγελία κατασκευής έχει ολοκληρωθεί"
 
-#: build/tasks.py:568
+#: build/tasks.py:572
 msgid "Stock required for build order"
 msgstr "Απαιτείται απόθεμα για την εντολή κατασκευής"
 
-#: build/tasks.py:578
+#: build/tasks.py:582
 #, python-brace-format
 msgid "Build order {build} requires additional stock"
 msgstr "Η εντολή κατασκευής {build} απαιτεί επιπλέον απόθεμα"
 
-#: build/tasks.py:602
+#: build/tasks.py:606
 msgid "Overdue Build Order"
 msgstr "Εκπρόθεσμη εντολή κατασκευής"
 
@@ -1826,63 +1826,63 @@ msgstr ""
 msgid "Plugin Integration"
 msgstr ""
 
-#: common/api.py:861
+#: common/api.py:859
 msgid "Has Thumbnail"
 msgstr ""
 
-#: common/api.py:870
+#: common/api.py:868
 msgid "Is Link"
 msgstr "Είναι σύνδεσμος"
 
-#: common/api.py:878
+#: common/api.py:876
 msgid "Is File"
 msgstr "Είναι αρχείο"
 
-#: common/api.py:889 common/serializers.py:948
+#: common/api.py:887 common/serializers.py:948
 msgid "Filename"
 msgstr "Όνομα αρχείου"
 
-#: common/api.py:959
+#: common/api.py:957
 msgid "User does not have permission to delete these attachments"
 msgstr "Ο χρήστης δεν έχει δικαίωμα να διαγράψει αυτά τα συνημμένα"
 
-#: common/api.py:972
+#: common/api.py:970
 msgid "User does not have permission to view this attachment"
 msgstr ""
 
-#: common/api.py:983
+#: common/api.py:981
 msgid "User does not have permission to edit this attachment"
 msgstr ""
 
-#: common/api.py:1009
+#: common/api.py:1007
 msgid "User does not have permission to delete this attachment"
 msgstr "Ο χρήστης δεν έχει δικαίωμα να διαγράψει αυτό το συνημμένο"
 
-#: common/api.py:1479
+#: common/api.py:1477
 msgid "User does not have permission to delete these parameters"
 msgstr ""
 
-#: common/api.py:1496
+#: common/api.py:1494
 msgid "User does not have permission to delete this parameter"
 msgstr ""
 
-#: common/api.py:1537 common/api.py:1538
+#: common/api.py:1535 common/api.py:1536
 msgid "This field is required"
 msgstr ""
 
-#: common/api.py:1544
+#: common/api.py:1542
 msgid "Invalid model ID"
 msgstr ""
 
-#: common/api.py:1651 common/serializers.py:1300 common/serializers.py:1348
+#: common/api.py:1649 common/serializers.py:1300 common/serializers.py:1348
 msgid "Selection list is locked"
 msgstr "Η λίστα επιλογών είναι κλειδωμένη"
 
-#: common/api.py:1871
+#: common/api.py:1869
 msgid "Provider"
 msgstr ""
 
-#: common/api.py:1873 common/models.py:1556 common/models.py:1996
+#: common/api.py:1871 common/models.py:1556 common/models.py:1996
 #: common/models.py:2456 common/models.py:2589 common/models.py:2908
 #: common/serializers.py:785 generic/models/modelmixins.py:1016
 #: generic/states/serializers.py:20 machine/models.py:28 part/models.py:1181
@@ -1890,35 +1890,47 @@ msgstr ""
 msgid "Name"
 msgstr "Όνομα"
 
-#: common/api.py:1875
+#: common/api.py:1873
 msgid "Human friendly name for the application - will be displayed to users"
 msgstr ""
 
-#: common/api.py:1879
+#: common/api.py:1877
 msgid "Provider ID"
 msgstr ""
 
-#: common/api.py:1881
+#: common/api.py:1879
 msgid "Unique identifier - required for generic providers that can be configured multiple times such as SAML or OpenID Connect"
 msgstr ""
 
-#: common/api.py:1910
+#: common/api.py:1887 common/models.py:1586
+msgid "Secret"
+msgstr "Μυστικό"
+
+#: common/api.py:1889
+msgid "Client secret for the identity provider - leave blank to keep the existing secret"
+msgstr ""
+
+#: common/api.py:1921
 msgid "Provider is not supported"
 msgstr ""
 
-#: common/api.py:1922
+#: common/api.py:1940
 msgid "A SocialApp with this provider already exists"
 msgstr ""
 
-#: common/api.py:1936
+#: common/api.py:1954
 msgid "Provide an IdP metadata URL, or configure the IdP SSO URL, SLO URL, and X.509 certificate."
 msgstr ""
 
-#: common/api.py:1969
+#: common/api.py:1997
+msgid "The built-in default OIDC client cannot be modified."
+msgstr ""
+
+#: common/api.py:2011
 msgid "The built-in default OIDC client cannot be deleted."
 msgstr ""
 
-#: common/api.py:1982
+#: common/api.py:2024
 msgid "The built-in default OIDC client secret cannot be regenerated."
 msgstr ""
 
@@ -1956,12 +1968,12 @@ msgstr ""
 msgid "Invalid regional locale: %(locale)s"
 msgstr ""
 
-#: common/models.py:118 common/models.py:143 common/models.py:3984
+#: common/models.py:118 common/models.py:143 common/models.py:4000
 #: users/models.py:904
 msgid "Updated"
 msgstr "Ενημερώθηκε"
 
-#: common/models.py:119 common/models.py:144 order/models.py:656
+#: common/models.py:119 common/models.py:144 order/models.py:658
 msgid "Timestamp of last update"
 msgstr "Χρονική σήμανση τελευταίας ενημέρωσης"
 
@@ -1982,7 +1994,7 @@ msgid "Project description"
 msgstr "Περιγραφή έργου"
 
 #: common/models.py:203 common/models.py:1561 common/models.py:2609
-#: common/models.py:2744 company/models.py:240 company/models.py:887
+#: common/models.py:2744 company/models.py:240 company/models.py:928
 #: machine/models.py:43 part/models.py:1372 plugin/models.py:68
 #: stock/api.py:832 users/models.py:384 users/models.py:820
 #: users/serializers.py:425 users/serializers.py:596
@@ -2036,8 +2048,8 @@ msgstr "Η συμβολοσειρά κλειδιού πρέπει να είνα�
 #: common/models.py:1454 common/models.py:1455 common/models.py:1569
 #: common/models.py:1570 common/models.py:1817 common/models.py:1818
 #: common/models.py:2288 common/models.py:2289 common/models.py:3630
-#: importer/models.py:120 part/models.py:2747 part/models.py:2775
-#: plugin/models.py:438 plugin/models.py:439
+#: importer/models.py:127 part/models.py:2747 part/models.py:2775
+#: plugin/models.py:447 plugin/models.py:448
 #: report/templates/report/inventree_test_report.html:105 users/models.py:254
 #: users/models.py:748 users/models.py:892
 msgid "User"
@@ -2047,8 +2059,8 @@ msgstr "Χρήστης"
 msgid "Price break quantity"
 msgstr "Ποσότητα κλιμακωτής τιμής"
 
-#: common/models.py:1484 company/serializers.py:361 order/models.py:2440
-#: order/models.py:4006
+#: common/models.py:1484 company/serializers.py:361 order/models.py:2446
+#: order/models.py:4022
 msgid "Price"
 msgstr "Τιμή"
 
@@ -2080,19 +2092,15 @@ msgstr "Token"
 msgid "Token for access"
 msgstr "Token πρόσβασης"
 
-#: common/models.py:1586
-msgid "Secret"
-msgstr "Μυστικό"
-
 #: common/models.py:1587
 msgid "Shared secret for HMAC"
 msgstr "Κοινόχρηστο μυστικό για HMAC"
 
-#: common/models.py:1695 common/models.py:3869
+#: common/models.py:1695 common/models.py:3885
 msgid "Message ID"
 msgstr "ID μηνύματος"
 
-#: common/models.py:1696 common/models.py:3859
+#: common/models.py:1696 common/models.py:3875
 msgid "Unique identifier for this message"
 msgstr "Μοναδικό αναγνωριστικό για αυτό το μήνυμα"
 
@@ -2145,8 +2153,8 @@ msgid "Title"
 msgstr "Τίτλος"
 
 #: common/models.py:1877 common/models.py:2271 company/models.py:234
-#: company/models.py:564 company/models.py:639 company/models.py:910
-#: order/models.py:611 order/models.py:2376 order/models.py:3030
+#: company/models.py:564 company/models.py:639 company/models.py:951
+#: order/models.py:613 order/models.py:2382 order/models.py:3036
 #: part/models.py:1255
 #: report/templates/report/inventree_build_order_report.html:163
 msgid "Link"
@@ -2164,7 +2172,7 @@ msgstr "Συντάκτης"
 msgid "Summary"
 msgstr "Περίληψη"
 
-#: common/models.py:1886 common/models.py:3836
+#: common/models.py:1886 common/models.py:3852
 msgid "Read"
 msgstr "Αναγνωσμένο"
 
@@ -2217,7 +2225,7 @@ msgstr "Ορισμός"
 msgid "Unit definition"
 msgstr "Ορισμός μονάδας"
 
-#: common/models.py:2082 common/models.py:2254 stock/models.py:3915
+#: common/models.py:2082 common/models.py:2254 stock/models.py:3923
 #: stock/serializers.py:259
 msgid "Attachment"
 msgstr "Συνημμένο"
@@ -2335,7 +2343,7 @@ msgid "State logical key that is equal to this custom state in business logic"
 msgstr "Λογικό κλειδί κατάστασης που είναι ισοδύναμο με αυτή την προσαρμοσμένη κατάσταση στη λογική της εφαρμογής"
 
 #: common/models.py:2450 common/models.py:2725 machine/serializers.py:27
-#: report/templates/report/inventree_test_report.html:104 stock/models.py:3907
+#: report/templates/report/inventree_test_report.html:104 stock/models.py:3915
 msgid "Value"
 msgstr "Τιμή"
 
@@ -2451,7 +2459,7 @@ msgstr "Προεπιλεγμένη καταχώρηση"
 msgid "Default entry for this selection list"
 msgstr "Προεπιλεγμένη καταχώρηση για αυτή τη λίστα επιλογών"
 
-#: common/models.py:2640 common/models.py:3979
+#: common/models.py:2640 common/models.py:3995
 msgid "Created"
 msgstr "Δημιουργήθηκε"
 
@@ -2622,7 +2630,7 @@ msgstr "Πρότυπο"
 msgid "Parameter template"
 msgstr ""
 
-#: common/models.py:3233 common/models.py:3619 importer/models.py:832
+#: common/models.py:3233 common/models.py:3619 importer/models.py:846
 msgid "Data"
 msgstr "Δεδομένα"
 
@@ -2630,9 +2638,9 @@ msgstr "Δεδομένα"
 msgid "Parameter Value"
 msgstr "Τιμή παραμέτρου"
 
-#: common/models.py:3243 common/models.py:3281 company/models.py:927
-#: order/serializers.py:941 order/serializers.py:2437 part/models.py:3319
-#: part/models.py:3793
+#: common/models.py:3243 common/models.py:3281 company/models.py:968
+#: order/serializers.py:942 order/serializers.py:2441 part/models.py:3319
+#: part/models.py:3795
 #: report/templates/report/inventree_bill_of_materials_report.html:140
 #: report/templates/report/inventree_purchase_order_report.html:38
 #: report/templates/report/inventree_return_order_report.html:26
@@ -2664,7 +2672,7 @@ msgstr ""
 msgid "Target model instance ID for this note"
 msgstr ""
 
-#: common/models.py:3539 company/models.py:893
+#: common/models.py:3539 company/models.py:934
 msgid "Primary"
 msgstr ""
 
@@ -2711,7 +2719,7 @@ msgstr "Δεδομένα barcode"
 msgid "User who scanned the barcode"
 msgstr "Χρήστης που σάρωσε το barcode"
 
-#: common/models.py:3636 importer/models.py:86
+#: common/models.py:3636 importer/models.py:93
 msgid "Timestamp"
 msgstr "Χρονική σήμανση"
 
@@ -2740,7 +2748,7 @@ msgid "Response data from the barcode scan"
 msgstr "Δεδομένα απόκρισης από τη σάρωση barcode"
 
 #: common/models.py:3665 report/templates/report/inventree_test_report.html:103
-#: stock/models.py:3901
+#: stock/models.py:3909
 msgid "Result"
 msgstr "Αποτέλεσμα"
 
@@ -2748,128 +2756,128 @@ msgstr "Αποτέλεσμα"
 msgid "Was the barcode scan successful?"
 msgstr "Ήταν επιτυχημένη η σάρωση barcode;"
 
-#: common/models.py:3750
+#: common/models.py:3766
 msgid "An error occurred"
 msgstr "Παρουσιάστηκε σφάλμα"
 
-#: common/models.py:3771
+#: common/models.py:3787
 msgid "INVE-E8: Email log deletion is protected. Set INVENTREE_PROTECT_EMAIL_LOG to False to allow deletion."
 msgstr "INVE-E8: Η διαγραφή του log email προστατεύεται. Ορίστε το INVENTREE_PROTECT_EMAIL_LOG σε False για να επιτραπεί η διαγραφή."
 
-#: common/models.py:3818
+#: common/models.py:3834
 msgid "Email Message"
 msgstr "Μήνυμα email"
 
-#: common/models.py:3819
+#: common/models.py:3835
 msgid "Email Messages"
 msgstr "Μηνύματα email"
 
-#: common/models.py:3826
+#: common/models.py:3842
 msgid "Announced"
 msgstr "Ανακοινώθηκε"
 
-#: common/models.py:3828
+#: common/models.py:3844
 msgid "Sent"
 msgstr "Εστάλη"
 
-#: common/models.py:3829
+#: common/models.py:3845
 msgid "Failed"
 msgstr "Απέτυχε"
 
-#: common/models.py:3832
+#: common/models.py:3848
 msgid "Delivered"
 msgstr "Παραδόθηκε"
 
-#: common/models.py:3840
+#: common/models.py:3856
 msgid "Confirmed"
 msgstr "Επιβεβαιώθηκε"
 
-#: common/models.py:3846
+#: common/models.py:3862
 msgid "Inbound"
 msgstr "Εισερχόμενο"
 
-#: common/models.py:3847
+#: common/models.py:3863
 msgid "Outbound"
 msgstr "Εξερχόμενο"
 
-#: common/models.py:3852
+#: common/models.py:3868
 msgid "No Reply"
 msgstr "Χωρίς απάντηση"
 
-#: common/models.py:3853
+#: common/models.py:3869
 msgid "Track Delivery"
 msgstr "Παρακολούθηση παράδοσης"
 
-#: common/models.py:3854
+#: common/models.py:3870
 msgid "Track Read"
 msgstr "Παρακολούθηση ανάγνωσης"
 
-#: common/models.py:3855
+#: common/models.py:3871
 msgid "Track Click"
 msgstr "Παρακολούθηση κλικ"
 
-#: common/models.py:3858 common/models.py:3966
+#: common/models.py:3874 common/models.py:3982
 msgid "Global ID"
 msgstr "Global ID"
 
-#: common/models.py:3871
+#: common/models.py:3887
 msgid "Identifier for this message (might be supplied by external system)"
 msgstr "Αναγνωριστικό για αυτό το μήνυμα (ενδέχεται να παρέχεται από εξωτερικό σύστημα)"
 
-#: common/models.py:3878
+#: common/models.py:3894
 msgid "Thread ID"
 msgstr "ID νήματος"
 
-#: common/models.py:3880
+#: common/models.py:3896
 msgid "Identifier for this message thread (might be supplied by external system)"
 msgstr "Αναγνωριστικό για αυτό το νήμα μηνυμάτων (ενδέχεται να παρέχεται από εξωτερικό σύστημα)"
 
-#: common/models.py:3889
+#: common/models.py:3905
 msgid "Thread"
 msgstr "Νήμα"
 
-#: common/models.py:3890
+#: common/models.py:3906
 msgid "Linked thread for this message"
 msgstr "Συνδεδεμένο νήμα για αυτό το μήνυμα"
 
-#: common/models.py:3906
+#: common/models.py:3922
 msgid "Priority"
 msgstr ""
 
-#: common/models.py:3948
+#: common/models.py:3964
 msgid "Email Thread"
 msgstr "Νήμα email"
 
-#: common/models.py:3949
+#: common/models.py:3965
 msgid "Email Threads"
 msgstr "Νήματα email"
 
-#: common/models.py:3960 generic/states/serializers.py:16
+#: common/models.py:3976 generic/states/serializers.py:16
 #: machine/serializers.py:24 plugin/models.py:45 users/models.py:239
 msgid "Key"
 msgstr "Κλειδί"
 
-#: common/models.py:3963
+#: common/models.py:3979
 msgid "Unique key for this thread (used to identify the thread)"
 msgstr "Μοναδικό κλειδί για αυτό το νήμα (χρησιμοποιείται για την ταυτοποίησή του)"
 
-#: common/models.py:3967
+#: common/models.py:3983
 msgid "Unique identifier for this thread"
 msgstr "Μοναδικό αναγνωριστικό για αυτό το νήμα"
 
-#: common/models.py:3974
+#: common/models.py:3990
 msgid "Started Internal"
 msgstr "Ξεκίνησε εσωτερικά"
 
-#: common/models.py:3975
+#: common/models.py:3991
 msgid "Was this thread started internally?"
 msgstr "Ξεκίνησε αυτό το νήμα εσωτερικά;"
 
-#: common/models.py:3980
+#: common/models.py:3996
 msgid "Date and time that the thread was created"
 msgstr "Ημερομηνία και ώρα δημιουργίας του νήματος"
 
-#: common/models.py:3985
+#: common/models.py:4001
 msgid "Date and time that the thread was last updated"
 msgstr "Ημερομηνία και ώρα της τελευταίας ενημέρωσης του νήματος"
 
@@ -3120,560 +3128,560 @@ msgid "Use the instance name in the title-bar"
 msgstr "Χρήση του ονόματος instance στη γραμμή τίτλου"
 
 #: common/setting/system.py:227
-msgid "Restrict showing `about`"
+msgid "Restrict version display"
 msgstr ""
 
-#: common/setting/system.py:228
-msgid "Show the `about` modal only to superusers"
+#: common/setting/system.py:229
+msgid "Show the system version information modal only to superusers"
 msgstr ""
 
-#: common/setting/system.py:233
+#: common/setting/system.py:235
 msgid "Show superuser banner"
 msgstr ""
 
-#: common/setting/system.py:234
+#: common/setting/system.py:236
 msgid "Show a warning banner in the UI when logged in as superuser"
 msgstr ""
 
-#: common/setting/system.py:240
+#: common/setting/system.py:242
 msgid "Show admin banner"
 msgstr ""
 
-#: common/setting/system.py:241
+#: common/setting/system.py:243
 msgid "Show a warning banner in the UI when logged in as admin"
 msgstr ""
 
-#: common/setting/system.py:246 company/models.py:193 company/models.py:194
+#: common/setting/system.py:248 company/models.py:193 company/models.py:194
 msgid "Company name"
 msgstr "Επωνυμία εταιρείας"
 
-#: common/setting/system.py:247
+#: common/setting/system.py:249
 msgid "Internal company name"
 msgstr "Εσωτερική επωνυμία εταιρείας"
 
-#: common/setting/system.py:251
+#: common/setting/system.py:253
 msgid "Default internal company"
 msgstr ""
 
-#: common/setting/system.py:252
+#: common/setting/system.py:254
 msgid "Internal company which represents this organization"
 msgstr ""
 
-#: common/setting/system.py:259
+#: common/setting/system.py:261
 msgid "Base URL"
 msgstr "Βασικό URL"
 
-#: common/setting/system.py:260
+#: common/setting/system.py:262
 msgid "Base URL for server instance"
 msgstr "Βασικό URL για το instance του διακομιστή"
 
-#: common/setting/system.py:266 users/models.py:771
+#: common/setting/system.py:268 users/models.py:771
 msgid "Regional Locale"
 msgstr ""
 
-#: common/setting/system.py:268
+#: common/setting/system.py:270
 msgid "Locale for dates, numbers and currency, e.g. en-NL. Leave blank to use the server language."
 msgstr ""
 
-#: common/setting/system.py:275
+#: common/setting/system.py:277
 msgid "Default Currency"
 msgstr "Προεπιλεγμένο νόμισμα"
 
-#: common/setting/system.py:276
+#: common/setting/system.py:278
 msgid "Select base currency for pricing calculations"
 msgstr "Επιλέξτε βασικό νόμισμα για τους υπολογισμούς τιμών"
 
-#: common/setting/system.py:282
+#: common/setting/system.py:284
 msgid "Supported Currencies"
 msgstr "Υποστηριζόμενα νομίσματα"
 
-#: common/setting/system.py:283
+#: common/setting/system.py:285
 msgid "List of supported currency codes"
 msgstr "Λίστα υποστηριζόμενων κωδικών νομισμάτων"
 
-#: common/setting/system.py:289
+#: common/setting/system.py:291
 msgid "Currency Update Interval"
 msgstr "Διάστημα ενημέρωσης νομισμάτων"
 
-#: common/setting/system.py:290
+#: common/setting/system.py:292
 msgid "How often to update exchange rates (set to zero to disable)"
 msgstr "Κάθε πότε θα ενημερώνονται οι συναλλαγματικές ισοτιμίες (0 για απενεργοποίηση)"
 
-#: common/setting/system.py:292 common/setting/system.py:321
-#: common/setting/system.py:334 common/setting/system.py:342
-#: common/setting/system.py:349 common/setting/system.py:358
-#: common/setting/system.py:367 common/setting/system.py:655
+#: common/setting/system.py:294 common/setting/system.py:323
+#: common/setting/system.py:336 common/setting/system.py:344
+#: common/setting/system.py:351 common/setting/system.py:360
+#: common/setting/system.py:369 common/setting/system.py:657
 #: part/system_settings.py:205 part/system_settings.py:221
 #: pricing/system_settings.py:66 pricing/system_settings.py:94
 #: stock/system_settings.py:56
 msgid "days"
 msgstr "ημέρες"
 
-#: common/setting/system.py:296
+#: common/setting/system.py:298
 msgid "Currency Update Plugin"
 msgstr "Πρόσθετο ενημέρωσης νομισμάτων"
 
-#: common/setting/system.py:297
+#: common/setting/system.py:299
 msgid "Currency update plugin to use"
 msgstr "Πρόσθετο ενημέρωσης νομισμάτων που θα χρησιμοποιηθεί"
 
-#: common/setting/system.py:302
+#: common/setting/system.py:304
 msgid "Upload Size Limit"
 msgstr ""
 
-#: common/setting/system.py:303
+#: common/setting/system.py:305
 msgid "Maximum allowable upload size for images and files"
 msgstr ""
 
-#: common/setting/system.py:310
+#: common/setting/system.py:312
 msgid "Strict URL Validation"
 msgstr "Αυστηρή επικύρωση URL"
 
-#: common/setting/system.py:311
+#: common/setting/system.py:313
 msgid "Require schema specification when validating URLs"
 msgstr "Να απαιτείται ορισμός σχήματος κατά την επικύρωση URL"
 
-#: common/setting/system.py:317
+#: common/setting/system.py:319
 msgid "Update Check Interval"
 msgstr "Διάστημα ελέγχου ενημερώσεων"
 
-#: common/setting/system.py:318
+#: common/setting/system.py:320
 msgid "How often to check for updates (set to zero to disable)"
 msgstr "Κάθε πότε θα γίνεται έλεγχος για ενημερώσεις (0 για απενεργοποίηση)"
 
-#: common/setting/system.py:324
+#: common/setting/system.py:326
 msgid "Automatic Backup"
 msgstr "Αυτόματο αντίγραφο ασφαλείας"
 
-#: common/setting/system.py:325
+#: common/setting/system.py:327
 msgid "Enable automatic backup of database and media files"
 msgstr "Ενεργοποίηση αυτόματου backup της βάσης δεδομένων και των media αρχείων"
 
-#: common/setting/system.py:330
+#: common/setting/system.py:332
 msgid "Auto Backup Interval"
 msgstr "Διάστημα αυτόματου backup"
 
-#: common/setting/system.py:331
+#: common/setting/system.py:333
 msgid "Specify number of days between automated backup events"
 msgstr "Ορίστε τον αριθμό ημερών μεταξύ των αυτόματων backup"
 
-#: common/setting/system.py:337
+#: common/setting/system.py:339
 msgid "Task Deletion Interval"
 msgstr "Διάστημα διαγραφής εργασιών"
 
-#: common/setting/system.py:339
+#: common/setting/system.py:341
 msgid "Background task results will be deleted after specified number of days"
 msgstr "Τα αποτελέσματα εργασιών παρασκηνίου θα διαγράφονται μετά από τον καθορισμένο αριθμό ημερών"
 
-#: common/setting/system.py:346
+#: common/setting/system.py:348
 msgid "Error Log Deletion Interval"
 msgstr "Διάστημα διαγραφής log σφαλμάτων"
 
-#: common/setting/system.py:347
+#: common/setting/system.py:349
 msgid "Error logs will be deleted after specified number of days"
 msgstr "Τα log σφαλμάτων θα διαγράφονται μετά από τον καθορισμένο αριθμό ημερών"
 
-#: common/setting/system.py:353
+#: common/setting/system.py:355
 msgid "Notification Deletion Interval"
 msgstr "Διάστημα διαγραφής ειδοποιήσεων"
 
-#: common/setting/system.py:355
+#: common/setting/system.py:357
 msgid "User notifications will be deleted after specified number of days"
 msgstr "Οι ειδοποιήσεις χρηστών θα διαγράφονται μετά από τον καθορισμένο αριθμό ημερών"
 
-#: common/setting/system.py:362
+#: common/setting/system.py:364
 msgid "Email Deletion Interval"
 msgstr "Διάστημα διαγραφής email"
 
-#: common/setting/system.py:364
+#: common/setting/system.py:366
 msgid "Email messages will be deleted after specified number of days"
 msgstr "Τα μηνύματα email θα διαγράφονται μετά από τον καθορισμένο αριθμό ημερών"
 
-#: common/setting/system.py:371
+#: common/setting/system.py:373
 msgid "Protect Email Log"
 msgstr "Προστασία log email"
 
-#: common/setting/system.py:372
+#: common/setting/system.py:374
 msgid "Prevent deletion of email log entries"
 msgstr "Αποτροπή διαγραφής εγγραφών log email"
 
-#: common/setting/system.py:377
+#: common/setting/system.py:379
 msgid "Barcode Support"
 msgstr "Υποστήριξη barcode"
 
-#: common/setting/system.py:378
+#: common/setting/system.py:380
 msgid "Enable barcode scanner support in the web interface"
 msgstr "Ενεργοποίηση υποστήριξης σαρωτή barcode στο web interface"
 
-#: common/setting/system.py:384
+#: common/setting/system.py:386
 msgid "Store Barcode Results"
 msgstr "Αποθήκευση αποτελεσμάτων barcode"
 
-#: common/setting/system.py:385
+#: common/setting/system.py:387
 msgid "Store barcode scan results in the database"
 msgstr "Αποθήκευση των αποτελεσμάτων σάρωσης barcode στη βάση δεδομένων"
 
-#: common/setting/system.py:391
+#: common/setting/system.py:393
 msgid "Barcode Scans Maximum Count"
 msgstr "Μέγιστος αριθμός σαρώσεων barcode"
 
-#: common/setting/system.py:392
+#: common/setting/system.py:394
 msgid "Maximum number of barcode scan results to store"
 msgstr "Μέγιστος αριθμός αποτελεσμάτων σάρωσης barcode που θα αποθηκεύονται"
 
-#: common/setting/system.py:397
+#: common/setting/system.py:399
 msgid "Barcode Webcam Support"
 msgstr "Υποστήριξη barcode μέσω webcam"
 
-#: common/setting/system.py:398
+#: common/setting/system.py:400
 msgid "Allow barcode scanning via webcam in browser"
 msgstr "Να επιτρέπεται σάρωση barcode μέσω webcam στο πρόγραμμα περιήγησης"
 
-#: common/setting/system.py:404
+#: common/setting/system.py:406
 msgid "Barcode Show Data"
 msgstr "Εμφάνιση δεδομένων barcode"
 
-#: common/setting/system.py:405
+#: common/setting/system.py:407
 msgid "Display barcode data in browser as text"
 msgstr "Εμφάνιση των δεδομένων barcode στο πρόγραμμα περιήγησης ως κείμενο"
 
-#: common/setting/system.py:411
+#: common/setting/system.py:413
 msgid "Barcode Generation Plugin"
 msgstr "Πρόσθετο δημιουργίας barcode"
 
-#: common/setting/system.py:412
+#: common/setting/system.py:414
 msgid "Plugin to use for internal barcode data generation"
 msgstr "Πρόσθετο που θα χρησιμοποιείται για εσωτερική δημιουργία δεδομένων barcode"
 
-#: common/setting/system.py:417
+#: common/setting/system.py:419
 msgid "Enforce Parameter Units"
 msgstr "Επιβολή μονάδων παραμέτρων"
 
-#: common/setting/system.py:419
+#: common/setting/system.py:421
 msgid "If units are provided, parameter values must match the specified units"
 msgstr "Αν δοθούν μονάδες, οι τιμές των παραμέτρων πρέπει να αντιστοιχούν στις καθορισμένες μονάδες"
 
-#: common/setting/system.py:425
+#: common/setting/system.py:427
 msgid "Globally Unique Serials"
 msgstr "Καθολικά μοναδικοί σειριακοί αριθμοί"
 
-#: common/setting/system.py:426
+#: common/setting/system.py:428
 msgid "Serial numbers for stock items must be globally unique"
 msgstr "Οι σειριακοί αριθμοί των στοιχείων αποθέματος πρέπει να είναι καθολικά μοναδικοί"
 
-#: common/setting/system.py:432
+#: common/setting/system.py:434
 msgid "Enable password forgot"
 msgstr "Ενεργοποίηση υπενθύμισης κωδικού"
 
-#: common/setting/system.py:433
+#: common/setting/system.py:435
 msgid "Enable password forgot function on the login pages"
 msgstr "Ενεργοποίηση λειτουργίας υπενθύμισης κωδικού στις σελίδες σύνδεσης"
 
-#: common/setting/system.py:439
+#: common/setting/system.py:441
 msgid "Enable registration"
 msgstr "Ενεργοποίηση εγγραφής"
 
-#: common/setting/system.py:440
+#: common/setting/system.py:442
 msgid "Enable self-registration for users on the login pages"
 msgstr "Ενεργοποίηση αυτοεγγραφής χρηστών στις σελίδες σύνδεσης"
 
-#: common/setting/system.py:446
+#: common/setting/system.py:448
 msgid "Enable SSO"
 msgstr "Ενεργοποίηση SSO"
 
-#: common/setting/system.py:447
+#: common/setting/system.py:449
 msgid "Enable SSO on the login pages"
 msgstr "Ενεργοποίηση SSO στις σελίδες σύνδεσης"
 
-#: common/setting/system.py:453
+#: common/setting/system.py:455
 msgid "Enable SSO registration"
 msgstr "Ενεργοποίηση εγγραφής μέσω SSO"
 
-#: common/setting/system.py:455
+#: common/setting/system.py:457
 msgid "Enable self-registration via SSO for users on the login pages"
 msgstr "Ενεργοποίηση αυτοεγγραφής μέσω SSO στις σελίδες σύνδεσης"
 
-#: common/setting/system.py:462
+#: common/setting/system.py:464
 msgid "Enable SSO group sync"
 msgstr "Ενεργοποίηση συγχρονισμού ομάδων SSO"
 
-#: common/setting/system.py:464
+#: common/setting/system.py:466
 msgid "Enable synchronizing InvenTree groups with groups provided by the IdP"
 msgstr "Ενεργοποίηση συγχρονισμού ομάδων InvenTree με ομάδες από τον IdP"
 
-#: common/setting/system.py:471
+#: common/setting/system.py:473
 msgid "SSO group key"
 msgstr "Κλειδί ομάδας SSO"
 
-#: common/setting/system.py:472
+#: common/setting/system.py:474
 msgid "The name of the groups claim attribute provided by the IdP"
 msgstr "Το όνομα του πεδίου ομάδων που παρέχεται από τον IdP"
 
-#: common/setting/system.py:478
+#: common/setting/system.py:480
 msgid "SSO group map"
 msgstr "Χάρτης ομάδων SSO"
 
-#: common/setting/system.py:480
+#: common/setting/system.py:482
 msgid "A mapping from SSO groups to local InvenTree groups. If the local group does not exist, it will be created."
 msgstr "Χαρτογράφηση ομάδων SSO σε τοπικές ομάδες InvenTree. Αν η ομάδα δεν υπάρχει, θα δημιουργηθεί."
 
-#: common/setting/system.py:487
+#: common/setting/system.py:489
 msgid "Remove groups outside of SSO"
 msgstr "Αφαίρεση ομάδων εκτός SSO"
 
-#: common/setting/system.py:489
+#: common/setting/system.py:491
 msgid "Whether groups assigned to the user should be removed if they are not backend by the IdP. Disabling this setting might cause security issues"
 msgstr "Αν πρέπει να αφαιρούνται ομάδες από τον χρήστη όταν δεν παρέχονται από τον IdP. Η απενεργοποίηση μπορεί να προκαλέσει προβλήματα ασφαλείας"
 
-#: common/setting/system.py:495
+#: common/setting/system.py:497
 msgid "Disabling this setting will stop cleaning up groups that external users no longer belong to. This might cause security issues."
 msgstr ""
 
-#: common/setting/system.py:500
+#: common/setting/system.py:502
 msgid "Email required"
 msgstr "Απαίτηση email"
 
-#: common/setting/system.py:501
+#: common/setting/system.py:503
 msgid "Require user to supply mail on signup"
 msgstr "Απαίτηση συμπλήρωσης email κατά την εγγραφή"
 
-#: common/setting/system.py:506
+#: common/setting/system.py:508
 msgid "Auto-fill SSO users"
 msgstr "Αυτόματη συμπλήρωση χρηστών SSO"
 
-#: common/setting/system.py:507
+#: common/setting/system.py:509
 msgid "Automatically fill out user-details from SSO account-data"
 msgstr "Αυτόματη συμπλήρωση στοιχείων χρήστη από τα δεδομένα SSO"
 
-#: common/setting/system.py:512
+#: common/setting/system.py:514
 msgid "Mail twice"
 msgstr "Email δύο φορές"
 
-#: common/setting/system.py:513
+#: common/setting/system.py:515
 msgid "On signup ask users twice for their mail"
 msgstr "Κατά την εγγραφή ζητείται το email δύο φορές"
 
-#: common/setting/system.py:518
+#: common/setting/system.py:520
 msgid "Password twice"
 msgstr "Κωδικός δύο φορές"
 
-#: common/setting/system.py:519
+#: common/setting/system.py:521
 msgid "On signup ask users twice for their password"
 msgstr "Κατά την εγγραφή ζητείται ο κωδικός δύο φορές"
 
-#: common/setting/system.py:524
+#: common/setting/system.py:526
 msgid "Allowed domains"
 msgstr "Επιτρεπόμενοι τομείς"
 
-#: common/setting/system.py:526
+#: common/setting/system.py:528
 msgid "Restrict signup to certain domains (comma-separated, starting with @)"
 msgstr "Περιορισμός εγγραφής σε συγκεκριμένους τομείς (χωρισμένοι με κόμμα, ξεκινούν με @)"
 
-#: common/setting/system.py:533
+#: common/setting/system.py:535
 msgid "Group on signup"
 msgstr "Ομάδα κατά την εγγραφή"
 
-#: common/setting/system.py:535
+#: common/setting/system.py:537
 msgid "Group to which new users are assigned on registration. If SSO group sync is enabled, this group is only set if no group can be assigned from the IdP."
 msgstr "Ομάδα στην οποία εκχωρούνται οι νέοι χρήστες κατά την εγγραφή. Με ενεργό SSO sync, χρησιμοποιείται μόνο όταν δεν μπορεί να δοθεί ομάδα από τον IdP."
 
-#: common/setting/system.py:542
+#: common/setting/system.py:544
 msgid "Enforce MFA"
 msgstr "Επιβολή MFA"
 
-#: common/setting/system.py:543
-msgid "Users must use multifactor security."
-msgstr "Οι χρήστες πρέπει να χρησιμοποιούν πολυπαραγοντική ασφάλεια"
-
-#: common/setting/system.py:548
-msgid "Enabling this setting will require all users to set up multifactor authentication. All sessions will be disconnected immediately, and API tokens of users without multifactor authentication will stop working."
+#: common/setting/system.py:545
+msgid "Users must use multi-factor authentication."
 msgstr ""
 
-#: common/setting/system.py:554
+#: common/setting/system.py:550
+msgid "Enabling this setting will require all users to set up multi-factor authentication. All sessions will be disconnected immediately, and API tokens of users without multi-factor authentication will stop working."
+msgstr ""
+
+#: common/setting/system.py:556
 msgid "Check plugins on startup"
 msgstr "Έλεγχος plugins κατά την εκκίνηση"
 
-#: common/setting/system.py:556
+#: common/setting/system.py:558
 msgid "Check that all plugins are installed on startup - enable in container environments"
 msgstr "Έλεγχος ότι όλα τα plugins είναι εγκατεστημένα κατά την εκκίνηση – χρήσιμο σε container περιβάλλοντα"
 
-#: common/setting/system.py:564
+#: common/setting/system.py:566
 msgid "Enable URL integration"
 msgstr "Ενεργοποίηση URL integration"
 
-#: common/setting/system.py:565
+#: common/setting/system.py:567
 msgid "Enable plugins to add URL routes"
 msgstr "Ενεργοποίηση προσθήκης URL routes από plugins"
 
-#: common/setting/system.py:572
+#: common/setting/system.py:574
 msgid "Enable app integration"
 msgstr "Ενεργοποίηση ενσωμάτωσης εφαρμογών"
 
-#: common/setting/system.py:573
+#: common/setting/system.py:575
 msgid "Enable plugins to add apps"
 msgstr "Ενεργοποίηση προσθήκης εφαρμογών από plugins"
 
-#: common/setting/system.py:580
+#: common/setting/system.py:582
 msgid "Enable schedule integration"
 msgstr "Ενεργοποίηση ενσωμάτωσης χρονοπρογραμματισμού"
 
-#: common/setting/system.py:581
+#: common/setting/system.py:583
 msgid "Enable plugins to run scheduled tasks"
 msgstr "Ενεργοποίηση εκτέλεσης χρονοπρογραμματισμένων εργασιών από plugins"
 
-#: common/setting/system.py:588
+#: common/setting/system.py:590
 msgid "Enable event integration"
 msgstr "Ενεργοποίηση ενσωμάτωσης γεγονότων"
 
-#: common/setting/system.py:589
+#: common/setting/system.py:591
 msgid "Enable plugins to respond to internal events"
 msgstr "Ενεργοποίηση απόκρισης plugins σε εσωτερικά γεγονότα"
 
-#: common/setting/system.py:596
+#: common/setting/system.py:598
 msgid "Enable interface integration"
 msgstr "Ενεργοποίηση ενσωμάτωσης διεπαφής"
 
-#: common/setting/system.py:597
+#: common/setting/system.py:599
 msgid "Enable plugins to integrate into the user interface"
 msgstr "Ενεργοποίηση ενσωμάτωσης plugins στη διεπαφή χρήστη"
 
-#: common/setting/system.py:604
+#: common/setting/system.py:606
 msgid "Enable mail integration"
 msgstr "Ενεργοποίηση ενσωμάτωσης email"
 
-#: common/setting/system.py:605
+#: common/setting/system.py:607
 msgid "Enable plugins to process outgoing/incoming mails"
 msgstr "Ενεργοποίηση επεξεργασίας εισερχόμενων/εξερχόμενων emails από plugins"
 
-#: common/setting/system.py:612
+#: common/setting/system.py:614
 msgid "Enable project codes"
 msgstr "Ενεργοποίηση κωδικών έργου"
 
-#: common/setting/system.py:613
+#: common/setting/system.py:615
 msgid "Enable project codes for tracking projects"
 msgstr "Ενεργοποίηση κωδικών έργου για την παρακολούθηση projects"
 
-#: common/setting/system.py:619
+#: common/setting/system.py:621
 msgid "Enable Audit Log"
 msgstr ""
 
-#: common/setting/system.py:620
+#: common/setting/system.py:622
 msgid "Record a history of changes made to supported models"
 msgstr ""
 
-#: common/setting/system.py:625
+#: common/setting/system.py:627
 msgid "Enable Audit Log Events"
 msgstr ""
 
-#: common/setting/system.py:627
+#: common/setting/system.py:629
 msgid "Trigger plugin events when audit log entries are created, updated or deleted"
 msgstr ""
 
-#: common/setting/system.py:634
+#: common/setting/system.py:636
 msgid "Delete Old Audit Log Entries"
 msgstr ""
 
-#: common/setting/system.py:636
+#: common/setting/system.py:638
 msgid "Delete audit log entries older than the specified number of days"
 msgstr ""
 
-#: common/setting/system.py:642
+#: common/setting/system.py:644
 msgid "Retain Audit Log Summary"
 msgstr ""
 
-#: common/setting/system.py:644
+#: common/setting/system.py:646
 msgid "When deleting old audit log entries, always keep the creation entry and the most recent entry for each item"
 msgstr ""
 
-#: common/setting/system.py:650
+#: common/setting/system.py:652
 msgid "Audit Log Deletion Interval"
 msgstr ""
 
-#: common/setting/system.py:652
+#: common/setting/system.py:654
 msgid "Audit log entries will be deleted after specified number of days"
 msgstr ""
 
-#: common/setting/system.py:659
+#: common/setting/system.py:661
 msgid "Display Users full names"
 msgstr "Εμφάνιση πλήρους ονόματος χρηστών"
 
-#: common/setting/system.py:660
+#: common/setting/system.py:662
 msgid "Display Users full names instead of usernames"
 msgstr "Εμφάνιση του πλήρους ονόματος των χρηστών αντί για το όνομα χρήστη"
 
-#: common/setting/system.py:665
+#: common/setting/system.py:667
 msgid "Display User Profiles"
 msgstr "Εμφάνιση προφίλ χρηστών"
 
-#: common/setting/system.py:666
+#: common/setting/system.py:668
 msgid "Display Users Profiles on their profile page"
 msgstr "Εμφάνιση προφίλ χρηστών στη σελίδα προφίλ τους"
 
-#: common/setting/system.py:671
+#: common/setting/system.py:673
 msgid "Week Starts On"
 msgstr ""
 
-#: common/setting/system.py:672
+#: common/setting/system.py:674
 msgid "Starting day of the week, for display in calendar views"
 msgstr ""
 
-#: common/setting/system.py:675 common/setting/user.py:215
+#: common/setting/system.py:677 common/setting/user.py:215
 msgid "Use regional locale"
 msgstr ""
 
-#: common/setting/system.py:676
+#: common/setting/system.py:678
 msgid "Sunday"
 msgstr ""
 
-#: common/setting/system.py:677
+#: common/setting/system.py:679
 msgid "Monday"
 msgstr ""
 
-#: common/setting/system.py:678
+#: common/setting/system.py:680
 msgid "Tuesday"
 msgstr ""
 
-#: common/setting/system.py:679
+#: common/setting/system.py:681
 msgid "Wednesday"
 msgstr ""
 
-#: common/setting/system.py:680
+#: common/setting/system.py:682
 msgid "Thursday"
 msgstr ""
 
-#: common/setting/system.py:681
+#: common/setting/system.py:683
 msgid "Friday"
 msgstr ""
 
-#: common/setting/system.py:682
+#: common/setting/system.py:684
 msgid "Saturday"
 msgstr ""
 
-#: common/setting/system.py:686
+#: common/setting/system.py:688
 msgid "Calendar Horizon"
 msgstr ""
 
-#: common/setting/system.py:688
+#: common/setting/system.py:690
 msgid "Number of months into the future to display in calendar views"
 msgstr ""
 
-#: common/setting/system.py:692
+#: common/setting/system.py:694
 msgid "months"
 msgstr ""
 
-#: common/setting/system.py:695
+#: common/setting/system.py:697
 msgid "Enable Test Station Data"
 msgstr "Ενεργοποίηση δεδομένων σταθμού δοκιμών"
 
-#: common/setting/system.py:696
+#: common/setting/system.py:698
 msgid "Enable test station data collection for test results"
 msgstr "Ενεργοποίηση συλλογής δεδομένων σταθμού δοκιμών για τα αποτελέσματα δοκιμών"
 
-#: common/setting/system.py:702
+#: common/setting/system.py:704
 msgid "Enable Machine Ping"
 msgstr "Ενεργοποίηση ping μηχανημάτων"
 
-#: common/setting/system.py:704
+#: common/setting/system.py:706
 msgid "Enable periodic ping task of registered machines to check their status"
 msgstr "Ενεργοποίηση περιοδικού ping των καταχωρημένων μηχανημάτων για έλεγχο της κατάστασής τους"
 
@@ -4098,7 +4106,7 @@ msgstr "Το εσωτερικό προϊόν είναι ενεργό"
 msgid "Supplier is Active"
 msgstr "Ο προμηθευτής είναι ενεργός"
 
-#: company/api.py:313 company/models.py:625 company/serializers.py:510
+#: company/api.py:313 company/models.py:625 company/serializers.py:511
 #: part/serializers.py:424
 msgid "Manufacturer"
 msgstr "Κατασκευαστής"
@@ -4144,8 +4152,8 @@ msgstr "Τηλέφωνο επικοινωνίας"
 msgid "Contact email address"
 msgstr "Email επικοινωνίας"
 
-#: company/models.py:227 company/models.py:370 order/models.py:674
-#: order/models.py:2975 users/models.py:827
+#: company/models.py:227 company/models.py:370 order/models.py:676
+#: order/models.py:2981 users/models.py:827
 msgid "Contact"
 msgstr "Επαφή"
 
@@ -4205,7 +4213,7 @@ msgstr "ΑΦΜ"
 msgid "Company Tax ID"
 msgstr "ΑΦΜ εταιρείας"
 
-#: company/models.py:418 order/models.py:684 order/models.py:2965
+#: company/models.py:418 order/models.py:686 order/models.py:2971
 msgid "Address"
 msgstr "Διεύθυνση"
 
@@ -4305,17 +4313,17 @@ msgstr "Σημειώσεις αποστολής για εσωτερική χρή
 msgid "Link to address information (external)"
 msgstr "Σύνδεσμος σε πληροφορίες διεύθυνσης (εξωτερικό)"
 
-#: company/models.py:597 company/models.py:903 company/serializers.py:538
+#: company/models.py:597 company/models.py:944 company/serializers.py:539
 #: stock/api.py:735
 msgid "Manufacturer Part"
 msgstr "Προϊόν κατασκευαστή"
 
-#: company/models.py:614 company/models.py:865 stock/models.py:1305
+#: company/models.py:614 company/models.py:906 stock/models.py:1313
 #: stock/serializers.py:432
 msgid "Base Part"
 msgstr "Βασικό προϊόν"
 
-#: company/models.py:616 company/models.py:867
+#: company/models.py:616 company/models.py:908
 msgid "Select part"
 msgstr "Επιλογή προϊόντος"
 
@@ -4323,7 +4331,7 @@ msgstr "Επιλογή προϊόντος"
 msgid "Select manufacturer"
 msgstr "Επιλογή κατασκευαστή"
 
-#: company/models.py:632 company/serializers.py:549 order/serializers.py:784
+#: company/models.py:632 company/serializers.py:550 order/serializers.py:785
 #: part/serializers.py:434
 msgid "MPN"
 msgstr "MPN"
@@ -4340,100 +4348,108 @@ msgstr "URL εξωτερικού συνδέσμου προϊόντος κατα�
 msgid "Manufacturer part description"
 msgstr "Περιγραφή προϊόντος κατασκευαστή"
 
-#: company/models.py:788
+#: company/models.py:789
 msgid "Pack units must be compatible with the base part units"
 msgstr "Οι μονάδες συσκευασίας πρέπει να είναι συμβατές με τις μονάδες του βασικού προϊόντος"
 
-#: company/models.py:795
+#: company/models.py:796
 msgid "Pack units must be greater than zero"
 msgstr "Οι μονάδες συσκευασίας πρέπει να είναι μεγαλύτερες από το μηδέν"
 
-#: company/models.py:809
+#: company/models.py:810
 msgid "Linked manufacturer part must reference the same base part"
 msgstr "Το συνδεδεμένο προϊόν κατασκευαστή πρέπει να αναφέρεται στο ίδιο βασικό προϊόν"
 
-#: company/models.py:875 company/serializers.py:497 company/serializers.py:532
-#: order/models.py:860 part/serializers.py:408
+#: company/models.py:916 company/serializers.py:498 company/serializers.py:533
+#: order/models.py:862 part/serializers.py:408
 #: plugin/builtin/suppliers/digikey.py:26 plugin/builtin/suppliers/lcsc.py:27
 #: plugin/builtin/suppliers/mouser.py:25 plugin/builtin/suppliers/tme.py:27
 #: stock/api.py:741 templates/email/overdue_purchase_order.html:16
 msgid "Supplier"
 msgstr "Προμηθευτής"
 
-#: company/models.py:876
+#: company/models.py:917
 msgid "Select supplier"
 msgstr "Επιλογή προμηθευτή"
 
-#: company/models.py:882 part/serializers.py:419
+#: company/models.py:923 part/serializers.py:419
 msgid "Supplier stock keeping unit"
 msgstr "Κωδικός αποθέματος προμηθευτή"
 
-#: company/models.py:888
+#: company/models.py:929
 msgid "Is this supplier part active?"
 msgstr "Είναι αυτό το προϊόν προμηθευτή ενεργό;"
 
-#: company/models.py:894
+#: company/models.py:935
 msgid "Is this the primary supplier part for the linked Part?"
 msgstr ""
 
-#: company/models.py:904
+#: company/models.py:945
 msgid "Select manufacturer part"
 msgstr "Επιλογή προϊόντος κατασκευαστή"
 
-#: company/models.py:911
+#: company/models.py:952
 msgid "URL for external supplier part link"
 msgstr "URL εξωτερικού συνδέσμου προϊόντος προμηθευτή"
 
-#: company/models.py:920
+#: company/models.py:961
 msgid "Supplier part description"
 msgstr "Περιγραφή προϊόντος προμηθευτή"
 
-#: company/models.py:936 part/models.py:2313
+#: company/models.py:977 part/models.py:2313
 msgid "base cost"
 msgstr "βασικό κόστος"
 
-#: company/models.py:937 part/models.py:2314
+#: company/models.py:978 part/models.py:2314
 msgid "Minimum charge (e.g. stocking fee)"
 msgstr "Ελάχιστη χρέωση (π.χ. χρέωση αποθήκευσης)"
 
-#: company/models.py:944 order/serializers.py:932 stock/models.py:1336
-#: stock/serializers.py:2088
+#: company/models.py:985 order/serializers.py:933 stock/models.py:1344
+#: stock/serializers.py:2093
 msgid "Packaging"
 msgstr "Συσκευασία"
 
-#: company/models.py:945
+#: company/models.py:986
 msgid "Part packaging"
 msgstr "Συσκευασία προϊόντος"
 
-#: company/models.py:950
+#: company/models.py:991
 msgid "Pack Quantity"
 msgstr "Ποσότητα ανά συσκευασία"
 
-#: company/models.py:952
+#: company/models.py:993
 msgid "Total quantity supplied in a single pack. Leave empty for single items."
 msgstr "Συνολική ποσότητα που παρέχεται σε μία συσκευασία. Αφήστε κενό για μεμονωμένα είδη."
 
-#: company/models.py:971 part/models.py:2320
+#: company/models.py:1012 part/models.py:2320
 msgid "multiple"
 msgstr "πολλαπλάσιο"
 
-#: company/models.py:972
+#: company/models.py:1013
 msgid "Order multiple"
 msgstr "Πολλαπλάσιο παραγγελίας"
 
-#: company/models.py:984
+#: company/models.py:1019
+msgid "Lead Time"
+msgstr ""
+
+#: company/models.py:1020
+msgid "Supplier lead time, in days"
+msgstr ""
+
+#: company/models.py:1029
 msgid "Quantity available from supplier"
 msgstr "Ποσότητα διαθέσιμη από τον προμηθευτή"
 
-#: company/models.py:990
+#: company/models.py:1035
 msgid "Availability Updated"
 msgstr "Η διαθεσιμότητα ενημερώθηκε"
 
-#: company/models.py:991
+#: company/models.py:1036
 msgid "Date of last update of availability data"
 msgstr "Ημερομηνία τελευταίας ενημέρωσης δεδομένων διαθεσιμότητας"
 
-#: company/models.py:1122
+#: company/models.py:1167
 msgid "Supplier Price Break"
 msgstr "Κλιμακωτή τιμή προμηθευτή"
 
@@ -4445,15 +4461,15 @@ msgstr "Προεπιλεγμένο νόμισμα που χρησιμοποιε�
 msgid "Company Name"
 msgstr "Όνομα εταιρείας"
 
-#: company/serializers.py:454 part/serializers.py:795 stock/serializers.py:458
+#: company/serializers.py:455 part/serializers.py:795 stock/serializers.py:458
 msgid "In Stock"
 msgstr "Σε απόθεμα"
 
-#: company/serializers.py:472
+#: company/serializers.py:473
 msgid "Price Breaks"
 msgstr "Κλιμακωτές τιμές"
 
-#: company/serializers.py:525
+#: company/serializers.py:526
 msgid "Pretty Name"
 msgstr ""
 
@@ -4490,7 +4506,7 @@ msgstr "Μη έγκυρη επιλογή"
 msgid "{n} item(s) cannot be deleted"
 msgstr ""
 
-#: generic/models/modelmixins.py:72 order/models.py:2646
+#: generic/models/modelmixins.py:72 order/models.py:2652
 msgid "Error running plugin validation"
 msgstr "Σφάλμα κατά την εκτέλεση επικύρωσης προσθέτου"
 
@@ -4602,177 +4618,204 @@ msgstr ""
 msgid "Invalid status code"
 msgstr "Μη έγκυρος κωδικός κατάστασης"
 
-#: importer/models.py:90
+#: importer/models.py:97
 msgid "Data File"
 msgstr "Αρχείο Δεδομένων"
 
-#: importer/models.py:91
+#: importer/models.py:98
 msgid "Data file to import"
 msgstr "Αρχείο δεδομένων για εισαγωγή"
 
-#: importer/models.py:102
+#: importer/models.py:109
 msgid "Columns"
 msgstr "Στήλες"
 
-#: importer/models.py:110
+#: importer/models.py:117
 msgid "Target model type for this import session"
 msgstr "Τύπος μοντέλου στόχου για αυτή τη συνεδρία εισαγωγής"
 
-#: importer/models.py:116
+#: importer/models.py:123
 msgid "Import status"
 msgstr "Κατάσταση εισαγωγής"
 
-#: importer/models.py:126
+#: importer/models.py:133
 msgid "Field Defaults"
 msgstr "Προεπιλεγμένες τιμές πεδίων"
 
-#: importer/models.py:134
+#: importer/models.py:141
 msgid "Field Overrides"
 msgstr "Υπερισχύσεις πεδίων"
 
-#: importer/models.py:142
+#: importer/models.py:149
 msgid "Field Filters"
 msgstr "Φίλτρα πεδίων"
 
-#: importer/models.py:149
+#: importer/models.py:156
 msgid "Update Existing Records"
 msgstr "Ενημέρωση υπαρχόντων εγγραφών"
 
-#: importer/models.py:150
+#: importer/models.py:157
 msgid "If enabled, existing records will be updated with new data"
 msgstr "Αν είναι ενεργό, οι υπάρχουσες εγγραφές θα ενημερωθούν με νέα δεδομένα"
 
-#: importer/models.py:353 importer/models.py:406
+#: importer/models.py:367 importer/models.py:420
 msgid "Data import has already been started for this session"
 msgstr ""
 
-#: importer/models.py:382
+#: importer/models.py:396
 msgid "Some required fields have not been mapped"
 msgstr "Κάποια απαιτούμενα πεδία δεν έχουν αντιστοιχιστεί"
 
-#: importer/models.py:420
+#: importer/models.py:434
 msgid "Failed to import data from the provided file"
 msgstr ""
 
-#: importer/models.py:575
+#: importer/models.py:589
 msgid "Completed Row Count History"
 msgstr ""
 
-#: importer/models.py:578
+#: importer/models.py:592
 msgid "Row Count History"
 msgstr ""
 
-#: importer/models.py:601
+#: importer/models.py:615
 msgid "ID"
 msgstr "ID"
 
-#: importer/models.py:602
+#: importer/models.py:616
 msgid "Existing database identifier for the record"
 msgstr "Υπάρχον αναγνωριστικό βάσης δεδομένων για την εγγραφή"
 
-#: importer/models.py:680
+#: importer/models.py:694
 msgid "Column is already mapped to a database field"
 msgstr "Η στήλη έχει ήδη αντιστοιχιστεί σε πεδίο της βάσης δεδομένων"
 
-#: importer/models.py:685
+#: importer/models.py:699
 msgid "Field is already mapped to a data column"
 msgstr "Το πεδίο έχει ήδη αντιστοιχιστεί σε στήλη δεδομένων"
 
-#: importer/models.py:694
+#: importer/models.py:708
 msgid "Column mapping must be linked to a valid import session"
 msgstr "Η αντιστοίχιση στήλης πρέπει να συνδέεται με έγκυρη συνεδρία εισαγωγής"
 
-#: importer/models.py:699
+#: importer/models.py:713
 msgid "Column does not exist in the data file"
 msgstr "Η στήλη δεν υπάρχει στο αρχείο δεδομένων"
 
-#: importer/models.py:706
+#: importer/models.py:720
 msgid "Field does not exist in the target model"
 msgstr "Το πεδίο δεν υπάρχει στο μοντέλο προορισμού"
 
-#: importer/models.py:710
+#: importer/models.py:724
 msgid "Selected field is read-only"
 msgstr "Το επιλεγμένο πεδίο είναι μόνο για ανάγνωση"
 
-#: importer/models.py:716
+#: importer/models.py:730
 msgid "Lookup field can only be set for related (foreign-key) fields"
 msgstr ""
 
-#: importer/models.py:724
+#: importer/models.py:738
 #, python-brace-format
 msgid "Invalid lookup field. Valid options are: {options}"
 msgstr ""
 
-#: importer/models.py:731 importer/models.py:818
+#: importer/models.py:745 importer/models.py:832
 msgid "Import Session"
 msgstr "Συνεδρία εισαγωγής"
 
-#: importer/models.py:737
+#: importer/models.py:751
 msgid "Column"
 msgstr "Στήλη"
 
-#: importer/models.py:743
+#: importer/models.py:757
 msgid "Lookup Field"
 msgstr ""
 
-#: importer/models.py:745
+#: importer/models.py:759
 msgid "Database field to use for foreign-key lookup. Leave blank for automatic lookup."
 msgstr ""
 
-#: importer/models.py:822
+#: importer/models.py:836
 msgid "Row Index"
 msgstr "Δείκτης γραμμής"
 
-#: importer/models.py:827
+#: importer/models.py:841
 msgid "Original row data"
 msgstr "Αρχικά δεδομένα γραμμής"
 
-#: importer/models.py:836 machine/models.py:114
+#: importer/models.py:850 machine/models.py:114
 msgid "Errors"
 msgstr "Σφάλματα"
 
-#: importer/models.py:839 part/serializers.py:1130
+#: importer/models.py:853 part/serializers.py:1147
 msgid "Valid"
 msgstr "Έγκυρο"
 
-#: importer/models.py:1130 importer/models.py:1157
+#: importer/models.py:1144 importer/models.py:1171
 #, python-brace-format
 msgid "Invalid filters for field: {field}"
 msgstr ""
 
-#: importer/models.py:1171
+#: importer/models.py:1185
 msgid "Multiple matches found for value - please ensure the value is unique, or select a specific lookup field"
 msgstr ""
 
-#: importer/models.py:1224
+#: importer/models.py:1238
 msgid "No record found with the provided ID"
 msgstr "Δεν βρέθηκε εγγραφή με το παρεχόμενο ID"
 
-#: importer/models.py:1229
+#: importer/models.py:1243
 msgid "Invalid ID format provided"
 msgstr "Δόθηκε μη έγκυρη μορφή ID"
 
-#: importer/models.py:1326
+#: importer/models.py:1340
 msgid "Error importing row"
 msgstr ""
 
-#: importer/models.py:1363
+#: importer/models.py:1377
 msgid "ID is required for updating existing records."
 msgstr "Απαιτείται ID για την ενημέρωση υπαρχόντων εγγραφών."
 
-#: importer/operations.py:31 importer/operations.py:62
+#: importer/operations.py:59 importer/operations.py:127
+#: importer/operations.py:135 importer/validators.py:35
+msgid "Data file contains too many columns"
+msgstr "Το αρχείο δεδομένων περιέχει υπερβολικά πολλές στήλες"
+
+#: importer/operations.py:69 importer/operations.py:139
+#: importer/validators.py:38
+msgid "Data file contains too many rows"
+msgstr "Το αρχείο δεδομένων περιέχει υπερβολικά πολλές γραμμές"
+
+#: importer/operations.py:73
+msgid "Could not parse data file"
+msgstr ""
+
+#: importer/operations.py:103 importer/operations.py:146
+msgid "Could not read Excel file"
+msgstr ""
+
+#: importer/operations.py:108 importer/operations.py:252
+#: importer/validators.py:24
+msgid "Data file exceeds maximum size limit"
+msgstr "Το αρχείο δεδομένων υπερβαίνει το μέγιστο επιτρεπτό μέγεθος"
+
+#: importer/operations.py:120
+msgid "Data file contains no data"
+msgstr ""
+
+#: importer/operations.py:226
 msgid "Unsupported data file format"
 msgstr "Μη υποστηριζόμενη μορφή αρχείου δεδομένων"
 
-#: importer/operations.py:45
+#: importer/operations.py:249
 msgid "Failed to open data file"
 msgstr "Αποτυχία ανοίγματος αρχείου δεδομένων"
 
-#: importer/operations.py:57
+#: importer/operations.py:266
 msgid "Could not decode data file as text"
 msgstr ""
 
-#: importer/operations.py:64
+#: importer/operations.py:270
 msgid "Invalid data file dimensions"
 msgstr "Μη έγκυρες διαστάσεις αρχείου δεδομένων"
 
@@ -4848,38 +4891,26 @@ msgstr ""
 msgid "User not found"
 msgstr ""
 
-#: importer/validators.py:21
-msgid "Data file exceeds maximum size limit"
-msgstr "Το αρχείο δεδομένων υπερβαίνει το μέγιστο επιτρεπτό μέγεθος"
-
-#: importer/validators.py:26
+#: importer/validators.py:32
 msgid "Data file contains no headers"
 msgstr "Το αρχείο δεδομένων δεν περιέχει κεφαλίδες"
 
-#: importer/validators.py:29
-msgid "Data file contains too many columns"
-msgstr "Το αρχείο δεδομένων περιέχει υπερβολικά πολλές στήλες"
-
-#: importer/validators.py:32
-msgid "Data file contains too many rows"
-msgstr "Το αρχείο δεδομένων περιέχει υπερβολικά πολλές γραμμές"
-
-#: importer/validators.py:53 importer/validators.py:56
-#: importer/validators.py:74
+#: importer/validators.py:59 importer/validators.py:62
+#: importer/validators.py:80
 msgid "Value must be a valid dictionary object"
 msgstr "Η τιμή πρέπει να είναι έγκυρο Aντικειμένου λεξικού"
 
-#: importer/validators.py:79
+#: importer/validators.py:85
 #, python-brace-format
 msgid "Filters for field {field} must be a valid dictionary object"
 msgstr ""
 
-#: importer/validators.py:92
+#: importer/validators.py:98
 #, python-brace-format
 msgid "Invalid filter key for field {field}: {key}"
 msgstr ""
 
-#: importer/validators.py:104
+#: importer/validators.py:110
 #, python-brace-format
 msgid "Invalid filter value for field {field}: {key}"
 msgstr ""
@@ -5036,7 +5067,7 @@ msgstr "Σε εκκρεμότητα"
 msgid "Has Project Code"
 msgstr "Έχει κωδικό έργου"
 
-#: order/api.py:204 order/models.py:642
+#: order/api.py:204 order/models.py:644
 msgid "Created By"
 msgstr "Δημιουργήθηκε από"
 
@@ -5101,9 +5132,9 @@ msgid "Purchase order not found"
 msgstr ""
 
 #: order/api.py:535 order/api.py:990 order/api.py:1333 order/api.py:2205
-#: order/api.py:2365 order/models.py:2538 order/models.py:2694
-#: order/models.py:2753 order/models.py:2956 order/models.py:3391
-#: order/models.py:3962 order/models.py:4030 order/models.py:4407
+#: order/api.py:2365 order/models.py:2544 order/models.py:2700
+#: order/models.py:2759 order/models.py:2962 order/models.py:3397
+#: order/models.py:3978 order/models.py:4046 order/models.py:4423
 msgid "Order"
 msgstr "Παραγγελία"
 
@@ -5111,7 +5142,7 @@ msgstr "Παραγγελία"
 msgid "Order Complete"
 msgstr "Η παραγγελία ολοκληρώθηκε"
 
-#: order/api.py:571 order/api.py:575 order/serializers.py:795
+#: order/api.py:571 order/api.py:575 order/serializers.py:796
 msgid "Internal Part"
 msgstr "Εσωτερικό προϊόν"
 
@@ -5147,15 +5178,15 @@ msgstr ""
 msgid "Transfer order not found"
 msgstr ""
 
-#: order/api.py:2623 order/models.py:748 order/models.py:2539
-#: order/models.py:2695
+#: order/api.py:2623 order/models.py:750 order/models.py:2545
+#: order/models.py:2701
 #: report/templates/report/inventree_purchase_order_report.html:13
 #: stock/serializers.py:129 templates/email/overdue_purchase_order.html:15
 msgid "Purchase Order"
 msgstr "Εντολή αγοράς"
 
-#: order/api.py:2625 order/models.py:1576 order/models.py:2754
-#: order/models.py:2957 order/models.py:3392
+#: order/api.py:2625 order/models.py:1578 order/models.py:2760
+#: order/models.py:2963 order/models.py:3398
 #: report/templates/report/inventree_build_order_report.html:134
 #: report/templates/report/inventree_sales_order_report.html:13
 #: report/templates/report/inventree_sales_order_shipment_report.html:14
@@ -5163,693 +5194,693 @@ msgstr "Εντολή αγοράς"
 msgid "Sales Order"
 msgstr "Εντολές Πώλησης"
 
-#: order/api.py:2627 order/models.py:3566 order/models.py:3963
-#: order/models.py:4031
+#: order/api.py:2627 order/models.py:3582 order/models.py:3979
+#: order/models.py:4047
 #: report/templates/report/inventree_return_order_report.html:12
 #: templates/email/overdue_return_order.html:15
 msgid "Return Order"
 msgstr "Εντολή επιστροφής"
 
-#: order/api.py:2629 order/models.py:4053 order/models.py:4408
+#: order/api.py:2629 order/models.py:4069 order/models.py:4424
 #: report/templates/report/inventree_transfer_order_report.html:11
 msgid "Transfer Order"
 msgstr ""
 
-#: order/models.py:190
+#: order/models.py:192
 #: report/templates/report/inventree_purchase_order_report.html:37
 #: report/templates/report/inventree_sales_order_report.html:30
 msgid "Total Price"
 msgstr "Συνολική τιμή"
 
-#: order/models.py:191
+#: order/models.py:193
 msgid "Total price for this order"
 msgstr "Συνολική τιμή για αυτή την παραγγελία"
 
-#: order/models.py:196 order/serializers.py:72
+#: order/models.py:198 order/serializers.py:73
 msgid "Order Currency"
 msgstr "Νόμισμα παραγγελίας"
 
-#: order/models.py:199 order/serializers.py:73
+#: order/models.py:201 order/serializers.py:74
 msgid "Currency for this order (leave blank to use company default)"
 msgstr "Νόμισμα για αυτή την παραγγελία (αφήστε κενό για χρήση της προεπιλογής εταιρείας)"
 
-#: order/models.py:469
+#: order/models.py:471
 msgid "This order is locked and cannot be modified"
 msgstr "Αυτή η παραγγελία είναι κλειδωμένη και δεν μπορεί να τροποποιηθεί"
 
-#: order/models.py:522
+#: order/models.py:524
 msgid "Contact does not match selected company"
 msgstr "Η επαφή δεν αντιστοιχεί στην επιλεγμένη εταιρεία"
 
-#: order/models.py:529
+#: order/models.py:531
 msgid "Start date must be before target date"
 msgstr "Η ημερομηνία έναρξης πρέπει να είναι πριν από την ημερομηνία στόχο"
 
-#: order/models.py:540
+#: order/models.py:542
 msgid "Address does not match selected company"
 msgstr "Η διεύθυνση δεν αντιστοιχεί στην επιλεγμένη εταιρεία"
 
-#: order/models.py:597
+#: order/models.py:599
 msgid "Order description (optional)"
 msgstr "Περιγραφή παραγγελίας (προαιρετικά)"
 
-#: order/models.py:606 order/models.py:2396
+#: order/models.py:608 order/models.py:2402
 msgid "Select project code for this order"
 msgstr "Επιλογή κωδικού έργου για αυτή την παραγγελία"
 
-#: order/models.py:612 order/models.py:2377 order/models.py:3031
+#: order/models.py:614 order/models.py:2383 order/models.py:3037
 msgid "Link to external page"
 msgstr "Σύνδεσμος σε εξωτερική σελίδα"
 
-#: order/models.py:619
+#: order/models.py:621
 msgid "Start date"
 msgstr "Ημερομηνία έναρξης"
 
-#: order/models.py:620
+#: order/models.py:622
 msgid "Scheduled start date for this order"
 msgstr "Προγραμματισμένη ημερομηνία έναρξης για αυτή την παραγγελία"
 
-#: order/models.py:626 order/models.py:2384 order/serializers.py:319
+#: order/models.py:628 order/models.py:2390 order/serializers.py:320
 #: report/templates/report/inventree_build_order_report.html:124
 msgid "Target Date"
 msgstr "Επιθυμητή Προθεσμία"
 
-#: order/models.py:628
+#: order/models.py:630
 msgid "Expected date for order delivery. Order will be overdue after this date."
 msgstr "Αναμενόμενη ημερομηνία παράδοσης παραγγελίας. Η παραγγελία θα θεωρείται εκπρόθεσμη μετά από αυτή την ημερομηνία."
 
-#: order/models.py:648
+#: order/models.py:650
 msgid "Issue Date"
 msgstr "Ημερομηνία έκδοσης"
 
-#: order/models.py:649
+#: order/models.py:651
 msgid "Date order was issued"
 msgstr "Ημερομηνία έκδοσης της παραγγελίας"
 
-#: order/models.py:655
+#: order/models.py:657
 msgid "Updated At"
 msgstr ""
 
-#: order/models.py:664
+#: order/models.py:666
 msgid "User or group responsible for this order"
 msgstr "Χρήστης ή ομάδα υπεύθυνη για αυτή την παραγγελία"
 
-#: order/models.py:675
+#: order/models.py:677
 msgid "Point of contact for this order"
 msgstr "Σημείο επαφής για αυτή την παραγγελία"
 
-#: order/models.py:685
+#: order/models.py:687
 msgid "Company address for this order"
 msgstr "Διεύθυνση εταιρείας για αυτή την παραγγελία"
 
-#: order/models.py:756
+#: order/models.py:758
 msgid "Receiving company must be an internal company"
 msgstr ""
 
-#: order/models.py:763
+#: order/models.py:765
 msgid "Receiving company must be specified when a delivery address is provided"
 msgstr ""
 
-#: order/models.py:770
+#: order/models.py:772
 msgid "Delivery address does not match selected receiving company"
 msgstr ""
 
-#: order/models.py:834 order/models.py:1633 order/models.py:4114
+#: order/models.py:836 order/models.py:1635 order/models.py:4130
 msgid "deleted"
 msgstr ""
 
-#: order/models.py:841 order/models.py:1640
+#: order/models.py:843 order/models.py:1642
 msgid "Order reference"
 msgstr "Αναφορά παραγγελίας"
 
-#: order/models.py:850 order/models.py:1664 order/models.py:3657
-#: order/models.py:4130 stock/serializers.py:1114 users/models.py:808
+#: order/models.py:852 order/models.py:1666 order/models.py:3673
+#: order/models.py:4146 stock/serializers.py:1114 users/models.py:808
 msgid "Status"
 msgstr "Κατάσταση"
 
-#: order/models.py:851
+#: order/models.py:853
 msgid "Purchase order status"
 msgstr "Κατάσταση εντολής αγοράς"
 
-#: order/models.py:861
+#: order/models.py:863
 msgid "Company from which the items are being ordered"
 msgstr "Εταιρεία από την οποία παραγγέλνονται τα είδη"
 
-#: order/models.py:874
+#: order/models.py:876
 msgid "Supplier Address"
 msgstr ""
 
-#: order/models.py:875
+#: order/models.py:877
 msgid "Supplier address for this order"
 msgstr ""
 
-#: order/models.py:882
+#: order/models.py:884
 msgid "Supplier Reference"
 msgstr "Αναφορά προμηθευτή"
 
-#: order/models.py:883
+#: order/models.py:885
 msgid "Supplier order reference code"
 msgstr "Κωδικός αναφοράς παραγγελίας προμηθευτή"
 
-#: order/models.py:892
+#: order/models.py:894
 msgid "received by"
 msgstr "παραλήφθηκε από"
 
-#: order/models.py:899 order/models.py:3672 order/models.py:4171
+#: order/models.py:901 order/models.py:3688 order/models.py:4187
 msgid "Date order was completed"
 msgstr "Ημερομηνία ολοκλήρωσης της παραγγελίας"
 
-#: order/models.py:908 order/models.py:2597
+#: order/models.py:910 order/models.py:2603
 msgid "Destination"
 msgstr "Προορισμός"
 
-#: order/models.py:909 order/models.py:2601
+#: order/models.py:911 order/models.py:2607
 msgid "Destination for received items"
 msgstr "Προορισμός για τα παραληφθέντα είδη"
 
-#: order/models.py:920
+#: order/models.py:922
 msgid "Receiving Company"
 msgstr ""
 
-#: order/models.py:921
+#: order/models.py:923
 msgid "Internal company which is receiving the items"
 msgstr ""
 
-#: order/models.py:930
+#: order/models.py:932
 msgid "Delivery Address"
 msgstr ""
 
-#: order/models.py:931
+#: order/models.py:933
 msgid "Delivery address for this order"
 msgstr ""
 
-#: order/models.py:977
+#: order/models.py:979
 msgid "Part supplier must match PO supplier"
 msgstr "Ο προμηθευτής προϊόντος πρέπει να ταιριάζει με τον προμηθευτή της εντολής αγοράς"
 
-#: order/models.py:1248
+#: order/models.py:1250
 msgid "Line item does not match purchase order"
 msgstr "Η γραμμή δεν αντιστοιχεί στην εντολή αγοράς"
 
-#: order/models.py:1251
+#: order/models.py:1253
 msgid "Line item is missing a linked part"
 msgstr "Στη γραμμή λείπει συνδεδεμένο προϊόν"
 
-#: order/models.py:1274
+#: order/models.py:1276
 msgid "Quantity must be a positive number"
 msgstr "Η ποσότητα πρέπει να είναι θετικός αριθμός"
 
-#: order/models.py:1315
+#: order/models.py:1317
 msgid "Serial numbers cannot be assigned to virtual parts"
 msgstr ""
 
-#: order/models.py:1557
+#: order/models.py:1559
 msgid "Allow any stock (serialized or unserialized)"
 msgstr ""
 
-#: order/models.py:1558
+#: order/models.py:1560
 msgid "Serialized stock only"
 msgstr ""
 
-#: order/models.py:1559
+#: order/models.py:1561
 msgid "Unserialized stock only"
 msgstr ""
 
-#: order/models.py:1651 order/models.py:3644 stock/models.py:1358
-#: stock/models.py:1359 stock/serializers.py:1727
+#: order/models.py:1653 order/models.py:3660 stock/models.py:1366
+#: stock/models.py:1367 stock/serializers.py:1727
 #: templates/email/overdue_return_order.html:16
 #: templates/email/overdue_sales_order.html:16
 msgid "Customer"
 msgstr "Πελάτης"
 
-#: order/models.py:1652
+#: order/models.py:1654
 msgid "Company to which the items are being sold"
 msgstr "Εταιρεία στην οποία πωλούνται τα είδη"
 
-#: order/models.py:1665
+#: order/models.py:1667
 msgid "Sales order status"
 msgstr "Κατάσταση εντολής πώλησης"
 
-#: order/models.py:1671 order/models.py:3664
+#: order/models.py:1673 order/models.py:3680
 msgid "Customer Reference "
 msgstr "Αναφορά πελάτη "
 
-#: order/models.py:1672 order/models.py:3665
+#: order/models.py:1674 order/models.py:3681
 msgid "Customer order reference code"
 msgstr "Κωδικός αναφοράς παραγγελίας πελάτη"
 
-#: order/models.py:1676 order/models.py:2983
+#: order/models.py:1678 order/models.py:2989
 msgid "Shipment Date"
 msgstr "Ημερομηνία αποστολής"
 
-#: order/models.py:1685
+#: order/models.py:1687
 msgid "shipped by"
 msgstr "απεστάλη από"
 
-#: order/models.py:1868 order/serializers.py:1855 order/serializers.py:2011
-#: order/serializers.py:2907 order/serializers.py:3115
+#: order/models.py:1873 order/serializers.py:1859 order/serializers.py:2015
+#: order/serializers.py:2911 order/serializers.py:3119
 msgid "Line item is not associated with this order"
 msgstr "Η γραμμή δεν συνδέεται με αυτή την παραγγελία"
 
-#: order/models.py:1931 order/serializers.py:3209
+#: order/models.py:1936 order/serializers.py:3213
 msgid "No match found for the following serial numbers"
 msgstr "Δεν βρέθηκε αντιστοίχιση για τους παρακάτω σειριακούς αριθμούς"
 
-#: order/models.py:1938 order/serializers.py:3216
+#: order/models.py:1943 order/serializers.py:3220
 msgid "The following serial numbers are unavailable"
 msgstr "Οι παρακάτω σειριακοί αριθμοί δεν είναι διαθέσιμοι"
 
-#: order/models.py:1978 order/models.py:4215
+#: order/models.py:1984 order/models.py:4231
 msgid "Order is already complete"
 msgstr "Η παραγγελία είναι ήδη ολοκληρωμένη"
 
-#: order/models.py:1981 order/models.py:4218
+#: order/models.py:1987 order/models.py:4234
 msgid "Order is already cancelled"
 msgstr "Η παραγγελία είναι ήδη ακυρωμένη"
 
-#: order/models.py:1985
+#: order/models.py:1991
 msgid "Only an open order can be marked as complete"
 msgstr "Μόνο μια ανοικτή παραγγελία μπορεί να σημειωθεί ως ολοκληρωμένη"
 
-#: order/models.py:1989
+#: order/models.py:1995
 msgid "Order cannot be completed as there are incomplete shipments"
 msgstr "Η παραγγελία δεν μπορεί να ολοκληρωθεί καθώς υπάρχουν μη ολοκληρωμένες αποστολές"
 
-#: order/models.py:1994
+#: order/models.py:2000
 msgid "Order cannot be completed as there are incomplete allocations"
 msgstr "Η παραγγελία δεν μπορεί να ολοκληρωθεί καθώς υπάρχουν μη ολοκληρωμένες δεσμεύσεις αποθέματος"
 
-#: order/models.py:2003
+#: order/models.py:2009
 msgid "Order cannot be completed as there are incomplete line items"
 msgstr "Η παραγγελία δεν μπορεί να ολοκληρωθεί καθώς υπάρχουν μη ολοκληρωμένες γραμμές"
 
-#: order/models.py:2294 order/models.py:2319
+#: order/models.py:2300 order/models.py:2325
 msgid "The order is locked and cannot be modified"
 msgstr "Η παραγγελία είναι κλειδωμένη και δεν μπορεί να τροποποιηθεί"
 
-#: order/models.py:2327
+#: order/models.py:2333
 msgid "Item quantity"
 msgstr "Ποσότητα είδους"
 
-#: order/models.py:2335
+#: order/models.py:2341
 msgid "Discount"
 msgstr ""
 
-#: order/models.py:2336
+#: order/models.py:2342
 msgid "Discount percentage applied to this line item (0-100)"
 msgstr ""
 
-#: order/models.py:2354
+#: order/models.py:2360
 msgid "Line Number"
 msgstr ""
 
-#: order/models.py:2355
+#: order/models.py:2361
 msgid "Line number for this item (optional)"
 msgstr ""
 
-#: order/models.py:2364
+#: order/models.py:2370
 msgid "Line item reference"
 msgstr "Αναφορά γραμμής"
 
-#: order/models.py:2371
+#: order/models.py:2377
 msgid "Line item notes"
 msgstr "Σημειώσεις γραμμής"
 
-#: order/models.py:2386
+#: order/models.py:2392
 msgid "Target date for this line item (leave blank to use the target date from the order)"
 msgstr "Ημερομηνία στόχος για αυτή τη γραμμή (αφήστε κενό για χρήση της ημερομηνίας στόχου από την παραγγελία)"
 
-#: order/models.py:2416
+#: order/models.py:2422
 msgid "Extra line"
 msgstr ""
 
-#: order/models.py:2424
+#: order/models.py:2430
 msgid "Line item description (optional)"
 msgstr "Περιγραφή γραμμής (προαιρετικά)"
 
-#: order/models.py:2431
+#: order/models.py:2437
 msgid "Additional context for this line"
 msgstr "Πρόσθετο πλαίσιο για αυτή τη γραμμή"
 
-#: order/models.py:2441
+#: order/models.py:2447
 msgid "Unit price"
 msgstr "Τιμή μονάδας"
 
-#: order/models.py:2462
+#: order/models.py:2468
 msgid "Purchase Order Line Item"
 msgstr "Γραμμή εντολής αγοράς"
 
-#: order/models.py:2491
+#: order/models.py:2497
 msgid "Supplier part must match supplier"
 msgstr "Το προϊόν προμηθευτή πρέπει να ταιριάζει με τον προμηθευτή"
 
-#: order/models.py:2499
+#: order/models.py:2505
 msgid "Build order must be marked as external"
 msgstr "Η εντολή παραγωγής πρέπει να έχει σημειωθεί ως εξωτερική"
 
-#: order/models.py:2506
+#: order/models.py:2512
 msgid "Build orders can only be linked to assembly parts"
 msgstr "Οι εντολές παραγωγής μπορούν να συνδεθούν μόνο με προϊόντα συναρμολόγησης"
 
-#: order/models.py:2512
+#: order/models.py:2518
 msgid "Build order part must match line item part"
 msgstr "Το προϊόν της εντολής παραγωγής πρέπει να ταιριάζει με το προϊόν της γραμμής"
 
-#: order/models.py:2522
+#: order/models.py:2528
 msgid "An external build order is required for assembly parts"
 msgstr ""
 
-#: order/models.py:2558
+#: order/models.py:2564
 msgid "Supplier part"
 msgstr "Προϊόν προμηθευτή"
 
-#: order/models.py:2565
+#: order/models.py:2571
 msgid "Received"
 msgstr "Παραλήφθηκε"
 
-#: order/models.py:2566
+#: order/models.py:2572
 msgid "Number of items received"
 msgstr "Αριθμός ειδών που παραλήφθηκαν"
 
-#: order/models.py:2574 stock/models.py:1488 stock/serializers.py:769
+#: order/models.py:2580 stock/models.py:1496 stock/serializers.py:769
 #: stock/serializers.py:1186
 msgid "Purchase Price"
 msgstr "Τιμή αγοράς"
 
-#: order/models.py:2575
+#: order/models.py:2581
 msgid "Unit purchase price"
 msgstr "Τιμή μονάδας αγοράς"
 
-#: order/models.py:2591
+#: order/models.py:2597
 msgid "External Build Order to be fulfilled by this line item"
 msgstr "Εξωτερική εντολή παραγωγής που θα καλυφθεί από αυτή τη γραμμή"
 
-#: order/models.py:2683
+#: order/models.py:2689
 msgid "Purchase Order Extra Line"
 msgstr "Επιπλέον γραμμή εντολής αγοράς"
 
-#: order/models.py:2712
+#: order/models.py:2718
 msgid "Sales Order Line Item"
 msgstr "Γραμμή εντολής πώλησης"
 
-#: order/models.py:2738
+#: order/models.py:2744
 msgid "Only salable parts can be assigned to a sales order"
 msgstr "Μόνο πωλήσιμα προϊόντα μπορούν να αντιστοιχιστούν σε εντολή πώλησης"
 
-#: order/models.py:2745 order/models.py:4399
+#: order/models.py:2751 order/models.py:4415
 msgid "Unknown part"
 msgstr ""
 
-#: order/models.py:2772
+#: order/models.py:2778
 msgid "Sale Price"
 msgstr "Τιμή πώλησης"
 
-#: order/models.py:2773
+#: order/models.py:2779
 msgid "Unit sale price"
 msgstr "Τιμή μονάδας πώλησης"
 
-#: order/models.py:2782 order/status_codes.py:66
+#: order/models.py:2788 order/status_codes.py:66
 msgid "Shipped"
 msgstr "Αποστάλθηκε"
 
-#: order/models.py:2783
+#: order/models.py:2789
 msgid "Shipped quantity"
 msgstr "Ποσότητα που αποστάλθηκε"
 
-#: order/models.py:2905
+#: order/models.py:2911
 msgid "Sales Order Shipment"
 msgstr "Αποστολή εντολής πώλησης"
 
-#: order/models.py:2918
+#: order/models.py:2924
 msgid "Shipment address must match the customer"
 msgstr "Η διεύθυνση αποστολής πρέπει να αντιστοιχεί στον πελάτη"
 
-#: order/models.py:2924
+#: order/models.py:2930
 msgid "Contact does not match the customer"
 msgstr ""
 
-#: order/models.py:2947 order/models.py:3007 order/models.py:3500
-#: order/serializers.py:2031 order/serializers.py:2084
-#: order/serializers.py:2185
+#: order/models.py:2953 order/models.py:3013 order/models.py:3516
+#: order/serializers.py:2035 order/serializers.py:2088
+#: order/serializers.py:2189
 #: report/templates/report/inventree_sales_order_shipment_report.html:13
 msgid "Shipment"
 msgstr "Αποστολή"
 
-#: order/models.py:2966
+#: order/models.py:2972
 msgid "Shipping address for this shipment"
 msgstr "Διεύθυνση αποστολής για αυτή την αποστολή"
 
-#: order/models.py:2976
+#: order/models.py:2982
 msgid "Point of contact for this shipment"
 msgstr ""
 
-#: order/models.py:2984
+#: order/models.py:2990
 msgid "Date of shipment"
 msgstr "Ημερομηνία αποστολής"
 
-#: order/models.py:2990
+#: order/models.py:2996
 msgid "Delivery Date"
 msgstr "Ημερομηνία παράδοσης"
 
-#: order/models.py:2991
+#: order/models.py:2997
 msgid "Date of delivery of shipment"
 msgstr "Ημερομηνία παράδοσης της αποστολής"
 
-#: order/models.py:2999
+#: order/models.py:3005
 msgid "Checked By"
 msgstr "Έλεγχος από"
 
-#: order/models.py:3000
+#: order/models.py:3006
 msgid "User who checked this shipment"
 msgstr "Χρήστης που έλεγξε αυτή την αποστολή"
 
-#: order/models.py:3008
+#: order/models.py:3014
 msgid "Shipment number"
 msgstr "Αριθμός αποστολής"
 
-#: order/models.py:3016
+#: order/models.py:3022
 msgid "Tracking Number"
 msgstr "Αριθμός παρακολούθησης"
 
-#: order/models.py:3017
+#: order/models.py:3023
 msgid "Shipment tracking information"
 msgstr "Πληροφορίες παρακολούθησης αποστολής"
 
-#: order/models.py:3024
+#: order/models.py:3030
 msgid "Invoice Number"
 msgstr "Αριθμός τιμολογίου"
 
-#: order/models.py:3025
+#: order/models.py:3031
 msgid "Reference number for associated invoice"
 msgstr "Αριθμός αναφοράς του σχετικού τιμολογίου"
 
-#: order/models.py:3071
+#: order/models.py:3077
 msgid "Shipment has already been sent"
 msgstr "Η αποστολή έχει ήδη σταλεί"
 
-#: order/models.py:3074
+#: order/models.py:3080
 msgid "Shipment has no allocated stock items"
 msgstr "Η αποστολή δεν έχει δεσμευμένα είδη αποθέματος"
 
-#: order/models.py:3081
+#: order/models.py:3087
 msgid "Shipment must be checked before it can be completed"
 msgstr "Η αποστολή πρέπει να ελεγχθεί πριν μπορέσει να ολοκληρωθεί"
 
-#: order/models.py:3380
+#: order/models.py:3386
 msgid "Sales Order Extra Line"
 msgstr "Επιπλέον γραμμή εντολής πώλησης"
 
-#: order/models.py:3409
+#: order/models.py:3415
 msgid "Sales Order Allocation"
 msgstr "Δέσμευση αποθέματος εντολής πώλησης"
 
-#: order/models.py:3432 order/models.py:3434 order/models.py:4500
-#: order/models.py:4502
+#: order/models.py:3438 order/models.py:3440 order/models.py:4516
+#: order/models.py:4518
 msgid "Stock item has not been assigned"
 msgstr "Δεν έχει αντιστοιχιστεί είδος αποθέματος"
 
-#: order/models.py:3441 order/models.py:4509
+#: order/models.py:3447 order/models.py:4525
 msgid "Cannot allocate stock item to a line with a different part"
 msgstr "Δεν είναι δυνατή η δέσμευση είδους αποθέματος σε γραμμή με διαφορετικό προϊόν"
 
-#: order/models.py:3444 order/models.py:4512
+#: order/models.py:3450 order/models.py:4528
 msgid "Cannot allocate stock to a line without a part"
 msgstr "Δεν είναι δυνατή η δέσμευση αποθέματος σε γραμμή χωρίς προϊόν"
 
-#: order/models.py:3447 order/models.py:4515
+#: order/models.py:3470 order/models.py:4540
 msgid "Allocation quantity cannot exceed stock quantity"
 msgstr "Η ποσότητα δέσμευσης δεν μπορεί να υπερβαίνει την ποσότητα αποθέματος"
 
-#: order/models.py:3475 order/models.py:4537
+#: order/models.py:3491 order/models.py:4563
 msgid "Allocation quantity must be greater than zero"
 msgstr "Η ποσότητα πρέπει να είναι μεγαλύτερη από 0"
 
-#: order/models.py:3478 order/models.py:4540 order/serializers.py:1898
-#: order/serializers.py:2943
+#: order/models.py:3494 order/models.py:4566 order/serializers.py:1902
+#: order/serializers.py:2947
 msgid "Quantity must be 1 for serialized stock item"
 msgstr "Η ποσότητα πρέπει να είναι 1 για σειριοποιημένο είδος αποθέματος"
 
-#: order/models.py:3481
+#: order/models.py:3497
 msgid "Sales order does not match shipment"
 msgstr "Η εντολή πώλησης δεν αντιστοιχεί στην αποστολή"
 
-#: order/models.py:3482 plugin/base/barcodes/api.py:765
+#: order/models.py:3498 plugin/base/barcodes/api.py:765
 msgid "Shipment does not match sales order"
 msgstr "Η αποστολή δεν αντιστοιχεί στην εντολή πώλησης"
 
-#: order/models.py:3490 order/models.py:4548
+#: order/models.py:3506 order/models.py:4574
 msgid "Line"
 msgstr "Γραμμή"
 
-#: order/models.py:3501
+#: order/models.py:3517
 msgid "Sales order shipment reference"
 msgstr "Αναφορά αποστολής εντολής πώλησης"
 
-#: order/models.py:3514 order/models.py:3970 order/models.py:4561
+#: order/models.py:3530 order/models.py:3986 order/models.py:4587
 msgid "Item"
 msgstr "Είδος"
 
-#: order/models.py:3515 order/models.py:4562
+#: order/models.py:3531 order/models.py:4588
 msgid "Select stock item to allocate"
 msgstr "Επιλογή είδους αποθέματος προς δέσμευση"
 
-#: order/models.py:3524 order/models.py:4571
+#: order/models.py:3540 order/models.py:4597
 msgid "Enter stock allocation quantity"
 msgstr "Εισαγωγή ποσότητας δέσμευσης αποθέματος"
 
-#: order/models.py:3626
+#: order/models.py:3642
 msgid "no customer"
 msgstr ""
 
-#: order/models.py:3633
+#: order/models.py:3649
 msgid "Return Order reference"
 msgstr "Αναφορά εντολής επιστροφής"
 
-#: order/models.py:3645
+#: order/models.py:3661
 msgid "Company from which items are being returned"
 msgstr "Εταιρεία από την οποία επιστρέφονται τα είδη"
 
-#: order/models.py:3658
+#: order/models.py:3674
 msgid "Return order status"
 msgstr "Κατάσταση εντολής επιστροφής"
 
-#: order/models.py:3816 order/serializers.py:2403
+#: order/models.py:3832 order/serializers.py:2407
 msgid "Line item does not match return order"
 msgstr "Η γραμμή δεν αντιστοιχεί στην εντολή επιστροφής"
 
-#: order/models.py:3894
+#: order/models.py:3910
 msgid "Return Order Line Item"
 msgstr "Γραμμή εντολής επιστροφής"
 
-#: order/models.py:3907
+#: order/models.py:3923
 msgid "Stock item must be specified"
 msgstr "Πρέπει να καθοριστεί είδος αποθέματος"
 
-#: order/models.py:3911
+#: order/models.py:3927
 msgid "Return quantity exceeds stock quantity"
 msgstr "Η ποσότητα επιστροφής υπερβαίνει την ποσότητα αποθέματος"
 
-#: order/models.py:3916
+#: order/models.py:3932
 msgid "Return quantity must be greater than zero"
 msgstr "Η ποσότητα επιστροφής πρέπει να είναι μεγαλύτερη από το μηδέν"
 
-#: order/models.py:3921
+#: order/models.py:3937
 msgid "Invalid quantity for serialized stock item"
 msgstr "Μη έγκυρη ποσότητα για σειριοποιημένο είδος αποθέματος"
 
-#: order/models.py:3949 order/serializers.py:2410
+#: order/models.py:3965 order/serializers.py:2414
 msgid "Stock item is not assigned to the return order customer"
 msgstr ""
 
-#: order/models.py:3955
+#: order/models.py:3971
 msgid "Unknown item"
 msgstr ""
 
-#: order/models.py:3971
+#: order/models.py:3987
 msgid "Select item to return from customer"
 msgstr "Επιλογή είδους προς επιστροφή από τον πελάτη"
 
-#: order/models.py:3986
+#: order/models.py:4002
 msgid "Received Date"
 msgstr "Ημερομηνία παραλαβής"
 
-#: order/models.py:3987
+#: order/models.py:4003
 msgid "The date this return item was received"
 msgstr ""
 
-#: order/models.py:3999
+#: order/models.py:4015
 msgid "Outcome"
 msgstr "Έκβαση"
 
-#: order/models.py:4000
+#: order/models.py:4016
 msgid "Outcome for this line item"
 msgstr "Έκβαση για αυτή τη γραμμή"
 
-#: order/models.py:4007
+#: order/models.py:4023
 msgid "Cost associated with return or repair for this line item"
 msgstr "Κόστος που σχετίζεται με την επιστροφή ή επισκευή για αυτή τη γραμμή"
 
-#: order/models.py:4019
+#: order/models.py:4035
 msgid "Return Order Extra Line"
 msgstr "Επιπλέον γραμμή εντολής επιστροφής"
 
-#: order/models.py:4120
+#: order/models.py:4136
 msgid "Transfer Order Reference"
 msgstr ""
 
-#: order/models.py:4131
+#: order/models.py:4147
 msgid "Transfer order status"
 msgstr ""
 
-#: order/models.py:4146
+#: order/models.py:4162
 msgid "Source for transferred items"
 msgstr ""
 
-#: order/models.py:4156
+#: order/models.py:4172
 msgid "Destination for transferred items"
 msgstr ""
 
-#: order/models.py:4161
+#: order/models.py:4177
 msgid "Consume Stock"
 msgstr ""
 
-#: order/models.py:4163
+#: order/models.py:4179
 msgid "Rather than transfer the stock to the destination, \"consume\" it, by removing transferred quantity from the allocated stock item"
 msgstr ""
 
-#: order/models.py:4222
+#: order/models.py:4238
 msgid "Order cannot be completed until a destination location is set"
 msgstr ""
 
-#: order/models.py:4227
+#: order/models.py:4243
 msgid "Order cannot be completed until it is fully allocated"
 msgstr ""
 
-#: order/models.py:4381
+#: order/models.py:4397
 msgid "Transfer Order Line Item"
 msgstr ""
 
-#: order/models.py:4422
+#: order/models.py:4438
 msgid "transferred"
 msgstr ""
 
-#: order/models.py:4423
+#: order/models.py:4439
 msgid "transferred quantity"
 msgstr ""
 
-#: order/models.py:4477
+#: order/models.py:4493
 msgid "Transfer Order Allocation"
 msgstr ""
 
-#: order/models.py:4630
+#: order/models.py:4656
 msgid "Failed to consume stock item against transfer order"
 msgstr ""
 
-#: order/models.py:4642 order/models.py:4654
+#: order/models.py:4668 order/models.py:4682
 msgid "Failed to transfer stock item against transfer order"
 msgstr ""
 
-#: order/serializers.py:91 order/serializers.py:2218
+#: order/serializers.py:92 order/serializers.py:2222
 #: report/templates/report/inventree_purchase_order_report.html:28
 #: report/templates/report/inventree_return_order_report.html:18
 #: report/templates/report/inventree_sales_order_report.html:21
@@ -5857,276 +5888,276 @@ msgstr ""
 msgid "Line Items"
 msgstr "Γραμμές"
 
-#: order/serializers.py:96
+#: order/serializers.py:97
 msgid "Completed Lines"
 msgstr "Ολοκληρωμένες γραμμές"
 
-#: order/serializers.py:104
+#: order/serializers.py:105
 msgid "Custom Status Key"
 msgstr ""
 
-#: order/serializers.py:105
+#: order/serializers.py:106
 msgid "Update order status to a custom value for this logical value"
 msgstr ""
 
-#: order/serializers.py:191
+#: order/serializers.py:192
 msgid "Custom status key must be an integer"
 msgstr ""
 
-#: order/serializers.py:198
+#: order/serializers.py:199
 msgid "Invalid custom status key"
 msgstr ""
 
-#: order/serializers.py:201
+#: order/serializers.py:202
 msgid "Invalid custom status key for this order status"
 msgstr ""
 
-#: order/serializers.py:490
+#: order/serializers.py:491
 msgid "Supplier Name"
 msgstr "Όνομα προμηθευτή"
 
-#: order/serializers.py:558 order/serializers.py:1922
+#: order/serializers.py:559 order/serializers.py:1926
 msgid "Allow order to be closed with incomplete line items"
 msgstr "Να επιτρέπεται το κλείσιμο της παραγγελίας με μη ολοκληρωμένες γραμμές"
 
-#: order/serializers.py:568 order/serializers.py:1932
+#: order/serializers.py:569 order/serializers.py:1936
 msgid "Order has incomplete line items"
 msgstr "Η παραγγελία έχει μη ολοκληρωμένες γραμμές"
 
-#: order/serializers.py:670
+#: order/serializers.py:671
 msgid "Order is not open"
 msgstr "Η παραγγελία δεν είναι ανοικτή"
 
-#: order/serializers.py:710
+#: order/serializers.py:711
 msgid "Auto Pricing"
 msgstr "Αυτόματη τιμολόγηση"
 
-#: order/serializers.py:712
+#: order/serializers.py:713
 msgid "Automatically calculate purchase price based on supplier part data"
 msgstr "Αυτόματος υπολογισμός τιμής αγοράς βάσει των δεδομένων προϊόντος προμηθευτή"
 
-#: order/serializers.py:729 stock/serializers.py:1196
+#: order/serializers.py:730 stock/serializers.py:1196
 msgid "Purchase price currency"
 msgstr "Νόμισμα τιμής αγοράς"
 
-#: order/serializers.py:760
+#: order/serializers.py:761
 msgid "Merge Items"
 msgstr "Συγχώνευση ειδών"
 
-#: order/serializers.py:762
+#: order/serializers.py:763
 msgid "Merge items with the same part, destination and target date into one line item"
 msgstr "Συγχώνευση ειδών με το ίδιο προϊόν, προορισμό και ημερομηνία στόχο σε μία γραμμή"
 
-#: order/serializers.py:777 part/serializers.py:418
+#: order/serializers.py:778 part/serializers.py:418
 msgid "SKU"
 msgstr "SKU"
 
-#: order/serializers.py:791 part/models.py:1231 part/serializers.py:336
+#: order/serializers.py:792 part/models.py:1231 part/serializers.py:336
 msgid "Internal Part Number"
 msgstr "Εσωτερικός κωδικός προϊόντος"
 
-#: order/serializers.py:799
+#: order/serializers.py:800
 msgid "Internal Part Name"
 msgstr "Εσωτερική ονομασία προϊόντος"
 
-#: order/serializers.py:815
+#: order/serializers.py:816
 msgid "Supplier part must be specified"
 msgstr "Πρέπει να καθοριστεί προϊόν προμηθευτή"
 
-#: order/serializers.py:818
+#: order/serializers.py:819
 msgid "Purchase order must be specified"
 msgstr "Πρέπει να καθοριστεί εντολή αγοράς"
 
-#: order/serializers.py:826
+#: order/serializers.py:827
 msgid "Supplier must match purchase order"
 msgstr "Ο προμηθευτής πρέπει να ταιριάζει με την εντολή αγοράς"
 
-#: order/serializers.py:827
+#: order/serializers.py:828
 msgid "Purchase order must match supplier"
 msgstr "Η εντολή αγοράς πρέπει να ταιριάζει με τον προμηθευτή"
 
-#: order/serializers.py:880 order/serializers.py:2002 order/serializers.py:3106
+#: order/serializers.py:881 order/serializers.py:2006 order/serializers.py:3110
 msgid "Line Item"
 msgstr "Γραμμή"
 
-#: order/serializers.py:889 order/serializers.py:1042 order/serializers.py:2432
+#: order/serializers.py:890 order/serializers.py:1043 order/serializers.py:2436
 msgid "Select destination location for received items"
 msgstr "Επιλογή τοποθεσίας προορισμού για τα παραληφθέντα είδη"
 
-#: order/serializers.py:906
+#: order/serializers.py:907
 msgid "Enter batch code for incoming stock items"
 msgstr "Εισαγάγετε κωδικό παρτίδας για τα εισερχόμενα είδη αποθέματος"
 
-#: order/serializers.py:913 stock/models.py:1440
+#: order/serializers.py:914 stock/models.py:1448
 #: templates/email/api_token_issued.html:18
 #: templates/email/stale_stock_notification.html:22 users/models.py:267
 msgid "Expiry Date"
 msgstr "Ημερομηνία λήξης"
 
-#: order/serializers.py:914
+#: order/serializers.py:915
 msgid "Enter expiry date for incoming stock items"
 msgstr "Εισαγάγετε ημερομηνία λήξης για τα εισερχόμενα είδη αποθέματος"
 
-#: order/serializers.py:922
+#: order/serializers.py:923
 msgid "Enter serial numbers for incoming stock items"
 msgstr "Εισαγάγετε σειριακούς αριθμούς για τα εισερχόμενα είδη αποθέματος"
 
-#: order/serializers.py:933
+#: order/serializers.py:934
 msgid "Override packaging information for incoming stock items"
 msgstr "Παράκαμψη πληροφοριών συσκευασίας για τα εισερχόμενα είδη αποθέματος"
 
-#: order/serializers.py:942 order/serializers.py:2438
+#: order/serializers.py:943 order/serializers.py:2442
 msgid "Additional note for incoming stock items"
 msgstr "Πρόσθετη σημείωση για τα εισερχόμενα είδη αποθέματος"
 
-#: order/serializers.py:954
+#: order/serializers.py:955
 msgid "Select project code for incoming stock items"
 msgstr ""
 
-#: order/serializers.py:959
+#: order/serializers.py:960
 msgid "Barcode"
 msgstr "Barcode"
 
-#: order/serializers.py:960
+#: order/serializers.py:961
 msgid "Scanned barcode"
 msgstr "Σαρωμένο barcode"
 
-#: order/serializers.py:976
+#: order/serializers.py:977
 msgid "Barcode is already in use"
 msgstr "Το barcode χρησιμοποιείται ήδη"
 
-#: order/serializers.py:1049
+#: order/serializers.py:1050
 msgid "Enter batch code for incoming stock items - applied to any line item which does not specify its own batch code"
 msgstr ""
 
-#: order/serializers.py:1063
+#: order/serializers.py:1064
 msgid "Select project code for incoming stock items - applied to any line item which does not specify its own project code"
 msgstr ""
 
-#: order/serializers.py:1084 order/serializers.py:2457
+#: order/serializers.py:1085 order/serializers.py:2461
 #: stock/serializers.py:1288
 msgid "Line items must be provided"
 msgstr "Πρέπει να δοθούν γραμμές"
 
-#: order/serializers.py:1110
+#: order/serializers.py:1111
 msgid "Destination location must be specified"
 msgstr "Πρέπει να καθοριστεί τοποθεσία προορισμού"
 
-#: order/serializers.py:1131
+#: order/serializers.py:1132
 msgid "Supplied barcode values must be unique"
 msgstr "Οι δοθείσες τιμές barcode πρέπει να είναι μοναδικές"
 
-#: order/serializers.py:1148
+#: order/serializers.py:1149
 msgid "Supplied serial numbers must be unique"
 msgstr ""
 
-#: order/serializers.py:1327
+#: order/serializers.py:1328
 msgid "Shipments"
 msgstr "Αποστολές"
 
-#: order/serializers.py:1331
+#: order/serializers.py:1332
 msgid "Completed Shipments"
 msgstr "Ολοκληρωμένες αποστολές"
 
-#: order/serializers.py:1335
+#: order/serializers.py:1336
 msgid "Allocated Lines"
 msgstr ""
 
-#: order/serializers.py:1531
+#: order/serializers.py:1532
 msgid "Sale price currency"
 msgstr "Νόμισμα τιμής πώλησης"
 
-#: order/serializers.py:1586
+#: order/serializers.py:1587
 msgid "Allocated Items"
 msgstr "Δεσμευμένα είδη"
 
-#: order/serializers.py:1823
+#: order/serializers.py:1827
 msgid "No shipment details provided"
 msgstr "Δεν δόθηκαν λεπτομέρειες αποστολής"
 
-#: order/serializers.py:1874 order/serializers.py:2926
+#: order/serializers.py:1878 order/serializers.py:2930
 msgid "Quantity must be positive"
 msgstr "Η ποσότητα πρέπει να είναι θετική"
 
-#: order/serializers.py:1893
+#: order/serializers.py:1897
 msgid "Stock item has not passed all required tests"
 msgstr ""
 
-#: order/serializers.py:2021 order/serializers.py:3125
+#: order/serializers.py:2025 order/serializers.py:3129
 msgid "Enter serial numbers to allocate"
 msgstr "Εισαγάγετε σειριακούς αριθμούς προς δέσμευση"
 
-#: order/serializers.py:2043 order/serializers.py:2092
-#: order/serializers.py:2232
+#: order/serializers.py:2047 order/serializers.py:2096
+#: order/serializers.py:2236
 msgid "Shipment has already been shipped"
 msgstr "Η αποστολή έχει ήδη σταλεί"
 
-#: order/serializers.py:2046 order/serializers.py:2095
-#: order/serializers.py:2235
+#: order/serializers.py:2050 order/serializers.py:2099
+#: order/serializers.py:2239
 msgid "Shipment is not associated with this order"
 msgstr "Η αποστολή δεν συνδέεται με αυτή την παραγγελία"
 
-#: order/serializers.py:2167
+#: order/serializers.py:2171
 msgid "Stock location where items are sourced (leave blank to use any location)"
 msgstr ""
 
-#: order/serializers.py:2177
+#: order/serializers.py:2181
 msgid "Exclude stock items from this location"
 msgstr ""
 
-#: order/serializers.py:2186
+#: order/serializers.py:2190
 msgid "Assign allocations to this shipment"
 msgstr ""
 
-#: order/serializers.py:2193
+#: order/serializers.py:2197
 msgid "Allow stock to be taken from multiple locations to fulfil a single line item"
 msgstr ""
 
-#: order/serializers.py:2207
+#: order/serializers.py:2211
 msgid "Serialized Stock"
 msgstr ""
 
-#: order/serializers.py:2209
+#: order/serializers.py:2213
 msgid "Control whether serialized stock items are included in auto-allocation"
 msgstr ""
 
-#: order/serializers.py:2220
+#: order/serializers.py:2224
 msgid "Limit allocation to these line items (leave blank to allocate all lines)"
 msgstr ""
 
-#: order/serializers.py:2246
+#: order/serializers.py:2250
 msgid "Line item does not belong to this order"
 msgstr ""
 
-#: order/serializers.py:2393
+#: order/serializers.py:2397
 msgid "Return order line item"
 msgstr "Γραμμή εντολής επιστροφής"
 
-#: order/serializers.py:2406
+#: order/serializers.py:2410
 msgid "Line item has already been received"
 msgstr "Η γραμμή έχει ήδη παραληφθεί"
 
-#: order/serializers.py:2449
+#: order/serializers.py:2453
 msgid "Items can only be received against orders which are in progress"
 msgstr "Είδη μπορούν να παραληφθούν μόνο για παραγγελίες που είναι σε εξέλιξη"
 
-#: order/serializers.py:2529
+#: order/serializers.py:2533
 msgid "Quantity to return"
 msgstr "Ποσότητα προς επιστροφή"
 
-#: order/serializers.py:2554
+#: order/serializers.py:2558
 msgid "Line price currency"
 msgstr "Νόμισμα τιμής γραμμής"
 
-#: order/serializers.py:2692
+#: order/serializers.py:2696
 msgid "Order cannot be cancelled"
 msgstr "Η παραγγελία δεν μπορεί να ακυρωθεί"
 
-#: order/serializers.py:2707
+#: order/serializers.py:2711
 msgid "Allow order to complete with incomplete allocations"
 msgstr ""
 
-#: order/serializers.py:2717
+#: order/serializers.py:2721
 msgid "Order has incomplete allocations"
 msgstr ""
 
@@ -6484,7 +6515,7 @@ msgstr "Προεπιλεγμένη τοποθεσία"
 msgid "Default location for parts in this category"
 msgstr "Προεπιλεγμένη τοποθεσία για προϊόντα σε αυτή την κατηγορία"
 
-#: part/models.py:131 stock/models.py:220
+#: part/models.py:131 stock/models.py:228
 msgid "Structural"
 msgstr "Δομική"
 
@@ -6500,12 +6531,12 @@ msgstr "Προεπιλεγμένες λέξεις-κλειδιά"
 msgid "Default keywords for parts in this category"
 msgstr "Προεπιλεγμένες λέξεις-κλειδιά για προϊόντα σε αυτή την κατηγορία"
 
-#: part/models.py:150 stock/models.py:116 stock/models.py:202
+#: part/models.py:150 stock/models.py:116 stock/models.py:210
 msgid "Icon"
 msgstr "Εικονίδιο"
 
 #: part/models.py:151 part/serializers.py:173 part/serializers.py:207
-#: stock/models.py:203
+#: stock/models.py:211
 msgid "Icon (optional)"
 msgstr "Εικονίδιο (προαιρετικό)"
 
@@ -6683,7 +6714,7 @@ msgstr "Μονάδες μέτρησης για αυτό το προϊόν"
 msgid "Can this part be built from other parts?"
 msgstr "Μπορεί αυτό το προϊόν να κατασκευαστεί από άλλα προϊόντα;"
 
-#: part/models.py:1343 part/serializers.py:1536 part/serializers.py:1544
+#: part/models.py:1343 part/serializers.py:1573 part/serializers.py:1581
 #: part/system_settings.py:102
 msgid "Component"
 msgstr "Συστατικό"
@@ -6789,7 +6820,7 @@ msgid "Total available stock at time of stocktake"
 msgstr "Συνολικό διαθέσιμο απόθεμα κατά τον χρόνο απογραφής"
 
 #: part/models.py:2702 report/templates/report/inventree_test_report.html:106
-#: stock/models.py:3948
+#: stock/models.py:3956
 msgid "Date"
 msgstr "Ημερομηνία"
 
@@ -6913,7 +6944,7 @@ msgstr "Υποπροϊόν"
 msgid "Select part to be used in BOM"
 msgstr "Επιλέξτε προϊόν που θα χρησιμοποιηθεί στο BOM"
 
-#: part/models.py:3237 part/serializers.py:1475
+#: part/models.py:3237 part/serializers.py:1512
 msgid "Amount"
 msgstr ""
 
@@ -6957,11 +6988,11 @@ msgstr "Πολλαπλάσιο στρογγυλοποίησης"
 msgid "Round up required production quantity to nearest multiple of this value"
 msgstr "Στρογγυλοποίηση προς τα πάνω της απαιτούμενης ποσότητας παραγωγής στο πλησιέστερο πολλαπλάσιο αυτής της τιμής"
 
-#: part/models.py:3301 part/serializers.py:1493
+#: part/models.py:3301 part/serializers.py:1530
 msgid "Piece Count"
 msgstr ""
 
-#: part/models.py:3303 part/serializers.py:1495
+#: part/models.py:3303 part/serializers.py:1532
 msgid "Number of pieces required (for cut-to-length items). Total material = quantity x piece_count."
 msgstr ""
 
@@ -7001,7 +7032,7 @@ msgstr "Αυτό το στοιχείο BOM κληρονομείται από τ�
 msgid "Stock items for variant parts can be used for this BOM item"
 msgstr "Είδη αποθέματος για προϊόντα παραλλαγών μπορούν να χρησιμοποιηθούν για αυτό το στοιχείο BOM"
 
-#: part/models.py:3499 stock/models.py:1205
+#: part/models.py:3499 stock/models.py:1213
 msgid "Quantity must be integer value for trackable parts"
 msgstr "Η ποσότητα πρέπει να είναι ακέραια τιμή για προϊόντα με ιχνηλάτηση"
 
@@ -7009,48 +7040,48 @@ msgstr "Η ποσότητα πρέπει να είναι ακέραια τιμή
 msgid "Sub part must be specified"
 msgstr "Πρέπει να καθοριστεί υποπροϊόν"
 
-#: part/models.py:3648
+#: part/models.py:3650
 msgid "BOM Item Substitute"
 msgstr "Εναλλακτικό στοιχείο BOM"
 
-#: part/models.py:3655
+#: part/models.py:3657
 #, python-brace-format
 msgid "{substitute} (substitute for {part})"
 msgstr ""
 
-#: part/models.py:3741
+#: part/models.py:3743
 msgid "Substitute part cannot be the same as the master part"
 msgstr "Το εναλλακτικό προϊόν δεν μπορεί να είναι το ίδιο με το κύριο προϊόν"
 
-#: part/models.py:3754
+#: part/models.py:3756
 msgid "Parent BOM item"
 msgstr "Γονικό στοιχείο BOM"
 
-#: part/models.py:3762
+#: part/models.py:3764
 msgid "Substitute part"
 msgstr "Εναλλακτικό προϊόν"
 
-#: part/models.py:3778
+#: part/models.py:3780
 msgid "Part 1"
 msgstr "Προϊόν 1"
 
-#: part/models.py:3786
+#: part/models.py:3788
 msgid "Part 2"
 msgstr "Προϊόν 2"
 
-#: part/models.py:3787
+#: part/models.py:3789
 msgid "Select Related Part"
 msgstr "Επιλέξτε σχετικό προϊόν"
 
-#: part/models.py:3794
+#: part/models.py:3796
 msgid "Note for this relationship"
 msgstr "Σημείωση για αυτή τη σχέση"
 
-#: part/models.py:3813
+#: part/models.py:3815
 msgid "Part relationship cannot be created between a part and itself"
 msgstr "Δεν μπορεί να δημιουργηθεί σχέση προϊόντος μεταξύ ενός προϊόντος και του εαυτού του"
 
-#: part/models.py:3818
+#: part/models.py:3820
 msgid "Duplicate relationship already exists"
 msgstr "Υπάρχει ήδη διπλή σχέση"
 
@@ -7163,7 +7194,7 @@ msgstr "Είδη αποθέματος"
 msgid "Revisions"
 msgstr "Αναθεωρήσεις"
 
-#: part/serializers.py:819 part/serializers.py:1159
+#: part/serializers.py:819 part/serializers.py:1176
 #: templates/email/low_stock_notification.html:16
 #: templates/email/part_event_notification.html:17
 msgid "Total Stock"
@@ -7249,123 +7280,127 @@ msgstr "Όνομα αρχείου υπάρχουσας εικόνας προϊό
 msgid "The IPN of an existing part cannot be changed"
 msgstr ""
 
-#: part/serializers.py:1001
+#: part/serializers.py:1002
+msgid "You do not have permission to copy the bill of materials"
+msgstr ""
+
+#: part/serializers.py:1018
 msgid "Image file does not exist"
 msgstr "Το αρχείο εικόνας δεν υπάρχει"
 
-#: part/serializers.py:1131
+#: part/serializers.py:1148
 msgid "Validate entire Bill of Materials"
 msgstr "Επικύρωση ολόκληρης της λίστας υλικών (BOM)"
 
-#: part/serializers.py:1165 part/serializers.py:1575
+#: part/serializers.py:1182 part/serializers.py:1612
 msgid "Can Build"
 msgstr "Μπορεί να παραχθεί"
 
-#: part/serializers.py:1182
+#: part/serializers.py:1199
 msgid "Required for Build Orders"
 msgstr "Απαιτείται για εντολές παραγωγής"
 
-#: part/serializers.py:1187
+#: part/serializers.py:1204
 msgid "Allocated to Build Orders"
 msgstr "Δεσμευμένο σε εντολές παραγωγής"
 
-#: part/serializers.py:1194
+#: part/serializers.py:1211
 msgid "Required for Sales Orders"
 msgstr "Απαιτείται για εντολές πώλησης"
 
-#: part/serializers.py:1198
+#: part/serializers.py:1215
 msgid "Allocated to Sales Orders"
 msgstr "Δεσμευμένο σε εντολές πώλησης"
 
-#: part/serializers.py:1258
+#: part/serializers.py:1304
 msgid "Part IPN"
 msgstr ""
 
-#: part/serializers.py:1265
+#: part/serializers.py:1311
 msgid "Part Description"
 msgstr ""
 
-#: part/serializers.py:1309
+#: part/serializers.py:1346
 msgid "Select a part to generate stocktake information for that part (and any variant parts)"
 msgstr ""
 
-#: part/serializers.py:1319
+#: part/serializers.py:1356
 msgid "Select a category to include all parts within that category (and subcategories)"
 msgstr ""
 
-#: part/serializers.py:1329
+#: part/serializers.py:1366
 msgid "Select a location to include all parts with stock in that location (including sub-locations)"
 msgstr ""
 
-#: part/serializers.py:1336
+#: part/serializers.py:1373
 msgid "Generate Stocktake Entries"
 msgstr ""
 
-#: part/serializers.py:1337
+#: part/serializers.py:1374
 msgid "Save stocktake entries for the selected parts"
 msgstr ""
 
-#: part/serializers.py:1344
+#: part/serializers.py:1381
 msgid "Generate Report"
 msgstr ""
 
-#: part/serializers.py:1345
+#: part/serializers.py:1382
 msgid "Generate a stocktake report for the selected parts"
 msgstr ""
 
-#: part/serializers.py:1476
+#: part/serializers.py:1513
 msgid "Amount required for this item (can include units)"
 msgstr ""
 
-#: part/serializers.py:1503
+#: part/serializers.py:1540
 msgid "Select the parent assembly"
 msgstr "Επιλέξτε τη γονική συναρμολόγηση"
 
-#: part/serializers.py:1537
+#: part/serializers.py:1574
 msgid "Select the component part"
 msgstr "Επιλέξτε το προϊόν Προϊόντος"
 
-#: part/serializers.py:1662
+#: part/serializers.py:1699
 msgid "Invalid quantity format"
 msgstr ""
 
-#: part/serializers.py:1791
+#: part/serializers.py:1828
 msgid "Select part to copy BOM from"
 msgstr "Επιλέξτε προϊόν από το οποίο θα αντιγραφεί το BOM"
 
-#: part/serializers.py:1799
+#: part/serializers.py:1836
 msgid "Remove Existing Data"
 msgstr "Αφαίρεση υπαρχόντων δεδομένων"
 
-#: part/serializers.py:1800
+#: part/serializers.py:1837
 msgid "Remove existing BOM items before copying"
 msgstr "Αφαίρεση υπαρχόντων στοιχείων BOM πριν την αντιγραφή"
 
-#: part/serializers.py:1805
+#: part/serializers.py:1842
 msgid "Include Inherited"
 msgstr "Συμπερίληψη κληρονομημένων"
 
-#: part/serializers.py:1806
+#: part/serializers.py:1843
 msgid "Include BOM items which are inherited from templated parts"
 msgstr "Συμπερίληψη στοιχείων BOM που κληρονομούνται από προϊόντα προτύπων"
 
-#: part/serializers.py:1811
+#: part/serializers.py:1848
 msgid "Skip Invalid Rows"
 msgstr "Παράλειψη μη έγκυρων γραμμών"
 
-#: part/serializers.py:1812
+#: part/serializers.py:1849
 msgid "Enable this option to skip invalid rows"
 msgstr "Ενεργοποιήστε αυτή την επιλογή για να παραλείπονται οι μη έγκυρες γραμμές"
 
-#: part/serializers.py:1817
+#: part/serializers.py:1854
 msgid "Copy Substitute Parts"
 msgstr "Αντιγραφή εναλλακτικών προϊόντων"
 
-#: part/serializers.py:1818
+#: part/serializers.py:1855
 msgid "Copy substitute parts when duplicate BOM items"
 msgstr "Αντιγραφή εναλλακτικών προϊόντων κατά την αντιγραφή στοιχείων BOM"
 
-#: part/serializers.py:1832
+#: part/serializers.py:1869
 msgid "You do not have permission to remove existing BOM items"
 msgstr ""
 
@@ -7606,7 +7641,7 @@ msgstr "Λήγει σήμερα"
 msgid "Invalid regular expression: {error}"
 msgstr ""
 
-#: plugin/_internal/base.py:392
+#: plugin/_internal/base.py:388
 msgid "No author found"
 msgstr "Δεν βρέθηκε δημιουργός"
 
@@ -7783,7 +7818,7 @@ msgstr ""
 msgid "Multiple matching line items found"
 msgstr "Βρέθηκαν πολλαπλές αντίστοιχες γραμμές"
 
-#: plugin/base/barcodes/api.py:751 plugin/base/barcodes/mixins.py:401
+#: plugin/base/barcodes/api.py:751 plugin/base/barcodes/mixins.py:423
 msgid "No matching line item found"
 msgstr "Δεν βρέθηκε αντίστοιχη γραμμή"
 
@@ -7815,28 +7850,28 @@ msgstr "Το είδος αποθέματος δεσμεύτηκε στην εν�
 msgid "Not enough information"
 msgstr "Μη επαρκείς πληροφορίες"
 
-#: plugin/base/barcodes/mixins.py:317
+#: plugin/base/barcodes/mixins.py:339
 #: plugin/builtin/barcodes/inventree_barcode.py:107
 msgid "Found matching item"
 msgstr "Βρέθηκε αντίστοιχο είδος"
 
-#: plugin/base/barcodes/mixins.py:405
+#: plugin/base/barcodes/mixins.py:427
 msgid "Supplier part does not match line item"
 msgstr "Το προϊόν προμηθευτή δεν ταιριάζει με τη γραμμή"
 
-#: plugin/base/barcodes/mixins.py:410
+#: plugin/base/barcodes/mixins.py:432
 msgid "Line item is already completed"
 msgstr "Η γραμμή είναι ήδη ολοκληρωμένη"
 
-#: plugin/base/barcodes/mixins.py:448
+#: plugin/base/barcodes/mixins.py:470
 msgid "Further information required to receive line item"
 msgstr "Απαιτούνται επιπλέον πληροφορίες για την παραλαβή της γραμμής"
 
-#: plugin/base/barcodes/mixins.py:456
+#: plugin/base/barcodes/mixins.py:478
 msgid "Received purchase order line item"
 msgstr "Παραλήφθηκε η γραμμή εντολής αγοράς"
 
-#: plugin/base/barcodes/mixins.py:469
+#: plugin/base/barcodes/mixins.py:491
 msgid "Failed to receive line item"
 msgstr "Αποτυχία παραλαβής γραμμής"
 
@@ -7924,7 +7959,7 @@ msgstr "Σφάλμα κατά τη μετατροπή της ετικέτας σ
 msgid "Error rendering label to HTML"
 msgstr "Σφάλμα κατά τη μετατροπή της ετικέτας σε HTML"
 
-#: plugin/base/label/mixins.py:161
+#: plugin/base/label/mixins.py:164
 msgid "No items provided to print"
 msgstr "Δεν δόθηκαν είδη για εκτύπωση"
 
@@ -8541,63 +8576,63 @@ msgstr "Υποχρεωτικό πρόσθετο"
 msgid "Package Plugin"
 msgstr "Πρόσθετο πακέτου"
 
-#: plugin/models.py:344 plugin/models.py:430
+#: plugin/models.py:353 plugin/models.py:439
 msgid "Plugin"
 msgstr "Πρόσθετο"
 
-#: plugin/samples/integration/sample.py:52
+#: plugin/samples/integration/sample.py:47
 msgid "User Setting 1"
 msgstr "Ρύθμιση χρήστη 1"
 
-#: plugin/samples/integration/sample.py:53
+#: plugin/samples/integration/sample.py:48
 msgid "A user setting that can be changed by the user"
 msgstr "Ρύθμιση χρήστη που μπορεί να αλλάξει από τον χρήστη"
 
-#: plugin/samples/integration/sample.py:57
+#: plugin/samples/integration/sample.py:52
 msgid "User Setting 2"
 msgstr "Ρύθμιση χρήστη 2"
 
-#: plugin/samples/integration/sample.py:58
+#: plugin/samples/integration/sample.py:53
 msgid "Another user setting"
 msgstr "Μια ακόμη ρύθμιση χρήστη"
 
-#: plugin/samples/integration/sample.py:63
+#: plugin/samples/integration/sample.py:58
 msgid "User Setting 3"
 msgstr "Ρύθμιση χρήστη 3"
 
-#: plugin/samples/integration/sample.py:64
+#: plugin/samples/integration/sample.py:59
 msgid "A user setting with choices"
 msgstr "Ρύθμιση χρήστη με επιλογές"
 
-#: plugin/samples/integration/sample.py:72
+#: plugin/samples/integration/sample.py:67
 msgid "Enable PO"
 msgstr "Ενεργοποίηση PO"
 
-#: plugin/samples/integration/sample.py:73
+#: plugin/samples/integration/sample.py:68
 msgid "Enable PO functionality in InvenTree interface"
 msgstr "Ενεργοποίηση λειτουργικότητας PO στη διεπαφή InvenTree"
 
-#: plugin/samples/integration/sample.py:78
+#: plugin/samples/integration/sample.py:73
 msgid "API Key"
 msgstr "Κλειδί API"
 
-#: plugin/samples/integration/sample.py:79
+#: plugin/samples/integration/sample.py:74
 msgid "Key required for accessing external API"
 msgstr "Κλειδί που απαιτείται για πρόσβαση σε εξωτερικό API"
 
-#: plugin/samples/integration/sample.py:84
+#: plugin/samples/integration/sample.py:79
 msgid "Numerical"
 msgstr "Αριθμητική"
 
-#: plugin/samples/integration/sample.py:85
+#: plugin/samples/integration/sample.py:80
 msgid "A numerical setting"
 msgstr "Μια αριθμητική ρύθμιση"
 
-#: plugin/samples/integration/sample.py:91
+#: plugin/samples/integration/sample.py:86
 msgid "Choice Setting"
 msgstr "Ρύθμιση επιλογής"
 
-#: plugin/samples/integration/sample.py:92
+#: plugin/samples/integration/sample.py:87
 msgid "A setting with multiple choices"
 msgstr "Ρύθμιση με πολλαπλές επιλογές"
 
@@ -9386,7 +9421,7 @@ msgstr "Σύνολο"
 #: report/templates/report/inventree_return_order_report.html:24
 #: report/templates/report/inventree_sales_order_shipment_report.html:44
 #: report/templates/report/inventree_stock_report_merge.html:88
-#: report/templates/report/inventree_test_report.html:88 stock/models.py:1363
+#: report/templates/report/inventree_test_report.html:88 stock/models.py:1371
 #: stock/serializers.py:164 templates/email/stale_stock_notification.html:21
 msgid "Serial Number"
 msgstr "Σειριακός αριθμός"
@@ -9552,7 +9587,7 @@ msgstr ""
 msgid "Last Used"
 msgstr ""
 
-#: stock/api.py:374 stock/api.py:696 stock/models.py:213 stock/models.py:1497
+#: stock/api.py:374 stock/api.py:696 stock/models.py:221 stock/models.py:1505
 msgid "Owner"
 msgstr "Ιδιοκτήτης"
 
@@ -9636,7 +9671,7 @@ msgstr "Κωδικός κατάστασης"
 msgid "External Location"
 msgstr "Εξωτερική τοποθεσία"
 
-#: stock/api.py:897 stock/models.py:235
+#: stock/api.py:897 stock/models.py:243
 msgid "Exclude from Stock"
 msgstr ""
 
@@ -9716,19 +9751,19 @@ msgstr "Το προϊόν προμηθευτή έχει ορισμένο μέγ�
 msgid "Serial numbers cannot be supplied for a non-trackable part"
 msgstr "Δεν μπορούν να δοθούν σειριακοί αριθμοί για μη ιχνηλάσιμο προϊόν"
 
-#: stock/api.py:1627
+#: stock/api.py:1630
 msgid "Include Installed"
 msgstr "Συμπερίληψη εγκατεστημένων"
 
-#: stock/api.py:1629
+#: stock/api.py:1632
 msgid "If true, include test results for items installed underneath the given stock item"
 msgstr "Αν είναι true, περιλαμβάνει αποτελέσματα δοκιμών για είδη που είναι εγκατεστημένα κάτω από το συγκεκριμένο είδος αποθέματος"
 
-#: stock/api.py:1636
+#: stock/api.py:1639
 msgid "Filter by numeric Stock Item ID"
 msgstr "Φιλτράρισμα κατά αριθμητικό ID είδους αποθέματος"
 
-#: stock/api.py:1657
+#: stock/api.py:1660
 #, python-brace-format
 msgid "Stock item with ID {id} does not exist"
 msgstr "Είδος αποθέματος με ID {id} δεν υπάρχει"
@@ -9745,351 +9780,351 @@ msgstr "Τύποι τοποθεσίας αποθέματος"
 msgid "Default icon for all locations that have no icon set (optional)"
 msgstr "Προεπιλεγμένο εικονίδιο για όλες τις τοποθεσίες που δεν έχουν ορισμένο εικονίδιο (προαιρετικό)"
 
-#: stock/models.py:165 stock/models.py:1325
+#: stock/models.py:173 stock/models.py:1333
 msgid "Stock Location"
 msgstr "Τοποθεσία αποθέματος"
 
-#: stock/models.py:166 users/ruleset.py:49
+#: stock/models.py:174 users/ruleset.py:49
 msgid "Stock Locations"
 msgstr "Τοποθεσίες αποθέματος"
 
-#: stock/models.py:214 stock/models.py:1498
+#: stock/models.py:222 stock/models.py:1506
 msgid "Select Owner"
 msgstr "Επιλέξτε ιδιοκτήτη"
 
-#: stock/models.py:222
+#: stock/models.py:230
 msgid "Stock items may not be directly located into a structural stock locations, but may be located to child locations."
 msgstr "Τα είδη αποθέματος δεν μπορούν να τοποθετηθούν απευθείας σε δομικές τοποθεσίες αποθέματος, αλλά μπορούν να τοποθετηθούν σε θυγατρικές τοποθεσίες."
 
-#: stock/models.py:229 users/models.py:744
+#: stock/models.py:237 users/models.py:744
 msgid "External"
 msgstr "Εξωτερικό"
 
-#: stock/models.py:230
+#: stock/models.py:238
 msgid "This is an external stock location"
 msgstr "Πρόκειται για εξωτερική τοποθεσία αποθέματος"
 
-#: stock/models.py:237
+#: stock/models.py:245
 msgid "If checked, stock items in this location will not be counted in available stock"
 msgstr ""
 
-#: stock/models.py:244
+#: stock/models.py:252
 msgid "Location type"
 msgstr "Τύπος τοποθεσίας"
 
-#: stock/models.py:248
+#: stock/models.py:256
 msgid "Stock location type of this location"
 msgstr "Ο τύπος τοποθεσίας αποθέματος για αυτή την τοποθεσία"
 
-#: stock/models.py:303
+#: stock/models.py:311
 msgid "You cannot make this stock location structural because some stock items are already located into it!"
 msgstr "Δεν μπορείτε να κάνετε αυτή την τοποθεσία αποθέματος δομική, επειδή κάποια είδη αποθέματος είναι ήδη τοποθετημένα σε αυτή!"
 
-#: stock/models.py:420
+#: stock/models.py:428
 msgid "Oldest stock first (FIFO)"
 msgstr ""
 
-#: stock/models.py:421
+#: stock/models.py:429
 msgid "Newest stock first (LIFO)"
 msgstr ""
 
-#: stock/models.py:422
+#: stock/models.py:430
 msgid "Smallest quantity first"
 msgstr ""
 
-#: stock/models.py:423
+#: stock/models.py:431
 msgid "Largest quantity first"
 msgstr ""
 
-#: stock/models.py:424
+#: stock/models.py:432
 msgid "Soonest expiry date first"
 msgstr ""
 
-#: stock/models.py:612
+#: stock/models.py:620
 msgid "Serialized stock items cannot be deleted"
 msgstr ""
 
-#: stock/models.py:773
+#: stock/models.py:781
 msgid "Expired stock cannot be used"
 msgstr ""
 
-#: stock/models.py:910
+#: stock/models.py:918
 msgid "Part must be specified"
 msgstr "Πρέπει να καθοριστεί προϊόν"
 
-#: stock/models.py:1165
+#: stock/models.py:1173
 msgid "Stock items cannot be located into structural stock locations!"
 msgstr "Τα είδη αποθέματος δεν μπορούν να τοποθετηθούν σε δομικές τοποθεσίες αποθέματος!"
 
-#: stock/models.py:1194
+#: stock/models.py:1202
 msgid "Editing of serial numbers is not allowed - this item has already been assigned a serial number"
 msgstr ""
 
-#: stock/models.py:1211 stock/serializers.py:499
+#: stock/models.py:1219 stock/serializers.py:499
 msgid "Stock item cannot be created for virtual parts"
 msgstr "Δεν μπορεί να δημιουργηθεί είδος αποθέματος για εικονικά προϊόντα"
 
-#: stock/models.py:1238 stock/models.py:1251
+#: stock/models.py:1246 stock/models.py:1259
 msgid "Quantity must be 1 for item with a serial number"
 msgstr "Η ποσότητα πρέπει να είναι 1 για είδος με σειριακό αριθμό"
 
-#: stock/models.py:1241
+#: stock/models.py:1249
 msgid "Serial number cannot be set if quantity greater than 1"
 msgstr "Δεν μπορεί να οριστεί σειριακός αριθμός αν η ποσότητα είναι μεγαλύτερη από 1"
 
-#: stock/models.py:1263
+#: stock/models.py:1271
 msgid "Item cannot belong to itself"
 msgstr "Το είδος δεν μπορεί να ανήκει στον εαυτό του"
 
-#: stock/models.py:1268
+#: stock/models.py:1276
 msgid "Item must have a build reference if is_building=True"
 msgstr "Το είδος πρέπει να έχει αναφορά παραγωγής αν is_building=True"
 
-#: stock/models.py:1281
+#: stock/models.py:1289
 msgid "Build reference does not point to the same part object"
 msgstr "Η αναφορά παραγωγής δεν αντιστοιχεί στο ίδιο προϊόν"
 
-#: stock/models.py:1295
+#: stock/models.py:1303
 msgid "Parent Stock Item"
 msgstr "Γονικό είδος αποθέματος"
 
-#: stock/models.py:1307
+#: stock/models.py:1315
 msgid "Base part"
 msgstr "Βασικό προϊόν"
 
-#: stock/models.py:1317
+#: stock/models.py:1325
 msgid "Select a matching supplier part for this stock item"
 msgstr "Επιλέξτε αντίστοιχο προϊόν προμηθευτή για αυτό το είδος αποθέματος"
 
-#: stock/models.py:1329
+#: stock/models.py:1337
 msgid "Where is this stock item located?"
 msgstr "Πού βρίσκεται αυτό το είδος αποθέματος;"
 
-#: stock/models.py:1337 stock/serializers.py:2089
+#: stock/models.py:1345 stock/serializers.py:2094
 msgid "Packaging this stock item is stored in"
 msgstr "Συσκευασία στην οποία αποθηκεύεται αυτό το είδος αποθέματος"
 
-#: stock/models.py:1343
+#: stock/models.py:1351
 msgid "Installed In"
 msgstr "Εγκατεστημένο σε"
 
-#: stock/models.py:1348
+#: stock/models.py:1356
 msgid "Is this item installed in another item?"
 msgstr "Είναι αυτό το είδος εγκατεστημένο σε άλλο είδος;"
 
-#: stock/models.py:1367
+#: stock/models.py:1375
 msgid "Serial number for this item"
 msgstr "Σειριακός αριθμός για αυτό το είδος"
 
-#: stock/models.py:1384 stock/serializers.py:2077
+#: stock/models.py:1392 stock/serializers.py:2082
 msgid "Batch code for this stock item"
 msgstr "Κωδικός παρτίδας για αυτό το είδος αποθέματος"
 
-#: stock/models.py:1389
+#: stock/models.py:1397
 msgid "Stock Quantity"
 msgstr "Ποσότητα αποθέματος"
 
-#: stock/models.py:1399
+#: stock/models.py:1407
 msgid "Source Build"
 msgstr "Πηγή παραγωγής"
 
-#: stock/models.py:1402
+#: stock/models.py:1410
 msgid "Build for this stock item"
 msgstr "Εντολή παραγωγής για αυτό το είδος αποθέματος"
 
-#: stock/models.py:1409 stock/serializers.py:781
+#: stock/models.py:1417 stock/serializers.py:781
 msgid "Consumed By"
 msgstr "Έχει αναλωθεί από"
 
-#: stock/models.py:1412
+#: stock/models.py:1420
 msgid "Build order which consumed this stock item"
 msgstr "Εντολή παραγωγής που κατανάλωσε αυτό το είδος αποθέματος"
 
-#: stock/models.py:1421
+#: stock/models.py:1429
 msgid "Source Purchase Order"
 msgstr "Πηγή εντολής αγοράς"
 
-#: stock/models.py:1425
+#: stock/models.py:1433
 msgid "Purchase order for this stock item"
 msgstr "Εντολή αγοράς για αυτό το είδος αποθέματος"
 
-#: stock/models.py:1431
+#: stock/models.py:1439
 msgid "Destination Sales Order"
 msgstr "Εντολή πώλησης προορισμού"
 
-#: stock/models.py:1442
+#: stock/models.py:1450
 msgid "Expiry date for stock item. Stock will be considered expired after this date"
 msgstr "Ημερομηνία λήξης για το είδος αποθέματος. Το απόθεμα θα θεωρείται ληγμένο μετά από αυτή την ημερομηνία"
 
-#: stock/models.py:1462
+#: stock/models.py:1470
 msgid "Date that this stock item was created"
 msgstr ""
 
-#: stock/models.py:1467
+#: stock/models.py:1475
 msgid "Delete on deplete"
 msgstr "Διαγραφή κατά την εξάντληση"
 
-#: stock/models.py:1468
+#: stock/models.py:1476
 msgid "Delete this Stock Item when stock is depleted"
 msgstr "Διαγραφή αυτού του είδους αποθέματος όταν εξαντληθεί"
 
-#: stock/models.py:1489
+#: stock/models.py:1497
 msgid "Single unit purchase price at time of purchase"
 msgstr "Τιμή αγοράς ανά μονάδα κατά τον χρόνο αγοράς"
 
-#: stock/models.py:1508
+#: stock/models.py:1516
 msgid "Project code for this stock item"
 msgstr ""
 
-#: stock/models.py:1528
+#: stock/models.py:1536
 msgid "Converted to part"
 msgstr "Μετατράπηκε σε προϊόν"
 
-#: stock/models.py:1723
+#: stock/models.py:1731
 msgid "Quantity exceeds available stock"
 msgstr "Η ποσότητα υπερβαίνει το διαθέσιμο απόθεμα"
 
-#: stock/models.py:2025
+#: stock/models.py:2033
 msgid "Invalid quantity value"
 msgstr ""
 
-#: stock/models.py:2092 stock/models.py:2650
+#: stock/models.py:2100 stock/models.py:2658
 msgid "Cannot assign stock to structural location"
 msgstr ""
 
-#: stock/models.py:2247 stock/serializers.py:1234
+#: stock/models.py:2255 stock/serializers.py:1234
 msgid "Quantity must not exceed available stock quantity"
 msgstr ""
 
-#: stock/models.py:2253
+#: stock/models.py:2261
 msgid "Serialized stock item must be disassembled in its entirety"
 msgstr ""
 
-#: stock/models.py:2258
+#: stock/models.py:2266
 msgid "No BOM lines provided"
 msgstr ""
 
-#: stock/models.py:2267
+#: stock/models.py:2275
 msgid "Stock item with installed items must be disassembled in its entirety"
 msgstr ""
 
-#: stock/models.py:2603
+#: stock/models.py:2611
 msgid "Part is not set as trackable"
 msgstr "Το προϊόν δεν έχει οριστεί ως ιχνηλάσιμο"
 
-#: stock/models.py:2609
+#: stock/models.py:2617
 msgid "Quantity must be integer"
 msgstr "Η ποσότητα πρέπει να είναι ακέραιος αριθμός"
 
-#: stock/models.py:2627
+#: stock/models.py:2635
 msgid "Serial numbers must be provided as a list"
 msgstr "Οι σειριακοί αριθμοί πρέπει να δοθούν ως λίστα"
 
-#: stock/models.py:2632
+#: stock/models.py:2640
 msgid "Quantity does not match serial numbers"
 msgstr "Η ποσότητα δεν αντιστοιχεί στους σειριακούς αριθμούς"
 
-#: stock/models.py:2746 stock/models.py:3865
+#: stock/models.py:2754 stock/models.py:3873
 msgid "Test template does not exist"
 msgstr "Το πρότυπο δοκιμής δεν υπάρχει"
 
-#: stock/models.py:2764
+#: stock/models.py:2772
 msgid "Stock item has been assigned to a sales order"
 msgstr "Το είδος αποθέματος έχει αντιστοιχιστεί σε εντολή πώλησης"
 
-#: stock/models.py:2768
+#: stock/models.py:2776
 msgid "Stock item is installed in another item"
 msgstr "Το είδος αποθέματος είναι εγκατεστημένο σε άλλο είδος"
 
-#: stock/models.py:2771
+#: stock/models.py:2779
 msgid "Stock item contains other items"
 msgstr "Το είδος αποθέματος περιέχει άλλα είδη"
 
-#: stock/models.py:2774
+#: stock/models.py:2782
 msgid "Stock item has been assigned to a customer"
 msgstr "Το είδος αποθέματος έχει αντιστοιχιστεί σε πελάτη"
 
-#: stock/models.py:2777 stock/models.py:3046
+#: stock/models.py:2785 stock/models.py:3054
 msgid "Stock item is currently in production"
 msgstr "Το είδος αποθέματος βρίσκεται αυτή τη στιγμή σε παραγωγή"
 
-#: stock/models.py:2780
+#: stock/models.py:2788
 msgid "Serialized stock cannot be merged"
 msgstr "Σειριακό απόθεμα δεν μπορεί να συγχωνευθεί"
 
-#: stock/models.py:2787 stock/serializers.py:1869
+#: stock/models.py:2795 stock/serializers.py:1869
 msgid "Duplicate stock items"
 msgstr "Διπλότυπα είδη αποθέματος"
 
-#: stock/models.py:2791
+#: stock/models.py:2799
 msgid "Stock items must refer to the same part"
 msgstr "Τα είδη αποθέματος πρέπει να αναφέρονται στο ίδιο προϊόν"
 
-#: stock/models.py:2799
+#: stock/models.py:2807
 msgid "Stock items must refer to the same supplier part"
 msgstr "Τα είδη αποθέματος πρέπει να αναφέρονται στο ίδιο προϊόν προμηθευτή"
 
-#: stock/models.py:2804
+#: stock/models.py:2812
 msgid "Stock status codes must match"
 msgstr "Οι κωδικοί κατάστασης αποθέματος πρέπει να ταιριάζουν"
 
-#: stock/models.py:3259
+#: stock/models.py:3267
 msgid "StockItem cannot be moved as it is not in stock"
 msgstr "Το StockItem δεν μπορεί να μετακινηθεί καθώς δεν βρίσκεται σε απόθεμα"
 
-#: stock/models.py:3835
+#: stock/models.py:3843
 msgid "Stock Item Test Result"
 msgstr "Αποτέλεσμα δοκιμής είδους αποθέματος"
 
-#: stock/models.py:3868
+#: stock/models.py:3876
 msgid "Value must be provided for this test"
 msgstr "Πρέπει να δοθεί τιμή για αυτή τη δοκιμή"
 
-#: stock/models.py:3872
+#: stock/models.py:3880
 msgid "Attachment must be uploaded for this test"
 msgstr "Πρέπει να μεταφορτωθεί συνημμένο για αυτή τη δοκιμή"
 
-#: stock/models.py:3877
+#: stock/models.py:3885
 msgid "Invalid value for this test"
 msgstr "Μη έγκυρη τιμή για αυτή τη δοκιμή"
 
-#: stock/models.py:3901
+#: stock/models.py:3909
 msgid "Test result"
 msgstr "Αποτέλεσμα δοκιμής"
 
-#: stock/models.py:3908
+#: stock/models.py:3916
 msgid "Test output value"
 msgstr "Τιμή αποτελέσματος δοκιμής"
 
-#: stock/models.py:3916 stock/serializers.py:260
+#: stock/models.py:3924 stock/serializers.py:260
 msgid "Test result attachment"
 msgstr "Συνημμένο αποτελέσματος δοκιμής"
 
-#: stock/models.py:3921
+#: stock/models.py:3929
 msgid "Test notes"
 msgstr "Σημειώσεις δοκιμής"
 
-#: stock/models.py:3929
+#: stock/models.py:3937
 msgid "Test station"
 msgstr "Σταθμός δοκιμής"
 
-#: stock/models.py:3930
+#: stock/models.py:3938
 msgid "The identifier of the test station where the test was performed"
 msgstr "Ο αναγνωριστικός κωδικός του σταθμού δοκιμής όπου πραγματοποιήθηκε η δοκιμή"
 
-#: stock/models.py:3936
+#: stock/models.py:3944
 msgid "Started"
 msgstr "Έναρξη"
 
-#: stock/models.py:3937
+#: stock/models.py:3945
 msgid "The timestamp of the test start"
 msgstr "Χρονική σήμανση έναρξης της δοκιμής"
 
-#: stock/models.py:3943 users/models.py:899
+#: stock/models.py:3951 users/models.py:899
 msgid "Finished"
 msgstr "Ολοκλήρωση"
 
-#: stock/models.py:3944
+#: stock/models.py:3952
 msgid "The timestamp of the test finish"
 msgstr "Χρονική σήμανση λήξης της δοκιμής"
 
@@ -10255,8 +10290,8 @@ msgstr "Εισαγάγετε τον αριθμό ειδών αποθέματος
 msgid "No stock item provided"
 msgstr "Δεν δόθηκε είδος αποθέματος"
 
-#: stock/serializers.py:859 stock/serializers.py:1825 stock/serializers.py:2326
-#: stock/serializers.py:2451
+#: stock/serializers.py:859 stock/serializers.py:1825 stock/serializers.py:2366
+#: stock/serializers.py:2491
 msgid "Destination stock location"
 msgstr "Τοποθεσία προορισμού αποθέματος"
 
@@ -10428,7 +10463,7 @@ msgstr "Η επιλεγμένη εταιρεία δεν είναι πελάτη�
 msgid "Stock assignment notes"
 msgstr "Σημειώσεις απόδοσης αποθέματος"
 
-#: stock/serializers.py:1753 stock/serializers.py:2158
+#: stock/serializers.py:1753 stock/serializers.py:2163
 msgid "A list of stock items must be provided"
 msgstr "Πρέπει να δοθεί λίστα ειδών αποθέματος"
 
@@ -10466,47 +10501,51 @@ msgstr ""
 msgid "Stock item is allocated: quantity must not exceed the unallocated quantity ({unallocated})"
 msgstr ""
 
-#: stock/serializers.py:2039
+#: stock/serializers.py:2044
 msgid "StockItem primary key value"
 msgstr "Τιμή πρωτεύοντος κλειδιού StockItem"
 
-#: stock/serializers.py:2052
+#: stock/serializers.py:2057
 msgid "Stock item is not in stock"
 msgstr "Το είδος δεν βρίσκεται σε απόθεμα"
 
-#: stock/serializers.py:2054
+#: stock/serializers.py:2059
 msgid "Stock item is already in stock"
 msgstr "Το είδος βρίσκεται ήδη σε απόθεμα"
 
-#: stock/serializers.py:2068
+#: stock/serializers.py:2073
 msgid "Quantity must not be negative"
 msgstr "Η ποσότητα δεν πρέπει να είναι αρνητική"
 
-#: stock/serializers.py:2095 stock/serializers.py:2466
+#: stock/serializers.py:2100 stock/serializers.py:2506
 msgid "Merge into existing stock"
 msgstr "Συγχώνευση με υπάρχον απόθεμα"
 
-#: stock/serializers.py:2097
+#: stock/serializers.py:2102
 msgid "Merge this item into existing stock at the destination if possible"
 msgstr ""
 
-#: stock/serializers.py:2117
+#: stock/serializers.py:2122
 msgid "Stock transaction notes"
 msgstr "Σημειώσεις συναλλαγής αποθέματος"
 
-#: stock/serializers.py:2181
+#: stock/serializers.py:2186
 msgid "Set stock location for counted items (optional)"
 msgstr ""
 
-#: stock/serializers.py:2467
+#: stock/serializers.py:2273
+msgid "Quantity actually removed, which may be less than the requested quantity"
+msgstr ""
+
+#: stock/serializers.py:2507
 msgid "Merge returned items into existing stock items if possible"
 msgstr "Συγχώνευση επιστρεφόμενων ειδών με υπάρχοντα είδη αποθέματος, όπου είναι δυνατό"
 
-#: stock/serializers.py:2510
+#: stock/serializers.py:2550
 msgid "Next Serial Number"
 msgstr "Επόμενος σειριακός αριθμός"
 
-#: stock/serializers.py:2516
+#: stock/serializers.py:2556
 msgid "Previous Serial Number"
 msgstr "Προηγούμενος σειριακός αριθμός"
 
@@ -10534,125 +10573,137 @@ msgstr "Απορρίφθηκε"
 msgid "Quarantined"
 msgstr "Σε Καραντίνα"
 
-#: stock/status_codes.py:95
+#: stock/status_codes.py:99
 msgid "Legacy stock tracking entry"
 msgstr "Καταχώρηση παλαιού αποθέματος"
 
-#: stock/status_codes.py:97
+#: stock/status_codes.py:101
 msgid "Stock item created"
 msgstr "Το αντικείμενο αποθεμάτων δημιουργήθηκε"
 
-#: stock/status_codes.py:100
+#: stock/status_codes.py:104
 msgid "Edited stock item"
 msgstr "Έγινε συγχώνευση αποθεμάτων"
 
-#: stock/status_codes.py:101
+#: stock/status_codes.py:105
 msgid "Assigned serial number"
 msgstr "Εκχωρημένος σειριακός κωδικός"
 
-#: stock/status_codes.py:104
+#: stock/status_codes.py:108
 msgid "Stock counted"
 msgstr "Απόθεμα που μετρήθηκε"
 
-#: stock/status_codes.py:105
+#: stock/status_codes.py:109
 msgid "Stock manually added"
 msgstr "Προστέθηκε απόθεμα χειροκίνητα"
 
-#: stock/status_codes.py:106
+#: stock/status_codes.py:110
 msgid "Stock manually removed"
 msgstr "Αφαιρέθηκε απόθεμα χειροκίνητα"
 
-#: stock/status_codes.py:107
+#: stock/status_codes.py:111
 msgid "Serialized stock items"
 msgstr ""
 
-#: stock/status_codes.py:109
+#: stock/status_codes.py:113
 msgid "Returned to stock"
 msgstr "Επιστροφή στο απόθεμα"
 
-#: stock/status_codes.py:112
+#: stock/status_codes.py:116
 msgid "Location changed"
 msgstr "Η τοποθεσία τροποποιήθηκε"
 
-#: stock/status_codes.py:113
+#: stock/status_codes.py:117
 msgid "Stock updated"
 msgstr "Το απόθεμα ενημερώθηκε"
 
-#: stock/status_codes.py:116
+#: stock/status_codes.py:120
 msgid "Installed into assembly"
 msgstr "Εγκαταστάθηκε στη συναρμολόγηση"
 
-#: stock/status_codes.py:117
+#: stock/status_codes.py:121
 msgid "Removed from assembly"
 msgstr "Αφαιρέθηκε από τη συναρμολόγηση"
 
-#: stock/status_codes.py:119
+#: stock/status_codes.py:123
 msgid "Installed component item"
 msgstr "Εγκαταστάθηκε αντικείμενο"
 
-#: stock/status_codes.py:120
+#: stock/status_codes.py:124
 msgid "Removed component item"
 msgstr "Αφαιρέθηκε αντικείμενο"
 
-#: stock/status_codes.py:123
+#: stock/status_codes.py:127
 msgid "Split from parent item"
 msgstr "Έγινε διαχωρισμός από το γονεϊκό αρχείο"
 
-#: stock/status_codes.py:124
+#: stock/status_codes.py:128
 msgid "Split child item"
 msgstr "Διαχωρίστηκε θυγατρικό στοιχείο"
 
-#: stock/status_codes.py:127
+#: stock/status_codes.py:131
 msgid "Merged stock items"
 msgstr "Έγινε συγχώνευση αποθεμάτων"
 
-#: stock/status_codes.py:130
+#: stock/status_codes.py:134
 msgid "Disassembled into components"
 msgstr ""
 
-#: stock/status_codes.py:131
+#: stock/status_codes.py:135
 msgid "Created from disassembly"
 msgstr ""
 
-#: stock/status_codes.py:134
+#: stock/status_codes.py:138
 msgid "Converted to variant"
 msgstr "Μετατράπηκε σε παραλλαγή"
 
-#: stock/status_codes.py:137
+#: stock/status_codes.py:141
 msgid "Build order output created"
 msgstr "Δημιουργήθηκε η έξοδος παραγγελίας"
 
-#: stock/status_codes.py:138
+#: stock/status_codes.py:142
 msgid "Build order output completed"
 msgstr "Η έξοδος της σειράς κατασκευής ολοκληρώθηκε"
 
-#: stock/status_codes.py:139
+#: stock/status_codes.py:143
 msgid "Build order output rejected"
 msgstr "Η εντολή κατασκευής απορρίφθηκε"
 
-#: stock/status_codes.py:140
+#: stock/status_codes.py:144
 msgid "Consumed by build order"
 msgstr "Κατανάλωση με εντολή κατασκευής"
 
-#: stock/status_codes.py:143
+#: stock/status_codes.py:147
 msgid "Shipped against Sales Order"
 msgstr "Αποστολή έναντι Εντολής Πώλησης"
 
-#: stock/status_codes.py:146
+#: stock/status_codes.py:150
 msgid "Received against Purchase Order"
 msgstr "Λήφθηκε έναντι Εντολής Αγοράς"
 
-#: stock/status_codes.py:149
+#: stock/status_codes.py:153
 msgid "Returned against Return Order"
 msgstr "Επιστράφηκε έναντι Εντολής Αγοράς"
 
-#: stock/status_codes.py:152
+#: stock/status_codes.py:156
 msgid "Sent to customer"
 msgstr "Απεστάλη στον πελάτη"
 
-#: stock/status_codes.py:153
+#: stock/status_codes.py:157
 msgid "Returned from customer"
 msgstr "Επιστράφηκε από πελάτη"
+
+#: stock/status_codes.py:160
+msgid "Stock allocated"
+msgstr ""
+
+#: stock/status_codes.py:161
+msgid "Stock allocation edited"
+msgstr ""
+
+#: stock/status_codes.py:162
+msgid "Stock deallocated"
+msgstr ""
 
 #: stock/system_settings.py:12
 msgid "Delete Depleted Stock"
@@ -10905,23 +10956,23 @@ msgstr "Ημέρες μέχρι τη λήξη"
 msgid "You are receiving this email because you are subscribed to notifications for these parts"
 msgstr "Λαμβάνετε αυτό το email επειδή έχετε εγγραφεί σε ειδοποιήσεις για αυτά τα προϊόντα"
 
-#: users/admin.py:114
+#: users/admin.py:212
 msgid "Users"
 msgstr "Χρήστες"
 
-#: users/admin.py:115
+#: users/admin.py:213
 msgid "Select which users are assigned to this group"
 msgstr "Επιλέξτε ποιους χρήστες θα αντιστοιχίσετε σε αυτή την ομάδα"
 
-#: users/admin.py:149
+#: users/admin.py:247
 msgid "Personal info"
 msgstr "Προσωπικές πληροφορίες"
 
-#: users/admin.py:151
+#: users/admin.py:249
 msgid "Permissions"
 msgstr "Δικαιώματα"
 
-#: users/admin.py:154
+#: users/admin.py:252
 msgid "Important dates"
 msgstr "Σημαντικές ημερομηνίες"
 
@@ -10933,31 +10984,31 @@ msgstr ""
 msgid "Reauthentication is required to generate a token"
 msgstr ""
 
-#: users/authentication.py:67
+#: users/authentication.py:74
 msgid "INVE-W20: Password authentication not allowed due to MFA"
 msgstr ""
 
-#: users/authentication.py:86
+#: users/authentication.py:93
 msgid "Invalid token."
 msgstr ""
 
-#: users/authentication.py:89
+#: users/authentication.py:96
 msgid "User inactive or deleted."
 msgstr ""
 
-#: users/authentication.py:92 users/models.py:281
+#: users/authentication.py:99 users/models.py:281
 msgid "Token has been revoked"
 msgstr "Το διακριτικό έχει ανακληθεί"
 
-#: users/authentication.py:95
+#: users/authentication.py:102
 msgid "Token has expired"
 msgstr "Το διακριτικό έχει λήξει"
 
-#: users/authentication.py:100
+#: users/authentication.py:107
 msgid "Multi-factor authentication must be enabled for this account"
 msgstr ""
 
-#: users/authentication.py:140
+#: users/authentication.py:147
 msgid "OAuth2 tokens are not accepted for this endpoint"
 msgstr ""
 

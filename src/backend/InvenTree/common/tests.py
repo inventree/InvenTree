@@ -3,7 +3,6 @@
 import io
 import json
 import os
-import time
 import uuid
 from datetime import timedelta
 from http import HTTPStatus
@@ -23,6 +22,7 @@ from django.test.utils import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+import requests_mock
 from PIL import Image
 
 import common.validators
@@ -1777,35 +1777,78 @@ class CurrencyAPITests(InvenTreeAPITestCase):
         self.assertIn('base_currency', response.data)
         self.assertIn('exchange_rates', response.data)
 
-    def test_refresh_endpoint(self):
-        """Call the 'refresh currencies' endpoint."""
+    @requests_mock.Mocker()
+    def test_refresh_endpoint(self, m):
+        """Call the 'refresh currencies' endpoint.
+
+        The background worker is not running, so the update is performed immediately.
+        """
         from djmoney.contrib.exchange.models import Rate
+
+        url = reverse('api-currency-refresh')
 
         # Delete any existing exchange rate data
         Rate.objects.all().delete()
 
-        # Updating via the external exchange may not work every time
-        for _idx in range(5):
-            try:
-                self.post(
-                    reverse('api-currency-refresh'),
-                    expected_code=200,
-                    max_query_time=30,
-                )
-            except Exception:
-                continue
+        m.get(
+            'https://api.frankfurter.dev/v2/rates',
+            json=[
+                {'base': 'USD', 'quote': code, 'rate': 1.5}
+                for code in ['AUD', 'CAD', 'EUR']
+            ],
+        )
 
-            # There should be some new exchange rate objects now
-            if Rate.objects.all().exists():
-                # Exit early
-                return
+        response = self.post(url, expected_code=200)
 
-            # Delay and try again - might have problems with exchange rate endpoint
-            time.sleep(10)  # pragma: no cover
+        # The response describes the (completed) task
+        self.assertTrue(response.data['complete'])
+        self.assertTrue(response.data['success'])
+        self.assertEqual(response.data['task_id'], '')
 
-        raise TimeoutError(
-            'Could not refresh currency exchange data after 5 attempts'
-        )  # pragma: no cover
+        # There should be some new exchange rate objects now
+        self.assertTrue(Rate.objects.filter(currency='AUD').exists())
+
+        # A failed update is reported - and the existing rates are kept
+        m.get('https://api.frankfurter.dev/v2/rates', status_code=503)
+
+        response = self.post(url, expected_code=200)
+
+        self.assertTrue(response.data['complete'])
+        self.assertFalse(response.data['success'])
+        self.assertTrue(Rate.objects.filter(currency='AUD').exists())
+
+    def test_refresh_offloaded(self):
+        """With a background worker, the refresh is offloaded and the task ID returned."""
+        from InvenTree.tasks import refresh_exchange_rates
+
+        url = reverse('api-currency-refresh')
+
+        with mock.patch(
+            'InvenTree.tasks.offload_task', return_value='abc123'
+        ) as offload:
+            response = self.post(url, expected_code=404)
+
+        offload.assert_called_once_with(refresh_exchange_rates, group='currency')
+
+        # The task is not known to this (test) database: reported as not found
+        self.assertEqual(response.data['task_id'], 'abc123')
+        self.assertFalse(response.data['complete'])
+
+    def test_refresh_task(self):
+        """The refresh task fails if no exchange rates are stored."""
+        from InvenTree.tasks import refresh_exchange_rates
+
+        with mock.patch('InvenTree.tasks.update_exchange_rates', return_value=True):
+            refresh_exchange_rates()
+
+        for result in (False, None):
+            with (
+                mock.patch(
+                    'InvenTree.tasks.update_exchange_rates', return_value=result
+                ),
+                self.assertRaises(ValueError),
+            ):
+                refresh_exchange_rates()
 
 
 class NotesImageTest(InvenTreeAPITestCase):

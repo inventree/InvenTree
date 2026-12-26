@@ -16,7 +16,7 @@ BASE_EXCLUDE_FIELDS = (
     # Derived sorting fields
     'reference_int',
     'line_int',
-    # MPTT tree fields
+    # MPTT tree fields (default names - see mptt_exclude_fields() for custom names)
     'lft',
     'rght',
     'tree_id',
@@ -57,10 +57,26 @@ def audited_models() -> list:
     )
 
 
+def mptt_exclude_fields(model) -> tuple[str, ...]:
+    """Return the names of the MPTT tree structure fields for a model (empty if not an MPTT model).
+
+    These are internal bookkeeping values, which change for many nodes whenever the tree is
+    modified, so they are never recorded. Names are read from the model's MPTT options,
+    as an MPTTModel may rename them via MPTTMeta (e.g. left_attr).
+
+    Note: The parent field (parent_attr) is *not* excluded - re-parenting is a meaningful change.
+    """
+    if not (opts := getattr(model, '_mptt_meta', None)):
+        return ()
+
+    return (opts.left_attr, opts.right_attr, opts.tree_id_attr, opts.level_attr)
+
+
 def register_model(model, **kwargs) -> None:
     """Register a single model with django-auditlog, using the model's audit attributes."""
     exclude_fields = {
         *BASE_EXCLUDE_FIELDS,
+        *mptt_exclude_fields(model),
         *getattr(model, 'AUDIT_EXCLUDE_FIELDS', ()),
         *kwargs.pop('exclude_fields', ()),
     }

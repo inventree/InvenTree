@@ -1245,10 +1245,11 @@ class CurrencyTests(TestCase):
     def test_rates(self, requests_mocker):
         """Test exchange rate update."""
         # Patch setting for remote url
-        response_rates = {code: self.RATES.get(code, 1.0) for code in currency_codes()}
-        requests_mocker.get(
-            'https://api.frankfurter.app/latest', json={'rates': response_rates}
-        )
+        response_rates = [
+            {'base': 'USD', 'quote': code, 'rate': self.RATES.get(code, 1.0)}
+            for code in currency_codes()
+        ]
+        requests_mocker.get('https://api.frankfurter.dev/v2/rates', json=response_rates)
 
         # Initially, there will not be any exchange rate information
         rates = Rate.objects.all()
@@ -1559,6 +1560,52 @@ class TestSettings(InvenTreeTestCase):
         with in_env_context({TEST_ENV_NAME: "{'a': 1}"}):
             self.assertEqual(config.get_setting(TEST_ENV_NAME, None, typecast=dict), {})
 
+    def test_auth_methods(self):
+        """Test that authentication methods are never enabled unintentionally."""
+        env_name = 'INVENTREE_AUTH_METHODS'
+        disabled = {'basic': False, 'magic_link': False}
+
+        def check(file_value, env_value, expected):
+            """Check the result for the given config file and environment values."""
+            with (
+                self.subTest(file=file_value, env=env_value),
+                mock.patch.object(
+                    config,
+                    'load_config_data',
+                    return_value={'auth_methods': file_value},
+                ),
+                in_env_context({} if env_value is None else {env_name: env_value}),
+            ):
+                if env_value is None:
+                    os.environ.pop(env_name, None)
+
+                if expected is ValueError:
+                    with self.assertRaises(ValueError):
+                        config.get_auth_methods()
+                else:
+                    self.assertEqual(config.get_auth_methods(), expected)
+
+        # Default values
+        check(None, None, {'basic': True, 'magic_link': False})
+
+        # Values from the config file
+        check(disabled, None, disabled)
+        check({'basic': 'false'}, None, disabled)
+
+        # The environment only overrides the methods which it specifies
+        check(disabled, '', disabled)
+        check(disabled, '{}', disabled)
+        check(disabled, '{"magic_link": true}', {'basic': False, 'magic_link': True})
+        check(disabled, '{"basic": true}', {'basic': True, 'magic_link': False})
+        check({'basic': True}, '{"basic": false}', disabled)
+        check(disabled, '{"basic": "false"}', disabled)
+
+        # Invalid values must not fall back to the defaults
+        for value in ['{basic: false}', "{'basic': false}", 'false', '["basic"]']:
+            check(disabled, value, ValueError)
+
+        check(['basic'], None, ValueError)
+
     def test_instance_id(self):
         """Test get_instance_id."""
         val = get_global_setting('INVENTREE_INSTANCE_ID')
@@ -1585,6 +1632,102 @@ class TestSettings(InvenTreeTestCase):
 
         # Override always returns the ID
         self.assertEqual(val, version.inventree_identifier(override_announce=True))
+
+    def test_install_type_matches_tasks(self):
+        """The install type detection in tasks.py must match the backend (config.inventreeInstaller)."""
+        import importlib.util
+
+        tasks_file = config.get_root_dir().joinpath('tasks.py')
+
+        if not tasks_file.exists():
+            self.skipTest('tasks.py is not available')
+
+        spec = importlib.util.spec_from_file_location(
+            'inventree_root_tasks', tasks_file
+        )
+        tasks = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(tasks)
+
+        flags = [
+            'INVENTREE_PKG_INSTALLER',
+            'INVENTREE_DEVCONTAINER',
+            'INVENTREE_DOCKER',
+            'READTHEDOCS',
+        ]
+
+        cases = [
+            ({'INVENTREE_PKG_INSTALLER': 'PKG'}, 'PKG'),
+            ({'INVENTREE_PKG_INSTALLER': 'PKG', 'INVENTREE_DOCKER': 'True'}, 'PKG'),
+            ({'INVENTREE_DEVCONTAINER': 'True'}, 'DEV'),
+            ({'INVENTREE_DEVCONTAINER': 'True', 'INVENTREE_DOCKER': 'True'}, 'DEV'),
+            ({'INVENTREE_DOCKER': 'True'}, 'DOC'),
+        ]
+
+        for envs, expected in cases:
+            with (
+                in_env_context({}),
+                mock.patch.object(tasks, 'get_version_vals', return_value={}),
+                mock.patch.object(config, 'load_version_file'),
+            ):
+                for flag in flags:
+                    os.environ.pop(flag, None)
+                os.environ.update(envs)
+
+                self.assertEqual(tasks.get_install_type(), expected, envs)
+                self.assertEqual(config.inventreeInstaller(), expected, envs)
+
+        # Bare metal / unknown: tasks.py reports None, the backend None or 'GIT' (for a git checkout)
+        with (
+            in_env_context({}),
+            override_settings(DOCKER=False),
+            mock.patch.object(tasks, 'get_version_vals', return_value={}),
+            mock.patch.object(config, 'load_version_file'),
+        ):
+            for flag in flags:
+                os.environ.pop(flag, None)
+            self.assertIsNone(tasks.get_install_type())
+            self.assertIn(config.inventreeInstaller(), [None, 'GIT'])
+
+        # ReadTheDocs is only reported by tasks.py
+        with (
+            in_env_context({'READTHEDOCS': 'True'}),
+            mock.patch.object(tasks, 'get_version_vals', return_value={}),
+        ):
+            for flag in flags[:-1]:
+                os.environ.pop(flag, None)
+            self.assertEqual(tasks.get_install_type(), 'RTD')
+
+        # Package installs mark themselves in the VERSION file
+        with (
+            in_env_context({}),
+            mock.patch.object(
+                tasks,
+                'get_version_vals',
+                return_value={'INVENTREE_PKG_INSTALLER': 'PKG'},
+            ),
+        ):
+            for flag in flags:
+                os.environ.pop(flag, None)
+            self.assertEqual(tasks.get_install_type(), 'PKG')
+
+            # ...which is required for path based detection
+            with mock.patch.object(
+                tasks.sys, 'argv', ['/opt/inventree/env/bin/invoke', 'version']
+            ):
+                self.assertTrue(tasks.is_pkg_installer_by_path())
+
+        # A bare metal install at the package installer's path is not a package install
+        with (
+            in_env_context({}),
+            mock.patch.object(tasks, 'get_version_vals', return_value={}),
+            mock.patch.object(
+                tasks.sys, 'argv', ['/opt/inventree/env/bin/invoke', 'version']
+            ),
+        ):
+            for flag in flags:
+                os.environ.pop(flag, None)
+            self.assertIsNone(tasks.get_install_type())
+            self.assertFalse(tasks.is_pkg_installer_by_path())
 
 
 class TestInstanceName(InvenTreeTestCase):
