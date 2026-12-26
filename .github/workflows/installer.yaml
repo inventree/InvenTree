@@ -114,6 +114,22 @@ jobs:
           cd /srv/apt
           dpkg-scanpackages . | sudo tee Packages
           echo "deb [trusted=yes] file:/srv/apt ./" | sudo tee /etc/apt/sources.list.d/local.list
+      - name: Validate - dry run
+        if: matrix.scenario == 'install'
+        # A dry run must print the commands, but must not change the system
+        run: |
+          snapshot() {
+            sudo find /etc/apt /usr/share/keyrings -type f -exec sha256sum {} + | sort
+            dpkg-query -W
+          }
+          snapshot > before.txt
+          sudo bash contrib/install.sh stable --dry-run > dry-run.log
+          cat dry-run.log
+          snapshot > after.txt
+          diff before.txt after.txt
+          grep -q "sudo curl .*InvenTree.gpg" dry-run.log
+          grep -q "sudo curl .*inventree.list" dry-run.log
+          grep -q "sudo apt-get install inventree" dry-run.log
       - name: Run installer
         if: matrix.scenario == 'install'
         run: sudo INVENTREE_SITE_URL="$INVENTREE_SITE_URL" bash contrib/install.sh stable
