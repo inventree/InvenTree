@@ -1436,6 +1436,8 @@ class PurchaseOrder(
         if len(bulk_create_items) > 0:
             # bulk_create() bypasses save()/clean() methods, so manual validation is required for each item
             for item in bulk_create_items:
+                # ensure a serial number is provided, if required by the part
+                item.validate_serial_required()
                 # run validation for items plugin.validate_batch_code
                 item.validate_batch_code()
                 # run validation for items plugin.validate_model_instance

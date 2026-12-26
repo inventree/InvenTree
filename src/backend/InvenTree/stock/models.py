@@ -1138,6 +1138,30 @@ class StockItem(
             except ValidationError as exc:
                 raise InvenTree.exceptions.field_validation_error(exc, 'serial')
 
+    def validate_serial_required(self):
+        """Ensure that this StockItem has a serial number, if required by the part.
+
+        This applies to new stock, and prevents an existing serial number from being removed.
+
+        Stock which already exists without a serial number remains valid. This includes any
+        item which is derived from another stock item (e.g. when splitting or disassembling),
+        as there is no opportunity to provide a serial number for these operations.
+        """
+        if self.serial or not self.part.is_serial_required:
+            return
+
+        if self.pk:
+            serialized = StockItem.objects.filter(pk=self.pk).exclude(
+                Q(serial=None) | Q(serial='')
+            )
+
+            if not serialized.exists():
+                return
+        elif self.parent:
+            return
+
+        self.part.validate_serial_required(self.serial)
+
     def validate_batch_code(self):
         """Ensure that the batch code is valid for this StockItem.
 
@@ -1166,6 +1190,7 @@ class StockItem(
         - The 'part' does not belong to itself
         - The location is not structural
         - Quantity must be 1 if the StockItem has a serial number
+        - A serial number is provided for new stock (if required by the part)
         """
         if self.location is not None and self.location.structural:
             raise ValidationError({
@@ -1218,6 +1243,9 @@ class StockItem(
                 raise ValidationError({
                     'part': _('Stock item cannot be created for virtual parts')
                 })
+
+            # A serial number may be required by the part
+            self.validate_serial_required()
         except PartModels.Part.DoesNotExist:
             # For some reason the 'clean' process sometimes throws errors because self.part does not exist
             # It *seems* that this only occurs in unit testing, though.
