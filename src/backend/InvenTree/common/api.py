@@ -228,14 +228,25 @@ class CurrencyViewSet(viewsets.GenericViewSet):
 
         return Response(response)
 
+    @extend_schema(responses={200: common.serializers.TaskDetailSerializer})
     @action(detail=False, methods=['post'], permission_classes=[IsAdminOrAdminScope])
     def refresh(self, request, *args, **kwargs):
-        """Performing a POST request will update currency exchange rates."""
-        from InvenTree.tasks import update_exchange_rates
+        """Performing a POST request will update currency exchange rates.
 
-        update_exchange_rates(force=True)
+        The update may take some time, so it is offloaded to the background worker.
+        The response describes the background task, which can be monitored via the task API.
+        If the background worker is not running, the update is performed immediately.
+        """
+        from InvenTree.tasks import offload_task, refresh_exchange_rates
 
-        return Response({'success': 'Exchange rates updated'})
+        try:
+            task_id = offload_task(refresh_exchange_rates, group='currency')
+        except Exception:
+            # The update was run synchronously, and failed
+            task_id = False
+
+        response = common.serializers.TaskDetailSerializer.from_task(task_id).data
+        return Response(response, status=response['http_status'])
 
 
 common_router.register('currency', CurrencyViewSet, basename='api-currency')
