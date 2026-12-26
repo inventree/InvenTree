@@ -246,7 +246,7 @@ function detect_envs() {
   echo "# POI03|    INVENTREE_SITE_URL=${INVENTREE_SITE_URL}"
 }
 
-function create_initscripts() {
+function setup_environment() {
 
   # Make sure python env exists
   if [[ -f "${APP_HOME}/env" ]]; then
@@ -287,20 +287,14 @@ function create_initscripts() {
   echo "# POI09| Setting up nginx to ${SETUP_NGINX_FILE}"
   # Always use the latest nginx config; important if new headers are added / needed for security
   cp ${APP_HOME}/contrib/packager.io/nginx.prod.conf ${SETUP_NGINX_FILE}
-  sed -i s/inventree-server:8000/localhost:6000/g ${SETUP_NGINX_FILE}
+  # Do not use 'localhost' here: if it resolves to multiple addresses (IPv4 and IPv6), nginx handles these as separate servers,
+  # and does not try them again for 10 seconds after a failed connection - e.g. while InvenTree is starting
+  sed -i s/inventree-server:8000/127.0.0.1:6000/g ${SETUP_NGINX_FILE}
   sed -i s=var/www=opt/inventree/data=g ${SETUP_NGINX_FILE}
   # Start nginx
   echo "# POI09| Starting nginx"
   ${INIT_CMD} start nginx
   echo "# POI09| Started nginx"
-
-  echo "# POI09| (Re)creating init scripts"
-  # This resets scale parameters to a known state
-  inventree scale web="1" worker="1"
-
-  echo "# POI09| Enabling InvenTree on boot"
-  ${INIT_CMD} enable inventree
-  echo "# POI09| Enabled InvenTree on boot"
 }
 
 function create_admin() {
@@ -328,13 +322,23 @@ function create_admin() {
 }
 
 function start_inventree() {
+  # The init scripts start the services, so all python packages must be installed before this point
+  echo "# POI15| (Re)creating init scripts"
+  # This resets scale parameters to a known state
+  inventree scale web="1" worker="1"
+
+  echo "# POI15| Enabling InvenTree on boot"
+  ${INIT_CMD} enable inventree
+  echo "# POI15| Enabled InvenTree on boot"
+
   echo "# POI15| Starting InvenTree"
   ${INIT_CMD} start inventree
   echo "# POI15| Started InvenTree"
 }
 
 function stop_inventree() {
-  echo "# POI11| Stopping InvenTree"
+  # The services do not exist yet on a new installation
+  echo "# POI11| Stopping InvenTree (if running)"
   ${INIT_CMD} stop inventree
   echo "# POI11| Stopped InvenTree"
 }

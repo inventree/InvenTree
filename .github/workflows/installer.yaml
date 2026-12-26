@@ -132,6 +132,11 @@ jobs:
         run: |
           systemctl is-active nginx
           test "$(sudo inventree config:get INVENTREE_SITE_URL)" = "$INVENTREE_SITE_URL"
+      - name: Validate - no failed service starts
+        if: matrix.scenario == 'install'
+        # The services must not be started before the python packages are installed
+        run: |
+          if sudo journalctl --no-pager -u 'inventree*' | grep -E "Failed with result|gunicorn: not found|INVE-E14"; then exit 1; fi
       - name: Validate - API
         run: |
           curl -fsS --retry 30 --retry-delay 5 --retry-all-errors "$INVENTREE_SITE_URL/api/" -o api.json
@@ -172,4 +177,5 @@ jobs:
         if: failure()
         run: |
           sudo systemctl --no-pager status 'inventree*' nginx || true
+          sudo tail -n 50 /var/log/nginx/error.log || true
           sudo journalctl --no-pager -n 500
