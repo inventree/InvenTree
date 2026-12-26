@@ -900,7 +900,7 @@ msgstr "Barcode does not match the expected model type"
 #: src/components/wizards/ImportPartWizard.tsx:566
 #: src/components/wizards/ImportPartWizard.tsx:691
 #: src/hooks/UseAdminMessages.tsx:65
-#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:45
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:83
 #: src/tables/bom/BomTable.tsx:711
 #: src/tables/settings/PendingTasksTable.tsx:68
 msgid "Success"
@@ -4427,7 +4427,7 @@ msgid "Shipment Date"
 msgstr "Shipment Date"
 
 #: src/components/tables/ColumnRenderers.tsx:847
-#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:28
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:29
 msgid "Currency"
 msgstr "Currency"
 
@@ -8738,27 +8738,43 @@ msgstr "Audit Log"
 msgid "Audit Log Settings"
 msgstr "Audit Log Settings"
 
-#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:33
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:34
 msgid "Rate"
 msgstr "Rate"
 
-#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:46
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:47
+msgid "Exchange Rates"
+msgstr "Exchange Rates"
+
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:48
+msgid "Updating exchange rates"
+msgstr "Updating exchange rates"
+
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:49
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:84
 msgid "Exchange rates updated"
 msgstr "Exchange rates updated"
 
-#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:53
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:50
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:90
+msgid "Exchange rate update failed"
+msgstr "Exchange rate update failed"
+
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:51
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:89
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:99
 msgid "Exchange rate update error"
 msgstr "Exchange rate update error"
 
-#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:63
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:110
 msgid "Refresh currency exchange rates"
 msgstr "Refresh currency exchange rates"
 
-#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:99
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:146
 msgid "Last fetched"
 msgstr "Last fetched"
 
-#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:100
+#: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:147
 msgid "Base currency"
 msgstr "Base currency"
 
@@ -9535,10 +9551,6 @@ msgstr "Barcodes"
 #: src/pages/Index/Settings/SystemSettings.tsx:132
 msgid "Display"
 msgstr "Display"
-
-#: src/pages/Index/Settings/SystemSettings.tsx:135
-#~ msgid "Exchange Rates"
-#~ msgstr "Exchange Rates"
 
 #: src/pages/Index/Settings/SystemSettings.tsx:161
 #: src/pages/Index/Settings/UserSettings.tsx:124
