@@ -139,6 +139,20 @@ To stop the automatic generation of an admin user, generate an empty file needs 
 By default, InvenTree is served internally on port 6000 and then proxied via Nginx. The config is placed in `/etc/nginx/sites-enabled/inventree.conf` and overwritten on each update. The location can be set with the environment variable `SETUP_NGINX_FILE`.
 This only serves an HTTP version of InvenTree, to use HTTPS (recommended for production) or customize any further an additional config file should be used.
 
+##### Direct Access
+
+Port 6000 only accepts connections from the server itself, so InvenTree can only be reached via Nginx. If a proxy on another machine has to connect directly to port 6000, set the environment variable `INVENTREE_WEB_ADDR`:
+
+```bash
+inventree config:set INVENTREE_WEB_ADDR=0.0.0.0
+inventree restart
+```
+
+Use `0.0.0.0` (all network interfaces) rather than the address of a single interface, as Nginx connects via `127.0.0.1`. To return to the default, run `inventree config:unset INVENTREE_WEB_ADDR` and restart InvenTree.
+
+!!! warning "Unencrypted Connections"
+    Port 6000 does not use HTTPS, and requests to this port bypass Nginx - including any access rules configured there. If direct access is enabled, use a firewall to ensure that only the proxy server can connect to this port.
+
 #### Extra Python Packages
 Extra python packages can be installed by setting the environment variable `SETUP_EXTRA_PIP`.
 
