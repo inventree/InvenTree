@@ -4,9 +4,7 @@ title: Advanced Topics
 
 ## Version Information
 
-Starting with version 0.12 (and later), InvenTree includes more version information.
-
-To view this information, navigate to the "About" page in the top menu bar and select "copy version information" on the bottom corner.
+To view InvenTree version information, navigate to the "About" page in the top menu bar and select "copy version information" on the bottom corner.
 
 ### Contained Information
 
