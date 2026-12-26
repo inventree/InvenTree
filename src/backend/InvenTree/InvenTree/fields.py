@@ -12,6 +12,7 @@ from django.utils.translation import gettext_lazy as _
 from djmoney.forms.fields import MoneyField
 from djmoney.models.fields import MoneyField as ModelMoneyField
 from djmoney.models.validators import MinMoneyValidator
+from rest_framework.fields import JSONField as RestJSONField
 from rest_framework.fields import URLField as RestURLField
 from rest_framework.fields import empty
 from rest_framework.relations import PrimaryKeyRelatedField
@@ -21,7 +22,20 @@ import InvenTree.ready
 from common.currency import currency_code_default
 from common.settings import get_global_setting
 
-from .validators import AllowedURLValidator, allowable_url_schemes
+from .validators import (
+    AllowedURLValidator,
+    allowable_url_schemes,
+    validate_json_null_characters,
+)
+
+
+class InvenTreeRestJSONField(RestJSONField):
+    """Custom JSON field for DRF, which rejects any value containing NUL characters."""
+
+    def __init__(self, **kwargs):
+        """Add validation against NUL characters."""
+        super().__init__(**kwargs)
+        self.validators.append(validate_json_null_characters)
 
 
 class InvenTreeRestURLField(RestURLField):
