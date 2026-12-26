@@ -48,8 +48,8 @@ else
   update_checks $2
 fi
 
-# create processes
-create_initscripts
+# set up python environment and nginx
+setup_environment
 create_admin
 
 # run updates
@@ -61,6 +61,7 @@ if [[ "${SETUP_CONF_LOADED}" = "true" ]]; then
 fi
 set_site
 export SETUP_INITIALIZING=0
+# create and start processes
 start_inventree
 
 # show info
