@@ -12,7 +12,7 @@ The `SupplierMixin` class enables plugins to integrate with external suppliers, 
 - Create initial Stock
 
 !!! info "Supplier Setting"
-    The `SupplierMixin` inherits from the [SettingsMixin](./settings.md), and automatically adds a required `SUPPLIER` setting to the plugin. This setting selects the supplier [company](../../concepts/company.md#suppliers) in InvenTree which the plugin integrates with, and is available to the plugin via the `supplier_company` property. A plugin which uses the `SupplierMixin` does not need to add the `SettingsMixin` itself.
+    The `SupplierMixin` inherits from the [SettingsMixin](./settings.md), and automatically adds a required `SUPPLIER` setting to the plugin. This setting selects the supplier [company](../../purchasing/supplier.md) in InvenTree which the plugin integrates with, and is available to the plugin via the `supplier_company` property. A plugin which uses the `SupplierMixin` does not need to add the `SettingsMixin` itself.
 
 ### Import Process
 

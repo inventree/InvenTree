@@ -12,7 +12,7 @@ Pricing information can be determined from multiple sources:
 | Pricing Source | Description | Linked to |
 | --- | --- | ---|
 | Internal Price | How much a part costs to make | [Part](../part/index.md) |
-| Supplier Price | The price to theoretically purchase a part from a given supplier (with price-breaks) | [Supplier](../concepts/company.md#suppliers) |
+| Supplier Price | The price to theoretically purchase a part from a given supplier (with price-breaks) | [Supplier](../purchasing/supplier.md) |
 | Purchase Cost | Historical cost information for parts purchased | [Purchase Order](../purchasing/purchase_order.md) |
 | BOM Price | Total price for an assembly (total price of all component items) | [Part](../part/index.md) |
 
@@ -53,7 +53,7 @@ The permissions within the *Pricing* role apply as follows:
 If a user does not have *view* permission for the *Pricing* role, the *Pricing* tab is hidden on the part detail page, and cached pricing fields are omitted from part and BOM data returned via the API.
 
 !!! info "Other Pricing Sources"
-    Some of the data used to calculate part pricing is covered by other roles. [Supplier price breaks](../concepts/company.md#supplier-part-pricing) are covered by the *Purchase Orders* role. Within the *Pricing* tab, the *Purchase History* and *Supplier Pricing* sections are only displayed if the user also has *view* permission for the *Purchase Orders* role, and the *Sale Pricing* and *Sale History* sections are only displayed if the user also has *view* permission for the *Sales Orders* role.
+    Some of the data used to calculate part pricing is covered by other roles. [Supplier price breaks](../purchasing/supplier.md#supplier-part-pricing) are covered by the *Purchase Orders* role. Within the *Pricing* tab, the *Purchase History* and *Supplier Pricing* sections are only displayed if the user also has *view* permission for the *Purchase Orders* role, and the *Sale Pricing* and *Sale History* sections are only displayed if the user also has *view* permission for the *Sales Orders* role.
 
 
 ## Pricing Tab
@@ -106,12 +106,12 @@ If the Part is designated as *purchaseable*, then historical purchase cost infor
 
 If supplier pricing information is available, this can be also used to determine price range data.
 
-Supplier price breaks are specified *per pack* of the supplier part. When calculating supplier pricing for a part, the price of each supplier price break is divided by the [pack quantity](../concepts/company.md#supplier-part-pack-size) of the supplier part, so that the resulting price is expressed per unit of the base part. This allows pricing from supplier parts with different pack sizes to be compared directly.
+Supplier price breaks are specified *per pack* of the supplier part. When calculating supplier pricing for a part, the price of each supplier price break is divided by the [pack quantity](../purchasing/supplier.md#supplier-part-pack-size) of the supplier part, so that the resulting price is expressed per unit of the base part. This allows pricing from supplier parts with different pack sizes to be compared directly.
 
 !!! info "Example"
     If a supplier sells a part in packs of 100, at a price of $11.55 per pack, the supplier pricing for the part is $0.1155 per unit.
 
-Refer to the [supplier part pricing](../concepts/company.md#supplier-part-pricing) documentation for more information.
+Refer to the [supplier part pricing](../purchasing/supplier.md#supplier-part-pricing) documentation for more information.
 
 {{ image("part/pricing_supplier.png", "Supplier Pricing") }}
 

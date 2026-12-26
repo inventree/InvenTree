@@ -237,7 +237,7 @@ If a supplier uses non-standard ECIA data identifiers, override the `ecia_field_
 
 ### Supplier Company
 
-Each supplier barcode plugin is associated with a supplier [company](../../concepts/company.md#suppliers), which is used to filter the matching parts and purchase orders. The supplier is read from the `SUPPLIER_ID` plugin setting.
+Each supplier barcode plugin is associated with a supplier [company](../../purchasing/supplier.md), which is used to filter the matching parts and purchase orders. The supplier is read from the `SUPPLIER_ID` plugin setting.
 
 If the `SUPPLIER_ID` setting is not set, and the plugin defines a `DEFAULT_SUPPLIER_NAME` attribute, the plugin searches for a single supplier company whose name contains this value. If exactly one match is found, the `SUPPLIER_ID` setting is set automatically.
 

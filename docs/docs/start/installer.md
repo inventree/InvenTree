@@ -135,16 +135,9 @@ By default, the installer uses a SQLite database, stored at `/opt/inventree/data
 !!! warning "SQLite Performance"
     SQLite is not recommended for production use, as it is not designed for high concurrency. Refer to the [database concurrency](../concepts/concurrency.md#sqlite-limitations) documentation for more information.
 
-## Moving Data
+## Migrating Data
 
-To change the data storage location, link the new location to `/opt/inventree/data`. A rough outline of steps to achieve this could be:
-
-- Shut down the app service(s) `inventree` and webserver `nginx`
-- Copy data to the new location
-- Check everything was transferred successfully
-- Delete the old location
-- Create a symlink from the old location to the new one
-- Start up the services again
+Refer to the [data migration guide](./migrate.md#migrating-data-to-a-different-database) for instructions on moving InvenTree data to a new installation or database.
 
 ## Updating InvenTree
 

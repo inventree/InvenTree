@@ -94,9 +94,10 @@ nav:
       - React Frontend: develop/react-frontend.md
     - Project Details:
       - Governance: project/governance.md
-      - Project Security: security.md
+      - Project Security: project/security.md
       - Sponsored Resources: project/sponsored_resources.md
-      - Privacy: privacy.md
+      - Privacy: project/privacy.md
+      - Threat Model: project/threat_model.md
   - Concepts:
     - Terminology: concepts/terminology.md
     - User Interface:
@@ -106,7 +107,6 @@ nav:
       - Forms: concepts/ui/forms.md
       - Global Search: concepts/ui/global_search.md
     - User Permissions: concepts/permissions.md
-    - Threat Model: concepts/threat_model.md
     - Physical Units: concepts/units.md
     - Companies: concepts/company.md
     - Custom States: concepts/custom_states.md
@@ -180,6 +180,8 @@ nav:
     - Example Build Order: manufacturing/example.md
   - Purchasing:
     - Purchasing: purchasing/index.md
+    - Suppliers: purchasing/supplier.md
+    - Manufacturers: purchasing/manufacturer.md
     - Purchase Orders: purchasing/purchase_order.md
   - Sales:
     - Sales: sales/index.md
@@ -353,8 +355,6 @@ plugins:
         'sref/error-codes.md': 'settings/error_codes.md'
         'plugins/mixins/navigation.md': 'plugins/mixins/ui.md' # NavigationMixin was removed
         'settings/permissions.md': 'concepts/permissions.md' # Page was moved
-        'purchasing/supplier.md': 'concepts/company.md' # Page was merged
-        'purchasing/manufacturer.md': 'concepts/company.md' # Page was merged
 
 # Extensions
 markdown_extensions:

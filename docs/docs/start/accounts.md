@@ -60,3 +60,7 @@ Log into the machine running the InvenTree server, and run the following command
     ```
 
 The system will prompt you to enter a new password for the specified user account.
+
+### Remove Multi-Factor Authentication
+
+If a user has lost access to all of their multi-factor authentication methods, refer to the instructions to [remove MFA for a user](../settings/MFA.md#remove-mfa-for-a-user).

@@ -75,11 +75,11 @@ If a part is designated as *Purchaseable* it can be purchased from external supp
 
 #### Suppliers
 
-A [Supplier](../concepts/company.md#suppliers) is an external vendor who provides goods or services.
+A [Supplier](../purchasing/supplier.md) is an external vendor who provides goods or services.
 
 #### Supplier Parts
 
-Purchaseable parts can be linked to [Supplier Parts](../concepts/company.md#supplier-parts). A supplier part represents an individual piece or unit that is procured from an external vendor.
+Purchaseable parts can be linked to [Supplier Parts](../purchasing/supplier.md#supplier-parts). A supplier part represents an individual piece or unit that is procured from an external vendor.
 
 #### Purchase Orders
 
@@ -122,7 +122,7 @@ It is possible to track parts using physical quantity values, such as *metres* o
 
 ### Supplier Part Units
 
-A [supplier part](../concepts/company.md#supplier-parts) may be sold in a different quantity or unit than is used to track the base part - for example, wire which is tracked in metres might be purchased in 100 foot reels. This is handled by the [pack quantity](../concepts/company.md#supplier-part-pack-size) of the supplier part, which can be specified in any unit *which is compatible with the base unit*. The pack quantity is automatically converted into the units of the base part.
+A [supplier part](../purchasing/supplier.md#supplier-parts) may be sold in a different quantity or unit than is used to track the base part - for example, wire which is tracked in metres might be purchased in 100 foot reels. This is handled by the [pack quantity](../purchasing/supplier.md#supplier-part-pack-size) of the supplier part, which can be specified in any unit *which is compatible with the base unit*. The pack quantity is automatically converted into the units of the base part.
 
 !!! info "Example: Supplier Part Units"
     If the base part has a unit of `metres`, then valid pack quantities for any supplier parts would include `100 ft`, `50 cm`, `12 inches` (etc). A pack quantity of `100 ft` is equivalent to 30.48 metres.

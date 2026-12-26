@@ -20,8 +20,7 @@ Raise an issue if none of these options work.
 ### INVE-E2
 **Wrong Invoke Path**
 
-The used invoke executable is the wrong one. InvenTree needs to have
-You probably have a reference to invoke or a directory with invoke in your PATH variable that is not in InvenTrees virtual environment. You can check this by running `which invoke` and `which python` in your installations base directory and compare the output. If they are not the same, you need to adjust your PATH variable to point to the correct virtual environment before it lists other directories with invoke.
+The incorrect `invoke` executable was called. You probably have a reference to invoke or a directory with invoke in your PATH variable that is not in InvenTrees virtual environment. You can check this by running `which invoke` and `which python` in your installations base directory and compare the output. If they are not the same, you need to adjust your PATH variable to point to the correct virtual environment before it lists other directories with invoke.
 
 ### INVE-E3
 **Report Context use custom QuerySet**
@@ -133,7 +132,7 @@ An API request attempted to modify an object that is currently locked by another
 
 The request will return a `409 Conflict` response. Retry the request after the other process has completed its operation.
 
-#### INVE-E22
+### INVE-E22
 **Database migration files do not match this release - Backend**
 
 The database migration files on disk do not match the list of migration files which ship with this version of InvenTree. To protect your database, InvenTree refuses to run database migrations (or to merge conflicting migrations) until this is resolved.
@@ -209,7 +208,7 @@ It is recommended to run InvenTree in production mode for better security and pe
 ### INVE-W5
 **Background worker process not running - Backend**
 
-The background worker seems to not be running. This is detected by a heartbeat that runs all 5 minutes - this error triggers after not being run in the last 10 minutes.
+The background worker seems to not be running. The worker runs a "heartbeat" task every minute - this warning is raised if the task has not been run in the last 10 minutes.
 Check if the process for background workers is running and reaching the database. Steps vary between deployment methods.
 See [Background Worker Information](../start/processes.md#background-worker).
 

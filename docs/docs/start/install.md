@@ -112,10 +112,10 @@ As part of the initial setup, an empty database needs to be created. Select the 
 
     **Install MySQL**
 
-    Install the required system packages:
+    Install the required system packages. Depending on your distribution, this installs either MySQL (Ubuntu) or MariaDB (Debian):
 
     ```
-    sudo apt-get install mysql-server libmysqlclient-dev
+    sudo apt-get install default-mysql-server default-libmysqlclient-dev pkg-config
     ```
 
     **Create Database and User**
@@ -280,7 +280,7 @@ Install the Python bindings for the database you created earlier:
 === "MySQL / MariaDB"
 
     ```
-    pip3 install mysqlclient mariadb
+    pip3 install mysqlclient
     ```
 
 === "SQLite"
@@ -444,7 +444,7 @@ The InvenTree installation is now complete!
 
 ### Check Security Posture
 
-Check the [threat modelling inputs](../concepts/threat_model.md), to ensure that your InvenTree installation is set up in the way that is assumed by the software design.
+Check the [threat modelling inputs](../project/threat_model.md), to ensure that your InvenTree installation is set up in the way that is assumed by the software design.
 
 ## Updating InvenTree
 

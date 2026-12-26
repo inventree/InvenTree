@@ -9,8 +9,8 @@ Tags are shared between all models that can be tagged.
 
 The following models can be tagged:
 - [Parts](../part/index.md)
-- [Supplier Parts](../concepts/company.md#supplier-parts)
-- [Manufacturer Part](../concepts/company.md#manufacturer-parts)
+- [Supplier Parts](../purchasing/supplier.md#supplier-parts)
+- [Manufacturer Part](../purchasing/manufacturer.md#manufacturer-parts)
 - [Stock Items](../stock/index.md#stock-item)
 - [Stock Location](../stock/index.md#stock-locations)
 

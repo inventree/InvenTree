@@ -79,10 +79,22 @@ Enter the package name into the form as shown below. You can add a path and a ve
 
 #### Local Directory
 
-Custom plugins can be placed in the `data/plugins/` directory, where they will be automatically discovered. This can be useful for developing and testing plugins, but can prove more difficult in production (e.g. when using Docker).
+Custom plugins can be placed in the local *plugins* directory, where they will be automatically discovered. This can be useful for developing and testing plugins, but can prove more difficult in production.
 
-!!! info "Git Tracking"
-    The `data/plugins/` directory is excluded from Git version tracking - any plugin files here will be hidden from Git
+=== "Docker"
+
+    Place plugins in the `plugins/` directory of the [external data volume](../start/docker.md#data-volume) (e.g. `./inventree-data/plugins/`). This directory is created automatically.
+
+=== "Package Installer"
+
+    Place plugins in the `/opt/inventree/src/backend/InvenTree/plugins/` directory.
+
+=== "Bare Metal"
+
+    Place plugins in the `/opt/inventree/src/backend/InvenTree/plugins/` directory.
+
+    !!! info "Git Tracking"
+        This directory is excluded from Git version tracking - any plugin files here will be hidden from Git
 
 !!! warning "Not Recommended For Production"
     Loading plugins via the local *plugins* directory is not recommended for production. If you cannot use PIP installation (above), specify a custom plugin directory (below) or use a [VCS](https://pip.pypa.io/en/stable/topics/vcs-support/) as a plugin install source.
@@ -94,7 +106,7 @@ If you wish to install plugins from local source, rather than PIP, it is better 
 To achieve this, set the `INVENTREE_PLUGIN_DIR` environment variable to the directory where locally sourced plugins are located. Refer to the [configuration options](../start/config.md#plugin-options) for further information.
 
 !!! info "Docker"
-    When running InvenTree in docker, a *plugins* directory is automatically created in the mounted data volume. Any plugins can be placed there, and will be automatically loaded when the server is started.
+    The docker image already sets this variable, to the `plugins/` directory in the external data volume.
 
 ## Additional Packages
 
