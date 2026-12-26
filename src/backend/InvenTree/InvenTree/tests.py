@@ -47,6 +47,7 @@ from InvenTree import apps
 from InvenTree.helpers_mixin import ClassProviderMixin, ClassValidationMixin
 from InvenTree.sanitizer import sanitize_svg
 from InvenTree.unit_test import InvenTreeTestCase, in_env_context
+from InvenTree.validators import validate_physical_units
 from part.models import Part, PartCategory
 from stock.models import StockItem, StockLocation
 
@@ -416,6 +417,16 @@ class ConversionTest(TestCase):
 
     def test_invalid_units(self):
         """Test conversion with bad units."""
+        for unit in ['=2-2', '2+', 'm)', '(m', 'm/0', 'm**m', 'degC*m', 'xyz']:
+            with (
+                self.subTest(unit=unit),
+                mock.patch('InvenTree.exceptions.log_error') as mock_log,
+            ):
+                with self.assertRaises(ValidationError):
+                    validate_physical_units(unit)
+
+                mock_log.assert_not_called()
+
         tests = {'3': '10', '13': '-?-', '-3': 'xyz', '-12': '-12', '1/0': '1/0'}
 
         for val, unit in tests.items():

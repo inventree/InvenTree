@@ -30,9 +30,10 @@ def validate_physical_units(unit):
     try:
         ureg(unit)
     except (
+        ArithmeticError,
         AssertionError,
         AttributeError,
-        pint.errors.UndefinedUnitError,
+        pint.errors.PintError,
         tokenize.TokenError,
     ):
         raise ValidationError(_('Invalid physical unit'))
