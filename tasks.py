@@ -340,7 +340,7 @@ def envcheck_python_version():
 def envcheck_invoke_cmd():
     """Checks if the rights invoke command for the current environment is used."""
     first_cmd = sys.argv[0].replace(sys.prefix, '')
-    intendded = ['/bin/invoke', '/bin/inv']
+    intended = ['/bin/invoke', '/bin/inv']
 
     correct_cmd: Optional[str] = None
     install_type = get_install_type()
@@ -348,10 +348,8 @@ def envcheck_invoke_cmd():
         return  # Skip invoke command check for Docker/RTD/DevContainer environments
     elif install_type == 'PKG' and not is_pkg_installer_by_path():
         correct_cmd = 'inventree run invoke'
-    else:
-        warning('Unknown environment, not checking used invoke command')
 
-    if first_cmd not in intendded:
+    if first_cmd not in intended:
         correct_cmd = correct_cmd if correct_cmd else 'invoke'
         error('INVE-W9 - Wrong Invoke Environment')
         error(
@@ -853,40 +851,13 @@ def install(
 # Default locations for InvenTree data files
 DEFAULT_DATA_DIR = '/opt/inventree/data'
 
-# Supported database types: engine -> (required python module, package which provides it)
-DATABASE_TYPES = {
-    'postgresql': ('psycopg', 'psycopg'),
-    'mysql': ('MySQLdb', 'mysqlclient'),
-    'sqlite3': ('sqlite3', None),
-}
 
-# Alternative names which are accepted for each database type
-DATABASE_ALIASES = {'postgres': 'postgresql', 'mariadb': 'mysql', 'sqlite': 'sqlite3'}
-
-
-def validate_database_type(db_type: str) -> str:
-    """Validate a user provided database type, and return the matching database engine."""
-    engine = db_type.strip().lower()
-    engine = DATABASE_ALIASES.get(engine, engine)
-
-    if engine not in DATABASE_TYPES:
-        raise Exit(
-            f"Invalid database type '{db_type}' - select from: {', '.join(DATABASE_TYPES)}",
-            code=1,
-        )
-
-    return engine
-
-
-def create_default_config(
-    config_file: Path, options: dict, database: Optional[dict] = None
-):
+def create_default_config(config_file: Path, options: dict):
     """Create a new configuration file, based on the provided template.
 
     Arguments:
         config_file: Path of the configuration file to create. Must not already exist.
         options: Mapping of configuration key (e.g. 'static_root') to file or directory path.
-        database: Mapping of database options (e.g. 'engine') to value.
     """
     content = (
         manage_py_dir().joinpath('config_template.yaml').read_text(encoding='utf-8')
@@ -902,18 +873,6 @@ def create_default_config(
         if count != 1:
             raise Exit(f"Could not set '{key}' in the configuration template", code=1)
 
-    if database:
-        block = '\n'.join([
-            'database:',
-            *(f'  {key}: {json.dumps(str(value))}' for key, value in database.items()),
-        ])
-        content, count = re.subn(
-            r'^database:[ \t]*$', lambda _: block, content, flags=re.MULTILINE
-        )
-
-        if count != 1:
-            raise Exit('Could not set database options in the template', code=1)
-
     config_file.parent.mkdir(parents=True, exist_ok=True)
 
     # Mode 'x' ensures that an existing file is never overwritten
@@ -924,7 +883,6 @@ def create_default_config(
 @task(
     help={
         'data_dir': f'Directory for InvenTree data files - static, media and backup (default: {DEFAULT_DATA_DIR})',
-        'db_type': f'Database type - select from: {", ".join(DATABASE_TYPES)}',
         'config_dir': "Directory for configuration and key files (default: 'config' directory within the source code)",
         'uv': 'Use UV package manager (experimental)',
         'verbose': 'Print verbose output from pip install commands',
@@ -935,7 +893,6 @@ def setup(
     c,
     data_dir: str = DEFAULT_DATA_DIR,
     config_dir: str = '',
-    db_type: str = '',
     uv: bool = False,
     verbose: bool = False,
 ):
@@ -949,9 +906,6 @@ def setup(
             f"The 'setup' task is only for bare metal installations (detected install type: '{install_type}')",
             code=1,
         )
-
-    # Validate user input before making any changes
-    engine = validate_database_type(db_type) if db_type else ''
 
     data_path = Path(data_dir).expanduser().resolve()
 
@@ -1032,13 +986,7 @@ def setup(
                     f"Configuration file '{config_file}' already exists - not modified"
                 )
             else:
-                database = {'engine': engine} if engine else {}
-
-                if engine == 'sqlite3':
-                    # The database is a local file, so no further options are required
-                    database['name'] = data_path.joinpath('database.sqlite3')
-
-                create_default_config(config_file, new_options, database)
+                create_default_config(config_file, new_options)
                 success(f"Created configuration file '{config_file}'")
 
             # Each of these functions creates the file if it does not already exist
@@ -1053,14 +1001,8 @@ def setup(
             code=1,
         )
 
-    # An existing config file (or environment variable) takes priority over --db-type
-    current = str(get_setting('INVENTREE_DB_ENGINE', 'database.engine') or '').lower()
-    current = DATABASE_ALIASES.get(current, current)
-
-    if engine and current and current != engine:
-        warning(
-            f"Database type '{engine}' was not applied - already configured as '{current}'"
-        )
+    # The database must be configured manually, in the config file or environment
+    engine = str(get_setting('INVENTREE_DB_ENGINE', 'database.engine') or '').lower()
 
     required = [
         ('INVENTREE_DB_ENGINE', 'database.engine'),
@@ -1068,7 +1010,7 @@ def setup(
         ('INVENTREE_SITE_URL', 'site_url'),
     ]
 
-    if current != 'sqlite3':
+    if 'sqlite' not in engine:
         required[2:2] = [
             ('INVENTREE_DB_USER', 'database.user'),
             ('INVENTREE_DB_PASSWORD', 'database.password'),

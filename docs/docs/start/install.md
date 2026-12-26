@@ -15,7 +15,7 @@ Follow the instructions below to install the required system packages, python mo
 !!! warning "Experienced Users Only"
     The following instructions assume a reasonably advanced level of system administration knowledge for a linux based OS
 
-### Install System Packages
+## Install System Packages
 
 Install required system packages (as superuser):
 
@@ -38,7 +38,7 @@ sudo apt-get install \
     On some systems, the dependencies for the `weasyprint` package might not be installed. Consider running through the [weasyprint installation steps](https://doc.courtbouillon.org/weasyprint/stable/first_steps.html) before moving forward.
 
 
-### Create InvenTree User
+## Create InvenTree User
 
 !!! warning "Running as Root"
     It is highly recommended that the InvenTree server is not run under root. The deployment instructions assume that InvenTree is installed and run from a different user account.
@@ -57,6 +57,7 @@ InvenTree uses the same directory layout as the [package installer](./installer.
 | --- | --- |
 | `/opt/inventree` | InvenTree source code |
 | `/opt/inventree/env` | Python virtual environment |
+| `/opt/inventree/config` | Configuration file and secret keys |
 | `/opt/inventree/data` | Data files - static files, uploaded media files and backups |
 
 Switch to the `inventree` user so commands are performed in the correct context:
@@ -65,48 +66,26 @@ Switch to the `inventree` user so commands are performed in the correct context:
 sudo su inventree
 ```
 
-### Create Required Directories
+## Download Source Code
 
-In addition to the location where the InvenTree source code is located, you will need to create some directories for storing data which will be served to the user (and thus must be available to the webserver). The location of these directories must be provided to the server via the [configuration options](./config.md).
-
-These directories are created under `/opt/inventree/data` once the source code has been downloaded (see below).
-
-#### Static Files
-
-InvenTree requires a directory for storage of [static files](./config.md#static-file-storage).
-
-!!! info "Read More"
-    Refer to the [proxy server documentation](./processes.md#proxy-server) for more details
-
-#### Media Files
-
-InvenTree requires a directory for storage of [user uploaded files](./config.md#uploaded-file-storage)
-
-!!! info "Read More"
-    Refer to the [proxy server documentation](./processes.md#proxy-server) for more details
-
-#### Backup Directory
-
-Location for storing [database backups](./config.md#backup-file-storage)
-
-### Download Source Code
-
-Download InvenTree source code into the `/opt/inventree` directory, and create the data directories:
+Download InvenTree source code into the `/opt/inventree` directory:
 
 ```
 cd /opt/inventree
 git clone https://github.com/inventree/inventree .
-mkdir -p data/static data/media data/backup
 ```
 
 The `env` and `data` directories are ignored by git, so they do not interfere with updating the source code.
 
-!!! info "Main Branch = Development"
+!!! info "main / stable Branch"
     The "main" branch of the InvenTree code base represents the "latest" (development) code. If you would like to use most recent "stable" release, target the `stable` branch.
+
+
+## Setup InvenTree Directory Structure
 
 ### Create Virtual Environment
 
-Create a python virtual environment for installing required Python packages and binaries:
+The Python packages required by the InvenTree server must be installed into the virtual environment. Create a python virtual environment for installing required Python packages and binaries:
 
 ```
 cd /opt/inventree
@@ -117,137 +96,161 @@ source ./env/bin/activate
 !!! info "(env) prefix"
     The shell prompt should now display the `(env)` prefix, showing that you are operating within the context of the python virtual environment
 
-### Install InvenTree Packages
+### Install invoke
 
-The Python packages required by the InvenTree server must be installed into the virtual environment.
+InvenTree uses the [invoke](./invoke.md) task runner for various setup and maintenance tasks - install it now:
 
 ```
 pip install --upgrade --ignore-installed invoke
 ```
 
-#### Install Python Bindings
+### Run First-Time Setup
 
-Depending on your database the python bindings must also be installed (into your virtual environment).
-
-For PostgreSQL install:
+Run the first-time setup task:
 
 ```
-pip3 install psycopg pgcli
+invoke setup
 ```
 
-For MySQL install:
+This performs the first-time setup of the InvenTree installation:
+
+- Installs the required Python packages
+- Creates the [configuration file](./config.md#configuration-file) at `/opt/inventree/config/config.yaml`
+- Creates the plugins file and secret key files, in the same directory
+- Creates the data directories, for [static files](./config.md#static-file-storage), [uploaded media files](./config.md#uploaded-file-storage) and [backups](./config.md#backup-file-storage)
+
+Existing files are never overwritten. The configuration and key files can only be read by the `inventree` user.
+
+#### Setup Options
+
+The available options can be displayed by running `invoke setup --help`:
 
 ```
-pip3 install mysqlclient mariadb
+{{ invoke_commands('setup --help') }}
 ```
 
-If all packages have been installed run:
+Refer to the sections below for more information on the [data directory](#data-directory) and [configuration directory](#configuration-directory) options.
 
-```
-invoke install
-```
-
-This installs all required Python packages using pip package manager. It also creates a (default) database configuration file which needs to be edited to meet user needs before proceeding (see next step below).
 
 ## Create Database
 
-As part of the initial setup, an empty database needs to be created. Follow the instructions below particular to your database engine of choice:
-
-### PostgreSQL
-
-!!! info "Minimum Version"
-    InvenTree requires a minimum PostgreSQL version of {{ config.extra.min_postgres_version }}.
-
-#### Install PostgreSQL
-
-Install required system packages:
+As part of the initial setup, an empty database needs to be created, and the matching Python bindings installed. Select the database you are installing:
 
 !!! info "Sudo Actions"
-    Perform sudo actions from a separate shell, as 'inventree' user does not have sudo access
+    Perform sudo actions from a separate shell, as the `inventree` user does not have sudo access. All other commands should be run as the `inventree` user.
 
-```
-sudo apt-get install postgresql postgresql-contrib libpq-dev
-```
+!!! warning "Username / Password"
+    Change the example username (`myuser`) and password (`mypass`) used below. You will need these values again, to configure the InvenTree database connection.
 
-And start the postgresql service:
+=== "PostgreSQL"
 
-```
-sudo service postgresql start
-```
+    !!! info "Minimum Version"
+        InvenTree requires a minimum PostgreSQL version of {{ config.extra.min_postgres_version }}.
 
-#### Create Database and User
+    **Install PostgreSQL**
 
-We need to create new database, and a postgres user to allow database access.
+    Install the required system packages:
 
-```
-sudo -u postgres psql
-```
+    ```
+    sudo apt-get install postgresql postgresql-contrib libpq-dev
+    ```
 
-You should now be in an interactive database shell:
+    And start the PostgreSQL service:
 
-```
-create database inventree;
-create user myuser with encrypted password 'mypass';
-grant all privileges on database inventree to myuser;
-```
+    ```
+    sudo service postgresql start
+    ```
 
-!!! info "Username / Password"
-    You should change the username and password from the values specified above. This username and password will also be for the InvenTree database connection configuration.
+    **Create Database and User**
 
-#### Install Postgresql client
+    Open an interactive database shell:
 
-If PostgreSQL and InvenTree are installed on separate servers / containers the PostgreSQL client has to be installed also where InvenTree is running.
+    ```
+    sudo -u postgres psql
+    ```
 
-```
-sudo apt-get install postgresql-client
-```
+    Create a new user, and a database which is owned by that user:
 
-### MySQL / MariaDB
+    ```
+    create user myuser with encrypted password 'mypass';
+    create database inventree owner myuser;
+    ```
 
-!!! info "Minimum Version"
-    InvenTree requires a minimum MySQL version of {{ config.extra.min_mysql_version }}.
+    Exit the database shell:
 
-#### Install Backend
+    ```
+    \q
+    ```
 
-To run InvenTree with the MySQL or MariaDB backends, a number of extra packages need to be installed:
+    **Install Python Bindings**
 
-!!! info "Sudo Actions"
-    Perform sudo actions from a separate shell, as 'inventree' user does not have sudo access
+    Install the Python bindings, as the `inventree` user (with the virtual environment activated):
 
-```
-sudo apt-get install mysql-server libmysqlclient-dev
-```
+    ```
+    pip3 install psycopg pgcli
+    ```
 
-#### Create Database
+    **Separate Database Server**
 
-Assuming the MySQL server is installed and running, login to the MySQL server as follows:
+    If PostgreSQL is installed on a separate server (or container), the PostgreSQL client must also be installed where InvenTree is running:
 
-```
-sudo mysql -u root
-```
+    ```
+    sudo apt-get install postgresql-client
+    ```
 
-Create a new database as follows:
+=== "MySQL / MariaDB"
 
-```
-mysql> CREATE DATABASE inventree;
-```
+    !!! info "Minimum Version"
+        InvenTree requires a minimum MySQL version of {{ config.extra.min_mysql_version }}.
 
-Create a new user with complete access to the database:
+    **Install MySQL**
 
-```
-mysql> CREATE USER 'myuser'@'%' IDENTIFIED WITH mysql_native_password BY 'mypass';
-mysql> GRANT ALL ON inventree.* TO 'myuser'@'%';
-mysql> FLUSH PRIVILEGES;
-```
+    Install the required system packages:
 
-Exit the mysql shell:
+    ```
+    sudo apt-get install mysql-server libmysqlclient-dev
+    ```
 
-```
-mysql> EXIT;
-```
+    **Create Database and User**
 
-!!! info "Username / Password"
-    You should change the username and password from the values specified above. This username and password will also be for the InvenTree database connection configuration.
+    Open an interactive database shell:
+
+    ```
+    sudo mysql -u root
+    ```
+
+    Create a new database, and a user with complete access to the database:
+
+    ```
+    CREATE DATABASE inventree;
+    CREATE USER 'myuser'@'%' IDENTIFIED BY 'mypass';
+    GRANT ALL ON inventree.* TO 'myuser'@'%';
+    FLUSH PRIVILEGES;
+    ```
+
+    Exit the database shell:
+
+    ```
+    EXIT;
+    ```
+
+    **Install Python Bindings**
+
+    Install the Python bindings, as the `inventree` user (with the virtual environment activated):
+
+    ```
+    pip3 install mysqlclient mariadb
+    ```
+
+=== "SQLite"
+
+    No setup is required, and no additional Python bindings are needed. The database file is created when the [database is initialized](#initialize-database).
+
+    !!! info "Database Configuration"
+        When you [edit the configuration file](#edit-configuration-file), set `engine` to `sqlite3`, and `name` to the path of the database file (e.g. `/opt/inventree/data/database.sqlite3`). The other database options are not required.
+
+    !!! warning "Not Recommended for Production"
+        SQLite should only be used for testing or development purposes. We recommend PostgreSQL or MySQL for production use. Refer to the [SQLite settings](./config.md#sqlite-settings) for more information.
 
 ## Configure InvenTree Options
 
@@ -259,11 +262,29 @@ Once the required software packages are installed and the database has been crea
 !!! info "Config Guidelines"
     Refer to the [configuration guidelines](./config.md) for full details.
 
-!!! info "Data Directories"
-    Set the `static_root`, `media_root` and `backup_dir` options (or the `INVENTREE_STATIC_ROOT`, `INVENTREE_MEDIA_ROOT` and `INVENTREE_BACKUP_DIR` environment variables) to `/opt/inventree/data/static`, `/opt/inventree/data/media` and `/opt/inventree/data/backup`.
+### Edit Configuration File
+
+Edit `/opt/inventree/config/config.yaml`, and set (at least) the following options. InvenTree will not start if any of these are missing:
+
+```yaml
+database:
+  engine: postgresql  # or 'mysql' / 'sqlite3'
+  name: inventree
+  user: myuser
+  password: mypass
+  host: localhost
+  port: 5432  # 3306 for MySQL / MariaDB
+
+site_url: 'http://localhost:8000'
+```
+
+The file already contains an entry for each of these options. Edit the existing entries (removing the leading `#` where required), rather than adding duplicates. The data directories have already been set by `invoke setup`.
 
 !!! warning "Configure Database"
-    Ensure database settings are correctly configured before proceeding to the next step! In particular, check that the database connection settings match the database you have created in the previous step.
+    Ensure that the database connection settings match the database you have created in the previous step.
+
+!!! info "Site URL"
+    Set `site_url` to the address which users will enter in their browser to access InvenTree.
 
 ## Initialize Database
 
