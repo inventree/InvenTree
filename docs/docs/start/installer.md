@@ -59,39 +59,47 @@ Defaults are to use branch `stable` and publisher `inventree`.
 For example to install the `master` (latest) InvenTree code:
 
 ```bash
-install master inventree
+bash install.sh master inventree
 ```
 
-To install from branch master and publisher matmair the install command would be.
+To install from branch master and publisher matmair the install command would be:
+
 ```bash
-install master matmair
+bash install.sh master matmair
 ```
 
 Furthermore there are several command flags for advanced usage:
-`--help` to show all options
-`--version` to print the version of the install script
-`--dry-run` to print but not execute the commands that would change system files
+
+- `--help` to show all options
+- `--version` to print the version of the install script
+- `--dry-run` to print but not execute the commands that would change system files
+- `--no-call` to prevent [external calls](#external-calls)
 
 ### Manual Install
 
-The steps below are for Ubuntu 20.04 LTS, the current instructions for Ubuntu and Debian  can be found [here](https://packager.io/gh/inventree/InvenTree).
+The steps below are for Ubuntu 24.04 LTS. For the other supported distributions, replace `ubuntu/24.04` with `ubuntu/26.04` or `debian/13`.
 
-Add the key needed for validating the packages.
+Add the key needed for validating the packages:
+
 ```bash
-wget -qO- https://dl.packager.io/srv/inventree/InvenTree/key | sudo apt-key add -
+sudo apt-get install curl
+sudo curl -fsSL https://go.packager.io/srv/deb/inventree/InvenTree/gpg-key.gpg -o /usr/share/keyrings/InvenTree.gpg
 ```
 
-Add the package list to the package manager source list.
+Add the package list to the package manager source list:
+
 ```bash
-sudo wget -O /etc/apt/sources.list.d/inventree.list https://dl.packager.io/srv/inventree/InvenTree/stable/installer/ubuntu/20.04.repo
+curl -fsSL https://go.packager.io/srv/inventree/InvenTree/stable/installer/ubuntu/24.04.list | sudo tee /etc/apt/sources.list.d/inventree.list
 ```
 
-Update the local package index.
+Update the local package index:
+
 ```bash
 sudo apt-get update
 ```
 
-Install the InvenTree package itself. This step might take multiple minutes.
+Install the InvenTree package itself. This step might take multiple minutes:
+
 ```bash
 sudo apt-get install inventree
 ```
@@ -108,9 +116,15 @@ By default, a public AWS service is used to resolve the public IP address of the
 
 #### Admin User
 
-By default, an admin user is automatically generated with username `admin`, mail `admin@example.com` and a dynamic password that is saved to `/etc/inventree/admin_password`.
-These values can be customized with the environment variables `INVENTREE_ADMIN_USER`, `INVENTREE_ADMIN_EMAIL` and `INVENTREE_ADMIN_PASSWORD`.
-To stop the automatic generation of an admin user, generate an empty file needs to be placed at `/etc/inventree/admin_password`.
+By default, an admin user is automatically generated with username `admin`, mail `admin@example.com` and a random password that is saved to `/etc/inventree/admin_password.txt`. This file can only be read by the root user:
+
+```bash
+sudo cat /etc/inventree/admin_password.txt
+```
+
+These values can be customized with the environment variables `INVENTREE_ADMIN_USER`, `INVENTREE_ADMIN_EMAIL` and `INVENTREE_ADMIN_PASSWORD`. If you provide a password, it is not saved to the file.
+
+To stop the automatic generation of an admin user, set the environment variable `SETUP_ADMIN_NOCREATION` to `true`, or create an empty file at `/etc/inventree/admin_password.txt` before running the installer.
 
 #### Web Config
 
@@ -122,7 +136,7 @@ Extra python packages can be installed by setting the environment variable `SETU
 
 #### Database Options
 
-The used database backend can be configured with environment variables (before the first setup) or in the config file after the installation. Check the [configuration section](./config.md#database-options) for more information.
+By default, the installer uses a SQLite database, stored at `/opt/inventree/data/database.sqlite3`. For production use, we recommend that you select a different database. The database backend can be configured with environment variables (before the first setup) or in the config file after the installation. Check the [configuration section](./config.md#database-options) for more information.
 
 !!! warning "SQLite Performance"
     SQLite is not recommended for production use, as it is not designed for high concurrency. Refer to the [database concurrency](../concepts/concurrency.md#sqlite-limitations) documentation for more information.
@@ -161,7 +175,7 @@ More instances of the worker can be instantiated from the command line. This is 
 This sample script launches 3 services. By default, 1 is launched.
 
 ```bash
-inventree scale worker=3
+sudo inventree scale worker=3
 ```
 
 ### Environment Variables
@@ -172,7 +186,7 @@ Use the configuration file where possible, as it is kept on uninstall and can ea
 
 ### Invoke
 
-Many InvenTree administration operations run using the `invoke` tool. When installed via the package installer, all `invoke` commands need the `inventree run` prefix - refer to [running invoke commands](./invoke.md#running-invoke-commands).
+Many InvenTree administration operations run using the `invoke` tool. When installed via the package installer, all `invoke` commands need the `sudo inventree run` prefix - refer to [running invoke commands](./invoke.md#running-invoke-commands).
 
 ### Viewing Logs
 

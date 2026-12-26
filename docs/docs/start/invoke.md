@@ -52,11 +52,14 @@ The way that `invoke` commands are run depends on how InvenTree was installed. F
 
 === "Package Installer"
 
-    Add the `inventree run` prefix to the command:
+    Add the `sudo inventree run` prefix to the command:
 
     ```
-    inventree run invoke version
+    sudo inventree run invoke version
     ```
+
+    !!! info "User Account"
+        Use `sudo` from your own user account. The `inventree run` command then automatically switches to the `inventree` user, so that any new files have the correct ownership. Do not run the `invoke` command directly as the root user.
 
 === "Bare Metal"
 

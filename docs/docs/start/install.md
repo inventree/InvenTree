@@ -36,7 +36,7 @@ Install the required system packages:
     The following packages are required on a debian system. A different distribution may require a slightly different set of packages
 
 !!! info "Python Version"
-    InvenTree requires a modern Python version [check here]({{ sourcefile("CONTRIBUTING.md") }}) for the current minimums.
+    InvenTree requires a minimum Python version of {{ config.extra.min_python_version }}.
 
 ```
 sudo apt-get update

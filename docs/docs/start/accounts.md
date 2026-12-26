@@ -28,7 +28,7 @@ Another way to create an administrator account is to use the `superuser` command
 === "Package Installer"
 
     ```
-    inventree run invoke superuser
+    sudo inventree run invoke superuser
     ```
 
 === "Bare Metal"
@@ -63,7 +63,7 @@ Log into the machine running the InvenTree server, and run the following command
 === "Package Installer"
 
     ```
-    inventree run env/bin/python src/backend/InvenTree/manage.py changepassword <username>
+    sudo inventree run env/bin/python src/backend/InvenTree/manage.py changepassword <username>
     ```
 
 === "Bare Metal"

@@ -18,9 +18,6 @@ The InvenTree docker image contains all the required system packages, python mod
 !!! tip "Docker Compose"
     The InvenTree container requires linking with other docker containers (such as a database backend, and a file server) for complete operation. Refer to the [docker compose](#docker-compose) instructions to get up and running
 
-!!! warning "Check the version"
-    Please make sure you are reading the [STABLE](https://docs.inventree.org/en/stable/start/docker/) documentation when using the stable docker image tags.
-
 !!! warning "Assumed Knowledge"
     A very basic understanding of [Docker](https://www.docker.com/) and [docker compose](https://docs.docker.com/compose/) is assumed, for the following setup guides.
 
@@ -133,14 +130,18 @@ If you are connecting the docker container to a postgresql database newer than v
 
 ### Volume Mapping
 
-When configuring a docker install, sometimes a misconfiguration can cause peculiar issues where it seems that the installation is functioning correctly, but uploaded files and plugins do not "persist" across sessions. In such cases, the "mounted" volume has not mapped to a directory on your local filesystem. This may occur if you have tried multiple setup options without clearing existing volume bindings.
+When configuring a docker install, sometimes a misconfiguration can cause peculiar issues where it seems that the installation is functioning correctly, but uploaded files and plugins do not "persist" across sessions. In such cases, the "mounted" volume has not mapped to a directory on your local filesystem.
 
-!!! tip "Start with a clean slate"
-    To prevent such issues, it is recommended that you start with a "clean slate" if you have previously configured an InvenTree installation under docker.
+Check that the `INVENTREE_EXT_VOLUME` variable in the `.env` file specifies the directory where your data is stored. A relative path (such as the default `./inventree-data`) is relative to the directory which contains the `docker-compose.yml` file, so starting InvenTree from a different directory results in a new, empty installation.
 
-If you have previously setup InvenTree, remove existing volume bindings using the following command:
+To display the directories which are mapped into each container, run:
 
-```docker volume rm -f inventree-production_inventree_data```
+```
+docker compose config
+```
+
+!!! warning "Sensitive Information"
+    The output of this command includes the values from your `.env` file, such as the database password.
 
 ## Docker Compose Customization
 

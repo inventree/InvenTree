@@ -25,7 +25,7 @@ A production installation consists of multiple processes, which work together:
 | [Background worker](./processes.md#background-worker) | [django-q2](https://django-q2.readthedocs.io/en/master/) | [Installation guide](./install.md#start-server-processes) |
 | [Database](./processes.md#database) | PostgreSQL, MySQL / MariaDB or SQLite | [Installation guide](./install.md#create-database) |
 | [Proxy server](./processes.md#proxy-server) | [nginx](https://nginx.org/) | [Installation guide](./install.md#configure-proxy-server) |
-| [Cache server](./processes.md#cache-server) (optional) | [Redis](https://redis.io/) | [Installation guide](./install.md#configure-proxy-server) |
+| [Cache server](./processes.md#cache-server) (optional) | [Redis](https://redis.io/) | [Cache configuration](./config.md#caching) |
 
 ### Web Server
 

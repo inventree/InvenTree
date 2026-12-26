@@ -32,7 +32,7 @@ Independent of the preferred installation method, InvenTree provides a number of
 
 ## System Components
 
-The InvenTree software stack is composed of multiple components, each of which is required for a fully functional server environment. Your can read more about the [InvenTree processes here](./processes.md).
+The InvenTree software stack is composed of multiple components, which work together to provide a fully functional server environment. You can read more about the [InvenTree processes here](./processes.md).
 
 ## OS Requirements
 
@@ -50,7 +50,7 @@ InvenTree requires a minimum Python version of {{ config.extra.min_python_versio
 
 ### Invoke
 
-InvenTree makes use of the [invoke](https://www.pyinvoke.org/) python toolkit for performing various administrative actions. You can read [more about out use of the invoke tool here](./invoke.md)
+InvenTree makes use of the [invoke](https://www.pyinvoke.org/) python toolkit for performing various administrative actions. You can read [more about our use of the invoke tool here](./invoke.md)
 
 ## Debug Mode
 

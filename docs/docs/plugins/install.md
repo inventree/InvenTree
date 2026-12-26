@@ -112,7 +112,7 @@ Some plugins and InvenTree features require extra packages, which are not includ
     Add the Python packages to the [plugins file](#plugin-installation-file-pip) (`/etc/inventree/plugins.txt`), and then install them:
 
     ```
-    inventree run invoke plugins
+    sudo inventree run invoke plugins
     ```
 
     System packages can be installed using `apt-get`.

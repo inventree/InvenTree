@@ -10,7 +10,7 @@ To view this information, navigate to the "About" page in the top menu bar and s
 
 ### Contained Information
 
-The version information contains the following information extracted form the instance:
+The version information contains the following information extracted from the instance:
 
 | Name | Always | Sample | Source |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ The version information contains the following information extracted form the in
 | Commit Date | No | 2023-06-10 | environment: `INVENTREE_COMMIT_DATE`, git |
 | Commit Branch | No | master | environment: `INVENTREE_PKG_BRANCH`, git |
 | Database | Yes | postgresql | environment: `INVENTREE_DB_*`, config: `database` - see [config](./config.md#database-options) |
-| Debug-Mode | Yes | False | environment: `INVENTREE_DEBUG`, config: `config` - see [config](./config.md#basic-options) |
+| Debug-Mode | Yes | False | environment: `INVENTREE_DEBUG`, config: `debug` - see [config](./config.md#basic-options) |
 | Deployed using Docker | Yes | True | environment: `INVENTREE_DOCKER` |
 | Platform | Yes | Linux-5.15.0-67-generic-x86_64 | instance |
 | Installer | Yes | PKG | environment: `INVENTREE_PKG_INSTALLER`, instance |
@@ -54,26 +54,26 @@ Next you can start configuring the connection. Either use the config file or set
 {{ configtable() }}
 {{ configsetting("INVENTREE_LDAP_ENABLED") }} Enable LDAP support |
 {{ configsetting("INVENTREE_LDAP_DEBUG") }} Set this to `True` to activate debug mode, useful for troubleshooting ldap configurations. |
-| `INVENTREE_LDAP_SERVER_URI` | `ldap.server_uri` | LDAP Server URI, e.g. `ldaps://example.org` |
-| `INVENTREE_LDAP_START_TLS` | `ldap.start_tls` | Enable TLS encryption over the standard LDAP port, [see](https://django-auth-ldap.readthedocs.io/en/latest/reference.html#auth-ldap-start-tls). (You can set TLS options via `ldap.global_options`) |
-| `INVENTREE_LDAP_BIND_DN` | `ldap.bind_dn` | LDAP bind dn, e.g. `cn=admin,dc=example,dc=org` |
-| `INVENTREE_LDAP_BIND_PASSWORD` | `ldap.bind_password` | LDAP bind password |
-| `INVENTREE_LDAP_SEARCH_BASE_DN` | `ldap.search_base_dn` | LDAP search base dn, e.g. `cn=Users,dc=example,dc=org` |
-| `INVENTREE_LDAP_USER_DN_TEMPLATE` | `ldap.user_dn_template` | use direct bind as auth user, `ldap.bind_dn` and `ldap.bin_password` is not necessary then, e.g. `uid=%(user)s,dc=example,dc=org` |
-| `INVENTREE_LDAP_GLOBAL_OPTIONS` | `ldap.global_options` | set advanced options as dict, e.g. TLS settings. For a list of all available options, see [python-ldap docs](https://www.python-ldap.org/en/latest/reference/ldap.html#ldap-options). (keys and values starting with OPT_ get automatically converted to `python-ldap` keys) |
-| `INVENTREE_LDAP_SEARCH_FILTER_STR`| `ldap.search_filter_str` | LDAP search filter str, default: `uid=%(user)s` |
-| `INVENTREE_LDAP_USER_ATTR_MAP` | `ldap.user_attr_map` | LDAP <-> InvenTree user attribute map, can be json if used as env, in yml directly specify the object. default: `{"first_name": "givenName", "last_name": "sn", "email": "mail"}` |
-| `INVENTREE_LDAP_ALWAYS_UPDATE_USER` | `ldap.always_update_user` | Always update the user on each login, default: `true` |
-| `INVENTREE_LDAP_CACHE_TIMEOUT` | `ldap.cache_timeout` | cache timeout to reduce traffic with LDAP server, default: `3600` (1h) |
-| `INVENTREE_LDAP_GROUP_SEARCH` | `ldap.group_search` | Base LDAP DN for group searching; required to enable group features |
-| `INVENTREE_LDAP_GROUP_OBJECT_CLASS` | `ldap.group_object_class` | The string to pass to the LDAP group search `(objectClass=<...>)`, default: `groupOfUniqueNames` |
-| `INVENTREE_LDAP_MIRROR_GROUPS` | `ldap.mirror_groups` | If `True`, mirror a user's LDAP group membership in the Django database, default: `False` |
-| `INVENTREE_LDAP_GROUP_TYPE_CLASS` | `ldap.group_type_class` | The group class to be imported from `django_auth_ldap.config` as a string, default: `'GroupOfUniqueNamesType'`|
-| `INVENTREE_LDAP_GROUP_TYPE_CLASS_ARGS` | `ldap.group_type_class_args` | A `list` of positional args to pass to the LDAP group type class, default `[]` |
-| `INVENTREE_LDAP_GROUP_TYPE_CLASS_KWARGS` | `ldap.group_type_class_kwargs` | A `dict` of keyword args to pass to the LDAP group type class, default `{'name_attr': 'cn'}` |
-| `INVENTREE_LDAP_REQUIRE_GROUP` | `ldap.require_group` | If set, users _must_ be in this group to log in to InvenTree |
-| `INVENTREE_LDAP_DENY_GROUP` | `ldap.deny_group` | If set, users _must not_ be in this group to log in to InvenTree |
-| `INVENTREE_LDAP_USER_FLAGS_BY_GROUP` | `ldap.user_flags_by_group` | LDAP group to InvenTree user flag map, can be json if used as env, in yml directly specify the object. See config template for example, default: `{}` |
+| `INVENTREE_LDAP_SERVER_URI` | `ldap.server_uri` | *Not specified* | LDAP Server URI, e.g. `ldaps://example.org` |
+| `INVENTREE_LDAP_START_TLS` | `ldap.start_tls` | `False` | Enable TLS encryption over the standard LDAP port, [see](https://django-auth-ldap.readthedocs.io/en/latest/reference.html#auth-ldap-start-tls). (You can set TLS options via `ldap.global_options`) |
+| `INVENTREE_LDAP_BIND_DN` | `ldap.bind_dn` | *Not specified* | LDAP bind dn, e.g. `cn=admin,dc=example,dc=org` |
+| `INVENTREE_LDAP_BIND_PASSWORD` | `ldap.bind_password` | *Not specified* | LDAP bind password |
+| `INVENTREE_LDAP_SEARCH_BASE_DN` | `ldap.search_base_dn` | *Not specified* | LDAP search base dn, e.g. `cn=Users,dc=example,dc=org` |
+| `INVENTREE_LDAP_USER_DN_TEMPLATE` | `ldap.user_dn_template` | *Not specified* | use direct bind as auth user, `ldap.bind_dn` and `ldap.bind_password` is not necessary then, e.g. `uid=%(user)s,dc=example,dc=org` |
+| `INVENTREE_LDAP_GLOBAL_OPTIONS` | `ldap.global_options` | *Not specified* | set advanced options as dict, e.g. TLS settings. For a list of all available options, see [python-ldap docs](https://www.python-ldap.org/en/latest/reference/ldap.html#ldap-options). (keys and values starting with OPT_ get automatically converted to `python-ldap` keys) |
+| `INVENTREE_LDAP_SEARCH_FILTER_STR` | `ldap.search_filter_str` | `uid=%(user)s` | LDAP search filter str |
+| `INVENTREE_LDAP_USER_ATTR_MAP` | `ldap.user_attr_map` | `{"first_name": "givenName", "last_name": "sn", "email": "mail"}` | LDAP <-> InvenTree user attribute map, can be json if used as env, in yml directly specify the object. |
+| `INVENTREE_LDAP_ALWAYS_UPDATE_USER` | `ldap.always_update_user` | `true` | Always update the user on each login |
+| `INVENTREE_LDAP_CACHE_TIMEOUT` | `ldap.cache_timeout` | `3600` | cache timeout to reduce traffic with LDAP server |
+| `INVENTREE_LDAP_GROUP_SEARCH` | `ldap.group_search` | *Not specified* | Base LDAP DN for group searching; required to enable group features |
+| `INVENTREE_LDAP_GROUP_OBJECT_CLASS` | `ldap.group_object_class` | `groupOfUniqueNames` | The string to pass to the LDAP group search `(objectClass=<...>)` |
+| `INVENTREE_LDAP_MIRROR_GROUPS` | `ldap.mirror_groups` | `False` | If `True`, mirror a user's LDAP group membership in the Django database |
+| `INVENTREE_LDAP_GROUP_TYPE_CLASS` | `ldap.group_type_class` | `'GroupOfUniqueNamesType'` | The group class to be imported from `django_auth_ldap.config` as a string |
+| `INVENTREE_LDAP_GROUP_TYPE_CLASS_ARGS` | `ldap.group_type_class_args` | `[]` | A `list` of positional args to pass to the LDAP group type class |
+| `INVENTREE_LDAP_GROUP_TYPE_CLASS_KWARGS` | `ldap.group_type_class_kwargs` | `{'name_attr': 'cn'}` | A `dict` of keyword args to pass to the LDAP group type class |
+| `INVENTREE_LDAP_REQUIRE_GROUP` | `ldap.require_group` | *Not specified* | If set, users _must_ be in this group to log in to InvenTree |
+| `INVENTREE_LDAP_DENY_GROUP` | `ldap.deny_group` | *Not specified* | If set, users _must not_ be in this group to log in to InvenTree |
+| `INVENTREE_LDAP_USER_FLAGS_BY_GROUP` | `ldap.user_flags_by_group` | `{}` | LDAP group to InvenTree user flag map, can be json if used as env, in yml directly specify the object. See config template for example |
 
 ## Tracing support
 

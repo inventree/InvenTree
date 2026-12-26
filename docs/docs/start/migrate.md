@@ -31,7 +31,7 @@ In the case that data needs to be migrated from one database installation to ano
 
 === "Package Installer"
 
-    All `invoke` commands are run using the `inventree run` command.
+    All `invoke` commands are run using the `sudo inventree run` command.
 
 === "Bare Metal"
 
@@ -63,7 +63,7 @@ Export the database contents to a JSON file, by running the following command on
 === "Package Installer"
 
     ```
-    inventree run invoke export-records -f data/backup/data.json
+    sudo inventree run invoke export-records -f data/backup/data.json
     ```
 
 === "Bare Metal"
@@ -105,7 +105,7 @@ Then, ensure that the database schema are correctly initialized in the new datab
 === "Package Installer"
 
     ```
-    inventree run invoke update
+    sudo inventree run invoke update
     ```
 
 === "Bare Metal"
@@ -137,7 +137,7 @@ Then, run the following command to load the file into the new database:
 === "Package Installer"
 
     ```
-    inventree run invoke import-records -c -f data/backup/data.json
+    sudo inventree run invoke import-records -c -f data/backup/data.json
     ```
 
 === "Bare Metal"
@@ -198,12 +198,12 @@ To update an existing installation to a newer version of InvenTree, the steps ou
 
 *The commands in this section only apply to docker installations.*
 
-There may be occasions when InvenTree data needs to be migrated between two database installations running *incompatible* versions of the database software. For example, InvenTree may be running on a Postgres database running on version 12, and the administrator wishes to migrate the data to a Postgres version {{ config.extra.docker_postgres_version }} database.
+There may be occasions when InvenTree data needs to be migrated between two database installations running *incompatible* versions of the database software. For example, InvenTree may be running on a Postgres version 15 database, and the administrator wishes to migrate the data to a Postgres version {{ config.extra.docker_postgres_version }} database.
 
 !!! warning "Advanced Procedure"
     The following procedure is *advanced*, and should only be attempted by experienced database administrators. Always ensure that database backups are made before attempting any migration procedure.
 
-Due to inherit incompatibilities between different major versions of database software, it is not always possible to directly migrate data between two different database versions. In such cases, the following procedure can be used as a workaround.
+Due to inherent incompatibilities between different major versions of database software, it is not always possible to directly migrate data between two different database versions. In such cases, the following procedure can be used as a workaround.
 
 !!! warning "InvenTree Version"
     It is *crucial* that both InvenTree database installations are running the same version of InvenTree software! If this is not the case, data migration may fail, and there is a possibility that data corruption can occur. Ensure that the original database is up to date, by running `invoke update`.
@@ -241,29 +241,32 @@ The raw database files are incompatible between different major versions of Post
     Ensure that a complete backup of the old database has been made before proceeding! Removing the database files will result in data loss if a backup does not exist.
 
 ```
-mv ./path/to/database ./path/to/database_backup
+mv ./inventree-data/pgdb ./inventree-data/pgdb_backup
 ```
 
 !!! info "Database Location"
-    The location of the database files depends on how InvenTree was configured.
+    The database files are stored in the `pgdb` directory, in the external volume specified by the `INVENTREE_EXT_VOLUME` variable in the `.env` file (`./inventree-data` by default). This command may require `sudo` access.
 
 ### Start New Database
 
-Update the InvenTree docker configuration to use the new version of Postgres (e.g. `postgres:{{ config.extra.docker_postgres_version }}`), and then start the InvenTree installation:
+Update the InvenTree docker configuration to use the new version of Postgres (e.g. `postgres:{{ config.extra.docker_postgres_version }}`), and then start *only* the database:
 
 ```
-docker compose up -d
+docker compose up -d inventree-db
 ```
 
-This will initialize a new, empty database using the new version of Postgres.
+This will initialize a new, empty database using the new version of Postgres. Do not start the other containers until the data has been restored.
 
 ### Run Database Migrations
 
 Run the database migration process to ensure that the new database schema is correctly initialized:
 
 ```
-docker compose run --rm inventree-server invoke update
+docker compose run --rm inventree-server invoke update --skip-backup
 ```
+
+!!! danger "Skip Backup"
+    The `--skip-backup` option is required here. Without it, this command creates a new backup of the *empty* database, which would then be restored in the next step instead of your data.
 
 ### Restore Database Backup
 
@@ -273,7 +276,17 @@ Finally, restore the database backup created earlier into the new database:
 docker compose run --rm inventree-server invoke restore
 ```
 
-This will load the database records from the backup file into the new database.
+This will load the database records from the most recent backup file into the new database. To select a particular backup file, refer to [restoring data](./backup.md#restore-data).
+
+### Start InvenTree
+
+Once the data has been restored, start all of the InvenTree containers:
+
+```
+docker compose up -d
+```
+
+Check that your data is displayed correctly, before removing the old database files.
 
 ### Caveats
 

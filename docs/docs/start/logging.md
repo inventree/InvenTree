@@ -30,7 +30,7 @@ To view the logs for all InvenTree processes:
 === "Package Installer"
 
     ```
-    inventree logs
+    sudo inventree logs
     ```
 
 === "Bare Metal"
@@ -55,7 +55,7 @@ To follow the logs in real time (press <kbd>Ctrl</kbd>+<kbd>c</kbd> to stop):
 === "Package Installer"
 
     ```
-    inventree logs --follow
+    sudo inventree logs -f
     ```
 
 === "Bare Metal"
@@ -77,7 +77,7 @@ To view only the most recent log messages:
 === "Package Installer"
 
     ```
-    inventree logs --tail
+    sudo inventree logs -n 100
     ```
 
 === "Bare Metal"
@@ -106,7 +106,15 @@ To view the logs for a single process:
 
 === "Package Installer"
 
-    The `inventree logs` command displays the logs for all InvenTree processes together.
+    The `inventree logs` command displays the logs for all InvenTree processes together. To view a single process, use `journalctl` instead:
+
+    ```
+    # Web server
+    sudo journalctl -u 'inventree-web*'
+
+    # Background worker
+    sudo journalctl -u 'inventree-worker*'
+    ```
 
 === "Bare Metal"
 

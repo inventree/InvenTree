@@ -10,7 +10,7 @@ The following guide provides a streamlined production InvenTree installation, wi
     This guide assumes that you have already installed [Docker](https://www.docker.com/) and [Docker Compose](https://docs.docker.com/compose/). If you have not yet installed Docker, please refer to the [official installation guide](https://docs.docker.com/get-docker/).
 
 !!! info "Starting Point"
-    This setup guide should be considered a *starting point* - your particular production requirements vary from the example shown here.
+    This setup guide should be considered a *starting point* - your particular production requirements may vary from the example shown here.
 
 !!! tip "Docker Theory"
     Refer to the [docker theory section](./docker.md) for more information about how our docker installation works under the hood.
@@ -73,18 +73,18 @@ docker compose run --rm inventree-server invoke update
 
 This command performs the following steps:
 
-- Ensure required python packages are installed
-- Create a new (empty) database
-- Perform the required schema updates to create the required database tables
-- Update translation files
-- Update required static files
+- Ensures that the required python packages are installed
+- Creates the required database tables
+- Updates the required static files
+
+The (empty) database itself is created automatically, when the database container is started for the first time.
 
 ### Create Administrator Account
 
 If you are creating the initial database, you need to create an admin (superuser) account for the database. Run the command below, and follow the prompts:
 
 ```
-docker compose run inventree-server invoke superuser
+docker compose run --rm inventree-server invoke superuser
 ```
 
 Alternatively, admin account details can be specified using environment variables, or in the `.env` file, removing the need for this manual step. Refer to the [configuration documentation](./config.md#administrator-account) for more information.
@@ -100,19 +100,13 @@ Now that the database has been created, migrations applied, and you have created
 docker compose up -d
 ```
 
-This command launches the following containers:
-
-- `inventree-db` - [PostgreSQL database](./processes.md#database)
-- `inventree-server` - [InvenTree web server](./processes.md#web-server)
-- `inventree-worker` - [Background worker](./processes.md#background-worker)
-- `inventree-proxy` - [Caddy reverse proxy](./processes.md#proxy-server)
-- `inventree-cache` - [Redis cache](./processes.md#cache-server)
+This command launches each of the [InvenTree containers](./docker.md#containers).
 
 !!! success "Up and Running!"
-    You should now be able to view the InvenTree login screen at [http://inventree.localhost](http://inventree.localhost) (or whatever custom domain you have configured in the `.env` file).
+    You should now be able to view the InvenTree login screen at [http://localhost](http://localhost) (or the `INVENTREE_SITE_URL` address which you have configured in the `.env` file).
 
 !!! tip "External Access"
-    Note that `http://inventree.localhost` will only be available from the machine you are running the code on. To make it accessible externally, change `INVENTREE_SITE_URL` to a host address which can be accessed by other computers on your network.
+    Note that `http://localhost` will only be available from the machine you are running the code on, and InvenTree only responds to the exact address specified by `INVENTREE_SITE_URL`. To make it accessible externally, change `INVENTREE_SITE_URL` to a host address which can be accessed by other computers on your network.
 
 ## Updating InvenTree
 
@@ -245,11 +239,9 @@ To install custom packages to your docker image, a custom docker image can be bu
 <details><summary>docker-compose.yml changes</summary>
 
 ```diff
-diff --git a/docker-compose.yml b/docker-compose.yml
-index 8adee63..dc3993c 100644
 --- a/docker-compose.yml
 +++ b/docker-compose.yml
-@@ -69,7 +69,14 @@ services:
+@@ -87,7 +87,14 @@
      # Uses gunicorn as the web server
      inventree-server:
          # If you wish to specify a particular InvenTree version, do so here
@@ -262,19 +254,19 @@ index 8adee63..dc3993c 100644
 +          target: production
 +          args:
 +            INVENTREE_TAG: ${INVENTREE_TAG:-stable}
+         container_name: inventree-server
          # Only change this port if you understand the stack.
-         # If you change this you have to change:
-         # - the proxy settings (on two lines)
-@@ -88,7 +95,8 @@ services:
+         expose:
+@@ -119,7 +126,8 @@
      # Background worker process handles long-running or periodic tasks
      inventree-worker:
          # If you wish to specify a particular InvenTree version, do so here
 -        image: inventree/inventree:${INVENTREE_TAG:-stable}
 +        image: inventree/inventree:${INVENTREE_TAG:-stable}-custom
 +        pull_policy: never
+         container_name: inventree-worker
          command: invoke worker
          depends_on:
-             - inventree-server
 ```
 
 </details>
@@ -323,3 +315,9 @@ COPY --from=prebuild /root/.local /root/.local
 ```
 
 </details>
+
+After changing the `Dockerfile`, or before [updating InvenTree](./update.md), build the custom image:
+
+```
+docker compose build --pull
+```

@@ -16,7 +16,7 @@ The commands on this page depend on how InvenTree was installed - select your in
 
 === "Package Installer"
 
-    All `invoke` commands are run using the `inventree run` command.
+    All `invoke` commands are run using the `sudo inventree run` command.
 
 === "Bare Metal"
 
@@ -55,7 +55,7 @@ To create a backup of the database and media files, run the `invoke backup` comm
 === "Package Installer"
 
     ```
-    inventree run invoke backup
+    sudo inventree run invoke backup
     ```
 
 === "Bare Metal"
@@ -125,7 +125,7 @@ To view a list of available backups, run the `invoke listbackups` command:
 === "Package Installer"
 
     ```
-    inventree run invoke listbackups
+    sudo inventree run invoke listbackups
     ```
 
 === "Bare Metal"
@@ -160,6 +160,8 @@ Stop the InvenTree web server and background worker, so that the database is not
 
 === "Bare Metal"
 
+    From your own user account (as the `inventree` user does not have `sudo` access):
+
     ```
     sudo systemctl stop inventree
     ```
@@ -177,10 +179,12 @@ To restore the most recent backup, run the `invoke restore` command:
 === "Package Installer"
 
     ```
-    inventree run invoke restore
+    sudo inventree run invoke restore
     ```
 
 === "Bare Metal"
+
+    As the `inventree` user, with the virtual environment activated:
 
     ```
     invoke restore
@@ -197,7 +201,7 @@ To restore a different backup, specify the file names as shown by the [list of a
 === "Package Installer"
 
     ```
-    inventree run invoke restore --db-file <database-file> --media-file <media-file>
+    sudo inventree run invoke restore --db-file <database-file> --media-file <media-file>
     ```
 
 === "Bare Metal"
@@ -233,6 +237,8 @@ Once the data has been restored, start InvenTree again:
 
 === "Bare Metal"
 
+    From your own user account:
+
     ```
     sudo systemctl start inventree
     ```
@@ -253,7 +259,7 @@ The following configuration options are available for backup:
 {{ configsetting("INVENTREE_BACKUP_GPG_RECIPIENT") }} Specify GPG recipient if using encryption for backups. |
 {{ configsetting("INVENTREE_BACKUP_KEEP_COUNT") }} Number of historical backup files to keep (when using the `--clean` flag). |
 {{ configsetting("INVENTREE_BACKUP_DATE_FORMAT") }} Date format string used to format timestamps in backup filenames. |
-{{ configsetting("INVENTREE_BACKUP_DATABASE_FILENAME_TEMPLATE") }} Template string used to generate database backup filenames.
+{{ configsetting("INVENTREE_BACKUP_DATABASE_FILENAME_TEMPLATE") }} Template string used to generate database backup filenames. |
 {{ configsetting("INVENTREE_BACKUP_MEDIA_FILENAME_TEMPLATE") }} Template string used to generate media backup filenames. |
 {{ configsetting("INVENTREE_BACKUP_RESTORE_ALLOW_NEWER_VERSION") }} If True, allows restoring a backup created with a newer version of InvenTree. This is dangerous as it can lead to hard-to-debug data loss. |
 

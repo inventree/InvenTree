@@ -51,9 +51,6 @@ Environment variable settings generally use the `INVENTREE_` prefix, and are all
 !!! warning "Available Variables"
     Some configuration options cannot be set via environment variables. Refer to the documentation below.
 
-!!! info "Environment Variable Priority"
-    Note that a provided environment variable will override the value provided in the configuration file.
-
 #### List Values
 
 To specify a list value in an environment variable, use a comma-separated list. For example, to specify a list of trusted origins:
@@ -97,7 +94,7 @@ To set an option as an environment variable (in this example, `INVENTREE_LOG_LEV
     sudo systemctl restart inventree
     ```
 
-    To display all variables, run `inventree config`.
+    To display all variables, run `sudo inventree config`.
 
     !!! warning "Uninstalling"
         Variables which are set using this command are lost when the package is uninstalled. The configuration file is kept.
@@ -134,14 +131,12 @@ The following basic options are available:
 {{ configtable() }}
 {{ configsetting("INVENTREE_SITE_URL") }} Specify a fixed site URL |
 {{ configsetting("INVENTREE_TIMEZONE") }} Server timezone |
-{{ configsetting("INVENTREE_ADMIN_ENABLED") }} Enable the [django administrator interface]({% include "django.html" %}/ref/contrib/admin/) |
-{{ configsetting("INVENTREE_ADMIN_URL") }}  URL for accessing the [Database Admin interface](../settings/db_admin.md) |
 {{ configsetting("INVENTREE_LANGUAGE") }} Default language |
 {{ configsetting("INVENTREE_AUTO_UPDATE") }} Database migrations will be run automatically |
 
 ### Site URL
 
-The *INVENTREE_SITE_URL* option defines the base URL for the InvenTree server. This is a critical setting, and it is required for correct operation of the server. If not specified, the server will attempt to determine the site URL automatically - but this may not always be correct!
+The *INVENTREE_SITE_URL* option defines the base URL for the InvenTree server. This is a critical setting, and it is required for correct operation of the server. It is not detected automatically, so it must be specified as part of the installation process.
 
 The site URL is the URL that users will use to access the InvenTree server. For example, if the server is accessible at `https://inventree.example.com`, the site URL should be set to `https://inventree.example.com`. Note that this is not necessarily the same as the internal URL that the server is running on - the internal URL will depend entirely on your server configuration and may be obscured by a reverse proxy or other such setup.
 
@@ -175,14 +170,14 @@ The following debugging / logging options are available. Refer to the [server lo
 {{ configsetting("INVENTREE_DB_LOGGING") }} Enable logging of database messages |
 {{ configsetting("INVENTREE_LOG_LEVEL") }} Set level of logging to terminal |
 {{ configsetting("INVENTREE_JSON_LOG") }} Log messages as json |
-{{ configsetting("INVENTREE_WRITE_LOG") }} Enable writing of log messages to file at config base |
+{{ configsetting("INVENTREE_WRITE_LOG") }} Enable writing of log messages to a [log file](./logging.md#log-files) |
 {{ configsetting("INVENTREE_CONSOLE_LOG") }} Enable logging to console |
 {{ configsetting("INVENTREE_SCHEMA_LEVEL") }} Set level of added schema extensions detail (0-3) 0 = including no additional detail |
 {{ configsetting("INVENTREE_DEBUG_QUERYCOUNT") }} Enable support for [django-querycount](../develop/index.md#django-querycount) middleware. |
 {{ configsetting("INVENTREE_DEBUG_SILK") }} Enable support for [django-silk](../develop/index.md#django-silk) profiling tool. |
 | `INVENTREE_DEBUG_SILK_PROFILING` | `debug_silk_profiling` | False | Enable detailed profiling in django-silk |
-| `INVENTREE_GUNICORN_ACCESS_LOG` | - | True | Enable gunicorn access logging |
-| `INVENTREE_GUNICORN_ERROR_LOG` | - | True | Enable gunicorn error logging |
+
+The logs for the gunicorn web server are controlled by the [web server options](#web-server-options).
 
 ### Debug Mode
 
@@ -258,7 +253,7 @@ Additionally, you may need to configure the following header to ensure that the 
 By default, InvenTree *will not* look at the [X-Forwarded-Host](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Forwarded-Host) header.
 If you are running InvenTree behind a proxy which obscures the upstream host information, you will need to ensure that the `INVENTREE_USE_X_FORWARDED_HOST` setting is enabled. This will ensure that the InvenTree server uses the forwarded host header for processing requests.
 
-You can also refer to the [Django documentation]({% include "django.html" %}/ref/settings/#secure-proxy-ssl-header) for more information on this header.
+You can also refer to the [Django documentation]({% include "django.html" %}/ref/settings/#use-x-forwarded-host) for more information on this header.
 
 **X-Forwarded-Port**
 
@@ -272,7 +267,7 @@ You can also refer to the [Django documentation]({% include "django.html" %}/ref
 
 InvenTree provides support for the [X-Forwarded-Proto](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Forwarded-Proto) header, which can be used to determine if the incoming request is using HTTPS, even if the server is running behind a proxy which forwards SSL connections. If you are running InvenTree behind a proxy which forwards SSL connections, you should ensure that the `INVENTREE_USE_X_FORWARDED_PROTO` setting is enabled.
 
-You can also refer to the [Django documentation]({% include "django.html" %}/ref/settings/#use-x-forwarded-host) for more information on this header.
+You can also refer to the [Django documentation]({% include "django.html" %}/ref/settings/#secure-proxy-ssl-header) for more information on this header.
 
 Proxy configuration can be complex, and any configuration beyond the basic setup is outside the scope of this documentation. You should refer to the documentation for the specific proxy server you are using.
 
@@ -284,6 +279,8 @@ Every installation method runs the [web server](./processes.md#web-server) with 
 
 | Environment Variable | Default | Description |
 | --- | --- | --- |
+| `INVENTREE_WEB_ADDR` | 0.0.0.0 | Address which the web server listens on (not used by the package installer) |
+| `INVENTREE_WEB_PORT` | 8000 | Port which the web server listens on (not used by the package installer, which uses port 6000) |
 | `INVENTREE_GUNICORN_WORKERS` | 2 × CPU cores + 1 (4 in the Docker image) | Number of gunicorn worker processes |
 | `INVENTREE_GUNICORN_TIMEOUT` | 90 | Seconds before an unresponsive worker is restarted |
 | `INVENTREE_GUNICORN_ACCESS_LOG` | True | Write the gunicorn access log to the console |
@@ -299,7 +296,7 @@ The following admin site configuration options are available:
 
 {{ configtable() }}
 {{ configsetting("INVENTREE_ADMIN_ENABLED") }} Enable the django administrator interface |
-{{ configsetting("INVENTREE_ADMIN_URL") }} URL for accessing the admin interface |
+{{ configsetting("INVENTREE_ADMIN_URL") }} URL for accessing the [Database Admin interface](../settings/db_admin.md) |
 
 !!! warning "Security"
     Changing the admin URL is a simple way to improve security, but it is not a substitute for proper security practices.
@@ -350,7 +347,7 @@ If not specified via environment variables, the fallback files (automatically ge
 
 ## Database Options
 
-InvenTree provides support for multiple database backends - any backend supported natively by Django can be used.
+InvenTree provides support for multiple database backends - PostgreSQL, MySQL / MariaDB and SQLite.
 
 Database options are specified under the *database* heading in the configuration file. Any option available in the Django documentation can be used here - it is passed through transparently to the management scripts.
 
@@ -365,7 +362,6 @@ The following database options can be configured:
 {{ configsetting("INVENTREE_DB_PORT") }} Database host port (if required) |
 {{ configsetting("INVENTREE_DB_CONN_MAX_AGE") }} Database connection max age (s) |
 {{ configsetting("INVENTREE_DB_CONN_HEALTH_CHECKS") }} Enable database connection health checks |
-
 {{ configsetting("INVENTREE_DB_OPTIONS") }} Additional database options (as a JSON object) |
 
 !!! tip "Database Password"
@@ -415,7 +411,7 @@ If running with a SQLite database backend, the following additional options are 
 
 ### Concurrent Updates
 
-InvenTree uses row-level database locking to prevent concurrent changes (from multiple users, or from [background tasks](./processes.md#background-worker)) from overwriting each other. Refer to the [database concurrency](../concepts/concurrency.md) documentation for details on how this works, the limitations which apply, and how the choice of database backend (and the `INVENTREE_DB_ISOLATION_SERIALIZABLE` option) affects this behavior.
+InvenTree uses row-level database locking to prevent concurrent changes (from multiple users, or from [background tasks](./processes.md#background-worker) from overwriting each other. Refer to the [database concurrency](../concepts/concurrency.md) documentation for details on how this works, the limitations which apply, and how the choice of database backend (and the `INVENTREE_DB_ISOLATION_SERIALIZABLE` option) affects this behavior.
 
 ## Caching
 
@@ -467,14 +463,14 @@ The following email settings are available:
 {{ configsetting("INVENTREE_EMAIL_PORT") }} Email server port |
 {{ configsetting("INVENTREE_EMAIL_USERNAME") }} Email account username |
 {{ configsetting("INVENTREE_EMAIL_PASSWORD") }} Email account password |
-{{ configsetting("INVENTREE_EMAIL_TLS") }} Enable STARTTLS support (commonly port 567) |
+{{ configsetting("INVENTREE_EMAIL_TLS") }} Enable STARTTLS support (commonly port 587) |
 {{ configsetting("INVENTREE_EMAIL_SSL") }} Enable legacy SSL/TLS support (commonly port 465) |
 {{ configsetting("INVENTREE_EMAIL_SENDER") }} Sending email address |
 {{ configsetting("INVENTREE_EMAIL_PREFIX") }} Prefix for subject text |
 
 ### Email Backend
 
-The default email implementation uses the Django STMP backend. This should be sufficient for most implementations, although other backends can be used if required. Note that selection of a different backend requires must use fully qualified module path, and requires advanced knowledge.
+The default email implementation uses the Django SMTP backend. This should be sufficient for most implementations, although other backends can be used if required. Note that selection of a different backend must use the fully qualified module path, and requires advanced knowledge.
 
 ### Sender Email
 
@@ -522,7 +518,7 @@ Alternatively this location can be specified with the `INVENTREE_BACKUP_DIR` env
 
 ### Storage backends
 
-It is also possible to use alternative storage backends for static and media files, at the moment there is direct provide direct support bundled for S3 and SFTP. Google cloud storage and Azure blob storage would also be supported by the [used library](https://django-storages.readthedocs.io), but require additional packages to be installed.
+It is also possible to use alternative storage backends for static and media files, at the moment direct support is bundled for S3 and SFTP. Google cloud storage and Azure blob storage would also be supported by the [used library](https://django-storages.readthedocs.io), but require additional packages to be installed.
 
 {{ configtable() }}
 {{ configsetting("INVENTREE_STORAGE_TARGET") }} Storage target to use for static and media files, valid options: local, s3, sftp |
@@ -622,8 +618,15 @@ The logo and custom messages can be changed/set:
 {{ configsetting("INVENTREE_SITE_HEADER") }} Custom header text for the django admin page |
 {{ configsetting("INVENTREE_CUSTOMIZE") }} JSON object containing custom messages for the login page, navbar, and Django admin site |
 
-The INVENTREE_CUSTOMIZE environment variable must contain a json object with the keys from the table above and
-the wanted values. Example:
+The `INVENTREE_CUSTOMIZE` environment variable must contain a JSON object, with any of the following keys:
+
+| Key | Description |
+| --- | --- |
+| `login_message` | Custom message displayed on the login page |
+| `navbar_message` | Custom message displayed in the navigation bar |
+| `disable_theme_storage` | If `true`, the theme is not loaded from the user profile |
+
+For example:
 
 ```
 INVENTREE_CUSTOMIZE={"login_message":"Hello World"}
