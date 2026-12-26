@@ -77,8 +77,12 @@ class InvenTreeExchange(SimpleExchangeBackend):
         return rates
 
     @atomic
-    def update_rates(self, base_currency=None, **kwargs):
-        """Call to update all exchange rates."""
+    def update_rates(self, base_currency=None, **kwargs) -> bool:
+        """Call to update all exchange rates.
+
+        Returns:
+            True if new exchange rates were stored, False otherwise (the existing rates are kept)
+        """
         backend, _ = ExchangeBackend.objects.update_or_create(
             name=self.name, defaults={'base_currency': base_currency}
         )
@@ -110,5 +114,7 @@ class InvenTreeExchange(SimpleExchangeBackend):
             logger.info(
                 'No exchange rates returned from backend - currencies not updated'
             )
+            return False
 
         logger.info('Updated exchange rates for %s', base_currency)
+        return True
