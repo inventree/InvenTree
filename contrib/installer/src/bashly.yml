@@ -8,8 +8,6 @@ args:
   default: stable
   allowed:
     - stable
-    - master
-    - main
 - name: publisher
   help: Publisher that should be used
   default: inventree
@@ -24,5 +22,5 @@ flags:
 
 examples:
 - install
-- install master --no-call
-- install master matmair --dry-run
+- install --no-call
+- install stable matmair --dry-run

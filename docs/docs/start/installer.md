@@ -53,21 +53,9 @@ The installer script performs the following functions:
 
 #### Script Options
 
-The install script supports pulling packages from different branches and publishers.
-Defaults are to use branch `stable` and publisher `inventree`.
+The install script installs the latest release, from the `stable` package channel.
 
-For example to install the `master` (latest) InvenTree code:
-
-```bash
-install master inventree
-```
-
-To install from branch master and publisher matmair the install command would be.
-```bash
-install master matmair
-```
-
-Furthermore there are several command flags for advanced usage:
+There are several command flags for advanced usage:
 `--help` to show all options
 `--version` to print the version of the install script
 `--dry-run` to print but not execute the commands that would change system files
@@ -240,7 +228,7 @@ inventree logs --follow
 
 ## Architecture
 
-The packages are provided by [packager.io](https://packager.io/). They are built each time updates are pushed to GitHub and released about 10 minutes later. The local package index must be updated to see the new release in the package manager.
+The packages are provided by [packager.io](https://packager.io/). They are built and published for each InvenTree release. The local package index must be updated to see the new release in the package manager.
 
 The package sets up [services](#controlling-inventree) that run the needed processes as the unprivileged user `inventree`. This keeps the privileges of InvenTree as low as possible.
 
