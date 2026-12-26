@@ -204,6 +204,17 @@ Or, when accessing the API from an account which has read-only permissions:
 
 {{ image("api/api_roles_2.png", "API user roles") }}
 
+The response also includes a `permissions` object, which lists the permitted actions for each database model. Internal models are identified by name, and models provided by [plugins](../plugins/mixins/app.md) are identified as `app_label.model`:
+
+```json
+{
+    "permissions": {
+        "partcategory": ["view", "change"],
+        "my_plugin.mymodel": ["view"]
+    }
+}
+```
+
 ### Permission Denied
 
 If an API action outside of the user's role(s) is attempted, the server will respond with a 403 permission error message.

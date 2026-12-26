@@ -1116,6 +1116,10 @@ DEFAULT_SOCIAL = ['saml', 'openid_connect']
 # region auth
 INSTALLED_APPS.extend(config.get_social_backends(DEFAULT_SOCIAL, SOCIAL_BACKENDS))
 
+# Fixed record of the internal apps (plugins may add to INSTALLED_APPS at runtime)
+# Note: Any further internal apps must be added to INSTALLED_APPS *before* this point
+INTERNAL_APPS = tuple(INSTALLED_APPS)
+
 SOCIALACCOUNT_PROVIDERS = {a: {} for a in DEFAULT_SOCIAL}
 _PROVIDER_SETTINGS = get_setting(
     'INVENTREE_SOCIAL_PROVIDERS', 'social_providers', None, typecast=dict

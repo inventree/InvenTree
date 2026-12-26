@@ -30,7 +30,7 @@ from .models import (
     UserProfile,
     default_token_expiry,
 )
-from .permissions import check_user_role, prefetch_rule_sets
+from .permissions import check_user_role, get_model_permission_key, prefetch_rule_sets
 from .ruleset import RULESET_CHOICES, RULESET_PERMISSIONS, RuleSetEnum
 
 
@@ -135,16 +135,27 @@ def get_user_permissions(user: User) -> dict:
 
 
 def generate_permission_dict(permissions) -> dict:
-    """Generate a dictionary of permissions for a given set of permissions."""
+    """Generate a dictionary of permissions for a given set of permissions.
+
+    Arguments:
+        permissions: A queryset of Permission objects
+
+    Returns:
+        A dict which maps each model to a list of actions (e.g. {'partcategory': ['view', 'add']})
+
+    Models provided by plugins are identified by their full label (including plugin applabel)
+    """
     perms = {}
 
-    for permission in permissions:
-        perm, model = permission.codename.split('_')
+    for permission in permissions.select_related('content_type'):
+        content_type = permission.content_type
 
-        if model not in perms:
-            perms[model] = []
+        # Note: A custom permission may have any codename, which does not necessarily include the model name
+        action = permission.codename.removesuffix(f'_{content_type.model}')
 
-        perms[model].append(perm)
+        key = get_model_permission_key(content_type.app_label, content_type.model)
+        perms.setdefault(key, []).append(action)
+
     return perms
 
 
