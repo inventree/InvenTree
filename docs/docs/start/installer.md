@@ -19,7 +19,9 @@ Support for other OS versions is not currently planned. If you are using a diffe
 wget -qO install.sh https://get.inventree.org && bash install.sh
 ```
 
-This script does all manual steps without any input. The installation might take up to 5-10 minutes to finish.
+This script does all [manual steps](#manual-install) without any input. The installation might take up to 5-10 minutes to finish.
+
+To review the script before running it, refer to the [install script source code]({{ sourcefile("contrib/install.sh") }}).
 
 #### Permission Denied Error
 
@@ -70,6 +72,8 @@ Furthermore there are several command flags for advanced usage:
 - `--no-call` to prevent [external calls](#external-calls)
 
 ### Manual Install
+
+The manual steps install the same package as the [quick script](#quick-script). Use them if you prefer not to run a downloaded script with root permissions, or if you manage package sources with your own tools (such as Ansible).
 
 The steps below are for Ubuntu 24.04 LTS. For the other supported distributions, replace `ubuntu/24.04` with `ubuntu/26.04` or `debian/13`.
 
