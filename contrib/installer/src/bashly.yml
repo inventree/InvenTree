@@ -19,8 +19,12 @@ flags:
 - long: --dry-run
   short: -d
   help: Dry run (do not install anything)
+- long: --site-url
+  arg: url
+  help: URL which is used to access InvenTree, e.g. https://inventree.example.com (implies --no-call)
 
 examples:
 - install
 - install --no-call
+- install --site-url https://inventree.example.com
 - install stable matmair --dry-run
