@@ -134,6 +134,31 @@ function detect_local_env() {
   fi
 }
 
+function load_setting() {
+  # Export a setting of an existing installation, so that it can be passed to the setup commands
+  # Usage: load_setting <environment variable> <config file key> [<fallback config file key>...]
+  #
+  # Uses the same order as the running services: values set via 'inventree config:set', then the config file.
+  # A missing setting is unset, as any exported value (e.g. 'null') would override the defaults of InvenTree
+  local env_key=$1
+  shift
+
+  local config_key
+  local value=$(inventree config:get "${env_key}")
+
+  for config_key in "$@"; do
+    if [[ -z "${value}" ]]; then
+      value=$(jq -r --arg key "${config_key}" '.[] | getpath($key | split(".")) | if . == null then empty else . end' <<< "${INVENTREE_CONF_DATA}")
+    fi
+  done
+
+  if [[ -n "${value}" ]]; then
+    export "${env_key}=${value}"
+  else
+    unset "${env_key}"
+  fi
+}
+
 function detect_envs() {
   # Detect all envs that should be passed to setup commands
 
@@ -153,30 +178,25 @@ function detect_envs() {
     export INVENTREE_CONF_DATA=$(cat ${INVENTREE_CONFIG_FILE} | jc --yaml)
 
     # Parse the config file
-    export INVENTREE_MEDIA_ROOT=$(jq -r '.[].media_root' <<< ${INVENTREE_CONF_DATA})
-    export INVENTREE_STATIC_ROOT=$(jq -r '.[].static_root' <<< ${INVENTREE_CONF_DATA})
-    export INVENTREE_BACKUP_DIR=$(jq -r '.[].backup_dir' <<< ${INVENTREE_CONF_DATA})
-    export INVENTREE_PLUGINS_ENABLED=$(jq -r '.[].plugins_enabled' <<< ${INVENTREE_CONF_DATA})
-    export INVENTREE_PLUGIN_FILE=$(jq -r '.[].plugin_file' <<< ${INVENTREE_CONF_DATA})
-    export INVENTREE_SECRET_KEY_FILE=$(jq -r '.[].secret_key_file' <<< ${INVENTREE_CONF_DATA})
+    load_setting INVENTREE_MEDIA_ROOT media_root
+    load_setting INVENTREE_STATIC_ROOT static_root
+    load_setting INVENTREE_BACKUP_DIR backup_dir
+    load_setting INVENTREE_PLUGINS_ENABLED plugins_enabled
+    load_setting INVENTREE_PLUGIN_FILE plugin_file
+    load_setting INVENTREE_SECRET_KEY_FILE secret_key_file
 
-    export INVENTREE_DB_ENGINE=$(jq -r '.[].database.ENGINE' <<< ${INVENTREE_CONF_DATA})
-    export INVENTREE_DB_NAME=$(jq -r '.[].database.NAME' <<< ${INVENTREE_CONF_DATA})
-    export INVENTREE_DB_USER=$(jq -r '.[].database.USER' <<< ${INVENTREE_CONF_DATA})
-    export INVENTREE_DB_PASSWORD=$(jq -r '.[].database.PASSWORD' <<< ${INVENTREE_CONF_DATA})
-    export INVENTREE_DB_HOST=$(jq -r '.[].database.HOST' <<< ${INVENTREE_CONF_DATA})
-    export INVENTREE_DB_PORT=$(jq -r '.[].database.PORT' <<< ${INVENTREE_CONF_DATA})
+    # Database keys are lowercase - older config files may still use uppercase keys
+    load_setting INVENTREE_DB_ENGINE database.engine database.ENGINE
+    load_setting INVENTREE_DB_NAME database.name database.NAME
+    load_setting INVENTREE_DB_USER database.user database.USER
+    load_setting INVENTREE_DB_PASSWORD database.password database.PASSWORD
+    load_setting INVENTREE_DB_HOST database.host database.HOST
+    load_setting INVENTREE_DB_PORT database.port database.PORT
 
     # Parse site URL if not already set
     if [[ -z "${INVENTREE_SITE_URL}" ]]; then
-      # Try to read out the app config
-      if [[ -n "$(inventree config:get INVENTREE_SITE_URL)" ]]; then
-        echo "# POI03| Getting site URL from app config"
-        export INVENTREE_SITE_URL=$(inventree config:get INVENTREE_SITE_URL)
-      else
-        echo "# POI03| Getting site URL from config file"
-        export INVENTREE_SITE_URL=$(jq -r '.[].site_url' <<< ${INVENTREE_CONF_DATA})
-      fi
+      echo "# POI03| Getting site URL from app config or config file"
+      load_setting INVENTREE_SITE_URL site_url
     fi
   else
     echo "# POI03| No config file found: ${INVENTREE_CONFIG_FILE}, using envs or defaults"
@@ -226,7 +246,7 @@ function detect_envs() {
   echo "# POI03|    INVENTREE_SITE_URL=${INVENTREE_SITE_URL}"
 }
 
-function create_initscripts() {
+function setup_environment() {
 
   # Make sure python env exists
   if [[ -f "${APP_HOME}/env" ]]; then
@@ -267,20 +287,14 @@ function create_initscripts() {
   echo "# POI09| Setting up nginx to ${SETUP_NGINX_FILE}"
   # Always use the latest nginx config; important if new headers are added / needed for security
   cp ${APP_HOME}/contrib/packager.io/nginx.prod.conf ${SETUP_NGINX_FILE}
-  sed -i s/inventree-server:8000/localhost:6000/g ${SETUP_NGINX_FILE}
+  # Do not use 'localhost' here: if it resolves to multiple addresses (IPv4 and IPv6), nginx handles these as separate servers,
+  # and does not try them again for 10 seconds after a failed connection - e.g. while InvenTree is starting
+  sed -i s/inventree-server:8000/127.0.0.1:6000/g ${SETUP_NGINX_FILE}
   sed -i s=var/www=opt/inventree/data=g ${SETUP_NGINX_FILE}
   # Start nginx
   echo "# POI09| Starting nginx"
   ${INIT_CMD} start nginx
   echo "# POI09| Started nginx"
-
-  echo "# POI09| (Re)creating init scripts"
-  # This resets scale parameters to a known state
-  inventree scale web="1" worker="1"
-
-  echo "# POI09| Enabling InvenTree on boot"
-  ${INIT_CMD} enable inventree
-  echo "# POI09| Enabled InvenTree on boot"
 }
 
 function create_admin() {
@@ -308,13 +322,23 @@ function create_admin() {
 }
 
 function start_inventree() {
+  # The init scripts start the services, so all python packages must be installed before this point
+  echo "# POI15| (Re)creating init scripts"
+  # This resets scale parameters to a known state
+  inventree scale web="1" worker="1"
+
+  echo "# POI15| Enabling InvenTree on boot"
+  ${INIT_CMD} enable inventree
+  echo "# POI15| Enabled InvenTree on boot"
+
   echo "# POI15| Starting InvenTree"
   ${INIT_CMD} start inventree
   echo "# POI15| Started InvenTree"
 }
 
 function stop_inventree() {
-  echo "# POI11| Stopping InvenTree"
+  # The services do not exist yet on a new installation
+  echo "# POI11| Stopping InvenTree (if running)"
   ${INIT_CMD} stop inventree
   echo "# POI11| Stopped InvenTree"
 }
