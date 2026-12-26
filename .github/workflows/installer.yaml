@@ -92,9 +92,11 @@ jobs:
           test "$(dpkg-query -W -f='${Status}' inventree)" = "install ok installed"
           test "$(dpkg-query -W -f='${Version}' inventree)" = "$(dpkg-deb -f /srv/apt/inventree.deb Version)"
       - name: Validate - no external calls
-        # The public IP address must not be requested if a site URL is provided
+        # The public IP address must not be requested if a site URL is provided, or already saved
+        # Only check the latest log, as each installation or update creates a new one
         run: |
-          sudo grep -rh --include="setup_*.log" "POI06" /var/log/inventree | tee ip.log
+          LOG=$(sudo find /var/log/inventree/ -name "setup_*.log" | sort | tail -n 1)
+          sudo grep "POI06" "$LOG" | tee ip.log
           grep -q "first local IP address" ip.log
           if grep -q "via web service" ip.log; then exit 1; fi
       - name: Validate - services

@@ -124,6 +124,7 @@ By default, a public AWS service is used to resolve the public IP address of the
 - A [site URL](#site-url) is provided, via the `--site-url` option or the environment variable `INVENTREE_SITE_URL`
 - The installer script is run with the `--no-call` option
 - The environment variable `SETUP_NO_CALLS` is set to `true`
+- An existing installation is updated, as the site URL is already saved
 
 If external calls are disabled and no site URL is provided, the first local IP address of the server is used.
 
