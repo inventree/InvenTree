@@ -138,10 +138,10 @@ root_command() {
   done
 
   echo "### Getting and adding key"
-  sudo curl -fsSL "https://go.packager.io/srv/deb/$publisher/InvenTree/gpg-key.gpg" -o /usr/share/keyrings/InvenTree.gpg
+  do_call "sudo curl -fsSL https://go.packager.io/srv/deb/$publisher/InvenTree/gpg-key.gpg -o /usr/share/keyrings/InvenTree.gpg"
   echo "### Adding package source"
   SOURCE_URL="https://go.packager.io/srv/$publisher/InvenTree/$source_url/installer/$DIST_OS/$DIST_VER.list"
-  sudo curl -fsSL "$SOURCE_URL" > /etc/apt/sources.list.d/inventree.list
+  do_call "sudo curl -fsSL $SOURCE_URL -o /etc/apt/sources.list.d/inventree.list"
 
   echo "### Updating package lists"
   do_call "sudo apt-get update"
@@ -158,7 +158,11 @@ root_command() {
   echo "### Installing InvenTree"
   do_call "sudo apt-get install inventree -y"
 
-  echo "### Install done!"
+  if [[ $dry_run ]]; then
+      echo "### Dry run done - no changes have been made"
+  else
+      echo "### Install done!"
+  fi
 
 }
 
