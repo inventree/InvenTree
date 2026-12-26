@@ -1177,12 +1177,37 @@ def backend_compilemessages(c, verbose: bool = False):
     success('Backend translations compiled successfully')
 
 
+def backup_path_env(path: str, create: bool = False) -> dict:
+    """Return the environment variables required to use a custom backup directory.
+
+    The specified local directory is used in place of the configured backup storage.
+
+    Arguments:
+        path: Path to the backup directory (relative paths are resolved against the InvenTree directory)
+        create: Create the directory if it does not exist
+    """
+    backup_dir = local_dir().joinpath(Path(path).expanduser()).resolve()
+
+    if backup_dir.exists() and not backup_dir.is_dir():
+        raise Exit(f"ERROR: Backup path '{backup_dir}' is not a directory")
+
+    if create:
+        backup_dir.mkdir(parents=True, exist_ok=True)
+    elif not backup_dir.exists():
+        raise Exit(f"ERROR: Backup path '{backup_dir}' does not exist")
+
+    return {
+        'INVENTREE_BACKUP_STORAGE': 'django.core.files.storage.FileSystemStorage',
+        'INVENTREE_BACKUP_OPTIONS': json.dumps({'location': str(backup_dir)}),
+    }
+
+
 @task(
     help={
         'clean': 'Clean up old backup files',
         'compress': 'Compress the backup files',
         'encrypt': 'Encrypt the backup files (requires GPG recipient to be set)',
-        'path': 'Specify path for generated backup files (leave blank for default path)',
+        'path': 'Specify directory for generated backup files (leave blank for default directory)',
         'quiet': 'Suppress informational output (only show errors)',
         'skip_db': 'Skip database backup step (only backup media files)',
         'skip_media': 'Skip media backup step (only backup database files)',
@@ -1208,14 +1233,9 @@ def backup(
     if encrypt:
         cmd += ' --encrypt'
 
-    # A path to the backup dir can be specified here
-    # If not specified, the default backup dir is used
-    if path:
-        path = Path(path)
-        if not os.path.isabs(path):
-            path = local_dir().joinpath(path).resolve()
-
-        cmd += f' -O {path}'
+    # A custom backup directory can be specified here
+    # If not specified, the configured backup storage is used
+    env = backup_path_env(path, create=True) if path else {}
 
     if clean:
         cmd += ' --clean'
@@ -1227,13 +1247,13 @@ def backup(
         info('Skipping database backup...')
     else:
         info('Backing up InvenTree database...')
-        manage(c, f'dbbackup {cmd}')
+        manage(c, f'dbbackup {cmd}', env=env)
 
     if skip_media:
         info('Skipping media backup...')
     else:
         info('Backing up InvenTree media files...')
-        manage(c, f'mediabackup {cmd}')
+        manage(c, f'mediabackup {cmd}', env=env)
 
     if not skip_db or not skip_media:
         success('Backup completed successfully')
@@ -1241,7 +1261,7 @@ def backup(
 
 @task(
     help={
-        'path': 'Specify path to locate backup files (leave blank for default path)',
+        'path': 'Specify directory to locate backup files (leave blank for default directory)',
         'db_file': 'Specify filename of compressed database archive (leave blank to use most recent backup)',
         'decrypt': 'Decrypt the backup files (requires GPG recipient to be set)',
         'media_file': 'Specify filename of compressed media archive (leave blank to use most recent backup)',
@@ -1249,6 +1269,7 @@ def backup(
         'skip_media': 'Do not import media archive (database restore only)',
         'uncompress': 'Uncompress the backup files before restoring (default behavior)',
         'restore_allow_newer_version': 'Allow restore from a newer version backup (use with caution)',
+        'replace_media': 'Replace existing media files with the files from the backup (default = False)',
     }
 )
 def restore(
@@ -1261,6 +1282,7 @@ def restore(
     skip_media: bool = False,
     uncompress: bool = True,
     restore_allow_newer_version: bool = False,
+    replace_media: bool = False,
 ):
     """Restore the database and media files."""
     base_cmd = '--noinput -v 2'
@@ -1277,12 +1299,7 @@ def restore(
         base_cmd += ' --decrypt'
 
     if path:
-        # Resolve the provided path
-        path = Path(path)
-        if not os.path.isabs(path):
-            path = local_dir().joinpath(path).resolve()
-
-        base_cmd += f' -I {path}'
+        env.update(backup_path_env(path))
 
     if skip_db:
         info('Skipping database archive...')
@@ -1300,6 +1317,13 @@ def restore(
     else:
         info('Restoring InvenTree media files')
         cmd = f'mediarestore {base_cmd}'
+
+        if replace_media:
+            cmd += ' --replace'
+        else:
+            info(
+                'Existing media files will not be replaced (use --replace-media to replace them)'
+            )
 
         if media_file:
             cmd += f' -i {media_file}'
