@@ -24,7 +24,7 @@ def is_worker_running(**kwargs):
 
     """
     Sometimes Stat.get_all() returns [].
-    In this case we have the 'heartbeat' task running every 5 minutes.
+    In this case we have the 'heartbeat' task running every minute.
     Check to see if we have any successful result within the last 10 minutes
     """
 

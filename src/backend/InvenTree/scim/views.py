@@ -166,7 +166,7 @@ class ServiceProviderConfigView(ScimAPIView):
         """Return the service provider configuration."""
         config = ServiceProviderConfig(
             schemas=['urn:ietf:params:scim:schemas:core:2.0:ServiceProviderConfig'],
-            documentation_uri='https://docs.inventree.org/en/latest/settings/scim/',
+            documentation_uri='https://docs.inventree.org/en/latest/settings/SCIM/',
             patch=Patch(supported=True),
             bulk=Bulk(supported=False, max_operations=0, max_payload_size=0),
             filter=Filter(supported=True, max_results=200),

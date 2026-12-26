@@ -17,7 +17,7 @@ Refer to the [error code documentation](./settings/error_codes.md) for more info
 
 ## Recent Update
 
-If you have recently updated your InvenTree instance, please ensure that you have followed all update instructions carefully. In particular, make sure that you have run any required database migrations using the `invoke update` command.
+If you have recently updated your InvenTree instance, please ensure that you have followed all update instructions carefully. In particular, make sure that you have run any required database migrations using the `{{ invoke("update") }}` command.
 
 ### Breaking Changes
 
@@ -27,26 +27,13 @@ Some updates may include breaking changes which require additional steps to reso
 
 ### Run Update Step
 
-If you have recently installed or updated your InvenTree instance, make sure that you have run the `invoke update` command, which will perform any required database migrations and other update tasks. This is a *critical step* after any system update.
+If you have recently installed or updated your InvenTree instance, make sure that you have run the `{{ invoke("update") }}` command, which will perform any required database migrations and other update tasks. This is a *critical step* after any system update.
 
-#### Docker
-
-If you are have installed InvenTree via Docker:
-
-```bash
-docker-compose exec inventree-server invoke update
-```
-#### Installer
-
-If you have installed InvenTree via the installer script:
-
-```bash
-inventree run invoke update
-```
+Refer to the [update guide](./start/update.md#run-the-update-command) for the command to use for your installation method.
 
 ### Logged Errors
 
-Look at the logged error reports in the admin section - you will need to be an administrator to access this section. If a critical error has occurred, it may be logged here.
+Look at the [logged error reports](./settings/logs.md) in the admin section - you will need to be an administrator to access this section. If a critical error has occurred, it may be logged here.
 
 ### GitHub Issues
 
@@ -68,26 +55,4 @@ Navigate to the *Network* tab in the developer tools. Check for any requests whi
 
 ### Server Logs
 
-Finally, you can check the server logs for error messages. The location of the server logs will depend on how you have installed InvenTree.
-
-#### Docker
-
-If you are using Docker, you can view the server logs with the following command:
-
-To display logs for all running containers:
-
-```bash
-docker compose logs
-```
-
-Refer to the [docker documentation](./start/docker_install.md#viewing-logs) for more information.
-
-#### Installer
-
-If you are using the installer script, you can view the server logs with the following command:
-
-```bash
-inventree logs
-```
-
-Refer to the [installer documentation](./start/installer.md#viewing-logs) for more information.
+Finally, you can check the server logs for error messages. Refer to the [server logs](./start/manage.md#server-logs) documentation for instructions on viewing the logs for your installation method.

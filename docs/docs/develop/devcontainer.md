@@ -60,7 +60,7 @@ If you only need a superuser, run the `superuser` task. It should prompt you for
 
 #### Run background workers
 
-If you need to process your queue with background workers, open a new terminal and run the `worker` task with `invoke worker`. This is a foreground task which will execute in the terminal.
+If you need to process your queue with background workers, open a new terminal and run the `worker` task with `{{ invoke("worker") }}`. This is a foreground task which will execute in the terminal.
 
 If you are developing functions that will be executed by background workers there are a two debugging options.
 
@@ -98,7 +98,7 @@ The easiest way for plugin developing is by using the InvenTree devcontainer. Ju
 4. Add InvenTree core code to Pylance IntelliSense path by adding the following file to your plugin repo `.vscode/settings.json` (Your path can be different depending on your setup):
    ```json
    {
-     "python.analysis.extraPaths": ["/workspaces/InvenTree/InvenTree"]
+     "python.analysis.extraPaths": ["/home/inventree/src/backend/InvenTree"]
    }
    ```
 

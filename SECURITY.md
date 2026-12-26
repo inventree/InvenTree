@@ -3,7 +3,7 @@
 The InvenTree team take all security vulnerabilities seriously. Thank you for improving the security of our open source software.
 
 We appreciate your efforts and responsible disclosure and will make every effort to acknowledge your contributions.
-The general project security policies and processes are documented in [our documentation](https://docs.inventree.org/en/stable/security/).
+The general project security policies and processes are documented in [our documentation](https://docs.inventree.org/en/latest/project/security/).
 
 ## Reporting a Vulnerability
 

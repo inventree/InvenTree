@@ -8,8 +8,162 @@ Backup functionality is provided natively using the [django-dbbackup library](ht
 
 Note that a *backup* operation is not the same as [migrating data](./migrate.md). While data *migration* exports data into a database-agnostic JSON file, *backup* exports a native database file and media file archive.
 
+The commands on this page depend on how InvenTree was installed - select your installation method in the tabs below.
+
+=== "Docker"
+
+    All `docker compose` commands must be performed in the same directory as the [docker-compose.yml file](./docker_install.md#required-files).
+
+=== "Package Installer"
+
+    All `invoke` commands are run using the `sudo inventree run` command.
+
+=== "Bare Metal"
+
+    All `invoke` commands must be performed as the `inventree` user, with the virtual environment activated:
+
+    ```
+    sudo su inventree
+    cd /opt/inventree
+    source ./env/bin/activate
+    ```
+
+### Backup Contents
+
+Each backup consists of two files:
+
+| File | Contents |
+| --- | --- |
+| Database | All records in the InvenTree database |
+| Media | All uploaded files, such as images, attachments and report templates |
+
+!!! warning "Configuration Files"
+    The InvenTree configuration is *not* included in the backup. Keep a separate copy of your configuration file (or `.env` file), secret key files and `plugins.txt` file, and store it securely as these files contain passwords and keys.
+
+## Create a Backup
+
+### Manual Backup
+
+To create a backup of the database and media files, run the `{{ invoke("backup") }}` command:
+
+{{ invoke_tabs("backup") }}
+
+The following options are available:
+
+```
+{{ invoke_commands('backup --help') }}
+```
+
+!!! info "Path Option"
+    Use the `--path` option to store a single backup in a different local directory. The directory is used instead of the configured [storage backend](#storage-backend), and is created if it does not exist. To restore this backup, provide the same `--path` option to the `{{ invoke("restore") }}` command. For docker installations, the directory must be inside the external volume (e.g. `data/my-backup`), otherwise the files are lost when the container is removed.
+
+### Backup Location
+
+By default, backup files are stored in the InvenTree data directory. Refer to [file locations](./manage.md#file-locations) for the default backup directory.
+
+!!! warning "Store Backups Separately"
+    Backups which are stored on the same machine as InvenTree do not protect against hardware failure. Copy the backup files to a separate location, or use an external [storage backend](#storage-backend).
+
+### Backup During Update
+
+When [updating your InvenTree installation](./update.md), a backup operation is automatically performed.
+
+!!! info "Skip Backup Step"
+    You can opt to skip the backup step during the update process by adding the `--skip-backup` option.
+
+### Automatic Backup
+
+InvenTree can be configured to create backups automatically at a regular interval (daily, by default). The [background worker](./processes.md#background-worker) must be running to perform automatic backups.
+
+Automatic backup is disabled by default, and must be enabled by an admin user. The following options are available in the [global settings](../settings/global.md):
+
+| Name | Description | Default | Units |
+| ---- | ----------- | ------- | ----- |
+{{ globalsetting("INVENTREE_BACKUP_ENABLE") }}
+{{ globalsetting("INVENTREE_BACKUP_DAYS") }}
+
+Old backup files are removed after each automatic backup. The number of files to keep is set by the `INVENTREE_BACKUP_KEEP_COUNT` [configuration option](#configuration).
+
+## View Backups
+
+To view a list of available backups, run the `{{ invoke("listbackups") }}` command:
+
+{{ invoke_tabs("listbackups") }}
+
+## Restore from Backup
+
+!!! danger "Data Loss"
+    Restoring a backup replaces the contents of the InvenTree database. Any changes made since the backup was created are lost.
+
 !!! warning "Database Version"
     When performing backup and restore operations, it is *imperative* that you are running from the same installed version of InvenTree. Different InvenTree versions may have different database schemas, which render backup / restore operations incompatible.
+
+### Stop InvenTree
+
+Stop the InvenTree web server and background worker, so that the database is not in use:
+
+=== "Docker"
+
+    ```
+    docker compose stop inventree-server inventree-worker
+    ```
+
+=== "Package Installer"
+
+    ```
+    sudo systemctl stop inventree
+    ```
+
+=== "Bare Metal"
+
+    From your own user account (as the `inventree` user does not have `sudo` access):
+
+    ```
+    sudo systemctl stop inventree
+    ```
+
+### Restore Data
+
+To restore the most recent backup, run the following command:
+
+{{ invoke_tabs("restore") }}
+
+To restore a different backup, specify the file names as shown by the [list of available backups](#view-backups):
+
+{{ invoke_tabs("restore --db-file <database-file> --media-file <media-file>") }}
+
+!!! info "Existing Media Files"
+    By default, only missing media files are restored, and existing files are not changed. To replace existing files with the versions from the backup, add the `--replace-media` option. Files which are not part of the backup are never removed.
+
+The following options are available:
+
+```
+{{ invoke_commands('restore --help') }}
+```
+
+### Start InvenTree
+
+Once the data has been restored, start InvenTree again:
+
+=== "Docker"
+
+    ```
+    docker compose up -d
+    ```
+
+=== "Package Installer"
+
+    ```
+    sudo systemctl start inventree
+    ```
+
+=== "Bare Metal"
+
+    From your own user account:
+
+    ```
+    sudo systemctl start inventree
+    ```
 
 ## Configuration
 
@@ -27,7 +181,7 @@ The following configuration options are available for backup:
 {{ configsetting("INVENTREE_BACKUP_GPG_RECIPIENT") }} Specify GPG recipient if using encryption for backups. |
 {{ configsetting("INVENTREE_BACKUP_KEEP_COUNT") }} Number of historical backup files to keep (when using the `--clean` flag). |
 {{ configsetting("INVENTREE_BACKUP_DATE_FORMAT") }} Date format string used to format timestamps in backup filenames. |
-{{ configsetting("INVENTREE_BACKUP_DATABASE_FILENAME_TEMPLATE") }} Template string used to generate database backup filenames.
+{{ configsetting("INVENTREE_BACKUP_DATABASE_FILENAME_TEMPLATE") }} Template string used to generate database backup filenames. |
 {{ configsetting("INVENTREE_BACKUP_MEDIA_FILENAME_TEMPLATE") }} Template string used to generate media backup filenames. |
 {{ configsetting("INVENTREE_BACKUP_RESTORE_ALLOW_NEWER_VERSION") }} If True, allows restoring a backup created with a newer version of InvenTree. This is dangerous as it can lead to hard-to-debug data loss. |
 
@@ -48,69 +202,9 @@ These options can be passed through via the `INVENTREE_BACKUP_CONNECTOR_OPTIONS`
 
 Refer to the [database connector documentation](https://archmonger.github.io/django-dbbackup/5.0.0/databases/) for more information on the available options.
 
-## Perform Backup
+### Backup Filename Formatting
 
-#### Manual Backup
-
-To perform a basic manual backup operation, run the following command from the shell:
-
-```
-invoke backup
-```
-
-This will perform backup operation with the default parameters. To see all available backup options, run:
-
-```
-invoke backup --help
-```
-
-```
-{{ invoke_commands('backup --help') }}
-```
-
-### Backup During Update
-
-When performing an update of your InvenTree installation - via either [docker](./docker.md) or [bare metal](./install.md) - a backup operation is automatically performed.
-
-!!! info "Skip Backup Step"
-    You can opt to skip the backup step during the update process by adding the `--skip-backup` option.
-
-### Daily Backup
-
-If desired, InvenTree can be configured to perform automated daily backups. The run-time setting to control this is found in the *Server Configuration* tab.
-
-!!! tip "Optional Feature"
-    Automated backup is disabled by default, and must be enabled by an admin user
-
-## Restore from Backup
-
-To restore from a previous backup, run the following command from the shell (within virtual environment if configured):
-
-```
-invoke restore
-```
-
-To see all available options for restore, run:
-
-```
-invoke restore --help
-```
-
-```
-{{ invoke_commands('restore --help') }}
-```
-
-## View Backups
-
-To view a list of available backups, run the following command from the shell:
-
-```
-invoke listbackups
-```
-
-## Backup Filename Formatting
-
-There are multiple configuration options available to control the formatting of backup filenames. These options are described in the [configuration section](#configuration) above.
+There are multiple configuration options available to control the formatting of backup filenames. These options are listed in the table above.
 
 For more information about the available formatting options, refer to the [django-dbbackup documentation](https://archmonger.github.io/django-dbbackup/latest/configuration/#dbbackup_filename_template).
 
@@ -131,14 +225,13 @@ As a starting point, refer to the external documentation for django-dbbackup: ht
 
 ### Install Dependencies
 
-You will need to install an additional package to enable GCS support:
+Google Cloud Storage requires the following additional Python package:
 
-```bash
-pip install django-storages[google]
+```
+django-storages[google]
 ```
 
-!!! tip "Python Environment"
-    Ensure you install the package into the same Python environment that InvenTree is installed in (e.g. virtual environment).
+Refer to the instructions to [install additional packages](../plugins/install.md#additional-packages) for your installation method. For docker installations, a custom docker image is required, as the storage backend must be available before any plugins are loaded.
 
 ### Select Storage Backend
 

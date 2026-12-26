@@ -1,0 +1,29 @@
+# InvenTree - systemd units for a bare metal installation
+#
+#   inventree.service         - groups all InvenTree processes (start / stop / restart everything)
+#   inventree-web.service     - gunicorn web server
+#   inventree-worker.service  - background worker (django-q2 cluster)
+#
+# The 'inventree' service name matches the package installer, so the same commands work for both:
+#   sudo systemctl restart inventree
+#
+# Paths assume the layout from the bare metal installation guide:
+#   user 'inventree', source code in /opt/inventree, python environment in /opt/inventree/env
+# Adjust the paths in inventree-web.service and inventree-worker.service if your installation differs.
+#
+# Logs are written to the systemd journal, e.g.: journalctl -u inventree-web -f
+#
+# Environment variables (e.g. INVENTREE_DB_PASSWORD) can be added with a drop-in file:
+#   sudo systemctl edit inventree-web   (and inventree-worker)
+
+[Unit]
+Description=InvenTree
+# Start the InvenTree processes together with this service
+Wants=inventree-web.service inventree-worker.service
+
+[Service]
+# This service is just a placeholder which groups the InvenTree processes
+ExecStart=/bin/sleep infinity
+
+[Install]
+WantedBy=multi-user.target

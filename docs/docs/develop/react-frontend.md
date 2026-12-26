@@ -18,7 +18,7 @@ The following documentation details how to setup and run a development installat
 First, ensure that all the required frontend packages are installed:
 
 ```bash
-invoke int.frontend-install
+{{ invoke("int.frontend-install") }}
 ```
 
 ## Server Processes
@@ -30,7 +30,7 @@ The development environment requires two server processes to be running -  the b
 Ensure that the backend server is running, before launching the frontend server. The backend server is responsible for serving the API endpoints that the frontend will connect to.
 
 ```bash
-invoke dev.server
+{{ invoke("dev.server") }}
 ```
 
 This will launch the backend server in the foreground, and will occupy the terminal window it is run in.
@@ -42,7 +42,7 @@ Now that the backend server is running, you can launch the frontend server. The 
 In a *separate terminal window*, run the following command to start the frontend server:
 
 ```bash
-invoke dev.frontend-server
+{{ invoke("dev.frontend-server") }}
 ```
 
 When the frontend server is running, it will be available at https://localhost:5173/
@@ -80,7 +80,7 @@ The playwright tests assume that the [InvenTree test dataset](../demo.md#local-s
 Before running the frontend tests, ensure that a clean copy of the test dataset is loaded into your InvenTree instance, by running the following command:
 
 ```bash
-invoke dev.setup-test -i
+{{ invoke("dev.setup-test -i") }}
 ```
 
 ### Running Tests
@@ -114,7 +114,7 @@ To debug this situation, and determine what error needs to be resolved, run the 
 npx playwright test --debug
 ```
 
-This will print out any errors to the console, allowing you to resolve issues before continuing. In all likelihood, your InvenTree installation needs to be updated, and simply running `invoke update` will allow you to continue.
+This will print out any errors to the console, allowing you to resolve issues before continuing. In all likelihood, your InvenTree installation needs to be updated, and simply running `{{ invoke("update") }}` will allow you to continue.
 
 ## Tips and Tricks
 
