@@ -3,6 +3,7 @@
 from functools import wraps
 from typing import Optional
 
+import structlog
 from oauth2_provider.contrib.rest_framework.authentication import OAuth2Authentication
 from rest_framework import permissions
 
@@ -16,6 +17,8 @@ from users.oauth2_scopes import (
     _roles,
     get_granular_scope,
 )
+
+logger = structlog.get_logger('inventree')
 
 ACTION_MAP = {
     'GET': 'view',
@@ -298,14 +301,18 @@ class RolePermission(InvenTreeRoleScopeMixin, permissions.BasePermission):
         try:
             # Extract the model name associated with this request
             model = get_model_for_view(view)
-
-            if model is None:
-                return True
-
         except AttributeError:
-            # We will assume that if the serializer class does *not* have a Meta,
-            # then we don't need a permission
-            return True
+            # e.g. the serializer class does not define a Meta.model
+            model = None
+
+        if model is None:
+            # The required role cannot be determined - fail closed.
+            # Views which do not map to a model must declare 'role_required'
+            logger.warning(
+                'RolePermission: cannot determine model for view %s - access denied',
+                f'{view.__class__.__module__}.{view.__class__.__name__}',
+            )
+            return False
 
         return users.permissions.check_user_permission(user, model, permission)
 

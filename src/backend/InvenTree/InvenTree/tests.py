@@ -1245,10 +1245,11 @@ class CurrencyTests(TestCase):
     def test_rates(self, requests_mocker):
         """Test exchange rate update."""
         # Patch setting for remote url
-        response_rates = {code: self.RATES.get(code, 1.0) for code in currency_codes()}
-        requests_mocker.get(
-            'https://api.frankfurter.app/latest', json={'rates': response_rates}
-        )
+        response_rates = [
+            {'base': 'USD', 'quote': code, 'rate': self.RATES.get(code, 1.0)}
+            for code in currency_codes()
+        ]
+        requests_mocker.get('https://api.frankfurter.dev/v2/rates', json=response_rates)
 
         # Initially, there will not be any exchange rate information
         rates = Rate.objects.all()
