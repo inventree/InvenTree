@@ -27,24 +27,6 @@ docker compose --project-directory . -f contrib/container/dev-docker-compose.yml
 docker compose --project-directory . -f contrib/container/dev-docker-compose.yml up -d
 ```
 
-### Bare Metal
-
-A "bare metal" development setup can be installed as follows:
-
-```bash
-git clone https://github.com/inventree/InvenTree.git && cd InvenTree
-python3 -m venv env && source env/bin/activate
-pip install --upgrade --ignore-installed invoke
-invoke install
-invoke update
-invoke dev.setup-dev --tests
-```
-
-Read the [InvenTree setup documentation](../start/index.md) for a complete installation reference guide.
-
-!!! note "Required Packages"
-    Depending on your system, you may need to install additional software packages as required.
-
 ### Setup Devtools
 
 Run the following command to set up the tools required for development.

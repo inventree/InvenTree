@@ -137,7 +137,6 @@ nav:
     - Bare Metal:
         - Introduction: start/install.md
         - Production: start/bare_prod.md
-        - Development: start/bare_dev.md
     - User Accounts: start/accounts.md
     - Data Backup: start/backup.md
     - Invoke: start/invoke.md
@@ -339,6 +338,7 @@ plugins:
         'sref/api.md': 'api/index.md' #  https://demo.inventree.org/api-doc/
         'sref/architecture.md': 'develop/architecture.md'
         'sref/roadmap.md': 'develop/roadmap.md'
+        'start/bare_dev.md': 'develop/devcontainer.md'  # Page removed - development is supported via the devcontainer
         'sref/code.md': 'https://github.com/inventree/InvenTree/tree/master' #  https://github.com/inventree/InvenTree/tree/master
         'sref/oci-image.md': 'https://hub.docker.com/r/inventree/inventree/tags' #  https://hub.docker.com/r/inventree/inventree/tags
         'sref/releases.md': 'https://github.com/inventree/InvenTree/releases' # https://github.com/inventree/InvenTree/releases

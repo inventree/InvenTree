@@ -292,19 +292,10 @@ invoke superuser
 
 ## Start Server
 
-### Development Server
+The InvenTree database is now set up and ready to run. Refer to the [production server instructions](./bare_prod.md) to configure the web server and background worker processes.
 
-The InvenTree database is now setup and ready to run. A simple development server can be launched from the command line.
-
-The InvenTree development server is useful for testing and configuration - and it may be wholly sufficient for a small-scale installation.
-
-Refer to the [development server instructions](./bare_dev.md) for further information.
-
-### Production Server
-
-In a production environment, a more robust server setup is required.
-
-Refer to the [production server instructions](./bare_prod.md) for further information.
+!!! info "Development Setup"
+    These instructions are for a production installation. To set up a development environment, refer to the [devcontainer guide](../develop/devcontainer.md).
 
 ## Updating InvenTree
 
