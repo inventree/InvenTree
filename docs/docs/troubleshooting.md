@@ -46,7 +46,7 @@ inventree run invoke update
 
 ### Logged Errors
 
-Look at the logged error reports in the admin section - you will need to be an administrator to access this section. If a critical error has occurred, it may be logged here.
+Look at the [logged error reports](./settings/logs.md) in the admin section - you will need to be an administrator to access this section. If a critical error has occurred, it may be logged here.
 
 ### GitHub Issues
 
@@ -68,26 +68,4 @@ Navigate to the *Network* tab in the developer tools. Check for any requests whi
 
 ### Server Logs
 
-Finally, you can check the server logs for error messages. The location of the server logs will depend on how you have installed InvenTree.
-
-#### Docker
-
-If you are using Docker, you can view the server logs with the following command:
-
-To display logs for all running containers:
-
-```bash
-docker compose logs
-```
-
-Refer to the [docker documentation](./start/docker_install.md#viewing-logs) for more information.
-
-#### Installer
-
-If you are using the installer script, you can view the server logs with the following command:
-
-```bash
-inventree logs
-```
-
-Refer to the [installer documentation](./start/installer.md#viewing-logs) for more information.
+Finally, you can check the server logs for error messages. Refer to the [server logs](./start/logging.md) documentation for instructions on viewing the logs for your installation method.

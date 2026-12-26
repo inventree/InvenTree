@@ -211,23 +211,7 @@ inventree run invoke version
 
 ### Viewing Logs
 
-To view the logs of the InvenTree services, use the following commands:
-
-```bash
-inventree logs
-```
-
-To view just the tail of the logs, use:
-
-```bash
-inventree logs --tail
-```
-
-Or, to follow the logs in real-time:
-
-```bash
-inventree logs --follow
-```
+Refer to the [server logs](./logging.md) documentation for instructions on viewing the InvenTree logs.
 
 ## Architecture
 

@@ -60,7 +60,7 @@ If you want to delete the email log, you need to get the [`INVENTREE_PROTECT_EMA
 ### INVE-E9
 **Transition handler error - Backend**
 An error occurred while discovering or executing a transition handler. This likely indicates a faulty or incompatible plugin.
-This error is raised by a plugin with the `TransitionMixin` and can be debugged by looking into the logs for more information.
+This error is raised by a plugin with the `TransitionMixin` and can be debugged by looking into the [server logs](../start/logging.md) for more information.
 
 ### INVE-E10
 **Plugin cannot be uninstalled or deactivated - Backend**
@@ -237,7 +237,7 @@ The warning text will show the recommended directory for your deployment method.
 
 Collective exception for errors that occur during mail delivery. This might be caused by a misconfiguration of the email provider or a network issue.
 These issues are raised directly from the mail backend so it is unlikely that the error is caused by django or InvenTree itself.
-Check the logs for more information.
+Check the [server logs](../start/logging.md) for more information.
 
 ### INVE-W11
 **Registration cannot be enabled because of email settings - Backend**
@@ -316,7 +316,7 @@ An active plugin makes use of a plugin integration (mixin) which is disabled in 
 
 The message lists each affected plugin, together with the plugin settings which need to be enabled. Enable the listed settings in the [plugin settings](./global.md#plugin-settings) (a server restart may be required), or deactivate the plugin if it is not needed.
 
-If the check itself fails, the message "Unable to check plugin integrations" is shown instead. Check the server log for details.
+If the check itself fails, the message "Unable to check plugin integrations" is shown instead. Check the [server logs](../start/logging.md) for details.
 
 ### INVE-W23
 **Allowed hosts is set to allow all hosts - Backend**

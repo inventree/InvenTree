@@ -98,7 +98,7 @@ With "auto update" enabled, the InvenTree server will automatically apply databa
 
 ## Debugging and Logging Options
 
-The following debugging / logging options are available:
+The following debugging / logging options are available. Refer to the [server logs](./logging.md) documentation for instructions on viewing the logs.
 
 {{ configtable() }}
 {{ configsetting("INVENTREE_DEBUG") }} Enable [debug mode](./index.md#debug-mode) |

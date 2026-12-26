@@ -110,7 +110,7 @@ INVENTREE_TRACING_IS_HTTP=False
 If traces don't seem to be reaching your collector:
 
 - Confirm `INVENTREE_TRACING_ENDPOINT` is set - tracing silently does nothing without it, even if `INVENTREE_TRACING_ENABLED` is `True`.
-- Set `INVENTREE_TRACING_CONSOLE=True` and check the InvenTree logs for exported spans. This confirms the OpenTelemetry SDK is generating and exporting data locally, independent of whether your collector endpoint is reachable.
+- Set `INVENTREE_TRACING_CONSOLE=True` and check the [server logs](./logging.md) for exported spans. This confirms the OpenTelemetry SDK is generating and exporting data locally, independent of whether your collector endpoint is reachable.
 - Restart the InvenTree backend and worker processes after changing any tracing setting - it is only read at process startup.
 - Check that `INVENTREE_TRACING_IS_HTTP` matches the protocol your collector endpoint expects. It defaults to `True` (HTTP) - set it to `False` if your endpoint only accepts gRPC.
 

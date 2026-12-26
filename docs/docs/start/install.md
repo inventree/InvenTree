@@ -301,16 +301,13 @@ invoke update
 ```
 NOTE: If you are on Debian, and get "No module named 'django', it might be that `/usr/bin/invoke` are used. Make sure that the python environment (`/opt/inventree/env/bin`) is ahead in the PATH variable.
 
-### Create Admin Account
+### Create Superuser Account
 
-Create a superuser (admin) account for the InvenTree installation:
+Create an initial superuser account for the InvenTree installation:
 
 ```
 invoke superuser
 ```
-
-!!! success "Ready to Serve"
-    The InvenTree database is now fully configured, and ready to go.
 
 ## Start Server
 
@@ -362,11 +359,9 @@ systemctl status 'inventree*'
 sudo systemctl stop inventree
 sudo systemctl start inventree
 sudo systemctl restart inventree
-
-# Follow the logs of the web server or background worker
-sudo journalctl -u inventree-web -f
-sudo journalctl -u inventree-worker -f
 ```
+
+Refer to the [server logs](./logging.md) documentation for instructions on viewing the InvenTree logs.
 
 ## Next Steps
 

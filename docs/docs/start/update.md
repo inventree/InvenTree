@@ -151,27 +151,7 @@ Once the update command has completed successfully, start InvenTree again:
 
 Open InvenTree in your web browser, and check that the new version is displayed in the *About InvenTree* dialog.
 
-If the update was not successful, check the InvenTree logs for errors:
-
-=== "Docker"
-
-    ```
-    docker compose logs
-    ```
-
-=== "Package Installer"
-
-    ```
-    inventree logs
-    ```
-
-=== "Bare Metal"
-
-    ```
-    sudo journalctl -u inventree-web -u inventree-worker
-    ```
-
-Refer to the [update issues](../faq.md#update-issues) section of the FAQ for solutions to common problems.
+If the update was not successful, check the [server logs](./logging.md) for errors. Refer to the [update issues](../faq.md#update-issues) section of the FAQ for solutions to common problems.
 
 ## Migrating from Supervisor
 
@@ -183,7 +163,7 @@ Earlier versions of the [bare metal installation guide](./install.md) used [supe
 1. Remove the `[program:inventree-server]` and `[program:inventree-cluster]` sections from `/etc/supervisor/supervisord.conf`, or stop supervisor entirely if InvenTree was the only program it managed
 1. Install and start the [systemd services](./install.md#install-service-files)
 
-Log files are no longer written to `/home/inventree/log` - use `journalctl` to view the logs instead.
+Log files are no longer written to `/home/inventree/log` - refer to the [server logs](./logging.md) documentation instead.
 
 !!! warning "Existing Installation Paths"
     Earlier versions of the guide installed InvenTree under `/home/inventree` (source code in `/home/inventree/src`, virtual environment in `/home/inventree/env`). If your installation uses these paths, there is no need to move it: edit the `WorkingDirectory` and `ExecStart` lines in `inventree-web.service` and `inventree-worker.service` to match, then run `sudo systemctl daemon-reload`.

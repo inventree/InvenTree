@@ -22,7 +22,7 @@ Each provider publishes rates for a different set of currencies. The *European C
 
 The list of providers is fetched from the frankfurter API when the setting is edited. If the API can not be reached, a list of common providers is offered instead.
 
-If no rate is available for one of the configured [currencies](../../concepts/pricing.md#currency-support) from the selected provider, a warning is written to the server log, and that currency is not updated.
+If no rate is available for one of the configured [currencies](../../concepts/pricing.md#currency-support) from the selected provider, a warning is written to the [server log](../../start/logging.md), and that currency is not updated.
 
 ## Usage
 

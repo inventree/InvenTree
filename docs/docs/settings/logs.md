@@ -18,6 +18,9 @@ A list of error logs is presented. Select an entry to view the full error detail
 !!! info "Deleting Logs"
     Error logs should be deleted periodically
 
+!!! info "Server Logs"
+    To view the log messages written by the server processes, refer to the [server logs](../start/logging.md) documentation
+
 ## Reporting Errors
 
 Errors should be reported to the [InvenTree GitHub page](https://github.com/inventree/inventree/issues), and include the full error output as recorded to the error log.
