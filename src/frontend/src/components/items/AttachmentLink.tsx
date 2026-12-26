@@ -1,3 +1,4 @@
+import { eventModified } from '@lib/functions/Navigation';
 import { Anchor, Box, Group } from '@mantine/core';
 import {
   IconFile,
@@ -62,11 +63,13 @@ export function attachmentIcon(attachment: string): ReactNode {
 export function AttachmentLink({
   attachment,
   thumbnail,
-  external
+  external,
+  onView
 }: Readonly<{
   attachment: string;
   thumbnail?: string;
   external?: boolean;
+  onView?: () => void;
 }>): ReactNode {
   const url = useMemo(() => {
     if (external) {
@@ -100,6 +103,12 @@ export function AttachmentLink({
           href={url}
           target='_blank'
           rel='noopener noreferrer'
+          onClick={(event: any) => {
+            if (onView && !eventModified(event)) {
+              event.preventDefault();
+              onView();
+            }
+          }}
           title={text}
           truncate='end'
           miw={0}
