@@ -19,6 +19,7 @@ on:
       - "contrib/installer/**"
       - "contrib/packager.io/**"
       - ".pkgr.yml"
+      - "Procfile"
       - "tasks.py"
       - "src/backend/InvenTree/config_template.yaml"
 
@@ -171,6 +172,11 @@ jobs:
         run: |
           curl -fsS --retry 30 --retry-delay 5 --retry-all-errors "$INVENTREE_SITE_URL/api/" -o api.json
           jq -e '.server == "InvenTree"' api.json
+      - name: Validate - local access only
+        # Port 6000 must only be reachable via nginx
+        run: |
+          ss -ltnH 'sport = :6000' | awk '{print $4}' | tee address.txt
+          test "$(cat address.txt)" = "127.0.0.1:6000"
       - name: Validate - custom settings
         if: matrix.scenario == 'update'
         run: |
