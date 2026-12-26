@@ -249,13 +249,6 @@ A configuration file is not in the recommended directory. This might lead to iss
 
 The warning text will show the recommended directory for your deployment method.
 
-### INVE-W10
-**Exception during mail delivery - Backend**
-
-Collective exception for errors that occur during mail delivery. This might be caused by a misconfiguration of the email provider or a network issue.
-These issues are raised directly from the mail backend so it is unlikely that the error is caused by django or InvenTree itself.
-Check the [server logs](../start/logging.md) for more information.
-
 ### INVE-W11
 **Registration cannot be enabled because of email settings - Backend**
 
@@ -343,6 +336,13 @@ The `INVENTREE_ALLOWED_HOSTS` / `allowed_hosts` setting contains `*`, which allo
 It is recommended to remove `*` and set the [site URL](../start/config.md#site-url) instead; the host of the site URL is allowed automatically. Any additional host names can be added to the allowed hosts list - see the [allowed hosts settings](../start/config.md#allowed-hosts).
 
 This warning is also shown in [debug mode](../start/config.md#debug-mode), where all hosts are allowed if no allowed hosts are specified.
+
+### INVE-W24
+**Exception during mail delivery - Backend**
+
+Collective exception for errors that occur during mail delivery. This might be caused by a misconfiguration of the email provider or a network issue.
+These issues are raised directly from the mail backend so it is unlikely that the error is caused by django or InvenTree itself.
+Check the [server logs](../start/logging.md) for more information.
 
 ## Information Codes
 

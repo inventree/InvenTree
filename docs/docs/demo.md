@@ -31,28 +31,63 @@ The demo instance is populated with a sample dataset, which is reset every 24 ho
 
 The source data used in the demo instance can be found on our [GitHub page](https://github.com/inventree/demo-dataset).
 
-### Local Setup
+## Local Setup
 
-If you wish to install the demo dataset locally (for initial testing), you can run the following command (via [invoke](./start/invoke.md)):
+The demo dataset can be loaded into your own InvenTree installation, for initial testing. Select your installation method in the tabs below, and refer to [running invoke commands](./start/invoke.md#running-invoke-commands) for more information on how these commands are run.
 
-```bash
-invoke dev.setup-test -i
-```
+### Load Demo Data
 
-Refer to [running invoke commands](./start/invoke.md#running-invoke-commands) for the command to use for your installation method.
+!!! danger "Data Loss"
+    This command **deletes all existing data** in your InvenTree database, without asking for confirmation. Do not run it on a production system.
 
-This will install the demo dataset into your local InvenTree instance.
+To load the demo dataset, run the following command:
 
-!!! warning "Warning"
-    This command will **delete all existing data** in your InvenTree instance! It is not intended to be used on a production system, or loaded into an existing dataset.
+=== "Docker"
+
+    ```
+    docker compose run --rm inventree-server invoke dev.setup-test -i
+    ```
+
+=== "Package Installer"
+
+    ```
+    sudo inventree run invoke dev.setup-test -i
+    ```
+
+=== "Bare Metal"
+
+    ```
+    invoke dev.setup-test -i
+    ```
+
+The dataset is downloaded from GitHub, which requires that `git` is installed. It is already included in the docker image.
+
+!!! warning "Demo User Accounts"
+    Any existing user accounts are replaced with the [demo user accounts](#user-accounts), which have publicly known passwords. Do not load the demo dataset on a server which can be accessed from the internet.
 
 ### Clear Data
 
-To clear demo data from your instance, and start afresh with a clean database, you can run the following command (via [invoke](./start/invoke.md)):
+!!! danger "Data Loss"
+    This command **deletes all existing data** in your InvenTree database, including any data that you have added yourself.
 
-```bash
-invoke dev.delete-data
-```
+To clear the demo data, and start afresh with an empty database, run the following command:
 
-!!! warning "Warning"
-    This command will **delete all existing data** in your InvenTree instance, including any data that you have added yourself.
+=== "Docker"
+
+    ```
+    docker compose run --rm inventree-server invoke dev.delete-data
+    ```
+
+=== "Package Installer"
+
+    ```
+    sudo inventree run invoke dev.delete-data
+    ```
+
+=== "Bare Metal"
+
+    ```
+    invoke dev.delete-data
+    ```
+
+All user accounts are also deleted, so you must [create a new superuser account](./start/accounts.md#create-superuser) before you can log in. Uploaded media files are not deleted.

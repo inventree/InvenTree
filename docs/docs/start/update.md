@@ -65,6 +65,9 @@ Download the new version of InvenTree:
     !!! info "Tagged Version"
         To update to a particular version of InvenTree, edit the `INVENTREE_TAG` variable in the `.env` file before running this command.
 
+    !!! info "Custom Image"
+        If you use a [custom docker image](./docker_install.md#install-custom-packages), also run `docker compose build --pull` to rebuild it with the new version.
+
 === "Package Installer"
 
     ```
@@ -143,12 +146,12 @@ Once the update command has completed successfully, start InvenTree again:
 
 === "Bare Metal"
 
+    Close the `inventree` user shell to return to your own account, and then start InvenTree:
+
     ```
+    exit
     sudo systemctl start inventree
     ```
-
-    !!! info "Sudo Actions"
-        Perform sudo actions from a separate shell, as the `inventree` user does not have sudo access
 
 ### Check the Installation
 

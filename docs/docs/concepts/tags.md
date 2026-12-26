@@ -14,8 +14,8 @@ title: Tags
 Tags can be attached to the following InvenTree objects:
 
 - [Parts](../part/index.md)
-- [Supplier Parts](../purchasing/supplier.md#supplier-parts)
-- [Manufacturer Parts](../purchasing/manufacturer.md#manufacturer-parts)
+- [Supplier Parts](./company.md#supplier-parts)
+- [Manufacturer Parts](./company.md#manufacturer-parts)
 - [Companies](./company.md)
 - [Stock Items](../stock/index.md#stock-item)
 - [Stock Locations](../stock/index.md#stock-locations)

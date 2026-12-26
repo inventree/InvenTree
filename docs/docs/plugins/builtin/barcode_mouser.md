@@ -14,6 +14,6 @@ This plugin is an *optional* plugin, and must be enabled in the InvenTree admin 
 
 ### Plugin Settings
 
-After activating the plugin, the user must specify which [supplier](../../purchasing/supplier.md) the plugin should be associated with. This is done by selecting the supplier from the dropdown list in the plugin settings:
+After activating the plugin, the user must specify which [supplier](../../concepts/company.md#suppliers) the plugin should be associated with. This is done by selecting the supplier from the dropdown list in the plugin settings:
 
 {{ image("mouser_plugin_settings.png", base="plugin/builtin", title="Mouser Plugin Settings") }}

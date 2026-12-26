@@ -53,7 +53,7 @@ Additionally, the *Incomplete Outputs* panel will indicate that the build order 
 
 Once the build order has been created, a purchase order provides the link between the build order and the incoming goods (which will fulfil the build order).
 
-Create a purchase order against the external supplier which will be responsible for manufacturing the assembly. This assumes that there is already a [supplier part](../purchasing/supplier.md#supplier-parts) which links the assembled part to the external supplier.
+Create a purchase order against the external supplier which will be responsible for manufacturing the assembly. This assumes that there is already a [supplier part](../concepts/company.md#supplier-parts) which links the assembled part to the external supplier.
 
 ### Add Items to Purchase Order
 

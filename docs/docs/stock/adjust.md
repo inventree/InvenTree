@@ -146,7 +146,7 @@ A stock item can be converted to:
 - The template part (direct parent) of its current part
 - Any other variant of that template part (i.e. a "sibling" variant)
 
-Only *active* parts which are not *virtual* are available as conversion options. A stock item which is linked to a [supplier part](../purchasing/supplier.md#supplier-parts) cannot be converted. The *Convert* action is only displayed for stock items of a template part, or of a variant part.
+Only *active* parts which are not *virtual* are available as conversion options. A stock item which is linked to a [supplier part](../concepts/company.md#supplier-parts) cannot be converted. The *Convert* action is only displayed for stock items of a template part, or of a variant part.
 
 ### Delete Stock
 

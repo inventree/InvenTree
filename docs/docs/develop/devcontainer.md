@@ -98,7 +98,7 @@ The easiest way for plugin developing is by using the InvenTree devcontainer. Ju
 4. Add InvenTree core code to Pylance IntelliSense path by adding the following file to your plugin repo `.vscode/settings.json` (Your path can be different depending on your setup):
    ```json
    {
-     "python.analysis.extraPaths": ["/workspaces/InvenTree/InvenTree"]
+     "python.analysis.extraPaths": ["/home/inventree/src/backend/InvenTree"]
    }
    ```
 

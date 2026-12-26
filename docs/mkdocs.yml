@@ -90,7 +90,6 @@ nav:
       - InvenTree Development: develop/index.md
       - Contributing: develop/contributing.md
       - Architecture: develop/architecture.md
-      - Roadmap: develop/roadmap.md
       - Devcontainer: develop/devcontainer.md
       - React Frontend: develop/react-frontend.md
     - Project Details:
@@ -182,8 +181,6 @@ nav:
     - Example Build Order: manufacturing/example.md
   - Purchasing:
     - Purchasing: purchasing/index.md
-    - Suppliers: purchasing/supplier.md
-    - Manufacturers: purchasing/manufacturer.md
     - Purchase Orders: purchasing/purchase_order.md
   - Sales:
     - Sales: sales/index.md
@@ -341,7 +338,6 @@ plugins:
         'sref/docs.md': 'index.md' #   https://docs.inventree.org/en/latest/
         'sref/api.md': 'api/index.md' #  https://demo.inventree.org/api-doc/
         'sref/architecture.md': 'develop/architecture.md'
-        'sref/roadmap.md': 'develop/roadmap.md'
         'start/bare_prod.md': 'start/bare_metal.md'  # Page renamed
         'start/bare_dev.md': 'develop/devcontainer.md'  # Page removed - development is supported via the devcontainer
         'sref/code.md': 'https://github.com/inventree/InvenTree/tree/master' #  https://github.com/inventree/InvenTree/tree/master
@@ -358,6 +354,8 @@ plugins:
         'sref/error-codes.md': 'settings/error_codes.md'
         'plugins/mixins/navigation.md': 'plugins/mixins/ui.md' # NavigationMixin was removed
         'settings/permissions.md': 'concepts/permissions.md' # Page was moved
+        'purchasing/supplier.md': 'concepts/company.md' # Page was merged
+        'purchasing/manufacturer.md': 'concepts/company.md' # Page was merged
 
 # Extensions
 markdown_extensions:

@@ -16,10 +16,10 @@ Read more about purchase orders in the [Purchase Order documentation](./purchase
 
 InvenTree allows users to define supplier parts, which represent individual pieces or units that are procured from an external vendor. Supplier parts can be linked to specific parts in the InvenTree database, enabling users to easily track the procurement process and manage supplier relationships.
 
-Read more about supplier parts in the [Supplier Parts documentation](./supplier.md).
+Read more about supplier parts in the [Supplier Parts documentation](../concepts/company.md#supplier-parts).
 
 ### Manufacturer Parts
 
 InvenTree also supports manufacturer parts, which represent parts that are manufactured by a specific vendor. Manufacturer parts may be available from multiple suppliers, and users can easily manage these relationships within the InvenTree system.
 
-Read more about manufacturer parts in the [Manufacturer Parts documentation](./manufacturer.md).
+Read more about manufacturer parts in the [Manufacturer Parts documentation](../concepts/company.md#manufacturer-parts).

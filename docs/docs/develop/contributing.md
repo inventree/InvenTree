@@ -7,25 +7,14 @@ title: Contribution Guide
 
 Please read the contribution guidelines below, before submitting your first pull request to the InvenTree codebase.
 
-The following commands will get you quickly configure and run a development server, complete with a demo dataset to work with:
+## Development Environment
 
 ### Devcontainer
 
-The recommended method for getting up and running with an InvenTree development environment is to use our [devcontainer](https://code.visualstudio.com/docs/devcontainers/containers) setup in [vscode](https://code.visualstudio.com/).
+InvenTree development is supported using our [devcontainer](https://code.visualstudio.com/docs/devcontainers/containers) setup in [vscode](https://code.visualstudio.com/).
 
 !!! success "Devcontainer Guide"
-    Refer to the [devcontainer guide](./devcontainer.md) for more information!
-
-### Docker
-
-To setup a development environment using [docker](../start/docker.md), run the following instructions:
-
-```bash
-git clone https://github.com/inventree/InvenTree.git && cd InvenTree
-docker compose --project-directory . -f contrib/container/dev-docker-compose.yml run --rm inventree-dev-server invoke install
-docker compose --project-directory . -f contrib/container/dev-docker-compose.yml run --rm inventree-dev-server invoke dev.setup-test --dev
-docker compose --project-directory . -f contrib/container/dev-docker-compose.yml up -d
-```
+    Refer to the [devcontainer guide](./devcontainer.md) for instructions on setting up a development environment, complete with a demo dataset to work with.
 
 ### Setup Devtools
 
@@ -340,14 +329,17 @@ from django.utils.translation import gettext_lazy as _
 user_facing_string = _('This string will be exposed to the translation engine!')
 ```
 
-### Templated Strings
+### User Interface Code
 
-HTML and javascript files are passed through the django templating engine. Translatable strings are implemented as follows:
+The [user interface](./react-frontend.md) uses [Lingui](https://lingui.dev/) for translations. For strings exposed via the frontend code, use the `t` macro (for strings) or the `Trans` component (for JSX content):
 
-```html
-{ % load i18n % }
+```tsx
+import { t } from '@lingui/core/macro';
+import { Trans } from '@lingui/react/macro';
 
-<span>{ % trans "This string will be translated" % } - this string will not!</span>
+const label = t`This string will be translated`;
+
+const element = <Trans>This text will be translated</Trans>;
 ```
 
 ## Github use

@@ -218,19 +218,10 @@ These variables are combined in the [Dockerfile]({{ sourcefile("contrib/containe
 
 ### Demo Dataset
 
-To quickly get started with a [demo dataset](../demo.md), you can run the following command:
+To load the InvenTree demo dataset into a new installation, refer to the [demo dataset](../demo.md#local-setup) documentation.
 
-```
-docker compose run --rm inventree-server invoke dev.setup-test -i
-```
-
-This will install the InvenTree demo dataset into your instance.
-
-To start afresh (and completely remove the existing database), run the following command:
-
-```
-docker compose run --rm inventree-server invoke dev.delete-data
-```
+!!! danger "Data Loss"
+    Loading the demo dataset deletes all existing data.
 
 ## Install custom packages
 
