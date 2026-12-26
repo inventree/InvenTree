@@ -100,11 +100,19 @@ jobs:
           curl -fsS --retry 30 --retry-delay 5 --retry-all-errors "$INVENTREE_SITE_URL/api/" -o api.json
           jq -e '.server == "InvenTree"' api.json
       - name: Validate - admin login
+        # Login in the same way as the web interface: basic auth is disabled for new installs (see config_template.yaml)
         # Password is passed via stdin, to keep it out of the process list
         run: |
-          sudo sed 's/.*/user = "admin:&"/' /etc/inventree/admin_password.txt \
-            | curl -fsS -K - "$INVENTREE_SITE_URL/api/user/me/" -o user.json
-          jq -e '.username == "admin"' user.json
+          AUTH_URL="$INVENTREE_SITE_URL/api/auth/v1"
+          curl -fsS -c cookies.txt "$AUTH_URL/config" -o /dev/null
+          CSRF=$(awk '$6 == "csrftoken" {print $7}' cookies.txt)
+          sudo cat /etc/inventree/admin_password.txt \
+            | jq -R '{username: "admin", password: .}' \
+            | curl -fsS -b cookies.txt -c cookies.txt -H "Content-Type: application/json" -H "X-CSRFToken: $CSRF" \
+              -d @- "$AUTH_URL/auth/login" -o login.json
+          jq -e '.meta.is_authenticated' login.json
+          curl -fsS -b cookies.txt "$INVENTREE_SITE_URL/api/user/me/" -o user.json
+          jq -e '.username == "admin" and .is_superuser' user.json
       - name: Validate - background worker
         # The worker may take some time to write the first heartbeat
         run: |
