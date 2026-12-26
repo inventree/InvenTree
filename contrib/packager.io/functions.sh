@@ -440,13 +440,18 @@ function final_message() {
   echo -e "${SETUP_NGINX_FILE}"
   echo -e "Try opening InvenTree with any of \n${INVENTREE_SITE_URL} , http://localhost/ or http://${INVENTREE_IP}/ \n"
   # Print admin user data only if set
+  # Never print the password itself, as this output is also written to the setup log
   if [[ -n "${INVENTREE_ADMIN_USER}" ]]; then
     echo -e "Admin user data:"
     echo -e "   Email: ${INVENTREE_ADMIN_EMAIL}"
     echo -e "   Username: ${INVENTREE_ADMIN_USER}"
-    echo -e "   Password: ${INVENTREE_ADMIN_PASSWORD}"
+    if [[ -n "${INVENTREE_ADMIN_PASSWORD}" ]] && [[ "${INVENTREE_ADMIN_PASSWORD}" != "$(cat "${SETUP_ADMIN_PASSWORD_FILE}" 2>/dev/null)" ]]; then
+      echo -e "   Password: as provided via INVENTREE_ADMIN_PASSWORD"
+    else
+      echo -e "   Password: saved in ${SETUP_ADMIN_PASSWORD_FILE} (only readable by root)"
+    fi
   else
-    echo -e "No admin set during this operation - depending on the deployment method a admin user might have been created with an initial password saved in `$SETUP_ADMIN_PASSWORD_FILE`"
+    echo -e "No admin set during this operation - depending on the deployment method a admin user might have been created with an initial password saved in ${SETUP_ADMIN_PASSWORD_FILE}"
   fi
   echo -e "####################################################################################"
 }
