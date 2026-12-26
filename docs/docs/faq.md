@@ -162,7 +162,7 @@ invoke worker
 ```
 
 !!! info "Process Manager"
-    A better option is to manage the background worker process using a process manager such as systemd. Refer to the [bare metal installation guide](./start/install.md#start-server).
+    A better option is to manage the background worker process using a process manager such as systemd. Refer to the [bare metal installation guide](./start/install.md#start-server-processes).
 
 ## Docker Issues
 

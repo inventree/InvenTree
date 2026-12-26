@@ -89,7 +89,7 @@ You can find the sample Caddy configuration [here]({{ sourcefile("contrib/contai
 
 **Nginx**
 
-An alternative is to run nginx as the reverse proxy. A sample configuration file is provided [here]({{ sourcefile("contrib/container/nginx.conf") }}).
+An alternative is to run nginx as the reverse proxy. Sample configuration files are provided for [docker]({{ sourcefile("contrib/container/nginx.conf") }}) and bare metal (`contrib/deploy/nginx/inventree.conf`) installations. Refer to the [bare metal installation guide](./install.md#configure-proxy-server) for setup instructions.
 
 #### Extending the Proxy Configuration
 

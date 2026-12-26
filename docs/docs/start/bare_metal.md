@@ -32,11 +32,11 @@ flowchart LR
 
 | Component | Software | Setup |
 | --- | --- | --- |
-| [Web server](./processes.md#web-server) | [Gunicorn](https://gunicorn.org/) | [Installation guide](./install.md#start-server) |
-| [Background worker](./processes.md#background-worker) | [django-q2](https://django-q2.readthedocs.io/en/master/) | [Installation guide](./install.md#start-server) |
+| [Web server](./processes.md#web-server) | [Gunicorn](https://gunicorn.org/) | [Installation guide](./install.md#start-server-processes) |
+| [Background worker](./processes.md#background-worker) | [django-q2](https://django-q2.readthedocs.io/en/master/) | [Installation guide](./install.md#start-server-processes) |
 | [Database](./processes.md#database) | PostgreSQL, MySQL / MariaDB or SQLite | [Installation guide](./install.md#create-database) |
-| [Proxy server](./processes.md#proxy-server) | Your choice, e.g. [Caddy](https://caddyserver.com/) or [nginx](https://www.nginx.com/) | Provided by the system administrator |
-| [Cache server](./processes.md#cache-server) (optional) | [Redis](https://redis.io/) | Provided by the system administrator |
+| [Proxy server](./processes.md#proxy-server) | [nginx](https://nginx.org/) | [Installation guide](./install.md#configure-proxy-server) |
+| [Cache server](./processes.md#cache-server) (optional) | [Redis](https://redis.io/) | [Installation guide](./install.md#configure-proxy-server) |
 
 ### Web Server
 
@@ -66,7 +66,7 @@ The `inventree` service name matches the [package installer](./installer.md), so
 
 The InvenTree web server does *not* deliver static files or uploaded media files in a production environment. A [proxy server](./processes.md#proxy-server) is required to serve these files, and to forward all other requests to the web server. It should also provide HTTPS support.
 
-The choice and configuration of a proxy server depends on your environment, and is outside the scope of this documentation. As a starting point, refer to the [example configurations](./processes.md#example-configurations).
+The [installation guide](./install.md#configure-proxy-server) uses nginx, with an example configuration file provided in the `contrib/deploy/nginx` directory of the source code. A [different proxy server](./install.md#other-proxy-servers), such as Caddy, can be used instead.
 
 ### Configuration and Data
 

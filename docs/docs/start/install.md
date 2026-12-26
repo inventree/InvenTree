@@ -266,7 +266,7 @@ database:
   host: localhost
   port: 5432  # 3306 for MySQL / MariaDB
 
-site_url: 'http://localhost:8000'
+site_url: 'http://localhost'
 ```
 
 The file already contains an entry for each of these options. Edit the existing entries (removing the leading `#` where required), rather than adding duplicates. The data directories have already been set by `invoke setup`.
@@ -275,7 +275,7 @@ The file already contains an entry for each of these options. Edit the existing 
     Ensure that the database connection settings match the database you have created in the previous step.
 
 !!! info "Site URL"
-    Set `site_url` to the address which users will enter in their browser to access InvenTree.
+    Set `site_url` to the address which users will enter in their browser to access InvenTree. This is the address of the [proxy server](#configure-proxy-server), so it does not include the port number of the InvenTree web server.
 
 ## Initialize Database
 
@@ -348,7 +348,7 @@ invoke superuser
 
 ## Start Server Processes
 
-The InvenTree database is now set up and ready to run. The final step is to start the [web server and background worker](./bare_metal.md#architecture), using [systemd](https://systemd.io/) to keep them running.
+The InvenTree database is now set up and ready to run. The next step is to start the [web server and background worker](./bare_metal.md#architecture), using [systemd](https://systemd.io/) to keep them running.
 
 ### Install Service Files
 
@@ -366,7 +366,13 @@ sudo systemctl enable --now inventree
 !!! warning "Custom Paths"
     The service files assume the user and paths from this guide: the `inventree` user, source code in `/opt/inventree` and the Python virtual environment in `/opt/inventree/env`. If your installation is different, edit the copied `inventree-web.service` and `inventree-worker.service` files before starting InvenTree.
 
-Check that the InvenTree web server is running - the default address is [http://localhost:8000](http://localhost:8000).
+Check that all of the InvenTree services are running:
+
+```
+systemctl status 'inventree*'
+```
+
+The user interface cannot be used until the [proxy server](#configure-proxy-server) is configured.
 
 ### Service Environment Variables
 
@@ -400,16 +406,63 @@ sudo systemctl restart inventree
 
 Refer to the [server logs](./logging.md) documentation for instructions on viewing the InvenTree logs.
 
-## Next Steps
+## Configure Proxy Server
 
-The InvenTree server and background worker should now be running!
+A [proxy server](./processes.md#proxy-server) is a **required** part of the InvenTree installation. The InvenTree web server does not deliver static files or uploaded media files, so the user interface will not work without one.
 
-### Configure Proxy Server
+This guide uses [nginx](https://nginx.org/), which is also used by the [package installer](./installer.md). To use a different proxy server, refer to [other proxy servers](#other-proxy-servers).
 
-A [proxy server](./processes.md#proxy-server) is required to deliver static and media files. Refer to the [example configurations](./processes.md#example-configurations) as a starting point.
+### Install nginx
+
+!!! info "Sudo Actions"
+    Perform sudo actions from a separate shell, as the `inventree` user does not have sudo access
+
+Install nginx, and copy across the example configuration file (`contrib/deploy/nginx/inventree.conf` in the source code):
+
+```
+sudo apt-get install nginx
+sudo cp /opt/inventree/contrib/deploy/nginx/inventree.conf /etc/nginx/sites-enabled/inventree.conf
+```
+
+Disable the default nginx site, which also uses port 80:
+
+```
+sudo unlink /etc/nginx/sites-enabled/default
+```
+
+Check that the configuration is valid, and then restart nginx:
+
+```
+sudo nginx -t
+sudo systemctl restart nginx
+```
+
+Open the `site_url` address from your [configuration file](#edit-configuration-file) in a browser, and check that the InvenTree login page is displayed.
+
+!!! warning "Custom Paths"
+    The example file assumes that the data directory is `/opt/inventree/data`, and that the InvenTree web server uses port 8000. If your installation is different, edit `/etc/nginx/sites-enabled/inventree.conf` to match.
+
+!!! warning "Use HTTPS"
+    The example file only provides an unencrypted (HTTP) connection, on port 80. If the server can be accessed from the internet, [configure nginx to use HTTPS](https://nginx.org/en/docs/http/configuring_https_servers.html), and update the `site_url` option to match.
 
 !!! warning "Restrict Direct Access"
     By default, the web server accepts unencrypted connections from any address, on port 8000. If the proxy server runs on the same machine, set `INVENTREE_WEB_ADDR=127.0.0.1` as an [environment variable](#service-environment-variables) for the `inventree-web` service, so that InvenTree can only be accessed via the proxy server.
+
+### Other Proxy Servers
+
+If you prefer a different proxy server, such as [Caddy](https://caddyserver.com/), it must handle the following requests:
+
+| Request | Action |
+| --- | --- |
+| `/static/` | Serve files from `/opt/inventree/data/static` |
+| `/media/` | Serve files from `/opt/inventree/data/media`, for [authenticated users only](./processes.md#media-files) |
+| All other requests | Forward to the InvenTree web server, at `http://127.0.0.1:8000` |
+
+Refer to the [example configurations](./processes.md#example-configurations) as a starting point. The Caddy example is written for docker, so the paths and server address must be changed to match the table above.
+
+## Next Steps
+
+The InvenTree installation is now complete!
 
 ### Check Security Posture
 
