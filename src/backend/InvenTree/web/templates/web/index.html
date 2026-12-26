@@ -14,11 +14,18 @@
 
 <body>
   <div id="root">
-    <div id="update-warning" style="display: none;">
-      If you see this text there might be an issue with your update.
-      <br>
-      See <a href="https://docs.inventree.org/en/stable/settings/error_codes/#inve-e1">INVE-E1</a> in the docs for help.
+    {% if bundle != "NOT_FOUND" %}
+    <div id="static-files-warning" style="display: none;">
+      <h1>INVE-E23 - Static files could not be loaded</h1>
+      <p>The user interface is installed, but your browser could not load the required files.</p>
+      <ul>
+        <li>Check that you are accessing InvenTree via the proxy server, and not connecting directly to the InvenTree web server</li>
+        <li>Check that the proxy server is configured to serve static files</li>
+        <li>If InvenTree has just been updated, reload this page</li>
+      </ul>
+      <p>See <a href="https://docs.inventree.org/en/stable/settings/error_codes/#inve-e23">INVE-E23</a> in the docs for help.</p>
     </div>
+    {% endif %}
     <div id="no-javascript-warning" style="display: none;">
       <hr>
       This application requires JavaScript to function correctly. Please enable JavaScript in your browser settings.
@@ -26,13 +33,12 @@
     <noscript>
       <!-- fallback if javascript is blocked -->
       <style>
-        #update-warning { display: block !important; }
         #no-javascript-warning { display: block !important; }
       </style>
     </noscript>
     <script>
       setTimeout(() => {
-        let warningElement = document.getElementById('update-warning');
+        let warningElement = document.getElementById('static-files-warning');
 
         if (warningElement) {
           warningElement.style.display = 'block';

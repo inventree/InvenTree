@@ -372,7 +372,7 @@ Check that all of the InvenTree services are running:
 systemctl status 'inventree*'
 ```
 
-The user interface cannot be used until the [proxy server](#configure-proxy-server) is configured.
+The user interface cannot be used until the [proxy server](#configure-proxy-server) is configured. Until then, opening the web server address directly displays an [INVE-E23](../settings/error_codes.md#inve-e23) error.
 
 ### Service Environment Variables
 

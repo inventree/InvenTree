@@ -157,6 +157,23 @@ Migration files which have been applied to the database are tracked in the `djan
 
 If you are developing InvenTree, run `invoke migrate --detect` to update the migration manifest after creating migration files - see [migration files](../develop/contributing.md#migration-files).
 
+### INVE-E23
+**Static files could not be loaded - Backend/web**
+
+The user interface is installed, but the browser could not load the static files (e.g. JavaScript) which it requires. The InvenTree web server does not deliver these files in a production environment - they must be served by a [proxy server](../start/processes.md#proxy-server).
+
+Check the following:
+
+- Access InvenTree via the address of the proxy server (the [site URL](../start/config.md#site-url)), and not directly via the port of the InvenTree web server (e.g. port 8000)
+- The proxy server is running, and is configured to serve the `/static/` path from the InvenTree static files directory. For a bare metal installation, refer to the [proxy server setup instructions](../start/install.md#configure-proxy-server)
+- The user account which runs the proxy server can read the static files directory
+- The static files are up to date - run `invoke update` (or `invoke static`) to collect them again
+- If InvenTree has just been updated, reload the page to clear any outdated files from the browser
+
+To identify the cause, open the network tab of the browser developer tools and reload the page. Requests to `/static/` which are redirected (status 302) have reached the InvenTree web server, and are not being handled by the proxy server.
+
+This message may also be displayed briefly if the page is slow to load.
+
 ## Warning Codes
 
 These are non-critical errors which should be addressed when possible.
