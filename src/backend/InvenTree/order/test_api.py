@@ -2287,6 +2287,78 @@ class PurchaseOrderReceiveTest(OrderTest):
         self.assertEqual(item.quantity, 10)
         self.assertEqual(item.batch, 'B-xyz-789')
 
+    def test_require_serial(self):
+        """Test receipt of a part which requires serial numbers."""
+        line = models.PurchaseOrderLineItem.objects.get(pk=1)
+        po = line.order
+        base_part = line.part.part
+
+        def enable(**kwargs):
+            """Update the options for the part being received."""
+            Part.objects.filter(pk=base_part.pk).update(**kwargs)
+
+        def receive(expected_code, **kwargs):
+            """Receive two line items, for different parts."""
+            return self.post(
+                self.url,
+                {
+                    'items': [
+                        {'line_item': 1, 'quantity': 3, **kwargs},
+                        {'line_item': 23, 'quantity': 5},
+                    ],
+                    'location': 1,
+                },
+                expected_code=expected_code,
+            )
+
+        # Option is ignored for a part which is not trackable
+        enable(trackable=False, require_serial=True)
+        receive(201)
+        self.assertEqual(self.n + 2, StockItem.objects.count())
+
+        # Option is not enabled
+        enable(trackable=True, require_serial=False)
+        receive(201)
+        self.assertEqual(self.n + 4, StockItem.objects.count())
+
+        # Option is enabled - the error is reported against the matching line
+        enable(trackable=True, require_serial=True)
+
+        for serial_numbers in ['', '   ']:
+            response = receive(400, serial_numbers=serial_numbers)
+            errors = response.data['items']
+            self.assertEqual(list(errors), [0])
+            self.assertIn(
+                'Serial number is required for this part',
+                str(errors[0]['serial_numbers']),
+            )
+
+        # The option is also enforced if the API is not used (e.g. barcode scan)
+        po.refresh_from_db()
+        line.refresh_from_db()
+        received = line.received
+
+        with self.assertRaises(ValidationError) as cm:
+            po.receive_line_item(
+                line, StockLocation.objects.get(pk=1), 3, self.user, barcode='abc'
+            )
+
+        self.assertIn('Serial number is required for this part', cm.exception.messages)
+
+        # Nothing has been received
+        line.refresh_from_db()
+        self.assertEqual(line.received, received)
+        self.assertEqual(self.n + 4, StockItem.objects.count())
+
+        # Serial numbers provided
+        receive(201, serial_numbers='100-102')
+        self.assertEqual(self.n + 8, StockItem.objects.count())
+
+        # Virtual parts are not received into stock, so do not require serial numbers
+        enable(virtual=True)
+        receive(201)
+        self.assertEqual(self.n + 9, StockItem.objects.count())
+
     def test_duplicate_serial_numbers_across_items(self):
         """Duplicate serial numbers across line items in a single request are rejected.
 

@@ -33,6 +33,22 @@ For example:
 `~+2`(with next SN being 14) results in `[14, 15, 16]`
 `~+`(with next SN being 14 and 2 numbers needed) results in `[14, 15]`
 
+## Require Serial Numbers
+
+By default, serial numbers are *optional* for a trackable part. Enable the *Require Serial Numbers* option to ensure that new stock items for the part cannot be created without a serial number. This option has no effect if the part is not trackable.
+
+When this option is enabled, serial numbers must be provided when:
+
+- Creating (or importing) stock items
+- Receiving items against a [purchase order](../purchasing/purchase_order.md#serial-numbers)
+- Creating a [build output](../manufacturing/output.md#create-build-output)
+
+As initial stock is created without a serial number, it cannot be added when creating a new part which has this option enabled.
+
+Stock items which already exist without a serial number are not affected - they can still be edited, moved, split, and [assigned serial numbers](../stock/traceability.md#serial-numbers). An existing serial number can be changed, but cannot be removed.
+
+!!! info "Disassembled Stock"
+    Serial numbers are not required for components which are created by [disassembling](../stock/disassemble.md) a stock item. These components can be assigned serial numbers after the disassembly is complete.
 
 ## Build Orders
 
@@ -40,7 +56,7 @@ For example:
 
 ### Build Outputs Without Serial Numbers
 
-When [creating a build output](../manufacturing/output.md#create-build-output) for a trackable part, serial numbers are *not* required at the point of creation. This allows a batch quantity of build outputs to be created up-front, and serialized at some later stage - for example, after receiving a batch of unserialized units against an [external build order](../manufacturing/external.md).
+When [creating a build output](../manufacturing/output.md#create-build-output) for a trackable part, serial numbers are *not* required at the point of creation (unless the part is configured to [require serial numbers](#require-serial-numbers)). This allows a batch quantity of build outputs to be created up-front, and serialized at some later stage - for example, after receiving a batch of unserialized units against an [external build order](../manufacturing/external.md).
 
 If serial numbers are not provided, a single build output is created with the specified quantity, rather than one output per unit. This output can subsequently be assigned [serial numbers](#assign-serial-numbers), or split into individual serialized units, before it is completed.
 

@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- [#13666](https://github.com/inventree/InvenTree/pull/13666) Adds a `require_serial` option to the Part model. If enabled for a trackable part, new stock items cannot be created, received or built without a serial number. The option is disabled by default, and existing stock items are not affected.
 - [#13664](https://github.com/inventree/InvenTree/pull/13664) The builtin *InvenTree Currency Exchange* plugin uses the current frankfurter API (`api.frankfurter.dev/v2`) and adds a *Rate Provider* setting, to select the central bank (or a blend of providers) which publishes the exchange rates. Currencies which are not available from the provider are skipped (and logged) rather than failing the update. The default provider (European Central Bank) matches the previous behaviour.
 - The *Refresh currency exchange rates* action in the Admin Center now runs as a background task: the `/api/currency/refresh/` endpoint returns the details of the task, and the exchange rates are reloaded once it has completed.
 - [#13562](https://github.com/inventree/InvenTree/pull/13562) Adds a read-only `protected` field to the settings API endpoints. The edit dialog for a protected setting is now empty, rather than displaying the masked value.

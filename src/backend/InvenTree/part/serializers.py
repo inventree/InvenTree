@@ -313,6 +313,7 @@ class PartBriefSerializer(
             'salable',
             'testable',
             'trackable',
+            'require_serial',
             'virtual',
             'consumable',
             'units',
@@ -544,6 +545,7 @@ class PartSerializer(
             'thumbnail',
             'testable',
             'trackable',
+            'require_serial',
             'units',
             'variant_of',
             'virtual',
@@ -1064,6 +1066,9 @@ class PartSerializer(
             location = initial_stock.get('location', None) or instance.default_location
 
             if quantity > 0:
+                # Initial stock is created without a serial number
+                instance.validate_serial_required(None, field='initial_stock')
+
                 stockitem = stock.models.StockItem(
                     part=instance, quantity=quantity, location=location
                 )

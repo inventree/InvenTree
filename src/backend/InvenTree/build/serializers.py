@@ -471,6 +471,8 @@ class BuildOutputCreateSerializer(serializers.Serializer):
         quantity = data['quantity']
         serial_numbers = data.get('serial_numbers', '')
 
+        part.validate_serial_required(serial_numbers, field='serial_numbers')
+
         if serial_numbers:
             try:
                 self.serials = InvenTree.helpers.extract_serial_numbers(
