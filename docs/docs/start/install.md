@@ -40,8 +40,9 @@ sudo apt-get install \
 !!! warning "Weasyprint"
     On some systems, the dependencies for the `weasyprint` package might not be installed. Consider running through the [weasyprint installation steps](https://doc.courtbouillon.org/weasyprint/stable/first_steps.html) before moving forward.
 
+## Setup InvenTree Data
 
-## Create InvenTree User
+### Create InvenTree User
 
 !!! warning "Running as Root"
     It is highly recommended that the InvenTree server is not run under root. The deployment instructions assume that InvenTree is installed and run from a different user account.
@@ -54,21 +55,11 @@ sudo mkdir /opt/inventree
 sudo chown inventree:inventree /opt/inventree
 ```
 
-InvenTree uses the same directory layout as the [package installer](./installer.md):
-
-| Path | Contents |
-| --- | --- |
-| `/opt/inventree` | InvenTree source code |
-| `/opt/inventree/env` | Python virtual environment |
-| `/opt/inventree/config` | Configuration file and secret keys |
-| `/opt/inventree/data` | Data files - static files, uploaded media files and backups |
-
-Switch to the `inventree` user so commands are performed in the correct context:
+Switch to the `inventree` user so that the commands are performed in the correct context:
 
 ```
 sudo su inventree
 ```
-## Setup InvenTree Data
 
 ### Download Source Code
 
