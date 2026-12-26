@@ -19,17 +19,6 @@ A *bare metal* installation runs InvenTree directly on a Linux server, without u
 
 A production installation consists of multiple processes, which work together:
 
-```mermaid
-flowchart LR
-    user([User]) --> proxy[Proxy Server]
-    proxy --> web[Web Server]
-    proxy --> files[(Static and Media Files)]
-    web --> db[(Database)]
-    worker[Background Worker] --> db
-    web -.-> cache[(Cache)]
-    worker -.-> cache
-```
-
 | Component | Software | Setup |
 | --- | --- | --- |
 | [Web server](./processes.md#web-server) | [Gunicorn](https://gunicorn.org/) | [Installation guide](./install.md#start-server-processes) |
