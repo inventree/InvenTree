@@ -44,25 +44,9 @@ Each backup consists of two files:
 
 ### Manual Backup
 
-To create a backup of the database and media files, run the `invoke backup` command:
+To create a backup of the database and media files, run the `{{ invoke("backup") }}` command:
 
-=== "Docker"
-
-    ```
-    docker compose run --rm inventree-server invoke backup
-    ```
-
-=== "Package Installer"
-
-    ```
-    sudo inventree run invoke backup
-    ```
-
-=== "Bare Metal"
-
-    ```
-    invoke backup
-    ```
+{{ invoke_tabs("backup") }}
 
 The following options are available:
 
@@ -71,7 +55,7 @@ The following options are available:
 ```
 
 !!! info "Path Option"
-    Use the `--path` option to store a single backup in a different local directory. The directory is used instead of the configured [storage backend](#storage-backend), and is created if it does not exist. To restore this backup, provide the same `--path` option to the `invoke restore` command. For docker installations, the directory must be inside the external volume (e.g. `data/my-backup`), otherwise the files are lost when the container is removed.
+    Use the `--path` option to store a single backup in a different local directory. The directory is used instead of the configured [storage backend](#storage-backend), and is created if it does not exist. To restore this backup, provide the same `--path` option to the `{{ invoke("restore") }}` command. For docker installations, the directory must be inside the external volume (e.g. `data/my-backup`), otherwise the files are lost when the container is removed.
 
 ### Backup Location
 
@@ -114,25 +98,9 @@ Old backup files are removed after each automatic backup. The number of files to
 
 ## View Backups
 
-To view a list of available backups, run the `invoke listbackups` command:
+To view a list of available backups, run the `{{ invoke("listbackups") }}` command:
 
-=== "Docker"
-
-    ```
-    docker compose run --rm inventree-server invoke listbackups
-    ```
-
-=== "Package Installer"
-
-    ```
-    sudo inventree run invoke listbackups
-    ```
-
-=== "Bare Metal"
-
-    ```
-    invoke listbackups
-    ```
+{{ invoke_tabs("listbackups") }}
 
 ## Restore from Backup
 
@@ -168,47 +136,13 @@ Stop the InvenTree web server and background worker, so that the database is not
 
 ### Restore Data
 
-To restore the most recent backup, run the `invoke restore` command:
+To restore the most recent backup, run the following command:
 
-=== "Docker"
-
-    ```
-    docker compose run --rm inventree-server invoke restore
-    ```
-
-=== "Package Installer"
-
-    ```
-    sudo inventree run invoke restore
-    ```
-
-=== "Bare Metal"
-
-    As the `inventree` user, with the virtual environment activated:
-
-    ```
-    invoke restore
-    ```
+{{ invoke_tabs("restore") }}
 
 To restore a different backup, specify the file names as shown by the [list of available backups](#view-backups):
 
-=== "Docker"
-
-    ```
-    docker compose run --rm inventree-server invoke restore --db-file <database-file> --media-file <media-file>
-    ```
-
-=== "Package Installer"
-
-    ```
-    sudo inventree run invoke restore --db-file <database-file> --media-file <media-file>
-    ```
-
-=== "Bare Metal"
-
-    ```
-    invoke restore --db-file <database-file> --media-file <media-file>
-    ```
+{{ invoke_tabs("restore --db-file <database-file> --media-file <media-file>") }}
 
 !!! info "Existing Media Files"
     By default, only missing media files are restored, and existing files are not changed. To replace existing files with the versions from the backup, add the `--replace-media` option. Files which are not part of the backup are never removed.

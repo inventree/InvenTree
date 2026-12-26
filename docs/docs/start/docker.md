@@ -124,7 +124,7 @@ The `inventree-server` and `inventree-worker` containers support connection to a
 
 #### Bypassing Backup Procedure
 
-If you are connecting the docker container to a postgresql database newer than version `{{ config.extra.docker_postgres_version }}`, the [backup and restore commands](../start/backup.md) will fail due to a version mismatch. To bypass this issue when performing the `invoke update` command, add the `--skip-backup` flag.
+If you are connecting the docker container to a postgresql database newer than version `{{ config.extra.docker_postgres_version }}`, the [backup and restore commands](../start/backup.md) will fail due to a version mismatch. To bypass this issue when performing the `{{ invoke("update") }}` command, add the `--skip-backup` flag.
 
 ## Common Issues
 

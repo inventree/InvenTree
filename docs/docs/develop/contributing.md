@@ -21,7 +21,7 @@ InvenTree development is supported using our [devcontainer](https://code.visuals
 Run the following command to set up the tools required for development.
 
 ```bash
-invoke dev.setup-dev
+{{ invoke("dev.setup-dev") }}
 ```
 
 We recommend you run this command before starting to contribute. It installs the Python development dependencies (including [prek](https://prek.j178.dev/)) and installs a git hook, so code style checks run automatically every time you commit.
@@ -119,7 +119,7 @@ The [API version]({{ sourcefile("src/backend/InvenTree/InvenTree/api_version.py"
 
 While the default Open API schema generation provides a good overview of the API endpoints, it does not provide insights into the shape of the underlying API (serializer) code.
 
-The default schema generation cli command `invoke dev.schema` / endpoint `/api/schema/` can be enhanced by setting the schema generation level in the config file or via the [debugging environment variable or config value](../start/config.md#debugging-and-logging-options) `INVENTREE_SCHEMA_LEVEL`.
+The default schema generation cli command `{{ invoke("dev.schema") }}` / endpoint `/api/schema/` can be enhanced by setting the schema generation level in the config file or via the [debugging environment variable or config value](../start/config.md#debugging-and-logging-options) `INVENTREE_SCHEMA_LEVEL`.
 
 At level 1 only simple attributes describing the underlying Django Rest Framework API view of a endpoint are added under the `x-inventree-meta` key.
 
@@ -160,9 +160,9 @@ django-upgrade --target-version {{ config.extra.django_version }} `find . -name 
 
 ## Migration Files
 
-Any required migration files **must** be included in the commit, or the pull-request will be rejected. If you change the underlying database schema, make sure you run `invoke migrate --detect` and commit the migration files before submitting the PR.
+Any required migration files **must** be included in the commit, or the pull-request will be rejected. If you change the underlying database schema, make sure you run `{{ invoke("migrate --detect") }}` and commit the migration files before submitting the PR.
 
-`invoke migrate --detect` also updates the migration manifest (`src/backend/InvenTree/InvenTree/migration_manifest.json`), which lists the migration files that ship with InvenTree. InvenTree uses this manifest to detect unexpected migration files on an installation, and refuses to run migrations if the files do not match (see [INVE-E22](../settings/error_codes.md#inve-e22)). The updated manifest must be committed along with the migration files. If you create, rename or remove migration files in any other way (e.g. with `manage.py makemigrations`, or when renumbering migrations to resolve a conflict with the master branch), run `invoke migrate --detect` afterwards to update the manifest.
+`{{ invoke("migrate --detect") }}` also updates the migration manifest (`src/backend/InvenTree/InvenTree/migration_manifest.json`), which lists the migration files that ship with InvenTree. InvenTree uses this manifest to detect unexpected migration files on an installation, and refuses to run migrations if the files do not match (see [INVE-E22](../settings/error_codes.md#inve-e22)). The updated manifest must be committed along with the migration files. If you create, rename or remove migration files in any other way (e.g. with `manage.py makemigrations`, or when renumbering migrations to resolve a conflict with the master branch), run `{{ invoke("migrate --detect") }}` afterwards to update the manifest.
 
 Conflicting migrations must be resolved by renumbering your migration files, not by adding a merge migration.
 
@@ -186,18 +186,18 @@ The various github actions can be found in the `.github/workflows` directory
 To run test locally, use:
 
 ```
-invoke dev.test
+{{ invoke("dev.test") }}
 ```
 
 To run only partial tests, for example for a module use:
 ```
-invoke dev.test --runtest order
+{{ invoke("dev.test --runtest order") }}
 ```
 
 To see all the available options:
 
 ```
-invoke dev.test --help
+{{ invoke("dev.test --help") }}
 ```
 
 ```
@@ -250,7 +250,7 @@ Code formatting and linting is handled by [prek](https://prek.j178.dev/), which 
 If you have followed the [setup devtools](#setup-devtools) procedure, the prek git hook is already installed. Otherwise, you can install it manually (from within your development environment):
 
 ```bash
-invoke dev.setup-dev
+{{ invoke("dev.setup-dev") }}
 ```
 
 Once installed, the checks run automatically against your staged files whenever you run `git commit`. If any check fails, or a formatter changes a file, the commit is aborted. Review the changes, stage them with `git add`, and commit again.

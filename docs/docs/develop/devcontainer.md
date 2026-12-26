@@ -60,7 +60,7 @@ If you only need a superuser, run the `superuser` task. It should prompt you for
 
 #### Run background workers
 
-If you need to process your queue with background workers, open a new terminal and run the `worker` task with `invoke worker`. This is a foreground task which will execute in the terminal.
+If you need to process your queue with background workers, open a new terminal and run the `worker` task with `{{ invoke("worker") }}`. This is a foreground task which will execute in the terminal.
 
 If you are developing functions that will be executed by background workers there are a two debugging options.
 

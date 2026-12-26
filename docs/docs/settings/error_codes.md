@@ -12,8 +12,8 @@ Only stable / production releases of InvenTree include the frontend panel. This 
 If you want to use the frontend panel, you can either:
 
 - use a docker image that is version-tagged or the stable version
-- use a package version that is from the stable or version stream - if you are and it is not working, run `sudo inventree run invoke update` to re-run the upgrade
-- for a bare metal installation, use a release version (e.g. the `stable` branch) and run `invoke update` to download the frontend, or [build the frontend](../start/install.md#build-user-interface) yourself - and then [restart InvenTree](../start/manage.md#restart-inventree)
+- use a package version that is from the stable or version stream - if you are and it is not working, run `{{ invoke("update", "installer") }}` to re-run the upgrade
+- for a bare metal installation, use a release version (e.g. the `stable` branch) and run `{{ invoke("update") }}` to download the frontend, or [build the frontend](../start/install.md#build-user-interface) yourself - and then [restart InvenTree](../start/manage.md#restart-inventree)
 
 Raise an issue if none of these options work.
 
@@ -60,7 +60,7 @@ If you want to delete the email log, you need to get the [`INVENTREE_PROTECT_EMA
 ### INVE-E9
 **Transition handler error - Backend**
 An error occurred while discovering or executing a transition handler. This likely indicates a faulty or incompatible plugin.
-This error is raised by a plugin with the `TransitionMixin` and can be debugged by looking into the [server logs](../start/logging.md) for more information.
+This error is raised by a plugin with the `TransitionMixin` and can be debugged by looking into the [server logs](../start/manage.md#server-logs) for more information.
 
 ### INVE-E10
 **Plugin cannot be uninstalled or deactivated - Backend**
@@ -151,11 +151,11 @@ To resolve this error:
 1. Make a backup of your database
 2. Move each listed unexpected file out of the `migrations` directory (keep a copy, rather than deleting it)
 3. If files are missing, reinstall the current InvenTree version
-4. Run the update again (e.g. `invoke update`)
+4. Run the update again (e.g. `{{ invoke("update") }}`)
 
 Migration files which have been applied to the database are tracked in the `django_migrations` database table. Removing an unexpected migration file which was already applied leaves its entry in this table, which is ignored. If an unexpected migration file made changes to the database schema, ask for help on [GitHub](https://github.com/inventree/InvenTree/issues) before removing it.
 
-If you are developing InvenTree, run `invoke migrate --detect` to update the migration manifest after creating migration files - see [migration files](../develop/contributing.md#migration-files).
+If you are developing InvenTree, run `{{ invoke("migrate --detect") }}` to update the migration manifest after creating migration files - see [migration files](../develop/contributing.md#migration-files).
 
 ### INVE-E23
 **Static files could not be loaded - Backend/web**
@@ -167,7 +167,7 @@ Check the following:
 - Access InvenTree via the address of the proxy server (the [site URL](../start/config.md#site-url)), and not directly via the port of the InvenTree web server (e.g. port 8000)
 - The proxy server is running, and is configured to serve the `/static/` path from the InvenTree static files directory. For a bare metal installation, refer to the [proxy server setup instructions](../start/install.md#configure-proxy-server)
 - The user account which runs the proxy server can read the static files directory
-- The static files are up to date - run `invoke update` (or `invoke static`) to collect them again
+- The static files are up to date - run `{{ invoke("update") }}` (or `{{ invoke("static") }}`) to collect them again
 - If InvenTree has just been updated, reload the page to clear any outdated files from the browser
 
 To identify the cause, open the network tab of the browser developer tools and reload the page. Requests to `/static/` which are redirected (status 302) have reached the InvenTree web server, and are not being handled by the proxy server.
@@ -326,7 +326,7 @@ An active plugin makes use of a plugin integration (mixin) which is disabled in 
 
 The message lists each affected plugin, together with the plugin settings which need to be enabled. Enable the listed settings in the [plugin settings](./global.md#plugin-settings) (a server restart may be required), or deactivate the plugin if it is not needed.
 
-If the check itself fails, the message "Unable to check plugin integrations" is shown instead. Check the [server logs](../start/logging.md) for details.
+If the check itself fails, the message "Unable to check plugin integrations" is shown instead. Check the [server logs](../start/manage.md#server-logs) for details.
 
 ### INVE-W23
 **Allowed hosts is set to allow all hosts - Backend**
@@ -342,7 +342,7 @@ This warning is also shown in [debug mode](../start/config.md#debug-mode), where
 
 Collective exception for errors that occur during mail delivery. This might be caused by a misconfiguration of the email provider or a network issue.
 These issues are raised directly from the mail backend so it is unlikely that the error is caused by django or InvenTree itself.
-Check the [server logs](../start/logging.md) for more information.
+Check the [server logs](../start/manage.md#server-logs) for more information.
 
 ## Information Codes
 

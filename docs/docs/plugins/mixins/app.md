@@ -24,7 +24,7 @@ Once registered, Django discovers the following from the app module, in the same
 
 ### Database Migrations
 
-Database migrations for plugin models are *not* run automatically when a plugin is installed or updated. After installing or updating a plugin which adds or changes database models, run `invoke migrate` and then restart the server - refer to [restart required](../install.md#restart-required).
+Database migrations for plugin models are *not* run automatically when a plugin is installed or updated. After installing or updating a plugin which adds or changes database models, run `{{ invoke("migrate") }}` and then restart the server - refer to [restart required](../install.md#restart-required).
 
 Plugin migrations should be generated against the same version of InvenTree that the plugin targets, as migrations may depend on core InvenTree migrations.
 

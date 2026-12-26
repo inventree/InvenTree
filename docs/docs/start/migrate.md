@@ -7,7 +7,7 @@ title: Migrating Data
 !!! danger "Required Stopover"
     As part of the 1.0.0 release cycle, InvenTree's database migration history was *squashed* - many individual migration files were consolidated into a smaller number of squashed migrations, and the original (now-redundant) migration files were subsequently removed from the codebase.
 
-    As a result, InvenTree cannot migrate a database directly from a version **older than 1.0.0** to the current release. Attempting to do so will cause `invoke update` (or `invoke migrate`) to fail.
+    As a result, InvenTree cannot migrate a database directly from a version **older than 1.0.0** to the current release. Attempting to do so will cause `{{ invoke("update") }}` (or `{{ invoke("migrate") }}`) to fail.
 
 If your installation is currently running a version of InvenTree older than `1.0.0`, you must first update to the `1.0.0` release, before updating to the current release.
 
@@ -48,29 +48,13 @@ In the case that data needs to be migrated from one database installation to ano
 	Ensure that the original database is securely backed up first!
 
 !!! danger "Database Versions"
-    It is *crucial* that both InvenTree database installations are running the same version of InvenTree software! If this is not the case, data migration may fail, and there is a possibility that data corruption can occur. Ensure that the original database is up to date, by running `invoke update`.
+    It is *crucial* that both InvenTree database installations are running the same version of InvenTree software! If this is not the case, data migration may fail, and there is a possibility that data corruption can occur. Ensure that the original database is up to date, by running `{{ invoke("update") }}`.
 
 ### Export Data
 
 Export the database contents to a JSON file, by running the following command on the *original* installation:
 
-=== "Docker"
-
-    ```
-    docker compose run --rm inventree-server invoke export-records -f data/backup/data.json
-    ```
-
-=== "Package Installer"
-
-    ```
-    sudo inventree run invoke export-records -f data/backup/data.json
-    ```
-
-=== "Bare Metal"
-
-    ```
-    invoke export-records -f data/backup/data.json
-    ```
+{{ invoke_tabs("export-records -f data/backup/data.json") }}
 
 This will create a JSON file which contains all database records. The file path is relative to the InvenTree installation, so this example writes the file to the [backup directory](./backup.md#backup-location).
 
@@ -78,7 +62,7 @@ This will create a JSON file which contains all database records. The file path 
     The exported file contains all database records, including user accounts and (hashed) passwords. Store the file securely, and delete it when it is no longer required.
 
 !!! info "Specifying filename"
-    The filename of the exported file can be specified using the `-f` option. To see all available options, run `invoke export-records --help`
+    The filename of the exported file can be specified using the `-f` option. To see all available options, run `{{ invoke("export-records --help") }}`
 
 !!! info "File Size"
     By default the exported file is written as compact JSON, to keep its size down. Add the `-p` / `--prettify` option to pretty-print the output with indentation, which is easier to read manually but can roughly double the file size for a large database.
@@ -96,23 +80,7 @@ Configure the new database using the normal processes (see [Configuration](./con
 
 Then, ensure that the database schema are correctly initialized in the new database:
 
-=== "Docker"
-
-    ```
-    docker compose run --rm inventree-server invoke update
-    ```
-
-=== "Package Installer"
-
-    ```
-    sudo inventree run invoke update
-    ```
-
-=== "Bare Metal"
-
-    ```
-    invoke update
-    ```
+{{ invoke_tabs("update") }}
 
 This step ensures that the required database tables exist, and are at the correct schema version, which must be the case before data can be imported.
 
@@ -121,30 +89,14 @@ This step ensures that the required database tables exist, and are at the correc
 The new database should now be correctly initialized with the correct table structures required to import the data. Copy the exported file into the backup directory of the *new* installation, and [stop InvenTree](./manage.md#stop-inventree) if it is running.
 
 !!! warning "Empty Database"
-    If the database is not *empty* (i.e. it contains data records) then the data import process will fail. If errors occur during the import process, run `invoke import-records` with the `-c` option to clear all existing data from the database.
+    If the database is not *empty* (i.e. it contains data records) then the data import process will fail. If errors occur during the import process, run `{{ invoke("import-records") }}` with the `-c` option to clear all existing data from the database.
 
 Then, run the following command to load the file into the new database:
 
 !!! danger "Data Loss"
     The `-c` option deletes all existing data from the new database, before the data is imported
 
-=== "Docker"
-
-    ```
-    docker compose run --rm inventree-server invoke import-records -c -f data/backup/data.json
-    ```
-
-=== "Package Installer"
-
-    ```
-    sudo inventree run invoke import-records -c -f data/backup/data.json
-    ```
-
-=== "Bare Metal"
-
-    ```
-    invoke import-records -c -f data/backup/data.json
-    ```
+{{ invoke_tabs("import-records -c -f data/backup/data.json") }}
 
 !!! info "Import Filename"
     A different filename can be specified using the `-f` option
@@ -206,7 +158,7 @@ There may be occasions when InvenTree data needs to be migrated between two data
 Due to inherent incompatibilities between different major versions of database software, it is not always possible to directly migrate data between two different database versions. In such cases, the following procedure can be used as a workaround.
 
 !!! warning "InvenTree Version"
-    It is *crucial* that both InvenTree database installations are running the same version of InvenTree software! If this is not the case, data migration may fail, and there is a possibility that data corruption can occur. Ensure that the original database is up to date, by running `invoke update`.
+    It is *crucial* that both InvenTree database installations are running the same version of InvenTree software! If this is not the case, data migration may fail, and there is a possibility that data corruption can occur. Ensure that the original database is up to date, by running `{{ invoke("update") }}`.
 
 The following instructions assume that the source (old) database is Postgres version 15, and the target (new) database is Postgres version {{ config.extra.docker_postgres_version }}. Additionally, it assumes that the InvenTree installation is running under [docker / docker compose](./docker.md), for simplicity. Adjust commands as required for other InvenTree configurations or database software.
 
@@ -217,7 +169,7 @@ The overall procedure is as follows:
 Run the following command to create a backup dump of the old database:
 
 ```
-docker compose run --rm inventree-server invoke backup
+{{ invoke("backup", "docker") }}
 ```
 
 This will create a database backup file in the InvenTree backup directory.
@@ -262,7 +214,7 @@ This will initialize a new, empty database using the new version of Postgres. Do
 Run the database migration process to ensure that the new database schema is correctly initialized:
 
 ```
-docker compose run --rm inventree-server invoke update --skip-backup
+{{ invoke("update --skip-backup", "docker") }}
 ```
 
 !!! danger "Skip Backup"
@@ -273,7 +225,7 @@ docker compose run --rm inventree-server invoke update --skip-backup
 Finally, restore the database backup created earlier into the new database:
 
 ```
-docker compose run --rm inventree-server invoke restore
+{{ invoke("restore", "docker") }}
 ```
 
 This will load the database records from the most recent backup file into the new database. To select a particular backup file, refer to [restoring data](./backup.md#restore-data).

@@ -7,7 +7,7 @@ title: Updating InvenTree
 This guide describes how to update an existing InvenTree installation to a newer version. The process is the same for each installation method, but some of the commands are different - select your installation method in the tabs below.
 
 !!! warning "Follow Every Step"
-    Perform each step in the order shown. Skipping steps (in particular, the `invoke update` command) is the most common cause of problems after an update.
+    Perform each step in the order shown. Skipping steps (in particular, the `{{ invoke("update") }}` command) is the most common cause of problems after an update.
 
 ## Before You Start
 
@@ -75,7 +75,7 @@ Download the new version of InvenTree:
     sudo apt-get install --only-upgrade inventree
     ```
 
-    This command performs the entire update process: it stops InvenTree, installs the new version, runs `invoke update` and then starts InvenTree again. Check the output for any errors.
+    This command performs the entire update process: it stops InvenTree, installs the new version, runs `{{ invoke("update") }}` and then starts InvenTree again. Check the output for any errors.
 
 === "Bare Metal"
 
@@ -92,12 +92,12 @@ Download the new version of InvenTree:
 
 ### Run the Update Command
 
-Run the `invoke update` command, to update the InvenTree database and other files to match the new version:
+Run the `{{ invoke("update") }}` command, to update the InvenTree database and other files to match the new version:
 
 === "Docker"
 
     ```
-    docker compose run --rm inventree-server invoke update
+    {{ invoke("update", "docker") }}
     ```
 
 === "Package Installer"
@@ -111,7 +111,7 @@ Run the `invoke update` command, to update the InvenTree database and other file
     ```
     cd /opt/inventree
     source ./env/bin/activate
-    invoke update
+    {{ invoke("update") }}
     ```
 
     !!! info "User Interface"
@@ -125,7 +125,7 @@ This command performs the following steps:
 - Updates the user interface and other static files
 
 !!! info "Skip Backup"
-    To skip the automatic backup, add the `--skip-backup` flag to the `invoke update` command
+    To skip the automatic backup, add the `--skip-backup` flag to the `{{ invoke("update") }}` command
 
 !!! warning "Migration Errors"
     Never create or merge migration files on an InvenTree installation (e.g. with `makemigrations --merge`), even if an error message suggests it. If the update reports a migration conflict, or the error [INVE-E22](../settings/error_codes.md#inve-e22), follow the instructions for that error.
@@ -157,7 +157,7 @@ Once the update command has completed successfully, start InvenTree again:
 
 Open InvenTree in your web browser, and check that the new version is displayed in the *About InvenTree* dialog.
 
-If the update was not successful, check the [server logs](./logging.md) for errors. Refer to the [update issues](../faq.md#update-issues) section of the FAQ for solutions to common problems.
+If the update was not successful, check the [server logs](./manage.md#server-logs) for errors. Refer to the [update issues](../faq.md#update-issues) section of the FAQ for solutions to common problems.
 
 ## Migrating from Supervisor
 
@@ -169,7 +169,7 @@ Earlier versions of the [bare metal installation guide](./install.md) used [supe
 1. Remove the `[program:inventree-server]` and `[program:inventree-cluster]` sections from `/etc/supervisor/supervisord.conf`, or stop supervisor entirely if InvenTree was the only program it managed
 1. Install and start the [systemd services](./install.md#install-service-files)
 
-Log files are no longer written to `/home/inventree/log` - refer to the [server logs](./logging.md) documentation instead.
+Log files are no longer written to `/home/inventree/log` - refer to the [server logs](./manage.md#server-logs) documentation instead.
 
 !!! warning "Existing Installation Paths"
     Earlier versions of the guide installed InvenTree under `/home/inventree` (source code in `/home/inventree/src`, virtual environment in `/home/inventree/env`). If your installation uses these paths, there is no need to move it: edit the `WorkingDirectory` and `ExecStart` lines in `inventree-web.service` and `inventree-worker.service` to match, then run `sudo systemctl daemon-reload`.

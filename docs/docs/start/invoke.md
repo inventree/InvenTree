@@ -44,7 +44,7 @@ The way that `invoke` commands are run depends on how InvenTree was installed. F
     Run the command inside the InvenTree container:
 
     ```
-    docker compose run --rm inventree-server invoke version
+    {{ invoke("version", "docker") }}
     ```
 
     !!! tip "Docker Directory"
@@ -55,7 +55,7 @@ The way that `invoke` commands are run depends on how InvenTree was installed. F
     Add the `sudo inventree run` prefix to the command:
 
     ```
-    sudo inventree run invoke version
+    {{ invoke("version", "installer") }}
     ```
 
     !!! info "User Account"
@@ -74,7 +74,7 @@ The way that `invoke` commands are run depends on how InvenTree was installed. F
     Then, run the command from the top-level InvenTree source directory (which contains the [tasks.py]({{ sourcefile("tasks.py") }}) file):
 
     ```
-    invoke version
+    {{ invoke("version") }}
     ```
 
 !!! info "Command Examples"
@@ -85,7 +85,7 @@ The way that `invoke` commands are run depends on how InvenTree was installed. F
 To display a list of the available InvenTree administration actions, run the following command:
 
 ```
-invoke --list
+{{ invoke("--list") }}
 ```
 
 This provides a list of the available invoke commands - also displayed below:
@@ -96,12 +96,12 @@ This provides a list of the available invoke commands - also displayed below:
 
 ### Task Information
 
-Each task has a brief description of its purpose, which is displayed when running the `invoke --list` command. To find more detailed information about a specific task, run the command with the `--help` flag.
+Each task has a brief description of its purpose, which is displayed when running the `{{ invoke("--list") }}` command. To find more detailed information about a specific task, run the command with the `--help` flag.
 
 For example, to find more information about the `update` task, run:
 
 ```
-invoke update --help
+{{ invoke("update --help") }}
 ```
 
 ```

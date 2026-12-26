@@ -190,7 +190,7 @@ Many InvenTree administration operations run using the `invoke` tool. When insta
 
 ### Viewing Logs
 
-Refer to the [server logs](./logging.md) documentation for instructions on viewing the InvenTree logs.
+Refer to the [server logs](./manage.md#server-logs) documentation for instructions on viewing the InvenTree logs.
 
 ## Architecture
 

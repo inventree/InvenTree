@@ -19,23 +19,7 @@ This account is created when you first run the InvenTree server instance. The us
 
 Another way to create an administrator account is to use the `superuser` command (via [invoke](./invoke.md)). This will create a new superuser account with the specified username and password.
 
-=== "Docker"
-
-    ```
-    docker compose run --rm inventree-server invoke superuser
-    ```
-
-=== "Package Installer"
-
-    ```
-    sudo inventree run invoke superuser
-    ```
-
-=== "Bare Metal"
-
-    ```
-    invoke superuser
-    ```
+{{ invoke_tabs("superuser") }}
 
 Follow the prompts to enter the account details.
 

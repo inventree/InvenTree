@@ -17,7 +17,7 @@ Refer to the [error code documentation](./settings/error_codes.md) for more info
 
 ## Recent Update
 
-If you have recently updated your InvenTree instance, please ensure that you have followed all update instructions carefully. In particular, make sure that you have run any required database migrations using the `invoke update` command.
+If you have recently updated your InvenTree instance, please ensure that you have followed all update instructions carefully. In particular, make sure that you have run any required database migrations using the `{{ invoke("update") }}` command.
 
 ### Breaking Changes
 
@@ -27,7 +27,7 @@ Some updates may include breaking changes which require additional steps to reso
 
 ### Run Update Step
 
-If you have recently installed or updated your InvenTree instance, make sure that you have run the `invoke update` command, which will perform any required database migrations and other update tasks. This is a *critical step* after any system update.
+If you have recently installed or updated your InvenTree instance, make sure that you have run the `{{ invoke("update") }}` command, which will perform any required database migrations and other update tasks. This is a *critical step* after any system update.
 
 Refer to the [update guide](./start/update.md#run-the-update-command) for the command to use for your installation method.
 
@@ -55,4 +55,4 @@ Navigate to the *Network* tab in the developer tools. Check for any requests whi
 
 ### Server Logs
 
-Finally, you can check the server logs for error messages. Refer to the [server logs](./start/logging.md) documentation for instructions on viewing the logs for your installation method.
+Finally, you can check the server logs for error messages. Refer to the [server logs](./start/manage.md#server-logs) documentation for instructions on viewing the logs for your installation method.

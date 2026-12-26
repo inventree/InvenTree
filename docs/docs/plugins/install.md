@@ -44,7 +44,7 @@ Builtin plugins ship in `src/backend/InvenTree/plugin/builtin`. To achieve full 
 
 Plugins installation can be simplified by providing a list of plugins in a plugin configuration file. This file (by default, *plugins.txt* in the same directory as the server configuration file) contains a list of required plugin packages.
 
-Plugins can be then installed from this file by simply [running the command](../start/invoke.md#running-invoke-commands) `invoke plugins`.
+Plugins can be then installed from this file by simply [running the command](../start/invoke.md#running-invoke-commands) `{{ invoke("plugins") }}`.
 
 Installation via PIP (using the *plugins.txt* file) provides a number of advantages:
 
@@ -54,7 +54,7 @@ Installation via PIP (using the *plugins.txt* file) provides a number of advanta
 - You can install plugins via any source supported by PIP
 
 !!! success "Auto Update"
-    When the server installation is updated via the `invoke update` command, the plugins (as specified in *plugins.txt*) will also be updated automatically.
+    When the server installation is updated via the `{{ invoke("update") }}` command, the plugins (as specified in *plugins.txt*) will also be updated automatically.
 
 !!! info "Plugin File Location"
     The location of your plugin configuration file will depend on your [server configuration](../start/config.md)
@@ -112,7 +112,7 @@ Some plugins and InvenTree features require extra packages, which are not includ
     Add the Python packages to the [plugins file](#plugin-installation-file-pip) (`/etc/inventree/plugins.txt`), and then install them:
 
     ```
-    sudo inventree run invoke plugins
+    {{ invoke("plugins", "installer") }}
     ```
 
     System packages can be installed using `apt-get`.
@@ -124,7 +124,7 @@ Some plugins and InvenTree features require extra packages, which are not includ
     Add the Python packages to the [plugins file](#plugin-installation-file-pip) (`/opt/inventree/config/plugins.txt`), and then install them:
 
     ```
-    invoke plugins
+    {{ invoke("plugins") }}
     ```
 
     System packages can be installed using `apt-get`.
@@ -160,10 +160,10 @@ The following changes are *not* detected automatically. After making any of thes
 
 | Change | Reason |
 | --- | --- |
-| Plugins installed, updated or removed from the command line (e.g. `pip install`, `invoke plugins`, or editing the [plugins file](#plugin-installation-file-pip)) | InvenTree is not notified of changes made outside of the server |
+| Plugins installed, updated or removed from the command line (e.g. `pip install`, `{{ invoke("plugins") }}`, or editing the [plugins file](#plugin-installation-file-pip)) | InvenTree is not notified of changes made outside of the server |
 | A plugin update which also installs or updates *other* packages (dependencies) | Only the plugin's own package is re-imported - any dependencies which were already loaded continue to run the old code |
 | Plugins which include compiled (binary) extension modules | Compiled modules cannot be re-imported by a running process |
-| Plugins which add or change database models (via the [AppMixin](./mixins/app.md)) | Database migrations are not run automatically - run `invoke migrate` first, then restart the server |
+| Plugins which add or change database models (via the [AppMixin](./mixins/app.md)) | Database migrations are not run automatically - run `{{ invoke("migrate") }}` first, then restart the server |
 | Changes to plugins in a [local](#local-directory) or [custom](#custom-directory) plugin directory | Changes to plugin source files are not detected while the server is running |
 | Changes to plugin options in the [server configuration](../start/config.md#plugin-options) | Server configuration is only read at startup |
 

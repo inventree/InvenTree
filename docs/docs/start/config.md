@@ -122,7 +122,7 @@ To set an option as an environment variable (in this example, `INVENTREE_LOG_LEV
     ```
 
     !!! warning "Invoke Commands"
-        These variables only apply to the services, and are not used by `invoke` commands (such as `invoke update`). Use the configuration file for any options which are required by both, such as the database settings.
+        These variables only apply to the services, and are not used by `invoke` commands (such as `{{ invoke("update") }}`). Use the configuration file for any options which are required by both, such as the database settings.
 
 ## Basic Options
 
@@ -163,14 +163,14 @@ With "auto update" enabled, the InvenTree server will automatically apply databa
 
 ## Debugging and Logging Options
 
-The following debugging / logging options are available. Refer to the [server logs](./logging.md) documentation for instructions on viewing the logs.
+The following debugging / logging options are available. Refer to the [server logs](./manage.md#server-logs) documentation for instructions on viewing the logs.
 
 {{ configtable() }}
 {{ configsetting("INVENTREE_DEBUG") }} Enable [debug mode](./index.md#debug-mode) |
 {{ configsetting("INVENTREE_DB_LOGGING") }} Enable logging of database messages |
 {{ configsetting("INVENTREE_LOG_LEVEL") }} Set level of logging to terminal |
 {{ configsetting("INVENTREE_JSON_LOG") }} Log messages as json |
-{{ configsetting("INVENTREE_WRITE_LOG") }} Enable writing of log messages to a [log file](./logging.md#log-files) |
+{{ configsetting("INVENTREE_WRITE_LOG") }} Enable writing of log messages to a [log file](./manage.md#log-files) |
 {{ configsetting("INVENTREE_CONSOLE_LOG") }} Enable logging to console |
 {{ configsetting("INVENTREE_SCHEMA_LEVEL") }} Set level of added schema extensions detail (0-3) 0 = including no additional detail |
 {{ configsetting("INVENTREE_DEBUG_QUERYCOUNT") }} Enable support for [django-querycount](../develop/index.md#django-querycount) middleware. |

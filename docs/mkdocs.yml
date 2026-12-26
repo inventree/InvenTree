@@ -141,7 +141,6 @@ nav:
     - Managing InvenTree: start/manage.md
     - User Accounts: start/accounts.md
     - Data Backup: start/backup.md
-    - Server Logs: start/logging.md
     - Updating InvenTree: start/update.md
     - Migrating Data: start/migrate.md
     - Advanced Topics: start/advanced.md

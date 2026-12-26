@@ -19,7 +19,7 @@ A list of error logs is presented. Select an entry to view the full error detail
     Error logs should be deleted periodically
 
 !!! info "Server Logs"
-    To view the log messages written by the server processes, refer to the [server logs](../start/logging.md) documentation
+    To view the log messages written by the server processes, refer to the [server logs](../start/manage.md#server-logs) documentation
 
 ## Reporting Errors
 

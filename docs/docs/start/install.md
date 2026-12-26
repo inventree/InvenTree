@@ -247,7 +247,7 @@ pip install --upgrade --ignore-installed invoke
 Run the first-time setup task:
 
 ```
-invoke setup
+{{ invoke("setup") }}
 ```
 
 This performs the first-time setup of the InvenTree installation:
@@ -261,7 +261,7 @@ Existing files are never overwritten. The configuration and key files can only b
 
 #### Setup Options
 
-The available options can be displayed by running `invoke setup --help`:
+The available options can be displayed by running `{{ invoke("setup --help") }}`:
 
 ```
 {{ invoke_commands('setup --help') }}
@@ -305,7 +305,7 @@ database:
 site_url: 'http://localhost'
 ```
 
-The file already contains an entry for each of these options. Edit the existing entries (removing the leading `#` where required), rather than adding duplicates. The data directories have already been set by `invoke setup`.
+The file already contains an entry for each of these options. Edit the existing entries (removing the leading `#` where required), rather than adding duplicates. The data directories have already been set by `{{ invoke("setup") }}`.
 
 !!! warning "Configure Database"
     Ensure that the database connection settings match the database you [created earlier](#create-database).
@@ -318,7 +318,7 @@ The file already contains an entry for each of these options. Edit the existing 
 Run the following command to create the required database tables, install the user interface and collect the static files:
 
 ```
-invoke update --skip-backup --frontend
+{{ invoke("update --skip-backup --frontend") }}
 ```
 
 This command also downloads the user interface, which is provided as a pre-built file for each InvenTree release.
@@ -330,16 +330,16 @@ This command also downloads the user interface, which is provided as a pre-built
 
 *This is optional for release versions.*
 
-If [Node.js and Yarn are installed](#install-nodejs), `invoke update` builds the user interface from the source code instead of downloading it. No other commands are required.
+If [Node.js and Yarn are installed](#install-nodejs), `{{ invoke("update") }}` builds the user interface from the source code instead of downloading it. No other commands are required.
 
-To build the user interface for an existing installation, install Node.js and Yarn, and then run `invoke update` again.
+To build the user interface for an existing installation, install Node.js and Yarn, and then run `{{ invoke("update") }}` again.
 
 ### Create Superuser Account
 
 Create an initial superuser account for the InvenTree installation:
 
 ```
-invoke superuser
+{{ invoke("superuser") }}
 ```
 
 ### Return to Your Own Account
@@ -385,7 +385,7 @@ The services read their settings from the [configuration file](./config.md#confi
 
 #### Manage Services
 
-Refer to [managing InvenTree](./manage.md) for instructions on starting, stopping and restarting InvenTree, and to the [server logs](./logging.md) documentation for instructions on viewing the logs.
+Refer to [managing InvenTree](./manage.md) for instructions on starting, stopping and restarting InvenTree, and to the [server logs](./manage.md#server-logs) documentation for instructions on viewing the logs.
 
 ### Configure Proxy Server
 

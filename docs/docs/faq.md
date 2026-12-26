@@ -34,7 +34,7 @@ If the installed version of invoke is too old, users may see error messages duri
 
 Make sure you are running a stable or production release of InvenTree. The frontend panel is not included in development releases.
 
-For a bare metal installation, run the `invoke update` command to download the frontend. If you are not using a release version, you must [build the frontend](./start/install.md#build-user-interface) yourself.
+For a bare metal installation, run the `{{ invoke("update") }}` command to download the frontend. If you are not using a release version, you must [build the frontend](./start/install.md#build-user-interface) yourself.
 
 More Information: [Error Codes - INVE-E1](./settings/error_codes.md#inve-e1)
 
@@ -65,7 +65,7 @@ pip install --upgrade --ignore-installed invoke
 Ensure that all required python packages are installed by running:
 
 ```bash
-invoke install
+{{ invoke("install") }}
 ```
 
 ### 'str' object has no attribute 'removeSuffix'
@@ -103,13 +103,13 @@ The most common problem here is that the correct sequence of steps has not been 
 
 1. Ensure that the InvenTree [web server](./start/processes.md#web-server) and [background worker](./start/processes.md#background-worker) processes are *halted*
 1. Update the InvenTree software (e.g. using git or docker, depending on installation method)
-1. Run the `invoke update` command
+1. Run the `{{ invoke("update") }}` command
 1. Restart the web server and background worker processes
 
 For the full instructions, refer to the [update guide](./start/update.md).
 
 !!! warning "Invoke Update"
-    You must ensure that the `invoke update` command is performed *every time* you update InvenTree
+    You must ensure that the `{{ invoke("update") }}` command is performed *every time* you update InvenTree
 
 !!! danger "Updating from Pre 1.0.0"
     If your installation is running a version of InvenTree older than `1.0.0`, you cannot update directly to the current release - see [Updating from Pre 1.0.0](./start/migrate.md#updating-from-pre-100) for the required intermediate step.
@@ -128,10 +128,10 @@ ImportError: cannot import name 'get_storage_class' from 'django.core.files.stor
 
 In such a situation, it is likely that the automatic backup procedure is unable to run, as the required python packages are not yet installed or are unavailable.
 
-To proceed in this case, you can skip the backup procedure by [running](./start/invoke.md#running-invoke-commands) the `invoke update` command with the `--skip-backup` flag:
+To proceed in this case, you can skip the backup procedure by [running](./start/invoke.md#running-invoke-commands) the `{{ invoke("update") }}` command with the `--skip-backup` flag:
 
 ```bash
-invoke update --skip-backup
+{{ invoke("update --skip-backup") }}
 ```
 
 ### Feature *x* does not work after update
@@ -156,7 +156,7 @@ or
 The [background worker process](./start/processes.md#background-worker) runs separately to the web server. If it is not running:
 
 1. [Check the status](./start/manage.md#check-status) of the InvenTree processes
-1. Check the [server logs](./start/logging.md#single-process) of the background worker for errors
+1. Check the [server logs](./start/manage.md#view-logs-for-a-single-process) of the background worker for errors
 1. [Restart the background worker](./start/manage.md#restart-a-single-process)
 
 ## Docker Issues

@@ -59,7 +59,7 @@ The [installation guide](./install.md#configure-proxy-server) uses nginx, with a
 
 ### Configuration and Data
 
-InvenTree reads its settings from a [configuration file](./config.md#configuration-file), or from environment variables. The configuration file, secret keys and data directories are created by the `invoke setup` command, as part of the [installation process](./install.md#run-first-time-setup).
+InvenTree reads its settings from a [configuration file](./config.md#configuration-file), or from environment variables. The configuration file, secret keys and data directories are created by the `{{ invoke("setup") }}` command, as part of the [installation process](./install.md#run-first-time-setup).
 
 ## Other Deployment Methods
 

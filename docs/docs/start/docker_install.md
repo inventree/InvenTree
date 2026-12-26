@@ -68,7 +68,7 @@ The first step is to edit the environment variables, located in the `.env` file.
 Perform the initial database setup by running the following command:
 
 ```bash
-docker compose run --rm inventree-server invoke update
+{{ invoke("update", "docker") }}
 ```
 
 This command performs the following steps:
@@ -84,7 +84,7 @@ The (empty) database itself is created automatically, when the database containe
 If you are creating the initial database, you need to create an admin (superuser) account for the database. Run the command below, and follow the prompts:
 
 ```
-docker compose run --rm inventree-server invoke superuser
+{{ invoke("superuser", "docker") }}
 ```
 
 Alternatively, admin account details can be specified using environment variables, or in the `.env` file, removing the need for this manual step. Refer to the [configuration documentation](./config.md#administrator-account) for more information.
@@ -126,7 +126,7 @@ Refer to [managing InvenTree](./manage.md) for instructions on starting, stoppin
 
 ## Viewing Logs
 
-Refer to the [server logs](./logging.md) documentation for instructions on viewing the InvenTree logs.
+Refer to the [server logs](./manage.md#server-logs) documentation for instructions on viewing the InvenTree logs.
 
 ## Container Health Checks
 
@@ -140,8 +140,8 @@ Health checks also control service startup order. Dependent services wait until 
 | --- | --- | --- |
 | `inventree-db` | PostgreSQL `pg_isready` | None |
 | `inventree-cache` | `redis-cli ping` | None |
-| `inventree-server` | `invoke server-health` against `http://localhost:${INVENTREE_WEB_PORT:-8000}` | Database and cache must be healthy |
-| `inventree-worker` | `invoke worker-health` | Web server must be healthy |
+| `inventree-server` | `{{ invoke("server-health") }}` against `http://localhost:${INVENTREE_WEB_PORT:-8000}` | Database and cache must be healthy |
+| `inventree-worker` | `{{ invoke("worker-health") }}` | Web server must be healthy |
 | `inventree-proxy` | `wget --spider` to `http://127.0.0.1:9090/api/system/health/` | Web server and worker must be healthy |
 
 !!! info "Health Endpoint"
@@ -170,13 +170,13 @@ The InvenTree invoke tool provides commands for manually checking service health
 Check the web server:
 
 ```bash
-docker compose exec inventree-server invoke server-health --address "http://localhost:8000"
+docker compose exec inventree-server {{ invoke('server-health --address "http://localhost:8000"') }}
 ```
 
 Check the background worker:
 
 ```bash
-docker compose exec inventree-worker invoke worker-health
+docker compose exec inventree-worker {{ invoke("worker-health") }}
 ```
 
 Both commands exit with status code `0` when healthy, or `1` when unhealthy. Refer to the [invoke tool documentation](./invoke.md) for additional options (such as custom timeout values).
@@ -256,7 +256,7 @@ To install custom packages to your docker image, a custom docker image can be bu
 +        image: inventree/inventree:${INVENTREE_TAG:-stable}-custom
 +        pull_policy: never
          container_name: inventree-worker
-         command: invoke worker
+         command: {{ invoke("worker") }}
          depends_on:
 ```
 

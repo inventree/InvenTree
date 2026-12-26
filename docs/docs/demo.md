@@ -42,23 +42,7 @@ The demo dataset can be loaded into your own InvenTree installation, for initial
 
 To load the demo dataset, run the following command:
 
-=== "Docker"
-
-    ```
-    docker compose run --rm inventree-server invoke dev.setup-test -i
-    ```
-
-=== "Package Installer"
-
-    ```
-    sudo inventree run invoke dev.setup-test -i
-    ```
-
-=== "Bare Metal"
-
-    ```
-    invoke dev.setup-test -i
-    ```
+{{ invoke_tabs("dev.setup-test -i") }}
 
 The dataset is downloaded from GitHub, which requires that `git` is installed. It is already included in the docker image.
 
@@ -72,22 +56,6 @@ The dataset is downloaded from GitHub, which requires that `git` is installed. I
 
 To clear the demo data, and start afresh with an empty database, run the following command:
 
-=== "Docker"
-
-    ```
-    docker compose run --rm inventree-server invoke dev.delete-data
-    ```
-
-=== "Package Installer"
-
-    ```
-    sudo inventree run invoke dev.delete-data
-    ```
-
-=== "Bare Metal"
-
-    ```
-    invoke dev.delete-data
-    ```
+{{ invoke_tabs("dev.delete-data") }}
 
 All user accounts are also deleted, so you must [create a new superuser account](./start/accounts.md#create-superuser) before you can log in. Uploaded media files are not deleted.
