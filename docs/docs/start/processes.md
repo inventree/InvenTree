@@ -132,7 +132,7 @@ By default, InvenTree is served over an unencrypted (HTTP) connection. We recomm
 
 === "Docker"
 
-    The provided `Caddyfile` supports [Automatic HTTPS](https://caddyserver.com/docs/automatic-https), which generates and renews certificates automatically. [Change the site address](#change-the-site-address) to a URL which starts with `https://`, and recreate the containers.
+    The provided `Caddyfile` supports [Automatic HTTPS](https://caddyserver.com/docs/automatic-https), which generates and renews certificates automatically. [Change the site address](./config.md#site-url) to a URL which starts with `https://`, and recreate the containers.
 
     The certificates are stored in the `caddy` directory, within the external volume.
 
@@ -269,7 +269,7 @@ By default, the proxy server uses the standard ports (80 for HTTP, and 443 for H
     sudo systemctl restart nginx
     ```
 
-Then, [change the site address](#change-the-site-address) to include the new port number, e.g. `http://192.168.1.10:5143`.
+Then, [change the site address](./config.md#site-url) to include the new port number, e.g. `http://192.168.1.10:5143`.
 
 ### Background Worker
 

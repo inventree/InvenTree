@@ -200,7 +200,7 @@ It is recommended to check the [threat modelling inputs](../concepts/threat_mode
 
 Refer to the [proxy server](./processes.md#proxy-server) documentation for the following instructions:
 
-- [Change the site address](./processes.md#change-the-site-address), to use a custom domain
+- [Change the site address](./config.md#site-url), to use a custom domain
 - [Enable HTTPS](./processes.md#enable-https)
 - [Change the port](./processes.md#change-the-port) which is used to access InvenTree
 
