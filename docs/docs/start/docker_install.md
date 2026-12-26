@@ -116,53 +116,7 @@ This command launches the following containers:
 
 ## Updating InvenTree
 
-To update your InvenTree installation to the latest version, follow these steps:
-
-!!! danger "Updating from Pre 1.0.0"
-    If your installation is running a version of InvenTree older than `1.0.0`, you cannot update directly to the current release. See [Updating from Pre 1.0.0](./migrate.md#updating-from-pre-100) for the required intermediate step.
-
-### Stop Containers
-
-Stop all running containers as below:
-
-```
-docker compose down
-```
-
-### Update Images
-
-Pull down the latest version of the InvenTree docker image
-
-```
-docker compose pull
-```
-
-This ensures that the InvenTree containers will be running the latest version of the InvenTree source code.
-
-!!! tip "Docker Directory"
-    All `docker compose` commands must be performed in the same directory as the [docker-compose.yml file](#required-files)
-
-!!! info "Tagged Version"
-    If you are targeting a particular "tagged" version of InvenTree, you may wish to edit the `INVENTREE_TAG` variable in the `.env` file before issuing the `docker compose pull` command
-
-### Update Database
-
-Run the following command to ensure that the InvenTree database is updated:
-
-```
-docker compose run --rm inventree-server invoke update
-```
-
-!!! info "Skip Backup"
-    By default, the `invoke update` command performs a database backup. To skip this step, add the `--skip-backup` flag
-
-### Start Containers
-
-Now restart the docker containers:
-
-```
-docker compose up -d
-```
+Refer to the [update guide](./update.md) for instructions on updating InvenTree to a newer version.
 
 ## Data Backup
 

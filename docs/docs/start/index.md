@@ -15,7 +15,7 @@ To quickly jump to a specific installation method, refer to the following links:
 
 - [**Docker**](./docker.md)
 - [**Package Installer**](./installer.md)
-- [**Bare Metal**](./install.md)
+- [**Bare Metal**](./bare_metal.md)
 
 !!! success "Docker Recommended"
     The recommended method of installing InvenTree is to follow our [docker setup guide](./docker.md). InvenTree provides out-of-the-box support for docker and docker compose, which provides a simple, reliable and repeatable pipeline for integration into your production environment.

@@ -14,7 +14,7 @@ If your installation is currently running a version of InvenTree older than `1.0
 ### How to Update
 
 1. Determine your current InvenTree version. If it is older than `1.0.0`, do not skip directly to the latest release.
-2. Follow the normal update procedure for your installation method - [Bare Metal](./install.md#updating-inventree), [Docker](./docker_install.md#updating-inventree), or [Package Installer](./installer.md#updating-inventree) - targeting a `1.0.0` release.
+2. Follow the [normal update procedure](./update.md) for your installation method, targeting a `1.0.0` release.
 3. Once the database has been successfully updated to `1.0.0`, repeat the update procedure again to bring the installation up to the current release.
 
 !!! danger "Skipping Directly to Latest"

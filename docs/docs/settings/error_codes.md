@@ -215,7 +215,7 @@ See [Email information](../start/config.md#email-settings).
 
 There are database migrations waiting to be applied. This might lead to integrity and availability issues. Applying migrations as soon as possible is recommended.
 
-Some deployment methods support [auto applying of updates](../start/config.md#auto-update). See also [Perform Database Migrations](../start/install.md#perform-database-migrations).
+Some deployment methods support [auto applying of updates](../start/config.md#auto-update). See also [Updating InvenTree](../start/update.md).
 Steps very between deployment methods.
 
 

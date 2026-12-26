@@ -70,7 +70,7 @@ invoke backup --help
 
 ### Backup During Update
 
-When performing an update of your InvenTree installation - via either [docker](./docker.md) or [bare metal](./install.md) - a backup operation is automatically performed.
+When [updating your InvenTree installation](./update.md), a backup operation is automatically performed.
 
 !!! info "Skip Backup Step"
     You can opt to skip the backup step during the update process by adding the `--skip-backup` option.

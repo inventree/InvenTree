@@ -1,14 +1,17 @@
 ---
-title: Install InvenTree
+title: Bare Metal Installation
 ---
 
-## Bare Metal Setup
+## Bare Metal Installation
 
 !!! tip "Installer"
     There is an [installer](./installer.md) available - we recommend using that method.
 
 !!! tip "Docker Guide"
     This guide is for a *bare metal* InvenTree installation. If you want to install using Docker refer to the [Docker Setup Guide](./docker.md)
+
+!!! tip "Bare Metal Architecture"
+    Refer to the [bare metal introduction](./bare_metal.md) for an overview of how the components of a bare metal installation fit together
 
 Follow the instructions below to install the required system packages, python modules, and InvenTree source code.
 
@@ -65,8 +68,9 @@ Switch to the `inventree` user so commands are performed in the correct context:
 ```
 sudo su inventree
 ```
+## Setup InvenTree Data
 
-## Download Source Code
+### Download Source Code
 
 Download InvenTree source code into the `/opt/inventree` directory:
 
@@ -80,8 +84,6 @@ The `env` and `data` directories are ignored by git, so they do not interfere wi
 !!! info "main / stable Branch"
     The "main" branch of the InvenTree code base represents the "latest" (development) code. If you would like to use most recent "stable" release, target the `stable` branch.
 
-
-## Setup InvenTree Directory Structure
 
 ### Create Virtual Environment
 
@@ -128,8 +130,6 @@ The available options can be displayed by running `invoke setup --help`:
 ```
 {{ invoke_commands('setup --help') }}
 ```
-
-Refer to the sections below for more information on the [data directory](#data-directory) and [configuration directory](#configuration-directory) options.
 
 
 ## Create Database
@@ -296,6 +296,7 @@ Run the following command to initialize the database with the required tables.
 
 ```
 cd /opt/inventree
+source env/bin/activate
 invoke update
 ```
 NOTE: If you are on Debian, and get "No module named 'django', it might be that `/usr/bin/invoke` are used. Make sure that the python environment (`/opt/inventree/env/bin`) is ahead in the PATH variable.
@@ -313,59 +314,75 @@ invoke superuser
 
 ## Start Server
 
-The InvenTree database is now set up and ready to run. Refer to the [production server instructions](./bare_prod.md) to configure the web server and background worker processes.
+The InvenTree database is now set up and ready to run. The final step is to start the [web server and background worker](./bare_metal.md#architecture), using [systemd](https://systemd.io/) to keep them running.
 
-!!! info "Development Setup"
-    These instructions are for a production installation. To set up a development environment, refer to the [devcontainer guide](../develop/devcontainer.md).
+### Install Service Files
+
+InvenTree provides [systemd service files](./bare_metal.md#process-manager) in the `contrib/deploy/systemd` directory of the source code. Copy these files, then enable and start InvenTree:
+
+!!! info "Sudo Actions"
+    Perform sudo actions from a separate shell, as the `inventree` user does not have sudo access
+
+```
+sudo cp /opt/inventree/contrib/deploy/systemd/*.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now inventree
+```
+
+!!! warning "Custom Paths"
+    The service files assume the user and paths from this guide: the `inventree` user, source code in `/opt/inventree` and the Python virtual environment in `/opt/inventree/env`. If your installation is different, edit the copied `inventree-web.service` and `inventree-worker.service` files before starting InvenTree.
+
+Check that the InvenTree web server is running - the default address is [http://localhost:8000](http://localhost:8000).
+
+### Service Environment Variables
+
+The services read their settings from the [configuration file](./config.md#configuration-file). To set [configuration options](./config.md) as environment variables instead, add them to a drop-in file for each process:
+
+```
+sudo systemctl edit inventree-web
+sudo systemctl edit inventree-worker
+```
+
+For example:
+
+```
+[Service]
+Environment=INVENTREE_DB_PASSWORD=mypassword
+```
+
+Systemd restricts drop-in files to root, so passwords placed there are not readable by other users. Restart InvenTree to apply any changes.
+
+### Manage Services
+
+```
+# Status of all InvenTree processes
+systemctl status 'inventree*'
+
+# Stop, start or restart all InvenTree processes
+sudo systemctl stop inventree
+sudo systemctl start inventree
+sudo systemctl restart inventree
+
+# Follow the logs of the web server or background worker
+sudo journalctl -u inventree-web -f
+sudo journalctl -u inventree-worker -f
+```
+
+## Next Steps
+
+The InvenTree server and background worker should now be running!
+
+### Configure Proxy Server
+
+A [proxy server](./processes.md#proxy-server) is required to deliver static and media files. Refer to the [example configurations](./processes.md#example-configurations) as a starting point.
+
+!!! warning "Restrict Direct Access"
+    By default, the web server accepts unencrypted connections from any address, on port 8000. If the proxy server runs on the same machine, set `INVENTREE_WEB_ADDR=127.0.0.1` as an [environment variable](#service-environment-variables) for the `inventree-web` service, so that InvenTree can only be accessed via the proxy server.
+
+### Check Security Posture
+
+Check the [threat modelling inputs](../concepts/threat_model.md), to ensure that your InvenTree installation is set up in the way that is assumed by the software design.
 
 ## Updating InvenTree
 
-Administrators wishing to update InvenTree to the latest version should follow the instructions below. The commands listed below should be run from the InvenTree root directory.
-
-!!! info "Update Database"
-	It is advisable to [backup the InvenTree database](./backup.md) before performing these steps. The particular backup procedure may depend on your installation details.
-
-!!! danger "Updating from Pre 1.0.0"
-    If your installation is running a version of InvenTree older than `1.0.0`, you cannot update directly to the current release. See [Updating from Pre 1.0.0](./migrate.md#updating-from-pre-100) for the required intermediate step.
-
-### Stop InvenTree Server
-
-Ensure the InvenTree server is stopped. This will depend on the particulars of your database installation.
-
-!!! info "Stop Server"
-    The method by which the InvenTree server is stopped depends on your particular installation! If you use the [systemd services](./bare_prod.md#systemd), run `sudo systemctl stop inventree`.
-
-### Update Source Code
-
-Update the InvenTree source code to the latest version (or a particular commit if required).
-
-For example, pull down the latest InvenTree sourcecode using Git:
-
-```
-git pull origin master
-```
-
-!!! info "Release Versions"
-    If you are using a particular version of InvenTree, you may wish to target a specific code branch or tag, instead of just pulling down latest master
-
-### Perform Database Migrations
-
-Updating the database is as simple as calling the `update` script:
-
-```
-invoke update
-```
-
-!!! info "Skip Backup"
-    By default, the `invoke update` command performs a database backup. To skip this step, add the `--skip-backup` flag
-
-This command performs the following steps:
-
-* Ensure all required packages are installed and up to date
-* Perform required database schema changes
-* Run the user through any steps which require interaction
-* Collect any new or updated static files
-
-### Restart Server
-
-Ensure the InvenTree server is restarted. This will depend on the particulars of your database installation. If you use the [systemd services](./bare_prod.md#systemd), run `sudo systemctl start inventree`.
+Refer to the [update guide](./update.md) for instructions on updating InvenTree to a newer version.

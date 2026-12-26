@@ -103,11 +103,7 @@ The most common problem here is that the correct sequence of steps has not been 
 1. Run the `invoke update` command
 1. Restart the web server and background worker processes
 
-For more information, refer to the installation guides:
-
-- [Docker Installation](./start/docker_install.md#updating-inventree)
-- [Bare Metal Installation](./start/install.md#updating-inventree)
-- [Package Installer](./start/installer.md#updating-inventree)
+For the full instructions, refer to the [update guide](./start/update.md).
 
 !!! warning "Invoke Update"
     You must ensure that the `invoke update` command is performed *every time* you update InvenTree
@@ -163,7 +159,7 @@ invoke worker
 ```
 
 !!! info "Process Manager"
-    A better option is to manage the background worker process using a process manager such as systemd. Refer to the [production server guide](./start/bare_prod.md#systemd).
+    A better option is to manage the background worker process using a process manager such as systemd. Refer to the [bare metal installation guide](./start/install.md#start-server).
 
 ## Docker Issues
 
