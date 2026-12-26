@@ -455,10 +455,8 @@ function final_message() {
 function update_checks() {
   echo "# POI08| Running upgrade"
   local old_version=$1
-  local old_version_rev=$(echo ${old_version} | cut -d'-' -f1 | cut -d'.' -f2)
   local new_version=$(dpkg-query --show --showformat='${Version}' inventree)
-  local new_version_rev=$(echo ${new_version} | cut -d'-' -f1 | cut -d'.' -f2)
-  echo "# POI08| Old version is: ${old_version} | ${old_version_rev} - updating to ${new_version} | ${old_version_rev}"
+  echo "# POI08| Old version is: ${old_version} - updating to ${new_version}"
 
   local ABORT=false
   function check_config_value() {
@@ -478,8 +476,8 @@ function update_checks() {
     fi
   }
 
-  # Custom checks if old version is below 0.8.0
-  if [[ "${old_version_rev}" -lt "9" ]]; then
+  # Custom checks if old version is below 0.9.0
+  if dpkg --compare-versions "${old_version}" lt "0.9.0"; then
     echo "# POI08| Old version is below 0.9.0 - You might be missing some configs"
 
     # Check for BACKUP_DIR and SITE_URL in INVENTREE_CONF_DATA and config
