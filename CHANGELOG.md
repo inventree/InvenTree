@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- [#13664](https://github.com/inventree/InvenTree/pull/13664) The builtin *InvenTree Currency Exchange* plugin uses the current frankfurter API (`api.frankfurter.dev/v2`) and adds a *Rate Provider* setting, to select the central bank (or a blend of providers) which publishes the exchange rates. Currencies which are not available from the provider are skipped (and logged) rather than failing the update. The default provider (European Central Bank) matches the previous behaviour.
+- The *Refresh currency exchange rates* action in the Admin Center now runs as a background task: the `/api/currency/refresh/` endpoint returns the details of the task, and the exchange rates are reloaded once it has completed.
 - [#13562](https://github.com/inventree/InvenTree/pull/13562) Adds a read-only `protected` field to the settings API endpoints. The edit dialog for a protected setting is now empty, rather than displaying the masked value.
 - [#13455](https://github.com/inventree/InvenTree/pull/13455) Adds a `get_current_user` method to the `ValidationMixin` plugin class, allowing validation plugins to determine which user initiated the change being validated.
 - [#13456](https://github.com/inventree/InvenTree/pull/13456) Adds an `effective_owner` field to the stock item and stock location API (the owner, or the owner inherited from the location), and `owner` and `owned_by_me` filters to the stock item and stock location list endpoints.
