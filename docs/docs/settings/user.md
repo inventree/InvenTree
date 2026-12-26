@@ -8,13 +8,28 @@ The various user settings described below can be configured for an individual us
 
 ### Account Settings
 
-The *Account Settings* screen shows configuration options for your user account, including linking [third party logins](./SSO.md) and [multi factor authentication](./MFA.md):
+The *Account* screen shows configuration options for your user account, such as your profile details:
 
 {{ image("settings/user_account.png", "User Account Settings") }}
 
 Edit *Profile Details* to set a *Regional Locale*, for example `en-NL`. Leave it blank to inherit the system regional locale. Your UI language continues to control translations independently, so English UI text can be used with Netherlands formatting. There is no automatic/browser locale option.
 
 Number and currency formatting, calendar labels, and report/label helpers use this preference. Currency selection remains a system setting. In *Display Options*, select *Use regional locale* for *Date Format* to use regional date and time presentation. The existing `YYYY-MM-DD` default and saved date formats remain unchanged; API date values stay in ISO format. The system *Week Starts On* setting similarly takes priority unless set to *Use regional locale*.
+
+### Security Settings
+
+The *Security* screen contains the sign-in and access options for your user account. Each section has an info icon in its header, which shows a short description of that section.
+
+| Section | Description |
+| --- | --- |
+| Email Addresses | Add and remove email addresses, re-send verification emails, and choose the primary address for your account. |
+| Single Sign-On | Connect or remove accounts from external [Single Sign-On](./SSO.md) providers, which can then be used to log in. If SSO is not enabled on the server, this section says so. |
+| Multi-Factor Authentication | Register and remove [multi-factor authentication](./MFA.md) methods - authenticator app, security key or passkey, and recovery codes. |
+| Access Tokens | Create and revoke access tokens (API tokens), used by scripts, integrations and apps to connect to the [API](../api/index.md#tokens) on your behalf. |
+| Session Information | Technical details of the current login session. Only shown to superusers. |
+
+!!! warning "Access tokens and MFA"
+    Access tokens are not challenged for a second factor when used. Treat them like passwords, and revoke any token which is no longer needed or may have been exposed.
 
 ### Display Settings
 

@@ -132,7 +132,7 @@ COPY --from=builder_stage /root/.local /root/.local
 
 COPY tasks.py \
      src/backend/requirements.txt \
-     contrib/container/gunicorn.conf.py \
+     src/backend/InvenTree/gunicorn.conf.py \
      contrib/container/init.sh \
      ./
 RUN chmod +x init.sh

@@ -9,7 +9,6 @@ import { ModelInformationDict } from '@lib/enums/ModelInformation';
 import type { ModelType } from '@lib/enums/ModelType';
 import { apiUrl } from '@lib/functions/Api';
 import type { InvenTreeIconType } from '@lib/types/Icons';
-import { useDocumentVisibility } from '@mantine/hooks';
 import { useApi } from '../../../contexts/ApiContext';
 import { InvenTreeIcon } from '../../../functions/icons';
 import { useUserState } from '../../../states/UserState';
@@ -31,22 +30,20 @@ function QueryCountWidget({
 }>): ReactNode {
   const api = useApi();
   const user = useUserState();
-  const visibility = useDocumentVisibility();
 
   const modelProperties = ModelInformationDict[modelType];
 
   const query = useQuery({
-    queryKey: ['dashboard-query-count', modelType, params, visibility],
-    enabled: user.hasViewPermission(modelType) && visibility === 'visible',
-    refetchOnWindowFocus: true,
+    queryKey: ['dashboard-query-count', modelType, params],
+    enabled: user.hasViewPermission(modelType),
+    // Do not refetch on window focus, to avoid the count "re-rolling" every time the window is focused
+    // Note: the refetch interval is paused while the window is hidden
+    refetchOnWindowFocus: false,
     refetchOnMount: true,
-    refetchInterval: 10 * 60 * 1000, // 10 minute refetch interval
-    staleTime: 5 * 60 * 1000, // 5 minute stale time
+    refetchInterval: 10 * 60 * 1000,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 60 * 60 * 1000,
     queryFn: () => {
-      if (visibility !== 'visible') {
-        return null;
-      }
-
       return api
         .get(apiUrl(modelProperties.api_endpoint), {
           params: {
@@ -85,10 +82,11 @@ function QueryCountWidget({
       );
     } else {
       return (
-        <RollingNumber value={query.isFetching ? 0 : query.data} fz='20px' />
+        // Display the cached count while refetching: the number only rolls when the value changes
+        <RollingNumber value={query.data ?? 0} fz='20px' />
       );
     }
-  }, [query.isFetching, query.isError, query.data]);
+  }, [query.isError, query.data]);
 
   const content = (
     <Group

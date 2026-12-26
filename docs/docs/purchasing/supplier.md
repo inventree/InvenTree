@@ -12,7 +12,7 @@ To access the supplier page, click on the <span class="badge inventree nav main"
 {{ image("purchasing/supplier_list.png", "Supplier List") }}
 
 !!! info
-    **Viewing**, **adding**, **editing** and **deleting** suppliers require the corresponding [Purchase Orders user permissions](../settings/permissions.md)
+    **Viewing**, **adding**, **editing** and **deleting** suppliers require the corresponding [Purchase Orders user permissions](../concepts/permissions.md)
 
 ### Add Supplier
 
@@ -26,7 +26,7 @@ Once the supplier page is loaded, click on the <span class="badge inventree add"
 Supplier parts are linked to a supplier and defined as purchasable items.
 
 !!! warning
-    **Viewing**, **adding**, **editing** and **deleting** supplier parts require the corresponding [Purchase Orders user permissions](../settings/permissions.md)
+    **Viewing**, **adding**, **editing** and **deleting** supplier parts require the corresponding [Purchase Orders user permissions](../concepts/permissions.md)
 
 #### Add Supplier Part
 
@@ -81,6 +81,23 @@ If provided, availability information is displayed on the Supplier Part detail p
 Availability information can be manually updated via the user interface:
 
 {{ image("purchasing/update_availability.png", "Update Availability") }}
+
+#### Supplier Part Lead Time
+
+Each supplier part can record the supplier's lead time: the number of days between placing an order and the supplier dispatching the parts. Lead times often differ between suppliers of the same part, so the lead time is stored against each supplier part rather than against the part itself.
+
+To set the lead time, [edit the supplier part](#edit-supplier-part) and enter a whole number of days in the *Lead Time* field:
+
+| Value | Meaning |
+| --- | --- |
+| *(blank)* | The lead time is not known |
+| `0` | The supplier can dispatch the part immediately |
+| `1` or more | The number of days before the supplier dispatches the part |
+
+Enter lead times quoted in weeks or months as days: for example, enter "6 weeks" as `42`. Ranges and descriptive text (such as "4-6 weeks") are not accepted. Where a supplier quotes a range, enter the value you plan around, which is usually the upper end.
+
+If a lead time is set, it is displayed in the availability section of the Supplier Part detail page.
+
 
 ## Supplier Part Pack Size
 

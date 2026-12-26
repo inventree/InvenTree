@@ -105,6 +105,7 @@ nav:
       - Preview Panels: concepts/ui/preview_panels.md
       - Forms: concepts/ui/forms.md
       - Global Search: concepts/ui/global_search.md
+    - User Permissions: concepts/permissions.md
     - Threat Model: concepts/threat_model.md
     - Physical Units: concepts/units.md
     - Companies: concepts/company.md
@@ -207,9 +208,8 @@ nav:
     - Admin Center: settings/admin.md
     - Database Admin Interface: settings/db_admin.md
     - Setup:
-      - User Permissions: settings/permissions.md
-      - Single Sign on: settings/SSO.md
-      - Multi Factor Authentication: settings/MFA.md
+      - Single Sign-On: settings/SSO.md
+      - Multi-Factor Authentication: settings/MFA.md
       - SCIM Provisioning: settings/SCIM.md
       - Email Settings: settings/email.md
     - Operations:
@@ -352,6 +352,7 @@ plugins:
         'sref/coverage.md': 'https://coveralls.io/github/inventree/InvenTree' # https://coveralls.io/github/inventree/InvenTree
         'sref/error-codes.md': 'settings/error_codes.md'
         'plugins/mixins/navigation.md': 'plugins/mixins/ui.md' # NavigationMixin was removed
+        'settings/permissions.md': 'concepts/permissions.md' # Page was moved
 
 # Extensions
 markdown_extensions:

@@ -150,6 +150,12 @@ export default function MFASetup() {
 
   return (
     <Wrapper titleText={t`MFA Setup Required`} logOff>
+      <Text size='sm'>
+        <Trans>
+          This server requires multi-factor authentication. Register an
+          authenticator app to continue.
+        </Trans>
+      </Text>
       <QrRegistrationForm
         url={totpQr.totp_url}
         secret={totpQr.secret}
@@ -160,7 +166,7 @@ export default function MFASetup() {
         disabled={!value}
         onClick={handleVerifyTotp(value, navigate, location)}
       >
-        <Trans>Add TOTP</Trans>
+        <Trans>Register Authenticator App</Trans>
       </Button>
     </Wrapper>
   );

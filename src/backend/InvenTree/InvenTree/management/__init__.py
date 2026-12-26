@@ -1,0 +1,1 @@
+"""InvenTree management module."""

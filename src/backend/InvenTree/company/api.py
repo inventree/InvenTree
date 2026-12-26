@@ -428,6 +428,7 @@ class SupplierPartList(
         'pack_quantity',
         'in_stock',
         'on_order',
+        'lead_time_days',
         'updated',
     ]
 
