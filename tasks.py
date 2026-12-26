@@ -1444,6 +1444,8 @@ def update(
     """
     info('Updating InvenTree installation...')
 
+    frontend_available = True
+
     # Ensure required components are installed
     install(c, uv=uv, verbose=verbose)
 
@@ -1481,14 +1483,30 @@ def update(
         if node_available(bypass_yarn=True):
             frontend_compile(c)
         else:
-            frontend_download(c)
+            try:
+                frontend_download(c)
+            except Exception as exc:
+                # The rest of the update must still be completed
+                if not isinstance(exc, Exit):
+                    error(f'ERROR: Could not download frontend: {exc}')
+
+                frontend_available = False
 
     if not skip_static:
         # Collect static files
         # Note: frontend has already been compiled if required
         static(c, frontend=False)
 
-    success('InvenTree update complete')
+    if frontend_available:
+        success('InvenTree update complete')
+    else:
+        # Do not fail here, as this would interrupt the package installer
+        warning(
+            'InvenTree update complete, but the user interface was NOT updated (INVE-E1)'
+        )
+        warning(
+            '- Refer to the messages above, and to https://docs.inventree.org/en/stable/settings/error_codes/#inve-e1'
+        )
 
 
 # Data tasks
@@ -2625,11 +2643,13 @@ def frontend_compile(c, extract: bool = False):
 def frontend_install(c):
     """Install frontend requirements.
 
+    The installed packages must match the lockfile, which is not modified by this task.
+
     Args:
         c: Context variable
     """
     info('Installing frontend dependencies')
-    yarn(c, 'yarn install')
+    yarn(c, 'yarn install --frozen-lockfile')
 
 
 @task(help={'extract': 'Extract translations (changes sourcecode), default: True'})
@@ -2854,7 +2874,7 @@ def frontend_download(
     # check arguments
     if ref is not None and tag is not None:
         error('ERROR: Do not set ref and tag.')
-        return
+        raise Exit(code=1)
 
     if ref is None and tag is None:
         # Release builds can be downloaded without a GitHub account
@@ -2878,10 +2898,11 @@ def frontend_download(
                 )
             else:
                 error("ERROR: Cannot get current ref via 'git rev-parse HEAD'")
-                return
+                raise Exit(code=1)
 
     if ref is None and tag is None:
         error('ERROR: Either ref or tag needs to be set.')
+        raise Exit(code=1)
 
     if tag:
         tag = tag.lstrip('v')
@@ -2892,13 +2913,14 @@ def frontend_download(
                 f'https://github.com/{repo}/releases/download/{tag}/frontend-build.zip'
             )
         except Exception as e:
-            if not isinstance(e, requests.HTTPError):
+            if not isinstance(e, requests.RequestException):
                 raise e
             error(
-                f"""ERROR: An Error occurred. Unable to download frontend build, release or build does not exist,
+                f"""ERROR: An Error occurred. Unable to download frontend build ({e}),
 try downloading the frontend-build.zip yourself via: https://github.com/{repo}/releases
 Then try continuing by running: invoke frontend-download --file <path-to-downloaded-zip-file>"""
             )
+            raise Exit(code=1)
 
         return
 
@@ -2913,7 +2935,7 @@ Then try continuing by running: invoke frontend-download --file <path-to-downloa
 
         if not (qc_run := find_resource(workflow_runs['workflow_runs'], 'name', 'QC')):
             error(f'ERROR: Cannot find any workflow runs for current SHA {ref}')
-            return
+            raise Exit(code=1)
 
         info(
             f'Found workflow {qc_run["name"]} (run {qc_run["run_number"]}-{qc_run["run_attempt"]})'
@@ -2929,7 +2951,7 @@ Then try continuing by running: invoke frontend-download --file <path-to-downloa
             )
         ):
             error('[ERROR] Cannot find frontend-build.zip attachment for current sha')
-            return
+            raise Exit(code=1)
 
         info(
             f'Found artifact {frontend_artifact["name"]} with id {frontend_artifact["id"]} ({frontend_artifact["size_in_bytes"] / 1e6:.2f}MB).'
@@ -2943,6 +2965,9 @@ via your signed in browser, or consider using a point release download via invok
     Download: https://github.com/{repo}/suites/{qc_run['check_suite_id']}/artifacts/{frontend_artifact['id']} manually and
     continue by running: invoke frontend-download --file <path-to-downloaded-zip-file>"""
         )
+
+        # The frontend has not been installed at this point
+        raise Exit(code=1)
 
 
 def doc_schema(c):
