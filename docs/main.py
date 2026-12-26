@@ -24,6 +24,7 @@ if str(here) not in sys.path:
 import docs_data
 
 # Supported installation methods: {method: (title, command prefix)}
+# Note: 'bare_metal' must be last, as 'invoke_tabs' adds extra information to the final tab
 INVOKE_METHODS = {
     'docker': ('Docker', 'docker compose run --rm inventree-server '),
     'installer': ('Package Installer', 'sudo inventree run '),
@@ -294,10 +295,18 @@ def define_env(env):
         Arguments:
             command: The task to run, with any options (e.g. 'update --skip-backup')
         """
-        return '\n\n'.join(
+        tabs = [
             f'=== "{title}"\n\n    ```\n    {invoke(command, method)}\n    ```'
             for method, (title, _prefix) in INVOKE_METHODS.items()
+        ]
+
+        # The 'bare metal' tab is displayed last
+        tabs.append(
+            '    !!! info "Virtual Environment"\n'
+            '        Run this command as the `inventree` user, from the InvenTree source directory, with the Python virtual environment activated.'
         )
+
+        return '\n\n'.join(tabs)
 
     @env.macro
     def listimages(subdir):

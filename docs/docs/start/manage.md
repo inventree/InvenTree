@@ -82,7 +82,31 @@ By default, this command checks the address `http://localhost:8000`. If the web 
 
 ### Background Worker
 
-{{ invoke_tabs("worker-health") }}
+{# Do not use the "invoke_tabs" macro here: for Docker, the command must run inside the existing container (exec), not a new one (run) #}
+
+=== "Docker"
+
+    ```
+    docker compose exec inventree-worker {{ invoke("worker-health") }}
+    ```
+
+    !!! info "Running Container"
+        This command uses `docker compose exec`, as it must run inside the *existing* worker container. A new container (started with `docker compose run`) cannot access the status of the worker.
+
+=== "Package Installer"
+
+    ```
+    {{ invoke("worker-health", "installer") }}
+    ```
+
+=== "Bare Metal"
+
+    ```
+    {{ invoke("worker-health") }}
+    ```
+
+    !!! info "Virtual Environment"
+        Run this command as the `inventree` user, from the InvenTree source directory, with the Python virtual environment activated.
 
 The `{{ invoke("worker-health") }}` command checks that the background worker has recently completed a scheduled task (which runs every minute). This detects a worker which has stalled, even if the process is still running.
 
