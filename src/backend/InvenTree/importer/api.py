@@ -209,9 +209,9 @@ class DataImportColumnMappingList(DataImportSessionChildMixin, ListAPI):
 
     filterset_fields = ['session']
 
-    ordering_fields = ['column_label', 'field_name', 'session']
+    ordering_fields = ['column', 'field', 'session']
 
-    search_fields = ['column_label', 'field_name']
+    search_fields = ['column', 'field']
 
 
 class DataImportColumnMappingDetail(DataImportSessionChildMixin, RetrieveUpdateAPI):

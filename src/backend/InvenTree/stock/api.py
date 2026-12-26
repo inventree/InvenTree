@@ -601,6 +601,7 @@ class StockLocationTree(TreeMixin, ListAPI):
     queryset = StockLocation.objects.all()
     serializer_class = StockSerializers.LocationTreeSerializer
     filterset_class = LocationTreeFilter
+    ordering_fields = ['level', 'name', 'sublocations']
 
     def get_queryset(self, *args, **kwargs):
         """Return annotated queryset for the StockLocationTree endpoint."""
