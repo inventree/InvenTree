@@ -130,9 +130,15 @@ If external calls are disabled and no site URL is provided, the first local IP a
 
 #### Admin User
 
-By default, an admin user is automatically generated with username `admin`, mail `admin@example.com` and a dynamic password that is saved to `/etc/inventree/admin_password`.
-These values can be customized with the environment variables `INVENTREE_ADMIN_USER`, `INVENTREE_ADMIN_EMAIL` and `INVENTREE_ADMIN_PASSWORD`.
-To stop the automatic generation of an admin user, generate an empty file needs to be placed at `/etc/inventree/admin_password`.
+By default, an admin user is automatically generated with username `admin`, mail `admin@example.com` and a random password. The password is not displayed by the installer - it is saved to `/etc/inventree/admin_password.txt`, which can only be read by the root user:
+
+```bash
+sudo cat /etc/inventree/admin_password.txt
+```
+
+These values can be customized with the environment variables `INVENTREE_ADMIN_USER`, `INVENTREE_ADMIN_EMAIL` and `INVENTREE_ADMIN_PASSWORD`. A password which is provided this way is not saved to the file.
+To stop the automatic generation of an admin user, set the environment variable `SETUP_ADMIN_NOCREATION` to `true`.
+
 
 #### Web Config
 
