@@ -1,10 +1,14 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 610
+INVENTREE_API_VERSION = 611
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v611 -> 2026-12-26 : https://github.com/inventree/InvenTree/pull/13666
+    - Adds "require_serial" field to the Part API
+    - Stock items cannot be created or received without serial numbers, if the (trackable) part has "require_serial" enabled
 
 v610 -> 2026-12-25 : https://github.com/inventree/InvenTree/pull/13664
     - The /api/currency/refresh/ endpoint offloads the exchange rate update to the background worker, and returns the details of the background task

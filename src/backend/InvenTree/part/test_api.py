@@ -1849,6 +1849,42 @@ class PartCreationTests(PartAPITestBase):
         self.assertEqual(part.total_stock, 50)
         self.assertEqual(n + 1, Part.objects.count())
 
+    def test_initial_stock_require_serial(self):
+        """Initial stock cannot be created if the part requires serial numbers."""
+        url = reverse('api-part-list')
+
+        data = {
+            'category': 1,
+            'name': 'Serialized part',
+            'description': 'A part which requires serial numbers',
+            'trackable': True,
+            'require_serial': True,
+            'initial_stock': {'quantity': 50, 'location': 1},
+        }
+
+        n = Part.objects.count()
+
+        response = self.post(url, data, expected_code=400)
+        self.assertIn(
+            'Serial number is required for this part',
+            str(response.data['initial_stock']),
+        )
+
+        # The part itself has not been created
+        self.assertEqual(n, Part.objects.count())
+
+        # The part can be created without any initial stock
+        data['initial_stock']['quantity'] = 0
+        response = self.post(url, data, expected_code=201)
+        self.assertTrue(response.data['require_serial'])
+
+        # The option is ignored if the part is not trackable
+        data['name'] = 'Untracked part'
+        data['trackable'] = False
+        data['initial_stock']['quantity'] = 50
+        response = self.post(url, data, expected_code=201)
+        self.assertEqual(Part.objects.get(pk=response.data['pk']).total_stock, 50)
+
     def test_initial_supplier_data(self):
         """Tests for initial creation of supplier / manufacturer data."""
 

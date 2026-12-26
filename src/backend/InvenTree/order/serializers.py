@@ -875,7 +875,9 @@ class PurchaseOrderLineItemReceiveSerializer(serializers.Serializer):
         ]
 
     line_item = serializers.PrimaryKeyRelatedField(
-        queryset=order.models.PurchaseOrderLineItem.objects.all(),
+        queryset=order.models.PurchaseOrderLineItem.objects.select_related(
+            'part__part'
+        ),
         allow_null=False,
         required=True,
         label=_('Line Item'),
@@ -982,13 +984,19 @@ class PurchaseOrderLineItemReceiveSerializer(serializers.Serializer):
         """Custom validation for the serializer.
 
         - Integer quantity must be provided for serialized stock
-        - Validate serial numbers (if provided)
+        - Validate serial numbers (if provided, or if required by the part)
         """
         data = super().validate(data)
 
         line_item = data['line_item']
         quantity = data['quantity']
         serial_numbers = data.get('serial_numbers', '').strip()
+
+        # Virtual parts are not received into stock
+        if line_item.part and not line_item.part.part.virtual:
+            line_item.part.part.validate_serial_required(
+                serial_numbers, field='serial_numbers'
+            )
 
         # If serial numbers are provided
         if serial_numbers:

@@ -114,7 +114,8 @@
       "0153_bomitem_piece_count_bomitem_piece_size",
       "0154_remove_part_notes",
       "0155_move_pricing_models",
-      "0156_upload_size_validator"
+      "0156_upload_size_validator",
+      "0157_part_require_serial"
     ],
     "plugin": [
       "0001_initial",

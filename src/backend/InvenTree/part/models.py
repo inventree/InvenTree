@@ -515,6 +515,7 @@ class Part(
         component: Can this part be used to make other parts?
         purchaseable: Can this part be purchased from suppliers?
         trackable: Trackable parts can have unique serial numbers assigned, etc, etc
+        require_serial: If True, new stock items must have a serial number (only applies to trackable parts)
         testable: Testable parts can have test results recorded against their stock items
         active: Is this part active? Parts are deactivated instead of being deleted
         locked: This part is locked and cannot be edited
@@ -978,6 +979,27 @@ class Part(
             # This serial number is perfectly valid
             return True
 
+    @property
+    def is_serial_required(self) -> bool:
+        """Return True if new stock items for this part must have a serial number.
+
+        Note: The 'require_serial' option is ignored if the part is not trackable.
+        """
+        return self.trackable and self.require_serial
+
+    def validate_serial_required(self, serial, field: str = 'serial') -> None:
+        """Ensure that a serial number has been provided, if required by this part.
+
+        Arguments:
+            serial: The provided serial number(s), which may be empty
+            field: The name of the field to report the error against
+
+        Raises:
+            ValidationError: If a serial number is required, but has not been provided
+        """
+        if self.is_serial_required and not str(serial or '').strip():
+            raise ValidationError({field: _('Serial number is required for this part')})
+
     def find_conflicting_serial_numbers(self, serials: list) -> list:
         """For a provided list of serials, return a list of those which are conflicting."""
         # from part.models import Part
@@ -1348,6 +1370,14 @@ class Part(
         default=part_settings.part_trackable_default,
         verbose_name=_('Trackable'),
         help_text=_('Does this part have tracking for unique items?'),
+    )
+
+    require_serial = models.BooleanField(
+        default=False,
+        verbose_name=_('Require Serial Numbers'),
+        help_text=_(
+            'Must new stock items have a serial number? (only applies to trackable parts)'
+        ),
     )
 
     testable = models.BooleanField(
