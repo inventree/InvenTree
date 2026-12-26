@@ -3676,6 +3676,21 @@ class GenericMetadataAuthorizationTests(InvenTreeAPITestCase):
         self.assignRole('part.change')
         self.patch(url, {'metadata': {'x': 1}}, expected_code=200)
 
+    def test_invalid_metadata(self):
+        """Missing or invalid metadata must return a 400 error, and not change existing data."""
+        self.assignRole('part.change')
+        url = self._metadata_url('part', self.part.pk)
+        self.patch(url, {'metadata': {'x': 1}}, expected_code=200)
+
+        for data in [{}, {'x': 2}, *({'metadata': v} for v in (None, 'a', 1, ['a']))]:
+            for method in [self.patch, self.put]:
+                with self.subTest(data=data, method=method.__name__):
+                    response = method(url, data, expected_code=400)
+                    self.assertIn('metadata', response.data)
+
+        self.part.refresh_from_db()
+        self.assertEqual(self.part.metadata, {'x': 1})
+
     def test_project_code_metadata_requires_staff_for_write(self):
         """ProjectCode metadata mirrors the staff-only write restriction of its own endpoint."""
         url = self._metadata_url('projectcode', self.project_code.pk)
