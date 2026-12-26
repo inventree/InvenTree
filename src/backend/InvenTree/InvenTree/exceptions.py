@@ -13,7 +13,7 @@ from django.utils.translation import gettext_lazy as _
 
 import structlog
 from rest_framework import serializers, status
-from rest_framework.exceptions import APIException
+from rest_framework.exceptions import APIException, ParseError
 from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.response import Response
 
@@ -172,6 +172,11 @@ def exception_handler(exc, context):
     # Catch any django validation error, and re-throw a DRF validation error
     elif isinstance(exc, DjangoValidationError):
         exc = DRFValidationError(detail=serializers.as_serializer_error(exc))
+
+    # Malformed request data (e.g. invalid JSON) is a client error, not a server error.
+    # The message is kept under the 'detail' key, so the response format is unchanged
+    elif isinstance(exc, ParseError):
+        exc = DRFValidationError(detail={'detail': exc.detail})
 
     else:
         # Pass any other (unhandled) exception to sentry.io handler

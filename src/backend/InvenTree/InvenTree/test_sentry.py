@@ -8,6 +8,7 @@ from django.http import Http404
 from django.test import SimpleTestCase, override_settings
 
 from djmoney.contrib.exchange.exceptions import MissingRate
+from rest_framework.exceptions import ParseError
 
 import InvenTree.sentry as sentry
 
@@ -20,6 +21,7 @@ class SentryIgnoreErrorsTest(SimpleTestCase):
         ignored = sentry.sentry_ignore_errors()
         self.assertIn(Http404, ignored)
         self.assertIn(ValidationError, ignored)
+        self.assertIn(ParseError, ignored)
 
 
 class SentryBeforeSendTest(SimpleTestCase):
@@ -143,8 +145,10 @@ class ReportExceptionTest(SimpleTestCase):
 
     def test_ignored_error_type_is_not_reported(self):
         """Error types in the ignore list must not be reported."""
-        mock_capture = self.call_report_exception(Http404())
-        mock_capture.assert_not_called()
+        for exc in [Http404(), ParseError('JSON parse error')]:
+            with self.subTest(exc=type(exc).__name__):
+                mock_capture = self.call_report_exception(exc)
+                mock_capture.assert_not_called()
 
     def test_other_errors_are_reported(self):
         """An error type not in the ignore list must be reported."""

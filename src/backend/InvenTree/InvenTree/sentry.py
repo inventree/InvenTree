@@ -42,6 +42,7 @@ def sentry_ignore_errors():  # pragma: no cover
         rest_framework.exceptions.NotFound,
         rest_framework.exceptions.PermissionDenied,
         rest_framework.exceptions.MethodNotAllowed,
+        rest_framework.exceptions.ParseError,
         rest_framework.exceptions.ValidationError,
     ]
 

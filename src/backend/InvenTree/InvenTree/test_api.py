@@ -17,6 +17,8 @@ from django.urls import reverse
 
 from oauth2_provider.models import Application
 from rest_framework import status
+from rest_framework.exceptions import ParseError, ValidationError
+from rest_framework.views import exception_handler as drf_exception_handler
 
 from common.models import InvenTreeSetting
 from common.settings import set_global_setting
@@ -99,6 +101,50 @@ class ExceptionHandlerTests(TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.data['error'], 'AppRegistryNotReady')
         self.assertEqual(response['Retry-After'], '1')
+
+    def test_parse_error(self):
+        """A ParseError should be handled as a validation error, and not reported to sentry."""
+        with (
+            mock.patch('InvenTree.sentry.report_exception') as mock_report,
+            mock.patch(
+                'rest_framework.views.exception_handler', wraps=drf_exception_handler
+            ) as mock_handler,
+        ):
+            response = exception_handler(ParseError('JSON parse error'), {})
+
+        mock_report.assert_not_called()
+        self.assertIsInstance(mock_handler.call_args.args[0], ValidationError)
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data, {'detail': 'JSON parse error'})
+
+
+class MalformedJSONTests(InvenTreeAPITestCase):
+    """Regression tests for API requests which contain malformed JSON data."""
+
+    roles = 'all'
+
+    def test_malformed_json(self):
+        """Malformed JSON data should return a 400 error, without reporting to sentry."""
+        # Note: The request data is parsed before the (non-existent) object is looked up
+        urls = [
+            reverse('api-stock-item-uninstall', kwargs={'pk': 999999999}),
+            reverse('api-part-bom-copy', kwargs={'pk': 999999999}),
+            reverse('api-part-list'),
+        ]
+
+        for url in urls:
+            for data in ['{"quantity":}', '{', 'not json']:
+                with (
+                    self.subTest(url=url, data=data),
+                    mock.patch('InvenTree.sentry.report_exception') as mock_report,
+                ):
+                    response = self.client.post(
+                        url, data=data, content_type='application/json'
+                    )
+
+                    self.assertEqual(response.status_code, 400)
+                    self.assertIn('JSON parse error', response.json()['detail'])
+                    mock_report.assert_not_called()
 
 
 @override_settings(
