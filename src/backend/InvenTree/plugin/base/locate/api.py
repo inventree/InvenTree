@@ -12,6 +12,7 @@ from rest_framework.response import Response
 
 import InvenTree.permissions
 from InvenTree.exceptions import log_error
+from InvenTree.mixins import ensure_dict
 from InvenTree.tasks import offload_task
 from plugin import PluginMixinEnum, call_plugin_function, registry
 from stock.models import StockItem, StockLocation
@@ -40,6 +41,8 @@ class LocatePluginView(GenericAPIView):
         """Identify or 'locate' a stock item or location with a plugin."""
         # Check inputs and offload the task to the plugin
         # Which plugin to we wish to use?
+        ensure_dict(request.data)
+
         plugin = request.data.get('plugin', None)
 
         if not plugin:

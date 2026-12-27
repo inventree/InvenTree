@@ -46,7 +46,7 @@ from users.permissions import check_user_permission, prefetch_rule_sets
 
 from .helpers import plugins_info, str2bool
 from .helpers_email import is_email_configured
-from .mixins import ListAPI, RetrieveUpdateAPI
+from .mixins import ListAPI, RetrieveUpdateAPI, ensure_dict
 from .status import check_system_health, is_worker_running
 from .version import inventreeApiText
 
@@ -469,6 +469,8 @@ class BulkOperationMixin:
         Selection can be made by providing a list of primary key values,
         which will be used to filter the queryset.
         """
+        ensure_dict(request.data)
+
         items = request.data.pop('items', None)
         all_filter = request.GET.get('all', None)
 
@@ -528,6 +530,9 @@ class BulkCreateMixin:
             # If data is a list, we assume it is a bulk create request
             if len(data) == 0:
                 raise ValidationError({'non_field_errors': _('No data provided')})
+
+            for item in data:
+                ensure_dict(item)
 
             # validate unique together fields
             if unique_create_fields := getattr(self, 'unique_create_fields', None):
