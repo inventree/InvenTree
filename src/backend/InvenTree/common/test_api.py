@@ -851,6 +851,34 @@ class ParameterAPITests(InvenTreeAPITestCase):
             common.models.Parameter.objects.filter(pk=parameter.pk).exists()
         )
 
+    def test_create_parameter_requires_model_type(self):
+        """Creating a Parameter without model_type returns a validation error."""
+        from part.models import Part
+
+        part = Part.objects.create(name='Test Part', description='A part for testing')
+
+        template = common.models.ParameterTemplate.objects.create(
+            name='Length',
+            units='mm',
+            model_type=part.get_content_type(),
+            description='Length of part',
+            enabled=True,
+        )
+
+        self.assignRole('part.add')
+
+        N = common.models.Parameter.objects.count()
+
+        response = self.post(
+            reverse('api-parameter-list'),
+            data={'template': template.pk, 'model_id': part.pk, 'data': '25.4'},
+            expected_code=400,
+        )
+
+        self.assertIn('model_type', response.data)
+        self.assertIn('This field is required', str(response.data['model_type']))
+        self.assertEqual(common.models.Parameter.objects.count(), N)
+
     @override_settings(
         TESTING_TABLE_EVENTS=True,
         PLUGIN_TESTING_EVENTS=True,
