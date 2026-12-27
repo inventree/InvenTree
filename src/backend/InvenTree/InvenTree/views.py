@@ -27,10 +27,10 @@ class AccountLoginRedirectView(RedirectView):
         """Return the URL to redirect to."""
         next_url = self.request.GET.get('next', '')
 
-        # The admin interface is not part of the SPA, which cannot redirect to it
+        # The admin interface and API are not part of the SPA, which cannot redirect to them
         admin_url = f'/{settings.INVENTREE_ADMIN_URL.strip("/")}/'
 
-        if next_url.startswith(admin_url):
+        if next_url.startswith((admin_url, '/api/')):
             next_url = ''
 
         if next_url.startswith('/') and not next_url.startswith('//'):
