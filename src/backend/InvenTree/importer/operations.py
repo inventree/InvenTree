@@ -265,6 +265,11 @@ def load_data_file(
                 except UnicodeDecodeError:
                     raise ValidationError(_('Could not decode data file as text'))
 
+            # NUL characters cannot be stored in the database, and indicate that this
+            # is not a valid text file (e.g. binary data, or UTF-16 encoding)
+            if '\x00' in text:
+                raise ValidationError(_('Data file contains invalid characters'))
+
             dataset = read_text_data(text, file_format, max_rows, max_cols)
     except tablib.core.InvalidDimensions:
         raise ValidationError(_('Invalid data file dimensions'))

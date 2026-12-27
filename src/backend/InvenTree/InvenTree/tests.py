@@ -47,6 +47,7 @@ from InvenTree import apps
 from InvenTree.helpers_mixin import ClassProviderMixin, ClassValidationMixin
 from InvenTree.sanitizer import sanitize_svg
 from InvenTree.unit_test import InvenTreeTestCase, in_env_context
+from InvenTree.validators import validate_physical_units
 from part.models import Part, PartCategory
 from stock.models import StockItem, StockLocation
 
@@ -434,6 +435,25 @@ class ConversionTest(TestCase):
             # Test dimensionless
             with self.assertRaises(ValidationError):
                 InvenTree.conversion.convert_physical_value(val)
+
+    def test_large_exponents(self):
+        """Large exponents must be rejected, rather than blocking the server process."""
+        for val in ['9**9**9', '(9 each)**9**9', '((9**999)**999)**999', 'dozen^99999']:
+            with self.subTest(val=val):
+                with self.assertRaises(ValidationError):
+                    InvenTree.conversion.convert_physical_value(val)
+
+                with self.assertRaises(ValidationError):
+                    validate_physical_units(val)
+
+                with self.assertRaises(ValidationError):
+                    CustomUnit(name='big_unit', definition=val).full_clean()
+
+        # Regular exponents are not affected
+        self.assertEqual(
+            InvenTree.conversion.convert_physical_value('10**3 mm', 'm'), 1
+        )
+        validate_physical_units('kg * m^2 / s**-2')
 
     def test_custom_units(self):
         """Tests for custom unit conversion."""

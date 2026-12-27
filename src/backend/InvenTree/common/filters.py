@@ -157,7 +157,7 @@ def filter_parameters_by_value(
     try:
         template = ParameterTemplate.objects.get(pk=template_id)
     except ParameterTemplate.DoesNotExist:
-        raise ValueError(f'Invalid parameter template ID: {template_id}')
+        raise ValidationError(f'Invalid parameter template ID: {template_id}')
 
     # Construct a "numeric" value for the filter
     try:
