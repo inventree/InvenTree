@@ -100,6 +100,29 @@ class ViewTests(InvenTreeTestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.url, '/web/logged-in/?next=%2F')
 
+    def test_api_login_redirect(self):
+        """The 'Log in' link of the browsable API leads to the regular login page."""
+        self.client.logout()
+
+        response = self.client.get(
+            reverse('rest_framework:login'), {'next': '/api/order/po/status/'}
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, '/web')
+
+    def test_admin_login_redirect(self):
+        """Admin URLs are not forwarded to the SPA, which cannot display them."""
+        for url in ['/admin/', '/admin/part/part/1/change/']:
+            for login_url in [reverse('account_login'), reverse('admin:login')]:
+                with self.subTest(url=url, login_url=login_url):
+                    response = self.client.get(login_url, {'next': url})
+                    self.assertEqual(response.status_code, 302)
+                    self.assertEqual(response.url, '/web')
+
+        # Other URLs which share the same prefix are still forwarded
+        response = self.client.get(reverse('account_login'), {'next': '/administer/'})
+        self.assertEqual(response.url, '/web/logged-in/?next=%2Fadminister%2F')
+
     def test_account_login_redirect(self):
         """Test that the login redirect preserves the 'next' parameter."""
         self.client.logout()

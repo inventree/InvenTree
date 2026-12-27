@@ -1,7 +1,14 @@
 import type { Locator, Page } from '@playwright/test';
 import { TOTP } from 'otpauth';
+import { createApi } from './api.js';
 import { expect, test } from './baseFixtures.js';
-import { engineeruser, logoutUrl, mfauser, noaccessuser } from './defaults.js';
+import {
+  apiUrl,
+  engineeruser,
+  logoutUrl,
+  mfauser,
+  noaccessuser
+} from './defaults.js';
 import { navigate, openDetailAction, reauthenticate } from './helpers.js';
 import { doLogin } from './login.js';
 
@@ -657,6 +664,88 @@ test('Login - MFA - TOTP Login', async ({ page }) => {
   await page.getByRole('tab', { name: 'Dashboard' }).waitFor();
   await page.getByRole('button', { name: 'navigation-menu' }).waitFor();
   await page.waitForURL(/\/web(\/home)?/);
+});
+
+/*
+ * Regression test: the default login pages provided by django-admin and DRF
+ * only check the password, so they must not be able to log in an MFA user.
+ *
+ * Requests are sent directly to the backend server, sharing the browser session.
+ */
+test('Login - MFA - Default Login Pages', async ({ page }) => {
+  const credentials = {
+    username: mfauser.username,
+    password: mfauser.testcred
+  };
+
+  // The admin URL is configurable, and only reported to staff users
+  const api = await createApi({});
+  const adminUrl = (await (await api.get('')).json()).django_admin;
+  await api.dispose();
+  expect(adminUrl).toBeTruthy();
+
+  // The login pages are only reachable with an existing session
+  await doLogin(page, { user: noaccessuser });
+
+  const currentUser = async () => {
+    const response = await page.request.get(new URL('user/me/', apiUrl).href);
+    expect(response.status()).toBe(200);
+    return (await response.json()).username;
+  };
+
+  expect(await currentUser()).toBe(noaccessuser.username);
+
+  for (const path of ['/auth/login/', `/${adminUrl}/login/`]) {
+    const url = new URL(path, apiUrl).href;
+
+    // A valid CSRF token is required, or the login is rejected regardless
+    const cookies = await page.context().cookies(apiUrl);
+    const csrf = cookies.find((cookie) => cookie.name === 'csrftoken')?.value;
+    expect(csrf).toBeTruthy();
+
+    const login = await page.request.post(url, {
+      form: credentials,
+      headers: { 'X-CSRFToken': csrf ?? '' },
+      maxRedirects: 0
+    });
+
+    // The session must not have been switched to the MFA user
+    expect(await currentUser(), path).toBe(noaccessuser.username);
+
+    // The credentials must not be processed at all
+    // Note: The admin login form rejects non-staff users with a 200 response
+    expect(login.status(), path).toBe(302);
+
+    // The password-only login form is not available
+    const form = await page.request.get(url, { maxRedirects: 0 });
+    expect(form.status(), path).toBe(302);
+    expect(form.headers().location, path).toBe('/web');
+  }
+
+  // The same credentials are valid, but the regular login requires MFA
+  await navigate(page, logoutUrl, { waitUntil: 'load' });
+  await page.waitForURL('**/web/login');
+  await page.getByLabel('login-username').fill(credentials.username);
+  await page.getByLabel('login-password').fill(credentials.password);
+  await page.getByRole('button', { name: 'Log In' }).click();
+  await page.waitForURL('**/web/mfa');
+
+  const codeInput = page.getByRole('textbox', { name: 'Authentication Code' });
+  await codeInput.waitFor();
+
+  // The password alone does not log the user in
+  const pending = await page.request.get(new URL('user/me/', apiUrl).href);
+  expect(pending.status()).toBe(401);
+
+  // The login is only completed once the MFA code is provided
+  await submitTotpCode(
+    page,
+    codeInput,
+    page.getByRole('button', { name: 'Log in' }),
+    page.getByRole('button', { name: 'navigation-menu' })
+  );
+
+  expect(await currentUser()).toBe(mfauser.username);
 });
 
 /*
