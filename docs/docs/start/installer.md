@@ -173,6 +173,33 @@ This only serves an HTTP version of InvenTree. Refer to the instructions to [ena
 
 When InvenTree is first installed, the default Nginx site is disabled, as it uses the same port. If the default site has been modified, it is not changed - in this case, disable it manually, or [change the port](./processes.md#change-the-port) of one of the sites.
 
+##### Internal Port
+
+If port 6000 is already used by another program, set a different port:
+
+```bash
+sudo inventree config:set PORT=7000
+sudo sed -i 's/127.0.0.1:6000/127.0.0.1:7000/g' /etc/nginx/sites-enabled/inventree.conf
+sudo inventree restart
+sudo systemctl reload nginx
+```
+
+The Nginx config only has to be edited when the port is changed. Updates use the configured port.
+
+##### Direct Access
+
+Port 6000 only accepts connections from the server itself, so InvenTree can only be reached via Nginx. If a proxy on another machine has to connect directly to port 6000, set the environment variable `INVENTREE_WEB_ADDR`:
+
+```bash
+inventree config:set INVENTREE_WEB_ADDR=0.0.0.0
+inventree restart
+```
+
+Use `0.0.0.0` (all network interfaces) rather than the address of a single interface, as Nginx connects via `127.0.0.1`. To return to the default, run `inventree config:unset INVENTREE_WEB_ADDR` and restart InvenTree.
+
+!!! warning "Unencrypted Connections"
+    Port 6000 does not use HTTPS, and requests to this port bypass Nginx - including any access rules configured there. If direct access is enabled, use a firewall to ensure that only the proxy server can connect to this port.
+
 #### Extra Python Packages
 Extra python packages can be installed by setting the environment variable `SETUP_EXTRA_PIP` when the installer is run. For an existing installation, refer to [additional packages](../plugins/install.md#additional-packages).
 
