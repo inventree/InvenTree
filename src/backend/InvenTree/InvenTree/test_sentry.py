@@ -21,6 +21,7 @@ class SentryIgnoreErrorsTest(SimpleTestCase):
         ignored = sentry.sentry_ignore_errors()
         self.assertIn(Http404, ignored)
         self.assertIn(ValidationError, ignored)
+        self.assertIn(ParseError, ignored)
 
 
 class SentryBeforeSendTest(SimpleTestCase):
