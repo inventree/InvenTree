@@ -719,6 +719,34 @@ class WebhookProcessingTests(WebhookTestMixin, TestCase):
         self.assertEqual(len(self.plugin.processed), 1)
         self.assertEqual(self.plugin.processed[0]['data'], {'value': 42})
 
+    def test_null_characters(self):
+        """NUL characters (which PostgreSQL cannot store as text) do not break storage."""
+        data = {'value': 'a\x00b', 'k\x00': 1}
+
+        # The parsed body is not stored, but the plugin still gets the data
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.send_github(data, delivery='d-null\x00')
+
+        self.assertEqual(response.status_code, 200)
+
+        message = WebhookMessage.objects.get()
+        self.assertIsNone(message.body)
+        self.assertEqual(message.json(), data)
+        self.assertEqual(message.delivery_id, 'd-null\\x00')
+        self.assertEqual(message.status, WebhookMessage.Status.DONE)
+        self.assertEqual(self.plugin.processed[0]['data'], data)
+
+        # An error message with a NUL character is stored escaped
+        failed = self.receive({'value': 2}, 'd-null-error')
+
+        with mock.patch.object(
+            self.plugin, 'process_webhook', side_effect=ValueError('bad\x00value')
+        ):
+            self.assertEqual(process_message(failed.pk), WebhookMessage.Status.FAILED)
+
+        failed.refresh_from_db()
+        self.assertEqual(failed.error, 'ValueError: bad\\x00value')
+
     def test_done_ignored_failed(self):
         """Return, WebhookIgnored and other exceptions set the status."""
         done = self.receive({'value': 1}, 'd-done')

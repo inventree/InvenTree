@@ -10,7 +10,7 @@ from datetime import timedelta
 from typing import Optional
 
 from django.conf import settings
-from django.core.exceptions import RequestDataTooBig
+from django.core.exceptions import RequestDataTooBig, ValidationError
 from django.db import IntegrityError, transaction
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.utils.decorators import method_decorator
@@ -25,6 +25,7 @@ from rest_framework.views import APIView
 import common.models
 from common.settings import get_global_setting
 from InvenTree.exceptions import log_error
+from InvenTree.validators import validate_json_null_characters
 
 logger = structlog.get_logger('inventree')
 
@@ -54,6 +55,11 @@ def webhooks_enabled() -> bool:
     )
 
 
+def escape_null(value: str) -> str:
+    """Escape NUL characters, which cannot be stored in a PostgreSQL text field."""
+    return str(value).replace('\x00', '\\x00')
+
+
 def retry_delay(attempts: int) -> timedelta:
     """Return the delay before the next attempt, after the given number of attempts."""
     index = min(max(attempts, 1), len(RETRY_DELAYS)) - 1
@@ -65,7 +71,7 @@ def mask_headers(headers, masked: tuple[str, ...]) -> dict:
     masked_lower = {h.lower() for h in (*ALWAYS_MASKED_HEADERS, *masked)}
 
     return {
-        key: (MASK if key.lower() in masked_lower else value)
+        escape_null(key): (MASK if key.lower() in masked_lower else escape_null(value))
         for key, value in headers.items()
     }
 
@@ -252,7 +258,9 @@ class WebhookView(APIView):
         delivery_id = None
 
         if header := webhook.get_delivery_id_header():
-            delivery_id = (request.headers.get(header) or '').strip()[:255] or None
+            delivery_id = (
+                escape_null(request.headers.get(header) or '').strip()[:255] or None
+            )
 
         if (
             delivery_id
@@ -268,7 +276,10 @@ class WebhookView(APIView):
         if 'json' in (request.content_type or '').lower():
             try:
                 parsed = json.loads(body)
-            except (ValueError, UnicodeDecodeError):
+                # PostgreSQL cannot store NUL characters in a JSON field: the message
+                # keeps its raw body, which WebhookMessage.json() parses instead
+                validate_json_null_characters(parsed)
+            except (ValueError, UnicodeDecodeError, ValidationError):
                 parsed = None
 
         try:
@@ -277,8 +288,8 @@ class WebhookView(APIView):
                     endpoint=endpoint,
                     delivery_id=delivery_id,
                     method=method,
-                    content_type=(request.content_type or '')[:255],
-                    host=request.headers.get('Host', '')[:255],
+                    content_type=escape_null(request.content_type or '')[:255],
+                    host=escape_null(request.headers.get('Host', ''))[:255],
                     headers=mask_headers(
                         request.headers, webhook.verify.masked_headers
                     ),
@@ -462,7 +473,7 @@ def process_message(message_id) -> Optional[str]:
             status = Message.Status.IGNORED
         except Exception as exc:
             status = Message.Status.FAILED
-            error = f'{type(exc).__name__}: {exc}'[:2000]
+            error = escape_null(f'{type(exc).__name__}: {exc}')[:2000]
             log_error('process_webhook', plugin=endpoint.plugin)
 
         message.status = status

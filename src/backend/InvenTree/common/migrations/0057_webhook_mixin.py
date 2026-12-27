@@ -12,7 +12,7 @@ class Migration(migrations.Migration):
     """Schema changes for plugin-owned webhooks."""
 
     dependencies = [
-        ('common', '0055_delete_legacy_webhooks'),
+        ('common', '0056_delete_legacy_webhooks'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
