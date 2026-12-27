@@ -102,7 +102,7 @@ Note the following behaviour of `api_call`:
 - With `simple_response=True` (the default), the response body is decoded as JSON. The HTTP status code is not checked unless `raise_for_status=True` is passed. A response which is not valid JSON raises an `ApiDecodeError`.
 - Values passed via `url_args` are URL-encoded. Commas are not encoded (lists are sent as `a,b,c`), and `%` is not encoded, so values which are already encoded are not encoded twice.
 - An empty `json` value (e.g. `{}` or `[]`) is not sent in the request body.
-- Passing `headers` replaces the default `api_headers` entirely. Use `extra_headers` to add headers to the defaults instead. Authentication from `API_AUTH` is added in either case.
+- Passing `headers` replaces the default `api_headers` entirely. Use `extra_headers` to add headers to the defaults instead. Authentication from `API_AUTH` is added in either case. Header names are case insensitive: a header in `extra_headers` (or one added by authentication) replaces a default header of the same name, e.g. `content-type` replaces `Content-Type`.
 - When uploading files (`files=...`), or sending form data (`data=` as a dict, or a list of key / value pairs), the default JSON content type is not sent, so that `requests` can set the multipart or form content type. A content type provided via `headers` or `extra_headers` is always sent as-is. Other `data` values (e.g. a string) are sent with the default content type.
 
 #### Request Timeout

@@ -341,15 +341,14 @@ class APICallMixin:
             name.lower() == 'content-type' for name in extra_headers or {}
         )
 
-        if headers is None:
-            headers = self.api_headers
-
         # Header names are case insensitive: an extra header (or one added later,
         # e.g. by authentication) replaces a default header of the same name
-        headers = CaseInsensitiveDict(headers or {})
+        request_headers = CaseInsensitiveDict(
+            self.api_headers if headers is None else (headers or {})
+        )
 
         if extra_headers:
-            headers.update(extra_headers)
+            request_headers.update(extra_headers)
 
         if endpoint_is_url:
             url = endpoint
@@ -382,13 +381,15 @@ class APICallMixin:
         if 'files' in kwargs or (form_data and default_content_type):
             # Do not send the default JSON content type with a non-JSON body:
             # let requests set the form (or multipart, with its boundary) content type
-            if str(headers.get('Content-Type', '')).startswith('application/json'):
-                del headers['Content-Type']
+            if str(request_headers.get('Content-Type', '')).startswith(
+                'application/json'
+            ):
+                del request_headers['Content-Type']
 
         request = ApiRequest(
             method=str(method).upper(),
             url=url,
-            headers=headers,
+            headers=request_headers,
             data=body,
             timeout=timeout,
             kwargs=kwargs,
