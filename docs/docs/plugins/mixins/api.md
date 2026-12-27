@@ -208,7 +208,7 @@ Without `raise_for_status`, error responses are returned as before (and recorded
 
 ### Local Network APIs
 
-To protect against [server-side request forgery](../../concepts/threat_model.md), calls to private, loopback, link-local and other reserved network addresses are refused with an `ApiBlockedError`. Every DNS lookup made while connecting is checked, including lookups for redirects, so a hostname cannot pass the check and then connect to a different address.
+To protect against [server-side request forgery](../../project/threat_model.md), calls to private, loopback, link-local and other reserved network addresses are refused with an `ApiBlockedError`. Every DNS lookup made while connecting is checked, including lookups for redirects, so a hostname cannot pass the check and then connect to a different address.
 
 A plugin which needs to call an API on the local network must opt in, either for all calls:
 
