@@ -46,6 +46,7 @@ from .api import (
 from .auth_overrides import guard_password_reset_urls
 from .config import get_setting
 from .magic_login import GetSimpleLoginView
+from .permissions import auth_exempt
 from .views import AccountLoginRedirectView, auth_request
 
 # Set admin header from config or use default
@@ -141,7 +142,7 @@ apipatterns = [
 backendpatterns = [
     # Override the default DRF login view, which does not support MFA
     # Note: This must be placed *before* the DRF URLs
-    path('auth/login/', AccountLoginRedirectView.as_view()),
+    path('auth/login/', auth_exempt(AccountLoginRedirectView.as_view())),
     path(
         'auth/', include('rest_framework.urls', namespace='rest_framework')
     ),  # Used for (DRF) browsable API auth
@@ -169,7 +170,7 @@ if settings.INVENTREE_ADMIN_ENABLED:
         path(f'{admin_url}/doc/', include('django.contrib.admindocs.urls')),
         # Override the default admin login view, which does not support MFA
         # Note: This must be placed *before* the admin site URLs
-        path(f'{admin_url}/login/', AccountLoginRedirectView.as_view()),
+        path(f'{admin_url}/login/', auth_exempt(AccountLoginRedirectView.as_view())),
         path(f'{admin_url}/', admin.site.urls, name='inventree-admin'),
     ]
 
