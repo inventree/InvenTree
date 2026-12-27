@@ -499,10 +499,15 @@ class LoginViewTest(InvenTreeAPITestCase):
                     self.assertNotIn('_auth_user_id', self.client.session)
 
     def test_anonymous(self):
-        """Anonymous users cannot log in via the stock login views."""
+        """Anonymous users are redirected to the regular login page."""
         self.client.logout()
 
         for url in self.login_urls:
             with self.subTest(url=url):
-                self.assertEqual(self.submit_login(url).status_code, 401)
-                self.assertNotIn('_auth_user_id', self.client.session)
+                for response in [self.client.get(url), self.submit_login(url)]:
+                    self.assertRedirects(
+                        response,
+                        f'/{django_settings.FRONTEND_URL_BASE}',
+                        fetch_redirect_response=False,
+                    )
+                    self.assertNotIn('_auth_user_id', self.client.session)
