@@ -802,6 +802,9 @@ class ParameterAPITests(InvenTreeAPITestCase):
         }
 
         # Initially, user does not have correct permissions
+        self.clearRoles()
+        self.assignRole('part.view')
+
         response = self.post(url, data=data, expected_code=403)
 
         self.assertIn(
