@@ -103,7 +103,7 @@ Note the following behaviour of `api_call`:
 - Values passed via `url_args` are URL-encoded. Commas are not encoded (lists are sent as `a,b,c`), and `%` is not encoded, so values which are already encoded are not encoded twice.
 - An empty `json` value (e.g. `{}` or `[]`) is not sent in the request body.
 - Passing `headers` replaces the default `api_headers` entirely. Use `extra_headers` to add headers to the defaults instead. Authentication from `API_AUTH` is added in either case.
-- When uploading files (`files=...`), the default JSON content type is not sent, so that `requests` can set the multipart content type.
+- When uploading files (`files=...`), or sending form data (`data=` as a dict, or a list of key / value pairs), the default JSON content type is not sent, so that `requests` can set the multipart or form content type. A content type provided via `headers` or `extra_headers` is always sent as-is. Other `data` values (e.g. a string) are sent with the default content type.
 
 #### Request Timeout
 
@@ -241,6 +241,8 @@ By default, `record_api_call`:
 - adds an entry to the [error log](../../settings/logs.md) if the call keeps failing (see [Error Log](#error-log))
 
 Override `record_api_call` to record calls differently (call `super().record_api_call(result)` to keep the default behaviour).
+
+Calls are recorded against the plugin's slug. A helper class (e.g. an API client) can use `APICallMixin` without being a plugin itself: set its `plugin` attribute to the plugin which owns it, so that its calls are recorded (and shown) against that plugin. Otherwise, calls are recorded under the name of the class.
 
 #### Stored Calls
 

@@ -162,6 +162,46 @@ class ApiCallCompatibilityTest(TestCase):
             m.last_request.headers['Content-Type'].startswith('multipart/form-data')
         )
 
+    def test_form_data(self, m):
+        """Form data is not sent with the default JSON content type."""
+        plugin = SamplePlugin.create()
+        m.post(f'{BASE}/hook', json={})
+
+        def content_type():
+            return m.last_request.headers.get('Content-Type')
+
+        # Form data (dict, or list of pairs): requests sets the form content type
+        for data in [{'a': '1', 'b': 'x y'}, [('a', '1'), ('a', '2')]]:
+            plugin.api_call('hook', method='POST', data=data)
+            self.assertEqual(content_type(), 'application/x-www-form-urlencoded')
+
+        self.assertEqual(m.last_request.text, 'a=1&a=2')
+
+        # JSON body: unchanged
+        plugin.api_call('hook', method='POST', json={'a': 1})
+        self.assertEqual(content_type(), 'application/json')
+
+        # A string body keeps the default content type (e.g. a JSON string)
+        plugin.api_call('hook', method='POST', data='{"a": 1}')
+        self.assertEqual(content_type(), 'application/json')
+
+        # A content type provided by the caller is never changed
+        plugin.api_call(
+            'hook',
+            method='POST',
+            data={'a': '1'},
+            headers={'Content-Type': 'application/json'},
+        )
+        self.assertEqual(content_type(), 'application/json')
+
+        plugin.api_call(
+            'hook',
+            method='POST',
+            data={'a': '1'},
+            extra_headers={'Content-Type': 'text/plain'},
+        )
+        self.assertEqual(content_type(), 'text/plain')
+
     def test_dynamic_plugin(self, m):
         """A plugin without any settings can provide the URL (and auth) dynamically."""
         plugin = DynamicPlugin()

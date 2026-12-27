@@ -248,17 +248,32 @@ class APICallMixin:
 
         self._log_api_call(result)
 
-        slug = getattr(self, 'slug', None) or self.__class__.__name__
+        slug = self.api_call_source()
 
         if result.request.log and getattr(self, 'API_LOG_CALLS', True):
             common.api_calls.record_call(slug, result)
 
         common.api_calls.track_failures(slug, result)
 
+    def api_call_source(self) -> str:
+        """Return the name under which API calls are recorded.
+
+        This is the plugin slug. A helper class which uses this mixin but is not
+        itself a plugin (e.g. an API client owned by a plugin) can set `self.plugin`,
+        so that its calls are recorded against the owning plugin. Otherwise the class name is used.
+        """
+        if slug := getattr(self, 'slug', None):
+            return str(slug)
+
+        if slug := getattr(getattr(self, 'plugin', None), 'slug', None):
+            return str(slug)
+
+        return self.__class__.__name__
+
     def _log_api_call(self, result: ApiCallResult) -> None:
         """Write the outcome of an API call to the server log."""
         log_data = {
-            'plugin': getattr(self, 'slug', None),
+            'plugin': self.api_call_source(),
             'key': result.request.key,
             'method': result.request.method,
             'url': result.request.safe_url(),
@@ -320,6 +335,11 @@ class APICallMixin:
         if url_args:
             endpoint += self.api_build_url_args(url_args)
 
+        # A content type provided by the caller is sent as-is
+        default_content_type = headers is None and not any(
+            name.lower() == 'content-type' for name in extra_headers or {}
+        )
+
         if headers is None:
             headers = self.api_headers
 
@@ -353,8 +373,12 @@ class APICallMixin:
         elif data:
             body = data
 
-        if 'files' in kwargs:
-            # Let requests set the multipart content type (with its boundary)
+        # Form data (a dict, or a list of key / value pairs) is form-encoded by requests
+        form_data = bool(data) and not json and isinstance(data, (dict, list, tuple))
+
+        if 'files' in kwargs or (form_data and default_content_type):
+            # Do not send the default JSON content type with a non-JSON body:
+            # let requests set the form (or multipart, with its boundary) content type
             headers = {
                 name: value
                 for name, value in headers.items()
