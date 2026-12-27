@@ -355,11 +355,11 @@ class UserMixin:
             if assign_all or ruleset.name == rule:
                 if assign_all or perm == 'view':
                     ruleset.can_view = True
-                elif assign_all or perm == 'change':
+                if assign_all or perm == 'change':
                     ruleset.can_change = True
-                elif assign_all or perm == 'delete':
+                if assign_all or perm == 'delete':
                     ruleset.can_delete = True
-                elif assign_all or perm == 'add':
+                if assign_all or perm == 'add':
                     ruleset.can_add = True
 
                 ruleset.save()
