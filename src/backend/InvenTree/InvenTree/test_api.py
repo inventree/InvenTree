@@ -121,7 +121,7 @@ class ExceptionHandlerTests(TestCase):
 class MalformedJSONTests(InvenTreeAPITestCase):
     """Regression tests for API requests which contain malformed JSON data."""
 
-    roles = 'all'
+    superuser = True
 
     def test_malformed_json(self):
         """Malformed JSON data should return a 400 error, without reporting to sentry."""
