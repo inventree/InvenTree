@@ -1,10 +1,13 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 611
+INVENTREE_API_VERSION = 612
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v612 -> 2026-12-27 : https://github.com/inventree/InvenTree/pull/13347
+    - Adds bulk create support to the BomItem API endpoint (POST a list of items)
 
 v611 -> 2026-12-26 : https://github.com/inventree/InvenTree/pull/13665
     - The "model_type" field is now required when creating a Parameter via the API
