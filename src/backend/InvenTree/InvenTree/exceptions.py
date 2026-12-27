@@ -124,14 +124,20 @@ def log_error(
         # If a scope is specified, prepend it to the path
         path = f'{scope}:{path}'
 
-    # Ensure the error information does not exceed field size limits
-    path = path[:200]
-    kind = kind[:128]
-
     try:
+        # Escape NUL bytes, which cannot be stored in a PostgreSQL text field
+        path, kind, info, data = (
+            str(value or '').replace('\x00', '\\x00')
+            for value in (path, kind, info, data)
+        )
+
+        # Ensure the error information does not exceed field size limits
+        path = path[:200]
+        kind = kind[:128]
+
         from error_report.models import Error
 
-        Error.objects.create(kind=kind, info=info or '', data=data or '', path=path)
+        Error.objects.create(kind=kind, info=info, data=data, path=path)
     except Exception:
         # Not much we can do if logging the error throws a db exception
         logger.exception('Failed to log exception to database')

@@ -83,6 +83,60 @@ class HTMLAPITests(InvenTreeTestCase):
             self.assertEqual(response.status_code, 404)
 
 
+class JSONNullCharacterTests(InvenTreeAPITestCase):
+    """Test that NUL characters are rejected within JSON data.
+
+    PostgreSQL cannot store a NUL character in a JSON field,
+    so these values previously resulted in a server error.
+    """
+
+    superuser = True
+
+    # NUL characters in list items and object keys are not removed by CleanMixin
+    BAD_VALUES = (
+        {'tags': ['abc\x00']},
+        {'nested': {'items': [1, {'name': ['a\x00b']}]}},
+        {'key\x00': 'value'},
+        {'nested': [{'key\x00': 1}]},
+    )
+
+    def test_metadata(self):
+        """Test NUL characters in the metadata API."""
+        part = Part.objects.create(name='JSON Part', description='JSON test part')
+        url = reverse('api-generic-metadata', kwargs={'model': 'part', 'pk': part.pk})
+
+        for value in self.BAD_VALUES:
+            for method in [self.patch, self.put]:
+                with self.subTest(value=value, method=method.__name__):
+                    response = method(url, {'metadata': value}, expected_code=400)
+                    self.assertIn('Null characters', str(response.data['metadata']))
+
+        part.refresh_from_db()
+        self.assertFalse(part.metadata)
+
+        # Valid data (including an escaped backslash sequence) is not affected
+        valid = {'tags': ['abc', 1, None, True, '\\u0000'], 'nested': {'a': [1.5]}}
+        self.patch(url, {'metadata': valid}, expected_code=200)
+
+        part.refresh_from_db()
+        self.assertEqual(part.metadata, valid)
+
+    def test_model_json_field(self):
+        """Test NUL characters in a JSON field which is generated from the model."""
+        url = reverse('api-user-profile')
+
+        for field in ['theme', 'widgets']:
+            for value in self.BAD_VALUES:
+                with self.subTest(field=field, value=value):
+                    response = self.patch(url, {field: value}, expected_code=400)
+                    self.assertIn('Null characters', str(response.data[field]))
+
+        # Valid and null data is not affected
+        for value in [{'widgets': ['a', 'b']}, None]:
+            response = self.patch(url, {'widgets': value}, expected_code=200)
+            self.assertEqual(response.data['widgets'], value)
+
+
 class ExceptionHandlerTests(TestCase):
     """Tests for the custom DRF exception handler."""
 

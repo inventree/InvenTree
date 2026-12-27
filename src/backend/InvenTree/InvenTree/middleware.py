@@ -164,6 +164,27 @@ def csrf_failure(request, reason=''):
     return django_default(request, reason=reason)
 
 
+class NullByteMiddleware:
+    """Reject any request which contains a NUL byte in the URL path.
+
+    A NUL byte (e.g. '%00') is never valid in an InvenTree URL. If passed through to a view,
+    it can reach a database query, which PostgreSQL rejects - resulting in a server error.
+    """
+
+    def __init__(self, get_response):
+        """Save response object."""
+        self.get_response = get_response
+
+    def __call__(self, request):
+        """Return a 400 error if the (decoded) request path contains a NUL byte."""
+        if '\x00' in request.path:
+            return JsonResponse(
+                {'detail': _('Null characters are not allowed in the URL')}, status=400
+            )
+
+        return self.get_response(request)
+
+
 class AuthRequiredMiddleware:
     """Check for user to be authenticated."""
 

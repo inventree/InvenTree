@@ -8,13 +8,14 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from common.serializers import GenericReferencedSettingSerializer
+from InvenTree.fields import InvenTreeRestJSONField
 from plugin.models import PluginConfig, PluginSetting, PluginUserSetting
 
 
 class MetadataSerializer(serializers.ModelSerializer):
     """Serializer class for model metadata API access."""
 
-    metadata = serializers.JSONField(required=True)
+    metadata = InvenTreeRestJSONField(required=True)
 
     class Meta:
         """Metaclass options."""
