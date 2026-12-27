@@ -3020,14 +3020,21 @@ class SalesOrderShipment(
             .values_list('pk', 'shipped')
         )
 
-        # The stock is consumed by the SalesOrder (the customer is derived from the order)
+        # The stock is consumed by the SalesOrder (the customer is derived from the order).
+        # The shipment is only linked via the allocation (which may later be deleted),
+        # so record it in the audit log
+        deltas = {'shipment': self}
+
+        if customer:
+            deltas['customer'] = customer
+
         results = consume_stock(
             [
                 ConsumeRequest(
                     allocation.item,
                     allocation.quantity,
                     order,
-                    deltas={'customer': customer} if customer else {},
+                    deltas=deltas,
                     ref=allocation,
                 )
                 for allocation in allocations

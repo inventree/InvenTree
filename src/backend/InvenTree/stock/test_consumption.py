@@ -382,6 +382,14 @@ class SalesOrderConsumptionTest(ConsumptionTestBase):
         event = last_event(shipped, StockHistoryCode.SHIPPED_AGAINST_SALES_ORDER)
         self.assertEqual(recorded(event, 'salesorder'), self.order.pk)
         self.assertEqual(recorded(event, 'customer'), self.customer.pk)
+        self.assertEqual(recorded(event, 'shipment'), alloc.shipment.pk)
+
+        # The shipment remains on record after the item is returned (which deletes the allocation)
+        shipped.return_to_stock(self.returns, user=self.user, merge=False)
+        self.assertFalse(shipped.sales_order_allocations.exists())
+
+        event = last_event(shipped, StockHistoryCode.SHIPPED_AGAINST_SALES_ORDER)
+        self.assertEqual(recorded(event, 'shipment'), alloc.shipment.pk)
 
     def test_full(self):
         """Shipping the whole of a stock item marks that item as shipped (no split)."""

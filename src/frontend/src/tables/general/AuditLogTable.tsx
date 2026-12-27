@@ -250,6 +250,7 @@ function deltaLabel(key: string): string {
     removed: t`Removed`,
     returnorder: t`Return Order`,
     salesorder: t`Sales Order`,
+    shipment: t`Shipment`,
     stockitem: t`Stock Item`,
     transferorder: t`Transfer Order`
   };
