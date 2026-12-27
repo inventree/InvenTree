@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: inventree\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 20:34+0000\n"
-"PO-Revision-Date: 2026-12-24 20:38\n"
+"POT-Creation-Date: 2026-12-26 04:18+0000\n"
+"PO-Revision-Date: 2026-12-26 04:22\n"
 "Last-Translator: \n"
 "Language-Team: Hungarian\n"
 "Language: hu_HU\n"
@@ -203,7 +203,7 @@ msgid "Log in to the app"
 msgstr "Bejelentkezés az appba"
 
 #: InvenTree/magic_login.py:70 company/models.py:221 company/models.py:543
-#: users/serializers.py:244 users/serializers.py:578
+#: users/serializers.py:255 users/serializers.py:589
 msgid "Email"
 msgstr "Email"
 
@@ -486,7 +486,7 @@ msgstr "Modell típusa"
 msgid "Model type (e.g. \"order.purchaseorder\" or \"purchaseorder\")"
 msgstr ""
 
-#: audit/api.py:98 common/api.py:497 common/models.py:3217
+#: audit/api.py:98 common/api.py:508 common/models.py:3217
 msgid "Model ID"
 msgstr "Modell ID"
 
@@ -1827,63 +1827,63 @@ msgstr ""
 msgid "Plugin Integration"
 msgstr ""
 
-#: common/api.py:859
+#: common/api.py:870
 msgid "Has Thumbnail"
 msgstr ""
 
-#: common/api.py:868
+#: common/api.py:879
 msgid "Is Link"
 msgstr "Ez egy hivatkozás"
 
-#: common/api.py:876
+#: common/api.py:887
 msgid "Is File"
 msgstr "Ez egy állomány"
 
-#: common/api.py:887 common/serializers.py:948
+#: common/api.py:898 common/serializers.py:948
 msgid "Filename"
 msgstr "Fájlnév"
 
-#: common/api.py:957
+#: common/api.py:968
 msgid "User does not have permission to delete these attachments"
 msgstr "A felhasználó nem jogosult ezen mellékletek törlésére"
 
-#: common/api.py:970
+#: common/api.py:981
 msgid "User does not have permission to view this attachment"
 msgstr ""
 
-#: common/api.py:981
+#: common/api.py:992
 msgid "User does not have permission to edit this attachment"
 msgstr ""
 
-#: common/api.py:1007
+#: common/api.py:1018
 msgid "User does not have permission to delete this attachment"
 msgstr "A felhasználó nem jogosult ezen melléklet törlésére"
 
-#: common/api.py:1477
+#: common/api.py:1488
 msgid "User does not have permission to delete these parameters"
 msgstr ""
 
-#: common/api.py:1494
+#: common/api.py:1505
 msgid "User does not have permission to delete this parameter"
 msgstr ""
 
-#: common/api.py:1535 common/api.py:1536
+#: common/api.py:1546 common/api.py:1547
 msgid "This field is required"
 msgstr ""
 
-#: common/api.py:1542
+#: common/api.py:1553
 msgid "Invalid model ID"
 msgstr "Érvénytelen model ID"
 
-#: common/api.py:1649 common/serializers.py:1300 common/serializers.py:1348
+#: common/api.py:1660 common/serializers.py:1300 common/serializers.py:1348
 msgid "Selection list is locked"
 msgstr "Választéklista lezárva"
 
-#: common/api.py:1869
+#: common/api.py:1880
 msgid "Provider"
 msgstr "Szolgáltató"
 
-#: common/api.py:1871 common/models.py:1556 common/models.py:1996
+#: common/api.py:1882 common/models.py:1556 common/models.py:1996
 #: common/models.py:2456 common/models.py:2589 common/models.py:2908
 #: common/serializers.py:785 generic/models/modelmixins.py:1016
 #: generic/states/serializers.py:20 machine/models.py:28 part/models.py:1181
@@ -1891,47 +1891,47 @@ msgstr "Szolgáltató"
 msgid "Name"
 msgstr "Név"
 
-#: common/api.py:1873
+#: common/api.py:1884
 msgid "Human friendly name for the application - will be displayed to users"
 msgstr ""
 
-#: common/api.py:1877
+#: common/api.py:1888
 msgid "Provider ID"
 msgstr ""
 
-#: common/api.py:1879
+#: common/api.py:1890
 msgid "Unique identifier - required for generic providers that can be configured multiple times such as SAML or OpenID Connect"
 msgstr ""
 
-#: common/api.py:1887 common/models.py:1586
+#: common/api.py:1898 common/models.py:1586
 msgid "Secret"
 msgstr "Titok"
 
-#: common/api.py:1889
+#: common/api.py:1900
 msgid "Client secret for the identity provider - leave blank to keep the existing secret"
 msgstr ""
 
-#: common/api.py:1921
+#: common/api.py:1932
 msgid "Provider is not supported"
 msgstr ""
 
-#: common/api.py:1940
+#: common/api.py:1951
 msgid "A SocialApp with this provider already exists"
 msgstr ""
 
-#: common/api.py:1954
+#: common/api.py:1965
 msgid "Provide an IdP metadata URL, or configure the IdP SSO URL, SLO URL, and X.509 certificate."
 msgstr ""
 
-#: common/api.py:1997
+#: common/api.py:2008
 msgid "The built-in default OIDC client cannot be modified."
 msgstr ""
 
-#: common/api.py:2011
+#: common/api.py:2022
 msgid "The built-in default OIDC client cannot be deleted."
 msgstr ""
 
-#: common/api.py:2024
+#: common/api.py:2035
 msgid "The built-in default OIDC client secret cannot be regenerated."
 msgstr ""
 
@@ -1998,7 +1998,7 @@ msgstr "Projekt leírása"
 #: common/models.py:2744 company/models.py:240 company/models.py:928
 #: machine/models.py:43 part/models.py:1372 plugin/models.py:68
 #: stock/api.py:832 users/models.py:384 users/models.py:820
-#: users/serializers.py:425 users/serializers.py:596
+#: users/serializers.py:436 users/serializers.py:607
 msgid "Active"
 msgstr "Aktív"
 
@@ -4583,7 +4583,7 @@ msgstr "Egyedi vonalkód hash"
 msgid "Existing barcode found"
 msgstr "Létező vonalkód"
 
-#: generic/states/api_helpers.py:430
+#: generic/states/api_helpers.py:438
 msgid "User does not have permission to view or change this object"
 msgstr ""
 
@@ -8020,7 +8020,7 @@ msgstr "Alapvető vonalkód támogatást ad"
 #: plugin/builtin/integration/core_notifications.py:85
 #: plugin/builtin/integration/core_notifications.py:160
 #: plugin/builtin/integration/core_wellknown.py:25
-#: plugin/builtin/integration/currency_exchange.py:21
+#: plugin/builtin/integration/currency_exchange.py:107
 #: plugin/builtin/integration/machine_types.py:18
 #: plugin/builtin/integration/part_notifications.py:21
 #: plugin/builtin/labels/inventree_label.py:27
@@ -8358,13 +8358,25 @@ msgstr ""
 msgid "Built-in well-known URLs for InvenTree"
 msgstr ""
 
-#: plugin/builtin/integration/currency_exchange.py:22
+#: plugin/builtin/integration/currency_exchange.py:56
+msgid "Blend of all providers (widest currency coverage)"
+msgstr ""
+
+#: plugin/builtin/integration/currency_exchange.py:108
 msgid "InvenTree Currency Exchange"
 msgstr "InvenTree Pénzváltó"
 
-#: plugin/builtin/integration/currency_exchange.py:23
+#: plugin/builtin/integration/currency_exchange.py:109
 msgid "Default currency exchange integration"
 msgstr "Alapértelmezett pénzváltó integráció"
+
+#: plugin/builtin/integration/currency_exchange.py:114
+msgid "Rate Provider"
+msgstr ""
+
+#: plugin/builtin/integration/currency_exchange.py:116
+msgid "Central bank or institution which publishes the exchange rates"
+msgstr ""
 
 #: plugin/builtin/integration/machine_types.py:16
 msgid "InvenTree Machines"
@@ -11269,111 +11281,111 @@ msgstr "Visszavételek"
 msgid "Transfer Orders"
 msgstr ""
 
-#: users/serializers.py:233 users/serializers.py:572
+#: users/serializers.py:244 users/serializers.py:583
 msgid "Username"
 msgstr "Felhasználónév"
 
-#: users/serializers.py:236
+#: users/serializers.py:247
 msgid "First Name"
 msgstr "Keresztnév"
 
-#: users/serializers.py:236
+#: users/serializers.py:247
 msgid "First name of the user"
 msgstr "A felhasználó keresztneve"
 
-#: users/serializers.py:240
+#: users/serializers.py:251
 msgid "Last Name"
 msgstr "Vezetéknév"
 
-#: users/serializers.py:240
+#: users/serializers.py:251
 msgid "Last name of the user"
 msgstr "A felhasználó vezetékneve"
 
-#: users/serializers.py:244 users/serializers.py:578
+#: users/serializers.py:255 users/serializers.py:589
 msgid "Email address of the user"
 msgstr "A felhasználó e-mail címe"
 
-#: users/serializers.py:301
+#: users/serializers.py:312
 msgid "Expiry date cannot be in the past"
 msgstr ""
 
-#: users/serializers.py:305
+#: users/serializers.py:316
 msgid "Expiry date cannot be more than 365 days in the future"
 msgstr ""
 
-#: users/serializers.py:315
+#: users/serializers.py:326
 msgid "User must be authenticated"
 msgstr ""
 
-#: users/serializers.py:324
+#: users/serializers.py:335
 msgid "Only a superuser can create a token for another user"
 msgstr ""
 
-#: users/serializers.py:415
+#: users/serializers.py:426
 msgid "Administrator"
 msgstr ""
 
-#: users/serializers.py:416
+#: users/serializers.py:427
 msgid "Does this user have administrative permissions"
 msgstr ""
 
-#: users/serializers.py:421 users/serializers.py:589
+#: users/serializers.py:432 users/serializers.py:600
 msgid "Superuser"
 msgstr "Rendszergazda"
 
-#: users/serializers.py:421 users/serializers.py:590
+#: users/serializers.py:432 users/serializers.py:601
 msgid "Is this user a superuser"
 msgstr "A felhasználó rendszergazda-e"
 
-#: users/serializers.py:425 users/serializers.py:597
+#: users/serializers.py:436 users/serializers.py:608
 msgid "Is this user account active"
 msgstr "Aktív a felhasználói fiók"
 
-#: users/serializers.py:446
+#: users/serializers.py:457
 msgid "Only a superuser can adjust this field"
 msgstr "Csak rendszergazda szerkesztheti ezt a mezőt"
 
-#: users/serializers.py:472
+#: users/serializers.py:483
 msgid "A user with this email address already exists"
 msgstr ""
 
-#: users/serializers.py:500
+#: users/serializers.py:511
 msgid "Password"
 msgstr "Jelszó"
 
-#: users/serializers.py:501
+#: users/serializers.py:512
 msgid "Password for the user"
 msgstr "Felhasználó jelszava"
 
-#: users/serializers.py:507
+#: users/serializers.py:518
 msgid "Override warning"
 msgstr "Figyelmezetés felülbírálása"
 
-#: users/serializers.py:508
+#: users/serializers.py:519
 msgid "Override the warning about password rules"
 msgstr "A jelszó szabályok figyelmeztetésének felülbírálata"
 
-#: users/serializers.py:582
+#: users/serializers.py:593
 msgid "Staff"
 msgstr ""
 
-#: users/serializers.py:583
+#: users/serializers.py:594
 msgid "Does this user have staff permissions"
 msgstr ""
 
-#: users/serializers.py:633
+#: users/serializers.py:644
 msgid "You do not have permission to create users"
 msgstr "Nincs jogosultsága felhasználót létrehozni"
 
-#: users/serializers.py:671
+#: users/serializers.py:682
 msgid "Your account has been created."
 msgstr "A fiókod sikeresen létrejött."
 
-#: users/serializers.py:673
+#: users/serializers.py:684
 msgid "Please use the password reset function to login"
 msgstr "Kérlek használd a jelszó visszállítás funkciót a belépéshez"
 
-#: users/serializers.py:679
+#: users/serializers.py:690
 msgid "Welcome to InvenTree"
 msgstr "Üdvözlet az InvenTree-ben"
 

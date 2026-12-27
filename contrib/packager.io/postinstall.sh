@@ -26,6 +26,10 @@ export DATA_DIR=${APP_HOME}/data
 export SETUP_NGINX_FILE=${SETUP_NGINX_FILE:-/etc/nginx/sites-enabled/inventree.conf}
 export SETUP_ADMIN_PASSWORD_FILE=${CONF_DIR}/admin_password.txt
 export SETUP_NO_CALLS=${SETUP_NO_CALLS:-false}
+if [[ -n "${INVENTREE_SITE_URL}" ]] || [[ -n "$(inventree config:get INVENTREE_SITE_URL)" ]]; then
+  # The public IP address is only required to determine a default site URL - not if provided, or already saved (update)
+  export SETUP_NO_CALLS=true
+fi
 export SETUP_PYTHON=${SETUP_PYTHON:-python3.12}
 export SETUP_ADMIN_NOCREATION=${SETUP_ADMIN_NOCREATION:-false}
 # SETUP_DEBUG can be set to get debug info
@@ -48,8 +52,8 @@ else
   update_checks $2
 fi
 
-# create processes
-create_initscripts
+# set up python environment and nginx
+setup_environment
 create_admin
 
 # run updates
@@ -61,6 +65,7 @@ if [[ "${SETUP_CONF_LOADED}" = "true" ]]; then
 fi
 set_site
 export SETUP_INITIALIZING=0
+# create and start processes
 start_inventree
 
 # show info

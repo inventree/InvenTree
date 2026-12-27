@@ -1560,6 +1560,52 @@ class TestSettings(InvenTreeTestCase):
         with in_env_context({TEST_ENV_NAME: "{'a': 1}"}):
             self.assertEqual(config.get_setting(TEST_ENV_NAME, None, typecast=dict), {})
 
+    def test_auth_methods(self):
+        """Test that authentication methods are never enabled unintentionally."""
+        env_name = 'INVENTREE_AUTH_METHODS'
+        disabled = {'basic': False, 'magic_link': False}
+
+        def check(file_value, env_value, expected):
+            """Check the result for the given config file and environment values."""
+            with (
+                self.subTest(file=file_value, env=env_value),
+                mock.patch.object(
+                    config,
+                    'load_config_data',
+                    return_value={'auth_methods': file_value},
+                ),
+                in_env_context({} if env_value is None else {env_name: env_value}),
+            ):
+                if env_value is None:
+                    os.environ.pop(env_name, None)
+
+                if expected is ValueError:
+                    with self.assertRaises(ValueError):
+                        config.get_auth_methods()
+                else:
+                    self.assertEqual(config.get_auth_methods(), expected)
+
+        # Default values
+        check(None, None, {'basic': True, 'magic_link': False})
+
+        # Values from the config file
+        check(disabled, None, disabled)
+        check({'basic': 'false'}, None, disabled)
+
+        # The environment only overrides the methods which it specifies
+        check(disabled, '', disabled)
+        check(disabled, '{}', disabled)
+        check(disabled, '{"magic_link": true}', {'basic': False, 'magic_link': True})
+        check(disabled, '{"basic": true}', {'basic': True, 'magic_link': False})
+        check({'basic': True}, '{"basic": false}', disabled)
+        check(disabled, '{"basic": "false"}', disabled)
+
+        # Invalid values must not fall back to the defaults
+        for value in ['{basic: false}', "{'basic': false}", 'false', '["basic"]']:
+            check(disabled, value, ValueError)
+
+        check(['basic'], None, ValueError)
+
     def test_instance_id(self):
         """Test get_instance_id."""
         val = get_global_setting('INVENTREE_INSTANCE_ID')

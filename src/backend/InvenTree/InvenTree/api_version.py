@@ -1,14 +1,17 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 611
+INVENTREE_API_VERSION = 612
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
 
-v611 -> 2026-12-26 : https://github.com/inventree/InvenTree/pull/13640
+v612 -> 2026-12-27 : https://github.com/inventree/InvenTree/pull/13640
     - Adds /api/admin/api-calls/ endpoint, listing calls made by plugins to external APIs (staff users with the admin role)
     - Adds /api/admin/api-calls/summary/ endpoint, summarizing recorded API calls
+
+v611 -> 2026-12-26 : https://github.com/inventree/InvenTree/pull/13665
+    - The "model_type" field is now required when creating a Parameter via the API
 
 v610 -> 2026-12-25 : https://github.com/inventree/InvenTree/pull/13664
     - The /api/currency/refresh/ endpoint offloads the exchange rate update to the background worker, and returns the details of the background task

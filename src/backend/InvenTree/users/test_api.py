@@ -4,7 +4,9 @@ import datetime
 import time
 from unittest import mock
 
-from django.contrib.auth.models import Group, User
+from django.apps import apps
+from django.contrib.auth.models import Group, Permission, User
+from django.contrib.contenttypes.models import ContentType
 from django.urls import reverse
 
 from allauth.account.internal.flows.login import (
@@ -19,6 +21,7 @@ import InvenTree.helpers
 from common.models import NotificationMessage
 from InvenTree.unit_test import InvenTreeAPITestCase
 from users.models import ApiToken, default_token
+from users.permissions import get_internal_app_labels
 from users.ruleset import RULESET_NAMES, get_ruleset_models
 
 
@@ -345,6 +348,100 @@ class UserAPITests(InvenTreeAPITestCase):
         build_perms = get_ruleset_models()['build']
 
         self.assertEqual(len(data['permissions']), len(perms) + len(build_perms))
+
+    def get_permission_data(self) -> list[dict]:
+        """Return the 'permissions' data from each API endpoint which provides it."""
+        return [
+            self.get(url, data, expected_code=200).data['permissions']
+            for url, data in [
+                (reverse('api-user-roles'), {}),
+                (reverse('api-user-me'), {'roles': True}),
+                (
+                    reverse('api-group-detail', kwargs={'pk': self.group.pk}),
+                    {'permission_detail': True},
+                ),
+            ]
+        ]
+
+    def test_permission_keys(self):
+        """Test that only models from non-internal apps are identified by app label."""
+        self.assignRole('part_category.change')
+
+        # Simulate a plugin which defines its own 'partcategory' model.
+        # Note: The app is not installed, as for a plugin which is no longer active
+        content_type = ContentType.objects.create(
+            app_label='my_plugin', model='partcategory'
+        )
+        self.group.permissions.add(
+            Permission.objects.create(
+                codename='delete_partcategory',
+                name='Delete category',
+                content_type=content_type,
+            )
+        )
+
+        for permissions in self.get_permission_data():
+            self.assertEqual(
+                set(permissions),
+                {
+                    'partcategory',
+                    'partcategoryparametertemplate',
+                    'partcategorystar',
+                    'my_plugin.partcategory',
+                },
+            )
+            # The permissions for the two models must not be merged
+            self.assertEqual(set(permissions['partcategory']), {'view', 'change'})
+            self.assertEqual(permissions['my_plugin.partcategory'], ['delete'])
+
+    def test_internal_model_names(self):
+        """Test that every internal model has a unique name.
+
+        Internal models are identified by name only, so duplicate names would be merged.
+        """
+        labels = get_internal_app_labels()
+
+        for app_label in ['part', 'auth', 'error_report', 'audit']:
+            self.assertIn(app_label, labels)
+
+        names = [
+            model._meta.model_name
+            for model in apps.get_models()
+            if model._meta.app_label in labels
+        ]
+
+        self.assertGreater(len(names), 0)
+        self.assertEqual({n for n in names if names.count(n) > 1}, set())
+
+    def test_custom_permission_names(self):
+        """Test that custom permission names do not break the API endpoints."""
+        content_type = ContentType.objects.get_for_model(Group)
+
+        for codename in ['approve', 'approve_group', 'approve_big_order']:
+            self.group.permissions.add(
+                Permission.objects.create(
+                    codename=codename, name=codename, content_type=content_type
+                )
+            )
+
+        for permissions in self.get_permission_data():
+            self.assertEqual(set(permissions), {'group'})
+            self.assertEqual(
+                set(permissions['group']), {'approve', 'approve_big_order'}
+            )
+
+        # A superuser holds every permission
+        self.user.is_superuser = True
+        self.user.save()
+
+        permissions = self.get(reverse('api-user-roles'), expected_code=200).data[
+            'permissions'
+        ]
+
+        self.assertEqual(
+            set(permissions['group']),
+            {'view', 'add', 'change', 'delete', 'approve', 'approve_big_order'},
+        )
 
     def test_me_endpoint(self):
         """Test against the users /me/ endpoint."""

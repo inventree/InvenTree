@@ -53,24 +53,23 @@ The installer script performs the following functions:
 
 #### Script Options
 
-The install script supports pulling packages from different branches and publishers.
-Defaults are to use branch `stable` and publisher `inventree`.
+The install script installs the latest release, from the `stable` package channel.
 
-For example to install the `master` (latest) InvenTree code:
+The following options are available:
+
+| Option | Description |
+| --- | --- |
+| `--site-url <url>` | Set the [site URL](#site-url), which is the address used to access InvenTree. Also disables [external calls](#external-calls) |
+| `--no-call` | Disable [external calls](#external-calls) |
+| `--dry-run` | Print but do not execute the commands that would change system files |
+| `--help` | Show all options |
+| `--version` | Print the version of the install script |
+
+For example, to install InvenTree on a server which is accessed at `https://inventree.example.com`:
 
 ```bash
-install master inventree
+sudo bash install.sh --site-url https://inventree.example.com
 ```
-
-To install from branch master and publisher matmair the install command would be.
-```bash
-install master matmair
-```
-
-Furthermore there are several command flags for advanced usage:
-`--help` to show all options
-`--version` to print the version of the install script
-`--dry-run` to print but not execute the commands that would change system files
 
 ### Manual Install
 
@@ -102,20 +101,76 @@ sudo apt-get install inventree
 
 Extra debug messages are printed if the environment variable `SETUP_DEBUG` is set. This exposes passwords.
 
+#### Site URL
+
+The [site URL](./config.md#site-url) is the address which is used to access InvenTree, including the `http://` or `https://` prefix. It is set with the `--site-url` option of the installer script, or the environment variable `INVENTREE_SITE_URL`. If both are provided, the `--site-url` option is used.
+
+If no site URL is provided, the public IP address of the server is used. This is not correct if the server is accessed via a domain name or a local network address, so it is recommended to always set the site URL.
+
+These options only apply to a new installation. To change the site URL of an existing installation, run the following commands:
+
+```bash
+inventree config:set INVENTREE_SITE_URL=https://inventree.example.com
+inventree restart
+```
+
+!!! info "HTTPS"
+    Setting a site URL which starts with `https://` does not enable HTTPS on the server. Refer to the [web config](#web-config) section.
+
 #### External Calls
 
-By default, a public AWS service is used to resolve the public IP address of the server. To prevent this the environment variable `SETUP_NO_CALLS` must be set to `true`.
+By default, a public AWS service is used to resolve the public IP address of the server, which is required to determine the default site URL. This external call is not made if any of the following apply:
+
+- A [site URL](#site-url) is provided, via the `--site-url` option or the environment variable `INVENTREE_SITE_URL`
+- The installer script is run with the `--no-call` option
+- The environment variable `SETUP_NO_CALLS` is set to `true`
+- An existing installation is updated, as the site URL is already saved
+
+If external calls are disabled and no site URL is provided, the first local IP address of the server is used.
 
 #### Admin User
 
-By default, an admin user is automatically generated with username `admin`, mail `admin@example.com` and a dynamic password that is saved to `/etc/inventree/admin_password`.
-These values can be customized with the environment variables `INVENTREE_ADMIN_USER`, `INVENTREE_ADMIN_EMAIL` and `INVENTREE_ADMIN_PASSWORD`.
-To stop the automatic generation of an admin user, generate an empty file needs to be placed at `/etc/inventree/admin_password`.
+By default, an admin user is automatically generated with username `admin`, mail `admin@example.com` and a random password. The password is not displayed by the installer - it is saved to `/etc/inventree/admin_password.txt`, which can only be read by the root user:
+
+```bash
+sudo cat /etc/inventree/admin_password.txt
+```
+
+These values can be customized with the environment variables `INVENTREE_ADMIN_USER`, `INVENTREE_ADMIN_EMAIL` and `INVENTREE_ADMIN_PASSWORD`. A password which is provided this way is not saved to the file.
+To stop the automatic generation of an admin user, set the environment variable `SETUP_ADMIN_NOCREATION` to `true`.
+
 
 #### Web Config
 
 By default, InvenTree is served internally on port 6000 and then proxied via Nginx. The config is placed in `/etc/nginx/sites-enabled/inventree.conf` and overwritten on each update. The location can be set with the environment variable `SETUP_NGINX_FILE`.
 This only serves an HTTP version of InvenTree, to use HTTPS (recommended for production) or customize any further an additional config file should be used.
+
+##### Internal Port
+
+If port 6000 is already used by another program, set a different port:
+
+```bash
+sudo inventree config:set PORT=7000
+sudo sed -i 's/127.0.0.1:6000/127.0.0.1:7000/g' /etc/nginx/sites-enabled/inventree.conf
+sudo inventree restart
+sudo systemctl reload nginx
+```
+
+The Nginx config only has to be edited when the port is changed. Updates use the configured port.
+
+##### Direct Access
+
+Port 6000 only accepts connections from the server itself, so InvenTree can only be reached via Nginx. If a proxy on another machine has to connect directly to port 6000, set the environment variable `INVENTREE_WEB_ADDR`:
+
+```bash
+inventree config:set INVENTREE_WEB_ADDR=0.0.0.0
+inventree restart
+```
+
+Use `0.0.0.0` (all network interfaces) rather than the address of a single interface, as Nginx connects via `127.0.0.1`. To return to the default, run `inventree config:unset INVENTREE_WEB_ADDR` and restart InvenTree.
+
+!!! warning "Unencrypted Connections"
+    Port 6000 does not use HTTPS, and requests to this port bypass Nginx - including any access rules configured there. If direct access is enabled, use a firewall to ensure that only the proxy server can connect to this port.
 
 #### Extra Python Packages
 Extra python packages can be installed by setting the environment variable `SETUP_EXTRA_PIP`.
@@ -240,7 +295,7 @@ inventree logs --follow
 
 ## Architecture
 
-The packages are provided by [packager.io](https://packager.io/). They are built each time updates are pushed to GitHub and released about 10 minutes later. The local package index must be updated to see the new release in the package manager.
+The packages are provided by [packager.io](https://packager.io/). They are built and published for each InvenTree release. The local package index must be updated to see the new release in the package manager.
 
 The package sets up [services](#controlling-inventree) that run the needed processes as the unprivileged user `inventree`. This keeps the privileges of InvenTree as low as possible.
 
