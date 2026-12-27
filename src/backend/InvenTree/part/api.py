@@ -49,6 +49,7 @@ from InvenTree.mixins import (
     UpdateAPI,
 )
 from InvenTree.tasks import offload_task
+from InvenTree.validators import validate_regex
 from stock.models import StockLocation
 
 from . import serializers as part_serializers
@@ -669,7 +670,10 @@ class PartFilter(FilterSet):
 
     # Regex filter for name
     name_regex = rest_filters.CharFilter(
-        label='Filter by name (regex)', field_name='name', lookup_expr='iregex'
+        label='Filter by name (regex)',
+        field_name='name',
+        lookup_expr='iregex',
+        validators=[validate_regex],
     )
 
     # Exact match for IPN
@@ -684,6 +688,7 @@ class PartFilter(FilterSet):
         label='Filter by regex on IPN (internal part number)',
         field_name='IPN',
         lookup_expr='iregex',
+        validators=[validate_regex],
     )
 
     # low_stock filter

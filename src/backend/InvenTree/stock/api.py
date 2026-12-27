@@ -57,6 +57,7 @@ from InvenTree.mixins import (
     SerializerContextMixin,
 )
 from InvenTree.serializers import apply_duplicate_copy_options
+from InvenTree.validators import validate_regex
 from part.models import BomItem, Part, PartCategory
 from stock.generators import generate_batch_code, generate_serial_number
 from stock.models import (
@@ -805,7 +806,10 @@ class StockFilter(FilterSet):
     )
 
     name_regex = rest_filters.CharFilter(
-        label=_('Part name (regex)'), field_name='part__name', lookup_expr='iregex'
+        label=_('Part name (regex)'),
+        field_name='part__name',
+        lookup_expr='iregex',
+        validators=[validate_regex],
     )
 
     # Part IPN filters
@@ -822,7 +826,10 @@ class StockFilter(FilterSet):
     )
 
     IPN_regex = rest_filters.CharFilter(
-        label=_('Part IPN (regex)'), field_name='part__IPN', lookup_expr='iregex'
+        label=_('Part IPN (regex)'),
+        field_name='part__IPN',
+        lookup_expr='iregex',
+        validators=[validate_regex],
     )
 
     # Part attribute filters
@@ -933,7 +940,10 @@ class StockFilter(FilterSet):
     )
 
     batch_regex = rest_filters.CharFilter(
-        label='Batch code filter (regex)', field_name='batch', lookup_expr='iregex'
+        label='Batch code filter (regex)',
+        field_name='batch',
+        lookup_expr='iregex',
+        validators=[validate_regex],
     )
 
     is_building = rest_filters.BooleanFilter(label='In production')
