@@ -78,6 +78,9 @@ class BomItemTest(TestCase):
         with self.assertNumQueries(len(queries)):
             self.assertTrue(assembly.check_if_part_in_bom(other))
 
+        unrelated = Part.objects.create(name='Unrelated part', component=True)
+        self.assertFalse(assembly.check_if_part_in_bom(unrelated))
+
     def test_used_in(self):
         """Test that the 'used_in_count' attribute is calculated correctly."""
         self.assertEqual(self.bob.used_in_count, 1)

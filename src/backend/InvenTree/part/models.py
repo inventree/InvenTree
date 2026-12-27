@@ -700,7 +700,8 @@ class Part(
             - Accounts for substitute parts
             - Accounts for variant BOMs
         """
-        # Direct matches do not require expanding every variant and substitute.
+        # The default allocation rules always include the referenced sub_part,
+        # so direct matches can skip expanding variants and substitutes.
         if self.get_bom_items(**kwargs).filter(sub_part=other_part).exists():
             return True
 
