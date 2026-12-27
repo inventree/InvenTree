@@ -687,6 +687,11 @@ class SuperuserAPITests(InvenTreeAPITestCase):
         resp = self.put(url, {'password': 'inventree'}, expected_code=200)
         self.assertEqual(resp.data, {})
 
+        # a user which does not exist
+        url = reverse('api-user-set-password', kwargs={'pk': 999999999})
+        self.put(url, {'password': 'inventree'}, expected_code=404)
+        self.patch(url, {'password': 'inventree'}, expected_code=404)
+
 
 class UserTokenTests(InvenTreeAPITestCase):
     """Tests for user token functionality."""

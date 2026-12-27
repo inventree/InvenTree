@@ -233,10 +233,6 @@ class UserDetailSetPassword(UpdateAPI):
     serializer_class = UserSetPasswordSerializer
     permission_classes = [InvenTree.permissions.IsSuperuserOrSuperScope]
 
-    def get_object(self):
-        """Return the user object for this endpoint."""
-        return self.get_queryset().get(pk=self.kwargs['pk'])
-
     def perform_update(self, serializer):
         """Set the password for the user."""
         user: User = serializer.instance

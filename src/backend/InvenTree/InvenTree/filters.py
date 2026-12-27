@@ -12,6 +12,7 @@ import django_filters.rest_framework.filters as rest_filters
 from rest_framework import filters
 
 import InvenTree.helpers
+from InvenTree.validators import validate_regex
 
 
 class InvenTreeDateFilter(rest_filters.DateFilter):
@@ -131,6 +132,10 @@ class InvenTreeSearchFilter(filters.SearchFilter):
             request.query_params.get('search_whole', False)
         )
 
+        regex = InvenTree.helpers.str2bool(
+            request.query_params.get('search_regex', False)
+        )
+
         terms = []
 
         search_terms = super().get_search_terms(request)
@@ -142,6 +147,12 @@ class InvenTreeSearchFilter(filters.SearchFilter):
                 if not term:
                     # Ignore blank inputs
                     continue
+
+                if regex:
+                    try:
+                        validate_regex(term)
+                    except ValidationError as exc:
+                        raise ValidationError({self.search_param: exc.messages})
 
                 if whole:
                     # Wrap the search term to enable word-boundary matching
