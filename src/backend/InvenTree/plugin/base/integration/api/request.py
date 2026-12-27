@@ -1,12 +1,14 @@
 """Request and result types used by APICallMixin."""
 
 import enum
+from collections.abc import MutableMapping
 from dataclasses import dataclass, field
 from typing import Any, Optional
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import requests
 import requests.auth
+from requests.structures import CaseInsensitiveDict
 
 # Replacement value for masked secrets
 MASK = '********'
@@ -59,7 +61,7 @@ class ApiRequest:
     Attributes:
         method: HTTP method (upper case)
         url: Full URL, including any query string built from url_args
-        headers: Request headers
+        headers: Request headers (case insensitive names)
         params: Extra query parameters (encoded by requests, merged with any query string in url)
         data: Request body (already serialized for JSON requests)
         timeout: Timeout passed to requests (None = wait forever)
@@ -76,7 +78,7 @@ class ApiRequest:
 
     method: str
     url: str
-    headers: dict = field(default_factory=dict)
+    headers: MutableMapping = field(default_factory=CaseInsensitiveDict)
     params: dict = field(default_factory=dict)
     data: Any = None
     timeout: Any = None

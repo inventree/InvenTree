@@ -202,6 +202,37 @@ class ApiCallCompatibilityTest(TestCase):
         )
         self.assertEqual(content_type(), 'text/plain')
 
+    def test_header_case(self, m):
+        """Header names are case insensitive: extra headers replace the defaults."""
+        plugin = SamplePlugin.create()
+        m.post(f'{BASE}/hook', json={})
+
+        plugin.api_call(
+            'hook',
+            method='POST',
+            data='a=1',
+            extra_headers={'content-type': 'text/plain', 'x-trace': '1'},
+        )
+
+        self.assertEqual(m.last_request.headers['Content-Type'], 'text/plain')
+        self.assertEqual(m.last_request.headers['X-Trace'], '1')
+
+        # Only one content type is recorded
+        recorded = plugin.last.request.safe_headers()
+        self.assertEqual(
+            [name for name in recorded if name.lower() == 'content-type'],
+            ['content-type'],
+        )
+
+        # A content type provided by the caller is kept, whatever its case
+        plugin.api_call(
+            'hook',
+            method='POST',
+            data={'a': '1'},
+            headers={'content-type': 'application/json'},
+        )
+        self.assertEqual(m.last_request.headers['Content-Type'], 'application/json')
+
     def test_dynamic_plugin(self, m):
         """A plugin without any settings can provide the URL (and auth) dynamically."""
         plugin = DynamicPlugin()
@@ -263,6 +294,15 @@ class ApiCallAuthTest(TestCase):
         plugin.api_call('items')
         self.assertEqual(
             m.last_request.headers['Authorization'], 'Bearer tok-apicalltest'
+        )
+
+        # The authentication strategy replaces a header of the same name, whatever its case
+        plugin.api_call('items', extra_headers={'authorization': 'Bearer other'})
+        self.assertEqual(
+            m.last_request.headers['Authorization'], 'Bearer tok-apicalltest'
+        )
+        self.assertEqual(
+            plugin.last.request.safe_headers(), {'authorization': '********'}
         )
 
     def test_query_param_auth(self, m):

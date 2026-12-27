@@ -11,6 +11,7 @@ import requests
 import requests.auth
 import requests.utils
 import structlog
+from requests.structures import CaseInsensitiveDict
 
 from plugin import PluginMixinEnum
 from plugin.base.integration.api.auth import ApiAuth
@@ -343,7 +344,9 @@ class APICallMixin:
         if headers is None:
             headers = self.api_headers
 
-        headers = dict(headers or {})
+        # Header names are case insensitive: an extra header (or one added later,
+        # e.g. by authentication) replaces a default header of the same name
+        headers = CaseInsensitiveDict(headers or {})
 
         if extra_headers:
             headers.update(extra_headers)
@@ -379,14 +382,8 @@ class APICallMixin:
         if 'files' in kwargs or (form_data and default_content_type):
             # Do not send the default JSON content type with a non-JSON body:
             # let requests set the form (or multipart, with its boundary) content type
-            headers = {
-                name: value
-                for name, value in headers.items()
-                if not (
-                    name.lower() == 'content-type'
-                    and str(value).startswith('application/json')
-                )
-            }
+            if str(headers.get('Content-Type', '')).startswith('application/json'):
+                del headers['Content-Type']
 
         request = ApiRequest(
             method=str(method).upper(),
