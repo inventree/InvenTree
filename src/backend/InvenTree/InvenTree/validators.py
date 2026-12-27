@@ -1,6 +1,7 @@
 """Custom field validators for InvenTree."""
 
 import ipaddress
+import re
 import tokenize
 from urllib.parse import urlsplit
 
@@ -15,6 +16,18 @@ from moneyed import CURRENCIES
 import InvenTree.conversion
 import InvenTree.exceptions
 from common.settings import get_global_setting
+
+
+def validate_regex(pattern: str):
+    """Ensure that the provided pattern is a valid (python) regular expression.
+
+    Note: The database may support a slightly different regex syntax to python,
+    but this check is sufficient to reject malformed patterns.
+    """
+    try:
+        re.compile(pattern)
+    except (re.error, OverflowError, RecursionError):
+        raise ValidationError(_('Invalid regular expression'))
 
 
 def validate_physical_units(unit):
