@@ -47,7 +47,7 @@ In the example below, SSO provider modules are activated for *google*, *github* 
 !!! warning "Provider Documentation"
     We do not provide any specific documentation for each provider module. Please refer to the [django-allauth documentation](https://docs.allauth.org/en/latest/socialaccount/providers/index.html) for more information.
 
-As the [configuration file](../start/config.md) is only read when the server is launched, ensure you restart the server after editing the file.
+As the [configuration file](../start/config.md) is only read when the server is launched, ensure you [restart InvenTree](../start/manage.md#restart-inventree) after editing the file.
 
 ### Create Provider App
 

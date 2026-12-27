@@ -44,6 +44,7 @@ theme:
     repo: fontawesome/brands/github
   features:
     - content.code.copy
+    - content.tabs.link
     - header.autohide
     - navigation.expand
     - navigation.footer
@@ -89,14 +90,14 @@ nav:
       - InvenTree Development: develop/index.md
       - Contributing: develop/contributing.md
       - Architecture: develop/architecture.md
-      - Roadmap: develop/roadmap.md
       - Devcontainer: develop/devcontainer.md
       - React Frontend: develop/react-frontend.md
     - Project Details:
       - Governance: project/governance.md
-      - Project Security: security.md
+      - Project Security: project/security.md
       - Sponsored Resources: project/sponsored_resources.md
-      - Privacy: privacy.md
+      - Privacy: project/privacy.md
+      - Threat Model: project/threat_model.md
   - Concepts:
     - Terminology: concepts/terminology.md
     - User Interface:
@@ -106,7 +107,6 @@ nav:
       - Forms: concepts/ui/forms.md
       - Global Search: concepts/ui/global_search.md
     - User Permissions: concepts/permissions.md
-    - Threat Model: concepts/threat_model.md
     - Physical Units: concepts/units.md
     - Companies: concepts/company.md
     - Custom States: concepts/custom_states.md
@@ -128,19 +128,20 @@ nav:
   - Setup:
     - Introduction: start/index.md
     - Processes: start/processes.md
+    - Invoke: start/invoke.md
     - Configuration: start/config.md
     - Docker:
         - Introduction: start/docker.md
         - Installation: start/docker_install.md
     - Installer:
-        - Installer: start/installer.md
+        - Installation: start/installer.md
     - Bare Metal:
-        - Introduction: start/install.md
-        - Production: start/bare_prod.md
-        - Development: start/bare_dev.md
+        - Introduction: start/bare_metal.md
+        - Installation: start/install.md
+    - Managing InvenTree: start/manage.md
     - User Accounts: start/accounts.md
     - Data Backup: start/backup.md
-    - Invoke: start/invoke.md
+    - Updating InvenTree: start/update.md
     - Migrating Data: start/migrate.md
     - Advanced Topics: start/advanced.md
   - Parts:
@@ -338,7 +339,8 @@ plugins:
         'sref/docs.md': 'index.md' #   https://docs.inventree.org/en/latest/
         'sref/api.md': 'api/index.md' #  https://demo.inventree.org/api-doc/
         'sref/architecture.md': 'develop/architecture.md'
-        'sref/roadmap.md': 'develop/roadmap.md'
+        'start/bare_prod.md': 'start/bare_metal.md'  # Page renamed
+        'start/bare_dev.md': 'develop/devcontainer.md'  # Page removed - development is supported via the devcontainer
         'sref/code.md': 'https://github.com/inventree/InvenTree/tree/master' #  https://github.com/inventree/InvenTree/tree/master
         'sref/oci-image.md': 'https://hub.docker.com/r/inventree/inventree/tags' #  https://hub.docker.com/r/inventree/inventree/tags
         'sref/releases.md': 'https://github.com/inventree/InvenTree/releases' # https://github.com/inventree/InvenTree/releases
@@ -388,6 +390,7 @@ extra:
   min_python_version: 3.12
   min_invoke_version: 2.0.0
   django_version: 5.2
+  node_version: 24
   docker_postgres_version: 17
   min_postgres_version: 14
   min_mysql_version: 8.0.11

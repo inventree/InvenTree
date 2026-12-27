@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 from django.conf import settings
+from django.template.loader import render_to_string
 
 from InvenTree.config import get_frontend_settings
 from InvenTree.unit_test import InvenTreeTestCase
@@ -51,6 +52,30 @@ class TemplateTagTest(InvenTreeTestCase):
             # Broken manifest file
             manifest.write_text('broken')
             self.assertEqual(spa_helper.spa_bundle(manifest), '')
+
+    def test_load_warnings(self):
+        """Test the messages shown if the user interface cannot be loaded."""
+        # Bundle exists, but the browser may not be able to load the static files
+        with (
+            mock.patch.object(
+                spa_helper.json,
+                'load',
+                return_value={'index.html': {'file': 'index.js'}},
+            ),
+            mock.patch.object(Path, 'exists', return_value=True),
+            mock.patch.object(Path, 'open'),
+        ):
+            html = render_to_string('web/index.html')
+
+        self.assertIn('INVE-E23', html)
+        self.assertNotIn('INVE-E1 ', html)
+
+        # Bundle does not exist
+        with mock.patch.object(Path, 'exists', return_value=False):
+            html = render_to_string('web/index.html')
+
+        self.assertIn('INVE-E1 ', html)
+        self.assertNotIn('INVE-E23', html)
 
     def test_spa_settings(self):
         """Test the 'spa_settings' template tag."""

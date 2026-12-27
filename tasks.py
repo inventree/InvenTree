@@ -1,6 +1,7 @@
 """Tasks for automating certain actions and interacting with InvenTree from the CLI."""
 
 import datetime
+import importlib
 import json
 import os
 import pathlib
@@ -339,7 +340,7 @@ def envcheck_python_version():
 def envcheck_invoke_cmd():
     """Checks if the rights invoke command for the current environment is used."""
     first_cmd = sys.argv[0].replace(sys.prefix, '')
-    intendded = ['/bin/invoke', '/bin/inv']
+    intended = ['/bin/invoke', '/bin/inv']
 
     correct_cmd: Optional[str] = None
     install_type = get_install_type()
@@ -347,10 +348,8 @@ def envcheck_invoke_cmd():
         return  # Skip invoke command check for Docker/RTD/DevContainer environments
     elif install_type == 'PKG' and not is_pkg_installer_by_path():
         correct_cmd = 'inventree run invoke'
-    else:
-        warning('Unknown environment, not checking used invoke command')
 
-    if first_cmd not in intendded:
+    if first_cmd not in intended:
         correct_cmd = correct_cmd if correct_cmd else 'invoke'
         error('INVE-W9 - Wrong Invoke Environment')
         error(
@@ -849,6 +848,179 @@ def install(
     success('Dependency installation complete')
 
 
+# Default locations for InvenTree data files
+DEFAULT_DATA_DIR = '/opt/inventree/data'
+
+
+def create_default_config(config_file: Path, options: dict):
+    """Create a new configuration file, based on the provided template.
+
+    Arguments:
+        config_file: Path of the configuration file to create. Must not already exist.
+        options: Mapping of configuration key (e.g. 'static_root') to file or directory path.
+    """
+    content = (
+        manage_py_dir().joinpath('config_template.yaml').read_text(encoding='utf-8')
+    )
+
+    for key, path in options.items():
+        # A JSON string is also a valid (escaped) YAML string
+        line = f'{key}: {json.dumps(str(path))}'
+        content, count = re.subn(
+            rf'^#\s*{key}:.*$', lambda _, line=line: line, content, flags=re.MULTILINE
+        )
+
+        if count != 1:
+            raise Exit(f"Could not set '{key}' in the configuration template", code=1)
+
+    config_file.parent.mkdir(parents=True, exist_ok=True)
+
+    # Mode 'x' ensures that an existing file is never overwritten
+    with open(config_file, 'x', encoding='utf-8') as f:
+        f.write(content)
+
+
+@task(
+    help={
+        'data_dir': f'Directory for InvenTree data files - static, media and backup (default: {DEFAULT_DATA_DIR})',
+        'config_dir': "Directory for configuration and key files (default: 'config' directory within the source code)",
+        'uv': 'Use UV package manager (experimental)',
+        'verbose': 'Print verbose output from pip install commands',
+    }
+)
+@state_logger
+def setup(
+    c,
+    data_dir: str = DEFAULT_DATA_DIR,
+    config_dir: str = '',
+    uv: bool = False,
+    verbose: bool = False,
+):
+    """Perform first-time setup of a bare metal InvenTree installation.
+
+    Installs the required python packages, and creates the configuration file,
+    key files and data directories. Existing files are never overwritten.
+    """
+    if install_type := get_install_type():
+        raise Exit(
+            f"The 'setup' task is only for bare metal installations (detected install type: '{install_type}')",
+            code=1,
+        )
+
+    data_path = Path(data_dir).expanduser().resolve()
+
+    # Options to write to a new configuration file
+    new_options = {}
+
+    if config_dir:
+        config_path = Path(config_dir).expanduser().resolve()
+        os.environ['INVENTREE_CONFIG_FILE'] = str(config_path.joinpath('config.yaml'))
+
+        # Key files are not stored alongside the configuration file, unless specified.
+        # (The plugins file is always stored alongside the configuration file)
+        for key, env, filename in [
+            ('secret_key_file', 'INVENTREE_SECRET_KEY_FILE', 'secret_key.txt'),
+            ('oidc_private_key_file', 'INVENTREE_OIDC_PRIVATE_KEY_FILE', 'oidc.pem'),
+        ]:
+            if not os.environ.get(env):
+                new_options[key] = config_path.joinpath(filename)
+
+    # Plugins cannot be installed until InvenTree has been configured
+    install(c, uv=uv, skip_plugins=True, verbose=verbose)
+
+    # Python packages may have just been installed into the running environment
+    importlib.invalidate_caches()
+
+    from src.backend.InvenTree.InvenTree.config import (  # type: ignore[import]
+        get_config_file,
+        get_oidc_private_key,
+        get_plugin_file,
+        get_secret_key,
+        get_setting,
+    )
+
+    # Storage directories: config key -> (environment variable, default path)
+    storage = {
+        'static_root': ('INVENTREE_STATIC_ROOT', data_path.joinpath('static')),
+        'media_root': ('INVENTREE_MEDIA_ROOT', data_path.joinpath('media')),
+        'backup_dir': ('INVENTREE_BACKUP_DIR', data_path.joinpath('backup')),
+    }
+
+    # Options which must be provided before InvenTree can start
+    missing = []
+
+    config_file = get_config_file(create=False)
+    config_exists = config_file.exists()
+
+    try:
+        # Create the directories first: if this fails, no configuration file is written,
+        # and the task can be run again with a different location
+        for key, (env, default_path) in storage.items():
+            # Note: get_setting would create a default configuration file if none exists
+            path = get_setting(env, key) if config_exists else os.environ.get(env)
+
+            if not path:
+                path = default_path
+
+                if config_exists:
+                    missing.append(f'{key}: {json.dumps(str(path))}')
+                else:
+                    new_options[key] = path
+
+            path = Path(path).resolve()
+
+            # Backups contain a full copy of the database, so are kept private
+            path.mkdir(
+                mode=0o700 if key == 'backup_dir' else 0o777,
+                parents=True,
+                exist_ok=True,
+            )
+            info(f"Using '{path}' for {key}")
+
+        # Config and key files contain secrets: only the current user may read them.
+        umask = os.umask(0o077)
+
+        try:
+            if config_exists:
+                warning(
+                    f"Configuration file '{config_file}' already exists - not modified"
+                )
+            else:
+                create_default_config(config_file, new_options)
+                success(f"Created configuration file '{config_file}'")
+
+            # Each of these functions creates the file if it does not already exist
+            get_plugin_file()
+            get_secret_key(return_path=True)
+            get_oidc_private_key(return_path=True)
+        finally:
+            os.umask(umask)
+    except OSError as exc:
+        raise Exit(
+            f"Could not create '{exc.filename}': {exc.strerror} - check that the current user can write to this location, or specify a different location with --data-dir or --config-dir",
+            code=1,
+        )
+
+    # The database must be configured manually, in the config file or environment
+    engine = str(get_setting('INVENTREE_DB_ENGINE', 'database.engine') or '').lower()
+
+    required = [
+        ('INVENTREE_DB_ENGINE', 'database.engine'),
+        ('INVENTREE_DB_NAME', 'database.name'),
+        ('INVENTREE_SITE_URL', 'site_url'),
+    ]
+
+    if 'sqlite' not in engine:
+        required[2:2] = [
+            ('INVENTREE_DB_USER', 'database.user'),
+            ('INVENTREE_DB_PASSWORD', 'database.password'),
+        ]
+
+    for env, key in required:
+        if not get_setting(env, key):
+            missing.append(key)
+
+
 @task(
     help={
         'tests': 'Set up test dataset at the end',
@@ -1005,12 +1177,37 @@ def backend_compilemessages(c, verbose: bool = False):
     success('Backend translations compiled successfully')
 
 
+def backup_path_env(path: str, create: bool = False) -> dict:
+    """Return the environment variables required to use a custom backup directory.
+
+    The specified local directory is used in place of the configured backup storage.
+
+    Arguments:
+        path: Path to the backup directory (relative paths are resolved against the InvenTree directory)
+        create: Create the directory if it does not exist
+    """
+    backup_dir = local_dir().joinpath(Path(path).expanduser()).resolve()
+
+    if backup_dir.exists() and not backup_dir.is_dir():
+        raise Exit(f"ERROR: Backup path '{backup_dir}' is not a directory")
+
+    if create:
+        backup_dir.mkdir(parents=True, exist_ok=True)
+    elif not backup_dir.exists():
+        raise Exit(f"ERROR: Backup path '{backup_dir}' does not exist")
+
+    return {
+        'INVENTREE_BACKUP_STORAGE': 'django.core.files.storage.FileSystemStorage',
+        'INVENTREE_BACKUP_OPTIONS': json.dumps({'location': str(backup_dir)}),
+    }
+
+
 @task(
     help={
         'clean': 'Clean up old backup files',
         'compress': 'Compress the backup files',
         'encrypt': 'Encrypt the backup files (requires GPG recipient to be set)',
-        'path': 'Specify path for generated backup files (leave blank for default path)',
+        'path': 'Specify directory for generated backup files (leave blank for default directory)',
         'quiet': 'Suppress informational output (only show errors)',
         'skip_db': 'Skip database backup step (only backup media files)',
         'skip_media': 'Skip media backup step (only backup database files)',
@@ -1036,14 +1233,9 @@ def backup(
     if encrypt:
         cmd += ' --encrypt'
 
-    # A path to the backup dir can be specified here
-    # If not specified, the default backup dir is used
-    if path:
-        path = Path(path)
-        if not os.path.isabs(path):
-            path = local_dir().joinpath(path).resolve()
-
-        cmd += f' -O {path}'
+    # A custom backup directory can be specified here
+    # If not specified, the configured backup storage is used
+    env = backup_path_env(path, create=True) if path else {}
 
     if clean:
         cmd += ' --clean'
@@ -1055,13 +1247,13 @@ def backup(
         info('Skipping database backup...')
     else:
         info('Backing up InvenTree database...')
-        manage(c, f'dbbackup {cmd}')
+        manage(c, f'dbbackup {cmd}', env=env)
 
     if skip_media:
         info('Skipping media backup...')
     else:
         info('Backing up InvenTree media files...')
-        manage(c, f'mediabackup {cmd}')
+        manage(c, f'mediabackup {cmd}', env=env)
 
     if not skip_db or not skip_media:
         success('Backup completed successfully')
@@ -1069,7 +1261,7 @@ def backup(
 
 @task(
     help={
-        'path': 'Specify path to locate backup files (leave blank for default path)',
+        'path': 'Specify directory to locate backup files (leave blank for default directory)',
         'db_file': 'Specify filename of compressed database archive (leave blank to use most recent backup)',
         'decrypt': 'Decrypt the backup files (requires GPG recipient to be set)',
         'media_file': 'Specify filename of compressed media archive (leave blank to use most recent backup)',
@@ -1077,6 +1269,7 @@ def backup(
         'skip_media': 'Do not import media archive (database restore only)',
         'uncompress': 'Uncompress the backup files before restoring (default behavior)',
         'restore_allow_newer_version': 'Allow restore from a newer version backup (use with caution)',
+        'replace_media': 'Replace existing media files with the files from the backup (default = False)',
     }
 )
 def restore(
@@ -1089,6 +1282,7 @@ def restore(
     skip_media: bool = False,
     uncompress: bool = True,
     restore_allow_newer_version: bool = False,
+    replace_media: bool = False,
 ):
     """Restore the database and media files."""
     base_cmd = '--noinput -v 2'
@@ -1105,12 +1299,7 @@ def restore(
         base_cmd += ' --decrypt'
 
     if path:
-        # Resolve the provided path
-        path = Path(path)
-        if not os.path.isabs(path):
-            path = local_dir().joinpath(path).resolve()
-
-        base_cmd += f' -I {path}'
+        env.update(backup_path_env(path))
 
     if skip_db:
         info('Skipping database archive...')
@@ -1128,6 +1317,13 @@ def restore(
     else:
         info('Restoring InvenTree media files')
         cmd = f'mediarestore {base_cmd}'
+
+        if replace_media:
+            cmd += ' --replace'
+        else:
+            info(
+                'Existing media files will not be replaced (use --replace-media to replace them)'
+            )
 
         if media_file:
             cmd += f' -i {media_file}'
@@ -1248,6 +1444,8 @@ def update(
     """
     info('Updating InvenTree installation...')
 
+    frontend_available = True
+
     # Ensure required components are installed
     install(c, uv=uv, verbose=verbose)
 
@@ -1285,14 +1483,30 @@ def update(
         if node_available(bypass_yarn=True):
             frontend_compile(c)
         else:
-            frontend_download(c)
+            try:
+                frontend_download(c)
+            except Exception as exc:
+                # The rest of the update must still be completed
+                if not isinstance(exc, Exit):
+                    error(f'ERROR: Could not download frontend: {exc}')
+
+                frontend_available = False
 
     if not skip_static:
         # Collect static files
         # Note: frontend has already been compiled if required
         static(c, frontend=False)
 
-    success('InvenTree update complete')
+    if frontend_available:
+        success('InvenTree update complete')
+    else:
+        # Do not fail here, as this would interrupt the package installer
+        warning(
+            'InvenTree update complete, but the user interface was NOT updated (INVE-E1)'
+        )
+        warning(
+            '- Refer to the messages above, and to https://docs.inventree.org/en/stable/settings/error_codes/#inve-e1'
+        )
 
 
 # Data tasks
@@ -2429,11 +2643,13 @@ def frontend_compile(c, extract: bool = False):
 def frontend_install(c):
     """Install frontend requirements.
 
+    The installed packages must match the lockfile, which is not modified by this task.
+
     Args:
         c: Context variable
     """
     info('Installing frontend dependencies')
-    yarn(c, 'yarn install')
+    yarn(c, 'yarn install --frozen-lockfile')
 
 
 @task(help={'extract': 'Extract translations (changes sourcecode), default: True'})
@@ -2515,6 +2731,20 @@ def frontend_test(c, host: str = '0.0.0.0'):
     run(c, cmd, path=frontend_path)
 
 
+def get_release_tag() -> Optional[str]:
+    """Return the release tag (e.g. '1.2.3') of the current git commit, if there is one."""
+    try:
+        tags = subprocess.check_output(
+            ['git', 'tag', '--points-at', 'HEAD', '--sort=-version:refname'],
+            cwd=local_dir(),
+            encoding='utf-8',
+        ).split()
+    except Exception:
+        return None
+
+    return next((tag for tag in tags if re.fullmatch(r'v?\d+\.\d+\.\d+', tag)), None)
+
+
 @task(
     help={
         'ref': 'git ref, default: current git ref',
@@ -2539,7 +2769,8 @@ def frontend_download(
 
     There are 3 possibilities to install the frontend:
     1. invoke frontend-download --ref 01f2aa5f746a36706e9a5e588c4242b7bf1996d5
-       if ref is omitted, it tries to auto detect the current git ref via `git rev-parse HEAD`.
+       if ref is omitted, and the current git commit is a tagged release, the matching release is downloaded (see option 2).
+       Otherwise, it tries to auto detect the current git ref via `git rev-parse HEAD`.
        Note: GitHub doesn't allow workflow artifacts to be downloaded from anonymous users, so
              this will output a link where you can download the frontend with a signed in browser
              and then continue with option 3
@@ -2643,7 +2874,14 @@ def frontend_download(
     # check arguments
     if ref is not None and tag is not None:
         error('ERROR: Do not set ref and tag.')
-        return
+        raise Exit(code=1)
+
+    if ref is None and tag is None:
+        # Release builds can be downloaded without a GitHub account
+        tag = get_release_tag()
+
+        if tag:
+            info(f"Detected release version '{tag}'")
 
     if ref is None and tag is None:
         try:
@@ -2660,10 +2898,11 @@ def frontend_download(
                 )
             else:
                 error("ERROR: Cannot get current ref via 'git rev-parse HEAD'")
-                return
+                raise Exit(code=1)
 
     if ref is None and tag is None:
         error('ERROR: Either ref or tag needs to be set.')
+        raise Exit(code=1)
 
     if tag:
         tag = tag.lstrip('v')
@@ -2674,13 +2913,14 @@ def frontend_download(
                 f'https://github.com/{repo}/releases/download/{tag}/frontend-build.zip'
             )
         except Exception as e:
-            if not isinstance(e, requests.HTTPError):
+            if not isinstance(e, requests.RequestException):
                 raise e
             error(
-                f"""ERROR: An Error occurred. Unable to download frontend build, release or build does not exist,
+                f"""ERROR: An Error occurred. Unable to download frontend build ({e}),
 try downloading the frontend-build.zip yourself via: https://github.com/{repo}/releases
 Then try continuing by running: invoke frontend-download --file <path-to-downloaded-zip-file>"""
             )
+            raise Exit(code=1)
 
         return
 
@@ -2695,7 +2935,7 @@ Then try continuing by running: invoke frontend-download --file <path-to-downloa
 
         if not (qc_run := find_resource(workflow_runs['workflow_runs'], 'name', 'QC')):
             error(f'ERROR: Cannot find any workflow runs for current SHA {ref}')
-            return
+            raise Exit(code=1)
 
         info(
             f'Found workflow {qc_run["name"]} (run {qc_run["run_number"]}-{qc_run["run_attempt"]})'
@@ -2711,7 +2951,7 @@ Then try continuing by running: invoke frontend-download --file <path-to-downloa
             )
         ):
             error('[ERROR] Cannot find frontend-build.zip attachment for current sha')
-            return
+            raise Exit(code=1)
 
         info(
             f'Found artifact {frontend_artifact["name"]} with id {frontend_artifact["id"]} ({frontend_artifact["size_in_bytes"] / 1e6:.2f}MB).'
@@ -2725,6 +2965,9 @@ via your signed in browser, or consider using a point release download via invok
     Download: https://github.com/{repo}/suites/{qc_run['check_suite_id']}/artifacts/{frontend_artifact['id']} manually and
     continue by running: invoke frontend-download --file <path-to-downloaded-zip-file>"""
         )
+
+        # The frontend has not been installed at this point
+        raise Exit(code=1)
 
 
 def doc_schema(c):
@@ -2873,6 +3116,7 @@ ns = Collection(
     plugins,
     remove_mfa,
     restore,
+    setup,
     static,
     superuser,
     update,
