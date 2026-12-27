@@ -24,7 +24,7 @@ from InvenTree.api import BulkDeleteMixin
 from InvenTree.exceptions import log_error
 from InvenTree.filters import SEARCH_ORDER_FILTER
 from InvenTree.helpers import hash_barcode
-from InvenTree.mixins import ListAPI, RetrieveDestroyAPI, RowLockMixin
+from InvenTree.mixins import ListAPI, RetrieveDestroyAPI, RowLockMixin, ensure_dict
 from plugin import PluginMixinEnum, registry
 from users.permissions import check_user_permission
 
@@ -132,6 +132,8 @@ class BarcodeView(CreateAPIView):
 
     def create(self, request, *args, **kwargs):
         """Handle create method - override default create."""
+        ensure_dict(request.data)
+
         serializer = self.get_serializer(data=request.data)
 
         try:

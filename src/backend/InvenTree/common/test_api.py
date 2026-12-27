@@ -802,6 +802,9 @@ class ParameterAPITests(InvenTreeAPITestCase):
         }
 
         # Initially, user does not have correct permissions
+        self.clearRoles()
+        self.assignRole('part.view')
+
         response = self.post(url, data=data, expected_code=403)
 
         self.assertIn(
@@ -850,6 +853,34 @@ class ParameterAPITests(InvenTreeAPITestCase):
         self.assertFalse(
             common.models.Parameter.objects.filter(pk=parameter.pk).exists()
         )
+
+    def test_create_parameter_requires_model_type(self):
+        """Creating a Parameter without model_type returns a validation error."""
+        from part.models import Part
+
+        part = Part.objects.create(name='Test Part', description='A part for testing')
+
+        template = common.models.ParameterTemplate.objects.create(
+            name='Length',
+            units='mm',
+            model_type=part.get_content_type(),
+            description='Length of part',
+            enabled=True,
+        )
+
+        self.assignRole('part.add')
+
+        N = common.models.Parameter.objects.count()
+
+        response = self.post(
+            reverse('api-parameter-list'),
+            data={'template': template.pk, 'model_id': part.pk, 'data': '25.4'},
+            expected_code=400,
+        )
+
+        self.assertIn('model_type', response.data)
+        self.assertIn('This field is required', str(response.data['model_type']))
+        self.assertEqual(common.models.Parameter.objects.count(), N)
 
     @override_settings(
         TESTING_TABLE_EVENTS=True,
@@ -3676,6 +3707,21 @@ class GenericMetadataAuthorizationTests(InvenTreeAPITestCase):
         self.assignRole('part.change')
         self.patch(url, {'metadata': {'x': 1}}, expected_code=200)
 
+    def test_invalid_metadata(self):
+        """Missing or invalid metadata must return a 400 error, and not change existing data."""
+        self.assignRole('part.change')
+        url = self._metadata_url('part', self.part.pk)
+        self.patch(url, {'metadata': {'x': 1}}, expected_code=200)
+
+        for data in [{}, {'x': 2}, *({'metadata': v} for v in (None, 'a', 1, ['a']))]:
+            for method in [self.patch, self.put]:
+                with self.subTest(data=data, method=method.__name__):
+                    response = method(url, data, expected_code=400)
+                    self.assertIn('metadata', response.data)
+
+        self.part.refresh_from_db()
+        self.assertEqual(self.part.metadata, {'x': 1})
+
     def test_project_code_metadata_requires_staff_for_write(self):
         """ProjectCode metadata mirrors the staff-only write restriction of its own endpoint."""
         url = self._metadata_url('projectcode', self.project_code.pk)
@@ -3753,6 +3799,50 @@ class GenericMetadataAuthorizationTests(InvenTreeAPITestCase):
 
         other_tip.refresh_from_db()
         self.assertNotIn('x', other_tip.metadata or {})
+
+    def test_unsupported_model(self):
+        """Models which do not support metadata are rejected with a 400 error."""
+        from users.models import Owner
+
+        owner = Owner.objects.first() or Owner.create(self.user)
+        self.assertIsNotNone(owner)
+
+        # Unsupported model, against each of the available URL patterns
+        for url in [
+            self._metadata_url('owner', owner.pk),
+            self._metadata_url('owner', 999999),
+            reverse(
+                'api-generic-metadata',
+                kwargs={
+                    'model': 'owner',
+                    'lookup_field': 'pk',
+                    'lookup_value': owner.pk,
+                },
+            ),
+        ]:
+            response = self.get(url, expected_code=400)
+            self.assertIn('does not support metadata', str(response.data))
+
+            for method in (self.patch, self.put):
+                response = method(url, {'metadata': {'x': 1}}, expected_code=400)
+                self.assertIn('does not support metadata', str(response.data))
+
+        # Unknown model
+        response = self.get(self._metadata_url('notamodel', 1), expected_code=400)
+        self.assertIn('invalid model', str(response.data))
+
+        # Authentication is checked before the model is inspected
+        self.client.logout()
+        self.get(self._metadata_url('owner', owner.pk), expected_code=401)
+
+    def test_unsupported_lookup_field(self):
+        """A lookup field which does not exist on the model is rejected with a 400 error."""
+        url = reverse(
+            'api-generic-metadata',
+            kwargs={'model': 'part', 'lookup_field': 'key', 'lookup_value': 'x'},
+        )
+        response = self.get(url, expected_code=400)
+        self.assertIn('Invalid lookup field', str(response.data))
 
     def test_ignore_listed_metadata_models_define_check_permission(self):
         """Every ignore-listed model with metadata must define check_permission().

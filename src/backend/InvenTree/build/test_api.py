@@ -4082,6 +4082,7 @@ class BuildActionMissingPkTest(InvenTreeAPITestCase):
             'api-build-cancel',
             'api-build-finish',
             'api-build-allocate',
+            'api-build-unallocate',
         ]:
             url = reverse(url_name, kwargs={'pk': 999999})
             self.post(url, {}, expected_code=404)

@@ -1,6 +1,7 @@
 """Custom field validators for InvenTree."""
 
 import ipaddress
+import re
 import tokenize
 from urllib.parse import urlsplit
 
@@ -39,6 +40,18 @@ def validate_json_null_characters(value):
             stack.extend(item.values())
         elif isinstance(item, (list, tuple)):
             stack.extend(item)
+
+
+def validate_regex(pattern: str):
+    """Ensure that the provided pattern is a valid (python) regular expression.
+
+    Note: The database may support a slightly different regex syntax to python,
+    but this check is sufficient to reject malformed patterns.
+    """
+    try:
+        re.compile(pattern)
+    except (re.error, OverflowError, RecursionError):
+        raise ValidationError(_('Invalid regular expression'))
 
 
 def validate_physical_units(unit):

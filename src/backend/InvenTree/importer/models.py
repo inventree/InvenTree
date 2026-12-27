@@ -1132,10 +1132,15 @@ class DataImportRow(models.Model):
         # (e.g. sessions created before filter validation was enforced)
         importer.validators.validate_field_filters({field_name: base_filters})
 
+        # Note: The field filters are applied separately to the value lookup (below),
+        # as both may refer to the same field (e.g. 'name')
+
         if lookup_field and type(lookup_field) is str:
             # A specific lookup field has been chosen by the user — query only that field
             try:
-                queryset = model.objects.filter(**{lookup_field: value}, **base_filters)
+                queryset = model.objects.filter(**base_filters).filter(**{
+                    lookup_field: value
+                })
             except ValueError:
                 return value
             except FieldError:
@@ -1162,7 +1167,9 @@ class DataImportRow(models.Model):
 
         for id_field in id_fields:
             try:
-                queryset = model.objects.filter(**{id_field: value}, **base_filters)
+                queryset = model.objects.filter(**base_filters).filter(**{
+                    id_field: value
+                })
             except ValueError:
                 continue
             except FieldError:

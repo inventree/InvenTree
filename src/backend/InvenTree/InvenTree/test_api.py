@@ -613,6 +613,50 @@ class BulkDeleteTests(InvenTreeAPITestCase):
         self.assertIn('Items must be provided as a list', str(response.data))
 
 
+class RegexFilterTests(InvenTreeAPITestCase):
+    """Test that an invalid regular expression is rejected with a 400 error."""
+
+    superuser = True
+
+    def test_invalid_regex(self):
+        """Test regex filters, and regex search."""
+        part_url = reverse('api-part-list')
+        stock_url = reverse('api-stock-list')
+
+        for pattern in ['(', ')^R_100K($', "^ZZZ$'));", '[a', '*']:
+            for url, field in [
+                (part_url, 'name_regex'),
+                (part_url, 'IPN_regex'),
+                (stock_url, 'name_regex'),
+                (stock_url, 'IPN_regex'),
+                (stock_url, 'batch_regex'),
+                (part_url, 'search'),
+            ]:
+                with self.subTest(pattern=pattern, url=url, field=field):
+                    params = {field: pattern, 'limit': 1}
+
+                    if field == 'search':
+                        params['search_regex'] = True
+
+                    response = self.get(url, params, expected_code=400)
+                    self.assertIn(
+                        'Invalid regular expression', str(response.data[field])
+                    )
+
+        # The same characters are valid for a non-regex search
+        self.get(part_url, {'search': '(', 'limit': 1}, expected_code=200)
+
+    def test_valid_regex(self):
+        """Valid patterns are accepted, and applied to the results."""
+        part = Part.objects.create(name='R_100K_0402', description='Resistor')
+        url = reverse('api-part-list')
+
+        for pattern in ['^r_100k', '0402$', '^R_(10|100)K', '[0-9]{4}$']:
+            with self.subTest(pattern=pattern):
+                response = self.get(url, {'name_regex': pattern}, expected_code=200)
+                self.assertEqual([item['pk'] for item in response.data], [part.pk])
+
+
 class SearchTests(InvenTreeAPITestCase):
     """Unit tests for global search endpoint."""
 
