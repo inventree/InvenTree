@@ -301,9 +301,12 @@ class ApiCallAuthTest(TestCase):
         self.assertEqual(
             m.last_request.headers['Authorization'], 'Bearer tok-apicalltest'
         )
+        recorded = plugin.last.request.safe_headers()
         self.assertEqual(
-            plugin.last.request.safe_headers(), {'authorization': '********'}
+            [name for name in recorded if name.lower() == 'authorization'],
+            ['Authorization'],
         )
+        self.assertEqual(recorded['Authorization'], '********')
 
     def test_query_param_auth(self, m):
         """QueryParamAuth sends the secret in the query string, masked in the log."""
