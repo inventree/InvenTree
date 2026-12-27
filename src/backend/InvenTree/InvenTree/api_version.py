@@ -1,14 +1,20 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 612
+INVENTREE_API_VERSION = 613
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
 
-v612 -> 2026-12-27 : https://github.com/inventree/InvenTree/pull/13640
+v613 -> 2026-12-28 : https://github.com/inventree/InvenTree/pull/13640
     - Adds /api/admin/api-calls/ endpoint, listing calls made by plugins to external APIs (staff users with the admin role)
     - Adds /api/admin/api-calls/summary/ endpoint, summarizing recorded API calls
+
+v612 -> 2026-12-27 : https://github.com/inventree/InvenTree/pull/13681
+    - Fix broken search and ordering fields across multiple API endpoints
+    - Fix Settings list API endpoint(s)
+    - Fix EmailViewSet API endpoint
+    - Fix StockLocationTree API endpoint
 
 v611 -> 2026-12-26 : https://github.com/inventree/InvenTree/pull/13665
     - The "model_type" field is now required when creating a Parameter via the API

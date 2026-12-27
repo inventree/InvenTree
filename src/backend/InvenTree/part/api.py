@@ -1205,7 +1205,7 @@ class PartStocktakeList(
 
     filter_backends = ORDER_FILTER
 
-    ordering_fields = ['part', 'item_count', 'quantity', 'date', 'user', 'pk']
+    ordering_fields = ['part', 'item_count', 'quantity', 'date', 'pk']
 
     # Reverse date ordering by default
     ordering = '-pk'
