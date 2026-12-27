@@ -139,6 +139,9 @@ apipatterns = [
 
 
 backendpatterns = [
+    # Override the default DRF login view, which does not support MFA
+    # Note: This must be placed *before* the DRF URLs
+    path('auth/login/', AccountLoginRedirectView.as_view()),
     path(
         'auth/', include('rest_framework.urls', namespace='rest_framework')
     ),  # Used for (DRF) browsable API auth
@@ -164,6 +167,9 @@ if settings.INVENTREE_ADMIN_ENABLED:
     urlpatterns += [
         path(f'{admin_url}/error_log/', include('error_report.urls')),
         path(f'{admin_url}/doc/', include('django.contrib.admindocs.urls')),
+        # Override the default admin login view, which does not support MFA
+        # Note: This must be placed *before* the admin site URLs
+        path(f'{admin_url}/login/', AccountLoginRedirectView.as_view()),
         path(f'{admin_url}/', admin.site.urls, name='inventree-admin'),
     ]
 
