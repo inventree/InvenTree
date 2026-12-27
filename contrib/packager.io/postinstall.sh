@@ -53,7 +53,7 @@ else
 fi
 
 # set up python environment and nginx
-setup_environment
+setup_environment "$2"
 create_admin
 
 # run updates

@@ -44,7 +44,7 @@ Builtin plugins ship in `src/backend/InvenTree/plugin/builtin`. To achieve full 
 
 Plugins installation can be simplified by providing a list of plugins in a plugin configuration file. This file (by default, *plugins.txt* in the same directory as the server configuration file) contains a list of required plugin packages.
 
-Plugins can be then installed from this file by simply running the command `invoke plugins`.
+Plugins can be then installed from this file by simply [running the command](../start/invoke.md#running-invoke-commands) `{{ invoke("plugins") }}`.
 
 Installation via PIP (using the *plugins.txt* file) provides a number of advantages:
 
@@ -54,7 +54,7 @@ Installation via PIP (using the *plugins.txt* file) provides a number of advanta
 - You can install plugins via any source supported by PIP
 
 !!! success "Auto Update"
-    When the server installation is updated via the `invoke update` command, the plugins (as specified in *plugins.txt*) will also be updated automatically.
+    When the server installation is updated via the `{{ invoke("update") }}` command, the plugins (as specified in *plugins.txt*) will also be updated automatically.
 
 !!! info "Plugin File Location"
     The location of your plugin configuration file will depend on your [server configuration](../start/config.md)
@@ -79,10 +79,22 @@ Enter the package name into the form as shown below. You can add a path and a ve
 
 #### Local Directory
 
-Custom plugins can be placed in the `data/plugins/` directory, where they will be automatically discovered. This can be useful for developing and testing plugins, but can prove more difficult in production (e.g. when using Docker).
+Custom plugins can be placed in the local *plugins* directory, where they will be automatically discovered. This can be useful for developing and testing plugins, but can prove more difficult in production.
 
-!!! info "Git Tracking"
-    The `data/plugins/` directory is excluded from Git version tracking - any plugin files here will be hidden from Git
+=== "Docker"
+
+    Place plugins in the `plugins/` directory of the [external data volume](../start/docker.md#data-volume) (e.g. `./inventree-data/plugins/`). This directory is created automatically.
+
+=== "Package Installer"
+
+    Place plugins in the `/opt/inventree/src/backend/InvenTree/plugins/` directory.
+
+=== "Bare Metal"
+
+    Place plugins in the `/opt/inventree/src/backend/InvenTree/plugins/` directory.
+
+    !!! info "Git Tracking"
+        This directory is excluded from Git version tracking - any plugin files here will be hidden from Git
 
 !!! warning "Not Recommended For Production"
     Loading plugins via the local *plugins* directory is not recommended for production. If you cannot use PIP installation (above), specify a custom plugin directory (below) or use a [VCS](https://pip.pypa.io/en/stable/topics/vcs-support/) as a plugin install source.
@@ -94,7 +106,44 @@ If you wish to install plugins from local source, rather than PIP, it is better 
 To achieve this, set the `INVENTREE_PLUGIN_DIR` environment variable to the directory where locally sourced plugins are located. Refer to the [configuration options](../start/config.md#plugin-options) for further information.
 
 !!! info "Docker"
-    When running InvenTree in docker, a *plugins* directory is automatically created in the mounted data volume. Any plugins can be placed there, and will be automatically loaded when the server is started.
+    The docker image already sets this variable, to the `plugins/` directory in the external data volume.
+
+## Additional Packages
+
+Some plugins and InvenTree features require extra packages, which are not included with InvenTree. Any packages which are listed as dependencies of a plugin are installed automatically with the plugin. To install other packages:
+
+=== "Docker"
+
+    Packages which are installed inside a container are lost when the container is removed. There are two ways to install additional packages permanently:
+
+    - **Python packages used by plugins** - add the packages to the [plugins file](#plugin-installation-file-pip), and enable the [Check Plugins on Startup](#container-environments) option. The packages are installed each time that a container is started.
+    - **All other packages** - build a [custom docker image](../start/docker_install.md#install-custom-packages). This is required for system packages, and for Python packages which are used by the InvenTree configuration (such as storage backends).
+
+=== "Package Installer"
+
+    Add the Python packages to the [plugins file](#plugin-installation-file-pip) (`/etc/inventree/plugins.txt`), and then install them:
+
+    ```
+    {{ invoke("plugins", "installer") }}
+    ```
+
+    System packages can be installed using `apt-get`.
+
+    Then, [restart InvenTree](../start/manage.md#restart-inventree).
+
+=== "Bare Metal"
+
+    Add the Python packages to the [plugins file](#plugin-installation-file-pip) (`/opt/inventree/config/plugins.txt`), and then install them:
+
+    ```
+    {{ invoke("plugins") }}
+    ```
+
+    System packages can be installed using `apt-get`.
+
+    Then, [restart InvenTree](../start/manage.md#restart-inventree).
+
+Packages in the plugins file are also installed each time that InvenTree is updated.
 
 ## Reloading Plugins
 
@@ -119,14 +168,14 @@ The following changes are applied automatically, without restarting the server:
 
 ### Restart Required
 
-The following changes are *not* detected automatically. After making any of these changes, restart both the web server and the background worker:
+The following changes are *not* detected automatically. After making any of these changes, [restart InvenTree](../start/manage.md#restart-inventree) (both the web server and the background worker):
 
 | Change | Reason |
 | --- | --- |
-| Plugins installed, updated or removed from the command line (e.g. `pip install`, `invoke plugins`, or editing the [plugins file](#plugin-installation-file-pip)) | InvenTree is not notified of changes made outside of the server |
+| Plugins installed, updated or removed from the command line (e.g. `pip install`, `{{ invoke("plugins") }}`, or editing the [plugins file](#plugin-installation-file-pip)) | InvenTree is not notified of changes made outside of the server |
 | A plugin update which also installs or updates *other* packages (dependencies) | Only the plugin's own package is re-imported - any dependencies which were already loaded continue to run the old code |
 | Plugins which include compiled (binary) extension modules | Compiled modules cannot be re-imported by a running process |
-| Plugins which add or change database models (via the [AppMixin](./mixins/app.md)) | Database migrations are not run automatically - run `invoke migrate` first, then restart the server |
+| Plugins which add or change database models (via the [AppMixin](./mixins/app.md)) | Database migrations are not run automatically - run `{{ invoke("migrate") }}` first, then restart the server |
 | Changes to plugins in a [local](#local-directory) or [custom](#custom-directory) plugin directory | Changes to plugin source files are not detected while the server is running |
 | Changes to plugin options in the [server configuration](../start/config.md#plugin-options) | Server configuration is only read at startup |
 
@@ -136,7 +185,7 @@ If a server process reloads its plugins, but still cannot reproduce the plugin r
 
 The error data lists the plugins (and versions) which are loaded by the affected process. After reporting the error, the affected process stops reloading its plugins until the registry state changes again, which prevents an endless reload loop between processes.
 
-To resolve this error, restart all InvenTree server and background worker processes.
+To resolve this error, [restart InvenTree](../start/manage.md#restart-inventree).
 
 !!! tip "Reload Plugins"
     The *Reload Plugins* button in the plugin settings view reloads the plugin registry for the web server process which handles the request. Other server processes only follow if the reload changes the plugin registry state (see above). If in doubt, restart the server.

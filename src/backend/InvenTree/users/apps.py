@@ -45,6 +45,12 @@ class UsersConfig(AppConfig):
             except Exception as e:  # pragma: no cover
                 logger.exception('Failed to update owners: %s', e)
 
+            if InvenTree.ready.isInTestMode():
+                # After loading apps (in testing mode), clear the ContentType cache
+                from django.contrib.contenttypes.models import ContentType
+
+                ContentType.objects.clear_cache()
+
     def update_owners(self):
         """Create an 'owner' object for each user and group instance."""
         from django.contrib.auth import get_user_model

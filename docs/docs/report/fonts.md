@@ -75,7 +75,7 @@ A font file (`.ttf`, `.otf`, `.woff` or `.woff2`) can be uploaded as a [report a
 
 Fonts can be loaded from a remote URL - for example, from [Google Fonts](https://fonts.google.com/). However, by default InvenTree **blocks** all remote `http://` and `https://` requests made while rendering a template. This is a security measure, which prevents report templates from being used to make requests from the InvenTree server (refer to the [security documentation](./index.md#security) for details).
 
-If a remote font is requested while URL fetching is disabled, the request is blocked, and the template falls back to a default font. A warning message is written to the server log.
+If a remote font is requested while URL fetching is disabled, the request is blocked, and the template falls back to a default font. A warning message is written to the [server log](../start/manage.md#server-logs).
 
 ### Enable URL Fetching
 
@@ -220,4 +220,4 @@ Then, update the `inventree-server` and `inventree-worker` services in `docker-c
 
 ### Bare Metal Installations
 
-For a bare metal installation, install the required fonts on the host system using the system package manager, or copy the font files into `/usr/local/share/fonts/` and run `fc-cache -f`. Restart the InvenTree server and background worker processes after installing new fonts.
+For a bare metal installation, install the required fonts on the host system using the system package manager, or copy the font files into `/usr/local/share/fonts/` and run `fc-cache -f`. [Restart InvenTree](../start/manage.md#restart-inventree) after installing new fonts.

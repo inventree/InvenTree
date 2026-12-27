@@ -18,9 +18,6 @@ The InvenTree docker image contains all the required system packages, python mod
 !!! tip "Docker Compose"
     The InvenTree container requires linking with other docker containers (such as a database backend, and a file server) for complete operation. Refer to the [docker compose](#docker-compose) instructions to get up and running
 
-!!! warning "Check the version"
-    Please make sure you are reading the [STABLE](https://docs.inventree.org/en/stable/start/docker/) documentation when using the stable docker image tags.
-
 !!! warning "Assumed Knowledge"
     A very basic understanding of [Docker](https://www.docker.com/) and [docker compose](https://docs.docker.com/compose/) is assumed, for the following setup guides.
 
@@ -44,21 +41,7 @@ InvenTree run-time configuration options described in the [configuration documen
 
 ### Persistent Data
 
-As docker containers are ephemeral, any *persistent* data must be stored in an external [volume](https://docs.docker.com/storage/volumes/). To simplify installation / implementation, all external data are stored in a single volume, arranged as follows:
-
-#### Media Files
-
-Uploaded media files are stored in the `media/` subdirectory of the external data volume.
-
-#### Static Files
-
-Static files required by the webserver are stored in the `static/` subdirectory of the external data volume.
-
-#### Configuration File
-
-As discussed in the [configuration documentation](./config.md), InvenTree run-time settings can be provided in a configuration file.
-
-By default, this file will be created as `config.yaml` in the external data volume.
+As docker containers are ephemeral, any *persistent* data must be stored in an external [volume](https://docs.docker.com/storage/volumes/). To simplify installation / implementation, all external data (including the configuration file, media files and static files) are stored in a single volume. Refer to [file locations](./manage.md#file-locations) for the layout of this volume.
 
 #### Secret Key
 
@@ -91,10 +74,7 @@ The production docker compose configuration outlined on this page uses [Caddy](h
 
 ### SSL Certificates
 
-The provided `Caddyfile` configuration file is setup to enable [Automatic HTTPS](https://caddyserver.com/docs/automatic-https) by default! All you have to do is specify a `https://` URL in the `INVENTREE_SITE_URL` variable.
-
-!!! warning "Standard Ports Required"
-    Automatic HTTPS requires that the Caddy container be reachable on the standard ports 80/443, so that it can complete a Let's Encrypt ACME challenge. This will not work if InvenTree is published on a non-standard port, or is running behind another reverse proxy. In those cases, terminate SSL at the external proxy instead, and run Caddy over plain HTTP - refer to [running behind an existing reverse proxy](./processes.md#integrating-with-existing-proxy).
+The provided `Caddyfile` can generate SSL certificates automatically - refer to the instructions to [enable HTTPS](./processes.md#enable-https).
 
 ### Containers
 
@@ -130,20 +110,24 @@ The `inventree-server` and `inventree-worker` containers support connection to a
 
 #### Bypassing Backup Procedure
 
-If you are connecting the docker container to a postgresql database newer than version `{{ config.extra.docker_postgres_version }}`, the [backup and restore commands](../start/backup.md) will fail due to a version mismatch. To bypass this issue when performing the `invoke update` command, add the `--skip-backup` flag.
+If you are connecting the docker container to a postgresql database newer than version `{{ config.extra.docker_postgres_version }}`, the [backup and restore commands](../start/backup.md) will fail due to a version mismatch. To bypass this issue when performing the `{{ invoke("update") }}` command, add the `--skip-backup` flag.
 
 ## Common Issues
 
 ### Volume Mapping
 
-When configuring a docker install, sometimes a misconfiguration can cause peculiar issues where it seems that the installation is functioning correctly, but uploaded files and plugins do not "persist" across sessions. In such cases, the "mounted" volume has not mapped to a directory on your local filesystem. This may occur if you have tried multiple setup options without clearing existing volume bindings.
+When configuring a docker install, sometimes a misconfiguration can cause peculiar issues where it seems that the installation is functioning correctly, but uploaded files and plugins do not "persist" across sessions. In such cases, the "mounted" volume has not mapped to a directory on your local filesystem.
 
-!!! tip "Start with a clean slate"
-    To prevent such issues, it is recommended that you start with a "clean slate" if you have previously configured an InvenTree installation under docker.
+Check that the `INVENTREE_EXT_VOLUME` variable in the `.env` file specifies the directory where your data is stored. A relative path (such as the default `./inventree-data`) is relative to the directory which contains the `docker-compose.yml` file, so starting InvenTree from a different directory results in a new, empty installation.
 
-If you have previously setup InvenTree, remove existing volume bindings using the following command:
+To display the directories which are mapped into each container, run:
 
-```docker volume rm -f inventree-production_inventree_data```
+```
+docker compose config
+```
+
+!!! warning "Sensitive Information"
+    The output of this command includes the values from your `.env` file, such as the database password.
 
 ## Docker Compose Customization
 
