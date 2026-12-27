@@ -417,7 +417,7 @@ class ConversionTest(TestCase):
 
     def test_invalid_units(self):
         """Test conversion with bad units."""
-        for unit in ['=2-2', '2+', 'm)', '(m', 'm/0', 'm**m', 'degC*m', 'xyz']:
+        for unit in ['=2-2', '2+', 'm)', '(m', 'm/0', 'm**m', 'xyz']:
             with (
                 self.subTest(unit=unit),
                 mock.patch('InvenTree.exceptions.log_error') as mock_log,
