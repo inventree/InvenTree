@@ -153,6 +153,27 @@ Icons can be rendered (using the [tabler icon set](https://tabler.io/icons)) as 
 
 See the `icon` macro in `./docs/main.py` for more information.
 
+### Invoke Commands
+
+Commands which use the `invoke` tool **must** be added with one of the macros below, rather than typed out directly. The macros check the command against `tasks.py`, and the documentation build fails if the task (or any of its options) does not exist. The command is only checked, not executed.
+
+To display a single command, use the `invoke` macro within a code block or inline code. The installation method can be provided as the second argument, to add the required prefix:
+
+| Macro | Output |
+| --- | --- |
+| `{{ invoke("backup") }}` | `invoke backup` |
+| `{{ invoke("backup", "docker") }}` | `docker compose run --rm inventree-server invoke backup` |
+| `{{ invoke("backup", "installer") }}` | `sudo inventree run invoke backup` |
+
+To display a set of tabs, showing the command for each installation method (Docker, Package Installer and Bare Metal), use the `invoke_tabs` macro. It must be placed on its own line - not indented, and not within a code block or inline code:
+
+```
+{{ invoke_tabs("backup") }}
+```
+
+If any of the tabs require additional information, write out the tabs in full, and use the `invoke` macro for the command within each tab.
+
+See the `invoke` and `invoke_tabs` macros in `./docs/main.py` for more information.
 
 ### Global variables
 

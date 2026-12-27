@@ -25,10 +25,10 @@ The API schema is also documented in the [API Schema](./schema.md) page.
 
 ### Generating Schema File
 
-If you want to generate the API schema file yourself. For example, to use with an external client, use the `invoke dev.schema` command. Run with the `-help` command to see available options.
+If you want to generate the API schema file yourself. For example, to use with an external client, use the `{{ invoke("dev.schema") }}` command. Run with the `--help` option to see available options.
 
 ```
-invoke dev.schema -help
+{{ invoke("dev.schema --help") }}
 ```
 
 

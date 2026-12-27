@@ -35,7 +35,7 @@ To enable django-silk profiling, ensure that the `debug_silk` option is set to `
 Once enabled, you can access the silk interface at the `/silk/` endpoint of your InvenTree instance.
 
 !!! tip "Run Migrations"
-    If you are enabling django-silk for the first time, you may need to run database migrations to create the necessary tables. You can do this by running `invoke migrate`.
+    If you are enabling django-silk for the first time, you may need to run database migrations to create the necessary tables. You can do this by running `{{ invoke("migrate") }}`.
 
 #### Detailed Profiling
 

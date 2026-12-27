@@ -223,7 +223,7 @@ The `filter_db_model` function allows for filtering of a database model based on
 
     Additionally, user accounts and global, user and plugin settings cannot be queried with `filter_db_model`. These tables are still required for normal rendering, so they remain reachable via relations (e.g. `order.created_by`).
 
-    This is defence-in-depth only: it works on whole tables, and templates remain [trusted](../concepts/threat_model.md).
+    This is defence-in-depth only: it works on whole tables, and templates remain [trusted](../project/threat_model.md).
 
 #### Example
 

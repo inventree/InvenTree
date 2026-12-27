@@ -35,48 +35,57 @@ If you are running an older version of invoke, ensure it is updated to the lates
 pip install -U invoke
 ```
 
-### Running from Command Line
+## Running Invoke Commands
 
-To run the `invoke` tool from the command line, you must be in the top-level InvenTree source directory. This is the directory that contains the [tasks.py]({{ sourcefile("tasks.py") }}) file.
+The way that `invoke` commands are run depends on how InvenTree was installed. For example, to run the `version` task:
 
-### Running in Docker Mode
+=== "Docker"
 
-If you have installed InvenTree via [docker](./docker_install.md), then you need to ensure that the `invoke` commands are called from within the docker container context.
+    Run the command inside the InvenTree container:
 
-For example, to run the `update` task, you might use the following command to run the `invoke` command - using the `docker compose` tool.
+    ```
+    {{ invoke("version", "docker") }}
+    ```
 
-```
-docker compose run --rm inventree-server invoke update
-```
+    !!! tip "Docker Directory"
+        All `docker compose` commands must be performed in the same directory as the [docker-compose.yml file](./docker_install.md#required-files)
 
-!!! note "Docker Compose Directory"
-    The `docker compose` command should be run from the directory where the `docker-compose.yml` file is located.
+=== "Package Installer"
 
-Alternatively, to manually run the command within the environment of the running docker container:
+    Add the `sudo inventree run` prefix to the command:
 
-```
-docker exec -it inventree-server invoke update
-```
+    ```
+    {{ invoke("version", "installer") }}
+    ```
 
-!!! note "Container Name"
-    The container name may be different depending on how you have configured the docker environment.
+    !!! info "User Account"
+        Use `sudo` from your own user account. The `inventree run` command then automatically switches to the `inventree` user, so that any new files have the correct ownership. Do not run the `invoke` command directly as the root user.
 
-### Running in Installer Mode
+=== "Bare Metal"
 
-If you have installed InvenTree using the [package installer](./installer.md), then you need to prefix all `invoke` commands with `inventree run`.
+    Switch to the `inventree` user, and activate the virtual environment:
 
-For example, to run the `update` task, use:
+    ```
+    sudo su inventree
+    cd /opt/inventree
+    source ./env/bin/activate
+    ```
 
-```
-inventree run invoke update
-```
+    Then, run the command from the top-level InvenTree source directory (which contains the [tasks.py]({{ sourcefile("tasks.py") }}) file):
+
+    ```
+    {{ invoke("version") }}
+    ```
+
+!!! info "Command Examples"
+    In places where this documentation only shows the `invoke` command itself, run it as shown above for your installation method.
 
 ## Available Tasks
 
-To display a list of the available InvenTree administration actions, run the following commands from the top level source directory:
+To display a list of the available InvenTree administration actions, run the following command:
 
 ```
-invoke --list
+{{ invoke("--list") }}
 ```
 
 This provides a list of the available invoke commands - also displayed below:
@@ -87,12 +96,12 @@ This provides a list of the available invoke commands - also displayed below:
 
 ### Task Information
 
-Each task has a brief description of its purpose, which is displayed when running the `invoke --list` command. To find more detailed information about a specific task, run the command with the `--help` flag.
+Each task has a brief description of its purpose, which is displayed when running the `{{ invoke("--list") }}` command. To find more detailed information about a specific task, run the command with the `--help` flag.
 
 For example, to find more information about the `update` task, run:
 
 ```
-invoke update --help
+{{ invoke("update --help") }}
 ```
 
 ```
@@ -113,7 +122,15 @@ Below are some common issues that users may encounter when using the `invoke` to
 
 ### Command 'invoke' not found
 
-If the `invoke` command does not work, it means that the invoke tool has not been [installed correctly](#installation).
+If the `invoke` command does not work, either the command was not run [in the correct way](#running-invoke-commands) for your installation method, or the invoke tool has not been [installed correctly](#installation).
+
+For a bare metal installation, check that the virtual environment is activated and that it contains the `invoke` tool:
+
+```
+which invoke
+```
+
+This should return a path inside the virtual environment (e.g. `/opt/inventree/env/bin/invoke`).
 
 ### Invoke Version
 
@@ -126,8 +143,4 @@ Ensure that the installed version of invoke is [up to date](#minimum-version).
 
 ### Can't find any collection named 'tasks'
 
-It means that the `invoke` tool is not able to locate the InvenTree task collection.
-
-- If running in docker, ensure that you are running the `invoke` command from within the [docker container](#running-in-docker-mode)
-- If running in installer mode, ensure that you are running the `invoke` command with the [correct prefix](#running-in-installer-mode)
-- If running via command line, ensure that you are running the `invoke` command from the [correct directory](#running-from-command-line)
+It means that the `invoke` tool is not able to locate the InvenTree task collection. Ensure that you are running the command [in the correct way](#running-invoke-commands) for your installation method. For a bare metal installation, the command must be run from the directory which contains the `tasks.py` file.

@@ -1,0 +1,26 @@
+# InvenTree background worker - see inventree.service for details
+
+[Unit]
+Description=InvenTree background worker
+# Start, stop and restart together with inventree.service
+PartOf=inventree.service
+Requires=inventree.service
+After=inventree.service network-online.target
+Wants=network-online.target
+
+[Service]
+User=inventree
+Group=inventree
+WorkingDirectory=/opt/inventree/src/backend/InvenTree
+ExecStart=/opt/inventree/env/bin/python manage.py qcluster
+Restart=always
+RestartSec=5
+
+# Hardening
+# Note: PrivateTmp is not enabled, as the 'invoke worker-health' command must be able to
+# read the heartbeat file, which the worker writes to the system temporary directory
+NoNewPrivileges=true
+ProtectSystem=full
+
+[Install]
+WantedBy=inventree.service

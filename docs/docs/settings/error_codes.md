@@ -12,16 +12,15 @@ Only stable / production releases of InvenTree include the frontend panel. This 
 If you want to use the frontend panel, you can either:
 
 - use a docker image that is version-tagged or the stable version
-- use a package version that is from the stable or version stream - if you are and it is not working, run `sudo inventree run invoke update` to re-run the upgrade
-- install node and yarn on the server to build the frontend with the [invoke](../start/invoke.md) task `int.frontend-build`
+- use a package version that is from the stable or version stream - if you are and it is not working, run `{{ invoke("update", "installer") }}` to re-run the upgrade
+- for a bare metal installation, use a release version (e.g. the `stable` branch) and run `{{ invoke("update") }}` to download the frontend, or [build the frontend](../start/install.md#build-user-interface) yourself - and then [restart InvenTree](../start/manage.md#restart-inventree)
 
 Raise an issue if none of these options work.
 
 ### INVE-E2
 **Wrong Invoke Path**
 
-The used invoke executable is the wrong one. InvenTree needs to have
-You probably have a reference to invoke or a directory with invoke in your PATH variable that is not in InvenTrees virtual environment. You can check this by running `which invoke` and `which python` in your installations base directory and compare the output. If they are not the same, you need to adjust your PATH variable to point to the correct virtual environment before it lists other directories with invoke.
+The incorrect `invoke` executable was called. You probably have a reference to invoke or a directory with invoke in your PATH variable that is not in InvenTrees virtual environment. You can check this by running `which invoke` and `which python` in your installations base directory and compare the output. If they are not the same, you need to adjust your PATH variable to point to the correct virtual environment before it lists other directories with invoke.
 
 ### INVE-E3
 **Report Context use custom QuerySet**
@@ -60,7 +59,7 @@ If you want to delete the email log, you need to get the [`INVENTREE_PROTECT_EMA
 ### INVE-E9
 **Transition handler error - Backend**
 An error occurred while discovering or executing a transition handler. This likely indicates a faulty or incompatible plugin.
-This error is raised by a plugin with the `TransitionMixin` and can be debugged by looking into the logs for more information.
+This error is raised by a plugin with the `TransitionMixin` and can be debugged by looking into the [server logs](../start/manage.md#server-logs) for more information.
 
 ### INVE-E10
 **Plugin cannot be uninstalled or deactivated - Backend**
@@ -89,7 +88,7 @@ An error occurred while reading the InvenTree configuration file. This might be 
 ### INVE-E14
 **Could not import Django**
 
-Django is not installed in the current Python environment. This means that the InvenTree backend is not running within the correct [python virtual environment](../start/index.md#virtual-environment) or that the required Python packages were not installed correctly.
+Django is not installed in the current Python environment. This means that the InvenTree backend is not running within the correct [python virtual environment](../start/install.md#create-virtual-environment) or that the required Python packages were not installed correctly.
 
 ### INVE-E15
 **Python version not supported**
@@ -124,7 +123,7 @@ If your installation is currently running a version of InvenTree older than `1.0
 
 An InvenTree process (web server or background worker) reloaded its plugins, but could not reproduce the plugin registry state published by another process. This typically means that the processes have loaded different plugins, or different versions of the same plugin - e.g. after a plugin (or one of its dependencies) was updated outside of InvenTree.
 
-The affected process stops reloading its plugins to prevent an endless reload loop. Restart all InvenTree server and background worker processes to resolve this error. See [reloading plugins](../plugins/install.md#reloading-plugins) for further information.
+The affected process stops reloading its plugins to prevent an endless reload loop. [Restart InvenTree](../start/manage.md#restart-inventree) to resolve this error. See [reloading plugins](../plugins/install.md#reloading-plugins) for further information.
 
 ### INVE-E21
 **Resource locked by another process - Backend**
@@ -133,7 +132,7 @@ An API request attempted to modify an object that is currently locked by another
 
 The request will return a `409 Conflict` response. Retry the request after the other process has completed its operation.
 
-#### INVE-E22
+### INVE-E22
 **Database migration files do not match this release - Backend**
 
 The database migration files on disk do not match the list of migration files which ship with this version of InvenTree. To protect your database, InvenTree refuses to run database migrations (or to merge conflicting migrations) until this is resolved.
@@ -151,11 +150,28 @@ To resolve this error:
 1. Make a backup of your database
 2. Move each listed unexpected file out of the `migrations` directory (keep a copy, rather than deleting it)
 3. If files are missing, reinstall the current InvenTree version
-4. Run the update again (e.g. `invoke update`)
+4. Run the update again (e.g. `{{ invoke("update") }}`)
 
 Migration files which have been applied to the database are tracked in the `django_migrations` database table. Removing an unexpected migration file which was already applied leaves its entry in this table, which is ignored. If an unexpected migration file made changes to the database schema, ask for help on [GitHub](https://github.com/inventree/InvenTree/issues) before removing it.
 
-If you are developing InvenTree, run `invoke migrate --detect` to update the migration manifest after creating migration files - see [migration files](../develop/contributing.md#migration-files).
+If you are developing InvenTree, run `{{ invoke("migrate --detect") }}` to update the migration manifest after creating migration files - see [migration files](../develop/contributing.md#migration-files).
+
+### INVE-E23
+**Static files could not be loaded - Backend/web**
+
+The user interface is installed, but the browser could not load the static files (e.g. JavaScript) which it requires. The InvenTree web server does not deliver these files in a production environment - they must be served by a [proxy server](../start/processes.md#proxy-server).
+
+Check the following:
+
+- Access InvenTree via the address of the proxy server (the [site URL](../start/config.md#site-url)), and not directly via the port of the InvenTree web server (e.g. port 8000)
+- The proxy server is running, and is configured to serve the `/static/` path from the InvenTree static files directory. For a bare metal installation, refer to the [proxy server setup instructions](../start/install.md#configure-proxy-server)
+- The user account which runs the proxy server can read the static files directory
+- The static files are up to date - run `{{ invoke("update") }}` (or `{{ invoke("static") }}`) to collect them again
+- If InvenTree has just been updated, reload the page to clear any outdated files from the browser
+
+To identify the cause, open the network tab of the browser developer tools and reload the page. Requests to `/static/` which are redirected (status 302) have reached the InvenTree web server, and are not being handled by the proxy server.
+
+This message may also be displayed briefly if the page is slow to load.
 
 ## Warning Codes
 
@@ -192,7 +208,7 @@ It is recommended to run InvenTree in production mode for better security and pe
 ### INVE-W5
 **Background worker process not running - Backend**
 
-The background worker seems to not be running. This is detected by a heartbeat that runs all 5 minutes - this error triggers after not being run in the last 10 minutes.
+The background worker seems to not be running. The worker runs a "heartbeat" task every minute - this warning is raised if the task has not been run in the last 10 minutes.
 Check if the process for background workers is running and reaching the database. Steps vary between deployment methods.
 See [Background Worker Information](../start/processes.md#background-worker).
 
@@ -200,7 +216,7 @@ See [Background Worker Information](../start/processes.md#background-worker).
 ### INVE-W6
 **Server restart required - Backend**
 
-The server needs a restart due to changes in settings. Steps very between deployment methods.
+The server needs a restart due to changes in settings. Refer to the instructions to [restart InvenTree](../start/manage.md#restart-inventree) for your installation method.
 
 
 ### INVE-W7
@@ -215,7 +231,7 @@ See [Email information](../start/config.md#email-settings).
 
 There are database migrations waiting to be applied. This might lead to integrity and availability issues. Applying migrations as soon as possible is recommended.
 
-Some deployment methods support [auto applying of updates](../start/config.md#auto-update). See also [Perform Database Migrations](../start/install.md#perform-database-migrations).
+Some deployment methods support [auto applying of updates](../start/config.md#auto-update). See also [Updating InvenTree](../start/update.md).
 Steps very between deployment methods.
 
 
@@ -231,13 +247,6 @@ The warning text will show the recommended command for intended use.
 A configuration file is not in the recommended directory. This might lead to issues with the deployment method you are using. It might also lead to confusion.
 
 The warning text will show the recommended directory for your deployment method.
-
-### INVE-W10
-**Exception during mail delivery - Backend**
-
-Collective exception for errors that occur during mail delivery. This might be caused by a misconfiguration of the email provider or a network issue.
-These issues are raised directly from the mail backend so it is unlikely that the error is caused by django or InvenTree itself.
-Check the logs for more information.
 
 ### INVE-W11
 **Registration cannot be enabled because of email settings - Backend**
@@ -316,7 +325,7 @@ An active plugin makes use of a plugin integration (mixin) which is disabled in 
 
 The message lists each affected plugin, together with the plugin settings which need to be enabled. Enable the listed settings in the [plugin settings](./global.md#plugin-settings) (a server restart may be required), or deactivate the plugin if it is not needed.
 
-If the check itself fails, the message "Unable to check plugin integrations" is shown instead. Check the server log for details.
+If the check itself fails, the message "Unable to check plugin integrations" is shown instead. Check the [server logs](../start/manage.md#server-logs) for details.
 
 ### INVE-W23
 **Allowed hosts is set to allow all hosts - Backend**
@@ -326,6 +335,13 @@ The `INVENTREE_ALLOWED_HOSTS` / `allowed_hosts` setting contains `*`, which allo
 It is recommended to remove `*` and set the [site URL](../start/config.md#site-url) instead; the host of the site URL is allowed automatically. Any additional host names can be added to the allowed hosts list - see the [allowed hosts settings](../start/config.md#allowed-hosts).
 
 This warning is also shown in [debug mode](../start/config.md#debug-mode), where all hosts are allowed if no allowed hosts are specified.
+
+### INVE-W24
+**Exception during mail delivery - Backend**
+
+Collective exception for errors that occur during mail delivery. This might be caused by a misconfiguration of the email provider or a network issue.
+These issues are raised directly from the mail backend so it is unlikely that the error is caused by django or InvenTree itself.
+Check the [server logs](../start/manage.md#server-logs) for more information.
 
 ## Information Codes
 
