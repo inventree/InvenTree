@@ -80,28 +80,33 @@ class ApiCallCompatibilityTest(TestCase):
     """Existing plugins must keep working without changes."""
 
     def test_currency_exchange(self, m):
-        """The builtin currency exchange plugin sends exactly the same request as before."""
+        """The builtin currency exchange plugin works through the default request pipeline."""
         plugin = CurrencyPlugin()
 
         self.assertTrue(plugin.has_api_call)
 
+        url = 'https://api.frankfurter.dev/v2/rates'
+
         m.get(
-            'https://api.frankfurter.app/latest',
-            json={'rates': {'USD': 0.65, 'EUR': 0.6}},
+            url,
+            json=[
+                {'date': '2026-12-24', 'base': 'AUD', 'quote': 'USD', 'rate': 0.65},
+                {'date': '2026-12-24', 'base': 'AUD', 'quote': 'EUR', 'rate': 0.6},
+            ],
         )
 
         rates = plugin.update_exchange_rates('AUD', ['USD', 'EUR'])
 
         self.assertEqual(rates, {'USD': 0.65, 'EUR': 0.6, 'AUD': 1.0})
         self.assertEqual(
-            m.last_request.url, 'https://api.frankfurter.app/latest?from=AUD&to=USD,EUR'
+            m.last_request.url, f'{url}?base=AUD&quotes=USD,EUR&providers=ECB'
         )
         self.assertEqual(m.last_request.headers['Content-Type'], 'application/json')
         self.assertNotIn('Authorization', m.last_request.headers)
         self.assertEqual(plugin.last.status, api.ApiCallStatus.SUCCESS)
 
         # Server error: no exception, an empty result, and a recorded failure
-        m.get('https://api.frankfurter.app/latest', status_code=500)
+        m.get(url, status_code=500)
         self.assertEqual(plugin.update_exchange_rates('AUD', ['USD']), {})
         self.assertEqual(plugin.last.status, api.ApiCallStatus.HTTP_ERROR)
         self.assertEqual(plugin.last.status_code, 500)
