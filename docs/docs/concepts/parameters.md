@@ -184,11 +184,92 @@ Parameter sorting takes unit conversion into account, meaning that values provid
 
 {{ image("part/part_sorting_units.png", "Sort by Parameter Units") }}
 
-### Selection Lists
+## Selection Lists
 
-Selection Lists can be used to add a large number of predefined values to a parameter template. This can be useful for parameters which must be selected from a large predefined list of values (e.g. a list of standardized color codes). Choices on templates are limited to 5000 characters, selection lists can be used to overcome this limitation.
+A *selection list* is a reusable, centrally managed set of allowed values which can be linked to one or more [parameter templates](#parameter-templates). Any parameter created against a linked template must take one of the values in the list.
 
-It is possible that plugins lock selection lists to ensure a known state.
+Selection lists are useful when:
 
+- The set of allowed values is large (e.g. a list of standardized color codes, package types or material grades). The `Choices` field on a parameter template is limited to 5000 characters, whereas a selection list has no limit on the number of entries.
+- The same set of values is shared by multiple parameter templates, and should be maintained in a single place.
+- Each value needs a human-readable label or description, in addition to the stored value.
+- The values are maintained by an external system (via the API or a plugin), rather than by hand.
 
-Administration of lists can be done through the `Parameter` section in the [Admin Center](../settings/admin.md#admin-center) or via the API.
+### Selection List Attributes
+
+Each selection list has the following attributes:
+
+| Attribute | Description |
+| --- | --- |
+| Name | The name of the selection list (*must be unique*) |
+| Description | Optional description of the selection list |
+| Active | Inactive lists cannot be selected when creating or editing a parameter template |
+| Locked | A locked list (and its entries) cannot be modified via the API or the user interface. Refer to [locked selection lists](#locked-selection-lists) |
+| Source Plugin | Optional link to the plugin which provides (and maintains) this list |
+| Source String | Optional free-text string identifying the source of the list data (for example, an external URL or identifier used by a plugin) |
+
+### Selection List Entries
+
+Each selection list contains a number of *entries*, which define the allowed values. Each entry has the following attributes:
+
+| Attribute | Description |
+| --- | --- |
+| Value | The value which is stored against a parameter when this entry is selected. Values must be unique within a given list |
+| Label | The human-readable label which is displayed when selecting this entry |
+| Description | Optional description of the entry, displayed alongside the label |
+| Active | Only active entries are valid choices for a parameter value |
+
+!!! info "Value vs Label"
+    When a parameter value is selected from a selection list, the entry *value* (not the label) is stored as the parameter data. The label and description are used only to help the user pick the correct entry. Parameter tables, parametric filtering, exports and reports all operate on the stored value.
+
+### Managing Selection Lists
+
+Selection lists are managed via the *Selection Lists* panel (in the *PLM* group) of the [Admin Center](../settings/admin.md#admin-center). Only staff users can create, edit or delete selection lists and their entries - all other users have read-only access.
+
+- To create a new list, click the {{ icon("plus") }} button above the table and fill out the list attributes.
+- Click on a list to open it. From here, the list attributes can be edited, and entries can be added, edited and deleted.
+- Entries can be searched (by label or description), and multiple entries can be selected and deleted at once.
+
+### Linking to a Parameter Template
+
+To restrict a parameter template to the values in a selection list, edit the template and select the list in the `Selection List` field. Only *active* selection lists are available for selection. A single selection list can be linked to any number of parameter templates.
+
+!!! warning "Choices and Selection Lists"
+    A parameter template should use *either* the `Choices` field *or* a `Selection List`, not both. Leave the `Choices` field empty when linking a selection list to a template.
+
+### Entering Parameter Values
+
+When creating or editing a parameter whose template is linked to a selection list, the value field is displayed as a searchable dropdown, listing the *active* entries in the list by label (and description). The selected entry's value is saved as the parameter data.
+
+The same dropdown is used when setting a default value for a [category parameter template](../settings/global.md#category-parameters).
+
+Parameter values are validated against the selection list on the server, so the same restriction applies to values entered via the API or the [data importer](./data_import.md). A value which does not match the `value` of an active entry in the list is rejected with an *"Invalid choice for parameter value"* error. Note that this comparison is exact (and case-sensitive) and is made against the entry *value*, not its label.
+
+### Changing a Selection List
+
+Existing parameter values are stored as plain text, and are *not* updated when a selection list changes. In particular:
+
+- **Editing an entry value** does not change any parameters which already use the old value.
+- **Deactivating or deleting an entry** does not remove or change existing parameters which use that value. However, those parameters will fail validation the next time they are edited, until a valid value is selected.
+- **Editing an entry label or description** is safe, as these are not stored against parameters.
+- **Deleting a selection list** deletes all of its entries, and unlinks it from any parameter templates. The templates (and any existing parameters) are retained, but parameter values are no longer restricted to the values from the list.
+
+To retire a value without affecting existing data, mark the entry as *inactive* rather than deleting it. Inactive entries are no longer offered when entering new values, but remain visible in the list for reference.
+
+### Locked Selection Lists
+
+A selection list can be marked as *locked*. This is intended for lists whose contents are maintained by a plugin or an external system, where manual changes would be overwritten or cause the list to drift from its source.
+
+When a list is locked:
+
+- The list attributes cannot be edited via the API or user interface (including unlocking the list)
+- Entries cannot be added, edited or deleted via the API or user interface
+- A *Locked* notice is displayed when viewing the list in the Admin Center
+
+The `locked` flag is not available in the user interface. A list can only be locked (or unlocked) by a plugin, or by a system administrator via the Django admin interface.
+
+### Plugin Provided Lists
+
+A plugin can create and maintain its own selection lists, for example to synchronize a list of values from an external data source. Such a list typically sets the `Source Plugin` field to the providing plugin, uses the `Source String` field to record where the data came from, and is marked as [locked](#locked-selection-lists) so that it is not modified manually.
+
+As a plugin operates directly on the database models, it can update the entries of a locked list (for example, from a [scheduled task](../plugins/mixins/schedule.md)).

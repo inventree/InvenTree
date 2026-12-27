@@ -92,11 +92,18 @@ class SampleValidatorPluginTest(InvenTreeAPITestCase, InvenTreeTestCase):
         self.bom_item.set_quantity(3.14159)
         self.bom_item.save()
 
+        # With the setting disabled, the description can still be shortened
+        plg.set_setting('PREVENT_DESCRIPTION_SHORTENING', False)
+        prt.description = prt.description[:-1]
+        prt.save()
+
         # Test that we *cannot* set a part description to a shorter value
+        plg.set_setting('PREVENT_DESCRIPTION_SHORTENING', True)
         prt.description = prt.description[:-1]
         with self.assertRaises(ValidationError):
             prt.save()
 
+        plg.set_setting('PREVENT_DESCRIPTION_SHORTENING', False)
         self.enable_plugin(False)
 
     def test_validate_part_name(self):
@@ -108,11 +115,85 @@ class SampleValidatorPluginTest(InvenTreeAPITestCase, InvenTreeTestCase):
         # Set the part description short
         self.part.description = 'x'
 
+        # The rule is disabled by default
+        plg.set_setting('PART_NAME_SHORTER_THAN_DESCRIPTION', False)
+        self.part.save()
+
+        plg.set_setting('PART_NAME_SHORTER_THAN_DESCRIPTION', True)
+
         with self.assertRaises(ValidationError):
             self.part.save()
 
+        plg.set_setting('PART_NAME_SHORTER_THAN_DESCRIPTION', False)
         self.enable_plugin(False)
         self.part.save()
+
+    def test_illegal_part_chars(self):
+        """Test the ILLEGAL_PART_CHARS setting."""
+        self.enable_plugin(True)
+        plg = self.get_plugin()
+        self.assertIsNotNone(plg)
+
+        # No illegal characters by default
+        self.part.name = 'Test Part (assembled)'
+        self.part.save()
+
+        plg.set_setting('ILLEGAL_PART_CHARS', '()')
+
+        with self.assertRaises(ValidationError):
+            self.part.save()
+
+        plg.set_setting('ILLEGAL_PART_CHARS', '')
+        self.enable_plugin(False)
+
+    def test_default_settings(self):
+        """With default settings, the plugin does not reject or alter anything.
+
+        This allows the plugin to be safely activated on a shared (test) server.
+        """
+        self.enable_plugin(True)
+        plg = self.get_plugin()
+        self.assertIsNotNone(plg)
+
+        # Part with a name longer than the description, and "illegal" characters
+        self.part.name = 'A long part name (with brackets) & symbols!'
+        self.part.description = 'x'
+        self.part.save()
+
+        # Shorten the description
+        self.part.description = ''
+        self.part.save()
+
+        # Batch codes and serial numbers are not restricted
+        plg.validate_batch_code('X123', None)
+        plg.validate_serial_number('10', self.part)
+
+        # Default serial number incrementing and batch code generation is used
+        self.assertIsNone(plg.increment_serial_number('9'))
+        self.assertIsNone(plg.generate_batch_code())
+
+        self.enable_plugin(False)
+
+    def test_serial_multiple_of_5(self):
+        """Test the SERIAL_SKIP_MULTIPLE_OF_5 setting."""
+        self.enable_plugin(True)
+        plg = self.get_plugin()
+        self.assertIsNotNone(plg)
+
+        plg.set_setting('SERIAL_SKIP_MULTIPLE_OF_5', True)
+
+        with self.assertRaises(ValidationError):
+            plg.validate_serial_number('10', self.part)
+
+        plg.validate_serial_number('11', self.part)
+        plg.validate_serial_number('ABC', self.part)
+
+        self.assertEqual(plg.increment_serial_number('9'), '11')
+        self.assertEqual(plg.increment_serial_number('11'), '12')
+        self.assertIsNone(plg.increment_serial_number('ABC'))
+
+        plg.set_setting('SERIAL_SKIP_MULTIPLE_OF_5', False)
+        self.enable_plugin(False)
 
     def test_validate_ipn(self):
         """Test the validate_ipn function."""
@@ -253,6 +334,7 @@ class SampleValidatorPluginTest(InvenTreeAPITestCase, InvenTreeTestCase):
         self.enable_plugin(True)
         plg = self.get_plugin()
         self.assertIsNotNone(plg)
+        plg.set_setting('SAMPLE_BATCH_CODE', True)
 
         code = plg.generate_batch_code()
         self.assertIsInstance(code, str)
@@ -261,6 +343,7 @@ class SampleValidatorPluginTest(InvenTreeAPITestCase, InvenTreeTestCase):
     def test_api_batch(self):
         """Test the batch code validation API."""
         self.enable_plugin(True)
+        self.get_plugin().set_setting('SAMPLE_BATCH_CODE', True)
         url = reverse('api-generate-batch-code')
 
         response = self.post(url)

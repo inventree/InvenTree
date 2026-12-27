@@ -10,11 +10,14 @@ module, this file is imported (and cached) only once per build process:
 - Generated data files are loaded lazily, and reloaded only if they change on disk
 - Observed settings / status codes are accumulated across all pages of the build
 - The 'on_config' hook values are computed once (for generators without hook support)
+- The invoke tasks (used to validate documented commands) are loaded from 'tasks.py' once
 """
 
 import importlib.util
 import json
 import os
+import shlex
+import sys
 import threading
 from pathlib import Path
 from typing import Any, Optional
@@ -23,6 +26,7 @@ import yaml
 
 HERE = Path(__file__).parent
 GENERATED_DIR = HERE.joinpath('generated')
+TASKS_FILE = HERE.parent.joinpath('tasks.py')
 
 # Files where we *store* information on what has been documented during the build.
 # These are checked after the build completes (see 'on_post_build' in docs/hooks.py)
@@ -40,6 +44,9 @@ _observed_status_codes: dict[str, bool] = {}
 
 # Cached result of the 'on_config' hook
 _hook_config: Optional[dict] = None
+
+# Cached parser contexts for the invoke tasks: (mtime, contexts)
+_invoke_contexts: Optional[tuple[float, list]] = None
 
 
 def print_build_environment():
@@ -190,6 +197,84 @@ def hook_config(site_url: Optional[str] = None) -> dict:
             _hook_config = hooks.on_config({'site_url': site_url})
 
         return _hook_config
+
+
+def invoke_contexts() -> list:
+    """Return the invoke parser contexts (one per task) defined in 'tasks.py'.
+
+    The tasks are reloaded only if the file has been modified. No tasks are executed.
+    """
+    global _invoke_contexts
+
+    from invoke import Collection
+
+    mtime = TASKS_FILE.stat().st_mtime
+
+    with _lock:
+        if _invoke_contexts and _invoke_contexts[0] == mtime:
+            return _invoke_contexts[1]
+
+        # Note: The environment checks in tasks.py only run if the module is named 'tasks'
+        spec = importlib.util.spec_from_file_location(
+            'inventree_docs_tasks', TASKS_FILE
+        )
+        assert spec is not None
+        tasks = importlib.util.module_from_spec(spec)
+        assert spec.loader is not None
+
+        # Importing tasks.py installs a custom exception hook, which is not wanted here
+        excepthook = sys.excepthook
+
+        try:
+            spec.loader.exec_module(tasks)
+        finally:
+            sys.excepthook = excepthook
+
+        contexts = Collection.from_module(tasks).to_contexts()
+        _invoke_contexts = (mtime, contexts)
+
+        return contexts
+
+
+def check_invoke_command(command: str):
+    """Check that an invoke command matches the tasks defined in 'tasks.py'.
+
+    The command is parsed (but not executed) by invoke itself, which checks the
+    task name, the option names, and that a value is provided where required.
+
+    Arguments:
+        command: The command to check, without the leading 'invoke'
+
+    Raises:
+        ValueError: If the command is not valid
+    """
+    from invoke.exceptions import ParseError
+    from invoke.parser import Parser
+
+    contexts = invoke_contexts()
+    args = shlex.split(command)
+
+    if not args:
+        raise ValueError('No invoke task specified')
+
+    # Options which are provided by invoke itself, rather than by a task
+    if args == ['--list']:
+        return
+
+    if len(args) == 2 and args[1] == '--help':
+        names = {name for ctx in contexts for name in [ctx.name, *ctx.aliases]}
+
+        if args[0] not in names:
+            raise ValueError(
+                f"Invalid command 'invoke {command}': no task named '{args[0]}'"
+            )
+
+        return
+
+    try:
+        Parser(contexts=contexts).parse_argv(args)
+    except ParseError as exc:
+        raise ValueError(f"Invalid command 'invoke {command}': {exc}") from exc
 
 
 print_build_environment()

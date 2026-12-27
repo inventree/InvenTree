@@ -490,6 +490,83 @@ class SalesOrderTest(InvenTreeAPITestCase):
         self.order.refresh_from_db()
         self.assertEqual(self.order.status, status.SalesOrderStatus.COMPLETE)
 
+    def test_reallocate_remainder_after_partial_shipment(self):
+        """Release only the unshipped stock for allocation to another order."""
+        self.assignRole('sales_order.delete')
+        self.assignRole('stock.view')
+        stock = StockItem.objects.create(part=self.part, quantity=50)
+        pending = SalesOrderShipment.objects.create(
+            order=self.order, reference='SO-002'
+        )
+        shipped = SalesOrderAllocation.objects.create(
+            line=self.line, shipment=self.shipment, item=stock, quantity=20
+        )
+        reserved = SalesOrderAllocation.objects.create(
+            line=self.line, shipment=pending, item=stock, quantity=30
+        )
+        self.order.issue_order()
+        self.post(
+            reverse('api-so-shipment-ship', kwargs={'pk': self.shipment.pk}),
+            {},
+            expected_code=200,
+        )
+
+        # Shipping splits off 20 units, leaving the remaining 30 reserved.
+        stock.refresh_from_db()
+        self.assertEqual(stock.quantity, 30)
+        self.assertEqual(stock.unallocated_quantity(), 0)
+
+        other_order = SalesOrder.objects.create(
+            customer=self.customer, reference='SO-1235'
+        )
+        other_line = SalesOrderLineItem.objects.create(
+            order=other_order, part=self.part, quantity=30
+        )
+        other_shipment = SalesOrderShipment.objects.create(
+            order=other_order, reference='1'
+        )
+        url = reverse('api-so-allocate', kwargs={'pk': other_order.pk})
+        data = {
+            'shipment': other_shipment.pk,
+            'items': [
+                {'line_item': other_line.pk, 'stock_item': stock.pk, 'quantity': 30}
+            ],
+        }
+
+        # Use the same stock filter as the sales order allocation form.
+        stock_url = reverse('api-stock-list')
+        filters = {'part': self.part.pk, 'available': True}
+        available = self.get(stock_url, filters).data
+        self.assertNotIn(stock.pk, [item['pk'] for item in available])
+
+        self.delete(
+            reverse('api-so-allocation-list'),
+            {'items': [reserved.pk]},
+            expected_code=200,
+        )
+        stock.refresh_from_db()
+        self.assertEqual(stock.unallocated_quantity(), 30)
+        available = self.get(stock_url, filters).data
+        self.assertIn(stock.pk, [item['pk'] for item in available])
+
+        self.post(url, data, format='json', expected_code=201)
+        self.assertEqual(other_line.allocations.get(item=stock).quantity, 30)
+        self.assertEqual(stock.unallocated_quantity(), 0)
+
+        # Reallocating the remainder must leave the customer's stock intact.
+        self.line.refresh_from_db()
+        self.assertEqual(self.line.shipped, 20)
+        shipped.refresh_from_db()
+        self.assertEqual(shipped.item.quantity, 20)
+        self.assertEqual(shipped.item.customer, self.customer)
+        self.assertEqual(shipped.item.sales_order, self.order)
+        self.assertEqual(
+            stock_history(
+                shipped.item, event_type=StockHistoryCode.SHIPPED_AGAINST_SALES_ORDER
+            ).count(),
+            1,
+        )
+
     def test_complete_shipment_task_is_idempotent(self):
         """Duplicate execution of the shipment completion task must not double-ship.
 

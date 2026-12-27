@@ -10,19 +10,42 @@ class SampleValidatorPlugin(SettingsMixin, ValidationMixin, InvenTreePlugin):
     """A sample plugin class for demonstrating custom validation functions.
 
     Simple of examples of custom validator code.
+
+    Note: Every validation rule (and the custom batch code / serial number
+    generation) is disabled by default, and must be enabled via the plugin
+    settings. This means that the plugin can be safely activated (e.g. on a
+    shared test server) without affecting unrelated operations.
     """
 
     NAME = 'SampleValidator'
     SLUG = 'validator'
     TITLE = 'Sample Validator Plugin'
     DESCRIPTION = 'A sample plugin for demonstrating custom validation functionality'
-    VERSION = '0.5.0'
+    VERSION = '0.6.0'
 
     SETTINGS = {
         'ILLEGAL_PART_CHARS': {
             'name': 'Illegal Part Characters',
-            'description': 'Characters which are not allowed to appear in Part names',
-            'default': '!@#$%^&*()~`',
+            'description': 'Characters which are not allowed to appear in Part names (e.g. !@#$%^&*()~`)',
+            'default': '',
+        },
+        'PART_NAME_SHORTER_THAN_DESCRIPTION': {
+            'name': 'Name Shorter Than Description',
+            'description': 'Part description cannot be shorter than the part name',
+            'default': False,
+            'validator': bool,
+        },
+        'PREVENT_DESCRIPTION_SHORTENING': {
+            'name': 'Prevent Description Shortening',
+            'description': 'Part description cannot be shortened once it has been set',
+            'default': False,
+            'validator': bool,
+        },
+        'PARAMETER_MAX_DIMENSION': {
+            'name': 'Maximum Dimension',
+            'description': "Values for 'length' and 'width' parameters must be less than 100",
+            'default': False,
+            'validator': bool,
         },
         'IPN_MUST_CONTAIN_Q': {
             'name': 'IPN Q Requirement',
@@ -42,10 +65,22 @@ class SampleValidatorPlugin(SettingsMixin, ValidationMixin, InvenTreePlugin):
             'default': False,
             'validator': bool,
         },
+        'SERIAL_SKIP_MULTIPLE_OF_5': {
+            'name': 'Skip Multiples of 5',
+            'description': 'Integer serial numbers cannot be a multiple of 5 (and are skipped when incrementing)',
+            'default': False,
+            'validator': bool,
+        },
         'BATCH_CODE_PREFIX': {
             'name': 'Batch prefix',
-            'description': 'Required prefix for batch code',
-            'default': 'B',
+            'description': 'Required prefix for batch code (leave blank to allow any batch code)',
+            'default': '',
+        },
+        'SAMPLE_BATCH_CODE': {
+            'name': 'Sample Batch Code',
+            'description': 'Generate batch codes using the sample batch code format',
+            'default': False,
+            'validator': bool,
         },
         'BOM_ITEM_INTEGER': {
             'name': 'Integer Bom Quantity',
@@ -90,7 +125,11 @@ class SampleValidatorPlugin(SettingsMixin, ValidationMixin, InvenTreePlugin):
         if isinstance(instance, part.models.Part):
             # If the part description is being updated, prevent it from being reduced in length
 
-            if deltas and 'description' in deltas:
+            if (
+                deltas
+                and 'description' in deltas
+                and self.get_setting('PREVENT_DESCRIPTION_SHORTENING')
+            ):
                 old_desc = deltas['description']['old']
                 new_desc = deltas['description']['new']
 
@@ -111,15 +150,17 @@ class SampleValidatorPlugin(SettingsMixin, ValidationMixin, InvenTreePlugin):
         """Custom validation for Part name field.
 
         Rules:
-        - Name must be shorter than the description field
-        - Name cannot contain illegal characters
+        - Name must be shorter than the description field (if enabled)
+        - Name cannot contain illegal characters (if specified)
 
         These examples are silly, but serve to demonstrate how the feature could be used.
         """
-        if len(part.description) < len(name):
+        if self.get_setting('PART_NAME_SHORTER_THAN_DESCRIPTION') and len(
+            part.description or ''
+        ) < len(name):
             self.raise_error('Part description cannot be shorter than the name')
 
-        illegal_chars = self.get_setting('ILLEGAL_PART_CHARS')
+        illegal_chars = self.get_setting('ILLEGAL_PART_CHARS') or ''
 
         for c in illegal_chars:
             if c in name:
@@ -138,8 +179,15 @@ class SampleValidatorPlugin(SettingsMixin, ValidationMixin, InvenTreePlugin):
 
         These examples are silly, but serve to demonstrate how the feature could be used
         """
+        if not self.get_setting('PARAMETER_MAX_DIMENSION'):
+            return
+
         if parameter.template.name.lower() in ['length', 'width']:
-            d = int(data)
+            try:
+                d = float(data)
+            except (TypeError, ValueError):
+                self.raise_error('Value must be a number')
+
             if d >= 100:
                 self.raise_error('Value must be less than 100')
 
@@ -158,18 +206,24 @@ class SampleValidatorPlugin(SettingsMixin, ValidationMixin, InvenTreePlugin):
                 self.raise_error('Serial number must start with same letter as part')
 
         # Prevent serial numbers which are a multiple of 5
-        try:
-            sn = int(serial)
-            if sn % 5 == 0:
+        if self.get_setting('SERIAL_SKIP_MULTIPLE_OF_5'):
+            try:
+                sn = int(serial)
+            except ValueError:
+                sn = None
+
+            if sn is not None and sn % 5 == 0:
                 self.raise_error('Serial number cannot be a multiple of 5')
-        except ValueError:
-            pass
 
     def increment_serial_number(self, serial: str, part=None, **kwargs):
         """Increment a serial number.
 
         These examples are silly, but serve to demonstrate how the feature could be used
         """
+        if not self.get_setting('SERIAL_SKIP_MULTIPLE_OF_5'):
+            # Defer to the next plugin or builtin functionality
+            return None
+
         try:
             sn = int(serial)
             sn += 1
@@ -212,6 +266,10 @@ class SampleValidatorPlugin(SettingsMixin, ValidationMixin, InvenTreePlugin):
 
     def generate_batch_code(self, **kwargs):
         """Generate a new batch code."""
+        if not self.get_setting('SAMPLE_BATCH_CODE'):
+            # Defer to the next plugin or builtin functionality
+            return None
+
         now = datetime.now()
         batch = f'SAMPLE-BATCH-{now.year}:{now.month}:{now.day}'
 

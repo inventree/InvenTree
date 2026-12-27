@@ -10,7 +10,7 @@ Transfer orders provide a method for requesting stock to be moved from one locat
 
 Transfer orders are **disabled by default**. To use transfer orders, enable the {{ globalsetting("TRANSFERORDER_ENABLED", short=True) }} setting (see [Transfer Order Settings](#transfer-order-settings) below).
 
-Access to transfer orders is controlled by the *Transfer Order* [role](../settings/permissions.md#roles). Users without the *view* permission for this role cannot see transfer orders, and the *change* permission is required to issue, complete, hold or cancel an order, and to allocate stock against it.
+Access to transfer orders is controlled by the *Transfer Order* [role](../concepts/permissions.md#roles). Users without the *view* permission for this role cannot see transfer orders, and the *change* permission is required to issue, complete, hold or cancel an order, and to allocate stock against it.
 
 ### View Transfer Orders
 

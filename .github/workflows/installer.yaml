@@ -1,0 +1,211 @@
+# Runs the installer script on a clean system, and checks that InvenTree is up and running
+#
+# Two scenarios are tested:
+# - install: New installation of the code in this repository
+# - update: Installation of the latest stable release, which is then updated to the code in this repository
+#
+# The installer script (contrib/install.sh) installs the "inventree" package via apt,
+# and the scripts in that package (contrib/packager.io) then perform the actual setup.
+# To test the code in this repository (and not the latest release), the package is built here,
+# and provided to the installer script via a local apt repository.
+
+name: Installer
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/installer.yaml"
+      - "contrib/install.sh"
+      - "contrib/installer/**"
+      - "contrib/packager.io/**"
+      - ".pkgr.yml"
+      - "tasks.py"
+      - "src/backend/InvenTree/config_template.yaml"
+
+permissions:
+  contents: read
+
+env:
+  INVENTREE_SITE_URL: http://localhost
+  # Custom settings, which must be retained when updating
+  CUSTOM_DB: /opt/inventree/data/custom.sqlite3
+  CUSTOM_BACKUP_DIR: /opt/inventree/data/custom_backup
+  CUSTOM_CHECK: .default_locale == "de" and .customize.login_message == "Custom message"
+
+jobs:
+  install:
+    name: ${{ matrix.scenario }}
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [install, update]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare package
+        id: prepare
+        run: |
+          VERSION=$(grep -oP "^INVENTREE_SW_VERSION = '\K[^']+" src/backend/InvenTree/InvenTree/version.py)
+          # Debian version, e.g. '1.8.0 dev' -> '1.8.0~dev'
+          echo "version=${VERSION// /\~}" >> "$GITHUB_OUTPUT"
+          {
+            echo "$VERSION"
+            echo "INVENTREE_COMMIT_HASH='${GITHUB_SHA::7}'"
+            echo "INVENTREE_COMMIT_SHA='${GITHUB_SHA}'"
+            echo "INVENTREE_PKG_INSTALLER='PKG'"
+          } > VERSION
+          # The frontend is not included - mark it as up to date, so that the installer does not try to download it
+          mkdir -p src/backend/InvenTree/web/static/web/.vite
+          echo "$GITHUB_SHA" > src/backend/InvenTree/web/static/web/.vite/sha.txt
+          # Replaced by the steps above, same as in release.yaml
+          echo "#!/bin/bash" > contrib/packager.io/before.sh
+      - name: Build package
+        uses: pkgr/action/package@6920e31910ddb146cbb7196826b080bdc491c15f # v2.0.1
+        id: package
+        with:
+          name: inventree
+          target: ubuntu:26.04
+          version: ${{ steps.prepare.outputs.version }}
+          debug: true
+          cache_prefix: installer
+          # Keep in sync with release.yaml
+          env: |
+            INVENTREE_DB_ENGINE=sqlite3
+            INVENTREE_DB_NAME=database.sqlite3
+            INVENTREE_PLUGINS_ENABLED=true
+            INVENTREE_MEDIA_ROOT=/opt/inventree/media
+            INVENTREE_STATIC_ROOT=/opt/inventree/static
+            INVENTREE_BACKUP_DIR=/opt/inventree/backup
+            INVENTREE_PLUGIN_FILE=/opt/inventree/plugins.txt
+            INVENTREE_CONFIG_FILE=/opt/inventree/config.yaml
+            APP_REPO=inventree/InvenTree
+      - name: Install latest stable release
+        if: matrix.scenario == 'update'
+        # The local apt repository is not available yet, so this installs the published package
+        run: sudo INVENTREE_SITE_URL="$INVENTREE_SITE_URL" INVENTREE_DB_NAME="$CUSTOM_DB" bash contrib/install.sh stable
+      - name: Customize settings
+        if: matrix.scenario == 'update'
+        # Use custom (non-default) values, via both supported methods: the config file, and "inventree config:set"
+        run: |
+          printf 'customize:\n  login_message: Custom message\n' | sudo tee -a /etc/inventree/config.yaml
+          sudo inventree config:set INVENTREE_LANGUAGE=de
+          sudo inventree config:set INVENTREE_BACKUP_DIR="$CUSTOM_BACKUP_DIR"
+          sudo inventree restart
+          # Ensure that the custom values are in use before the update
+          sudo test -s "$CUSTOM_DB"
+          for _ in $(seq 1 30); do
+            if curl -fsS "$INVENTREE_SITE_URL/api/" -o api.json && jq -e "$CUSTOM_CHECK" api.json; then break; fi
+            sleep 5
+          done
+          jq -e "$CUSTOM_CHECK" api.json
+          # Keep track of the files which must not be changed by the update
+          sudo sha256sum /etc/inventree/{config.yaml,conf.d/other,secret_key.txt,admin_password.txt} > retained.sha256
+      - name: Add package to local apt repository
+        # apt selects the highest version, so this package is preferred over the latest release
+        env:
+          PACKAGE_PATH: ${{ steps.package.outputs.package_path }}
+        run: |
+          sudo install -D -m 644 "$PACKAGE_PATH" /srv/apt/inventree.deb
+          cd /srv/apt
+          dpkg-scanpackages . | sudo tee Packages
+          echo "deb [trusted=yes] file:/srv/apt ./" | sudo tee /etc/apt/sources.list.d/local.list
+      - name: Validate - dry run
+        if: matrix.scenario == 'install'
+        # A dry run must print the commands, but must not change the system
+        run: |
+          snapshot() {
+            sudo find /etc/apt /usr/share/keyrings -type f -exec sha256sum {} + | sort
+            dpkg-query -W
+          }
+          snapshot > before.txt
+          sudo bash contrib/install.sh stable --dry-run > dry-run.log
+          cat dry-run.log
+          snapshot > after.txt
+          diff before.txt after.txt
+          grep -q "sudo curl .*InvenTree.gpg" dry-run.log
+          grep -q "sudo curl .*inventree.list" dry-run.log
+          grep -q "sudo apt-get install inventree" dry-run.log
+      - name: Run installer
+        if: matrix.scenario == 'install'
+        env:
+          # Clear the environment variable, as the package scripts also check the environment of parent processes
+          INVENTREE_SITE_URL: ""
+        run: sudo bash contrib/install.sh stable --site-url http://localhost
+      - name: Update to local package
+        if: matrix.scenario == 'update'
+        env:
+          # Clear the environment variable, to ensure that the saved site URL is used
+          INVENTREE_SITE_URL: ""
+        # Same command as documented in docs/docs/start/installer.md
+        run: |
+          sudo apt-get update
+          sudo apt-get install --only-upgrade -y inventree
+      - name: Validate - installed package
+        # Ensure that the local package was installed, and not the latest release
+        run: |
+          test "$(dpkg-query -W -f='${Status}' inventree)" = "install ok installed"
+          test "$(dpkg-query -W -f='${Version}' inventree)" = "$(dpkg-deb -f /srv/apt/inventree.deb Version)"
+      - name: Validate - no external calls
+        # The public IP address must not be requested if a site URL is provided, or already saved
+        # Only check the latest log, as each installation or update creates a new one
+        run: |
+          LOG=$(sudo find /var/log/inventree/ -name "setup_*.log" | sort | tail -n 1)
+          sudo grep "POI06" "$LOG" | tee ip.log
+          grep -q "first local IP address" ip.log
+          if grep -q "via web service" ip.log; then exit 1; fi
+      - name: Validate - services
+        run: |
+          systemctl is-active nginx
+          test "$(sudo inventree config:get INVENTREE_SITE_URL)" = "$INVENTREE_SITE_URL"
+      - name: Validate - no failed service starts
+        if: matrix.scenario == 'install'
+        # The services must not be started before the python packages are installed
+        run: |
+          if sudo journalctl --no-pager -u 'inventree*' | grep -E "Failed with result|gunicorn: not found|INVE-E14"; then exit 1; fi
+      - name: Validate - API
+        run: |
+          curl -fsS --retry 30 --retry-delay 5 --retry-all-errors "$INVENTREE_SITE_URL/api/" -o api.json
+          jq -e '.server == "InvenTree"' api.json
+      - name: Validate - custom settings
+        if: matrix.scenario == 'update'
+        run: |
+          sudo sha256sum -c retained.sha256
+          jq -e "$CUSTOM_CHECK" api.json
+          # The update creates a backup, which must be stored in the custom directory
+          sudo find "$CUSTOM_BACKUP_DIR" -type f | grep .
+          # The custom database must be used, without creating a new one at the default location
+          sudo test ! -e /opt/inventree/data/database.sqlite3
+      - name: Validate - admin login
+        # For the update scenario, this also ensures that the existing database is still in use
+        # Login in the same way as the web interface: basic auth is disabled for new installs (see config_template.yaml)
+        # Password is passed via stdin, to keep it out of the process list
+        run: |
+          AUTH_URL="$INVENTREE_SITE_URL/api/auth/v1"
+          curl -fsS -c cookies.txt "$AUTH_URL/config" -o /dev/null
+          CSRF=$(awk '$6 == "csrftoken" {print $7}' cookies.txt)
+          sudo cat /etc/inventree/admin_password.txt \
+            | jq -R '{username: "admin", password: .}' \
+            | curl -fsS -b cookies.txt -c cookies.txt -H "Content-Type: application/json" -H "X-CSRFToken: $CSRF" \
+              -d @- "$AUTH_URL/auth/login" -o login.json
+          jq -e '.meta.is_authenticated' login.json
+          curl -fsS -b cookies.txt "$INVENTREE_SITE_URL/api/user/me/" -o user.json
+          jq -e '.username == "admin" and .is_superuser' user.json
+      - name: Validate - background worker
+        # The worker may take some time to write the first heartbeat
+        run: |
+          for _ in $(seq 1 18); do
+            if sudo inventree run invoke worker-health; then exit 0; fi
+            sleep 10
+          done
+          exit 1
+      - name: Show logs
+        if: failure()
+        run: |
+          sudo systemctl --no-pager status 'inventree*' nginx || true
+          sudo tail -n 50 /var/log/nginx/error.log || true
+          sudo journalctl --no-pager -n 500

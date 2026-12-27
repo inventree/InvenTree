@@ -51,6 +51,7 @@ jobs:
               - contrib/container/**
               - .devcontainer/**
               - src/backend/InvenTree/InvenTree/settings.py
+              - src/backend/InvenTree/gunicorn.conf.py
               - src/backend/requirements.txt
               - tasks.py
 

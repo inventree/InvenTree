@@ -41,7 +41,7 @@ Once this setting is enabled, you can access the "Return Orders" page from the m
 
 ### Return Order Permissions
 
-[Permissions](../settings/permissions.md) for Return Orders are managed via the `return_order` permission group. Users are assigned appropriate permissions based on the groups they are part of.
+[Permissions](../concepts/permissions.md) for Return Orders are managed via the *Return Orders* [role](../concepts/permissions.md#roles). Users are assigned appropriate permissions based on the groups they are part of.
 
 ### View Return Orders
 

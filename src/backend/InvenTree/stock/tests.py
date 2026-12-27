@@ -1915,12 +1915,16 @@ class TestResultTest(StockTestBase):
 
         # Ensure that the sample validation plugin is activated
         registry.set_plugin_state('validator', True)
+        plugin = registry.get_plugin('validator', active=True)
+        plugin.set_setting('BATCH_CODE_PREFIX', 'B')
 
         with self.assertRaises(ValidationError):
             item.save()
 
         item.batch = 'B123'
         item.save()
+
+        plugin.set_setting('BATCH_CODE_PREFIX', '')
 
         # Do some tests!
         item.add_test_result(test_name='Firmware', result=True)
@@ -1947,11 +1951,15 @@ class TestResultTest(StockTestBase):
         # Test StockItem serialization
         # Note: This will create a new StockItem with a new serial number
 
+        plugin.set_setting('SERIAL_SKIP_MULTIPLE_OF_5', True)
+
         with self.assertRaises(ValidationError):
             # Serial number #100 will be rejected by the sample plugin
             item2.serializeStock(1, [100], self.user)
 
         item2.serializeStock(1, [101], self.user)
+
+        plugin.set_setting('SERIAL_SKIP_MULTIPLE_OF_5', False)
 
         # Add a test result to the parent *after* serialization
         item2.add_test_result(test_name='abcde')

@@ -1,15 +1,36 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 606
+INVENTREE_API_VERSION = 612
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
 
-v606 -> 2026-12-19 : https://github.com/inventree/InvenTree/pull/xxxxx
+v612 -> 2026-12-28 : https://github.com/inventree/InvenTree/pull/xxxxx
     - Webhook support reworked into the WebhookMixin plugin mixin; existing webhook endpoints are removed
     - The /api/webhook/<endpoint>/ receiver now verifies, stores and queues messages for the owning plugin
     - Adds /api/webhooks/endpoints/ and /api/webhooks/messages/ management endpoints
+
+v611 -> 2026-12-26 : https://github.com/inventree/InvenTree/pull/13665
+    - The "model_type" field is now required when creating a Parameter via the API
+
+v610 -> 2026-12-25 : https://github.com/inventree/InvenTree/pull/13664
+    - The /api/currency/refresh/ endpoint offloads the exchange rate update to the background worker, and returns the details of the background task
+
+v609 -> 2026-12-25 : https://github.com/inventree/InvenTree/pull/13435
+    - API endpoints which use role-based permissions now deny access (for non-superusers) when the required role cannot be determined from the endpoint
+    - Plugin API views without a model-backed serializer must declare "role_required"
+
+v608 -> 2026-12-24 : https://github.com/inventree/InvenTree/pull/13647
+    - Adds "lead_time_days" field to the SupplierPart API
+
+v607 -> 2026-12-22 : https://github.com/inventree/InvenTree/pull/13626
+    - StockLocation changes are now recorded in the audit log, and reported with the "history" model feature
+
+v606 -> 2026-12-22 : https://github.com/inventree/InvenTree/pull/13617
+    - PartStocktake cost fields (and the generated stocktake report) now require the "pricing" role
+    - Copying the BOM when duplicating a Part now requires the "bom.add" role
+    - Fixes server error when manually creating a PartStocktake entry via the API
 
 v605 -> 2026-12-20 : https://github.com/inventree/InvenTree/pull/13547
     - Adds read-only "removed_quantity" to each item in the stock removal API response

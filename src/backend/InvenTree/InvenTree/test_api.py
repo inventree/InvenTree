@@ -17,6 +17,8 @@ from django.urls import reverse
 
 from oauth2_provider.models import Application
 from rest_framework import status
+from rest_framework.exceptions import ParseError, ValidationError
+from rest_framework.views import exception_handler as drf_exception_handler
 
 from common.models import InvenTreeSetting
 from common.settings import set_global_setting
@@ -27,6 +29,7 @@ from InvenTree.exceptions import exception_handler
 from InvenTree.proof import calculate_proof
 from InvenTree.unit_test import InvenTreeAPITestCase, InvenTreeTestCase, in_env_context
 from InvenTree.version import inventreeApiText, parse_version_text
+from part.models import Part
 from users.models import ApiToken
 from users.ruleset import RULESET_NAMES
 from users.tasks import update_group_roles
@@ -82,6 +85,60 @@ class HTMLAPITests(InvenTreeTestCase):
             self.assertEqual(response.status_code, 404)
 
 
+class JSONNullCharacterTests(InvenTreeAPITestCase):
+    """Test that NUL characters are rejected within JSON data.
+
+    PostgreSQL cannot store a NUL character in a JSON field,
+    so these values previously resulted in a server error.
+    """
+
+    superuser = True
+
+    # NUL characters in list items and object keys are not removed by CleanMixin
+    BAD_VALUES = (
+        {'tags': ['abc\x00']},
+        {'nested': {'items': [1, {'name': ['a\x00b']}]}},
+        {'key\x00': 'value'},
+        {'nested': [{'key\x00': 1}]},
+    )
+
+    def test_metadata(self):
+        """Test NUL characters in the metadata API."""
+        part = Part.objects.create(name='JSON Part', description='JSON test part')
+        url = reverse('api-generic-metadata', kwargs={'model': 'part', 'pk': part.pk})
+
+        for value in self.BAD_VALUES:
+            for method in [self.patch, self.put]:
+                with self.subTest(value=value, method=method.__name__):
+                    response = method(url, {'metadata': value}, expected_code=400)
+                    self.assertIn('Null characters', str(response.data['metadata']))
+
+        part.refresh_from_db()
+        self.assertFalse(part.metadata)
+
+        # Valid data (including an escaped backslash sequence) is not affected
+        valid = {'tags': ['abc', 1, None, True, '\\u0000'], 'nested': {'a': [1.5]}}
+        self.patch(url, {'metadata': valid}, expected_code=200)
+
+        part.refresh_from_db()
+        self.assertEqual(part.metadata, valid)
+
+    def test_model_json_field(self):
+        """Test NUL characters in a JSON field which is generated from the model."""
+        url = reverse('api-user-profile')
+
+        for field in ['theme', 'widgets']:
+            for value in self.BAD_VALUES:
+                with self.subTest(field=field, value=value):
+                    response = self.patch(url, {field: value}, expected_code=400)
+                    self.assertIn('Null characters', str(response.data[field]))
+
+        # Valid and null data is not affected
+        for value in [{'widgets': ['a', 'b']}, None]:
+            response = self.patch(url, {'widgets': value}, expected_code=200)
+            self.assertEqual(response.data['widgets'], value)
+
+
 class ExceptionHandlerTests(TestCase):
     """Tests for the custom DRF exception handler."""
 
@@ -99,6 +156,50 @@ class ExceptionHandlerTests(TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.data['error'], 'AppRegistryNotReady')
         self.assertEqual(response['Retry-After'], '1')
+
+    def test_parse_error(self):
+        """A ParseError should be handled as a validation error, and not reported to sentry."""
+        with (
+            mock.patch('InvenTree.sentry.report_exception') as mock_report,
+            mock.patch(
+                'rest_framework.views.exception_handler', wraps=drf_exception_handler
+            ) as mock_handler,
+        ):
+            response = exception_handler(ParseError('JSON parse error'), {})
+
+        mock_report.assert_not_called()
+        self.assertIsInstance(mock_handler.call_args.args[0], ValidationError)
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data, {'detail': 'JSON parse error'})
+
+
+class MalformedJSONTests(InvenTreeAPITestCase):
+    """Regression tests for API requests which contain malformed JSON data."""
+
+    superuser = True
+
+    def test_malformed_json(self):
+        """Malformed JSON data should return a 400 error, without reporting to sentry."""
+        # Note: The request data is parsed before the (non-existent) object is looked up
+        urls = [
+            reverse('api-stock-item-uninstall', kwargs={'pk': 999999999}),
+            reverse('api-part-bom-copy', kwargs={'pk': 999999999}),
+            reverse('api-part-list'),
+        ]
+
+        for url in urls:
+            for data in ['{"quantity":}', '{', 'not json']:
+                with (
+                    self.subTest(url=url, data=data),
+                    mock.patch('InvenTree.sentry.report_exception') as mock_report,
+                ):
+                    response = self.client.post(
+                        url, data=data, content_type='application/json'
+                    )
+
+                    self.assertEqual(response.status_code, 400)
+                    self.assertIn('JSON parse error', response.json()['detail'])
+                    mock_report.assert_not_called()
 
 
 @override_settings(
@@ -556,6 +657,50 @@ class BulkDeleteTests(InvenTreeAPITestCase):
         response = self.delete(url, {'items': {'hello': 'world'}}, expected_code=400)
 
         self.assertIn('Items must be provided as a list', str(response.data))
+
+
+class RegexFilterTests(InvenTreeAPITestCase):
+    """Test that an invalid regular expression is rejected with a 400 error."""
+
+    superuser = True
+
+    def test_invalid_regex(self):
+        """Test regex filters, and regex search."""
+        part_url = reverse('api-part-list')
+        stock_url = reverse('api-stock-list')
+
+        for pattern in ['(', ')^R_100K($', "^ZZZ$'));", '[a', '*']:
+            for url, field in [
+                (part_url, 'name_regex'),
+                (part_url, 'IPN_regex'),
+                (stock_url, 'name_regex'),
+                (stock_url, 'IPN_regex'),
+                (stock_url, 'batch_regex'),
+                (part_url, 'search'),
+            ]:
+                with self.subTest(pattern=pattern, url=url, field=field):
+                    params = {field: pattern, 'limit': 1}
+
+                    if field == 'search':
+                        params['search_regex'] = True
+
+                    response = self.get(url, params, expected_code=400)
+                    self.assertIn(
+                        'Invalid regular expression', str(response.data[field])
+                    )
+
+        # The same characters are valid for a non-regex search
+        self.get(part_url, {'search': '(', 'limit': 1}, expected_code=200)
+
+    def test_valid_regex(self):
+        """Valid patterns are accepted, and applied to the results."""
+        part = Part.objects.create(name='R_100K_0402', description='Resistor')
+        url = reverse('api-part-list')
+
+        for pattern in ['^r_100k', '0402$', '^R_(10|100)K', '[0-9]{4}$']:
+            with self.subTest(pattern=pattern):
+                response = self.get(url, {'name_regex': pattern}, expected_code=200)
+                self.assertEqual([item['pk'] for item in response.data], [part.pk])
 
 
 class SearchTests(InvenTreeAPITestCase):
@@ -1284,15 +1429,17 @@ class GeneralApiTests(InvenTreeAPITestCase):
 
 
 class RolePermissionCoverageTests(TestCase):
-    """Ensure that write API endpoints do not bypass the RolePermission check."""
+    """Ensure that API endpoints do not bypass the RolePermission check."""
 
-    def test_write_views_have_role(self):
-        """Every write view using RolePermission must resolve a model or role.
+    def test_views_have_role(self):
+        """Every view using RolePermission must resolve a model or role.
 
         Views whose serializer has no Meta.model (e.g. action endpoints backed by
-        a plain Serializer) cause RolePermission to skip the role check, leaving
-        only the DjangoModelPermissions check (which maps POST to 'add').
-        Such views must declare 'role_required' explicitly.
+        a plain Serializer) cannot be mapped to a role. RolePermission denies
+        access to such views (for non-superusers), so they must declare
+        'role_required' explicitly.
+
+        This applies to read-only views as well as write views.
         """
         from django.urls import URLPattern, URLResolver, get_resolver
 
@@ -1318,21 +1465,20 @@ class RolePermissionCoverageTests(TestCase):
                 if not cls or not issubclass(cls, APIView):
                     continue
 
-                if not any(
-                    issubclass(pc, RolePermission) for pc in cls.permission_classes
-                ):
+                # ViewSet actions may override class attributes (e.g. serializer_class)
+                initkwargs = getattr(entry.callback, 'initkwargs', {})
+
+                permission_classes = initkwargs.get(
+                    'permission_classes', cls.permission_classes
+                )
+
+                if not any(issubclass(pc, RolePermission) for pc in permission_classes):
                     continue
 
-                if getattr(cls, 'role_required', None):
+                if initkwargs.get('role_required', getattr(cls, 'role_required', None)):
                     continue
 
-                if not any(
-                    hasattr(cls, method)
-                    for method in ('post', 'put', 'patch', 'delete')
-                ):
-                    continue
-
-                view = cls()
+                view = cls(**initkwargs)
                 view.request = None
                 view.kwargs = {}
                 view.format_kwarg = None
@@ -1346,7 +1492,12 @@ class RolePermissionCoverageTests(TestCase):
                     # Model cannot be determined without a real request
                     continue
 
-                offenders.add(f'{cls.__module__}.{cls.__name__}')
+                name = f'{cls.__module__}.{cls.__name__}'
+
+                if actions := getattr(entry.callback, 'actions', None):
+                    name += f' ({", ".join(sorted(actions.values()))})'
+
+                offenders.add(name)
 
         walk(get_resolver().url_patterns)
 
@@ -1355,3 +1506,92 @@ class RolePermissionCoverageTests(TestCase):
             [],
             'API views must define role_required when no model can be determined',
         )
+
+
+class RolePermissionFailClosedTests(InvenTreeTestCase):
+    """RolePermission denies access when the required role cannot be determined."""
+
+    roles = []
+
+    def check(self, view_class, user=None, method='get'):
+        """Return the result of RolePermission.has_permission for the given view."""
+        from rest_framework.request import Request
+        from rest_framework.test import APIRequestFactory
+
+        from InvenTree.permissions import RolePermission
+
+        request = Request(getattr(APIRequestFactory(), method)('/api/test/'))
+
+        # Mark the request as authenticated (session-style) for the given user
+        request.user = user or self.user
+        request._authenticator = None
+
+        view = view_class()
+        view.kwargs = {}
+
+        return RolePermission().has_permission(request, view)
+
+    def test_fail_closed(self):
+        """A view without a model or role_required is denied for normal users."""
+        from rest_framework import serializers
+        from rest_framework.generics import GenericAPIView
+
+        from part.models import Part
+
+        class PlainSerializer(serializers.Serializer):
+            """Serializer without a Meta.model."""
+
+            value = serializers.IntegerField()
+
+        class ModelSerializer(serializers.ModelSerializer):
+            """Serializer with a Meta.model."""
+
+            class Meta:
+                model = Part
+                fields = ['pk']
+
+        class PlainView(GenericAPIView):
+            serializer_class = PlainSerializer
+
+        class NoneModelView(GenericAPIView):
+            serializer_class = PlainSerializer
+
+            def get_permission_model(self):
+                return None
+
+        class RoleView(GenericAPIView):
+            serializer_class = PlainSerializer
+            role_required = 'part'
+
+        class ModelView(GenericAPIView):
+            serializer_class = ModelSerializer
+
+        # Ensure the test user is a normal (non-superuser) account
+        self.user.is_superuser = False
+        self.user.is_staff = False
+        self.user.save()
+
+        # No model can be determined: denied for all request methods
+        for view_class in [PlainView, NoneModelView]:
+            for method in ['get', 'post', 'patch', 'delete']:
+                self.assertFalse(self.check(view_class, method=method))
+
+        # Without roles, explicit role and model views are also denied
+        self.assertFalse(self.check(RoleView))
+        self.assertFalse(self.check(ModelView))
+
+        # With the 'part.view' role, explicit role and model views are allowed
+        self.assignRole('part.view')
+
+        self.assertTrue(self.check(RoleView))
+        self.assertTrue(self.check(ModelView))
+
+        # ... but a view without a model is still denied
+        self.assertFalse(self.check(PlainView))
+
+        # Superusers bypass the role check entirely
+        superuser = get_user_model().objects.create_user(
+            username='fail_closed_admin', password='password', is_superuser=True
+        )
+
+        self.assertTrue(self.check(PlainView, user=superuser))

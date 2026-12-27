@@ -3,6 +3,7 @@ import { stevenuser } from '../defaults.js';
 import {
   clearTableFilters,
   clickOnParamFilter,
+  getDetailsValue,
   loadTab,
   navigate,
   openDetailAction,
@@ -17,7 +18,7 @@ test('Company - Basic Tests', async ({ browser }) => {
 
   await navigate(page, 'company/1/details');
   await page.getByLabel('Details').getByText('DigiKey Electronics').waitFor();
-  await page.getByRole('cell', { name: 'https://www.digikey.com/' }).waitFor();
+  await getDetailsValue(page, 'https://www.digikey.com/').waitFor();
 
   await loadTab(page, 'Supplied Parts');
   await page

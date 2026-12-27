@@ -27,6 +27,12 @@ class AccountLoginRedirectView(RedirectView):
         """Return the URL to redirect to."""
         next_url = self.request.GET.get('next', '')
 
+        # The admin interface and API are not part of the SPA, which cannot redirect to them
+        admin_url = f'/{settings.INVENTREE_ADMIN_URL.strip("/")}/'
+
+        if next_url.startswith((admin_url, '/api/')):
+            next_url = ''
+
         if next_url.startswith('/') and not next_url.startswith('//'):
             parts = next_url.strip('/').split('/')
             if len(parts) == 2 and parts[0] == 'build' and parts[1].isdigit():
@@ -39,14 +45,12 @@ class AccountLoginRedirectView(RedirectView):
 def get_oauth2_user(request):
     """Return the user for a valid OAuth2 access token in the request, if any.
 
-    The token must hold the general read scope. As for API tokens, the token
-    is refused for inactive users, and for users without MFA while MFA is enforced.
+    The token must hold the general read scope. Inactive users, and users without
+    MFA while MFA is enforced, are refused by InvenTreeOAuth2Validator.
     """
-    from allauth.mfa.utils import is_mfa_enabled
     from oauth2_provider.oauth2_backends import get_oauthlib_core
 
     from InvenTree.middleware import get_token_from_request
-    from users.authentication import mfa_enforced
     from users.oauth2_scopes import DEFAULT_READ
 
     if not get_token_from_request(request):
@@ -56,15 +60,7 @@ def get_oauth2_user(request):
         request, scopes=[DEFAULT_READ]
     )
 
-    user = getattr(oauth_request, 'user', None) if valid else None
-
-    if user is None or not user.is_active:
-        return None
-
-    if mfa_enforced() and not is_mfa_enabled(user):
-        return None
-
-    return user
+    return getattr(oauth_request, 'user', None) if valid else None
 
 
 @auth_exempt

@@ -438,33 +438,6 @@ class BuildDetail(BuildMixin, RetrieveUpdateDestroyAPI):
         return super().destroy(request, *args, **kwargs)
 
 
-class BuildUnallocate(CreateAPI):
-    """API endpoint for unallocating stock items from a build order.
-
-    - The BuildOrder object is specified by the URL
-    - "output" (StockItem) can optionally be specified
-    - "bom_item" can optionally be specified
-    """
-
-    queryset = Build.objects.none()
-    role_required = 'build.change'
-
-    serializer_class = build.serializers.BuildUnallocationSerializer
-
-    def get_serializer_context(self):
-        """Add extra context information to the endpoint serializer."""
-        ctx = super().get_serializer_context()
-
-        try:
-            ctx['build'] = Build.objects.get(pk=self.kwargs.get('pk', None))
-        except Exception:
-            pass
-
-        ctx['request'] = self.request
-
-        return ctx
-
-
 class BuildLineFilter(FilterSet):
     """Custom filterset for the BuildLine API endpoint."""
 
@@ -815,6 +788,18 @@ class BuildOrderContextMixin(ActionLockMixin):
         self.get_build()
 
         return super().create(request, *args, **kwargs)
+
+
+class BuildUnallocate(BuildOrderContextMixin, CreateAPI):
+    """API endpoint for unallocating stock items from a build order.
+
+    - The BuildOrder object is specified by the URL
+    - "output" (StockItem) can optionally be specified
+    - "bom_item" can optionally be specified
+    """
+
+    queryset = Build.objects.none()
+    serializer_class = build.serializers.BuildUnallocationSerializer
 
 
 @extend_schema(responses={201: stock.serializers.StockItemSerializer(many=True)})

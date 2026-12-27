@@ -7,15 +7,15 @@ import {
   Code,
   Divider,
   Group,
-  Image,
+  QRCode as MantineQRCode,
   Select,
   Skeleton,
   Stack,
-  Text
+  Text,
+  encodeQR
 } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { useQuery } from '@tanstack/react-query';
-import QR from 'qrcode';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { CopyButton } from '@lib/components/CopyButton';
@@ -35,22 +35,32 @@ type QRCodeProps = {
 };
 
 export const QRCode = ({ data, ecl = 'Q', margin = 1 }: QRCodeProps) => {
-  const [qrCode, setQRCode] = useState<string>();
-
-  useEffect(() => {
-    if (!data) return setQRCode(undefined);
-
-    QR.toString(data, { errorCorrectionLevel: ecl, type: 'svg', margin }).then(
-      (svg) => {
-        setQRCode(`data:image/svg+xml;utf8,${encodeURIComponent(svg)}`);
-      }
-    );
+  const tooLong = useMemo(() => {
+    if (!data) return false;
+    try {
+      encodeQR(data, { errorCorrectionLevel: ecl });
+      return false;
+    } catch (error) {
+      if (error instanceof RangeError) return true;
+      throw error;
+    }
   }, [data, ecl]);
 
   return (
     <Box>
-      {qrCode ? (
-        <Image src={qrCode} alt='QR Code' />
+      {tooLong ? (
+        <Alert color='red'>
+          <Trans>Data is too long to generate a QR code.</Trans>
+        </Alert>
+      ) : data ? (
+        <MantineQRCode
+          value={data}
+          errorCorrectionLevel={ecl}
+          margin={margin}
+          size='100%'
+          style={{ height: 'auto', aspectRatio: '1 / 1' }}
+          aria-label='QR Code'
+        />
       ) : (
         <Skeleton height={500} />
       )}

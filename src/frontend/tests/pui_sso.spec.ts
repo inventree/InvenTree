@@ -145,6 +145,12 @@ test('SSO - Deep Link Redirect Target', async ({ page }) => {
   await navigate(page, logoutUrl, { waitUntil: 'load' });
   await page.waitForURL('**/web/login');
 
+  // Wait for the login page to finish loading before navigating away.
+  // Navigating while the logout / login requests are still in flight aborts
+  // them, which logs a console error (in Firefox) and fails the test.
+  await page.getByRole('button', { name: 'Mock SSO' }).waitFor();
+  await page.waitForLoadState('networkidle');
+
   // The CUI compatibility redirect only exists on the backend
   const backendUrl = new URL('/', apiUrl).toString();
 
@@ -417,7 +423,9 @@ test('SSO - Connect Provider To Existing Account', async ({ page }) => {
     await navigate(page, 'settings/user/security', {
       waitUntil: 'networkidle'
     });
-    await page.getByText('Single Sign On').click();
+    await page
+      .getByRole('button', { name: 'Single Sign-On', exact: true })
+      .click();
     await page.getByRole('button', { name: 'Mock SSO' }).click();
 
     // Real redirect out to the mock IdP and back - lands on the dashboard,
@@ -430,7 +438,9 @@ test('SSO - Connect Provider To Existing Account', async ({ page }) => {
     await navigate(page, 'settings/user/security', {
       waitUntil: 'networkidle'
     });
-    await page.getByText('Single Sign On').click();
+    await page
+      .getByRole('button', { name: 'Single Sign-On', exact: true })
+      .click();
     await page.getByText(`Mock SSO: ${mockSsoUser.email}`).waitFor();
   } finally {
     // Deleting the user cascades away the SocialAccount link too, so the

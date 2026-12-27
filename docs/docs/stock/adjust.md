@@ -150,7 +150,7 @@ Only *active* parts which are not *virtual* are available as conversion options.
 
 ### Delete Stock
 
-Multiple stock items can be deleted in a single operation, using the *Delete Stock* action. This action requires the *delete* permission for the [stock role](../settings/permissions.md#roles).
+Multiple stock items can be deleted in a single operation, using the *Delete Stock* action. This action requires the *delete* permission for the [stock role](../concepts/permissions.md#roles).
 
 Serialized stock items can only be deleted if the {{ globalsetting("STOCK_ALLOW_DELETE_SERIALIZED", short=True) }} setting is enabled.
 

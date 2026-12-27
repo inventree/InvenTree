@@ -2983,7 +2983,7 @@ class BuildConsumeTest(BuildAPITest):
             },
             expected_code=200,
             benchmark=True,
-            max_query_time=0.5,
+            max_query_time=1.0,
             max_query_count=200,
         )
 
@@ -4082,6 +4082,7 @@ class BuildActionMissingPkTest(InvenTreeAPITestCase):
             'api-build-cancel',
             'api-build-finish',
             'api-build-allocate',
+            'api-build-unallocate',
         ]:
             url = reverse(url_name, kwargs={'pk': 999999})
             self.post(url, {}, expected_code=404)

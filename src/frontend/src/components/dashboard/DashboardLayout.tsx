@@ -10,7 +10,7 @@ import {
 } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { IconExclamationCircle, IconInfoCircle } from '@tabler/icons-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type Layout, Responsive, WidthProvider } from 'react-grid-layout';
 
 import { useInvenTreeHotkeys } from '@lib/functions/Events';
@@ -28,7 +28,17 @@ export default function DashboardLayout() {
   const user = useUserState();
 
   // Dashboard layout definition
-  const [layouts, setLayouts] = useState({});
+  const [layouts, _setLayouts] = useState({});
+
+  // Most recent layouts, for effects whose render-time `layouts` may already
+  // be stale: react-grid-layout can report a new layout (via onLayoutChange)
+  // in the same commit, before the parent's effects run.
+  const layoutsRef = useRef<any>({});
+
+  const setLayouts = useCallback((newLayouts: any) => {
+    layoutsRef.current = newLayouts;
+    _setLayouts(newLayouts);
+  }, []);
   // Dashboard widget selection
   const [widgets, setWidgets] = useState<DashboardWidgetProps[]>([]);
 
@@ -173,7 +183,7 @@ export default function DashboardLayout() {
 
   // Rebuild layout when the widget list changes
   useEffect(() => {
-    onLayoutChange({}, layouts);
+    onLayoutChange({}, { ...layoutsRef.current });
   }, [widgets]);
 
   const onLayoutChange = useCallback(

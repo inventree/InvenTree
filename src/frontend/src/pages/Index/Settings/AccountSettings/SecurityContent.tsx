@@ -19,12 +19,14 @@ import {
   Stack,
   Table,
   Text,
-  TextInput
+  TextInput,
+  Tooltip
 } from '@mantine/core';
 import { hideNotification, showNotification } from '@mantine/notifications';
 import {
   IconAlertCircle,
   IconAt,
+  IconInfoCircle,
   IconRefresh,
   IconX
 } from '@tabler/icons-react';
@@ -37,6 +39,41 @@ import { useServerApiState } from '../../../../states/ServerApiState';
 import { useUserState } from '../../../../states/UserState';
 import { ApiTokenTable } from '../../../../tables/settings/ApiTokenTable';
 import MFASettings from './MFASettings';
+
+/**
+ * Accordion section control, with an info icon showing a longer description.
+ *
+ * The info button sits next to (not inside) the Accordion.Control button,
+ * as interactive elements must not be nested inside a <button>.
+ */
+function SectionControl({
+  title,
+  description
+}: Readonly<{ title: string; description: string }>) {
+  return (
+    <Group gap={0} wrap='nowrap'>
+      <Accordion.Control>
+        <StylishText size='lg'>{title}</StylishText>
+      </Accordion.Control>
+      <Tooltip
+        label={description}
+        multiline
+        w={400}
+        withArrow
+        position='top-end'
+        events={{ hover: true, focus: true, touch: true }}
+      >
+        <ActionIcon
+          variant='transparent'
+          size='lg'
+          aria-label={t`About ${title}`}
+        >
+          <IconInfoCircle />
+        </ActionIcon>
+      </Tooltip>
+    </Group>
+  );
+}
 
 export function SecurityContent() {
   const [auth_config, sso_enabled] = useServerApiState(
@@ -57,9 +94,10 @@ export function SecurityContent() {
           </Accordion.Panel>
         </Accordion.Item>
         <Accordion.Item value='sso'>
-          <Accordion.Control>
-            <StylishText size='lg'>{t`Single Sign On`}</StylishText>
-          </Accordion.Control>
+          <SectionControl
+            title={t`Single Sign-On`}
+            description={t`Single sign-on (SSO) lets you log in using an account from an external provider, such as your organization's identity service.`}
+          />
           <Accordion.Panel>
             {sso_enabled() ? (
               <ProviderSection auth_config={auth_config} />
@@ -69,23 +107,25 @@ export function SecurityContent() {
                 title={t`Not enabled`}
                 color='yellow'
               >
-                <Trans>Single Sign On is not enabled for this server </Trans>
+                <Trans>Single Sign-On is not enabled for this server</Trans>
               </Alert>
             )}
           </Accordion.Panel>
         </Accordion.Item>
         <Accordion.Item value='mfa'>
-          <Accordion.Control>
-            <StylishText size='lg'>{t`Multi-Factor Authentication`}</StylishText>
-          </Accordion.Control>
+          <SectionControl
+            title={t`Multi-Factor Authentication`}
+            description={t`Multi-factor authentication (MFA) protects your account by asking for a second proof of identity after your password, such as a code from an authenticator app or a security key.`}
+          />
           <Accordion.Panel>
             <MFASettings />
           </Accordion.Panel>
         </Accordion.Item>
         <Accordion.Item value='token'>
-          <Accordion.Control>
-            <StylishText size='lg'>{t`Access Tokens`}</StylishText>
-          </Accordion.Control>
+          <SectionControl
+            title={t`Access Tokens`}
+            description={t`Access tokens let external apps connect to the InvenTree API on your behalf, with the same permissions as your account.`}
+          />
           <Accordion.Panel>
             <Boundary label='API Table'>
               <ApiTokenTable only_myself />
