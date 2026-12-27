@@ -26,6 +26,23 @@ class MetadataSerializer(serializers.ModelSerializer):
         self.Meta.model = model_type
         super().__init__(*args, **kwargs)
 
+    def validate_metadata(self, value):
+        """Ensure that the provided metadata is a JSON object."""
+        if not isinstance(value, dict):
+            raise serializers.ValidationError(_('Metadata must be a JSON object'))
+
+        return value
+
+    def validate(self, data):
+        """Ensure that metadata is provided, as DRF ignores 'required' for a partial update."""
+        if 'metadata' not in data:
+            raise serializers.ValidationError(
+                {'metadata': self.fields['metadata'].error_messages['required']},
+                code='required',
+            )
+
+        return super().validate(data)
+
     def update(self, instance, data):
         """Perform update on the metadata field.
 
