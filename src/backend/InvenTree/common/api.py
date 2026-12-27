@@ -260,7 +260,7 @@ class SettingsList(ListAPI):
 
     filter_backends = SEARCH_ORDER_FILTER
 
-    ordering_fields = ['pk', 'key', 'name']
+    ordering_fields = ['pk', 'key']
 
     search_fields = ['key']
 
@@ -1716,15 +1716,7 @@ class EmailViewSet(BulkDeleteViewsetMixin, RetrieveDestroyModelViewSet):
     permission_classes = [IsSuperuserOrSuperScope]
 
     filter_backends = SEARCH_ORDER_FILTER
-    ordering_fields = [
-        'created',
-        'subject',
-        'to',
-        'sender',
-        'status',
-        'timestamp',
-        'direction',
-    ]
+    ordering_fields = ['subject', 'to', 'sender', 'status', 'timestamp', 'direction']
     search_fields = [
         'subject',
         'to',
