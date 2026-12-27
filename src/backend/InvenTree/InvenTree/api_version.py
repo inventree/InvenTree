@@ -59,7 +59,7 @@ v600 -> 2026-12-15 : https://github.com/inventree/InvenTree/pull/13538
 v599 -> 2026-12-13 : https://github.com/inventree/InvenTree/pull/13526
     - more reauth functions provided by allauth
 
-v598 -> 2026-12-13
+v598 -> 2026-12-13 : https://github.com/inventree/InvenTree/pull/13451
     - Adds "context" field to AuditLogEntry API responses for point-in-time field snapshots (e.g. StockItem quantity)
     - Merges custom status changes into a single "status" change detail row with "status_class" and display labels
 
