@@ -2,6 +2,7 @@
 
 import datetime
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 from unittest import mock
 
@@ -31,7 +32,7 @@ from InvenTree.unit_test import (
     stock_history,
 )
 from order.models import SalesOrder
-from part.models import Part, PartTestTemplate
+from part.models import BomItem, Part, PartTestTemplate
 from plugin.base.event.events import batch_events
 from stock.events import StockEvents
 from stock.generators import generate_batch_code
@@ -2494,6 +2495,85 @@ class StockItemSerialAPIConcurrencyTest(TransactionTestCase):
         self.assertEqual(
             StockItem.objects.filter(part=self.part, serial='SN-API-RACE').count(), 1
         )
+
+
+@skipUnlessDBFeature('has_select_for_update')
+class StockItemInstallConcurrencyTest(TransactionTestCase):
+    """Two assemblies must not consume the same stock."""
+
+    fixtures = ['users']
+
+    def setUp(self):
+        """Create two assemblies that accept the same component."""
+        super().setUp()
+        self.user = get_user_model().objects.get(username='sue_the_superuser')
+        assembly = Part.objects.create(name='Assembly', assembly=True, trackable=True)
+        self.component = Part.objects.create(name='Component', trackable=True)
+        BomItem.objects.create(part=assembly, sub_part=self.component, quantity=1)
+        self.parents = [
+            StockItem.objects.create(part=assembly, serial=serial, quantity=1)
+            for serial in ('A', 'B')
+        ]
+        # Initialize the setting before both requests try to read it for the first time.
+        InvenTreeSetting.get_setting_object(
+            'STOCK_ENFORCE_BOM_INSTALLATION', cache=False
+        )
+
+    def install_concurrently(self, stock, quantity):
+        """Let both requests finish validation before either starts saving."""
+        from stock.serializers import InstallStockItemSerializer
+
+        ready = threading.Barrier(2, timeout=10)
+        save = InstallStockItemSerializer.save
+
+        def synchronized_save(serializer):
+            ready.wait()
+            return save(serializer)
+
+        def install(parent):
+            client = APIClient()
+            client.force_authenticate(user=self.user)
+            try:
+                return client.post(
+                    reverse('api-stock-item-install', kwargs={'pk': parent.pk}),
+                    {'stock_item': stock.pk, 'quantity': quantity},
+                    format='json',
+                )
+            finally:
+                connection.close()
+
+        with (
+            mock.patch.object(InstallStockItemSerializer, 'save', synchronized_save),
+            ThreadPoolExecutor(max_workers=2) as pool,
+        ):
+            responses = list(pool.map(install, self.parents))
+
+        self.assertCountEqual(
+            [response.status_code for response in responses],
+            [201, 400],
+            msg=[(response.status_code, response.data) for response in responses],
+        )
+        winner = 0 if responses[0].status_code == 201 else 1
+        return self.parents[winner], responses[1 - winner].data
+
+    def test_concurrent_serial_installation(self):
+        """A serialized component must stay with the assembly that installed it."""
+        stock = StockItem.objects.create(part=self.component, serial='C', quantity=1)
+        parent, errors = self.install_concurrently(stock, 1)
+        stock.refresh_from_db()
+        self.assertEqual(stock.belongs_to_id, parent.pk)
+        self.assertIn('stock_item', errors)
+
+    def test_concurrent_partial_installation(self):
+        """The second request must not silently install fewer units than requested."""
+        stock = StockItem.objects.create(part=self.component, batch='B1', quantity=10)
+        parent, errors = self.install_concurrently(stock, 7)
+        stock.refresh_from_db()
+        self.assertEqual(stock.quantity, 3)
+        installed = StockItem.objects.get(belongs_to__in=self.parents)
+        self.assertEqual(installed.quantity, 7)
+        self.assertEqual(installed.belongs_to_id, parent.pk)
+        self.assertIn('quantity', errors)
 
 
 @skipUnlessDBFeature('has_select_for_update')
