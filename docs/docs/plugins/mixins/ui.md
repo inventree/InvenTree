@@ -103,6 +103,7 @@ The following user interface feature types are available:
 | `primary_action` | [get_ui_primary_actions](#primary-actions) | `location`, `target_model`, `target_id` | `getFeature` |
 | `route` | [get_ui_routes](#routes) | *None* | `getFeature` |
 | `table_action` | [get_ui_table_actions](#table-actions) | `location`, `model_type`, `table_url`, `table_id` | `getFeature` |
+| `file_viewer` | [get_ui_file_viewers](#file-viewers) | *None* | `getFeature` |
 
 #### Spotlight Actions
 
@@ -461,6 +462,30 @@ export async function getFeature({ featureContext, inventreeContext, serverConte
 ```
 
 `selectedIds` are not sent to the feature-discovery API. Client-side visibility and disabled state are not security checks: any API called by the action must validate the current user's permissions and each requested item. See the [sample UI plugin](#sample-plugin) for a working example.
+
+#### File Viewers
+
+The `get_ui_file_viewers` method registers viewers for file types. When the user opens an attachment, the viewer with the highest `priority` whose `extensions` or `mime_types` match the file is shown.
+
+::: plugin.base.ui.mixins.UserInterfaceMixin.get_ui_file_viewers
+    options:
+      show_bases: False
+      show_root_heading: False
+      show_root_toc_entry: False
+      extra:
+        show_source: True
+      summary: False
+      members: []
+
+
+| Option | Description |
+| --- | --- |
+| `extensions` | File extensions, case-insensitive, with or without a leading `.` |
+| `mime_types` | MIME types; `type/*` wildcards are allowed |
+| `priority` | Default `100`. Built-in viewers use `0`-`50`, so plugin viewers take precedence |
+| `max_size` | Optional, in bytes. Larger files are not offered to this viewer |
+
+At least one of `extensions` or `mime_types` is required. Use the `getBlob` helper for data access.
 
 ### Plugin Context
 
