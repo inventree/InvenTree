@@ -2927,6 +2927,17 @@ class DataFileLimitTest(ImporterMixin, InvenTreeAPITestCase):
                 ContentFile(data, 'data.xlsx'), 'exceeds maximum size limit'
             )
 
+    def test_null_characters(self):
+        """Text files which contain NUL characters must be rejected."""
+        for name in ['data.csv', 'data.tsv']:
+            for data in [
+                b'na\x00me\nA\n',
+                b'name\nA\x00\n',
+                'name\nA\n'.encode('utf-16'),
+            ]:
+                with self.subTest(name=name, data=data):
+                    self.assertRejected(ContentFile(data, name), 'invalid characters')
+
     def test_invalid_xlsx(self):
         """Malformed Excel files are reported as validation errors."""
         self.assertRejected(
