@@ -31,12 +31,12 @@ export default function SplashScreen({
     showSplash.current = true;
   }
 
-  // Fetch server data on mount if no server data is present
+  // Fetch server data on mount, even if (persisted) server data is present,
+  // as it may be out of date - e.g. if the available login options have changed.
+  // Note: This does not repeat a fetch which has already been made since page load
   useEffect(() => {
-    if (server.server === null) {
-      fetchServerApiState();
-    }
-  }, [server]);
+    fetchServerApiState();
+  }, []);
 
   const splash =
     server.customize?.splash && showSplash.current

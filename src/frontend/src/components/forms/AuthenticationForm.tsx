@@ -158,12 +158,11 @@ export function AuthenticationForm() {
               />
             </VisuallyHidden>
             {password_forgotten_enabled() === true && (
-              <Group justify='space-between' mt='0'>
+              <Group justify='flex-start' mt='xs'>
                 <Anchor
                   component='button'
                   type='button'
-                  c='dimmed'
-                  size='xs'
+                  size='sm'
                   onClick={() => navigate('/reset-password')}
                 >
                   <Trans>Reset password</Trans>

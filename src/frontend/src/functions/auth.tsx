@@ -216,7 +216,7 @@ export async function doBasicLogin(
  */
 export const doLogout = async (navigate: NavigateFunction) => {
   const { clearUserState, isLoggedIn } = useUserState.getState();
-  const { setAuthContext } = useServerApiState.getState();
+  const { setAuthContext, fetchServerApiState } = useServerApiState.getState();
 
   // Logout from the server session
   if (isLoggedIn() || !!getCsrfCookie()) {
@@ -237,6 +237,10 @@ export const doLogout = async (navigate: NavigateFunction) => {
   clearCsrfCookie();
   setAuthContext(undefined);
   resetGlobalStatesFetched();
+
+  // Refresh the server information, as the available login options may have changed
+  fetchServerApiState(true);
+
   navigate('/login');
 };
 
