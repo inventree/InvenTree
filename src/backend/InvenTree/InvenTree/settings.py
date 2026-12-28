@@ -1302,7 +1302,12 @@ if CUSTOM_FLAGS:  # pragma: no cover
         FLAGS.update(CUSTOM_FLAGS)
 
 # Magic login django-sesame
-SESAME_MAX_AGE = 300
+SESAME_MAX_AGE = 300  # Links expire after 5 minutes
+
+# If enabled, existing links are invalidated when the user logs in
+SESAME_ONE_TIME = get_boolean_setting(
+    'INVENTREE_MAGIC_LINK_ONE_TIME', 'magic_link_one_time', True
+)
 LOGIN_REDIRECT_URL = '/api/auth/login-redirect/'
 
 # Configuration for API schema generation / oAuth2
