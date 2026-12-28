@@ -297,7 +297,7 @@ Every installation method runs the [web server](./processes.md#web-server) with 
 
 | Environment Variable | Default | Description |
 | --- | --- | --- |
-| `INVENTREE_WEB_ADDR` | 0.0.0.0 | Address which the web server listens on (not used by the package installer) |
+| `INVENTREE_WEB_ADDR` | 0.0.0.0 | Address which the web server listens on (the package installer uses 127.0.0.1 by default, see [direct access](./installer.md#direct-access)) |
 | `INVENTREE_WEB_PORT` | 8000 | Port which the web server listens on (not used by the package installer, which uses port 6000) |
 | `INVENTREE_GUNICORN_WORKERS` | 2 × CPU cores + 1 (4 in the Docker image) | Number of gunicorn worker processes |
 | `INVENTREE_GUNICORN_TIMEOUT` | 90 | Seconds before an unresponsive worker is restarted |
