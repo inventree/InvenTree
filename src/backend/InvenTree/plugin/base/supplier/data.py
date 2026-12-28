@@ -107,8 +107,10 @@ class SupplierDataMixin:
         A plugin can override this, but is expected to return compatible data
         from fetch_supplier_data() instead.
 
-        Every value is checked before anything is written, and all changes are
-        made in one transaction: either all of the data is written, or none.
+        The supplier part is locked and re-read before writing, so that changes made
+        while the data was being fetched are kept. Every value is checked before
+        anything is written, and all changes are made in one transaction: either all
+        of the data is written, or none.
 
         - 'available' updates the stock quantity, and 'availability_updated'
         - 'lead_time_days' updates the lead time
@@ -122,32 +124,41 @@ class SupplierDataMixin:
         Raises:
             SupplierDataError: If the data is invalid (nothing is written)
         """
-        try:
-            self.validate_supplier_data(supplier_part, data)
-        except SupplierDataError as exc:
-            logger.warning(
-                "Supplier data from '%s' for supplier part %s rejected: %s",
-                self.slug,
-                supplier_part.pk,
-                exc,
-            )
-            raise
-
         with transaction.atomic():
+            # Fetching from the supplier can take a while: lock the row and re-read it,
+            # so that changes made to the supplier part in the meantime are not overwritten
+            locked = (
+                type(supplier_part).objects.select_for_update().get(pk=supplier_part.pk)
+            )
+
+            try:
+                self.validate_supplier_data(locked, data)
+            except SupplierDataError as exc:
+                logger.warning(
+                    "Supplier data from '%s' for supplier part %s rejected: %s",
+                    self.slug,
+                    supplier_part.pk,
+                    exc,
+                )
+                raise
+
             if data.available is not None:
-                supplier_part.update_available_quantity(Decimal(str(data.available)))
+                locked.update_available_quantity(Decimal(str(data.available)))
 
             if (
                 data.lead_time_days is not None
-                and data.lead_time_days != supplier_part.lead_time_days
+                and data.lead_time_days != locked.lead_time_days
             ):
-                supplier_part.lead_time_days = data.lead_time_days
-                supplier_part.save()
+                locked.lead_time_days = data.lead_time_days
+                locked.save()
 
             changes = None
 
             if data.price_breaks:
-                changes = _sync_price_breaks(supplier_part, data.price_breaks)
+                changes = _sync_price_breaks(locked, data.price_breaks)
+
+        # Keep the caller's instance in step with the database
+        supplier_part.refresh_from_db()
 
         logger.info(
             "Supplier part %s updated by '%s': available=%s, lead time=%s, price breaks=%s",

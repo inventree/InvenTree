@@ -333,6 +333,30 @@ class SupplierDataMixinTest(InvenTreeAPITestCase):
         self.sp.refresh_from_db()
         self.assertIsNone(self.sp.availability_updated)
 
+    def test_update_supplier_data_concurrent_edit(self):
+        """Changes made while the data was being fetched are not overwritten."""
+        # The task loaded the supplier part before the (slow) fetch from the supplier...
+        stale = SupplierPart.objects.get(pk=self.sp.pk)
+
+        # ...and meanwhile, a user edits it
+        SupplierPart.objects.filter(pk=self.sp.pk).update(
+            note='Edited during the update', pack_quantity='12'
+        )
+
+        self.plugin.update_supplier_data(
+            stale, self.data(available=Decimal(77), lead_time_days=21)
+        )
+
+        self.sp.refresh_from_db()
+        self.assertEqual(self.sp.note, 'Edited during the update')
+        self.assertEqual(self.sp.pack_quantity, '12')
+        self.assertEqual(self.sp.available, 77)
+        self.assertEqual(self.sp.lead_time_days, 21)
+
+        # The caller's instance is refreshed too
+        self.assertEqual(stale.note, 'Edited during the update')
+        self.assertEqual(stale.available, 77)
+
     def test_update_supplier_data_override(self):
         """The task passes the fetched data to the plugin's update_supplier_data."""
         plugin = registry.get_plugin('samplesupplierdata')
