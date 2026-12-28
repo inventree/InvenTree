@@ -4,7 +4,11 @@ from django.contrib import admin
 
 import common.models
 import common.validators
-from common.admin_shared import NoEditAdminMixin, ReadOnlyAdminMixin
+from common.admin_shared import (
+    NoEditAdminMixin,
+    ReadOnlyAdminMixin,
+    SuperuserOnlyAdminMixin,
+)
 
 
 @admin.register(common.models.ParameterTemplate)
@@ -219,10 +223,47 @@ class NewsFeedEntryAdmin(NoEditAdminMixin, admin.ModelAdmin):
     search_fields = ('title', 'author', 'summary')
 
 
-class ReadOnlyAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
-    """Admin class that makes the model read-only."""
+class SuperuserReadOnlyAdmin(
+    SuperuserOnlyAdminMixin, ReadOnlyAdminMixin, admin.ModelAdmin
+):
+    """Admin class that makes the model read-only, and only visible to superusers.
+
+    Logged messages can contain credentials (e.g. password reset links),
+    so access must match the (superuser only) email API endpoints.
+    """
 
 
-admin.site.register(common.models.WebhookMessage, ReadOnlyAdmin)
-admin.site.register(common.models.EmailMessage, ReadOnlyAdmin)
-admin.site.register(common.models.EmailThread, ReadOnlyAdmin)
+admin.site.register(common.models.WebhookMessage, SuperuserReadOnlyAdmin)
+admin.site.register(common.models.EmailMessage, SuperuserReadOnlyAdmin)
+admin.site.register(common.models.EmailThread, SuperuserReadOnlyAdmin)
+
+
+def protect_mailbox_admins() -> None:
+    """Restrict the (third-party) django_mailbox admin classes to superusers.
+
+    The mailbox URI contains the mail server password in plain text,
+    and received messages may contain sensitive information.
+
+    django_mailbox is listed after the InvenTree apps in INSTALLED_APPS,
+    so its admin module is imported here to ensure that it is registered first.
+    """
+    import django_mailbox.admin  # noqa: F401
+    from django_mailbox.models import Mailbox, Message, MessageAttachment
+
+    for model in [Mailbox, Message, MessageAttachment]:
+        if not admin.site.is_registered(model):
+            continue
+
+        base = type(admin.site.get_model_admin(model))
+
+        protected = type(
+            f'SuperuserOnly{base.__name__}',
+            (SuperuserOnlyAdminMixin, base),
+            {'__module__': __name__},
+        )
+
+        admin.site.unregister(model)
+        admin.site.register(model, protected)
+
+
+protect_mailbox_admins()
