@@ -34,7 +34,7 @@ It is recommended to disable a supplier part rather than deleting it, as this wi
 
 InvenTree supports tracking 'availability' information for supplier parts. While this information can be updated manually, it is more useful when used in conjunction with the InvenTree plugin system.
 
-A custom plugin can periodically request availability information (via a supplier API), and update this availability information for each supplier part.
+A plugin can request availability information from a supplier API, and update the supplier part - see [update from supplier](#update-from-supplier).
 
 If provided, availability information is displayed on the Supplier Part detail page.
 
@@ -59,6 +59,27 @@ To set the lead time, [edit the supplier part](./index.md#edit-part) and enter a
 Enter lead times quoted in weeks or months as days: for example, enter "6 weeks" as `42`. Ranges and descriptive text (such as "4-6 weeks") are not accepted. Where a supplier quotes a range, enter the value you plan around, which is usually the upper end.
 
 If a lead time is set, it is displayed in the availability section of the Supplier Part detail page.
+
+The lead time can also be set by a plugin, when the supplier part is [updated from the supplier](#update-from-supplier).
+
+### Update from Supplier
+
+If a [plugin](../plugins/mixins/supplier_data.md) is installed which can fetch data from the supplier, a supplier part can be updated with the supplier's latest data. An update can set:
+
+- The [available quantity](#supplier-part-availability), and the time it was last updated
+- The [lead time](#supplier-part-lead-time)
+- The [price breaks](#supplier-part-pricing)
+
+Which of these values are updated depends on the data the plugin provides. Any value which the plugin does not provide is left unchanged.
+
+To update a supplier part, open the supplier part's actions menu (on the supplier part detail page) and select *Update from Supplier*. This option is only displayed if an active plugin supports the supplier part, and if you have permission to change supplier parts.
+
+The request to the supplier runs in the [background worker](../start/processes.md#background-worker). A notification is displayed while the update is in progress, and the supplier part is reloaded once the update is complete.
+
+!!! warning "Price Breaks"
+    If the plugin provides price breaks, the existing price breaks for the supplier part are replaced with the supplier's: price breaks which the supplier no longer lists are deleted.
+
+If the update fails (for example, if the supplier does not recognise the part number), the notification reports that the supplier part could not be updated, and no changes are made. Details of the failure are recorded in the server [error log](../settings/logs.md).
 
 ## Supplier Part Pack Size
 
