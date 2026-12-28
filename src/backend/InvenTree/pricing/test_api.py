@@ -1165,16 +1165,23 @@ class StockItemCostImportTests(StockItemCostApiTestBase):
             # Creating new entries requires 'add' (not 'change') permission
             (['pricing.change', 'stock.change'], 403),
             # Both are required
-            (['pricing.add', 'stock.change'], 200),
+            (['pricing.add', 'stock.change'], 201),
         ]
 
         for roles, expected_code in cases:
             with self.subTest(roles=roles):
                 self.set_roles(*roles)
-                session = self.create_session(csv, field_overrides=overrides)
-                self.accept_fields(session, expected_code=expected_code)
+                session = self.create_session(
+                    csv, expected_code=expected_code, field_overrides=overrides
+                )
 
-        # Losing the 'stock' role before the rows are imported also prevents the import
+        # Losing the 'stock' role after the session is created also prevents the import
+        self.set_roles('pricing.add')
+        self.accept_fields(session, expected_code=403)
+
+        self.set_roles('pricing.add', 'stock.change')
+        self.accept_fields(session)
+
         rows = self.rows(session)
         self.set_roles('pricing.add')
         self.accept_rows(session, rows, expected_code=403)
@@ -1192,14 +1199,15 @@ class StockItemCostImportTests(StockItemCostApiTestBase):
         csv = f'ID,Notes\n{entry.pk},Updated\n'
 
         for roles, expected_code in [
-            (['pricing.add', 'stock.change'], 403),
+            (['pricing.view', 'stock.change'], 403),
             (['pricing.change', 'stock.view'], 403),
-            (['pricing.change', 'stock.change'], 200),
+            (['pricing.change', 'stock.change'], 201),
         ]:
             with self.subTest(roles=roles):
                 self.set_roles(*roles)
-                session = self.create_session(csv, update_records=True)
-                self.accept_fields(session, expected_code=expected_code)
+                self.create_session(
+                    csv, expected_code=expected_code, update_records=True
+                )
 
 
 class StockItemPricingDetailTests(StockItemCostApiTestBase):
