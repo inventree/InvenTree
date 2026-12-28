@@ -257,7 +257,9 @@ function SSOManagementPanel() {
         label: t`UID Field`,
         description: t`OIDC claim used as the user's unique identifier`,
         default: 'sub'
-      }
+      },
+      // Errors against the combined 'settings' value are shown as form errors
+      settings: { hidden: true }
     },
     processFormData: (data) => {
       const { oauth_pkce_enabled, server_url, uid_field, ...applicationData } =
@@ -363,7 +365,9 @@ function SSOManagementPanel() {
             description: t`Use the SAML NameID value as the user's email address`
           }
         }
-      }
+      },
+      // Errors against the combined 'settings' value are shown as form errors
+      settings: { hidden: true }
     },
     processFormData: (data) => {
       const { idp, sp, account, ...applicationData } = data;

@@ -21,7 +21,9 @@ export function constructFormUrl(
   return formUrl;
 }
 
-export type NestedDict = { [key: string]: string | number | NestedDict };
+export type NestedDict = {
+  [key: string]: string | number | NestedDict | undefined;
+};
 
 export function mapFields(
   fields: ApiFormFieldSet,

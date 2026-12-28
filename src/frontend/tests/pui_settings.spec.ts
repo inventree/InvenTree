@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { createApi } from './api.js';
-import { expect, test } from './baseFixtures.js';
+import { expect, generateUUID, test } from './baseFixtures.js';
 import {
   adminuser,
   allaccessuser,
@@ -13,6 +13,7 @@ import {
   getRowFromCell,
   loadTab,
   navigate,
+  submitForm,
   tableSearch
 } from './helpers.js';
 import { doCachedLogin } from './login.js';
@@ -112,8 +113,12 @@ test('Settings - User', async ({ browser }) => {
   await page.getByRole('option', { name: '日本語' }).waitFor();
 
   await loadTab(page, 'Security');
-  await page.getByRole('button', { name: 'Single Sign On' }).waitFor();
-  await page.getByRole('button', { name: 'Access Tokens' }).waitFor();
+  await page
+    .getByRole('button', { name: 'Single Sign-On', exact: true })
+    .waitFor();
+  await page
+    .getByRole('button', { name: 'Access Tokens', exact: true })
+    .waitFor();
 
   await loadTab(page, 'Display Options');
   await page
@@ -537,132 +542,142 @@ test('Settings - Admin - Parameter', async ({ browser }) => {
   await page.waitForLoadState('networkidle');
   await page.waitForTimeout(250);
 
-  await tableSearch(page, 'some');
-  await page.waitForTimeout(500);
-  await page.waitForLoadState('networkidle');
+  // Use unique names, so that data left over from a previous (failed) run
+  // cannot interfere with this test
+  const suffix = generateUUID().slice(0, 8);
+  const listName = `some list ${suffix}`;
+  const templateName = `my custom parameter ${suffix}`;
 
-  // Clean old list data if exists
-  await page
-    .getByRole('cell', { name: 'some list' })
-    .waitFor({ timeout: 500 })
-    .then(async (cell) => {
-      await page
-        .getByRole('cell', { name: 'some list' })
-        .locator('..')
-        .getByLabel('row-action-menu-')
-        .click();
-      await page.getByRole('menuitem', { name: 'Delete' }).click();
-      await page.getByRole('button', { name: 'Delete' }).click();
-    })
-    .catch(() => {});
+  try {
+    // Add selection list
+    await page.getByLabel('action-button-add-selection-').waitFor();
+    await page.getByLabel('action-button-add-selection-').click();
+    await page.getByLabel('text-field-name').fill(listName);
+    await page.getByLabel('text-field-description').fill('Listdescription');
+    await submitForm(page);
 
-  // Add selection list
-  await page.getByLabel('action-button-add-selection-').waitFor();
-  await page.getByLabel('action-button-add-selection-').click();
-  await page.getByLabel('text-field-name').fill('some list');
-  await page.getByLabel('text-field-description').fill('Listdescription');
-  await page.getByRole('button', { name: 'Submit' }).click();
+    // Select the new list to edit entries
+    await tableSearch(page, suffix);
+    await page.getByRole('cell', { name: listName, exact: true }).click();
+    await page
+      .getByRole('button', { name: 'Selection List Entries' })
+      .waitFor();
+    await page.getByRole('button', { name: 'Selection List Details' }).click();
 
-  // Select the new list to edit entries
-  await page.getByRole('cell', { name: 'some list' }).click();
-  await page.getByRole('button', { name: 'Selection List Entries' }).waitFor();
-  await page.getByRole('button', { name: 'Selection List Details' }).click();
+    // Add an entry to the selection list
+    await page.getByRole('button', { name: 'action-button-add-entry' }).click();
+    await page.getByRole('textbox', { name: 'text-field-value' }).fill('HW');
+    await page
+      .getByRole('textbox', { name: 'text-field-label' })
+      .fill('Hardwood');
+    await page
+      .getByRole('textbox', { name: 'text-field-description' })
+      .fill('Hardwood materials');
+    await submitForm(page);
 
-  // Add an entry to the selection list
-  await page.getByRole('button', { name: 'action-button-add-entry' }).click();
-  await page.getByRole('textbox', { name: 'text-field-value' }).fill('HW');
-  await page
-    .getByRole('textbox', { name: 'text-field-label' })
-    .fill('Hardwood');
+    await page.getByRole('cell', { name: 'HW' }).waitFor();
 
-  await page
-    .getByRole('textbox', { name: 'text-field-description' })
-    .fill('Hardwood materials');
-  await page.waitForTimeout(100);
-  await page.getByRole('button', { name: 'Submit' }).click();
+    // Next, navigate to the "Parameters" tab
+    await navigate(page, 'settings/admin/parameters/');
+    await loadTab(page, 'Parameters', true);
 
-  await page.getByRole('cell', { name: 'HW' }).waitFor();
+    // Wait for the parameter template table to load
+    await page
+      .getByRole('button', { name: 'action-button-add-parameter-' })
+      .waitFor();
+    await page.waitForLoadState('networkidle');
 
-  // Next, navigate to the "Parameters" tab
-  await navigate(page, 'settings/admin/parameters/');
+    // Create a new parameter template, linked to the new selection list
+    await page
+      .getByRole('button', { name: 'action-button-add-parameter-' })
+      .click();
+    await page
+      .getByRole('textbox', { name: 'text-field-name' })
+      .fill(templateName);
+    await page
+      .getByRole('combobox', { name: 'related-field-selectionlist' })
+      .fill(suffix);
+    await page
+      .getByRole('option', { name: new RegExp(listName) })
+      .first()
+      .click();
+    await submitForm(page);
 
-  await loadTab(page, 'Parameters', true);
+    // Confirm that the template is now listed in the table
+    await tableSearch(page, suffix);
+    await page.getByRole('cell', { name: templateName, exact: true }).waitFor();
 
-  await page.waitForLoadState('networkidle');
-  await page.waitForTimeout(500);
+    // Fill parameter
+    await navigate(page, 'part/104/parameters/');
+    await page.getByLabel('Parameters').getByText('Parameters').waitFor();
+    await page.waitForLoadState('networkidle');
+    await page
+      .getByRole('button', { name: 'action-menu-add-parameters' })
+      .click();
 
-  // Clean old template data if exists
-  await page
-    .getByRole('cell', { name: 'my custom parameter', exact: true })
-    .waitFor({ timeout: 500 })
-    .then(async (cell) => {
-      await page
-        .getByRole('cell', { name: 'my custom parameter' })
-        .locator('..')
-        .getByLabel('row-action-menu-')
-        .click();
-      await page.getByRole('menuitem', { name: 'Delete' }).click();
-      await page.getByRole('button', { name: 'Delete' }).click();
-    })
-    .catch(() => {});
+    await page
+      .getByRole('menuitem', {
+        name: 'action-menu-add-parameters-create-parameter'
+      })
+      .click();
 
-  // Create a new parameter, using the "Hardwood" selection list entry as the value
-  await page
-    .getByRole('button', { name: 'action-button-add-parameter-' })
-    .click();
-  await page
-    .getByRole('textbox', { name: 'text-field-name' })
-    .fill('my custom parameter');
-  await page
-    .getByRole('combobox', { name: 'related-field-selectionlist' })
-    .fill('some');
-  await page.getByRole('option', { name: 'some list' }).click();
+    await page.getByRole('banner').getByText('Add Parameter').first().waitFor();
 
-  await page.getByRole('button', { name: 'Submit' }).click();
-  await page.waitForLoadState('networkidle');
+    // Select the new template
+    const templateField = page.getByRole('combobox', {
+      name: 'related-field-template'
+    });
+    await templateField.waitFor();
+    await templateField.click();
+    await templateField.fill(suffix);
+    await page
+      .getByRole('option', { name: new RegExp(templateName) })
+      .first()
+      .click();
 
-  // Fill parameter
-  await navigate(page, 'part/104/parameters/');
-  await page.getByLabel('Parameters').getByText('Parameters').waitFor();
-  await page.waitForLoadState('networkidle');
-  await page
-    .getByRole('button', { name: 'action-menu-add-parameters' })
-    .click();
+    // Finally, select value from the SelectionList data
+    await page
+      .getByRole('combobox', { name: 'related-field-data' })
+      .fill('wood');
+    await page
+      .getByRole('option', { name: 'Hardwood Hardwood materials' })
+      .click();
+    await submitForm(page);
 
-  await page
-    .getByRole('menuitem', {
-      name: 'action-menu-add-parameters-create-parameter'
-    })
-    .click();
+    // Check for the expected value
+    await page.getByRole('cell', { name: 'HW', exact: true }).waitFor();
+  } finally {
+    // Remove the created template (and any parameters which use it) and list
+    const api = await createApi({});
 
-  await page.waitForLoadState('networkidle');
-  await page.waitForTimeout(500);
+    const templates = await api.get('parameter/template/', {
+      params: { search: suffix }
+    });
 
-  await page.getByText('Add Parameter').waitFor();
-  await page
-    .getByText('Template *Parameter')
-    .locator('div')
-    .filter({ hasText: /^Search\.\.\.$/ })
-    .first()
-    .click();
-  await page
-    .getByText('Template *Parameter')
-    .locator('div')
-    .filter({ hasText: /^Search\.\.\.$/ })
-    .locator('input')
-    .fill('my custom parameter');
+    if (templates.ok()) {
+      const data = await templates.json();
+      for (const template of data.results ?? data) {
+        if (template.name === templateName) {
+          await api.delete(`parameter/template/${template.pk}/`);
+        }
+      }
+    }
 
-  await page.getByRole('option', { name: 'my custom parameter' }).click();
+    const lists = await api.get('selection/', {
+      params: { search: suffix }
+    });
 
-  // Finally, select value from the SelectionList data
-  await page.getByRole('combobox', { name: 'related-field-data' }).fill('wood');
-  await page
-    .getByRole('option', { name: 'Hardwood Hardwood materials' })
-    .click();
-  await page.getByRole('button', { name: 'Submit' }).click();
+    if (lists.ok()) {
+      const data = await lists.json();
+      for (const list of data.results ?? data) {
+        if (list.name === listName) {
+          await api.delete(`selection/${list.pk}/`);
+        }
+      }
+    }
 
-  // Check for the expected value
-  await page.getByRole('cell', { name: 'HW', exact: true }).waitFor();
+    await api.dispose();
+  }
 });
 
 test('Settings - Admin - Unauthorized', async ({ browser }) => {
@@ -736,7 +751,9 @@ test('Settings - Auth - Tokens', async ({ browser }) => {
   const tokenName = `testtoken-${Date.now()}`;
 
   await page.getByRole('tab', { name: 'Security' }).click();
-  await page.getByRole('button', { name: 'Access Tokens' }).click();
+  await page
+    .getByRole('button', { name: 'Access Tokens', exact: true })
+    .click();
   await page
     .getByRole('button', { name: 'action-button-generate-token' })
     .click();
@@ -761,7 +778,9 @@ test('Settings - Auth - Tokens - Non-staff user', async ({ browser }) => {
   const tokenName = `reader-token-${Date.now()}`;
 
   await page.getByRole('tab', { name: 'Security' }).click();
-  await page.getByRole('button', { name: 'Access Tokens' }).click();
+  await page
+    .getByRole('button', { name: 'Access Tokens', exact: true })
+    .click();
   await page
     .getByRole('button', { name: 'action-button-generate-token' })
     .click();

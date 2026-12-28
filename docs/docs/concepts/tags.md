@@ -73,10 +73,10 @@ Tags can be updated via a `PATCH` or `POST` request by supplying a JSON-encoded 
 }
 ```
 
-Tags can also be used as a filter parameter on list endpoints. Supply a comma-separated list of tag names to the `tags` query parameter:
+Tags can also be used as a filter parameter on list endpoints. Supply a comma-separated list of tag names to the `tag_name` query parameter:
 
 ```
-GET /api/part/?tags=approved,prototype
+GET /api/part/?tag_name=approved,prototype
 ```
 
 This returns only parts tagged with **both** `approved` and `prototype`.

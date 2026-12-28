@@ -227,9 +227,7 @@ export default function TransferOrderLineItemTable({
 
   const allocateStock = useAllocateToTransferOrderForm({
     orderId: orderId,
-    lineItems: selectedItems.filter(
-      (item) => item.part_detail?.virtual !== true
-    ),
+    lineItems: selectedItems,
     sourceLocationId: sourceLocationId,
     onFormSuccess: () => {
       table.refreshTable();
@@ -345,9 +343,7 @@ export default function TransferOrderLineItemTable({
         disabled={!table.hasSelectedRecords}
         color='green'
         onClick={() => {
-          setSelectedItems(
-            table.selectedRecords.filter((r: any) => r.allocated < r.quantity)
-          );
+          setSelectedItems([...table.selectedRecords]);
           allocateStock.open();
         }}
       />

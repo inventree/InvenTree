@@ -1,7 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { Group, Text } from '@mantine/core';
 import { type ReactNode, useCallback, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router';
 
 import { AddItemButton } from '@lib/components/AddItemButton';
 import {
@@ -10,6 +9,7 @@ import {
   RowEditAction
 } from '@lib/components/RowActions';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
+import { ModelType } from '@lib/enums/ModelType';
 import { UserRoles } from '@lib/enums/Roles';
 import { apiUrl } from '@lib/functions/Api';
 import useTable from '@lib/hooks/UseTable';
@@ -33,20 +33,21 @@ export function RelatedPartTable({
 }: Readonly<{ partId: number }>): ReactNode {
   const table = useTable('relatedparts');
 
-  const navigate = useNavigate();
-
   const user = useUserState();
 
-  // Construct table columns for this table
-  const tableColumns: TableColumn[] = useMemo(() => {
-    function getPart(record: any) {
+  const getPart = useCallback(
+    (record: any) => {
       if (record.part_1 == partId) {
         return record.part_2_detail;
       } else {
         return record.part_1_detail;
       }
-    }
+    },
+    [partId]
+  );
 
+  // Construct table columns for this table
+  const tableColumns: TableColumn[] = useMemo(() => {
     return [
       {
         accessor: 'part',
@@ -55,13 +56,7 @@ export function RelatedPartTable({
         render: (record: any) => {
           const part = getPart(record);
           return (
-            <Group
-              wrap='nowrap'
-              justify='left'
-              onClick={() => {
-                navigate(`/part/${part.pk}/`);
-              }}
-            >
+            <Group wrap='nowrap' justify='left'>
               <Thumbnail src={part.thumbnail || part.image} />
               <Text>{part.name}</Text>
             </Group>
@@ -88,7 +83,7 @@ export function RelatedPartTable({
       },
       NoteColumn({})
     ];
-  }, [partId]);
+  }, [getPart, partId]);
 
   const relatedPartFields: ApiFormFieldSet = useMemo(() => {
     return {
@@ -104,6 +99,7 @@ export function RelatedPartTable({
     url: ApiEndpoints.related_part_list,
     title: t`Add Related Part`,
     fields: relatedPartFields,
+    keepOpenOption: true,
     initialData: {
       part_1: partId
     },
@@ -179,7 +175,15 @@ export function RelatedPartTable({
             category_detail: true
           },
           rowActions: rowActions,
-          tableActions: tableActions
+          tableActions: tableActions,
+          modelType: ModelType.part,
+          modelField: 'part_id',
+          dataFormatter: (data: any) => {
+            return data.map((item: any) => ({
+              ...item,
+              part_id: getPart(item).pk
+            }));
+          }
         }}
       />
     </>

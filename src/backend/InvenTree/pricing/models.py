@@ -20,6 +20,7 @@ from django.utils.translation import gettext_lazy as _
 import structlog
 from djmoney.contrib.exchange.exceptions import MissingRate
 from djmoney.contrib.exchange.models import convert_money
+from djmoney.models.fields import CurrencyField
 from djmoney.money import Money
 
 import common.currency
@@ -326,12 +327,57 @@ class PartPricing(InvenTreeAuditMixin, common.models.MetaMixin):
 
         try:
             self.update_overall_cost()
-            super().save(*args, **kwargs)
+
+            try:
+                # Isolate the database write, so that a failure here
+                # does not break any transaction opened by the caller
+                with transaction.atomic():
+                    super().save(*args, **kwargs)
+            except IntegrityError:
+                # Another process may have created the pricing entry for this part,
+                # after this (unsaved) instance was constructed
+                if not self._merge_existing():
+                    raise
+
+                self.update_overall_cost()
+
+                with transaction.atomic():
+                    super().save()
         except Exception:
             log_error('PartPricing.save')
             logger.error(
                 "Could not save PartPricing for part '%s' to the database", _part
             )
+
+    def _merge_existing(self) -> bool:
+        """Point this unsaved instance at the existing database entry for the same part.
+
+        Any values which have not been set on this instance are copied from the existing entry,
+        so that saving this instance does not discard them.
+
+        Returns:
+            True if an existing entry was found, otherwise False
+        """
+        if self.pk is not None:
+            return False
+
+        existing = PartPricing.objects.filter(part_id=self.part_id).first()
+
+        if existing is None:
+            return False
+
+        for field in self._meta.concrete_fields:
+            # Note: Currency values are copied across with the associated money value
+            if isinstance(field, CurrencyField):
+                continue
+
+            if getattr(self, field.attname) == field.get_default():
+                setattr(self, field.attname, getattr(existing, field.attname))
+
+        self.pk = existing.pk
+        self._state.adding = False
+
+        return True
 
     def update_bom_cost(self, save=True):
         """Recalculate BOM cost for the referenced Part instance.

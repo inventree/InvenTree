@@ -224,8 +224,10 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
         'default': False,
     },
     'INVENTREE_RESTRICT_ABOUT': {
-        'name': _('Restrict showing `about`'),
-        'description': _('Show the `about` modal only to superusers'),
+        'name': _('Restrict version display'),
+        'description': _(
+            'Show the system version information modal only to superusers'
+        ),
         'validator': bool,
         'default': False,
     },
@@ -540,12 +542,12 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
     },
     'LOGIN_ENFORCE_MFA': {
         'name': _('Enforce MFA'),
-        'description': _('Users must use multifactor security.'),
+        'description': _('Users must use multi-factor authentication.'),
         'default': False,
         'validator': bool,
         'confirm': True,
         'confirm_text': _(
-            'Enabling this setting will require all users to set up multifactor authentication. All sessions will be disconnected immediately, and API tokens of users without multifactor authentication will stop working.'
+            'Enabling this setting will require all users to set up multi-factor authentication. All sessions will be disconnected immediately, and API tokens of users without multi-factor authentication will stop working.'
         ),
         'flags': [SettingFlag.SECURITY],
         'after_save': enforce_mfa,
@@ -607,6 +609,51 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
         'validator': bool,
         'after_save': reload_plugin_registry,
         'flags': [SettingFlag.TOGGLE],
+    },
+    'API_CALL_LOGGING': {
+        'name': _('Record API Calls'),
+        'description': _('Record calls made by plugins to external APIs'),
+        'default': True,
+        'validator': bool,
+        'flags': [SettingFlag.TOGGLE],
+    },
+    'API_CALL_BODY_LOGGING': {
+        'name': _('Record API Call Content'),
+        'description': _(
+            'Record the request and response content of API calls made by plugins'
+        ),
+        'default': 'errors',
+        'choices': [
+            ('all', _('All calls')),
+            ('errors', _('Failed calls only')),
+            ('none', _('Never')),
+        ],
+    },
+    'API_CALL_MAX_BODY_SIZE': {
+        'name': _('API Call Content Size'),
+        'description': _(
+            'Request and response content of API calls is truncated to this size'
+        ),
+        'default': 64,
+        'units': 'KiB',
+        'validator': [int, MinValueValidator(1)],
+    },
+    'API_CALL_RETENTION_DAYS': {
+        'name': _('API Call Retention'),
+        'description': _(
+            'Recorded API calls are deleted after this number of days (0 = keep forever)'
+        ),
+        'default': 10,
+        'units': _('days'),
+        'validator': [int, MinValueValidator(0)],
+    },
+    'API_CALL_ERROR_THRESHOLD': {
+        'name': _('API Call Error Threshold'),
+        'description': _(
+            'Add an entry to the error log after this number of consecutive failed API calls (0 = never)'
+        ),
+        'default': 5,
+        'validator': [int, MinValueValidator(0)],
     },
     'PROJECT_CODES_ENABLED': {
         'name': _('Enable project codes'),

@@ -1150,7 +1150,7 @@ class StockItemCostImportTests(StockItemCostApiTestBase):
         self.assertEqual(entry.user, self.user)
 
     def test_permissions(self):
-        """Importing requires the 'pricing' change and 'stock' change permissions."""
+        """Importing new entries requires the 'pricing' add and 'stock' change permissions."""
         csv = 'Cost Type,Minimum Cost,Currency\nLanded,1,USD\n'
         overrides = {'stock_item': self.other_item.pk}
 
@@ -1162,8 +1162,10 @@ class StockItemCostImportTests(StockItemCostApiTestBase):
             # The 'stock' role alone is not sufficient
             ([f'stock.{perm}' for perm in self.ALL_PERMISSIONS], 403),
             (['pricing.view', 'stock.change'], 403),
+            # Creating new entries requires 'add' (not 'change') permission
+            (['pricing.change', 'stock.change'], 403),
             # Both are required
-            (['pricing.change', 'stock.change'], 200),
+            (['pricing.add', 'stock.change'], 200),
         ]
 
         for roles, expected_code in cases:
@@ -1174,15 +1176,30 @@ class StockItemCostImportTests(StockItemCostApiTestBase):
 
         # Losing the 'stock' role before the rows are imported also prevents the import
         rows = self.rows(session)
-        self.set_roles('pricing.change')
+        self.set_roles('pricing.add')
         self.accept_rows(session, rows, expected_code=403)
 
         N = StockItemCostEntry.objects.count()
 
-        self.set_roles('pricing.change', 'stock.change')
+        self.set_roles('pricing.add', 'stock.change')
         self.accept_rows(session, rows)
 
         self.assertEqual(StockItemCostEntry.objects.count(), N + 1)
+
+    def test_update_permissions(self):
+        """Updating existing entries requires the 'pricing' change and 'stock' change permissions."""
+        entry = self.item.cost_entries.first()
+        csv = f'ID,Notes\n{entry.pk},Updated\n'
+
+        for roles, expected_code in [
+            (['pricing.add', 'stock.change'], 403),
+            (['pricing.change', 'stock.view'], 403),
+            (['pricing.change', 'stock.change'], 200),
+        ]:
+            with self.subTest(roles=roles):
+                self.set_roles(*roles)
+                session = self.create_session(csv, update_records=True)
+                self.accept_fields(session, expected_code=expected_code)
 
 
 class StockItemPricingDetailTests(StockItemCostApiTestBase):

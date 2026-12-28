@@ -200,7 +200,9 @@ export default function ManufacturerPartDetail() {
             model={ModelType.manufacturerpart}
             id={manufacturerPart.pk}
             title={t`Manufacturer Part`}
-            subtitle={`${manufacturerPart.MPN} - ${manufacturerPart.part_detail?.name}`}
+            subtitle={[manufacturerPart.MPN, manufacturerPart.part_detail?.name]
+              .filter(Boolean)
+              .join(' - ')}
             breadcrumbs={breadcrumbs}
             lastCrumb={[
               {

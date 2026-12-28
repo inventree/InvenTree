@@ -233,12 +233,8 @@ export default function StockItemCostEntryTable({
         icon={<IconFileUpload />}
         tooltip={t`Import Costs`}
         onClick={() => importCostEntries.open()}
-        // The importer requires 'change' permission for the pricing role
-        hidden={
-          !user.hasAddRole(UserRoles.pricing) ||
-          !user.hasChangeRole(UserRoles.pricing) ||
-          !canChangeStock
-        }
+        // Importing new records requires the same permissions as adding them
+        hidden={!user.hasAddRole(UserRoles.pricing) || !canChangeStock}
       />,
       <AddItemButton
         key='add-cost-entry'

@@ -53,13 +53,21 @@ class DataExportMixin:
             view_class: The view class to use for exporting the data
 
         Returns:
-            True if the plugin supports exporting data for the given model
+            True if the plugin supports exporting data for the given model.
+            If an exception is raised, the plugin is treated as not supported.
         """
         # By default, plugins support all models
         return True
 
     def generate_filename(self, model_class, export_format: str) -> str:
-        """Generate a filename for the exported data."""
+        """Generate a filename for the exported data.
+
+        Arguments:
+            model_class (type[Model]): The model class being exported
+            export_format: The selected file format (e.g. 'csv', 'xlsx')
+
+        Returns: The filename for the exported file
+        """
         model = model_class.__name__
         date = current_date().isoformat()
 
@@ -73,8 +81,8 @@ class DataExportMixin:
         Allows for optional modification of the headers for the data export.
 
         Arguments:
-            headers: The current headers for the export
-            context: The context for the export (provided by the plugin serializer)
+            headers: The current headers for the export (maps field names to column labels)
+            context: The validated export options (provided by the plugin serializer), plus the requesting 'user'
 
         Returns: The updated headers
         """
@@ -82,11 +90,19 @@ class DataExportMixin:
         return headers
 
     def filter_queryset(self, queryset: QuerySet) -> QuerySet:
-        """Filter the queryset before exporting data."""
+        """Filter the queryset before exporting data.
+
+        Arguments:
+            queryset: The queryset to export (already filtered by the API query parameters)
+
+        Returns: The filtered queryset
+        """
         # The default implementation returns the queryset unchanged
         return queryset
 
-    def get_export_user(self, serializer_context: Optional[dict] = None, output=None):
+    def get_export_user(
+        self, serializer_context: Optional[dict] = None, output=None
+    ) -> Optional[User]:
         """Return the user who requested the data export.
 
         Plugins which export data beyond what the base serializer provides
@@ -94,7 +110,7 @@ class DataExportMixin:
 
         Arguments:
             serializer_context: The serializer context passed to export_data
-            output: The DataOutput object for the export
+            output (DataOutput): The DataOutput object for the export
 
         Returns:
             The requesting user, or None if it cannot be determined
@@ -127,8 +143,8 @@ class DataExportMixin:
             serializer_class: The serializer class to use for exporting the data
             serializer_context: Optional context for the serializer
             headers: The headers for the export
-            context: Any custom context for the export (provided by the plugin serializer)
-            output: The DataOutput object for the export
+            context: The validated export options (provided by the plugin serializer), plus the requesting 'user'
+            output (DataOutput): The DataOutput object for the export (used to report progress)
 
         Returns: The exported data (a list of dict objects)
         """
@@ -157,11 +173,15 @@ class DataExportMixin:
         return rows
 
     def get_export_options_serializer(self, **kwargs) -> serializers.Serializer | None:
-        """Return a serializer class with dynamic export options for this plugin.
+        """Return a serializer instance with custom export options for this plugin.
+
+        Arguments:
+            **kwargs (Any): Keyword arguments passed to the serializer constructor (e.g. 'data')
 
         Returns:
-            A class instance of a DRF serializer class, by default this an instance of
-            self.ExportOptionsSerializer using the *args, **kwargs if existing for this plugin
+            An instance of self.ExportOptionsSerializer (constructed with the provided
+            kwargs), or None if the plugin does not define any export options.
+            Only fields whose names start with 'export_' are used.
         """
         # By default, look for a class level attribute
         serializer = getattr(self, 'ExportOptionsSerializer', None)

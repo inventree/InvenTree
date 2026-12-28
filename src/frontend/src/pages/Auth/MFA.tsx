@@ -40,9 +40,15 @@ export default function Mfa() {
       {(mfa_types.includes('recovery_codes') || mfa_types.includes('totp')) && (
         <TextInput
           required
-          label={t`TOTP Code`}
+          label={t`Authentication Code`}
           name='TOTP'
-          description={t`Enter one of your codes: ${mfa_types}`}
+          description={
+            mfa_types.includes('totp')
+              ? mfa_types.includes('recovery_codes')
+                ? t`Enter the code from your authenticator app, or one of your recovery codes`
+                : t`Enter the code from your authenticator app`
+              : t`Enter one of your recovery codes`
+          }
           {...simpleForm.getInputProps('code')}
           error={loginError}
         />

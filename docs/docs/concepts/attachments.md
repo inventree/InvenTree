@@ -9,7 +9,7 @@ An *attachment* is a file which has been uploaded and linked to a specific objec
 !!! note "Business Logic"
     Attachments are not used for any core business logic within InvenTree. They are intended to provide additional metadata for objects, which can be useful for documentation, reference, or reporting purposes.
 
-Parameters can be associated with various InvenTree models.
+Attachments can be associated with various InvenTree models.
 
 ### Attachments Tab
 
@@ -24,6 +24,23 @@ The following types of attachments are supported:
 ### File Attachments
 
 File attachments allow users to upload files directly to InvenTree. These files are stored on the server and can be downloaded or viewed by users with appropriate permissions.
+
+### File Preview
+
+Some file types can be previewed directly in the user interface, without downloading the file. To preview a file, click on the file name in the attachments table, or select the *View* action for that row. The preview window also provides options to download the file, or open it in a new browser tab.
+
+The following file types can be previewed:
+
+| File Type | Notes |
+| --- | --- |
+| Images | Common image formats, such as PNG, JPEG, GIF, WEBP and SVG |
+| PDF | |
+| Text | Plain text formats, such as TXT, LOG, CSV, JSON, MD, XML and YAML. Limited to files of up to 2 MB |
+
+If a preview is not available for a particular file, the *View* action is not displayed.
+
+!!! info "Custom File Viewers"
+    Support for additional file types can be provided by [plugins](../plugins/mixins/ui.md#file-viewers).
 
 ### Image Thumbnails
 

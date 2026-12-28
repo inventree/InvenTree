@@ -1,17 +1,22 @@
-import { t } from '@lingui/core/macro';
-import { Center, Loader, Stack } from '@mantine/core';
-import { useInterval } from '@mantine/hooks';
-import { useMemo } from 'react';
-
-import { StylishText } from '@lib/components/StylishText';
 import { ModelType } from '@lib/enums/ModelType';
+import { t } from '@lingui/core/macro';
+import { Alert, Center, Loader, Stack } from '@mantine/core';
+import { useInterval } from '@mantine/hooks';
+import { IconProgress } from '@tabler/icons-react';
+import { useMemo } from 'react';
 import type { ImportSessionState } from '../../hooks/UseImportSession';
 import { getStatusCodeLabel } from '../render/StatusRenderer';
 
 export default function ImporterStatus({
-  session
+  session,
+  icon,
+  title,
+  description
 }: Readonly<{
   session: ImportSessionState;
+  icon?: React.ReactNode;
+  title?: string;
+  description?: string;
 }>) {
   const statusText = useMemo(() => {
     return (
@@ -25,18 +30,25 @@ export default function ImporterStatus({
     () => {
       session.refreshSession();
     },
-    1000,
+    5000,
     {
       autoInvoke: true
     }
   );
 
   return (
-    <Center style={{ height: '100%' }}>
-      <Stack gap='xs' align='center' justify='center'>
-        <StylishText size='lg'>{statusText}</StylishText>
+    <Stack gap='xs' align='center' justify='center'>
+      <Alert
+        style={{ width: '100%' }}
+        color='blue'
+        title={title ?? statusText}
+        icon={icon ?? <IconProgress />}
+      >
+        {description}
+      </Alert>
+      <Center style={{ height: '100%' }}>
         <Loader />
-      </Stack>
-    </Center>
+      </Center>
+    </Stack>
   );
 }

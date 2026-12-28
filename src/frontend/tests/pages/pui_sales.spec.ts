@@ -4,6 +4,8 @@ import { test } from '../baseFixtures.ts';
 import {
   clearTableFilters,
   clickOnRowMenu,
+  getDetailsItem,
+  getDetailsValue,
   globalSearch,
   loadTab,
   navigate,
@@ -72,9 +74,7 @@ test('Sales Orders - Tabs', async ({ browser }) => {
     .waitFor();
 
   // Creator of the order should be displayed
-  await expect(page.getByRole('row', { name: 'Created By' })).toContainText(
-    'admin'
-  );
+  await expect(getDetailsItem(page, 'Created By')).toContainText('admin');
 
   await loadTab(page, 'Line Items');
   await loadTab(page, 'Shipments');
@@ -92,9 +92,7 @@ test('Sales Orders - Tabs', async ({ browser }) => {
   await page.getByText('RMA-0001', { exact: true }).waitFor();
 
   // Creator of the order should be displayed
-  await expect(page.getByRole('row', { name: 'Created By' })).toContainText(
-    'admin'
-  );
+  await expect(getDetailsItem(page, 'Created By')).toContainText('admin');
 
   await loadTab(page, 'Line Items');
   await loadTab(page, 'Attachments');
@@ -457,7 +455,7 @@ test('Sales Orders - Complete Shipment', async ({ browser }) => {
   await page.waitForLoadState('networkidle');
   await page.getByText('Unavailable').first().waitFor();
   await page.getByRole('link', { name: 'SO0007' }).waitFor();
-  await page.getByRole('cell', { name: 'Customer D' }).waitFor();
+  await getDetailsValue(page, 'Customer D').waitFor();
 });
 
 // Check / uncheck / view / cancel shipment row actions

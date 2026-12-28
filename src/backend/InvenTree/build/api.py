@@ -7,6 +7,7 @@ from typing import Optional
 from django.contrib.auth.models import User
 from django.db.models import (
     DecimalField,
+    Exists,
     ExpressionWrapper,
     F,
     OuterRef,
@@ -437,33 +438,6 @@ class BuildDetail(BuildMixin, RetrieveUpdateDestroyAPI):
         return super().destroy(request, *args, **kwargs)
 
 
-class BuildUnallocate(CreateAPI):
-    """API endpoint for unallocating stock items from a build order.
-
-    - The BuildOrder object is specified by the URL
-    - "output" (StockItem) can optionally be specified
-    - "bom_item" can optionally be specified
-    """
-
-    queryset = Build.objects.none()
-    role_required = 'build.change'
-
-    serializer_class = build.serializers.BuildUnallocationSerializer
-
-    def get_serializer_context(self):
-        """Add extra context information to the endpoint serializer."""
-        ctx = super().get_serializer_context()
-
-        try:
-            ctx['build'] = Build.objects.get(pk=self.kwargs.get('pk', None))
-        except Exception:
-            pass
-
-        ctx['request'] = self.request
-
-        return ctx
-
-
 class BuildLineFilter(FilterSet):
     """Custom filterset for the BuildLine API endpoint."""
 
@@ -595,6 +569,21 @@ class BuildLineFilter(FilterSet):
 
         return queryset.filter(quantity__gt=available)
 
+    has_substitutes = rest_filters.BooleanFilter(
+        label=_('Has Substitutes'), method='filter_has_substitutes'
+    )
+
+    def filter_has_substitutes(self, queryset, name, value):
+        """Filter by whether the BOM item for each BuildLine has any substitute parts."""
+        q = Exists(
+            part_models.BomItemSubstitute.objects.filter(bom_item=OuterRef('bom_item'))
+        )
+
+        if str2bool(value):
+            return queryset.filter(q)
+
+        return queryset.exclude(q)
+
     on_order = rest_filters.BooleanFilter(label=_('On Order'), method='filter_on_order')
 
     def filter_on_order(self, queryset, name, value):
@@ -672,6 +661,11 @@ class BuildLineOutputOptions(OutputConfiguration):
         InvenTreeOutputOption(
             'allocations',
             description='Include allocation details showing which stock items are allocated to this build line.',
+            default=False,
+        ),
+        InvenTreeOutputOption(
+            'substitutes',
+            description='Include substitute parts for the BOM item linked to this build line.',
             default=False,
         ),
     ]
@@ -794,6 +788,18 @@ class BuildOrderContextMixin(ActionLockMixin):
         self.get_build()
 
         return super().create(request, *args, **kwargs)
+
+
+class BuildUnallocate(BuildOrderContextMixin, CreateAPI):
+    """API endpoint for unallocating stock items from a build order.
+
+    - The BuildOrder object is specified by the URL
+    - "output" (StockItem) can optionally be specified
+    - "bom_item" can optionally be specified
+    """
+
+    queryset = Build.objects.none()
+    serializer_class = build.serializers.BuildUnallocationSerializer
 
 
 @extend_schema(responses={201: stock.serializers.StockItemSerializer(many=True)})

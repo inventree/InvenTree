@@ -45,8 +45,8 @@ RUN pip install --no-cache-dir --require-hashes -r /tmp/base_requirements.txt &&
 # Install packages required for frontend development
 RUN apt install -y nodejs npm
 
-# Update to the latest stable node version
-RUN npm install -g n --ignore-scripts && n lts
+# Install the required node version - should match the production image (contrib/container/Dockerfile)
+RUN npm install -g n --ignore-scripts && n 24
 
 # Install yarn
 RUN npm install -g yarn

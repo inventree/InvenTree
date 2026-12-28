@@ -9,7 +9,12 @@ import type { Page } from '@playwright/test';
 import { createApi } from './api.js';
 import { expect, generateUUID, test } from './baseFixtures.js';
 import { adminuser } from './defaults.js';
-import { clickOnRowMenu, loadTab, tableSearch } from './helpers.js';
+import {
+  clickOnRowMenu,
+  clickOnRowMenuItem,
+  loadTab,
+  tableSearch
+} from './helpers.js';
 import { doCachedLogin } from './login.js';
 
 // Return the accordion control with the given title
@@ -134,24 +139,20 @@ test('Admin - Users and Groups', async ({ browser }) => {
 
   // Lock and unlock the user via the row actions
   const userCell = page.getByRole('cell', { name: userName, exact: true });
-  await clickOnRowMenu(userCell);
-  await page.getByRole('menuitem', { name: 'Lock user' }).click();
+  await clickOnRowMenuItem(page, userCell, 'Lock user');
   await page.getByText('User updated successfully').first().waitFor();
 
-  await clickOnRowMenu(userCell);
-  await page.getByRole('menuitem', { name: 'Unlock user' }).click();
+  await clickOnRowMenuItem(page, userCell, 'Unlock user');
   await page.waitForLoadState('networkidle');
 
   // Edit via row action (opens the drawer)
-  await clickOnRowMenu(userCell);
-  await page.getByRole('menuitem', { name: 'Edit' }).click();
+  await clickOnRowMenuItem(page, userCell, 'Edit');
   await page.getByText('User Details').waitFor();
   await page.keyboard.press('Escape');
   await page.waitForTimeout(250);
 
   // Delete the user
-  await clickOnRowMenu(userCell);
-  await page.getByRole('menuitem', { name: 'Delete' }).click();
+  await clickOnRowMenuItem(page, userCell, 'Delete');
   await page.getByRole('button', { name: 'Delete' }).click();
   await page.getByText('User deleted').first().waitFor();
 

@@ -11,6 +11,7 @@ import {
   List,
   ListItem,
   Overlay,
+  Splitter,
   Stack,
   Tabs
 } from '@mantine/core';
@@ -27,7 +28,6 @@ import {
   IconExclamationCircle,
   IconRefresh
 } from '@tabler/icons-react';
-import Split from '@uiw/react-split';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../../App';
@@ -170,6 +170,9 @@ export function TemplateEditor(props: Readonly<TemplateEditorProps>) {
   const [previewItem, setPreviewItem] = useState<string>('');
   const [renderingErrors, setRenderingErrors] = useState<string[] | null>(null);
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
+
+  // While dragging the splitter, stop the preview (e.g. a PDF iframe) from swallowing pointer events
+  const [isResizing, setIsResizing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   const [editorValue, setEditorValue] = useState<null | string>(editors[0].key);
@@ -459,183 +462,202 @@ export function TemplateEditor(props: Readonly<TemplateEditorProps>) {
   return (
     <Boundary label='TemplateEditor'>
       <Stack style={{ height: '100%', flex: '1' }}>
-        <Split visible={hasPreview} style={{ flex: 1 }}>
-          <Tabs
-            value={editorValue}
-            onChange={async (v) => {
-              codeRef.current = await getCodeFromEditor();
-              setEditorValue(v);
-            }}
-            keepMounted={false}
-            style={{
-              minWidth: '300px',
-              width: hasPreview ? '50%' : '100%',
-              display: 'flex',
-              flexDirection: 'column'
-            }}
+        <Splitter
+          style={{ flex: 1, minHeight: 0 }}
+          onResizeStart={() => setIsResizing(true)}
+          onResizeEnd={() => setIsResizing(false)}
+        >
+          <Splitter.Pane
+            defaultSize={hasPreview ? 50 : 100}
+            min={20}
+            style={{ display: 'flex' }}
           >
-            <Tabs.List>
-              {editors.map((Editor, index) => {
-                return (
-                  <Tabs.Tab
-                    key={Editor.key}
-                    value={Editor.key}
-                    leftSection={Editor.icon}
-                  >
-                    {Editor.name}
-                  </Tabs.Tab>
-                );
-              })}
-
-              <Group justify='right' style={{ flex: '1' }} wrap='nowrap'>
-                {hasPreview ? (
-                  <SplitButton
-                    loading={isPreviewLoading}
-                    defaultSelected='preview_save'
-                    name='preview-options'
-                    options={[
-                      {
-                        key: 'preview',
-                        name: t`Reload preview`,
-                        tooltip: t`Use the currently stored template from the server`,
-                        icon: IconRefresh,
-                        onClick: () => updatePreview(true, false),
-                        disabled: !previewItem || isPreviewLoading
-                      },
-                      {
-                        key: 'preview_save',
-                        name: t`Save & Reload Preview`,
-                        tooltip: t`Save the current template and reload the preview`,
-                        icon: IconDeviceFloppy,
-                        onClick: () => updatePreview(hasSaveConfirmed),
-                        disabled: !previewItem || isPreviewLoading
-                      }
-                    ]}
-                  />
-                ) : (
-                  <Button
-                    leftSection={<IconDeviceFloppy size={18} />}
-                    loading={isSaving}
-                    onClick={() => saveTemplate()}
-                  >
-                    {t`Save`}
-                  </Button>
-                )}
-              </Group>
-            </Tabs.List>
-
-            {editors.map((Editor) => (
-              <Tabs.Panel
-                key={Editor.key}
-                value={Editor.key}
-                style={{
-                  display: 'flex',
-                  flex: editorValue === Editor.key ? 1 : 0
-                }}
-              >
-                {/* @ts-ignore-next-line */}
-                <Editor.component ref={editorRef} template={props.template} />
-              </Tabs.Panel>
-            ))}
-          </Tabs>
-
-          {hasPreview && (
             <Tabs
-              value={previewValue}
-              onChange={setPreviewValue}
+              value={editorValue}
+              onChange={async (v) => {
+                codeRef.current = await getCodeFromEditor();
+                setEditorValue(v);
+              }}
               keepMounted={false}
               style={{
-                minWidth: '200px',
-                width: '50%',
+                flex: 1,
                 display: 'flex',
                 flexDirection: 'column'
               }}
             >
               <Tabs.List>
-                {previewAreas.map((PreviewArea) => (
-                  <Tabs.Tab
-                    key={PreviewArea.key}
-                    value={PreviewArea.key}
-                    leftSection={PreviewArea.icon}
-                  >
-                    {PreviewArea.name}
-                  </Tabs.Tab>
-                ))}
+                {editors.map((Editor, index) => {
+                  return (
+                    <Tabs.Tab
+                      key={Editor.key}
+                      value={Editor.key}
+                      leftSection={Editor.icon}
+                    >
+                      {Editor.name}
+                    </Tabs.Tab>
+                  );
+                })}
+
+                <Group justify='right' style={{ flex: '1' }} wrap='nowrap'>
+                  {hasPreview ? (
+                    <SplitButton
+                      loading={isPreviewLoading}
+                      defaultSelected='preview_save'
+                      name='preview-options'
+                      options={[
+                        {
+                          key: 'preview',
+                          name: t`Reload preview`,
+                          tooltip: t`Use the currently stored template from the server`,
+                          icon: IconRefresh,
+                          onClick: () => updatePreview(true, false),
+                          disabled: !previewItem || isPreviewLoading
+                        },
+                        {
+                          key: 'preview_save',
+                          name: t`Save & Reload Preview`,
+                          tooltip: t`Save the current template and reload the preview`,
+                          icon: IconDeviceFloppy,
+                          onClick: () => updatePreview(hasSaveConfirmed),
+                          disabled: !previewItem || isPreviewLoading
+                        }
+                      ]}
+                    />
+                  ) : (
+                    <Button
+                      leftSection={<IconDeviceFloppy size={18} />}
+                      loading={isSaving}
+                      onClick={() => saveTemplate()}
+                    >
+                      {t`Save`}
+                    </Button>
+                  )}
+                </Group>
               </Tabs.List>
 
-              <div
-                style={{
-                  minWidth: '100%',
-                  paddingBottom: '10px',
-                  paddingTop: '10px'
-                }}
-              >
-                <StandaloneField
-                  fieldDefinition={{
-                    field_type: 'related field',
-                    api_url: previewApiUrl ? apiUrl(previewApiUrl) : undefined,
-                    description: '',
-                    label: t`Select instance to preview`,
-                    model: template.model_type,
-                    value: previewItem,
-                    filters: templateFilters,
-                    onValueChange: (value) => setPreviewItem(value)
-                  }}
-                />
-              </div>
-
-              {previewAreas.map((PreviewArea) => (
+              {editors.map((Editor) => (
                 <Tabs.Panel
-                  key={PreviewArea.key}
-                  value={PreviewArea.key}
+                  key={Editor.key}
+                  value={Editor.key}
                   style={{
                     display: 'flex',
-                    flex: previewValue === PreviewArea.key ? 1 : 0
+                    flex: editorValue === Editor.key ? 1 : 0
                   }}
                 >
-                  <div
-                    style={{
-                      height: '100%',
-                      position: 'relative',
-                      display: 'flex',
-                      flex: '1'
-                    }}
-                  >
-                    {/* @ts-ignore-next-line */}
-                    <PreviewArea.component ref={previewRef} />
-
-                    {renderingErrors && (
-                      <Overlay color='red' center blur={0.2}>
-                        <CloseButton
-                          onClick={() => setRenderingErrors(null)}
-                          style={{
-                            position: 'absolute',
-                            top: '10px',
-                            right: '10px',
-                            color: '#fff'
-                          }}
-                          variant='filled'
-                        />
-                        <Alert
-                          color='red'
-                          icon={<IconExclamationCircle />}
-                          title={t`Error rendering template`}
-                          mx='10px'
-                        >
-                          <List>
-                            {renderingErrors.map((error, index) => (
-                              <ListItem key={index}>{error}</ListItem>
-                            ))}
-                          </List>
-                        </Alert>
-                      </Overlay>
-                    )}
-                  </div>
+                  {/* @ts-ignore-next-line */}
+                  <Editor.component ref={editorRef} template={props.template} />
                 </Tabs.Panel>
               ))}
             </Tabs>
+          </Splitter.Pane>
+
+          {hasPreview && (
+            <Splitter.Pane
+              defaultSize={50}
+              min={20}
+              style={{
+                display: 'flex',
+                pointerEvents: isResizing ? 'none' : undefined
+              }}
+            >
+              <Tabs
+                value={previewValue}
+                onChange={setPreviewValue}
+                keepMounted={false}
+                style={{
+                  flex: 1,
+                  display: 'flex',
+                  flexDirection: 'column'
+                }}
+              >
+                <Tabs.List>
+                  {previewAreas.map((PreviewArea) => (
+                    <Tabs.Tab
+                      key={PreviewArea.key}
+                      value={PreviewArea.key}
+                      leftSection={PreviewArea.icon}
+                    >
+                      {PreviewArea.name}
+                    </Tabs.Tab>
+                  ))}
+                </Tabs.List>
+
+                <div
+                  style={{
+                    minWidth: '100%',
+                    paddingBottom: '10px',
+                    paddingTop: '10px'
+                  }}
+                >
+                  <StandaloneField
+                    fieldDefinition={{
+                      field_type: 'related field',
+                      api_url: previewApiUrl
+                        ? apiUrl(previewApiUrl)
+                        : undefined,
+                      description: '',
+                      label: t`Select instance to preview`,
+                      model: template.model_type,
+                      value: previewItem,
+                      filters: templateFilters,
+                      onValueChange: (value) => setPreviewItem(value)
+                    }}
+                  />
+                </div>
+
+                {previewAreas.map((PreviewArea) => (
+                  <Tabs.Panel
+                    key={PreviewArea.key}
+                    value={PreviewArea.key}
+                    style={{
+                      display: 'flex',
+                      flex: previewValue === PreviewArea.key ? 1 : 0
+                    }}
+                  >
+                    <div
+                      style={{
+                        height: '100%',
+                        position: 'relative',
+                        display: 'flex',
+                        flex: '1'
+                      }}
+                    >
+                      {/* @ts-ignore-next-line */}
+                      <PreviewArea.component ref={previewRef} />
+
+                      {renderingErrors && (
+                        <Overlay color='red' center blur={0.2}>
+                          <CloseButton
+                            onClick={() => setRenderingErrors(null)}
+                            style={{
+                              position: 'absolute',
+                              top: '10px',
+                              right: '10px',
+                              color: '#fff'
+                            }}
+                            variant='filled'
+                          />
+                          <Alert
+                            color='red'
+                            icon={<IconExclamationCircle />}
+                            title={t`Error rendering template`}
+                            mx='10px'
+                          >
+                            <List>
+                              {renderingErrors.map((error, index) => (
+                                <ListItem key={index}>{error}</ListItem>
+                              ))}
+                            </List>
+                          </Alert>
+                        </Overlay>
+                      )}
+                    </div>
+                  </Tabs.Panel>
+                ))}
+              </Tabs>
+            </Splitter.Pane>
           )}
-        </Split>
+        </Splitter>
       </Stack>
     </Boundary>
   );

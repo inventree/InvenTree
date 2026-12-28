@@ -11,9 +11,13 @@ import useTable from '@lib/hooks/UseTable';
 import type { TableFilter } from '@lib/types/Filters';
 import type { StockOperationProps } from '@lib/types/Forms';
 import type { TableColumn } from '@lib/types/Tables';
-import { Alert } from '@mantine/core';
+import { Alert, Stack } from '@mantine/core';
 import { IconCircleX, IconTruckDelivery } from '@tabler/icons-react';
 import { useNavigate } from 'react-router';
+import {
+  ExcludedItemsAlert,
+  excludeItems
+} from '../../components/forms/SelectedItems';
 import {
   DescriptionColumn,
   IPNColumn,
@@ -306,19 +310,29 @@ export default function SalesOrderAllocationTable({
   });
 
   // A subset of the selected allocations, which can be assigned to a shipment
-  const nonShippedAllocationIds: number[] = useMemo(() => {
-    // Only allow allocations which have not been shipped
-    return (
-      table.selectedRecords?.filter((record) => {
-        return !record.shipment_detail?.shipment_date;
-      }) ?? []
-    ).map((record: any) => record.pk);
-  }, [table.selectedRecords]);
+  // Only allow allocations which have not been shipped
+  const { validItems: nonShippedAllocations, excluded: shippedAllocations } =
+    useMemo(
+      () =>
+        excludeItems(table.selectedRecords, [
+          {
+            reason: t`Items which have already been shipped`,
+            exclude: (record) => !!record.shipment_detail?.shipment_date
+          }
+        ]),
+      [table.selectedRecords]
+    );
 
   const setShipment = useBulkEditApiFormModal({
     url: ApiEndpoints.sales_order_allocation_list,
-    items: nonShippedAllocationIds,
+    items: nonShippedAllocations.map((record: any) => record.pk),
     title: t`Assign to Shipment`,
+    preFormContent: (
+      <Stack gap='xs'>
+        <Alert color='blue'>{t`Assign the selected items to a shipment`}</Alert>
+        <ExcludedItemsAlert excluded={shippedAllocations} />
+      </Stack>
+    ),
     fields: {
       shipment: {
         filters: {
@@ -339,7 +353,7 @@ export default function SalesOrderAllocationTable({
         onClick={() => {
           setShipment.open();
         }}
-        disabled={nonShippedAllocationIds.length == 0}
+        disabled={nonShippedAllocations.length == 0}
         hidden={
           !orderId || !allowEdit || !user.hasChangeRole(UserRoles.sales_order)
         }
@@ -348,7 +362,7 @@ export default function SalesOrderAllocationTable({
     ];
   }, [
     allowEdit,
-    nonShippedAllocationIds,
+    nonShippedAllocations,
     orderId,
     user,
     stockAdjustActions.dropdown

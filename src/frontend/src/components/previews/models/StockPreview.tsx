@@ -1,5 +1,6 @@
 import { formatDecimal } from '@lib/functions/Formatting';
 import type { PreviewType } from '@lib/types/Preview';
+import { t } from '@lingui/core/macro';
 import { StockDetailsPanel } from '../../../pages/stock/StockDetailsPanel';
 
 export function StockPreviewComponent({
@@ -11,10 +12,12 @@ export function StockPreviewComponent({
 }>): PreviewType {
   const part = instance?.part_detail;
 
-  let title = `Stock Item #${modelId}`;
+  let title = `${t`Stock Item`} #${modelId}`;
 
-  if (part) {
-    title = part?.full_name ?? part?.name;
+  const partName = part?.full_name || part?.name;
+
+  if (partName) {
+    title = partName;
 
     if (instance.serial) {
       title += ` (# ${instance.serial})`;

@@ -13,6 +13,7 @@ import {
 import { useStoredTableState } from '@lib/states/StoredTableState';
 import type { TableFilter } from '@lib/types/Filters';
 import type { ApiFormFieldSet } from '@lib/types/Forms';
+import type { RowAction } from '@lib/types/Tables';
 import type {
   InvenTreeTableProps,
   InvenTreeTableRenderProps,
@@ -35,7 +36,16 @@ import {
   useDataTableColumns
 } from 'mantine-datatable';
 import type React from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  createContext,
+  memo,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useApi } from '../../contexts/ApiContext';
 import {
@@ -78,6 +88,59 @@ type NestedRowState<T> = {
   loading: boolean;
   children?: T[];
 };
+
+/*
+ * Context which indicates whether any table rows are currently selected.
+ *
+ * This is provided via context (rather than being captured by the column
+ * render functions) so that the column definitions do not need to be rebuilt,
+ * and every row re-rendered, each time the selection changes.
+ */
+const TableSelectionContext = createContext<boolean>(false);
+
+/*
+ * Cell which renders the row actions for a single table row.
+ *
+ * Memoized, so that it is only re-rendered when the record (or the available
+ * actions) change, or when the table selection becomes empty / non-empty.
+ */
+const RowActionsCell = memo(function RowActionsCell({
+  record,
+  index,
+  rowActions
+}: Readonly<{
+  record: any;
+  index?: number;
+  rowActions: (record: any) => RowAction[];
+}>) {
+  const hasSelection = useContext(TableSelectionContext);
+
+  return (
+    <RowActions
+      actions={rowActions(record) ?? []}
+      disabled={hasSelection}
+      index={index}
+    />
+  );
+});
+
+/*
+ * Memoized wrapper for the contents of a single table cell.
+ *
+ * The cell is only re-rendered when the record, row index or render function
+ * change - e.g. not when the row selection changes, which re-renders every row.
+ */
+const TableCell = memo(function TableCell({
+  record,
+  index,
+  render
+}: Readonly<{
+  record: any;
+  index?: number;
+  render: (record: any, index?: number) => React.ReactNode;
+}>) {
+  return <>{render(record, index)}</>;
+});
 
 /**
  * Default table properties (used if not specified)
@@ -493,7 +556,11 @@ export function InvenTreeTableInternal<T extends Record<string, any>>({
         hidden: hidden,
         resizable: col.resizable ?? true,
         title: col.title ?? fieldNames[col.accessor] ?? `${col.accessor}`,
-        render: wrappedRender,
+        render: wrappedRender
+          ? (record: any, index?: number) => (
+              <TableCell record={record} index={index} render={wrappedRender} />
+            )
+          : undefined,
         filter: resolvedFilter,
         filtering: namedFilters.length > 0 ? namedFiltersActive : col.filtering,
         propHidden: propHidden,
@@ -525,13 +592,14 @@ export function InvenTreeTableInternal<T extends Record<string, any>>({
         resizable: false,
         switchable: false,
         width: 50,
-        render: (record: any, index?: number | undefined) => (
-          <RowActions
-            actions={tableProps.rowActions?.(record) ?? []}
-            disabled={tableState.selectedRecords.length > 0}
-            index={index}
-          />
-        )
+        render: (record: any, index?: number | undefined) =>
+          tableProps.rowActions && (
+            <RowActionsCell
+              record={record}
+              index={index}
+              rowActions={tableProps.rowActions}
+            />
+          )
       });
     }
 
@@ -546,9 +614,11 @@ export function InvenTreeTableInternal<T extends Record<string, any>>({
     getRowKey,
     tableProps.rowActions,
     tableState.hiddenColumns,
-    tableState.selectedRecords,
     tableState.filterSet.activeFilters
   ]);
+
+  // Whether any rows are currently selected (provided to the row actions via context)
+  const hasSelection: boolean = tableState.selectedRecords.length > 0;
 
   // Callback when column visibility is toggled
   const toggleColumn = useCallback(
@@ -1354,48 +1424,53 @@ export function InvenTreeTableInternal<T extends Record<string, any>>({
       )}
       <Boundary label={`InvenTreeTable-${cacheKey}`}>
         <Box pos='relative'>
-          <DataTable
-            className={rotateTableHeaders ? 'rotate-table-headers' : undefined}
-            style={{
-              stickyHeader: stickyTableHeader ? 'top' : undefined
-            }}
-            height={
-              tableProps.height ?? (stickyTableHeader ? autoHeight : undefined)
-            }
-            withTableBorder={!tableProps.noHeader}
-            withColumnBorders
-            striped
-            highlightOnHover
-            loaderType={userTheme.loader}
-            pinLastColumn={tableProps.rowActions != undefined}
-            idAccessor={rowIdAccessor}
-            minHeight={tableProps.minHeight ?? 300}
-            sortStatus={sortStatus}
-            onSortStatusChange={handleSortStatusChange}
-            selectedRecords={
-              enableSelection ? tableState.selectedRecords : undefined
-            }
-            onSelectedRecordsChange={
-              enableSelection ? onSelectedRecordsChange : undefined
-            }
-            isRecordSelectable={isRecordSelectable}
-            rowStyle={tableProps.rowStyle}
-            rowExpansion={rowExpansion}
-            fetching={isFetching}
-            noRecordsText={missingRecordsText}
-            records={displayRecords}
-            storeColumnsKey={cacheKey}
-            columns={tableColumns.effectiveColumns}
-            onCellClick={supportsCellClick ? handleCellClick : undefined}
-            noHeader={tableProps.noHeader ?? false}
-            defaultColumnProps={{
-              textAlign: 'left'
-            }}
-            onCellContextMenu={
-              supportsContextMenu ? handleCellContextMenu : undefined
-            }
-            {...optionalParams}
-          />
+          <TableSelectionContext.Provider value={hasSelection}>
+            <DataTable
+              className={
+                rotateTableHeaders ? 'rotate-table-headers' : undefined
+              }
+              style={{
+                stickyHeader: stickyTableHeader ? 'top' : undefined
+              }}
+              height={
+                tableProps.height ??
+                (stickyTableHeader ? autoHeight : undefined)
+              }
+              withTableBorder={!tableProps.noHeader}
+              withColumnBorders
+              striped
+              highlightOnHover
+              loaderType={userTheme.loader}
+              pinLastColumn={tableProps.rowActions != undefined}
+              idAccessor={rowIdAccessor}
+              minHeight={tableProps.minHeight ?? 300}
+              sortStatus={sortStatus}
+              onSortStatusChange={handleSortStatusChange}
+              selectedRecords={
+                enableSelection ? tableState.selectedRecords : undefined
+              }
+              onSelectedRecordsChange={
+                enableSelection ? onSelectedRecordsChange : undefined
+              }
+              isRecordSelectable={isRecordSelectable}
+              rowStyle={tableProps.rowStyle}
+              rowExpansion={rowExpansion}
+              fetching={isFetching}
+              noRecordsText={missingRecordsText}
+              records={displayRecords}
+              storeColumnsKey={cacheKey}
+              columns={tableColumns.effectiveColumns}
+              onCellClick={supportsCellClick ? handleCellClick : undefined}
+              noHeader={tableProps.noHeader ?? false}
+              defaultColumnProps={{
+                textAlign: 'left'
+              }}
+              onCellContextMenu={
+                supportsContextMenu ? handleCellContextMenu : undefined
+              }
+              {...optionalParams}
+            />
+          </TableSelectionContext.Provider>
         </Box>
       </Boundary>
     </Stack>

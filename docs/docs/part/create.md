@@ -11,7 +11,7 @@ To create or import a part, navigate to the *Parts* view in the user interface, 
 {{ image("part/new_parts_dropdown.png", "Add parts dropdown") }}
 
 !!! info "Permissions"
-    If the user does not have "create" permission for the *Part* permission group, the *Add Parts* menu will not be available.
+    If the user does not have the *add* permission for the *Parts* [role](../concepts/permissions.md#roles), the *Add Parts* menu will not be available.
 
 ## Create Part Form
 
@@ -33,6 +33,9 @@ If this setting is enabled, the following elements are available in the form:
 {{ image("part/part_initial_stock.png", "Initial stock") }}
 
 Checking the *Create Initial Stock* form input then allows the creation of an initial quantity of stock for the new part.
+
+!!! info "Permissions"
+    Creating initial stock requires the *add* permission for the *Stock Items* role. This section is not displayed for users without this permission.
 
 ### Supplier Options
 

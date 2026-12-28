@@ -137,6 +137,7 @@ class StockLocationReportContext(report.mixins.BaseReportContext):
 
 
 class StockLocation(
+    InvenTreeAuditMixin,
     InvenTreePluginValidationMixin,
     InvenTreeParameterMixin,
     InvenTreeBarcodeMixin,
@@ -155,6 +156,13 @@ class StockLocation(
     ITEM_PARENT_KEY = 'location'
     EXTRA_PATH_FIELDS = ['icon']
     IMPORT_ID_FIELDS = ['pathstring', 'name']
+
+    AUDIT_EXCLUDE_FIELDS = (
+        # Derived - recalculated (in bulk) when a location is renamed or moved
+        'pathstring',
+        # Derived from 'barcode_data'
+        'barcode_hash',
+    )
 
     objects = TreeManager()
 
@@ -1144,7 +1152,7 @@ class StockItem(
             try:
                 self.part.validate_serial_number(self.serial, self, raise_error=True)
             except ValidationError as exc:
-                raise ValidationError({'serial': exc.message})
+                raise InvenTree.exceptions.field_validation_error(exc, 'serial')
 
     def validate_batch_code(self):
         """Ensure that the batch code is valid for this StockItem.
@@ -1159,7 +1167,7 @@ class StockItem(
                 try:
                     plugin.validate_batch_code(self.batch, self)
                 except ValidationError as exc:
-                    raise ValidationError({'batch': exc.message})
+                    raise InvenTree.exceptions.field_validation_error(exc, 'batch')
                 except Exception:
                     InvenTree.exceptions.log_error(
                         'validate_batch_code', plugin=plugin.slug

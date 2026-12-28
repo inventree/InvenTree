@@ -1,10 +1,14 @@
 """Tests for sentry.io error reporting integration."""
 
+import logging
 from unittest import mock
 
 from django.core.exceptions import ValidationError
 from django.http import Http404
 from django.test import SimpleTestCase, override_settings
+
+from djmoney.contrib.exchange.exceptions import MissingRate
+from rest_framework.exceptions import NotAcceptable, ParseError, UnsupportedMediaType
 
 import InvenTree.sentry as sentry
 
@@ -17,6 +21,66 @@ class SentryIgnoreErrorsTest(SimpleTestCase):
         ignored = sentry.sentry_ignore_errors()
         self.assertIn(Http404, ignored)
         self.assertIn(ValidationError, ignored)
+        self.assertIn(ParseError, ignored)
+
+
+class SentryBeforeSendTest(SimpleTestCase):
+    """Tests for sentry_before_send()."""
+
+    EVENT = {'message': 'test'}
+
+    def log_record(self, event):
+        """Construct a log record as produced by structlog's stdlib integration."""
+        return logging.LogRecord(
+            'inventree', logging.ERROR, __file__, 1, {'event': event}, None, None
+        )
+
+    def test_ignored_exc_info(self):
+        """Events with an ignored exception attached are dropped."""
+        exc = ValidationError('No data provided')
+        hint = {'exc_info': (type(exc), exc, None)}
+        self.assertIsNone(sentry.sentry_before_send(self.EVENT, hint))
+
+    def test_ignored_log_record(self):
+        """Logged ignored errors (e.g. via log_error) are dropped."""
+        for exc in [
+            ValidationError({'reference': ['This order is locked']}),
+            MissingRate('Rate USD -> INR does not exist'),
+        ]:
+            hint = {'log_record': self.log_record(exc)}
+            self.assertIsNone(sentry.sentry_before_send(self.EVENT, hint))
+
+    def test_ignored_exception_payload(self):
+        """Events whose exception payload names an ignored type are dropped."""
+        event = {
+            'exception': {
+                'values': [
+                    {'module': 'django.core.exceptions', 'type': 'ValidationError'}
+                ]
+            }
+        }
+        self.assertIsNone(sentry.sentry_before_send(event, {}))
+
+    def test_other_events_are_sent(self):
+        """Events not relating to an ignored error type are passed through."""
+        exc = ValueError('boom')
+        hints = [
+            {},
+            {'exc_info': (type(exc), exc, None)},
+            {'log_record': self.log_record(exc)},
+            {'log_record': self.log_record('A plain log message')},
+        ]
+
+        for hint in hints:
+            self.assertEqual(sentry.sentry_before_send(self.EVENT, hint), self.EVENT)
+
+        # Same type name, different module
+        event = {
+            'exception': {
+                'values': [{'module': 'other.lib', 'type': 'ValidationError'}]
+            }
+        }
+        self.assertEqual(sentry.sentry_before_send(event, {}), event)
 
 
 class InitSentryTest(SimpleTestCase):
@@ -48,6 +112,13 @@ class InitSentryTest(SimpleTestCase):
         mock_init = self.call_init_sentry(send_pii=True)
         self.assertTrue(mock_init.call_args.kwargs['send_default_pii'])
 
+    def test_before_send_registered(self):
+        """The before_send filter must be registered with sentry_sdk."""
+        mock_init = self.call_init_sentry()
+        self.assertIs(
+            mock_init.call_args.kwargs['before_send'], sentry.sentry_before_send
+        )
+
 
 class ReportExceptionTest(SimpleTestCase):
     """Tests for report_exception()."""
@@ -74,8 +145,15 @@ class ReportExceptionTest(SimpleTestCase):
 
     def test_ignored_error_type_is_not_reported(self):
         """Error types in the ignore list must not be reported."""
-        mock_capture = self.call_report_exception(Http404())
-        mock_capture.assert_not_called()
+        for exc in [
+            Http404(),
+            NotAcceptable(),
+            ParseError('JSON parse error'),
+            UnsupportedMediaType('text/plain'),
+        ]:
+            with self.subTest(exc=type(exc).__name__):
+                mock_capture = self.call_report_exception(exc)
+                mock_capture.assert_not_called()
 
     def test_other_errors_are_reported(self):
         """An error type not in the ignore list must be reported."""

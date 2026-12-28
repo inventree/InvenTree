@@ -132,6 +132,10 @@ class SettingsSerializer(InvenTreeModelSerializer):
 
     typ = serializers.CharField(read_only=True)
 
+    protected = serializers.BooleanField(
+        read_only=True, help_text=_('Indicates if the value of this setting is hidden')
+    )
+
     confirm = serializers.BooleanField(
         read_only=True,
         help_text=_('Indicates if changing this setting requires confirmation'),
@@ -190,6 +194,7 @@ class GlobalSettingsSerializer(SettingsSerializer):
             'api_url',
             'typ',
             'read_only',
+            'protected',
             'confirm',
             'confirm_text',
             'flags',
@@ -237,6 +242,7 @@ class UserSettingsSerializer(SettingsSerializer):
             'model_filters',
             'api_url',
             'typ',
+            'protected',
             'confirm',
             'confirm_text',
             'flags',
@@ -288,6 +294,7 @@ class GenericReferencedSettingSerializer(SettingsSerializer):
                 'typ',
                 'units',
                 'required',
+                'protected',
                 'confirm',
                 'confirm_text',
                 'flags',
@@ -1234,7 +1241,7 @@ class ParameterSerializer(
         mixin_class=InvenTreeParameterMixin,
         choices=common.validators.parameter_model_options,
         label=_('Model Type'),
-        default='',
+        required=True,
         allow_null=False,
     )
 
@@ -1493,3 +1500,68 @@ class OAuth2ApplicationSerializer(serializers.ModelSerializer):
         else:
             data.pop('client_secret', None)
         return data
+
+
+class ApiCallRecordSerializer(InvenTreeModelSerializer):
+    """Serializer for a recorded API call (list view - without headers and content)."""
+
+    class Meta:
+        """Metaclass options for ApiCallRecordSerializer."""
+
+        model = common_models.ApiCallRecord
+
+        fields = [
+            'pk',
+            'plugin',
+            'key',
+            'method',
+            'url',
+            'status',
+            'status_code',
+            'error',
+            'duration_ms',
+            'attempts',
+            'user',
+            'username',
+            'created',
+        ]
+
+        read_only_fields = fields
+
+    username = serializers.CharField(
+        source='user.username', read_only=True, allow_null=True, default=None
+    )
+
+
+class ApiCallRecordDetailSerializer(ApiCallRecordSerializer):
+    """Serializer for a recorded API call (detail view - including headers and content)."""
+
+    class Meta(ApiCallRecordSerializer.Meta):
+        """Metaclass options for ApiCallRecordDetailSerializer."""
+
+        fields = [
+            *ApiCallRecordSerializer.Meta.fields,
+            'request_headers',
+            'request_body',
+            'response_headers',
+            'response_body',
+            'content_type',
+        ]
+
+        read_only_fields = fields
+
+
+class ApiCallSummarySerializer(serializers.Serializer):
+    """Summary of recorded API calls (e.g. for a single plugin)."""
+
+    total = serializers.IntegerField(read_only=True)
+    failed = serializers.IntegerField(read_only=True)
+    recent_total = serializers.IntegerField(
+        read_only=True, help_text=_('Calls in the last 24 hours')
+    )
+    recent_failed = serializers.IntegerField(
+        read_only=True, help_text=_('Failed calls in the last 24 hours')
+    )
+    last_call = serializers.DateTimeField(read_only=True, allow_null=True)
+    last_success = serializers.DateTimeField(read_only=True, allow_null=True)
+    last_failure = serializers.DateTimeField(read_only=True, allow_null=True)

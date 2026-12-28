@@ -229,11 +229,15 @@ class BaseInvenTreeSetting(UpdatedUserMixin, models.Model):
     Attributes:
         SETTINGS: definition of all available settings
         extra_unique_fields: List of extra fields used to be unique, e.g. for PluginConfig -> plugin
+        PROTECT_UNDEFINED: If True, mask the value of any setting which has no definition
     """
 
     SETTINGS: dict[str, SettingsKeyType] = {}
 
     CHECK_SETTING_KEY = False
+
+    # Treat the value as protected if the setting has no definition
+    PROTECT_UNDEFINED = False
 
     objects = SettingsManager()
 
@@ -1261,8 +1265,15 @@ class BaseInvenTreeSetting(UpdatedUserMixin, models.Model):
 
     @classmethod
     def is_protected(cls, key, **kwargs):
-        """Check if the setting value is protected."""
+        """Check if the setting value is protected.
+
+        If the setting has no definition, we cannot know whether the value is sensitive,
+        so the result is determined by the PROTECT_UNDEFINED class attribute.
+        """
         setting = cls.get_setting_definition(key, **cls.get_filters(**kwargs))
+
+        if not setting:
+            return cls.PROTECT_UNDEFINED
 
         return setting.get('protected', False)
 
@@ -3100,7 +3111,7 @@ class Parameter(InvenTreeAuditMixin, UpdatedUserMixin, InvenTreeMetadataModel):
                         break
             except ValidationError as exc:
                 # Re-throw the ValidationError against the 'data' field
-                raise ValidationError({'data': exc.message})
+                raise InvenTree.exceptions.field_validation_error(exc, 'data')
             except Exception:
                 InvenTree.exceptions.log_error('validate_parameter', plugin=plugin.slug)
 
@@ -3657,6 +3668,20 @@ class BarcodeScanResult(InvenTreeModel):
     )
 
 
+DATA_OUTPUT_DIR = 'data_output'
+
+
+def rename_data_output(instance, filename: str) -> str:
+    """Return the storage path for a DataOutput file.
+
+    Each output file is stored in its own randomly named subdirectory,
+    so that the requested filename is preserved exactly,
+    the resulting URL cannot be guessed by other users,
+    and the file is not overwritten on S3.
+    """
+    return os.path.join(DATA_OUTPUT_DIR, uuid.uuid4().hex, os.path.basename(filename))
+
+
 class DataOutput(models.Model):
     """Model for storing generated data output from various processes.
 
@@ -3682,6 +3707,8 @@ class DataOutput(models.Model):
         LABEL = 'label'
         REPORT = 'report'
         EXPORT = 'export'
+        IMPORT = 'import'
+        PLUGIN = 'plugin'
 
     created = models.DateField(auto_now_add=True, editable=False)
 
@@ -3701,7 +3728,9 @@ class DataOutput(models.Model):
 
     plugin = models.CharField(max_length=100, blank=True, null=True)
 
-    output = models.FileField(upload_to='data_output', blank=True, null=True)
+    output = models.FileField(
+        upload_to=rename_data_output, max_length=255, blank=True, null=True
+    )
 
     errors = models.JSONField(blank=True, null=True)
 
@@ -4043,7 +4072,7 @@ def log_email_messages(email_messages) -> list[EmailMessage]:
             msg.extra_headers['X-InvenTree-ThreadId-1'] = str(new_obj.thread.global_id)
             msg.extra_headers['X-InvenTree-Instance-1'] = str(instance_id)
         except Exception as exc:  # pragma: no cover
-            logger.error(f' INVE-W10: Failed to log email message: {exc}')
+            logger.error(f' INVE-W24: Failed to log email message: {exc}')
     return msg_ids
 
 
@@ -4105,11 +4134,152 @@ def handle_event(sender, event, esp_name, **kwargs):
     except EmailMessage.DoesNotExist:
         return False
     except Exception as exc:  # pragma: no cover
-        logger.error(f' INVE-W10: Failed to handle tracking event: {exc}')
+        logger.error(f' INVE-W24: Failed to handle tracking event: {exc}')
         return False
 
 
 # endregion Email
+
+# region API calls
+
+
+class ApiCallRecord(models.Model):
+    """A record of an outgoing API call, made by a plugin with the APICallMixin.
+
+    Records are written by common.api_calls.record_call(), and deleted after
+    API_CALL_RETENTION_DAYS by a scheduled task.
+    Secrets (auth headers, query parameters, body fields) are masked before a record is stored.
+
+    Attributes:
+        id: Unique identifier for this record
+        plugin: Slug of the plugin which made the call
+        key: Label for the call, provided by the plugin (e.g. 'pricing')
+        method: HTTP method
+        url: Request URL (secrets masked)
+        request_headers: Request headers (secrets masked)
+        request_body: Request body (truncated, secrets masked; only stored per API_CALL_BODY_LOGGING)
+        status_code: HTTP status code of the response (if any)
+        response_headers: Response headers (secrets masked)
+        response_body: Response body (truncated, secrets masked; only stored per API_CALL_BODY_LOGGING)
+        content_type: Content type of the response
+        status: Outcome of the call
+        error: Error message (empty on success)
+        duration_ms: Time taken for the call, in milliseconds
+        attempts: Number of requests sent
+        user: User whose request triggered the call (if any)
+        created: Date and time the call was made
+    """
+
+    class Status(models.TextChoices):
+        """Outcome of an API call (matches plugin.base.integration.api.ApiCallStatus)."""
+
+        SUCCESS = 'success', _('Success')
+        HTTP_ERROR = 'http_error', _('HTTP Error')
+        API_ERROR = 'api_error', _('API Error')
+        DECODE_ERROR = 'decode_error', _('Decode Error')
+        TIMEOUT = 'timeout', _('Timeout')
+        CONNECTION_ERROR = 'connection_error', _('Connection Error')
+        BLOCKED = 'blocked', _('Blocked')
+        CONFIG_ERROR = 'config_error', _('Configuration Error')
+        EXCEPTION = 'exception', _('Exception')
+
+    class Meta:
+        """Metaclass options for ApiCallRecord."""
+
+        verbose_name = _('API Call')
+        verbose_name_plural = _('API Calls')
+        ordering = ['-created']
+        indexes = [models.Index(fields=['plugin', 'key', 'created'])]
+
+    id = InvenTree.fields.InvenTreeUUIDField(
+        primary_key=True, default=uuid.uuid4, editable=False, verbose_name=_('ID')
+    )
+
+    plugin = models.CharField(
+        max_length=255,
+        db_index=True,
+        verbose_name=_('Plugin'),
+        help_text=_('Plugin which made this call'),
+    )
+
+    key = models.CharField(
+        max_length=100,
+        blank=True,
+        verbose_name=_('Key'),
+        help_text=_('Label for this call, provided by the plugin'),
+    )
+
+    method = models.CharField(max_length=10, verbose_name=_('Method'))
+
+    url = models.TextField(verbose_name=_('URL'), help_text=_('Request URL'))
+
+    request_headers = models.JSONField(
+        default=dict, blank=True, verbose_name=_('Request Headers')
+    )
+
+    request_body = models.TextField(blank=True, verbose_name=_('Request Body'))
+
+    status_code = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        verbose_name=_('Status Code'),
+        help_text=_('HTTP status code of the response'),
+    )
+
+    response_headers = models.JSONField(
+        default=dict, blank=True, verbose_name=_('Response Headers')
+    )
+
+    response_body = models.TextField(blank=True, verbose_name=_('Response Body'))
+
+    content_type = models.CharField(
+        max_length=255, blank=True, verbose_name=_('Content Type')
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.SUCCESS,
+        db_index=True,
+        verbose_name=_('Status'),
+        help_text=_('Outcome of this call'),
+    )
+
+    error = models.TextField(blank=True, verbose_name=_('Error'))
+
+    duration_ms = models.PositiveIntegerField(
+        default=0, verbose_name=_('Duration'), help_text=_('Duration in milliseconds')
+    )
+
+    attempts = models.PositiveSmallIntegerField(
+        default=1, verbose_name=_('Attempts'), help_text=_('Number of requests sent')
+    )
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name='+',
+        verbose_name=_('User'),
+        help_text=_('User whose request triggered this call'),
+    )
+
+    created = models.DateTimeField(
+        default=now, db_index=True, verbose_name=_('Created')
+    )
+
+    def __str__(self) -> str:
+        """String representation of the record."""
+        return f'{self.plugin} {self.method} {self.url} ({self.status})'
+
+    @property
+    def ok(self) -> bool:
+        """Return True if the call succeeded."""
+        return self.status == self.Status.SUCCESS
+
+
+# endregion API calls
 
 # region tracing for django q
 if TRACE_PROC:  # pragma: no cover

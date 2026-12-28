@@ -124,7 +124,7 @@ Imported costs are recorded with the `manual` [source](#cost-sources), and are a
 !!! tip "Serial Numbers"
     A value in the *Stock Item* column is matched against both the ID and the serial number of each stock item. If a value matches both (e.g. the ID of one stock item is the serial number of another), the row is rejected as ambiguous. To avoid this, select the *ID* lookup field for the *Stock Item* column when mapping the data columns.
 
-Importing cost entries requires the same [permissions](#permissions) as adding them, plus *change* permission for the *Pricing* role.
+Importing new cost entries requires the same [permissions](#permissions) as adding them. Updating existing cost entries from a file requires the same permissions as editing them.
 
 ## How Costs are Recorded
 
@@ -212,7 +212,7 @@ The unit cost of each stock item is used to calculate the value of stock on hand
 
 ## Permissions
 
-Stock item costs are covered by the *Pricing* [user role](../settings/permissions.md#roles), in addition to the *Stock Items* role:
+Stock item costs are covered by the *Pricing* [user role](../concepts/permissions.md#roles), in addition to the *Stock Items* role:
 
 | Action | Required Permissions |
 | --- | --- |

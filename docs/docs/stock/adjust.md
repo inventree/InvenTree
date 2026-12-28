@@ -53,7 +53,12 @@ Add parts to a stock item record - for example putting parts back into stock. Th
 
 ### Remove Stock
 
-Remove parts from a stock item record - for example taking parts from stock for use. The in-stock quantity for each selected item is decreased by the given amount.
+Use *Remove Stock* to record parts taken from stock for use.
+
+!!! note "Stock removal API"
+    Starting with API version 605, each item in a successful response to `POST /api/stock/remove/` includes the requested `quantity` and the read-only `removed_quantity`. Use `removed_quantity` to determine how many units were actually removed.
+
+    For example, if you request 8 units from an unallocated stock item with only 3 units remaining, the response shows `"quantity": "8.00000"` and `"removed_quantity": "3.00000"`. If the item is already empty and still exists, `removed_quantity` is `"0.00000"`.
 
 {{ image("stock/stock_remove.png", "Stock Remove") }}
 
@@ -145,7 +150,7 @@ Only *active* parts which are not *virtual* are available as conversion options.
 
 ### Delete Stock
 
-Multiple stock items can be deleted in a single operation, using the *Delete Stock* action. This action requires the *delete* permission for the [stock role](../settings/permissions.md#roles).
+Multiple stock items can be deleted in a single operation, using the *Delete Stock* action. This action requires the *delete* permission for the [stock role](../concepts/permissions.md#roles).
 
 Serialized stock items can only be deleted if the {{ globalsetting("STOCK_ALLOW_DELETE_SERIALIZED", short=True) }} setting is enabled.
 

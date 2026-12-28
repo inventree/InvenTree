@@ -1061,11 +1061,14 @@ def check_for_updates():
 
 @tracer.start_as_current_span('update_exchange_rates')
 @scheduled_task(ScheduledTask.DAILY)
-def update_exchange_rates(force: bool = False):
+def update_exchange_rates(force: bool = False) -> Optional[bool]:
     """Update currency exchange rates.
 
     Arguments:
         force: If True, force the update to run regardless of the last update time
+
+    Returns:
+        True if the rates were updated, False if the update failed, None if the update was skipped
     """
     from InvenTree.ready import canAppAccessDatabase, isRunningMigrations
 
@@ -1103,7 +1106,7 @@ def update_exchange_rates(force: bool = False):
     logger.info("Updating exchange rates using base currency '%s'", base)
 
     try:
-        backend.update_rates(base_currency=base)
+        updated = backend.update_rates(base_currency=base)
 
         # Remove any exchange rates which are not in the provided currencies
         Rate.objects.filter(backend='InvenTreeExchange').exclude(
@@ -1115,16 +1118,28 @@ def update_exchange_rates(force: bool = False):
 
     except (AppRegistryNotReady, OperationalError, ProgrammingError):
         logger.warning('Could not update exchange rates - database not ready')
-        return
+        return False
     except Exception as e:  # pragma: no cover
         logger.exception('Error updating exchange rates: %s', type(e))
-        return
+        return False
 
     # Convert any stock item costs which could not previously be converted
     # (or were converted to a previous default currency) using the new rates
     offload_task(
         'pricing.tasks.reconvert_stock_item_costs', group='pricing', retry=False
     )
+
+    return bool(updated)
+
+
+def refresh_exchange_rates():
+    """Update currency exchange rates now (on request, e.g. from the user interface).
+
+    Unlike the scheduled update, this raises an error if no rates were stored,
+    so that the task is recorded as failed (and the user is notified).
+    """
+    if not update_exchange_rates(force=True):
+        raise ValueError('Exchange rates could not be updated')
 
 
 @receiver(post_currency_change, dispatch_uid='receive_update_exchange_rates')
@@ -1273,6 +1288,15 @@ def check_for_migrations(force: bool = False, reload_registry: bool = True) -> b
     # Test if auto-updates are enabled
     if not force and not settings.AUTO_UPDATE:
         logger.info('Auto-update is disabled - skipping migrations')
+        return False
+
+    # Do not run migrations if the migration files do not match this release (INVE-E22)
+    from InvenTree.migration_manifest import check_migration_files, format_mismatch
+
+    unexpected, missing = check_migration_files()
+
+    if unexpected or missing:
+        logger.error(format_mismatch(unexpected, missing))
         return False
 
     # Log open migrations

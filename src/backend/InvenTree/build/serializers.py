@@ -36,6 +36,7 @@ from InvenTree.serializers import (
     PrefetchSpec,
     apply_duplicate_copy_options,
 )
+from stock.allocations import StockAllocationUpdateMixin
 from stock.generators import generate_batch_code
 from stock.models import StockItem, StockLocation
 from stock.serializers import (
@@ -1220,9 +1221,21 @@ class BuildAllocationSerializer(BulkPrefetchSerializerMixin, serializers.Seriali
             ),
             '_build_line',
         ),
-        PrefetchSpec('items', 'stock_item', StockItem.objects.all(), '_stock_item'),
         PrefetchSpec(
-            'items', 'output', StockItem.objects.filter(is_building=True), '_output'
+            'items',
+            'stock_item',
+            StockItem.objects.select_related(
+                'part', 'location', 'purchase_order__supplier'
+            ),
+            '_stock_item',
+        ),
+        PrefetchSpec(
+            'items',
+            'output',
+            StockItem.objects.filter(is_building=True).select_related(
+                'part', 'location', 'purchase_order__supplier'
+            ),
+            '_output',
         ),
     ]
 
@@ -1334,7 +1347,10 @@ class BuildAutoAllocationSerializer(BuildAllocationOptionsSerializer):
 
 
 class BuildItemSerializer(
-    FilterableSerializerMixin, DataImportExportSerializerMixin, InvenTreeModelSerializer
+    StockAllocationUpdateMixin,
+    FilterableSerializerMixin,
+    DataImportExportSerializerMixin,
+    InvenTreeModelSerializer,
 ):
     """Serializes a BuildItem object, which is an allocation of a stock item against a build order."""
 
@@ -1523,7 +1539,7 @@ class BuildLineSerializer(
 ):
     """Serializer for a BuildItem object."""
 
-    export_exclude_fields = ['allocations']
+    export_exclude_fields = ['allocations', 'substitutes']
 
     export_child_fields = [
         'build_detail.reference',
@@ -1569,6 +1585,7 @@ class BuildLineSerializer(
             'external_stock',
             # Related fields
             'allocations',
+            'substitutes',
             # Extra fields only for data export
             'part_category_name',
             # Extra detail (related field) serializers
@@ -1662,6 +1679,24 @@ class BuildLineSerializer(
         },
         default_include=False,
         prefetch_fields=['bom_item'],
+    )
+
+    substitutes = OptionalField(
+        serializer_class=part_serializers.BomItemSubstituteSerializer,
+        serializer_kwargs={
+            'label': _('Substitutes'),
+            'source': 'bom_item.substitutes',
+            'many': True,
+            'read_only': True,
+            'allow_null': True,
+            'required': False,
+        },
+        default_include=False,
+        prefetch_fields=[
+            'bom_item__substitutes',
+            'bom_item__substitutes__part',
+            'bom_item__substitutes__part__pricing_data',
+        ],
     )
 
     assembly_detail = OptionalField(

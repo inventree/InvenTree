@@ -33,6 +33,9 @@ If the installed version of invoke is too old, users may see error messages duri
 ### INVE-E1 - No frontend included
 
 Make sure you are running a stable or production release of InvenTree. The frontend panel is not included in development releases.
+
+For a bare metal installation, run the `{{ invoke("update") }}` command to download the frontend. If you are not using a release version, you must [build the frontend](./start/install.md#build-user-interface) yourself.
+
 More Information: [Error Codes - INVE-E1](./settings/error_codes.md#inve-e1)
 
 ### No module named xyz
@@ -47,11 +50,11 @@ Either the named modules are not installed, or the virtual environment is not co
 
 **Check Virtual Environment**
 
-Ensure that the virtual environment is correctly activated before running any InvenTree commands.
+Ensure that you are [running the command](./start/invoke.md#running-invoke-commands) in the correct way for your installation method. For a bare metal installation, the virtual environment must be activated before running any InvenTree commands.
 
 **Check Invoke Tool**
 
-Ensure that the invoke tool is correctly installed inside the virtual environment, with:
+For a bare metal installation, ensure that the invoke tool is correctly installed inside the virtual environment, with:
 
 ```bash
 pip install --upgrade --ignore-installed invoke
@@ -62,7 +65,7 @@ pip install --upgrade --ignore-installed invoke
 Ensure that all required python packages are installed by running:
 
 ```bash
-invoke install
+{{ invoke("install") }}
 ```
 
 ### 'str' object has no attribute 'removeSuffix'
@@ -100,17 +103,13 @@ The most common problem here is that the correct sequence of steps has not been 
 
 1. Ensure that the InvenTree [web server](./start/processes.md#web-server) and [background worker](./start/processes.md#background-worker) processes are *halted*
 1. Update the InvenTree software (e.g. using git or docker, depending on installation method)
-1. Run the `invoke update` command
+1. Run the `{{ invoke("update") }}` command
 1. Restart the web server and background worker processes
 
-For more information, refer to the installation guides:
-
-- [Docker Installation](./start/docker_install.md#updating-inventree)
-- [Bare Metal Installation](./start/install.md#updating-inventree)
-- [Package Installer](./start/installer.md#updating-inventree)
+For the full instructions, refer to the [update guide](./start/update.md).
 
 !!! warning "Invoke Update"
-    You must ensure that the `invoke update` command is performed *every time* you update InvenTree
+    You must ensure that the `{{ invoke("update") }}` command is performed *every time* you update InvenTree
 
 !!! danger "Updating from Pre 1.0.0"
     If your installation is running a version of InvenTree older than `1.0.0`, you cannot update directly to the current release - see [Updating from Pre 1.0.0](./start/migrate.md#updating-from-pre-100) for the required intermediate step.
@@ -129,10 +128,10 @@ ImportError: cannot import name 'get_storage_class' from 'django.core.files.stor
 
 In such a situation, it is likely that the automatic backup procedure is unable to run, as the required python packages are not yet installed or are unavailable.
 
-To proceed in this case, you can skip the backup procedure by running the `invoke update` command with the `--skip-backup` flag:
+To proceed in this case, you can skip the backup procedure by [running](./start/invoke.md#running-invoke-commands) the `{{ invoke("update") }}` command with the `--skip-backup` flag:
 
 ```bash
-invoke update --skip-backup
+{{ invoke("update --skip-backup") }}
 ```
 
 ### Feature *x* does not work after update
@@ -154,16 +153,11 @@ or
 
 ### Background Worker "Not Running"
 
-The [background worker process](./start/processes.md#background-worker) must be started separately to the web-server application.
+The [background worker process](./start/processes.md#background-worker) runs separately to the web server. If it is not running:
 
-From the top-level source directory, run the following command from a separate terminal, while the server is already running:
-
-```
-invoke worker
-```
-
-!!! info "Supervisor"
-    A better option is to manage the background worker process using a process manager such as supervisor. Refer to the [production server guide](./start/bare_prod.md).
+1. [Check the status](./start/manage.md#check-status) of the InvenTree processes
+1. Check the [server logs](./start/manage.md#view-logs-for-a-single-process) of the background worker for errors
+1. [Restart the background worker](./start/manage.md#restart-a-single-process)
 
 ## Docker Issues
 
@@ -204,11 +198,11 @@ In either case, ensure that the directory is available *on your local machine* a
 
 If you want to serve InvenTree on a port other than 80/443 (for example, because those ports are already used by another service on your host), or you want to place InvenTree behind an existing reverse proxy which already handles SSL for other services, refer to:
 
-- [Proxy (external) port configuration](./start/docker_install.md#proxy-external-port) - the `INVENTREE_HTTP_PORT` / `INVENTREE_HTTPS_PORT` variables
+- [Change the port](./start/processes.md#change-the-port) which is used to access InvenTree
 - [Integrating with an existing reverse proxy](./start/processes.md#integrating-with-existing-proxy) - a worked example, including the required `INVENTREE_TRUSTED_ORIGINS` setting
 
 !!! tip "Automatic HTTPS"
-    The bundled Caddy proxy's [Automatic HTTPS](./start/docker.md#ssl-certificates) only works if it is reachable on the standard ports 80/443, for the Let's Encrypt ACME challenge. If that is not the case for your setup, terminate SSL at your external proxy instead.
+    The bundled Caddy proxy's [Automatic HTTPS](./start/processes.md#enable-https) only works if it is reachable on the standard ports 80/443, for the Let's Encrypt ACME challenge. If that is not the case for your setup, terminate SSL at your external proxy instead.
 
 
 ## Error Rendering Component

@@ -185,7 +185,6 @@ export default function StockDetail() {
         content: (
           <StockDetailsPanel
             instance={stockitem}
-            allowImageEdit
             showSerialNav
             refreshInstance={refreshInstance}
           />

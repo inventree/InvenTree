@@ -5,11 +5,14 @@ from decimal import Decimal
 from unittest import mock
 
 from django.core.exceptions import ObjectDoesNotExist
+from django.db import transaction
 from django.test.utils import override_settings
+from django.urls import reverse
 from django.utils import timezone
 
 from djmoney.contrib.exchange.models import convert_money
 from djmoney.money import Money
+from error_report.models import Error
 
 import common.currency
 import company.models
@@ -17,7 +20,7 @@ import order.models
 import part.models
 import stock.models
 from common.settings import set_global_setting
-from InvenTree.unit_test import InvenTreeTestCase
+from InvenTree.unit_test import InvenTreeAPITestCase, InvenTreeTestCase
 from order.status_codes import PurchaseOrderStatus
 from pricing.models import (
     CostSource,
@@ -896,3 +899,158 @@ class PartPricingTests(InvenTreeTestCase):
 
         pricing.refresh_from_db()
         self.assertFalse(pricing.scheduled_for_update)
+
+
+class PartPricingRaceTests(InvenTreeAPITestCase):
+    """Tests for concurrent creation of the PartPricing entry for a part.
+
+    Two processes can each find that a part has no pricing entry, and then both try to create one.
+    """
+
+    roles = ['stock.add', 'stock.view', 'part.view']
+
+    def setUp(self):
+        """Create a part which does not have any pricing data."""
+        super().setUp()
+
+        self.generate_exchange_rates()
+
+        self.part = part.models.Part.objects.create(
+            name='Race', description='A part without any pricing data'
+        )
+        self.assertFalse(PartPricing.objects.filter(part=self.part).exists())
+
+        Error.objects.all().delete()
+
+    def test_save(self):
+        """The second save must update the existing entry, and not break the transaction."""
+        first = self.part.pricing
+        second = self.part.pricing
+
+        with transaction.atomic():
+            first.save()
+            second.save()
+
+            # Database queries are still allowed within this transaction
+            self.assertEqual(PartPricing.objects.filter(part=self.part).count(), 1)
+
+        self.assertEqual(second.pk, first.pk)
+        self.assertEqual(Error.objects.count(), 0)
+
+        # The instance can be saved again, as normal
+        second.internal_cost_min = Money(3, 'USD')
+        second.save()
+        first.refresh_from_db()
+        self.assertEqual(first.internal_cost_min, Money(3, 'USD'))
+
+    def test_save_preserves_values(self):
+        """Values from both instances must be retained, including their currencies."""
+        first = self.part.pricing
+        second = self.part.pricing
+
+        first.override_min = Money(5, 'AUD')
+        first.internal_cost_max = Money(20, 'CAD')
+        first.supplier_price_min = Money(7, 'CAD')
+        first.scheduled_for_update = True
+        first.save()
+
+        second.override_max = Money(50, 'USD')
+        second.supplier_price_min = Money(8, 'USD')
+        second.save()
+
+        pricing = PartPricing.objects.get(part=self.part)
+
+        # Values only set by the first instance
+        self.assertEqual(pricing.override_min, Money(5, 'AUD'))
+        self.assertEqual(pricing.internal_cost_max, Money(20, 'CAD'))
+        self.assertTrue(pricing.scheduled_for_update)
+
+        # Values set by the second instance
+        self.assertEqual(pricing.override_max, Money(50, 'USD'))
+        self.assertEqual(pricing.supplier_price_min, Money(8, 'USD'))
+
+        # Overall pricing accounts for the combined values
+        self.assertAlmostEqual(
+            pricing.overall_min.amount,
+            convert_money(Money(5, 'AUD'), pricing.currency).amount,
+            places=4,
+        )
+        self.assertAlmostEqual(
+            pricing.overall_max.amount,
+            convert_money(Money(50, 'USD'), pricing.currency).amount,
+            places=4,
+        )
+
+    def test_save_failure(self):
+        """Any other database error is logged, and must not break the transaction."""
+        pricing = self.part.pricing
+        pricing.save()
+
+        with transaction.atomic():
+            # Violates a 'not null' constraint
+            pricing.scheduled_for_update = None
+            pricing.save()
+
+            self.assertEqual(PartPricing.objects.filter(part=self.part).count(), 1)
+
+        self.assertEqual(Error.objects.filter(path='PartPricing.save').count(), 1)
+
+        pricing.refresh_from_db()
+        self.assertFalse(pricing.scheduled_for_update)
+
+    def test_schedule(self):
+        """An update is still scheduled, against the existing entry."""
+        first = self.part.pricing
+        second = self.part.pricing
+        first.save()
+
+        with mock.patch('InvenTree.tasks.offload_task') as offload:
+            second.schedule_for_update()
+
+        offload.assert_called_once()
+        self.assertEqual(offload.call_args.args[1].pk, first.pk)
+
+        first.refresh_from_db()
+        self.assertTrue(first.scheduled_for_update)
+
+    def test_update_pricing(self):
+        """Calculated values are written to the existing entry."""
+        set_global_setting('PART_INTERNAL_PRICE', True, None)
+
+        PartInternalPriceBreak.objects.create(
+            part=self.part, quantity=1, price=Money(12, 'USD')
+        )
+
+        first = self.part.pricing
+        second = self.part.pricing
+        first.save()
+        second.update_pricing()
+
+        first.refresh_from_db()
+        self.assertEqual(first.internal_cost_min, Money(12, 'USD'))
+        self.assertEqual(Error.objects.count(), 0)
+
+    @override_settings(TESTING_PRICING=True)
+    def test_create_stock_item(self):
+        """Creating a stock item via the API must succeed, and the item must be saved."""
+        stale = self.part.pricing
+        self.part.pricing.save()
+
+        with mock.patch.object(
+            part.models.Part, 'pricing', new_callable=mock.PropertyMock
+        ) as pricing:
+            pricing.return_value = stale
+
+            response = self.post(
+                reverse('api-stock-list'),
+                {'part': self.part.pk, 'quantity': 10},
+                expected_code=201,
+            )
+
+        pricing.assert_called()
+
+        self.assertTrue(
+            stock.models.StockItem.objects.filter(pk=response.data[0]['pk']).exists()
+        )
+        self.assertEqual(PartPricing.objects.filter(part=self.part).count(), 1)
+        self.assertEqual(Error.objects.count(), 0)

@@ -113,6 +113,7 @@ class BarcodeAPITest(InvenTreeAPITestCase):
         self.assertEqual(result.data, item.format_barcode())
 
         response = result.response
+        assert response is not None
 
         self.assertEqual(response['plugin'], 'InvenTreeBarcode')
 

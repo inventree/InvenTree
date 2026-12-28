@@ -305,3 +305,147 @@ class ConcurrentOptionalFieldTests(InvenTreeAPITestCase):
             f'{len(errors)} / 2000 concurrently-built serializers had the wrong '
             f"'field_b' inclusion (expected, got) pairs shown above",
         )
+
+
+class MemoizedRepresentationTests(InvenTreeAPITestCase):
+    """Tests for MemoizedRepresentationMixin, via StockItem.part_detail."""
+
+    fixtures = ['category', 'part', 'company', 'location', 'supplier_part', 'stock']
+
+    @classmethod
+    def setUpTestData(cls):
+        """Ensure that several stock items share the same part."""
+        super().setUpTestData()
+
+        from stock.models import StockItem
+
+        part = Part.objects.get(pk=1)
+
+        for _ in range(3):
+            StockItem.objects.create(part=part, quantity=1)
+
+    def serialize_list(self):
+        """Serialize all stock items as a list, counting PartBriefSerializer evaluations."""
+        from unittest import mock
+
+        from part.serializers import PartBriefSerializer
+        from stock.models import StockItem
+        from stock.serializers import StockItemSerializer
+
+        calls = []
+        original = serializers.Serializer.to_representation
+
+        def counted(self, instance):
+            if isinstance(self, PartBriefSerializer):
+                calls.append(instance.pk)
+            return original(self, instance)
+
+        items = StockItem.objects.all().order_by('pk')
+
+        with mock.patch.object(serializers.Serializer, 'to_representation', counted):
+            data = StockItemSerializer(items, many=True).data
+
+        return items, data, calls
+
+    def test_once_per_part(self):
+        """The nested part representation is computed once per distinct part."""
+        items, data, calls = self.serialize_list()
+
+        part_ids = [item.part_id for item in items]
+
+        self.assertGreater(len(part_ids), len(set(part_ids)))
+        self.assertEqual(sorted(calls), sorted(set(part_ids)))
+        self.assertEqual(len(data), len(part_ids))
+
+    def test_output_matches_unmemoized(self):
+        """Each row's part_detail matches a standalone (unmemoized) serialization."""
+        from part.serializers import PartBriefSerializer
+
+        items, data, _calls = self.serialize_list()
+
+        for item, row in zip(items, data, strict=True):
+            self.assertEqual(row['part_detail'], PartBriefSerializer(item.part).data)
+
+    def test_rows_are_independent(self):
+        """Modifying one row's nested data must not affect another row."""
+        _items, data, _calls = self.serialize_list()
+
+        rows = [row for row in data if row['part'] == 1]
+        self.assertGreater(len(rows), 1)
+
+        rows[0]['part_detail']['name'] = 'modified'
+
+        for row in rows[1:]:
+            self.assertNotEqual(row['part_detail']['name'], 'modified')
+
+    def test_not_memoized_outside_list(self):
+        """A single (non-list) serialization does not populate the cache."""
+        from stock.models import StockItem
+        from stock.serializers import StockItemSerializer
+
+        serializer = StockItemSerializer(StockItem.objects.first())
+        self.assertIn('part_detail', serializer.data)
+
+        key = InvenTree.serializers.MemoizedRepresentationMixin.MEMOIZE_CONTEXT_KEY
+        self.assertNotIn(key, serializer.context)
+
+    def test_opt_in(self):
+        """A top-level or many=True serializer is not memoized unless requested."""
+        from part.serializers import PartBriefSerializer
+
+        self.assertFalse(PartBriefSerializer().memoize)
+        self.assertFalse(PartBriefSerializer(many=True).child.memoize)
+        self.assertTrue(PartBriefSerializer(memoize=True).memoize)
+
+    def test_optional_field_default(self):
+        """Read-only, single-object OptionalField serializers are memoized by default."""
+        from stock.serializers import StockItemSerializer
+
+        fields = StockItemSerializer(
+            part_detail=True, location_detail=True, supplier_part_detail=True
+        ).fields
+
+        for name in ['part_detail', 'location_detail', 'supplier_part_detail']:
+            self.assertTrue(fields[name].memoize, name)
+
+    def test_declared_field_default(self):
+        """Directly declared read-only nested serializers are memoized by default."""
+        from common.serializers import AttachmentSerializer
+        from order.serializers import PurchaseOrderSerializer
+
+        self.assertTrue(PurchaseOrderSerializer().fields['created_by'].memoize)
+        self.assertTrue(AttachmentSerializer().fields['user_detail'].memoize)
+
+    def test_opt_out_not_overridden(self):
+        """An OptionalField opt-out is not re-enabled by the declared-field default."""
+        from stock.serializers import StockItemSerializer
+
+        field = StockItemSerializer.part_detail
+        original = field.memoize
+
+        try:
+            field.memoize = False
+            serializer = StockItemSerializer(part_detail=True)
+            self.assertFalse(serializer.fields['part_detail'].memoize)
+        finally:
+            field.memoize = original
+
+    def test_should_memoize(self):
+        """Opt-out, writable, many=True and non-memoizable fields are not memoized."""
+        from part.serializers import PartBriefSerializer
+
+        mixin = InvenTree.serializers.FilterableSerializerMixin
+        ro = {'read_only': True}
+
+        def field(**kwargs):
+            return OptionalField(serializer_class=PartBriefSerializer, **kwargs)
+
+        self.assertTrue(mixin.should_memoize(field(), ro))
+        self.assertFalse(mixin.should_memoize(field(memoize=False), ro))
+        self.assertFalse(mixin.should_memoize(field(), {}))
+        self.assertFalse(mixin.should_memoize(field(), {**ro, 'many': True}))
+        self.assertFalse(
+            mixin.should_memoize(
+                OptionalField(serializer_class=SerializerMethodField), ro
+            )
+        )

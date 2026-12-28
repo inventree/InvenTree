@@ -28,6 +28,7 @@ from InvenTree.cache import get_cache_config, is_global_cache_enabled
 from InvenTree.config import (
     ensure_middleware,
     ensure_removed,
+    get_auth_methods,
     get_boolean_setting,
     get_oidc_private_key,
     get_setting,
@@ -421,6 +422,7 @@ MIDDLEWARE = CONFIG.get(
         'django.middleware.locale.LocaleMiddleware',
         'django.middleware.csrf.CsrfViewMiddleware',
         'corsheaders.middleware.CorsMiddleware',
+        'InvenTree.middleware.NullByteMiddleware',  # Reject NUL bytes in the URL path
         'whitenoise.middleware.WhiteNoiseMiddleware',
         'django.middleware.common.CommonMiddleware',
         'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -531,7 +533,7 @@ default_auth_backends = [
     'django.contrib.auth.backends.RemoteUserBackend',  # proxy login
     'django.contrib.auth.backends.ModelBackend',
     'allauth.account.auth_backends.AuthenticationBackend',  # SSO login via external providers
-    'sesame.backends.ModelBackend',  # Magic link login django-sesame
+    'InvenTree.magic_login.InvenTreeSesameBackend',  # Magic link login django-sesame
 ]
 
 AUTHENTICATION_BACKENDS = (
@@ -601,15 +603,25 @@ TEMPLATES = [
     }
 ]
 
-# Basic (username:password) authentication against the API - disabled by default
-BASIC_AUTH_ENABLED = get_boolean_setting(
-    'INVENTREE_BASIC_AUTH_ENABLED', 'basic_auth_enabled', True
-)
+# Controls for authentication methods
+try:
+    AUTH_METHODS = get_auth_methods()
+except ValueError as exc:
+    # Do not fall back to the default values, as this could enable an unwanted method
+    msg = f'Invalid authentication configuration: {exc}. InvenTree server cannot start.'
+    logger.error(msg)
+    print(msg)
+    sys.exit(1)
 
+BASIC_AUTH_ENABLED = AUTH_METHODS.get('basic', True)
+"""Basic (username:password) authentication against the API - enabled by default"""
 if BASIC_AUTH_ENABLED and isInServerThread():
     logger.warning(
         'INVE-W18: Basic (username:password) authentication is enabled for the API - this is not recommended'
     )
+
+MAGIC_LINK_ENABLED = AUTH_METHODS.get('magic_link', False)
+"""Magic link authentication against the API - disabled by default"""
 
 REST_FRAMEWORK = {
     'EXCEPTION_HANDLER': 'InvenTree.exceptions.exception_handler',
@@ -1089,6 +1101,10 @@ else:
 
 # Load settings for the frontend interface
 FRONTEND_SETTINGS = config.get_frontend_settings(debug=DEBUG)
+
+# Let the frontend know whether to attach trace context to its API requests
+# (and report the end of each traced request batch) - pointless otherwise
+FRONTEND_SETTINGS['tracing_enabled'] = TRACING_ENABLED
 FRONTEND_URL_BASE = FRONTEND_SETTINGS['base_url']
 
 # Load the allauth social backends
@@ -1100,6 +1116,10 @@ DEFAULT_SOCIAL = ['saml', 'openid_connect']
 
 # region auth
 INSTALLED_APPS.extend(config.get_social_backends(DEFAULT_SOCIAL, SOCIAL_BACKENDS))
+
+# Fixed record of the internal apps (plugins may add to INSTALLED_APPS at runtime)
+# Note: Any further internal apps must be added to INSTALLED_APPS *before* this point
+INTERNAL_APPS = tuple(INSTALLED_APPS)
 
 SOCIALACCOUNT_PROVIDERS = {a: {} for a in DEFAULT_SOCIAL}
 _PROVIDER_SETTINGS = get_setting(
@@ -1282,7 +1302,12 @@ if CUSTOM_FLAGS:  # pragma: no cover
         FLAGS.update(CUSTOM_FLAGS)
 
 # Magic login django-sesame
-SESAME_MAX_AGE = 300
+SESAME_MAX_AGE = 300  # Links expire after 5 minutes
+
+# If enabled, existing links are invalidated when the user logs in
+SESAME_ONE_TIME = get_boolean_setting(
+    'INVENTREE_MAGIC_LINK_ONE_TIME', 'magic_link_one_time', True
+)
 LOGIN_REDIRECT_URL = '/api/auth/login-redirect/'
 
 # Configuration for API schema generation / oAuth2
@@ -1292,6 +1317,7 @@ SCHEMA_VENDOREXTENSION_LEVEL = get_setting(
 )
 
 OAUTH2_PROVIDER = {
+    'OAUTH2_VALIDATOR_CLASS': 'users.oauth2.InvenTreeOAuth2Validator',
     # default scopes
     'SCOPES': oauth2_scopes,
     # OIDC

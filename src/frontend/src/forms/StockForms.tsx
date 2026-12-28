@@ -61,6 +61,11 @@ import { useNavigate } from 'react-router';
 import { api } from '../App';
 import RemoveRowButton from '../components/buttons/RemoveRowButton';
 import {
+  ExcludedItemsAlert,
+  type ItemExclusionRule,
+  excludeItems
+} from '../components/forms/SelectedItems';
+import {
   TableFieldExtraRow,
   TableFieldQuantityInput,
   type TableFieldRowProps
@@ -1956,10 +1961,7 @@ function stockReturnFields(items: any[]): ApiFormFieldSet {
     return {};
   }
 
-  // Only include items that are currently *not* in stock
-  const records = Object.fromEntries(
-    items.filter((item) => !item.in_stock).map((item) => [item.pk, item])
-  );
+  const records = Object.fromEntries(items.map((item) => [item.pk, item]));
 
   const fields: ApiFormFieldSet = {
     items: {
@@ -2018,12 +2020,9 @@ function stockRemoveFields(items: any[]): ApiFormFieldSet {
     return {};
   }
 
-  // Only include items which are not serialized (serial number field is empty)
-  const validItems = items.filter((item) => !item.serial && item.quantity > 0);
+  const records = Object.fromEntries(items.map((item) => [item.pk, item]));
 
-  const records = Object.fromEntries(validItems.map((item) => [item.pk, item]));
-
-  const initialValue = mapAdjustmentItems(validItems).map((elem) => {
+  const initialValue = mapAdjustmentItems(items).map((elem) => {
     return {
       ...elem,
       quantity: 0
@@ -2068,12 +2067,9 @@ function stockAddFields(items: any[]): ApiFormFieldSet {
     return {};
   }
 
-  // Only include items which are not serialized (serial number field is empty)
-  const validItems = items.filter((item) => !item.serial);
+  const records = Object.fromEntries(items.map((item) => [item.pk, item]));
 
-  const records = Object.fromEntries(validItems.map((item) => [item.pk, item]));
-
-  const initialValue = mapAdjustmentItems(validItems).map((elem) => {
+  const initialValue = mapAdjustmentItems(items).map((elem) => {
     return {
       ...elem,
       quantity: 0
@@ -2207,22 +2203,19 @@ function stockMergeFields(items: any[]): ApiFormFieldSet {
     return {};
   }
 
-  // Only include items which are not serialized (serial number field is empty)
-  const validItems = items.filter((item) => !item.serial);
-
-  const records = Object.fromEntries(validItems.map((item) => [item.pk, item]));
+  const records = Object.fromEntries(items.map((item) => [item.pk, item]));
 
   // Extract all non-null location values from the items
   const locationValues = [
     ...new Set(
-      validItems.filter((item) => item.location).map((item) => item.location)
+      items.filter((item) => item.location).map((item) => item.location)
     )
   ];
 
   // Extract all non-null default location values from the items
   const defaultLocationValues = [
     ...new Set(
-      validItems
+      items
         .filter((item) => item.part_detail?.default_location)
         .map((item) => item.part_detail?.default_location)
     )
@@ -2239,7 +2232,7 @@ function stockMergeFields(items: any[]): ApiFormFieldSet {
   const fields: ApiFormFieldSet = {
     items: {
       field_type: 'table',
-      value: validItems.map((elem) => {
+      value: items.map((elem) => {
         return {
           item: elem.pk
         };
@@ -2375,6 +2368,7 @@ function useStockOperationModal({
   title,
   preFormContent,
   successMessage,
+  exclusionRules,
   modalFunc = useCreateApiFormModal
 }: {
   items?: object;
@@ -2385,6 +2379,7 @@ function useStockOperationModal({
   title: string;
   preFormContent?: JSX.Element;
   successMessage?: string;
+  exclusionRules?: ItemExclusionRule[];
   modalFunc?: apiModalFunc;
 }) {
   const [opened, setOpened] = useState<boolean>(false);
@@ -2395,16 +2390,31 @@ function useStockOperationModal({
     filters: filters
   });
 
+  // Exclude any items which are not valid for this operation
+  const { validItems, excluded } = useMemo(
+    () => excludeItems(stockItems, exclusionRules ?? []),
+    // Note: The rules are constant for a given operation (only 'stockItems' can change)
+    [stockItems]
+  );
+
   // Rebuild the "fields" object
   const fields = useMemo(
-    () => fieldGenerator(stockItems),
-    [fieldGenerator, stockItems]
+    () => fieldGenerator(validItems),
+    [fieldGenerator, validItems]
   );
 
   return modalFunc({
     url: endpoint,
     fields: fields,
-    preFormContent: preFormContent,
+    preFormContent:
+      excluded.length > 0 ? (
+        <Stack gap='xs'>
+          {preFormContent}
+          <ExcludedItemsAlert excluded={excluded} />
+        </Stack>
+      ) : (
+        preFormContent
+      ),
     title: title,
     size: '80%',
     successMessage: successMessage,
@@ -2414,10 +2424,19 @@ function useStockOperationModal({
   });
 }
 
+// Serialized stock items have a fixed quantity
+function serializedItemRule(): ItemExclusionRule {
+  return {
+    reason: t`Serialized stock items`,
+    exclude: (item) => !!item.serial
+  };
+}
+
 export function useAddStockItem(props: StockOperationProps) {
   return useStockOperationModal({
     ...props,
     fieldGenerator: stockAddFields,
+    exclusionRules: [serializedItemRule()],
     endpoint: ApiEndpoints.stock_add,
     title: t`Add Stock`,
     successMessage: t`Stock added`,
@@ -2433,6 +2452,13 @@ export function useRemoveStockItem(props: StockOperationProps) {
   return useStockOperationModal({
     ...props,
     fieldGenerator: stockRemoveFields,
+    exclusionRules: [
+      serializedItemRule(),
+      {
+        reason: t`Stock items with no remaining quantity`,
+        exclude: (item) => !(item.quantity > 0)
+      }
+    ],
     endpoint: ApiEndpoints.stock_remove,
     title: t`Remove Stock`,
     successMessage: t`Stock removed`,
@@ -2474,6 +2500,12 @@ export function useReturnStockItem(props: StockOperationProps) {
   return useStockOperationModal({
     ...props,
     fieldGenerator: stockReturnFields,
+    exclusionRules: [
+      {
+        reason: t`Items which are already in stock`,
+        exclude: (item) => !!item.in_stock
+      }
+    ],
     endpoint: ApiEndpoints.stock_return,
     title: t`Return Stock`,
     successMessage: t`Stock returned`,
@@ -2556,6 +2588,7 @@ export function useMergeStockItem(props: StockOperationProps) {
   return useStockOperationModal({
     ...props,
     fieldGenerator: stockMergeFields,
+    exclusionRules: [serializedItemRule()],
     endpoint: ApiEndpoints.stock_merge,
     title: t`Merge Stock`,
     successMessage: t`Stock merged`,
@@ -2572,15 +2605,15 @@ export function useMergeStockItem(props: StockOperationProps) {
 }
 
 export function useAssignStockItem(props: StockOperationProps) {
-  // Filter items - only allow 'salable' items
-  const items = useMemo(() => {
-    return props.items?.filter((item) => item?.part_detail?.salable);
-  }, [props.items]);
-
   return useStockOperationModal({
     ...props,
-    items: items,
     fieldGenerator: stockAssignFields,
+    exclusionRules: [
+      {
+        reason: t`Parts which are not salable`,
+        exclude: (item) => !item.part_detail?.salable
+      }
+    ],
     endpoint: ApiEndpoints.stock_assign,
     title: t`Assign Stock to Customer`,
     successMessage: t`Stock assigned to customer`

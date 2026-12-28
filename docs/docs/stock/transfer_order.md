@@ -10,7 +10,7 @@ Transfer orders provide a method for requesting stock to be moved from one locat
 
 Transfer orders are **disabled by default**. To use transfer orders, enable the {{ globalsetting("TRANSFERORDER_ENABLED", short=True) }} setting (see [Transfer Order Settings](#transfer-order-settings) below).
 
-Access to transfer orders is controlled by the *Transfer Order* [role](../settings/permissions.md#roles). Users without the *view* permission for this role cannot see transfer orders, and the *change* permission is required to issue, complete, hold or cancel an order, and to allocate stock against it.
+Access to transfer orders is controlled by the *Transfer Order* [role](../concepts/permissions.md#roles). Users without the *view* permission for this role cannot see transfer orders, and the *change* permission is required to issue, complete, hold or cancel an order, and to allocate stock against it.
 
 ### View Transfer Orders
 
@@ -91,6 +91,9 @@ After line items have been created, the following actions are available for each
 * **Allocate serials**: allocate serialized stock items by entering serial numbers (trackable parts only)
 * **Build stock**: create a build order for that part, to cover the quantity of the transfer order (assembly parts only)
 * **Order stock**: order the part from a supplier (purchaseable parts only)
+
+!!! info "Fully Allocated Lines"
+    When allocating stock against multiple selected lines, any lines which are already fully allocated are displayed with an initial quantity of zero. Enter a quantity to allocate additional stock - lines with a quantity of zero are skipped when the form is submitted.
 
 Stock allocated against the order is displayed in the *Allocated Stock* panel.
 

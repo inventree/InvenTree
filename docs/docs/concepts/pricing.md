@@ -37,7 +37,7 @@ Pricing and cost information is stored in a number of places within InvenTree:
 
 ### Permissions
 
-Access to pricing and cost data is controlled by the *Pricing* [user role](../settings/permissions.md#roles), which is separate from the roles which control access to the underlying parts and stock items. This allows pricing information to be restricted to particular users.
+Access to pricing and cost data is controlled by the *Pricing* [user role](./permissions.md#roles), which is separate from the roles which control access to the underlying parts and stock items. This allows pricing information to be restricted to particular users.
 
 Refer to the [part pricing permissions](../part/pricing.md#pricing-permissions) and [stock item cost permissions](../stock/costs.md#permissions) documentation for more information.
 
@@ -117,6 +117,8 @@ However, the user can configure a custom currency plugin to fetch exchange rate 
 ### Exchange Rate Updates
 
 Currency exchange rates are updated periodically, using the configured currency plugin. The update frequency can be configured in the InvenTree settings.
+
+Staff users can also request an immediate update, using the *Refresh currency exchange rates* button in the *Currencies* panel of the [Admin Center](../settings/admin.md#admin-center). The update is run by the [background worker](../settings/tasks.md), and the exchange rates are reloaded once it has completed.
 
 ## Pricing Settings
 

@@ -745,6 +745,7 @@ class LabelTest(InvenTreeAPITestCase):
 
                     if isinstance(error, ValidationError):
                         self.assertIs(raised.exception, error)
+                        assert output.errors is not None
                         self.assertEqual(
                             output.errors['error'], ', '.join(error.messages)
                         )
@@ -753,6 +754,7 @@ class LabelTest(InvenTreeAPITestCase):
                             raised.exception.messages,
                             ['Error printing labels', 'printer unavailable'],
                         )
+                        assert output.errors is not None
                         self.assertEqual(
                             output.errors['error'],
                             'Error printing labels: printer unavailable',
@@ -1873,6 +1875,65 @@ class ReportSecurityTest(InvenTreeAPITestCase):
 
         with restricted_db_access(), self.assertRaises(PermissionDenied):
             list(Session.objects.all())
+
+    def test_otp_models_blocked(self):
+        """django-otp tables are blocked, both via the tag and via raw queries."""
+        from django.core.exceptions import PermissionDenied
+
+        from django_otp.plugins.otp_static.models import StaticDevice, StaticToken
+        from django_otp.plugins.otp_totp.models import TOTPDevice
+
+        from report.security import restricted_db_access
+
+        for label in [
+            'otp_totp.totpdevice',
+            'otp_static.staticdevice',
+            'otp_static.statictoken',
+        ]:
+            with self.assertRaises(PermissionDenied):
+                self.render(f"{{% filter_db_model '{label}' as q %}}{{{{ q|length }}}}")
+
+        for model in [TOTPDevice, StaticDevice, StaticToken]:
+            with restricted_db_access(), self.assertRaises(PermissionDenied):
+                list(model.objects.all())
+
+    def test_otp_traversal_blocked(self):
+        """OTP devices cannot be reached by traversing from a user."""
+        from django.core.exceptions import PermissionDenied
+
+        from django_otp.plugins.otp_totp.models import TOTPDevice
+
+        from report.security import restricted_db_access
+
+        TOTPDevice.objects.create(user=self.user, name='device', confirmed=True)
+
+        with restricted_db_access(), self.assertRaises(PermissionDenied):
+            list(self.user.totpdevice_set.all())
+
+    def test_filter_blocked_models(self):
+        """User and settings models cannot be queried via the template tag."""
+        from django.core.exceptions import PermissionDenied
+
+        for label in [
+            'auth.user',
+            'common.inventreesetting',
+            'common.inventreeusersetting',
+            'plugin.pluginsetting',
+            'plugin.pluginusersetting',
+        ]:
+            with self.assertRaises(PermissionDenied):
+                self.render(f"{{% filter_db_model '{label}' as q %}}{{{{ q|length }}}}")
+
+    def test_filter_blocked_tables_still_readable(self):
+        """Tag-only blocked tables remain readable during rendering (e.g. user names)."""
+        from django.contrib.auth.models import User
+
+        from common.settings import get_global_setting
+        from report.security import restricted_db_access
+
+        with restricted_db_access():
+            self.assertTrue(User.objects.filter(pk=self.user.pk).exists())
+            get_global_setting('INVENTREE_COMPANY_NAME', cache=False)
 
     def test_normal_access(self):
         """Regular models still work."""

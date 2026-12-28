@@ -150,7 +150,7 @@ export default function SupplierPartDetail() {
     ];
   }, [featureActions, user, supplierPart]);
 
-  const supplierPartFields = useSupplierPartFields({});
+  const supplierPartFields = useSupplierPartFields({ editing: true });
 
   const editSupplierPart = useEditApiFormModal({
     url: ApiEndpoints.supplier_part_list,
@@ -247,7 +247,9 @@ export default function SupplierPartDetail() {
             model={ModelType.supplierpart}
             id={supplierPart.pk}
             title={t`Supplier Part`}
-            subtitle={`${supplierPart.SKU} - ${supplierPart?.part_detail?.name}`}
+            subtitle={[supplierPart.SKU, supplierPart.part_detail?.name]
+              .filter(Boolean)
+              .join(' - ')}
             breadcrumbs={breadcrumbs}
             lastCrumb={[
               {

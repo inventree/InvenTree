@@ -58,6 +58,7 @@ from InvenTree.mixins import (
     SerializerContextMixin,
 )
 from InvenTree.serializers import apply_duplicate_copy_options
+from InvenTree.validators import validate_regex
 from part.models import BomItem, Part, PartCategory
 from stock.generators import generate_batch_code, generate_serial_number
 from stock.models import (
@@ -603,6 +604,7 @@ class StockLocationTree(TreeMixin, ListAPI):
     queryset = StockLocation.objects.all()
     serializer_class = StockSerializers.LocationTreeSerializer
     filterset_class = LocationTreeFilter
+    ordering_fields = ['level', 'name', 'sublocations']
 
     def get_queryset(self, *args, **kwargs):
         """Return annotated queryset for the StockLocationTree endpoint."""
@@ -814,7 +816,10 @@ class StockFilter(FilterSet):
     )
 
     name_regex = rest_filters.CharFilter(
-        label=_('Part name (regex)'), field_name='part__name', lookup_expr='iregex'
+        label=_('Part name (regex)'),
+        field_name='part__name',
+        lookup_expr='iregex',
+        validators=[validate_regex],
     )
 
     # Part IPN filters
@@ -831,7 +836,10 @@ class StockFilter(FilterSet):
     )
 
     IPN_regex = rest_filters.CharFilter(
-        label=_('Part IPN (regex)'), field_name='part__IPN', lookup_expr='iregex'
+        label=_('Part IPN (regex)'),
+        field_name='part__IPN',
+        lookup_expr='iregex',
+        validators=[validate_regex],
     )
 
     # Part attribute filters
@@ -942,7 +950,10 @@ class StockFilter(FilterSet):
     )
 
     batch_regex = rest_filters.CharFilter(
-        label='Batch code filter (regex)', field_name='batch', lookup_expr='iregex'
+        label='Batch code filter (regex)',
+        field_name='batch',
+        lookup_expr='iregex',
+        validators=[validate_regex],
     )
 
     is_building = rest_filters.BooleanFilter(label='In production')
@@ -1402,7 +1413,10 @@ class StockList(
                 try:
                     invalid = part.find_conflicting_serial_numbers(serials)
                 except DjangoValidationError as exc:
-                    errors.append(exc.message)
+                    if hasattr(exc, 'messages'):
+                        errors.extend(exc.messages)
+                    elif hasattr(exc, 'message'):
+                        errors.append(exc.message)
 
                 if len(invalid) > 0:
                     msg = _('The following serial numbers already exist or are invalid')

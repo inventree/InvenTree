@@ -1,13 +1,12 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 600
-
+INVENTREE_API_VERSION = 614
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
 
-v600 -> 2026-12-14 : https://github.com/inventree/InvenTree/pull/13294
+v614 -> 2026-12-28 : https://github.com/inventree/InvenTree/pull/13294
     - Adds StockItemCostEntry and StockItemCost (summary) models to the "pricing" app
     - Access to these endpoints requires the "pricing" role, and the "stock" role (view to read, change to write)
     - Adds optional "pricing_detail" field to the StockItem API (requires the "pricing" view role)
@@ -19,8 +18,63 @@ v600 -> 2026-12-14 : https://github.com/inventree/InvenTree/pull/13294
     - Breaking: Stock disassembly only allocates the remaining cost of the assembly (less explicit unit costs and installed item costs) to lines without a unit cost if part pricing is available for every such line - otherwise no cost is recorded (no "even" split)
     - Breaking: Removes the "PURCHASEORDER_CONVERT_CURRENCY" global setting
     - The "source" and "source_data" fields of /api/pricing/stock-cost-entry/ are read-only - entries created via the API are always "manual" entries
-    - Adds data export and import support for stock item cost entries ("stockitemcostentry" import model type, which requires the "pricing" change and "stock" change permissions)
+    - Adds data export and import support for stock item cost entries ("stockitemcostentry" import model type, which requires the "pricing" add permission - or change, to update existing entries - and the "stock" change permission)
     - Adds the read-only "source_text" field (human readable label for the "source" field) to /api/pricing/stock-cost-entry/
+
+v613 -> 2026-12-28 : https://github.com/inventree/InvenTree/pull/13640
+    - Adds /api/admin/api-calls/ endpoint, listing calls made by plugins to external APIs (staff users with the admin role)
+    - Adds /api/admin/api-calls/summary/ endpoint, summarizing recorded API calls
+
+v612 -> 2026-12-27 : https://github.com/inventree/InvenTree/pull/13681
+    - Fix broken search and ordering fields across multiple API endpoints
+    - Fix Settings list API endpoint(s)
+    - Fix EmailViewSet API endpoint
+    - Fix StockLocationTree API endpoint
+
+v611 -> 2026-12-26 : https://github.com/inventree/InvenTree/pull/13665
+    - The "model_type" field is now required when creating a Parameter via the API
+
+v610 -> 2026-12-25 : https://github.com/inventree/InvenTree/pull/13664
+    - The /api/currency/refresh/ endpoint offloads the exchange rate update to the background worker, and returns the details of the background task
+
+v609 -> 2026-12-25 : https://github.com/inventree/InvenTree/pull/13435
+    - API endpoints which use role-based permissions now deny access (for non-superusers) when the required role cannot be determined from the endpoint
+    - Plugin API views without a model-backed serializer must declare "role_required"
+
+v608 -> 2026-12-24 : https://github.com/inventree/InvenTree/pull/13647
+    - Adds "lead_time_days" field to the SupplierPart API
+
+v607 -> 2026-12-22 : https://github.com/inventree/InvenTree/pull/13626
+    - StockLocation changes are now recorded in the audit log, and reported with the "history" model feature
+
+v606 -> 2026-12-22 : https://github.com/inventree/InvenTree/pull/13617
+    - PartStocktake cost fields (and the generated stocktake report) now require the "pricing" role
+    - Copying the BOM when duplicating a Part now requires the "bom.add" role
+    - Fixes server error when manually creating a PartStocktake entry via the API
+
+v605 -> 2026-12-20 : https://github.com/inventree/InvenTree/pull/13547
+    - Adds read-only "removed_quantity" to each item in the stock removal API response
+
+v604 -> 2026-12-20 : https://github.com/inventree/InvenTree/pull/13599
+    - SSO (SocialApp) and OAuth2 application admin endpoints now require the staff flag and the admin role, including for read access
+    - The SocialApp "secret" field is now write-only, and a blank value on update keeps the existing secret
+    - The built-in default OIDC client can no longer be modified via the API
+    - Staff-only error report, background task and currency refresh endpoints now require the staff scope for OAuth2 tokens
+
+v603 -> 2026-12-18 : https://github.com/inventree/InvenTree/pull/13573
+    - Enforce user permission checks automatically for nested fields
+
+v602 -> 2026-12-17 : https://github.com/inventree/InvenTree/pull/13564
+    - The "accept_rows" endpoint for a data import session now offloads the import to the background worker
+    - The "accept_rows" endpoint now returns a DataOutput object, which can be used to monitor import progress
+    - Adds "import" to the DataOutput output types
+
+v601 -> 2026-12-16 : https://github.com/inventree/InvenTree/pull/13562
+    - Adds read-only "protected" field to the settings API endpoints, indicating that the value of the setting is hidden
+
+v600 -> 2026-12-15 : https://github.com/inventree/InvenTree/pull/13538
+    - Adds optional "substitutes" field to the BuildLine API endpoint
+    - Adds "has_substitutes" filter to the BuildLine and BomItem API endpoints
 
 v599 -> 2026-12-13 : https://github.com/inventree/InvenTree/pull/13526
     - more reauth functions provided by allauth
@@ -112,7 +166,7 @@ v575 -> 2026-11-10 : https://github.com/inventree/InvenTree/pull/13208
     - Adds optional read-only "consumed_by_detail" to the StockItem API
 
 v574 -> 2026-11-07 : https://github.com/inventree/InvenTree/pull/13169
-    - breaking: Basic authentication can now be disabled - controlled with INVENTREE_BASIC_AUTH_ENABLED
+    - breaking: Basic authentication can now be disabled - controlled with INVENTREE_AUTH_METHODS subkey basic
 
 v573 -> 2026-11-07 : https://github.com/inventree/InvenTree/pull/13221
     - Mark audit log changes_detail field as nullable

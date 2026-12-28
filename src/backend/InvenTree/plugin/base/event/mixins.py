@@ -6,26 +6,42 @@ from plugin import MixinNotImplementedError, PluginMixinEnum
 class EventMixin:
     """Mixin that provides support for responding to triggered events.
 
-    Implementing classes must provide a "process_event" function:
+    Implementing classes must provide a "process_event" function.
     """
 
     def wants_process_event(self, event: str) -> bool:
-        """Function to subscribe to events.
+        """Determine whether this plugin wants to process the given event.
 
-        Return true if you're interested in the given event, false if not.
+        Called by the background worker (inside the task which dispatches the event
+        to plugins), before a separate processing task is queued for this plugin.
+        Keep the logic simple - it is called for every triggered event.
+
+        If this method raises an exception, the error is logged and the event is
+        not passed to this plugin. Other plugins are unaffected.
+
+        Arguments:
+            event: The name of the triggered event
+
+        Returns:
+            bool: True if the event should be passed to process_event(), else False.
+                The default implementation returns True for every event.
         """
         # Default implementation always returns true (backwards compatibility)
         return True
 
     def process_event(self, event: str, *args, **kwargs) -> None:
-        """Function to handle events.
+        """Process a triggered event.
 
-        Must be overridden by plugin
+        Must be overridden by the plugin. Called by the background worker,
+        in a separate task for each plugin which wants to process the event.
+
+        If this method raises an exception, the error is logged and re-raised,
+        so that the background worker retries the task.
 
         Arguments:
             event: The name of the triggered event
-            *args: Positional arguments provided when the event was triggered
-            **kwargs: Keyword arguments provided when the event was triggered.
+            *args (Any): Positional arguments provided when the event was triggered
+            **kwargs (Any): Keyword arguments provided when the event was triggered.
                 This always includes 'event_id' - a unique identifier (UUID string)
                 for the event, which is unchanged if processing is retried - and
                 'timestamp' - the time at which the event was triggered, as an

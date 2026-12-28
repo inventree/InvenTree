@@ -97,7 +97,9 @@ function DrawerContent({ closeFunc }: Readonly<{ closeFunc?: () => void }>) {
         id: 'sales',
         title: t`Sales`,
         link: '/sales/',
-        hidden: !user.hasViewVisible(UserRoles.sales_order),
+        hidden:
+          !user.hasViewVisible(UserRoles.sales_order) &&
+          !user.hasViewVisible(UserRoles.return_order),
         icon: 'sales_orders'
       },
       {

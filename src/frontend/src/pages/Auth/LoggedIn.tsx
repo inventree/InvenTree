@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { checkLoginState } from '../../functions/auth';
 import { showLoginNotification } from '../../functions/notifications';
+import { preloadRoute } from '../../router';
 import { Wrapper } from './Layout';
 
 // Maps the 'error' query param allauth appends to this callback URL when an
@@ -56,7 +57,11 @@ export default function Logged_In() {
       return;
     }
 
-    void checkLoginState(navigate, redirect);
+    // Once the session is known to be valid, start fetching the target
+    // page's chunk(s) while the rest of the login checks complete
+    void checkLoginState(navigate, redirect, false, () =>
+      preloadRoute(redirect?.redirectUrl ?? '/home')
+    );
   }, [navigate]);
 
   return (

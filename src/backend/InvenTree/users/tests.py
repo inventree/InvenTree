@@ -704,6 +704,298 @@ class AdminTest(AdminTestCase):
         self.assertIn(str(user_owner.pk), owner_ids)
 
 
+class SuperuserTargetAdminTest(AdminTestCase):
+    """Non-superuser staff cannot use the admin to access credentials which belong to a superuser.
+
+    Otherwise a staff user with the 'admin' role could (for example) issue an
+    API token for a superuser account, and act as that superuser.
+    """
+
+    def setUp(self):
+        """Create a superuser target, and downgrade the test user to 'staff + admin role'."""
+        super().setUp()
+
+        from django.contrib.auth import get_user_model
+
+        user_model = get_user_model()
+
+        self.root = user_model.objects.create_user(
+            username='root_user',
+            email='root@example.org',
+            password='root-password-123',
+            is_superuser=True,
+            is_staff=True,
+        )
+
+        self.regular = user_model.objects.create_user(
+            username='regular_user', email='regular@example.org', password='pw-123456'
+        )
+
+        self.user.is_superuser = False
+        self.user.is_staff = True
+        self.user.save()
+
+        for role in ['admin.view', 'admin.add', 'admin.change', 'admin.delete']:
+            self.assignRole(role)
+
+    def token_data(self, user, key):
+        """Form data for the ApiToken admin 'add' view."""
+        return {
+            'key': key,
+            'user': user.pk,
+            'name': 'admin-token',
+            'expiry': (datetime.date.today() + datetime.timedelta(days=30)).isoformat(),
+            'metadata': 'null',
+        }
+
+    def test_api_token_add(self):
+        """An API token cannot be created for a superuser account."""
+        url = reverse('admin:users_apitoken_add')
+
+        # Control: a token can be created for a regular user
+        response = self.client.post(
+            url, self.token_data(self.regular, 'inv-regular-token-key-1234')
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(
+            ApiToken.objects.filter(
+                user=self.regular, key='inv-regular-token-key-1234'
+            ).exists()
+        )
+
+        # A token cannot be created for the superuser account
+        response = self.client.post(
+            url, self.token_data(self.root, 'inv-attacker-chosen-key-1234')
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Select a valid choice')
+        self.assertFalse(ApiToken.objects.filter(user=self.root).exists())
+
+        # Control: a superuser can still create a token for a superuser account
+        self.user.is_superuser = True
+        self.user.save()
+
+        response = self.client.post(
+            url, self.token_data(self.root, 'inv-superuser-token-key-1234')
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(ApiToken.objects.filter(user=self.root).exists())
+
+    def test_api_token_existing(self):
+        """Existing superuser tokens cannot be viewed, changed or deleted."""
+        root_token = ApiToken.objects.create(user=self.root, name='root-token')
+        regular_token = ApiToken.objects.create(user=self.regular, name='regular-token')
+
+        # Not shown in the list view
+        response = self.client.get(reverse('admin:users_apitoken_changelist'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'regular-token')
+        self.assertNotContains(response, 'root-token')
+
+        # Change and delete views are not accessible
+        for view in ['change', 'delete']:
+            url = reverse(f'admin:users_apitoken_{view}', args=[root_token.pk])
+            self.assertNotEqual(self.client.get(url).status_code, 200)
+
+        self.client.post(
+            reverse('admin:users_apitoken_change', args=[root_token.pk]),
+            {'revoked': 'on', 'metadata': 'null'},
+        )
+        self.client.post(
+            reverse('admin:users_apitoken_delete', args=[root_token.pk]),
+            {'post': 'yes'},
+        )
+
+        # Bulk delete only affects the tokens the user can access
+        self.client.post(
+            reverse('admin:users_apitoken_changelist'),
+            {
+                'action': 'delete_selected',
+                '_selected_action': [root_token.pk, regular_token.pk],
+                'post': 'yes',
+            },
+        )
+
+        root_token.refresh_from_db()
+        self.assertFalse(root_token.revoked)
+
+    def test_email_address(self):
+        """An email address cannot be added to (or verified for) a superuser account."""
+        from allauth.account.models import EmailAddress
+
+        url = reverse('admin:account_emailaddress_add')
+
+        def data(user, email):
+            return {'user': user.pk, 'email': email, 'verified': 'on', 'primary': 'on'}
+
+        # Control: regular user
+        response = self.client.post(url, data(self.regular, 'new@example.org'))
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(
+            EmailAddress.objects.filter(
+                user=self.regular, email='new@example.org'
+            ).exists()
+        )
+
+        # Superuser account
+        response = self.client.post(url, data(self.root, 'attacker@example.org'))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(
+            EmailAddress.objects.filter(email='attacker@example.org').exists()
+        )
+
+        # The "make verified" bulk action ignores superuser addresses
+        address = EmailAddress.objects.create(
+            user=self.root, email='unverified@example.org', verified=False
+        )
+
+        self.client.post(
+            reverse('admin:account_emailaddress_changelist'),
+            {'action': 'make_verified', '_selected_action': [address.pk]},
+        )
+
+        address.refresh_from_db()
+        self.assertFalse(address.verified)
+
+    def test_totp_device(self):
+        """The TOTP secret for a superuser account cannot be viewed."""
+        from django_otp.plugins.otp_totp.models import TOTPDevice
+
+        device = TOTPDevice.objects.create(user=self.root, name='root-device')
+        regular_device = TOTPDevice.objects.create(
+            user=self.regular, name='regular-device'
+        )
+
+        for view in ['config', 'qrcode']:
+            response = self.client.get(
+                reverse(f'admin:otp_totp_totpdevice_{view}', args=[device.pk])
+            )
+            self.assertEqual(response.status_code, 403)
+
+            # Control
+            response = self.client.get(
+                reverse(f'admin:otp_totp_totpdevice_{view}', args=[regular_device.pk])
+            )
+            self.assertEqual(response.status_code, 200)
+
+    def test_oauth2_token(self):
+        """An OAuth2 access token cannot be created for a superuser account."""
+        from oauth2_provider.models import get_access_token_model
+
+        model = get_access_token_model()
+
+        response = self.client.post(
+            reverse('admin:oauth2_provider_accesstoken_add'),
+            {
+                'user': self.root.pk,
+                'token': 'attacker-chosen-oauth-token-value',
+                'expires_0': '2099-01-01',
+                'expires_1': '00:00:00',
+                'scope': 'a:superuser',
+            },
+        )
+        # Note: django-oauth-toolkit may also disallow adding tokens via the admin
+        self.assertIn(response.status_code, [200, 403])
+        self.assertFalse(model.objects.filter(user=self.root).exists())
+
+        # An existing superuser token cannot be viewed (or revoked)
+        token = model.objects.create(
+            user=self.root,
+            token='existing-oauth-token-value-123456',
+            expires=datetime.datetime(2099, 1, 1, tzinfo=datetime.UTC),
+            scope='a:superuser',
+        )
+
+        response = self.client.get(
+            reverse('admin:oauth2_provider_accesstoken_change', args=[token.pk])
+        )
+        self.assertNotEqual(response.status_code, 200)
+        self.assertTrue(model.objects.filter(pk=token.pk).exists())
+
+    def test_protected_admins(self):
+        """Every registered admin for a user-owned credential model is protected.
+
+        This guards against new (or third-party) admin classes which expose
+        a 'user' field to staff accounts without the superuser restriction.
+        """
+        from django.contrib import admin
+        from django.contrib.auth import get_user_model
+        from django.test import RequestFactory
+
+        from users.admin import SuperuserTargetAdminMixin
+
+        user_model = get_user_model()
+
+        request = RequestFactory().get('/')
+        request.user = self.user
+
+        # Models where a 'user' field only records data attribution or
+        # per-user preferences, and cannot be used to act as that user
+        not_credentials = {
+            'common_apicallrecord',
+            'common_barcodescanresult',
+            'common_dataoutput',
+            'common_inventreeusersetting',
+            'common_notificationmessage',
+            'common_webhookendpoint',
+            'importer_dataimportsession',
+            'stock_stockitemtestresult',
+            'users_tipresult',
+            'usersessions_usersession',
+        }
+
+        unprotected = []
+
+        for model, model_admin in admin.site._registry.items():
+            if model is user_model:
+                continue
+
+            field_names = [
+                f.name
+                for f in model._meta.get_fields()
+                if f.concrete
+                and (f.many_to_one or f.one_to_one)
+                and f.related_model is user_model
+            ]
+
+            if 'user' not in field_names:
+                continue
+
+            label = f'{model._meta.app_label}_{model._meta.model_name}'
+
+            if label in not_credentials:
+                continue
+
+            if isinstance(model_admin, SuperuserTargetAdminMixin):
+                continue
+
+            if model_admin.has_view_permission(
+                request
+            ) or model_admin.has_add_permission(request):
+                unprotected.append(label)
+
+        self.assertEqual(unprotected, [])
+
+        # Sanity check: the known credential models are protected
+        for label in [
+            'users.ApiToken',
+            'account.EmailAddress',
+            'socialaccount.SocialAccount',
+            'mfa.Authenticator',
+            'otp_totp.TOTPDevice',
+            'otp_static.StaticDevice',
+            'oauth2_provider.AccessToken',
+            'oauth2_provider.RefreshToken',
+            'oauth2_provider.Grant',
+            'oauth2_provider.IDToken',
+            'oauth2_provider.Application',
+        ]:
+            self.assertIsInstance(
+                admin.site.get_model_admin(apps.get_model(label)),
+                SuperuserTargetAdminMixin,
+            )
+
+
 class UserProfileTest(InvenTreeAPITestCase):
     """Tests for the user profile API endpoints."""
 
@@ -930,3 +1222,121 @@ class MfaEnforcedTest(TestCase):
                     self.assertFalse(mfa_enforced(), value)
 
         set_global_setting('LOGIN_ENFORCE_MFA', False)
+
+
+class SuperuserOnlyAdminTest(AdminTestCase):
+    """Models which may contain credentials for any user are only available to superusers.
+
+    Otherwise a staff user with the 'admin' role could (for example) read a
+    password reset link from the email log, and take over a superuser account.
+    """
+
+    def setUp(self):
+        """Create an instance of each restricted model."""
+        super().setUp()
+
+        from django_mailbox.models import Mailbox, Message, MessageAttachment
+
+        from common.models import EmailMessage, WebhookMessage
+
+        email = EmailMessage.objects.create(
+            subject='Password reset',
+            body='https://example.org/set-password?key=secret-reset-key',
+            to='root@example.org',
+            sender='server@example.org',
+            priority=3,
+        )
+        mailbox = Mailbox.objects.create(
+            name='inbox', uri='imap+ssl://user:secret-mail-pw@mail.example.org'
+        )
+        message = Message.objects.create(
+            mailbox=mailbox,
+            subject='inbound',
+            message_id='1',
+            from_header='a@example.org',
+            to_header='b@example.org',
+            body='Subject: inbound\n\nHello',
+        )
+
+        self.email = email
+        self.mailbox = mailbox
+        self.instances = [
+            email,
+            email.thread,
+            WebhookMessage.objects.create(host='example.org'),
+            mailbox,
+            message,
+            MessageAttachment.objects.create(message=message, document='file.txt'),
+        ]
+
+    def admin_url(self, instance, view):
+        """Return the admin URL for the given model instance."""
+        args = [instance.pk] if view in ['change', 'delete'] else []
+        meta = instance._meta
+        return reverse(f'admin:{meta.app_label}_{meta.model_name}_{view}', args=args)
+
+    def test_staff(self):
+        """A staff user has no access, even with every 'admin' role permission."""
+        from django.contrib import admin
+        from django.contrib.auth import get_user_model
+        from django.test import RequestFactory
+
+        self.user.is_superuser = False
+        self.user.is_staff = True
+        self.user.save()
+
+        for role in ['admin.view', 'admin.add', 'admin.change', 'admin.delete']:
+            self.assignRole(role)
+
+        request = RequestFactory().get('/')
+        request.user = get_user_model().objects.get(pk=self.user.pk)
+
+        # Control: the user does hold the underlying model permissions
+        self.assertTrue(request.user.has_perm('common.view_emailmessage'))
+        self.assertTrue(request.user.has_perm('django_mailbox.view_mailbox'))
+
+        for instance in self.instances:
+            with self.subTest(model=instance._meta.label):
+                model_admin = admin.site.get_model_admin(type(instance))
+
+                self.assertFalse(model_admin.has_module_permission(request))
+                self.assertFalse(model_admin.has_add_permission(request))
+                self.assertFalse(model_admin.has_view_permission(request, instance))
+                self.assertFalse(model_admin.has_change_permission(request, instance))
+                self.assertFalse(model_admin.has_delete_permission(request, instance))
+
+        # Check the actual response for the most sensitive models
+        for instance in [self.email, self.mailbox]:
+            for view in ['changelist', 'change']:
+                response = self.client.get(self.admin_url(instance, view))
+                self.assertEqual(response.status_code, 403)
+
+        # Models are not listed on the admin index page
+        response = self.client.get(reverse('admin:index'))
+        self.assertContains(response, reverse('admin:users_apitoken_changelist'))
+
+        for instance in self.instances:
+            self.assertNotContains(response, self.admin_url(instance, 'changelist'))
+
+    def test_superuser(self):
+        """A superuser retains access, and the message logs remain read-only."""
+        self.user.is_superuser = True
+        self.user.is_staff = True
+        self.user.save()
+
+        for instance in self.instances:
+            for view in ['changelist', 'change']:
+                with self.subTest(model=instance._meta.label, view=view):
+                    response = self.client.get(self.admin_url(instance, view))
+                    self.assertEqual(response.status_code, 200)
+
+        self.assertContains(
+            self.client.get(self.admin_url(self.email, 'change')), 'secret-reset-key'
+        )
+
+        for view in ['add', 'delete']:
+            response = self.client.get(self.admin_url(self.email, view))
+            self.assertEqual(response.status_code, 403)
+
+            response = self.client.get(self.admin_url(self.mailbox, view))
+            self.assertEqual(response.status_code, 200)
