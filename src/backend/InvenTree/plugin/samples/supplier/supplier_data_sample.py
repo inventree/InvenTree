@@ -1,6 +1,7 @@
 """Sample plugin which provides live data for supplier parts (SupplierDataMixin)."""
 
 import random
+import time
 from decimal import Decimal
 
 from django.utils.translation import gettext_lazy as _
@@ -56,6 +57,9 @@ class SampleSupplierDataPlugin(SupplierDataMixin, SettingsMixin, InvenTreePlugin
         The values are for demonstration only: random is not used for anything secure.
         """
         sku = supplier_part.SKU
+
+        # Simulate a random delay to mimic network latency
+        time.sleep(random.uniform(0.5, 10))
 
         if sku.upper().startswith('NOTFOUND'):
             return None
