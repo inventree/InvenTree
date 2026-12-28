@@ -1,8 +1,7 @@
 """Background tasks for the SupplierDataMixin."""
 
-from decimal import Decimal
-
 from InvenTree.exceptions import log_error
+from plugin.base.supplier.data import SupplierDataError
 
 
 class SupplierPartUpdateError(Exception):
@@ -15,6 +14,8 @@ class SupplierPartUpdateError(Exception):
 
 def update_supplier_part(plugin_slug: str, supplier_part_id: int) -> None:
     """Fetch data for one supplier part from its supplier, and write it.
+
+    Calls the plugin's fetch_supplier_data(), then update_supplier_data().
 
     Runs in the background worker, so a slow supplier API cannot time out the
     web request. The caller has already checked the user's permissions.
@@ -64,26 +65,15 @@ def update_supplier_part(plugin_slug: str, supplier_part_id: int) -> None:
             f"Supplier part '{supplier_part_id}' was not found by the supplier"
         )
 
-    if not isinstance(data, dict):
+    try:
+        plugin.update_supplier_data(supplier_part, data)
+    except SupplierDataError:
+        # Already logged with the reason by update_supplier_data()
         raise SupplierPartUpdateError(
             f"Plugin '{plugin_slug}' returned invalid data for supplier part '{supplier_part_id}'"
         )
-
-    # For now, only the stock quantity is written
-    if (available := data.get('available')) is not None:
-        try:
-            quantity = Decimal(str(available))
-        except ArithmeticError:
-            quantity = None
-
-        if (
-            isinstance(available, bool)
-            or quantity is None
-            or not quantity.is_finite()
-            or quantity < 0
-        ):
-            raise SupplierPartUpdateError(
-                f"Invalid stock quantity for supplier part '{supplier_part_id}'"
-            )
-
-        supplier_part.update_available_quantity(quantity)
+    except Exception:
+        log_error('update_supplier_part', plugin=plugin_slug)
+        raise SupplierPartUpdateError(
+            f"Plugin '{plugin_slug}' failed to update supplier part '{supplier_part_id}'"
+        )

@@ -1,13 +1,20 @@
 """Unit tests for SupplierDataMixin."""
 
+from decimal import Decimal
 from unittest import mock
 
 from django.urls import reverse
 
-from company.models import SupplierPart
+from company.models import SupplierPart, SupplierPriceBreak
 from InvenTree.unit_test import InvenTreeAPITestCase
 from plugin import registry
-from plugin.base.supplier.data import SupplierDataMixin, get_supplier_data_plugins
+from plugin.base.supplier.data import (
+    PriceBreak,
+    SupplierDataError,
+    SupplierDataMixin,
+    SupplierPartData,
+    get_supplier_data_plugins,
+)
 from plugin.base.supplier.tasks import SupplierPartUpdateError, update_supplier_part
 
 
@@ -80,19 +87,23 @@ class SupplierDataMixinTest(InvenTreeAPITestCase):
         data = self.plugin.fetch_supplier_data(self.sp)
 
         # The values are random, so check their shape and range
-        self.assertEqual(data['sku'], self.sp.SKU)
-        self.assertGreaterEqual(data['available'], 0)
-        self.assertGreaterEqual(data['lead_time_days'], 0)
+        self.assertIsInstance(data, SupplierPartData)
+        self.assertEqual(data.sku, self.sp.SKU)
+        self.assertGreaterEqual(data.available, 0)
+        self.assertGreaterEqual(data.lead_time_days, 0)
 
-        breaks = data['price_breaks']
+        breaks = data.price_breaks
         self.assertEqual(len(breaks), 3)
 
-        quantities = [pb['quantity'] for pb in breaks]
-        prices = [pb['price'] for pb in breaks]
+        quantities = [pb.quantity for pb in breaks]
+        prices = [pb.price for pb in breaks]
         self.assertEqual(quantities, sorted(set(quantities)))
         self.assertEqual(prices, sorted(prices, reverse=True))
         self.assertTrue(all(p > 0 for p in prices))
-        self.assertTrue(all(pb['currency'] == 'USD' for pb in breaks))
+        self.assertTrue(all(pb.currency == 'USD' for pb in breaks))
+
+        # The sample's data is accepted by update_supplier_data
+        self.plugin.validate_supplier_data(self.sp, data)
 
         # A part unknown to the supplier
         self.sp.SKU = 'NOTFOUND-123'
@@ -188,10 +199,141 @@ class SupplierDataMixinTest(InvenTreeAPITestCase):
         self.assertNotIn('secret', str(ctx.exception))
 
         # Invalid data from the plugin is rejected
-        for data in ['not a dict', {'available': -1}, {'available': 'many'}]:
+        for data in [
+            {'sku': self.sp.SKU},
+            SupplierPartData(sku=self.sp.SKU, available=-1),
+            SupplierPartData(sku='OTHER-SKU', available=1),
+        ]:
             with mock.patch.object(plugin, 'fetch_supplier_data', return_value=data):
                 with self.assertRaises(SupplierPartUpdateError):
                     update_supplier_part('samplesupplierdata', self.sp.pk)
 
         self.sp.refresh_from_db()
         self.assertIsNone(self.sp.availability_updated)
+
+    def data(self, **kwargs) -> SupplierPartData:
+        """Return SupplierPartData for the test supplier part."""
+        return SupplierPartData(sku=self.sp.SKU, **kwargs)
+
+    def breaks(self) -> dict:
+        """Return the test supplier part's price breaks, as {quantity: (pk, price)}."""
+        return {
+            int(pb.quantity): (pb.pk, pb.price.amount)
+            for pb in SupplierPriceBreak.objects.filter(part=self.sp)
+        }
+
+    def test_update_supplier_data(self):
+        """Stock is written, and price breaks are made to match the supplier's."""
+        SupplierPriceBreak.objects.filter(part=self.sp).delete()
+        SupplierPriceBreak.objects.create(part=self.sp, quantity=1, price=2)
+        SupplierPriceBreak.objects.create(part=self.sp, quantity=10, price=1.5)
+        SupplierPriceBreak.objects.create(part=self.sp, quantity=500, price=0.5)
+        before = self.breaks()
+
+        self.plugin.update_supplier_data(
+            self.sp,
+            self.data(
+                available=Decimal(123),
+                lead_time_days=42,
+                price_breaks=[
+                    PriceBreak(1, Decimal(2), 'USD'),  # unchanged
+                    PriceBreak(10, Decimal('1.25'), 'usd'),  # updated
+                    PriceBreak(100, Decimal(1), 'USD'),  # added
+                ],
+            ),
+        )
+
+        self.sp.refresh_from_db()
+        self.assertEqual(self.sp.available, 123)
+        self.assertIsNotNone(self.sp.availability_updated)
+        self.assertEqual(self.sp.lead_time_days, 42)
+
+        after = self.breaks()
+        self.assertEqual(set(after.keys()), {1, 10, 100})  # 500 was deleted
+        self.assertEqual(after[1], before[1])  # unchanged break is kept as it was
+        self.assertEqual(after[10], (before[10][0], Decimal('1.25')))
+        self.assertEqual(after[100][1], Decimal(1))
+
+        # Missing values leave the existing ones unchanged
+        self.plugin.update_supplier_data(self.sp, self.data())
+        self.sp.refresh_from_db()
+        self.assertEqual(self.sp.available, 123)
+        self.assertEqual(self.sp.lead_time_days, 42)
+        self.assertEqual(self.breaks(), after)
+
+        # A lead time of 0 (immediate) is written
+        self.plugin.update_supplier_data(self.sp, self.data(lead_time_days=0))
+        self.sp.refresh_from_db()
+        self.assertEqual(self.sp.lead_time_days, 0)
+
+    def test_update_supplier_data_invalid(self):
+        """Invalid data is rejected, and nothing is written."""
+        SupplierPriceBreak.objects.filter(part=self.sp).delete()
+        SupplierPriceBreak.objects.create(part=self.sp, quantity=1, price=2)
+        SupplierPart.objects.filter(pk=self.sp.pk).update(lead_time_days=7)
+        self.sp.refresh_from_db()
+        before = self.breaks()
+
+        invalid = [
+            {'sku': self.sp.SKU, 'available': 1},
+            SupplierPartData(sku='OTHER-SKU', available=1),
+            self.data(available=-1),
+            self.data(available='lots'),
+            self.data(available=Decimal('NaN')),
+            self.data(available=True),
+            self.data(lead_time_days=-1),
+            self.data(lead_time_days=1.5),
+            self.data(lead_time_days='6 weeks'),
+            self.data(lead_time_days=True),
+            self.data(available=1, price_breaks='cheap'),
+            self.data(available=1, price_breaks=[{'quantity': 1}]),
+            self.data(available=1, price_breaks=[PriceBreak(0, Decimal(1), 'USD')]),
+            self.data(available=1, price_breaks=[PriceBreak(1.5, Decimal(1), 'USD')]),
+            self.data(available=1, price_breaks=[PriceBreak(1, Decimal(-1), 'USD')]),
+            self.data(available=1, price_breaks=[PriceBreak(1, Decimal(1), 'XYZ')]),
+            self.data(
+                available=1,
+                price_breaks=[
+                    PriceBreak(5, Decimal(1), 'USD'),
+                    PriceBreak(5, Decimal(2), 'USD'),
+                ],
+            ),
+        ]
+
+        for data in invalid:
+            with self.subTest(data=data):
+                with self.assertRaises(SupplierDataError):
+                    self.plugin.update_supplier_data(self.sp, data)
+
+        self.sp.refresh_from_db()
+        self.assertIsNone(self.sp.availability_updated)
+        self.assertEqual(self.sp.lead_time_days, 7)
+        self.assertEqual(self.breaks(), before)
+
+    def test_update_supplier_data_atomic(self):
+        """If writing price breaks fails, the stock change is rolled back too."""
+        with mock.patch(
+            'plugin.base.supplier.data._sync_price_breaks', side_effect=RuntimeError
+        ):
+            with self.assertRaises(RuntimeError):
+                self.plugin.update_supplier_data(
+                    self.sp,
+                    self.data(
+                        available=Decimal(5),
+                        price_breaks=[PriceBreak(1, Decimal(1), 'USD')],
+                    ),
+                )
+
+        self.sp.refresh_from_db()
+        self.assertIsNone(self.sp.availability_updated)
+
+    def test_update_supplier_data_override(self):
+        """The task passes the fetched data to the plugin's update_supplier_data."""
+        plugin = registry.get_plugin('samplesupplierdata')
+
+        with mock.patch.object(plugin, 'update_supplier_data') as update:
+            update_supplier_part('samplesupplierdata', self.sp.pk)
+
+        supplier_part, data = update.call_args.args
+        self.assertEqual(supplier_part.pk, self.sp.pk)
+        self.assertIsInstance(data, SupplierPartData)

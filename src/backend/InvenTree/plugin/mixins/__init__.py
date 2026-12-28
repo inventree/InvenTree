@@ -26,6 +26,7 @@ from plugin.base.label.mixins import LabelPrintingMixin
 from plugin.base.locate.mixins import LocateMixin
 from plugin.base.mail.mail import process_mail_in, process_mail_out
 from plugin.base.mail.mixins import MailMixin
+from plugin.base.supplier import data as supplier_data
 from plugin.base.supplier import helpers as supplier
 from plugin.base.supplier.data import SupplierDataMixin
 from plugin.base.supplier.mixins import SupplierMixin
@@ -63,5 +64,6 @@ __all__ = [
     'process_mail_in',
     'process_mail_out',
     'supplier',
+    'supplier_data',
     'trigger_event',
 ]
