@@ -1810,6 +1810,7 @@ class PartCreationTests(PartAPITestBase):
 
     def test_initial_stock(self):
         """Tests for initial stock quantity creation."""
+        self.assignRole('stock.add')
 
         def submit(stock_data, expected_code=None):
             """Helper function for submitting with initial stock data."""
