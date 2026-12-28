@@ -38,14 +38,14 @@ class SampleSupplierDataPlugin(SupplierDataMixin, SettingsMixin, InvenTreePlugin
         'ALL_SUPPLIERS': {
             'name': _('All Suppliers'),
             'description': _('Whether to provide data for all suppliers'),
-            'type': 'boolean',
+            'validator': bool,
             'default': False,
         },
     }
 
     def supports_supplier_part(self, supplier_part) -> bool:
         """Support supplier parts from the company selected in the SUPPLIER setting."""
-        all_suppliers = self.get_setting('ALL_SUPPLIERS')
+        all_suppliers = self.get_setting('ALL_SUPPLIERS', cache=True)
         pk = self.get_setting('SUPPLIER', cache=True)
 
         return all_suppliers or (bool(pk) and str(supplier_part.supplier_id) == str(pk))

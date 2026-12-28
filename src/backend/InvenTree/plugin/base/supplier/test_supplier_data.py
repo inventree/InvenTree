@@ -66,6 +66,12 @@ class SupplierDataMixinTest(InvenTreeAPITestCase):
         other = SupplierPart.objects.exclude(supplier=self.sp.supplier).first()
         self.assertNotIn(self.plugin.slug, self.slugs(other))
 
+        # With ALL_SUPPLIERS on, the sample supports parts from any supplier
+        self.plugin.set_setting('ALL_SUPPLIERS', True)
+        self.assertIn(self.plugin.slug, self.slugs(other))
+        self.plugin.set_setting('ALL_SUPPLIERS', False)
+        self.assertNotIn(self.plugin.slug, self.slugs(other))
+
         # An inactive plugin is not returned
         config = self.plugin.plugin_config()
         config.active = False
