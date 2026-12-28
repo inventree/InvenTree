@@ -367,7 +367,10 @@ export function PurchaseOrderLineItemTable({
 
       return [
         {
-          hidden: received || !orderPlaced,
+          hidden:
+            received ||
+            !orderPlaced ||
+            !user.hasAddRole(UserRoles.purchase_order),
           title: t`Receive line item`,
           icon: <IconSquareArrowRight />,
           color: 'green',
