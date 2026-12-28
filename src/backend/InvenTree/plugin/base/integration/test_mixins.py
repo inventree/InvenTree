@@ -10,7 +10,8 @@ from django.urls import include, path, re_path
 import requests_mock
 
 from InvenTree.unit_test import InvenTreeTestCase
-from plugin import InvenTreePlugin, MixinNotImplementedError
+from plugin import InvenTreePlugin
+from plugin.base.integration.api import ApiConfigError
 from plugin.mixins import (
     AllocateMixin,
     APICallMixin,
@@ -452,13 +453,13 @@ class APICallMixinTest(BaseMixinDefinition, TestCase):
         m.get('https://api.example.com/orgs/inventree', status_code=404)
         m.post('https://api.example.com/api/users/', status_code=400)
 
-        # wrongly defined plugins should not load
-        with self.assertRaises(MixinNotImplementedError):
-            self.mixin_wrong.has_api_call()
+        # No configuration is required up front - the plugin might provide it dynamically
+        self.assertTrue(self.mixin_wrong.has_api_call)
+        self.assertTrue(self.mixin_wrong2.has_api_call)
 
-        # cover wrong token setting
-        with self.assertRaises(MixinNotImplementedError):
-            self.mixin_wrong2.has_api_call()
+        # ... but a call without any URL fails when it is made
+        with self.assertRaises(ApiConfigError):
+            self.mixin_wrong.api_call('orgs/inventree')
 
         # Too many data arguments
         with self.assertRaises(ValueError):

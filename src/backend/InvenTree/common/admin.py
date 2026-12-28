@@ -238,6 +238,26 @@ admin.site.register(common.models.EmailMessage, SuperuserReadOnlyAdmin)
 admin.site.register(common.models.EmailThread, SuperuserReadOnlyAdmin)
 
 
+@admin.register(common.models.ApiCallRecord)
+class ApiCallRecordAdmin(NoEditAdminMixin, admin.ModelAdmin):
+    """Admin settings for ApiCallRecord - view and delete only."""
+
+    list_display = (
+        'created',
+        'plugin',
+        'key',
+        'method',
+        'url',
+        'status',
+        'status_code',
+        'duration_ms',
+    )
+
+    list_filter = ('status', 'plugin')
+
+    search_fields = ('plugin', 'key', 'url', 'error')
+
+
 def protect_mailbox_admins() -> None:
     """Restrict the (third-party) django_mailbox admin classes to superusers.
 

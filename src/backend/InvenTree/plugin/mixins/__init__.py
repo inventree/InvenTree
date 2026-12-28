@@ -8,6 +8,7 @@ from plugin.base.barcodes.helper import (
 from plugin.base.barcodes.mixins import BarcodeMixin, SupplierBarcodeMixin
 from plugin.base.event.mixins import EventMixin
 from plugin.base.icons.mixins import IconPackMixin
+from plugin.base.integration import api
 from plugin.base.integration.AllocateMixin import AllocateMixin
 from plugin.base.integration.APICallMixin import APICallMixin
 from plugin.base.integration.AppMixin import AppMixin
@@ -56,6 +57,7 @@ __all__ = [
     'UserInterfaceMixin',
     'ValidationMixin',
     'WellKnownMixin',
+    'api',
     'get_supported_barcode_model_codes_map',
     'get_supported_barcode_models',
     'process_mail_in',
