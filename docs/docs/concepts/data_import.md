@@ -17,7 +17,12 @@ External data can be imported via the [Admin Center](../settings/admin.md#admin-
 
 ### Required Permissions
 
-To import data, the user must have the appropriate permissions. The user must be a *staff* user, and have the `change` permission for the model in question.
+To import data, the user must have the appropriate permission for the model in question:
+
+- Importing new records requires the `add` permission
+- Updating existing records requires the `change` permission
+
+Some models (e.g. project codes, custom units and parameter templates) can only be imported by *staff* users. Staff access is also required to import data from the [Admin Center](#admin-center).
 
 ### Mapping to Existing Data
 

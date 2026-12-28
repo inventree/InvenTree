@@ -99,7 +99,7 @@ By default, the quantity allocated for each BOM line item is limited to the outs
 This option is disabled by default.
 
 !!! warning "Over Allocation"
-    Stock is allocated *in addition to* any stock which is already allocated to the build order. If stock has already been allocated for the outputs being completed, selecting this option may result in more stock being allocated than is required for the completed outputs. The total allocation for each BOM line item never exceeds the outstanding requirement for that line.
+    Stock is allocated *in addition to* any stock which is already allocated to the build order. If stock has already been allocated for the outputs being completed, selecting this option may result in more stock being allocated than is required for the completed outputs. Unless the *Allow Over Allocation* option is selected, the total allocation for each BOM line item never exceeds the outstanding requirement for that line.
 
 !!! note "Allocation Only"
     Completing a build output does not consume untracked stock. Allocated untracked stock is consumed when the build order is completed, or when it is [manually consumed](./allocate.md#consuming-stock).
