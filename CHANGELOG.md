@@ -58,6 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#13511](https://github.com/inventree/InvenTree/pull/13511) Adds the `ModelFeatureToggleMixin` class, which allows plugin models to declare the role (`FEATURE_ROLE`) or global setting (`FEATURE_SETTING`) which controls whether the associated features are displayed in the user interface. This does not restrict access to the API.
 - [#13646](https://github.com/inventree/InvenTree/pull/13646) Adds the `invoke setup` command, which performs the first-time setup of a bare metal installation.
 - [#13199](https://github.com/inventree/InvenTree/pull/13199) Adds selection-aware plugin actions to table headers through `UserInterfaceMixin.get_ui_table_actions`.
+- [#13711](https://github.com/inventree/InvenTree/pull/13711) Adds the `SupplierDataMixin` plugin class, which allows a plugin to fetch the latest data for a supplier part (available quantity, lead time and price breaks) from the supplier. A supplier part can be updated on request with the *Update from Supplier* action, which runs in the background worker.
 
 ### Changed
 
