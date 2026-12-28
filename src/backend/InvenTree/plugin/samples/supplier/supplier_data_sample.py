@@ -6,7 +6,7 @@ from decimal import Decimal
 from django.utils.translation import gettext_lazy as _
 
 from plugin import InvenTreePlugin
-from plugin.mixins import SettingsMixin, SupplierDataMixin
+from plugin.mixins import SettingsMixin, SupplierDataMixin, supplier_data
 
 
 class SampleSupplierDataPlugin(SupplierDataMixin, SettingsMixin, InvenTreePlugin):
@@ -34,16 +34,23 @@ class SampleSupplierDataPlugin(SupplierDataMixin, SettingsMixin, InvenTreePlugin
             ),
             'model': 'company.company',
             'model_filters': {'is_supplier': True},
-        }
+        },
+        'ALL_SUPPLIERS': {
+            'name': _('All Suppliers'),
+            'description': _('Whether to provide data for all suppliers'),
+            'type': 'boolean',
+            'default': False,
+        },
     }
 
     def supports_supplier_part(self, supplier_part) -> bool:
         """Support supplier parts from the company selected in the SUPPLIER setting."""
+        all_suppliers = self.get_setting('ALL_SUPPLIERS')
         pk = self.get_setting('SUPPLIER', cache=True)
 
-        return bool(pk) and str(supplier_part.supplier_id) == str(pk)
+        return all_suppliers or (bool(pk) and str(supplier_part.supplier_id) == str(pk))
 
-    def fetch_supplier_data(self, supplier_part):
+    def fetch_supplier_data(self, supplier_part, **kwargs):
         """Return random sample data for one supplier part.
 
         The values are for demonstration only: random is not used for anything secure.
@@ -58,16 +65,18 @@ class SampleSupplierDataPlugin(SupplierDataMixin, SettingsMixin, InvenTreePlugin
         price_breaks = []
 
         for quantity in sorted(random.sample([1, 10, 25, 100, 250, 1000], k=3)):
-            price_breaks.append({
-                'quantity': quantity,
-                'price': price.quantize(Decimal('0.0001')),
-                'currency': 'USD',
-            })
+            price_breaks.append(
+                supplier_data.PriceBreak(
+                    quantity=quantity,
+                    price=price.quantize(Decimal('0.0001')),
+                    currency='USD',
+                )
+            )
             price *= Decimal(random.uniform(0.7, 0.95))
 
-        return {
-            'sku': sku,
-            'available': Decimal(random.choice([0, random.randint(1, 10000)])),
-            'lead_time_days': random.choice([0, 1, 2, 3, 7, 14, 28, 42, 84]),
-            'price_breaks': price_breaks,
-        }
+        return supplier_data.SupplierPartData(
+            sku=sku,
+            available=Decimal(random.choice([0, random.randint(1, 10000)])),
+            lead_time_days=random.choice([0, 1, 2, 3, 7, 14, 28, 42, 84]),
+            price_breaks=price_breaks,
+        )
