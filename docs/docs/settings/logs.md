@@ -4,7 +4,7 @@ title: Error Logs
 
 ## Error Logs
 
-Any critical server error logs are recorded to the database, and can be viewed by staff users in the [Admin Center](./admin.md#admin-center), under the *Error Reports* section:
+Any critical server error logs are recorded to the database, and can be viewed by staff users in the [Admin Center](./admin.md#admin-center), under *Logs* > *Error Reports*:
 
 {{ image("admin/admin_errors_link.png", "Error Reports in the Admin Center") }}
 
