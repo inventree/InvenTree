@@ -27,6 +27,8 @@ import {
 } from '../helpers.ts';
 import { doCachedLogin } from '../login.ts';
 import {
+  getPluginSettingValue,
+  getPluginState,
   overrideGlobalSetting,
   setPluginState,
   setSettingState
@@ -1183,8 +1185,17 @@ test('Purchasing - Supplier Part Lead Time', async ({ browser }) => {
 });
 
 test('Purchasing - Supplier Part Update from Supplier', async ({ browser }) => {
+  // Restore the plugin (and its setting) afterwards, so a dev server is left as it was
+  const wasActive = await getPluginState('samplesupplierdata');
+
   // Enable the sample supplier data plugin, for all suppliers
   await setPluginState({ plugin: 'samplesupplierdata', state: true });
+
+  const allSuppliers = await getPluginSettingValue(
+    'samplesupplierdata',
+    'ALL_SUPPLIERS'
+  );
+
   await setSettingState({
     plugin: 'samplesupplierdata',
     setting: 'ALL_SUPPLIERS',
@@ -1226,33 +1237,38 @@ test('Purchasing - Supplier Part Update from Supplier', async ({ browser }) => {
     await setSettingState({
       plugin: 'samplesupplierdata',
       setting: 'ALL_SUPPLIERS',
-      value: false,
+      value: allSuppliers,
       type: 'plugin'
     });
-    await setPluginState({ plugin: 'samplesupplierdata', state: false });
+    await setPluginState({ plugin: 'samplesupplierdata', state: wasActive });
   }
 });
 
 test('Purchasing - Supplier Part Manual Availability', async ({ browser }) => {
   // Without a supplier data plugin, availability is entered manually
+  const wasActive = await getPluginState('samplesupplierdata');
   await setPluginState({ plugin: 'samplesupplierdata', state: false });
 
-  const page = await doCachedLogin(browser, {
-    url: 'purchasing/supplier-part/26/details'
-  });
+  try {
+    const page = await doCachedLogin(browser, {
+      url: 'purchasing/supplier-part/26/details'
+    });
 
-  await page.getByText('RG16N100KWTR-ND').first().waitFor();
+    await page.getByText('RG16N100KWTR-ND').first().waitFor();
 
-  // Below 1000, so the value is displayed without a thousands separator
-  const quantity = String(Math.floor(Math.random() * 900) + 100);
+    // Below 1000, so the value is displayed without a thousands separator
+    const quantity = String(Math.floor(Math.random() * 900) + 100);
 
-  await openDetailAction(page, 'supplier-part', 'update-availability');
-  await page.getByLabel('number-field-available').fill(quantity);
-  await submitForm(page, 'Availability updated');
+    await openDetailAction(page, 'supplier-part', 'update-availability');
+    await page.getByLabel('number-field-available').fill(quantity);
+    await submitForm(page, 'Availability updated');
 
-  // The new quantity (and its update date) is shown in the details panel
-  await getDetailsItem(page, 'Availability Updated').waitFor();
-  await getDetailsItem(page, 'Supplier Availability')
-    .filter({ hasText: quantity })
-    .waitFor();
+    // The new quantity (and its update date) is shown in the details panel
+    await getDetailsItem(page, 'Availability Updated').waitFor();
+    await getDetailsItem(page, 'Supplier Availability')
+      .filter({ hasText: quantity })
+      .waitFor();
+  } finally {
+    await setPluginState({ plugin: 'samplesupplierdata', state: wasActive });
+  }
 });

@@ -63,6 +63,10 @@ class SampleSupplierDataPlugin(SupplierDataMixin, SettingsMixin, InvenTreePlugin
         if not settings.TESTING:
             time.sleep(random.uniform(0.5, 10))
 
+        # Simulate a part which the supplier does not know
+        if sku.upper().startswith('NOTFOUND'):
+            return None
+
         # Price breaks get cheaper as the quantity increases
         price = Decimal(random.uniform(0.05, 50))
         price_breaks = []

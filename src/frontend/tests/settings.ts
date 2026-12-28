@@ -42,6 +42,31 @@ export const setSettingState = async ({
   expect(response.status()).toBe(200);
 };
 
+/*
+ * Return whether a plugin is currently active
+ */
+export const getPluginState = async (plugin: string): Promise<boolean> => {
+  const api = await createApi({});
+  const response = await api.get(`plugins/${plugin}/`);
+
+  expect(response.status()).toBe(200);
+  return !!(await response.json()).active;
+};
+
+/*
+ * Return the current value of a plugin setting
+ */
+export const getPluginSettingValue = async (
+  plugin: string,
+  setting: string
+): Promise<any> => {
+  const api = await createApi({});
+  const response = await api.get(`plugins/${plugin}/settings/${setting}/`);
+
+  expect(response.status()).toBe(200);
+  return (await response.json()).value;
+};
+
 export const setPluginState = async ({
   plugin,
   state
