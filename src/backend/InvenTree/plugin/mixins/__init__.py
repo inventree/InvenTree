@@ -27,6 +27,7 @@ from plugin.base.locate.mixins import LocateMixin
 from plugin.base.mail.mail import process_mail_in, process_mail_out
 from plugin.base.mail.mixins import MailMixin
 from plugin.base.supplier import helpers as supplier
+from plugin.base.supplier.data import SupplierDataMixin
 from plugin.base.supplier.mixins import SupplierMixin
 from plugin.base.ui.mixins import UserInterfaceMixin
 from plugin.events import trigger_event
@@ -50,6 +51,7 @@ __all__ = [
     'ScheduleMixin',
     'SettingsMixin',
     'SupplierBarcodeMixin',
+    'SupplierDataMixin',
     'SupplierMixin',
     'TransitionMixin',
     'UrlsMixin',
