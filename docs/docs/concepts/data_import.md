@@ -26,6 +26,24 @@ Many data models in InvenTree have relationships to other models. When importing
 !!! warning "Multi Level Import"
     Multi-level imports are explicitly not supported. Only one model can be imported at a time, and the user must ensure that any related data is imported beforehand.
 
+### Data File Requirements
+
+Data can be imported from `csv`, `tsv` or `xlsx` files. The first row of the file must contain the column headers.
+
+The following limits apply to each data file:
+
+| Limit | Value |
+| --- | --- |
+| File size | 32 MB |
+| Uncompressed size (`xlsx` files only) | 32 MB |
+| Rows (not including the header row) | 5000 |
+| Columns | 1000 |
+
+If any of these limits are exceeded, the file is rejected. Larger datasets must be split into multiple files, and imported separately.
+
+!!! info "Upload Size Limit"
+    The data file is also subject to the {{ globalsetting("INVENTREE_UPLOAD_MAX_SIZE", short=True) }} setting, which is 10 MB by default. To import a larger file (up to the 32 MB limit), this setting must be increased.
+
 ### Primary Key Fields
 
 The default field used to map to existing data (i.e. related models which have already been imported into the database) is using the `ID` (primary key) field. Thus, it is important to ensure that the imported data file contains the correct `ID` values for any related data, otherwise the import process will fail to correctly link the imported data to existing records in the database.

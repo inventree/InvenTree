@@ -253,4 +253,30 @@ These are provided by `generic.modelfeatures`
 
 ### ModelFeatureToggleMixin
 
-Binds a setting or role to a model - so what a permission check is called on a model or role in the frontend the specific setting or role is taken into account automatically. This is used to disable whole functional parts like build orders by core.
+Binds a role and / or a global setting to a model, so that they are taken into account automatically when the user interface checks whether the model (or role) should be displayed. InvenTree uses this to hide entire sections of the interface, such as build orders.
+
+The binding is configured using the following class attributes:
+
+| Attribute | Description |
+| --- | --- |
+| `FEATURE_ROLE` | Name of the role which is associated with the model. Users who do not have *view* permission for this role are not shown the built-in dashboard widgets for the model |
+| `FEATURE_SETTING` | Key of a (boolean) [global setting](../settings/global.md) which enables the role specified by `FEATURE_ROLE` |
+
+```python
+from django.db import models
+
+from generic.modelfeatures import ModelFeatureToggleMixin
+
+
+class MyModel(ModelFeatureToggleMixin, models.Model):
+    FEATURE_ROLE = 'build'
+```
+
+!!! danger "User Interface Only"
+    These attributes only affect what is displayed in the user interface. They do not restrict access to the model via the API - any API endpoints provided by the plugin must implement their own permission checks.
+
+!!! warning "Settings Apply to the Entire Role"
+    `FEATURE_SETTING` has no effect unless `FEATURE_ROLE` is also specified, and it applies to the *role* rather than to the individual model. For example, if a plugin model specifies the `part` role along with a setting, then *all* parts of the user interface which require the `part` role are hidden while that setting is disabled. Do not specify `FEATURE_SETTING` alongside a built-in role, unless this is the intended outcome.
+
+!!! info "Global Settings"
+    `FEATURE_SETTING` must refer to a global InvenTree setting. Settings which are [defined by a plugin](./mixins/settings.md) are not supported - a setting which cannot be found is treated as disabled.
