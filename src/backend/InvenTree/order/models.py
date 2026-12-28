@@ -1986,10 +1986,6 @@ class SalesOrder(SalesOrderFeatureMixin, AuditedOrderMixin, TotalPriceMixin, Ord
             if self.status == SalesOrderStatus.CANCELLED.value:
                 raise ValidationError(_('Order is already cancelled'))
 
-            # Only an open order can be marked as shipped
-            if self.is_open and not self.is_completed():
-                raise ValidationError(_('Only an open order can be marked as complete'))
-
             if self.pending_shipment_count > 0:
                 raise ValidationError(
                     _('Order cannot be completed as there are incomplete shipments')

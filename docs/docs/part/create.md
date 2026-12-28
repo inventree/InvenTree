@@ -34,6 +34,9 @@ If this setting is enabled, the following elements are available in the form:
 
 Checking the *Create Initial Stock* form input then allows the creation of an initial quantity of stock for the new part.
 
+!!! info "Permissions"
+    Creating initial stock requires the *add* permission for the *Stock Items* role. This section is not displayed for users without this permission.
+
 ### Supplier Options
 
 If the part is marked as *Purchaseable*, the form provides some extra options to initialize the new part with manufacturer and / or supplier information:

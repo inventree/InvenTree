@@ -1004,6 +1004,25 @@ class PartSerializer(
 
         return duplicate
 
+    def validate_initial_stock(self, initial_stock):
+        """Ensure the user has permission to create stock, if requested.
+
+        Creating initial stock generates a new StockItem record,
+        which requires the 'stock' role in addition to the 'part' role.
+
+        Note: No stock is created if the quantity is zero, so no permission is required.
+        """
+        if initial_stock and initial_stock['quantity'] > 0:
+            request = self.context.get('request')
+            user = getattr(request, 'user', None)
+
+            if not users.permissions.check_user_role(user, 'stock', 'add'):
+                raise PermissionDenied(
+                    _('You do not have permission to create initial stock')
+                )
+
+        return initial_stock
+
     def validate_existing_image(self, img):
         """Validate the selected image file."""
         if not img:
