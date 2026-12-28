@@ -21,6 +21,12 @@ When an update is requested for a supplier part:
 
 A plugin must implement `supports_supplier_part` and `fetch_supplier_data`. The default `update_supplier_data` method is provided by the mixin: a plugin *can* override it, but is expected to return compatible `SupplierPartData` from `fetch_supplier_data` instead.
 
+!!! warning "Keep supports_supplier_part quick"
+    `supports_supplier_part` is called for every supplier data plugin each time a supplier part is displayed, to decide whether to offer the update. It should only check local information (such as the supplier company, or the plugin's settings), and must not contact the supplier.
+
+!!! info "Multiple Plugins"
+    If more than one active plugin supports a supplier part, the order in which plugins are checked is not defined, so it is not defined which plugin is used. Make sure that only one plugin supports any given supplier part, for example by limiting each plugin to a particular supplier company.
+
 !!! info "Settings"
     The mixin does not add any settings to the plugin. A plugin which needs settings (e.g. API credentials, or which supplier [company](../../concepts/company.md) it supports) should also use the [SettingsMixin](./settings.md), and define its own.
 
@@ -63,7 +69,7 @@ The default `update_supplier_data` method writes the data as follows:
 | `lead_time_days` | Sets the lead time |
 | `price_breaks` | Makes the supplier part's price breaks match the supplier's: price breaks at new quantities are added, changed prices are updated, and quantities the supplier no longer lists are deleted |
 
-Every value is checked before anything is written, and all changes are made in a single database transaction: either all of the data is written, or none of it. The data is rejected if:
+The supplier part is locked and read again before anything is written, so that changes made by other users while the data was being fetched are not overwritten. Every value is checked before anything is written, and all changes are made in a single database transaction: either all of the data is written, or none of it. The data is rejected if:
 
 - The SKU does not match the supplier part
 - The available quantity is negative, or not a number
