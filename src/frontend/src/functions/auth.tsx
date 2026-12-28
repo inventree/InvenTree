@@ -10,7 +10,11 @@ import type { Location, NavigateFunction } from 'react-router';
 import { api, setApiDefaults } from '../App';
 import { useLocalState } from '../states/LocalState';
 import { useServerApiState } from '../states/ServerApiState';
-import { fetchInitialUserState, useUserState } from '../states/UserState';
+import {
+  discardUserPrefetch,
+  fetchInitialUserState,
+  useUserState
+} from '../states/UserState';
 import { fetchGlobalStates, resetGlobalStatesFetched } from '../states/states';
 import { showLoginNotification } from './notifications';
 import { generateUrl } from './urls';
@@ -233,6 +237,7 @@ export const doLogout = async (navigate: NavigateFunction) => {
     });
   }
 
+  discardUserPrefetch();
   clearUserState();
   clearCsrfCookie();
   setAuthContext(undefined);
