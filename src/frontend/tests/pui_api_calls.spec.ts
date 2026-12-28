@@ -72,7 +72,7 @@ test('API Calls - Admin Center', async ({ browser }) => {
   await drawer.waitFor();
   await drawer.getByText('Request Headers').waitFor();
   await drawer.getByText('Response Content').waitFor();
-  await expect(drawer.getByText(/api\.frankfurter\.app/).first()).toBeVisible();
+  await expect(drawer.getByText(/api\.frankfurter\.dev/).first()).toBeVisible();
 
   await drawer.getByText('Content-Type').first().waitFor();
   await page.keyboard.press('Escape');
