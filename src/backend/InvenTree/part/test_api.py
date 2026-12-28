@@ -1849,6 +1849,48 @@ class PartCreationTests(PartAPITestBase):
         self.assertEqual(part.total_stock, 50)
         self.assertEqual(n + 1, Part.objects.count())
 
+    def test_initial_stock_permission(self):
+        """Creating initial stock for a new Part requires the 'stock' role."""
+
+        def submit(name: str, quantity: int, expected_code: int):
+            """Helper function for creating a part with initial stock."""
+            return self.post(
+                reverse('api-part-list'),
+                {
+                    'category': 1,
+                    'name': name,
+                    'description': 'A part with initial stock',
+                    'initial_stock': {'quantity': quantity, 'location': 1},
+                },
+                expected_code=expected_code,
+            )
+
+        self.clearRoles()
+        self.assignRole('part.add')
+
+        n_part = Part.objects.count()
+        n_stock = StockItem.objects.count()
+
+        response = submit('no_stock_role', 10, 403)
+        self.assertIn('permission to create initial stock', str(response.data))
+
+        # The ability to view stock is not sufficient
+        self.assignRole('stock.view')
+        submit('stock_view_role', 10, 403)
+
+        # Neither the part nor the stock item have been created
+        self.assertEqual(Part.objects.count(), n_part)
+        self.assertEqual(StockItem.objects.count(), n_stock)
+
+        # A quantity of zero does not create any stock, so is still allowed
+        submit('zero_stock', 0, 201)
+        self.assertEqual(Part.objects.count(), n_part + 1)
+        self.assertEqual(StockItem.objects.count(), n_stock)
+
+        self.assignRole('stock.add')
+        response = submit('with_stock_role', 10, 201)
+        self.assertEqual(Part.objects.get(pk=response.data['pk']).total_stock, 10)
+
     def test_initial_supplier_data(self):
         """Tests for initial creation of supplier / manufacturer data."""
 
