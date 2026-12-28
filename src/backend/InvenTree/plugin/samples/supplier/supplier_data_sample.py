@@ -4,6 +4,7 @@ import random
 import time
 from decimal import Decimal
 
+from django.conf import settings
 from django.utils.translation import gettext_lazy as _
 
 from plugin import InvenTreePlugin
@@ -58,11 +59,9 @@ class SampleSupplierDataPlugin(SupplierDataMixin, SettingsMixin, InvenTreePlugin
         """
         sku = supplier_part.SKU
 
-        # Simulate a random delay to mimic network latency
-        time.sleep(random.uniform(0.5, 10))
-
-        if sku.upper().startswith('NOTFOUND'):
-            return None
+        # Simulate a random delay to mimic network latency (but not in unit tests)
+        if not settings.TESTING:
+            time.sleep(random.uniform(0.5, 10))
 
         # Price breaks get cheaper as the quantity increases
         price = Decimal(random.uniform(0.05, 50))
