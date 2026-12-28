@@ -36,6 +36,7 @@ export interface ServerAPIProps {
     sso_registration: null | boolean;
     registration_enabled: null | boolean;
     password_forgotten_enabled: null | boolean;
+    magic_link_enabled: null | boolean;
   } | null;
   customize: null | {
     logo: string;

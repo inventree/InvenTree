@@ -40,14 +40,19 @@ export function AuthenticationForm() {
   });
   const simpleForm = useForm({ initialValues: { email: '' } });
   const [classicLoginMode, setMode] = useDisclosure(true);
-  const [auth_config, sso_enabled, password_forgotten_enabled] =
-    useServerApiState(
-      useShallow((state) => [
-        state.auth_config,
-        state.sso_enabled,
-        state.password_forgotten_enabled
-      ])
-    );
+  const [
+    auth_config,
+    sso_enabled,
+    password_forgotten_enabled,
+    magic_link_enabled
+  ] = useServerApiState(
+    useShallow((state) => [
+      state.auth_config,
+      state.sso_enabled,
+      state.password_forgotten_enabled,
+      state.magic_link_enabled
+    ])
+  );
   const navigate = useNavigate();
   const location = useLocation();
   const { isLoggedIn } = useUserState();
@@ -178,20 +183,25 @@ export function AuthenticationForm() {
           </Stack>
         )}
 
-        <Group justify='space-between' mt='xl'>
-          <Anchor
-            component='button'
-            type='button'
-            c='dimmed'
-            size='xs'
-            onClick={() => setMode.toggle()}
-          >
-            {classicLoginMode ? (
-              <Trans>Send me an email</Trans>
-            ) : (
-              <Trans>Use username and password</Trans>
-            )}
-          </Anchor>
+        <Group
+          justify={magic_link_enabled() ? 'space-between' : 'flex-end'}
+          mt='xl'
+        >
+          {magic_link_enabled() && (
+            <Anchor
+              component='button'
+              type='button'
+              c='dimmed'
+              size='xs'
+              onClick={() => setMode.toggle()}
+            >
+              {classicLoginMode ? (
+                <Trans>Send me an email</Trans>
+              ) : (
+                <Trans>Use username and password</Trans>
+              )}
+            </Anchor>
+          )}
           <Button type='submit' disabled={isLoggingIn} onClick={handleLogin}>
             {isLoggingIn ? (
               <Loader size='sm' />

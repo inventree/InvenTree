@@ -22,6 +22,7 @@ interface ServerApiStateProps {
   registration_enabled: () => boolean;
   sso_registration_enabled: () => boolean;
   password_forgotten_enabled: () => boolean;
+  magic_link_enabled: () => boolean;
   // ftu
   ftuShown: boolean;
   setFtuShown: (value: boolean) => void;
@@ -108,6 +109,9 @@ export const useServerApiState = create<ServerApiStateProps>()(
         return get_server_setting(
           get().server?.settings?.password_forgotten_enabled
         );
+      },
+      magic_link_enabled: () => {
+        return get_server_setting(get().server?.settings?.magic_link_enabled);
       },
       ftuShown: false,
       setFtuShown: (value) => {
