@@ -685,7 +685,9 @@ class Part(
         """
         parts = set()
 
-        for bom_item in self.get_bom_items(**kwargs):
+        for bom_item in self.get_bom_items(**kwargs).prefetch_related(
+            'substitutes__part'
+        ):
             for part in bom_item.get_valid_parts_for_allocation():
                 parts.add(part)
 
@@ -698,6 +700,11 @@ class Part(
             - Accounts for substitute parts
             - Accounts for variant BOMs
         """
+        # The default allocation rules always include the referenced sub_part,
+        # so direct matches can skip expanding variants and substitutes.
+        if self.get_bom_items(**kwargs).filter(sub_part=other_part).exists():
+            return True
+
         return other_part in self.get_parts_in_bom(**kwargs)
 
     def check_add_to_bom(self, parent, raise_error=False, recursive=True):
