@@ -254,6 +254,10 @@ class PluginDetailAPITest(PluginMixin, InvenTreeAPITestCase):
     )
     def test_admin_action(self):
         """Test the PluginConfig action commands."""
+        # Requires superuser permissions
+        self.user.is_superuser = True
+        self.user.save()
+
         url = reverse('admin:plugin_pluginconfig_changelist')
 
         test_plg = self.plugin_confs.first()
@@ -308,6 +312,78 @@ class PluginDetailAPITest(PluginMixin, InvenTreeAPITestCase):
         self.assertContains(
             response, '(not active) | Change Plugin Configuration | Django site admin'
         )
+
+    @override_settings(
+        SITE_URL='http://testserver', CSRF_TRUSTED_ORIGINS=['http://testserver']
+    )
+    def test_admin_requires_superuser(self):
+        """Test that staff users cannot (de)activate or delete plugins via the admin interface."""
+        # The user is staff, with *all* 'admin' role permissions - but not a superuser
+        self.user.is_staff = True
+        self.user.is_superuser = False
+        self.user.save()
+
+        for permission in ['view', 'add', 'change', 'delete']:
+            self.assertTrue(self.user.has_perm(f'plugin.{permission}_pluginconfig'))
+
+        plg = PluginConfig.objects.get(key='samplelocate')
+        queryset = PluginConfig.objects.filter(pk=plg.pk)
+
+        list_url = reverse('admin:plugin_pluginconfig_changelist')
+        edit_url = reverse('admin:plugin_pluginconfig_change', args=(plg.pk,))
+        delete_url = reverse('admin:plugin_pluginconfig_delete', args=(plg.pk,))
+
+        form_data = {
+            '_save': 'Save',
+            'settings-TOTAL_FORMS': 0,
+            'settings-INITIAL_FORMS': 0,
+            'user_settings-TOTAL_FORMS': 0,
+            'user_settings-INITIAL_FORMS': 0,
+        }
+
+        def run_action(active: bool):
+            """Attempt to set the plugin state via the bulk admin action."""
+            self.client.post(
+                list_url,
+                {
+                    'action': 'plugin_activate' if active else 'plugin_deactivate',
+                    'index': 0,
+                    '_selected_action': [plg.pk],
+                },
+            )
+
+        def submit_form(active: bool):
+            """Attempt to set the plugin state via the admin edit form."""
+            data = {**form_data, 'active': 'on'} if active else form_data
+            response = self.client.post(edit_url, data)
+            # A redirect means that the form was accepted
+            self.assertEqual(response.status_code, 302)
+
+        for func in [run_action, submit_form]:
+            for active in [True, False]:
+                with self.subTest(func=func.__name__, active=active):
+                    queryset.update(active=not active)
+                    func(active)
+                    self.assertEqual(queryset.get().active, not active)
+
+        # Deletion is also blocked
+        queryset.update(active=False)
+        response = self.client.post(delete_url, {'post': 'yes'})
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(queryset.exists())
+
+        # The same operations are allowed for a superuser
+        self.user.is_superuser = True
+        self.user.save()
+
+        for func in [run_action, submit_form]:
+            for active in [True, False]:
+                with self.subTest(func=func.__name__, active=active, superuser=True):
+                    queryset.update(active=not active)
+                    func(active)
+                    self.assertEqual(queryset.get().active, active)
+
+        self.assertEqual(self.client.get(delete_url).status_code, 200)
 
     def test_model(self):
         """Test the PluginConfig model."""

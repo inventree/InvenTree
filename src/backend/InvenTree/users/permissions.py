@@ -1,7 +1,10 @@
 """Helper functions for user permission checks."""
 
+from functools import lru_cache
 from typing import Optional
 
+from django.apps import AppConfig
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import models
 from django.db.models.query import Prefetch, QuerySet
@@ -22,6 +25,32 @@ def split_model(model_label: str) -> tuple[str, str]:
     *app, model = model_label.split('_')
     app = '_'.join(app) if len(app) > 1 else app[0]
     return model, app
+
+
+@lru_cache(maxsize=1)
+def get_internal_app_labels() -> frozenset[str]:
+    """Return the labels of all internal apps (i.e. not provided by plugins)."""
+    return frozenset(AppConfig.create(app).label for app in settings.INTERNAL_APPS)
+
+
+def get_model_permission_key(app_label: str, model_name: str) -> str:
+    """Return the key which identifies a model in the 'permissions' data provided by the API.
+
+    Arguments:
+        app_label: The app label of the model (e.g. 'part')
+        model_name: The name of the model (e.g. 'partcategory')
+
+    Returns:
+        str: The name of an internal model (e.g. 'partcategory'),
+        or the full label of any other model (e.g. 'my_plugin.mymodel')
+
+    Any app which is not known to be internal (including an app from a plugin which is no longer active)
+    is identified by its full label, so that it cannot be mistaken for an internal model.
+    """
+    if app_label in get_internal_app_labels():
+        return model_name
+
+    return f'{app_label}.{model_name}'
 
 
 def get_model_permission_string(model: models.Model, permission: str) -> str:

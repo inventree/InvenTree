@@ -9,6 +9,7 @@ import {
   clickButtonIfVisible,
   clickOnRowMenu,
   getDetailsItem,
+  getDetailsValue,
   getFormErrorAlert,
   getFormErrors,
   loadTab,
@@ -1161,4 +1162,22 @@ test('Purchase Orders - Receive Plugin Validation', async ({ browser }) => {
     await setPluginState({ plugin: 'validator', state: false });
     await api.dispose();
   }
+});
+
+test('Purchasing - Supplier Part Lead Time', async ({ browser }) => {
+  // The demo dataset may not include lead times, so set one via the API
+  const api = await createApi({});
+  const response = await api.patch('company/part/26/', {
+    data: { lead_time_days: 84 }
+  });
+  expect(response.status()).toBe(200);
+  await api.dispose();
+
+  const page = await doCachedLogin(browser, {
+    url: 'purchasing/supplier-part/26/details'
+  });
+
+  await page.getByText('RG16N100KWTR-ND').first().waitFor();
+  await page.getByText('Lead Time', { exact: true }).waitFor();
+  await getDetailsValue(page, '84 days').waitFor();
 });

@@ -932,6 +932,7 @@ class SuperuserTargetAdminTest(AdminTestCase):
         # Models where a 'user' field only records data attribution or
         # per-user preferences, and cannot be used to act as that user
         not_credentials = {
+            'common_apicallrecord',
             'common_barcodescanresult',
             'common_dataoutput',
             'common_inventreeusersetting',
@@ -1221,3 +1222,121 @@ class MfaEnforcedTest(TestCase):
                     self.assertFalse(mfa_enforced(), value)
 
         set_global_setting('LOGIN_ENFORCE_MFA', False)
+
+
+class SuperuserOnlyAdminTest(AdminTestCase):
+    """Models which may contain credentials for any user are only available to superusers.
+
+    Otherwise a staff user with the 'admin' role could (for example) read a
+    password reset link from the email log, and take over a superuser account.
+    """
+
+    def setUp(self):
+        """Create an instance of each restricted model."""
+        super().setUp()
+
+        from django_mailbox.models import Mailbox, Message, MessageAttachment
+
+        from common.models import EmailMessage, WebhookMessage
+
+        email = EmailMessage.objects.create(
+            subject='Password reset',
+            body='https://example.org/set-password?key=secret-reset-key',
+            to='root@example.org',
+            sender='server@example.org',
+            priority=3,
+        )
+        mailbox = Mailbox.objects.create(
+            name='inbox', uri='imap+ssl://user:secret-mail-pw@mail.example.org'
+        )
+        message = Message.objects.create(
+            mailbox=mailbox,
+            subject='inbound',
+            message_id='1',
+            from_header='a@example.org',
+            to_header='b@example.org',
+            body='Subject: inbound\n\nHello',
+        )
+
+        self.email = email
+        self.mailbox = mailbox
+        self.instances = [
+            email,
+            email.thread,
+            WebhookMessage.objects.create(host='example.org'),
+            mailbox,
+            message,
+            MessageAttachment.objects.create(message=message, document='file.txt'),
+        ]
+
+    def admin_url(self, instance, view):
+        """Return the admin URL for the given model instance."""
+        args = [instance.pk] if view in ['change', 'delete'] else []
+        meta = instance._meta
+        return reverse(f'admin:{meta.app_label}_{meta.model_name}_{view}', args=args)
+
+    def test_staff(self):
+        """A staff user has no access, even with every 'admin' role permission."""
+        from django.contrib import admin
+        from django.contrib.auth import get_user_model
+        from django.test import RequestFactory
+
+        self.user.is_superuser = False
+        self.user.is_staff = True
+        self.user.save()
+
+        for role in ['admin.view', 'admin.add', 'admin.change', 'admin.delete']:
+            self.assignRole(role)
+
+        request = RequestFactory().get('/')
+        request.user = get_user_model().objects.get(pk=self.user.pk)
+
+        # Control: the user does hold the underlying model permissions
+        self.assertTrue(request.user.has_perm('common.view_emailmessage'))
+        self.assertTrue(request.user.has_perm('django_mailbox.view_mailbox'))
+
+        for instance in self.instances:
+            with self.subTest(model=instance._meta.label):
+                model_admin = admin.site.get_model_admin(type(instance))
+
+                self.assertFalse(model_admin.has_module_permission(request))
+                self.assertFalse(model_admin.has_add_permission(request))
+                self.assertFalse(model_admin.has_view_permission(request, instance))
+                self.assertFalse(model_admin.has_change_permission(request, instance))
+                self.assertFalse(model_admin.has_delete_permission(request, instance))
+
+        # Check the actual response for the most sensitive models
+        for instance in [self.email, self.mailbox]:
+            for view in ['changelist', 'change']:
+                response = self.client.get(self.admin_url(instance, view))
+                self.assertEqual(response.status_code, 403)
+
+        # Models are not listed on the admin index page
+        response = self.client.get(reverse('admin:index'))
+        self.assertContains(response, reverse('admin:users_apitoken_changelist'))
+
+        for instance in self.instances:
+            self.assertNotContains(response, self.admin_url(instance, 'changelist'))
+
+    def test_superuser(self):
+        """A superuser retains access, and the message logs remain read-only."""
+        self.user.is_superuser = True
+        self.user.is_staff = True
+        self.user.save()
+
+        for instance in self.instances:
+            for view in ['changelist', 'change']:
+                with self.subTest(model=instance._meta.label, view=view):
+                    response = self.client.get(self.admin_url(instance, view))
+                    self.assertEqual(response.status_code, 200)
+
+        self.assertContains(
+            self.client.get(self.admin_url(self.email, 'change')), 'secret-reset-key'
+        )
+
+        for view in ['add', 'delete']:
+            response = self.client.get(self.admin_url(self.email, view))
+            self.assertEqual(response.status_code, 403)
+
+            response = self.client.get(self.admin_url(self.mailbox, view))
+            self.assertEqual(response.status_code, 200)

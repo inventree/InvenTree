@@ -8,6 +8,12 @@ import { IconBell } from '@tabler/icons-react';
 import type { JSX } from 'react';
 import { useApi } from '../../contexts/ApiContext';
 
+// Id of the most recent subscription notification.
+// A fresh id is used for each notification: Mantine keeps the existing
+// notification (and its auto-close timer) if the same id is re-shown,
+// so reusing a fixed id causes rapid toggles to close early.
+let lastNotificationId: string | null = null;
+
 export default function StarredToggleButton({
   instance,
   model,
@@ -31,10 +37,11 @@ export default function StarredToggleButton({
         { starred: !starred }
       )
       .then(() => {
-        hideNotification('subscription-update');
-        showNotification({
+        if (lastNotificationId) {
+          hideNotification(lastNotificationId);
+        }
+        lastNotificationId = showNotification({
           title: t`Subscription Updated`,
-          id: 'subscription-update',
           message: starred ? t`Subscription removed` : t`Subscription added`,
           autoClose: 5000,
           color: 'blue'

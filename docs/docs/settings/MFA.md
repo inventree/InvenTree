@@ -68,4 +68,17 @@ API and OAuth2 tokens are bearer credentials: a valid token is not challenged fo
 
 OAuth2 password grants are refused for users with MFA configured, and for all users while MFA is enforced.
 
-A user can lock themselves out if they lose access to all of their registered methods - for example, the phone with their authenticator app and their recovery codes. An admin can delete the user's methods from the Database Admin interface (*MFA* → *Authenticators*), after which the user can log in with their password and register new methods. This should be a last resort and only done by people knowledgeable about the [Database Admin interface](../settings/db_admin.md), as changes there might circumvent InvenTree's business and security logic.
+### Remove MFA for a User
+
+A user can lock themselves out if they lose access to all of their registered methods - for example, the phone with their authenticator app and their recovery codes. A system administrator can remove all MFA methods for the user from the command line:
+
+{{ invoke_tabs("remove-mfa --username <username>") }}
+
+To select the user by email address instead, use the `--mail` option.
+
+The user can then log in with their password, and register new methods.
+
+!!! warning "Verify the User"
+    Removing MFA leaves the account protected only by its password. Confirm the identity of the person making the request before running this command.
+
+If command line access is not available, an admin can delete the methods from the [Database Admin interface](./db_admin.md) (*MFA* → *Authenticators*). This should be a last resort and only done by people knowledgeable about the interface, as changes there might circumvent InvenTree's business and security logic.

@@ -404,6 +404,7 @@ jobs:
         run: |
           invoke migrate --detect
           python3 .github/scripts/check_migration_files.py
+          python3 .github/scripts/check_migration_manifest.py
       - name: Run Tests
         run: invoke dev.test --check --translations
 

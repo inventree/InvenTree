@@ -210,7 +210,7 @@ yarn biome format .     # Format only
 
 - Each Django app has its own `models.py`, `serializers.py`, `views.py`, `urls.py`, and `filters.py`.
 - API endpoints use Django REST Framework; document them with drf-spectacular decorators.
-- After changing models, create a migration: `invoke dev.makemigrations`.
+- After changing models, create a migration: `invoke migrate --detect`.
 - Tests live in `test_*.py` files within each app directory.
 - Background tasks go through Django-Q2; define them in the app's `tasks.py`.
 

@@ -286,6 +286,29 @@ class UserInterfaceMixinTests(InvenTreeAPITestCase):
 
         InvenTreeSetting.set_setting('ENABLE_PLUGINS_INTERFACE', True, change_user=None)
 
+    def test_ui_file_viewers(self):
+        """File viewers are normalized, and invalid viewers are dropped."""
+        url = reverse('api-plugin-ui-feature-list', kwargs={'feature': 'file_viewer'})
+
+        response = self.get(url)
+
+        # The invalid sample viewer (no file types) is not returned
+        self.assertEqual(len(response.data), 1)
+
+        viewer = response.data[0]
+        self.assertEqual(viewer['plugin_name'], 'sampleui')
+        self.assertEqual(viewer['feature_type'], 'file_viewer')
+        self.assertEqual(viewer['key'], 'sample-csv-viewer')
+        self.assertTrue(viewer['source'].endswith('/sample_file_viewer.js'))
+
+        options = viewer['options']
+        self.assertEqual(options['extensions'], ['csv', 'tsv'])
+        self.assertEqual(
+            options['mime_types'], ['text/csv', 'text/tab-separated-values']
+        )
+        self.assertEqual(options['priority'], 100)
+        self.assertEqual(options['max_size'], 5 * 1024 * 1024)
+
     def test_ui_primary_actions(self):
         """Test that the sample UI plugin provides custom primary actions."""
         response = self.get(

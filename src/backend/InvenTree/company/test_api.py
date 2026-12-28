@@ -911,6 +911,70 @@ class SupplierPartTest(InvenTreeAPITestCase):
         self.assertEqual(sp.available, 999)
         self.assertIsNotNone(sp.availability_updated)
 
+    def test_lead_time_days(self):
+        """Tests for the 'lead_time_days' field."""
+        list_url = reverse('api-supplier-part-list')
+
+        # Lead time is optional, and defaults to null (unknown)
+        response = self.post(
+            list_url, {'part': 1, 'supplier': 2, 'SKU': 'LT-1'}, expected_code=201
+        )
+        self.assertIn('lead_time_days', response.data)
+        self.assertIsNone(response.data['lead_time_days'])
+
+        sp = SupplierPart.objects.get(pk=response.data['pk'])
+        self.assertIsNone(sp.lead_time_days)
+
+        url = reverse('api-supplier-part-detail', kwargs={'pk': sp.pk})
+
+        # Set, change and clear the lead time
+        for value in [14, 0, 365]:
+            response = self.patch(url, {'lead_time_days': value}, expected_code=200)
+            self.assertEqual(response.data['lead_time_days'], value)
+            sp.refresh_from_db()
+            self.assertEqual(sp.lead_time_days, value)
+
+        response = self.patch(url, {'lead_time_days': None}, expected_code=200)
+        self.assertIsNone(response.data['lead_time_days'])
+        sp.refresh_from_db()
+        self.assertIsNone(sp.lead_time_days)
+
+        # Invalid values are rejected, and the stored value is unchanged
+        self.patch(url, {'lead_time_days': 10}, expected_code=200)
+
+        for value in [-1, 1.5, 'six weeks', '4-6']:
+            response = self.patch(url, {'lead_time_days': value}, expected_code=400)
+            self.assertIn('lead_time_days', response.data)
+
+        sp.refresh_from_db()
+        self.assertEqual(sp.lead_time_days, 10)
+
+        # Changing the lead time does not affect the 'available' quantity
+        self.assertIsNone(sp.availability_updated)
+
+        # A lead time can be provided when creating a supplier part
+        response = self.post(
+            list_url,
+            {'part': 1, 'supplier': 2, 'SKU': 'LT-2', 'lead_time_days': 42},
+            expected_code=201,
+        )
+        self.assertEqual(response.data['lead_time_days'], 42)
+
+        # Sort by lead time
+        self.post(
+            list_url,
+            {'part': 1, 'supplier': 2, 'SKU': 'LT-3', 'lead_time_days': 7},
+            expected_code=201,
+        )
+
+        for ordering, expected in [
+            ('lead_time_days', ['LT-3', 'LT-1', 'LT-2']),
+            ('-lead_time_days', ['LT-2', 'LT-1', 'LT-3']),
+        ]:
+            response = self.get(list_url, {'supplier': 2, 'ordering': ordering})
+            skus = [row['SKU'] for row in response.data if row['SKU'].startswith('LT-')]
+            self.assertEqual(skus, expected)
+
     def test_active(self):
         """Test that 'active' status filtering works correctly."""
         url = reverse('api-supplier-part-list')

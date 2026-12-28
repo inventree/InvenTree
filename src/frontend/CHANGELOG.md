@@ -17,6 +17,7 @@ This file contains historical changelog information for the InvenTree UI compone
 - Adds `TableSearchField` type, and caches the searchable fields for each table in `useStoredTableState` ([#13346](https://github.com/inventree/InvenTree/pull/13346))
 - Adds optional `onComplete` and `onFailure` callbacks to `useMonitorDataOutput` (see the `MonitorDataOutputProps` type)
 - Exports the `FallbackRender` type, for providing a custom render function as the `fallback` of a `Boundary`
+- Adds the `file_viewer` plugin UI type for defining custom renderers
 
 #### Other Changes
 

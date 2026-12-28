@@ -1,5 +1,7 @@
 """Test the sso and auth module functionality."""
 
+from unittest.mock import patch
+
 from django.conf import settings as django_settings
 from django.contrib.auth.models import Group, User
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -13,6 +15,7 @@ from common.models import InvenTreeSetting
 from InvenTree import sso
 from InvenTree.auth_overrides import CustomSocialAccountAdapter, RegistrationMixin
 from InvenTree.unit_test import InvenTreeAPITestCase
+from users.models import ApiToken
 
 
 class Dummy:
@@ -413,3 +416,98 @@ class TestAuth(InvenTreeAPITestCase):
         InvenTreeSetting.set_setting('LOGIN_ENABLE_SSO', False)
         resp = self.get(url, expected_code=200)
         self.assertFalse(resp.json()['settings']['sso_enabled'])
+
+
+class LoginViewTest(InvenTreeAPITestCase):
+    """Test that the stock (password only) login views cannot be used to log in.
+
+    The login views provided by the Django admin site and DRF do not support MFA,
+    so they must never process user credentials.
+    """
+
+    VICTIM_PASSWORD = 'victim-password'
+
+    def setUp(self):
+        """Create a superuser account which is protected by MFA."""
+        from allauth.mfa.totp.internal.auth import TOTP, generate_totp_secret
+
+        super().setUp()
+
+        self.victim = User.objects.create_superuser(
+            username='victim', email='victim@example.com', password=self.VICTIM_PASSWORD
+        )
+        TOTP.activate(self.victim, generate_totp_secret())
+
+        self.login_urls = [reverse('admin:login'), reverse('rest_framework:login')]
+
+    def submit_login(self, url, **kwargs):
+        """Submit valid credentials for the MFA protected account."""
+        return self.client.post(
+            url,
+            {'username': self.victim.username, 'password': self.VICTIM_PASSWORD},
+            format='multipart',
+            **kwargs,
+        )
+
+    def test_session(self):
+        """An existing session cannot be exchanged for that of another user."""
+        for url in self.login_urls:
+            with self.subTest(url=url):
+                self.client.force_login(self.user)
+
+                # Submitting valid credentials must not change the active user
+                response = self.submit_login(url)
+                self.assertEqual(
+                    self.client.session['_auth_user_id'], str(self.user.pk)
+                )
+                self.assertRedirects(
+                    response,
+                    f'/{django_settings.FRONTEND_URL_BASE}',
+                    fetch_redirect_response=False,
+                )
+
+                # The login form is not displayed
+                response = self.client.get(url)
+                self.assertRedirects(
+                    response,
+                    f'/{django_settings.FRONTEND_URL_BASE}',
+                    fetch_redirect_response=False,
+                )
+
+    def test_token(self):
+        """An API token cannot be used to obtain a session for another user."""
+        # With MFA enforced, tokens are only accepted for users with MFA enabled
+        from allauth.mfa.totp.internal.auth import TOTP, generate_totp_secret
+
+        TOTP.activate(self.user, generate_totp_secret())
+        token = ApiToken.objects.create(user=self.user, name='login-test').token
+
+        for enforced in ['False', 'True']:
+            for url in self.login_urls:
+                with (
+                    self.subTest(url=url, enforced=enforced),
+                    patch.dict('os.environ', {'INVENTREE_LOGIN_ENFORCE_MFA': enforced}),
+                ):
+                    self.client.logout()
+
+                    response = self.submit_login(
+                        url, headers={'Authorization': f'Token {token}'}
+                    )
+
+                    # The request is redirected, and no session is created
+                    self.assertEqual(response.status_code, 302)
+                    self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_anonymous(self):
+        """Anonymous users are redirected to the regular login page."""
+        self.client.logout()
+
+        for url in self.login_urls:
+            with self.subTest(url=url):
+                for response in [self.client.get(url), self.submit_login(url)]:
+                    self.assertRedirects(
+                        response,
+                        f'/{django_settings.FRONTEND_URL_BASE}',
+                        fetch_redirect_response=False,
+                    )
+                    self.assertNotIn('_auth_user_id', self.client.session)

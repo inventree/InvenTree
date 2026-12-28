@@ -173,7 +173,7 @@ export default function BuildAllocatedStockTable({
       },
       quantity: {}
     },
-    table: table
+    onFormSuccess: () => table.refreshTable()
   });
 
   const deleteItem = useDeleteApiFormModal({
@@ -181,7 +181,7 @@ export default function BuildAllocatedStockTable({
     url: ApiEndpoints.build_item_list,
     title: t`Remove Allocated Stock`,
     submitText: t`Remove`,
-    table: table,
+    onFormSuccess: () => table.refreshTable(),
     preFormContent: (
       <Alert color='red' title={t`Confirm Removal`}>
         {t`Are you sure you want to remove this allocated stock from the order?`}

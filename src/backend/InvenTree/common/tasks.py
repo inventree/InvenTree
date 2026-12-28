@@ -75,6 +75,18 @@ def cleanup_empty_data_output_dirs(min_age: timedelta = timedelta(hours=1)):
             continue
 
 
+@tracer.start_as_current_span('delete_old_api_calls')
+@scheduled_task(ScheduledTask.DAILY)
+def delete_old_api_calls():
+    """Delete recorded API calls older than API_CALL_RETENTION_DAYS."""
+    import common.api_calls
+
+    try:
+        common.api_calls.delete_old_records()
+    except (AppRegistryNotReady, OperationalError):  # pragma: no cover
+        logger.info("Could not perform 'delete_old_api_calls' - database not ready")
+
+
 @tracer.start_as_current_span('update_news_feed')
 @scheduled_task(ScheduledTask.DAILY)
 def update_news_feed():

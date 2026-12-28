@@ -228,7 +228,7 @@ Changes made with `QuerySet.update()`, `bulk_create()` or `bulk_update()` bypass
 
 ### Permissions
 
-A user can only view the audit history of a model which they have permission to *view*. As plugin models are not part of the InvenTree [role system](../settings/permissions.md), the permission check falls back to the standard Django permission (e.g. `my_plugin.view_mymodel`), and then to the `check_user_permission` method of the model class (if defined). Refer to the [model permissions](./mixins/app.md#model-permissions) documentation for more information.
+A user can only view the audit history of a model which they have permission to *view*. As plugin models are not part of the InvenTree [role system](../concepts/permissions.md), the permission check falls back to the standard Django permission (e.g. `my_plugin.view_mymodel`), and then to the `check_user_permission` method of the model class (if defined). Refer to the [model permissions](./mixins/app.md#model-permissions) documentation for more information.
 
 !!! warning "Superuser Only"
     Unless the model implements a custom `check_user_permission` method (or users are explicitly granted the Django model permission), the audit history of a plugin model is only visible to superusers.

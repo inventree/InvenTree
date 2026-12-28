@@ -63,6 +63,11 @@ class InvenTreeConfig(AppConfig):
         ):
             return
 
+        # Refuse to change the migration state if the migration files on disk
+        # do not match those which ship with this release
+        if InvenTree.ready.isChangingMigrationState():
+            self.check_migration_files()
+
         # Check for a database stuck mid-way through the pre-1.0.0 migration squash.
         if (
             InvenTree.ready.canAppAccessDatabase(allow_plugins=True)
@@ -387,6 +392,20 @@ class InvenTreeConfig(AppConfig):
         )
         logger.info('Default OIDC client created: %s', client)
         OIDC_CLIENT_CHECKED = True
+
+    def check_migration_files(self=None):
+        """Stop if the migration files on disk do not match the migration manifest.
+
+        Unexpected migration files (e.g. created locally by 'makemigrations --merge')
+        can corrupt the migration history, so migrations must not run (INVE-E22).
+        """
+        from InvenTree.migration_manifest import check_migration_files, format_mismatch
+
+        unexpected, missing = check_migration_files()
+
+        if unexpected or missing:
+            logger.error(format_mismatch(unexpected, missing))
+            sys.exit(1)
 
     def check_pre_1_0_0_upgrade(self=None):
         """Check for a database stuck mid-way through the pre-1.0.0 migration squash."""

@@ -37,10 +37,12 @@ def get_audit_parent_reference(instance):
 DEFERRED_LOG_ATTR = '_audit_deferred_log'
 
 
-def expression_fields(instance, changes: dict) -> list[str]:
-    """Return the changed fields whose (unsaved) value is a query expression (e.g. F('x') + 1).
+def deferred_fields(instance, changes: dict) -> list[str]:
+    """Return changed fields whose final database value is only known after saving.
 
-    The value written by such an expression is only known once the instance has been saved.
+    Query expressions (e.g. F('x') + 1) and newly uploaded files are resolved by
+    the database or storage backend during save, so their recorded values must be
+    read back in the post_save signal.
     """
     fields = []
 
@@ -53,7 +55,11 @@ def expression_fields(instance, changes: dict) -> list[str]:
         # Read the raw attribute value - avoids any related object lookups
         value = instance.__dict__.get(getattr(field, 'attname', name))
 
-        if hasattr(value, 'resolve_expression'):
+        if hasattr(value, 'resolve_expression') or (
+            isinstance(field, models.FileField)
+            and value is not None
+            and not getattr(value, '_committed', True)
+        ):
             fields.append(name)
 
     return fields
@@ -69,7 +75,8 @@ def file_field_basenames(model, changes: dict) -> dict:
 
         if isinstance(field, models.FileField) and isinstance(value, (list, tuple)):
             changes[name] = [
-                os.path.basename(v) if isinstance(v, str) and v else v for v in value
+                None if v == '' else os.path.basename(v) if isinstance(v, str) else v
+                for v in value
             ]
 
     return changes
@@ -351,7 +358,7 @@ class AuditLogEntryManager(LogEntryManager):
                 return None
 
             if kwargs.get('action') == AuditLogEntry.Action.UPDATE:
-                if not resolved and (fields := expression_fields(instance, changes)):
+                if not resolved and (fields := deferred_fields(instance, changes)):
                     instance.__dict__[DEFERRED_LOG_ATTR] = {
                         'force_log': force_log,
                         'kwargs': {**kwargs, 'changes': changes},

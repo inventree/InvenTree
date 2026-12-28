@@ -13,7 +13,7 @@ from django.utils.translation import gettext_lazy as _
 
 import structlog
 from rest_framework import serializers, status
-from rest_framework.exceptions import APIException
+from rest_framework.exceptions import APIException, ParseError
 from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.response import Response
 
@@ -124,14 +124,20 @@ def log_error(
         # If a scope is specified, prepend it to the path
         path = f'{scope}:{path}'
 
-    # Ensure the error information does not exceed field size limits
-    path = path[:200]
-    kind = kind[:128]
-
     try:
+        # Escape NUL bytes, which cannot be stored in a PostgreSQL text field
+        path, kind, info, data = (
+            str(value or '').replace('\x00', '\\x00')
+            for value in (path, kind, info, data)
+        )
+
+        # Ensure the error information does not exceed field size limits
+        path = path[:200]
+        kind = kind[:128]
+
         from error_report.models import Error
 
-        Error.objects.create(kind=kind, info=info or '', data=data or '', path=path)
+        Error.objects.create(kind=kind, info=info, data=data, path=path)
     except Exception:
         # Not much we can do if logging the error throws a db exception
         logger.exception('Failed to log exception to database')
@@ -172,6 +178,11 @@ def exception_handler(exc, context):
     # Catch any django validation error, and re-throw a DRF validation error
     elif isinstance(exc, DjangoValidationError):
         exc = DRFValidationError(detail=serializers.as_serializer_error(exc))
+
+    # Malformed request data (e.g. invalid JSON) is a client error, not a server error.
+    # The message is kept under the 'detail' key, so the response format is unchanged
+    elif isinstance(exc, ParseError):
+        exc = DRFValidationError(detail={'detail': exc.detail})
 
     else:
         # Pass any other (unhandled) exception to sentry.io handler

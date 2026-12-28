@@ -72,7 +72,7 @@ If there is no authenticated user, the method returns `None`. This is the case f
     A return value of `None` means that the user is *unknown*. It does not mean that the change was initiated by the system, or that it can be trusted. If your plugin uses the current user to *restrict* an action, it should treat `None` as "not permitted".
 
 !!! info "Permission Checks"
-    Plugin validation runs *in addition* to the standard [user permission](../../settings/permissions.md) checks. A validation plugin can be used to reject changes which the user would otherwise be allowed to make, but it cannot grant additional permissions.
+    Plugin validation runs *in addition* to the standard [user permission](../../concepts/permissions.md) checks. A validation plugin can be used to reject changes which the user would otherwise be allowed to make, but it cannot grant additional permissions.
 
 #### Example
 

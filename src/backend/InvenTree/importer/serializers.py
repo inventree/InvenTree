@@ -15,6 +15,7 @@ from InvenTree.serializers import (
     InvenTreeAttachmentSerializerField,
     InvenTreeModelSerializer,
 )
+from InvenTree.validators import validate_json_null_characters
 from users.serializers import UserSerializer
 
 
@@ -130,6 +131,8 @@ class DataImportSessionSerializer(InvenTreeModelSerializer):
             if type(defaults) is not dict:
                 raise ValidationError(_('Invalid field defaults'))
 
+        validate_json_null_characters(defaults)
+
         return defaults
 
     def validate_field_overrides(self, overrides):
@@ -145,6 +148,8 @@ class DataImportSessionSerializer(InvenTreeModelSerializer):
 
             if type(overrides) is not dict:
                 raise ValidationError(_('Invalid field overrides'))
+
+        validate_json_null_characters(overrides)
 
         return overrides
 
@@ -162,6 +167,7 @@ class DataImportSessionSerializer(InvenTreeModelSerializer):
             if type(filters) is not dict:
                 raise ValidationError(_('Invalid field filters'))
 
+        validate_json_null_characters(filters)
         importer.validators.validate_field_filters(filters)
 
         return filters

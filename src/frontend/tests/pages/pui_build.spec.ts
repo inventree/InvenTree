@@ -1,5 +1,6 @@
 import { type Page, expect } from '@playwright/test';
 import { test } from '../baseFixtures.ts';
+import { adminuser } from '../defaults.ts';
 import {
   activateCalendarView,
   clearTableFilters,
@@ -648,6 +649,95 @@ test('Build Order - Consume Stock', async ({ browser }) => {
   await page.getByRole('cell', { name: 'Thumbnail M3x8 Torx' }).waitFor();
   await page.getByRole('cell', { name: 'Thumbnail R_10K_0805_1%' }).waitFor();
   await page.getByText('1 - 3 / 3').waitFor();
+});
+
+test('Build Order - Edit Allocation to Zero and History', async ({
+  browser
+}) => {
+  const page = await doCachedLogin(browser, {
+    user: adminuser,
+    url: 'manufacturing/build-order/28/line-items'
+  });
+
+  // Duplicate this build order, to ensure a fresh run each time
+  await page.getByRole('button', { name: 'action-menu-build-order-' }).click();
+  await page.getByRole('menuitem', { name: 'Duplicate' }).click();
+  await page.getByRole('button', { name: 'Submit' }).click();
+  await page.getByText('Item Created').waitFor();
+
+  // Issue the order
+  await page.getByRole('button', { name: 'Issue Order' }).click();
+  await page.getByRole('button', { name: 'Submit' }).click();
+
+  await page.getByText('Production').first().waitFor();
+  await page.getByRole('button', { name: 'Complete Order' }).waitFor();
+
+  // Auto-allocate stock
+  await loadTab(page, 'Required Parts');
+  await page
+    .getByRole('button', { name: 'action-button-auto-allocate-' })
+    .click();
+  await page.getByRole('button', { name: 'Submit' }).click();
+
+  await page.getByText('Allocating stock to build order').waitFor();
+  await page.getByText('Stock allocation complete').waitFor();
+
+  // Navigate to Allocated Stock (BuildAllocatedStockTable)
+  const itemsResponsePromise = page.waitForResponse(
+    (resp) =>
+      resp.url().includes('/api/build/item/') &&
+      resp.request().method() === 'GET' &&
+      resp.status() === 200
+  );
+  await loadTab(page, 'Allocated Stock');
+  const itemsData = await (await itemsResponsePromise).json();
+  const firstStockItemId = (itemsData.results ?? itemsData)[0].stock_item;
+  await page.getByText('1 - 3 / 3').waitFor();
+
+  // Edit the first allocation to a non-zero quantity, then to 0 (which deletes it)
+  const firstRow = page.getByRole('row').nth(1);
+
+  await firstRow.getByLabel(/row-action-menu-/i).click();
+  await page.getByRole('menuitem', { name: 'Edit' }).click();
+  await page.getByLabel('number-field-quantity').fill('2');
+  await page.getByRole('button', { name: 'Submit' }).click();
+  await firstRow.getByRole('cell', { name: '2', exact: true }).waitFor();
+
+  await firstRow.getByLabel(/row-action-menu-/i).click();
+  await page.getByRole('menuitem', { name: 'Edit' }).click();
+  await page.getByLabel('number-field-quantity').fill('0');
+  await page.getByRole('button', { name: 'Submit' }).click();
+
+  // Verify the deleted allocation row is removed from the table
+  await page.getByText('1 - 2 / 2').waitFor();
+  await expect(
+    page.getByRole('cell', { name: 'Thumbnail R_10K_0805_1%' })
+  ).toHaveCount(0);
+
+  // Remove the next allocation via the row Remove action
+  await page
+    .getByRole('row')
+    .nth(1)
+    .getByLabel(/row-action-menu-/i)
+    .click();
+  await page.getByRole('menuitem', { name: 'Remove' }).click();
+  await page.getByRole('button', { name: 'Remove', exact: true }).click();
+  await page.getByText('1 - 1 / 1').waitFor();
+
+  // Cancel the duplicated build order to release any remaining allocated stock
+  await page.getByRole('button', { name: 'action-menu-build-order-' }).click();
+  await page.getByRole('menuitem', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: 'Submit' }).click();
+  await page.getByText('Cancelled').first().waitFor();
+
+  // Verify the stock allocation audit events appear in the stock item's History tab
+  await navigate(page, `stock/item/${firstStockItemId}/history`);
+  await loadTab(page, 'History', true);
+  await page.getByText('Stock deallocated').first().waitFor();
+  await page.getByText('Stock allocation edited').first().waitFor();
+  await page.getByText('Stock allocated').first().waitFor();
+  await page.getByText('Previous Quantity:').first().waitFor();
+  await page.getByText('New Quantity:').first().waitFor();
 });
 
 test('Build Order - Tracked Outputs', async ({ browser }) => {

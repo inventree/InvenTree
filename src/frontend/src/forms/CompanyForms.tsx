@@ -96,6 +96,7 @@ export function useSupplierPartFields({
         icon: <IconNote />
       },
       pack_quantity: {},
+      lead_time_days: {},
       packaging: {
         icon: <IconPackage />
       },

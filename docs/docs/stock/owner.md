@@ -7,13 +7,13 @@ title: Stock Owner
 Stock locations and stock items can be assigned an *owner*: a user or group that is responsible for that stock. For example, a storage area might be owned by the team that manages it, or a batch of components might be owned by the engineer who requested it.
 
 !!! warning "Owner is not access control"
-	The owner is informational only, in the same way as the *Responsible* field on orders. It does **not** restrict which users can view, edit, move or delete stock. Any user with the required [role permissions](../settings/permissions.md#roles) can manage any stock item or location, and can change its owner.
+	The owner is informational only, in the same way as the *Responsible* field on orders. It does **not** restrict which users can view, edit, move or delete stock. Any user with the required [role permissions](../concepts/permissions.md#roles) can manage any stock item or location, and can change its owner.
 
-	To control which users can manage stock, use [roles](../settings/permissions.md#roles).
+	To control which users can manage stock, use [roles](../concepts/permissions.md#roles).
 
 ### Owner: Group vs User
 
-An owner can be either a [group](../settings/permissions.md#group) or a [user](../settings/permissions.md#user). When selecting an owner, groups are annotated with the {{ icon("users", title="Users") }} icon and users are annotated with the {{ icon("user", title="User") }} icon:
+An owner can be either a [group](../concepts/permissions.md#group) or a [user](../concepts/permissions.md#user). When selecting an owner, groups are annotated with the {{ icon("users", title="Users") }} icon and users are annotated with the {{ icon("user", title="User") }} icon:
 
 {{ image("stock/stock_owner_type.png", title="Select stock owner") }}
 
