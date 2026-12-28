@@ -15,10 +15,16 @@ from error_report.models import Error
 import InvenTree.helpers_model
 
 # legacy imports
+# Note: Existing plugin migrations refer to these classes via this module, so they must remain importable
 from generic.models.base import (  # noqa: F401
     InvenTreeMetadataModel,
     InvenTreeModel,
     InvenTreeTree,
+)
+from generic.models.internal import (  # noqa: F401
+    ContentTypeMixin,
+    DiffMixin,
+    InvenTreePermissionCheckMixin,
 )
 from generic.models.modelmixins import (  # noqa: F401
     InvenTreeAttachmentMixin,
