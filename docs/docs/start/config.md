@@ -567,13 +567,14 @@ It is also possible to use alternative storage backends for static and media fil
 
 ## Authentication
 
-InvenTree provides allowance for additional sign-in options. The following options are not enabled by default, and care must be taken by the system administrator when configuring these settings.
+InvenTree provides allowance for additional sign-in options. Unless otherwise specified, the following options are not enabled by default, and care must be taken by the system administrator when configuring these settings.
 
 {{ configtable() }}
 {{ configsetting("INVENTREE_MFA_ENABLED") }} Enable multi-factor authentication support for the InvenTree server |
 {{ configsetting("INVENTREE_MFA_SUPPORTED_TYPES") }} List of supported [multi-factor authentication methods](../settings/MFA.md#available-methods): `totp` (authenticator app), `webauthn` (security key or passkey) and `recovery_codes` |
 {{ configsetting("INVENTREE_USE_JWT") }} Enable support for JSON Web Tokens (JWT) for authentication |
 {{ configsetting("INVENTREE_AUTH_METHODS") }} Set supported [authentication methods](#authentication-methods) |
+{{ configsetting("INVENTREE_MAGIC_LINK_ONE_TIME") }} Only allow each [magic link](#magic-links) to be used once |
 
 ### Authentication Methods
 
@@ -582,9 +583,22 @@ The `auth_methods` setting controls the less secure authentication methods. It s
 | Key | Default | Description |
 | --- | --- | --- |
 | `basic` | `True` | [Basic authentication](../api/index.md#basic-auth) against the API. This is disabled in the default configuration file, so it is *not* available for new installations unless explicitly enabled. |
-| `magic_link` | `False` | Login via a link which is sent by email |
+| `magic_link` | `False` | Login via a [link which is sent by email](#magic-links) |
 
 If the `INVENTREE_AUTH_METHODS` environment variable is used, it must be a valid JSON object, e.g. `{"basic": true}`. Only the specified keys are overridden, any other keys are read from the configuration file. The server will not start if the provided value is invalid.
+
+#### Magic Links
+
+If the `magic_link` method is enabled, users can request a login link from the login page, which is sent to the email address associated with their account. The following restrictions apply:
+
+- Each link expires 5 minutes after it was requested
+- Each link can only be used once (by default). Any other links which have been sent to the user are also invalidated as soon as the user logs in, by any method
+- Links are refused for users who have [multi-factor authentication](../settings/MFA.md) configured
+
+!!! warning "Email Link Scanning"
+    Some email security products automatically open the links in incoming emails. As each link can only be used once, this may invalidate the link before the user is able to open it. If users report that new login links are rejected, exclude emails sent by the InvenTree server from link scanning.
+
+    Alternatively, set `INVENTREE_MAGIC_LINK_ONE_TIME` to `False` to allow links to be used multiple times until they expire. This is less secure, as anyone who obtains the link within that time can use it to log in as the user.
 
 ### Single Sign-On
 

@@ -2030,7 +2030,8 @@ class MagicLoginTest(InvenTreeTestCase):
         # Check that the token is in the email
         self.assertIn(f'{settings.SITE_URL}/api/email/login/', mail.outbox[0].body)
         token = mail.outbox[0].body.split('/')[-1].split('\n')[0][8:]
-        self.assertEqual(get_user(token), self.user)
+        # Note: Do not update the last login time, as this would invalidate the token
+        self.assertEqual(get_user(token, update_last_login=False), self.user)
 
         # Log user off
         self.client.logout()
@@ -2041,6 +2042,47 @@ class MagicLoginTest(InvenTreeTestCase):
         self.assertEqual(resp.url, '/api/auth/login-redirect/')
         # And we should be logged in again
         self.assertEqual(resp.wsgi_request.user, self.user)
+
+    @override_settings(MAGIC_LINK_ENABLED=True)
+    def test_single_use(self):
+        """Test that a magic login link can only be used once."""
+
+        def request_token():
+            mail.outbox.clear()
+            self.client.post(reverse('sesame-generate'), {'email': self.user.email})
+            return mail.outbox[0].body.split('/')[-1].split('\n')[0][8:]
+
+        def magic_login(token, expected_code):
+            self.client.logout()
+            resp = self.client.get(reverse('sesame-login') + '?sesame=' + token)
+            self.assertEqual(resp.status_code, expected_code)
+            self.assertEqual(
+                resp.wsgi_request.user.is_authenticated, expected_code == 302
+            )
+
+        # Request multiple links - using one of them invalidates them all
+        first = request_token()
+        second = request_token()
+
+        magic_login(first, 302)
+        magic_login(first, 403)
+        magic_login(second, 403)
+
+        # A link is also invalidated if the user logs in by other means
+        token = request_token()
+        self.assertTrue(
+            self.client.login(username=self.username, password=self.password)
+        )
+        magic_login(token, 403)
+
+        # A new link can be used
+        magic_login(request_token(), 302)
+
+        # Links can be used multiple times, if the restriction is disabled
+        with self.settings(SESAME_ONE_TIME=False):
+            token = request_token()
+            magic_login(token, 302)
+            magic_login(token, 302)
 
     def test_disabled_magic_link(self):
         """Test that magic login generation and login are rejected when disabled."""
@@ -2180,6 +2222,8 @@ class MagicLoginTest(InvenTreeTestCase):
         """The magic login backend still authenticates a valid sesame token."""
         from django.contrib.auth import authenticate
 
+        # The token depends on the last login time, which was updated in setUp
+        self.user.refresh_from_db()
         token = get_token(self.user)
 
         self.assertEqual(authenticate(None, sesame=token), self.user)
