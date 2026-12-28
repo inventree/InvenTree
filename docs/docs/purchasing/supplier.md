@@ -40,9 +40,11 @@ If provided, availability information is displayed on the Supplier Part detail p
 
 {{ image("purchasing/supplier_part_availability.png", "Supplier Part Availability") }}
 
-Availability information can be manually updated via the user interface:
+If no active plugin supports the supplier part, the available quantity can be entered manually. Open the supplier part's actions menu (on the supplier part detail page) and select *Update Availability*, then enter the quantity which the supplier has available:
 
 {{ image("purchasing/update_availability.png", "Update Availability") }}
+
+Saving the form also records the current date as the date the availability was last updated, even if the quantity has not changed. The *Update Availability* option is only displayed if you have permission to change supplier parts. If a plugin supports the supplier part, the option is replaced by [Update from Supplier](#update-from-supplier).
 
 ### Supplier Part Lead Time
 
@@ -73,6 +75,8 @@ If a [plugin](../plugins/mixins/supplier_data.md) is installed which can fetch d
 Which of these values are updated depends on the data the plugin provides. Any value which the plugin does not provide is left unchanged.
 
 To update a supplier part, open the supplier part's actions menu (on the supplier part detail page) and select *Update from Supplier*. This option is only displayed if an active plugin supports the supplier part, and if you have permission to change supplier parts.
+
+{{ image("purchasing/update_from_supplier.png", "Update from Supplier") }}
 
 The request to the supplier runs in the [background worker](../start/processes.md#background-worker). A notification is displayed while the update is in progress, and the supplier part is reloaded once the update is complete.
 
