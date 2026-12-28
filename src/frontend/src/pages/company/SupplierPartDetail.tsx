@@ -225,6 +225,17 @@ export default function SupplierPartDetail() {
             onClick: () => editSupplierPart.open()
           }),
           {
+            name: t`Update Availability`,
+            tooltip: t`Manually record the quantity available from the supplier`,
+            icon: <IconPackages color='blue' />,
+            // Only offered when no plugin can update this supplier part
+            hidden:
+              !canUpdate ||
+              !updateInfo.isSuccess ||
+              !!updateInfo.data?.can_update,
+            onClick: () => editAvailability.open()
+          },
+          {
             name: t`Update from Supplier`,
             tooltip: t`Fetch the latest stock and pricing data from the supplier`,
             icon: <IconCloudDownload color='blue' />,
@@ -245,6 +256,7 @@ export default function SupplierPartDetail() {
     supplierPart,
     canUpdate,
     updateInfo.data,
+    updateInfo.isSuccess,
     updating,
     updateFromSupplier
   ]);
@@ -256,6 +268,18 @@ export default function SupplierPartDetail() {
     pk: supplierPart?.pk,
     title: t`Edit Supplier Part`,
     fields: supplierPartFields,
+    onFormSuccess: refreshInstance
+  });
+
+  // Manually record the supplier's availability (also sets the "updated" date)
+  const editAvailability = useEditApiFormModal({
+    url: ApiEndpoints.supplier_part_list,
+    pk: supplierPart?.pk,
+    title: t`Update Availability`,
+    fields: {
+      available: {}
+    },
+    successMessage: t`Availability updated`,
     onFormSuccess: refreshInstance
   });
 
@@ -337,6 +361,7 @@ export default function SupplierPartDetail() {
       {deleteSupplierPart.modal}
       {duplicateSupplierPart.modal}
       {editSupplierPart.modal}
+      {editAvailability.modal}
       <InstanceDetail
         query={instanceQuery}
         requiredRole={UserRoles.purchase_order}
