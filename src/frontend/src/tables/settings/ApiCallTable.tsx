@@ -46,6 +46,7 @@ export function apiCallStatusOptions(): {
     { value: 'timeout', label: t`Timeout`, color: 'yellow' },
     { value: 'connection_error', label: t`Connection Error`, color: 'red' },
     { value: 'blocked', label: t`Blocked`, color: 'red' },
+    { value: 'throttled', label: t`Rate Limited`, color: 'yellow' },
     { value: 'config_error', label: t`Configuration Error`, color: 'grape' },
     { value: 'exception', label: t`Exception`, color: 'red' }
   ];
