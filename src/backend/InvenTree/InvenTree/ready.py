@@ -77,6 +77,7 @@ ARGV_COMMANDS: dict[str, tuple[str, ...]] = {
         'dbrestore',
         'mediabackup',
         'mediarestore',
+        'cleanbackups',
     ),
     # Read-only commands, which should not trigger any database writes
     'read_only': (
