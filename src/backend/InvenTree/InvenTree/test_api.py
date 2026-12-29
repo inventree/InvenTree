@@ -1387,6 +1387,16 @@ class GeneralApiTests(InvenTreeAPITestCase):
         response_data = self.client.get(url, {'link_nonce': 'abc'}).json()
         self.assertIsNone(response_data['link'])
 
+    def test_magic_link_enabled(self):
+        """Test that the magic link state is available to the (unauthenticated) login page."""
+        self.client.logout()
+        url = reverse('api-inventree-info')
+
+        for enabled in [True, False]:
+            with override_settings(MAGIC_LINK_ENABLED=enabled):
+                data = self.client.get(url).json()
+                self.assertIs(data['settings']['magic_link_enabled'], enabled)
+
     def test_link_proof(self):
         """Test the link proof helper."""
         set_global_setting('INVENTREE_INSTANCE_ID', 'abc')
