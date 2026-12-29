@@ -122,6 +122,15 @@ function takeUserPrefetch(): UserStateRequests {
 }
 
 /**
+ * Forget any prefetched requests. Call this on logout, as the prefetched
+ * responses may describe the session which has just been closed: if they were
+ * consumed by a later login check, the user would appear to be logged in.
+ */
+export function discardUserPrefetch() {
+  userPrefetch = null;
+}
+
+/**
  * Fetch the user state for the initial login check, using the requests
  * started by prefetchUserState (if any).
  */
