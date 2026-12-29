@@ -202,6 +202,9 @@ test('SSO - Disabled', async ({ page }) => {
   await navigate(page, logoutUrl, { waitUntil: 'load' });
   await page.waitForURL('**/web/login');
 
+  // Wait for the login page to load - it clears any existing CSRF cookie when
+  // it does so, which must not happen after the cookie is fetched below
+  await page.getByLabel('login-username').waitFor();
   await expect(page.getByRole('button', { name: 'Mock SSO' })).toBeHidden();
 
   await page.evaluate(async (apiBase) => {
