@@ -1,10 +1,13 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 614
+INVENTREE_API_VERSION = 615
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v615 -> 2026-12-29 : https://github.com/inventree/InvenTree/pull/13718
+    - Adds "throttled" status to the /api/admin/api-calls/ endpoint, for calls refused by a plugin's rate limit
 
 v614 -> 2026-12-29 : https://github.com/inventree/InvenTree/pull/13705
     - Adds 'magic_link_enabled' field to the server info API endpoint

@@ -10,6 +10,7 @@ import requests.auth
 import requests_mock
 
 from plugin import InvenTreePlugin
+from plugin.base.integration.api import ratelimit
 from plugin.builtin.integration.currency_exchange import InvenTreeCurrencyExchange
 from plugin.mixins import APICallMixin, SettingsMixin, api
 
@@ -483,8 +484,13 @@ class ApiCallResponseTest(TestCase):
             self.assertEqual(response.status_code, status_code)
             self.assertEqual(plugin.last.status, api.ApiCallStatus.HTTP_ERROR)
 
+            # A 429 with Retry-After pauses the plugin's calls (see test_api_rate_limit)
+            ratelimit.reset(plugin)
+
             with self.assertRaises(error_class) as context:
                 plugin.api_call('items', raise_for_status=True)
+
+            ratelimit.reset(plugin)
 
             self.assertIsInstance(context.exception, requests.HTTPError)
             self.assertEqual(context.exception.status_code, status_code)

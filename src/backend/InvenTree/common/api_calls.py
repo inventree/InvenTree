@@ -352,7 +352,7 @@ def counts_as_failure(result: 'ApiCallResult') -> bool:
     """
     from plugin.base.integration.api.request import ApiCallStatus
 
-    if result.ok:
+    if result.ok or result.status == ApiCallStatus.THROTTLED:
         return False
 
     if result.status == ApiCallStatus.HTTP_ERROR:
@@ -426,6 +426,11 @@ def track_failures(plugin: str, result: 'ApiCallResult') -> None:
 
         if result.ok:
             cache.delete(cache_key)
+            return
+
+        # Refused by the plugin's own rate limit: no request was sent, and the
+        # limit is working as intended - so this is not a failure of the API
+        if result.status == ApiCallStatus.THROTTLED:
             return
 
         if result.status == ApiCallStatus.EXCEPTION or result.request.log_error:

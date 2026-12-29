@@ -7,6 +7,8 @@ import uuid
 from django.conf import settings
 from django.db import migrations, models
 
+import common.models
+
 
 class Migration(migrations.Migration):
 
@@ -87,17 +89,7 @@ class Migration(migrations.Migration):
                 (
                     "status",
                     models.CharField(
-                        choices=[
-                            ("success", "Success"),
-                            ("http_error", "HTTP Error"),
-                            ("api_error", "API Error"),
-                            ("decode_error", "Decode Error"),
-                            ("timeout", "Timeout"),
-                            ("connection_error", "Connection Error"),
-                            ("blocked", "Blocked"),
-                            ("config_error", "Configuration Error"),
-                            ("exception", "Exception"),
-                        ],
+                        choices=common.models.api_call_status_choices,
                         db_index=True,
                         default="success",
                         help_text="Outcome of this call",

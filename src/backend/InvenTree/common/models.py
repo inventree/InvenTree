@@ -4143,6 +4143,16 @@ def handle_event(sender, event, esp_name, **kwargs):
 # region API calls
 
 
+def api_call_status_choices():
+    """Return the choices for ApiCallRecord.status.
+
+    A callable is used so that migrations store a reference to this
+    function, rather than the list of values: adding a new status does
+    not require a new migration.
+    """
+    return ApiCallRecord.Status.choices
+
+
 class ApiCallRecord(models.Model):
     """A record of an outgoing API call, made by a plugin with the APICallMixin.
 
@@ -4180,6 +4190,7 @@ class ApiCallRecord(models.Model):
         TIMEOUT = 'timeout', _('Timeout')
         CONNECTION_ERROR = 'connection_error', _('Connection Error')
         BLOCKED = 'blocked', _('Blocked')
+        THROTTLED = 'throttled', _('Rate Limited')
         CONFIG_ERROR = 'config_error', _('Configuration Error')
         EXCEPTION = 'exception', _('Exception')
 
@@ -4238,7 +4249,7 @@ class ApiCallRecord(models.Model):
 
     status = models.CharField(
         max_length=20,
-        choices=Status.choices,
+        choices=api_call_status_choices,
         default=Status.SUCCESS,
         db_index=True,
         verbose_name=_('Status'),
