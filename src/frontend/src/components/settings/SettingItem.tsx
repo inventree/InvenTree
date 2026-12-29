@@ -177,7 +177,7 @@ function SettingValue({
               maw='100%'
               styles={{ label: { minWidth: 0 } }}
             >
-              <Text component='span' inherit truncate='end'>
+              <Text component='span' inherit truncate='end' lh='normal'>
                 {valueText}
               </Text>
             </Button>
