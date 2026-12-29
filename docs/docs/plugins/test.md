@@ -31,14 +31,14 @@ class TestMyPlugin(InvenTreeTestCase):
 The test can be executed using invoke:
 
 ```
-invoke dev.test -r module.file.class
+{{ invoke("dev.test -r module.file.class") }}
 ```
 
 Plugins are usually installed outside of the InventTree directory, e.g. in .local/lib/...
 I that case module must be omitted.
 
 ```
-invoke dev.test -r plugin_directory.test_plugin_name.TestMyPlugin
+{{ invoke("dev.test -r plugin_directory.test_plugin_name.TestMyPlugin") }}
 ```
 
 ### Simple Example

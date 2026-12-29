@@ -118,6 +118,13 @@ def barcode_plugins() -> list:
     ]
 
 
+def validate_api_rate_limit(value):
+    """Validate the API_CALL_RATE_LIMIT setting (a comma separated list of rate limits)."""
+    from plugin.base.integration.api.ratelimit import validate_rate_limit_setting
+
+    validate_rate_limit_setting(value)
+
+
 def default_uuid4() -> str:
     """Return a default UUID4 value."""
     return str(uuid.uuid4())
@@ -609,6 +616,59 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
         'validator': bool,
         'after_save': reload_plugin_registry,
         'flags': [SettingFlag.TOGGLE],
+    },
+    'API_CALL_LOGGING': {
+        'name': _('Record API Calls'),
+        'description': _('Record calls made by plugins to external APIs'),
+        'default': True,
+        'validator': bool,
+        'flags': [SettingFlag.TOGGLE],
+    },
+    'API_CALL_BODY_LOGGING': {
+        'name': _('Record API Call Content'),
+        'description': _(
+            'Record the request and response content of API calls made by plugins'
+        ),
+        'default': 'errors',
+        'choices': [
+            ('all', _('All calls')),
+            ('errors', _('Failed calls only')),
+            ('none', _('Never')),
+        ],
+    },
+    'API_CALL_MAX_BODY_SIZE': {
+        'name': _('API Call Content Size'),
+        'description': _(
+            'Request and response content of API calls is truncated to this size'
+        ),
+        'default': 64,
+        'units': 'KiB',
+        'validator': [int, MinValueValidator(1)],
+    },
+    'API_CALL_RETENTION_DAYS': {
+        'name': _('API Call Retention'),
+        'description': _(
+            'Recorded API calls are deleted after this number of days (0 = keep forever)'
+        ),
+        'default': 10,
+        'units': _('days'),
+        'validator': [int, MinValueValidator(0)],
+    },
+    'API_CALL_ERROR_THRESHOLD': {
+        'name': _('API Call Error Threshold'),
+        'description': _(
+            'Add an entry to the error log after this number of consecutive failed API calls (0 = never)'
+        ),
+        'default': 5,
+        'validator': [int, MinValueValidator(0)],
+    },
+    'API_CALL_RATE_LIMIT': {
+        'name': _('API Call Rate Limit'),
+        'description': _(
+            'Maximum rate of calls each plugin can make to external APIs, e.g. "120/minute, 1000/day" (leave blank for no limit). A plugin can set a lower limit.'
+        ),
+        'default': '120/minute, 1000/day',
+        'validator': validate_api_rate_limit,
     },
     'PROJECT_CODES_ENABLED': {
         'name': _('Enable project codes'),

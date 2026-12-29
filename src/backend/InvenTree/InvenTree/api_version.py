@@ -1,10 +1,36 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 608
+INVENTREE_API_VERSION = 615
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v615 -> 2026-12-29 : https://github.com/inventree/InvenTree/pull/13718
+    - Adds "throttled" status to the /api/admin/api-calls/ endpoint, for calls refused by a plugin's rate limit
+
+v614 -> 2026-12-29 : https://github.com/inventree/InvenTree/pull/13705
+    - Adds 'magic_link_enabled' field to the server info API endpoint
+
+v613 -> 2026-12-28 : https://github.com/inventree/InvenTree/pull/13640
+    - Adds /api/admin/api-calls/ endpoint, listing calls made by plugins to external APIs (staff users with the admin role)
+    - Adds /api/admin/api-calls/summary/ endpoint, summarizing recorded API calls
+
+v612 -> 2026-12-27 : https://github.com/inventree/InvenTree/pull/13681
+    - Fix broken search and ordering fields across multiple API endpoints
+    - Fix Settings list API endpoint(s)
+    - Fix EmailViewSet API endpoint
+    - Fix StockLocationTree API endpoint
+
+v611 -> 2026-12-26 : https://github.com/inventree/InvenTree/pull/13665
+    - The "model_type" field is now required when creating a Parameter via the API
+
+v610 -> 2026-12-25 : https://github.com/inventree/InvenTree/pull/13664
+    - The /api/currency/refresh/ endpoint offloads the exchange rate update to the background worker, and returns the details of the background task
+
+v609 -> 2026-12-25 : https://github.com/inventree/InvenTree/pull/13435
+    - API endpoints which use role-based permissions now deny access (for non-superusers) when the required role cannot be determined from the endpoint
+    - Plugin API views without a model-backed serializer must declare "role_required"
 
 v608 -> 2026-12-24 : https://github.com/inventree/InvenTree/pull/13647
     - Adds "lead_time_days" field to the SupplierPart API

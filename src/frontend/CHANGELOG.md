@@ -4,6 +4,25 @@ This file contains historical changelog information for the InvenTree UI compone
 
 ### 1.8.0 - Unreleased
 
+#### Breaking Changes
+
+Changes to `ApiEndpoints`:
+- Removed `part_scheduling` and `sales_order_ship` ([#13522](https://github.com/inventree/InvenTree/pull/13522))
+- Renamed URL parameters, which must be updated wherever they are passed to `apiUrl` ([#13522](https://github.com/inventree/InvenTree/pull/13522)):
+  - `plugin_activate`, `plugin_uninstall` and `plugin_admin` now use `:plugin` (previously `:key`)
+  - `plugin_ui_features_list` now uses `:feature` (previously `:feature_type`)
+  - `machine_restart` and `machine_setting_list` now use `:id` (previously `:machine`)
+
+Changes to `ModelInformationDict`:
+- Removed the `supports_barcode` field ([#13343](https://github.com/inventree/InvenTree/pull/13343))
+
+Removed exports:
+- Removed `roleToViewSettingMap` ([#13511](https://github.com/inventree/InvenTree/pull/13511))
+
+Changes to dependencies:
+- Updated Lingui from version 5 to version 6 ([#13491](https://github.com/inventree/InvenTree/pull/13491))
+- Replaced `react-router-dom` with `react-router`, now at version 8 ([#13491](https://github.com/inventree/InvenTree/pull/13491), [#13513](https://github.com/inventree/InvenTree/pull/13513))
+
 #### New Features
 
 - Adds `renderLink` helper function, which renders a validated external URL (`http` / `https` only) as an `<Anchor>` element with a link icon
@@ -17,6 +36,7 @@ This file contains historical changelog information for the InvenTree UI compone
 - Adds `TableSearchField` type, and caches the searchable fields for each table in `useStoredTableState` ([#13346](https://github.com/inventree/InvenTree/pull/13346))
 - Adds optional `onComplete` and `onFailure` callbacks to `useMonitorDataOutput` (see the `MonitorDataOutputProps` type)
 - Exports the `FallbackRender` type, for providing a custom render function as the `fallback` of a `Boundary`
+- Adds the `file_viewer` plugin UI type for defining custom renderers
 
 #### Other Changes
 

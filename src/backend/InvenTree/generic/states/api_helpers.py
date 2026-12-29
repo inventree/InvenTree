@@ -319,6 +319,14 @@ class FSMTransitionMixin:
         meta = getattr(getattr(cls, 'serializer_class', None), 'Meta', None)
         return getattr(meta, 'model', None)
 
+    def get_permission_model(self) -> type | None:
+        """Return the model used to check permissions for every action on this viewset.
+
+        Actions may override serializer_class with a plain serializer (which has no Meta.model),
+        in which case the model cannot be determined from the serializer.
+        """
+        return self.get_transition_model()
+
     @classmethod
     def register_transition_actions(cls) -> dict[str, str]:
         """Attach one endpoint to this class per transition on its model.

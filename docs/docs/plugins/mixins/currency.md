@@ -20,7 +20,7 @@ Exchange rates are updated:
 
 - Periodically, by the [background worker](../../start/processes.md#background-worker). The {{ globalsetting("CURRENCY_UPDATE_INTERVAL", short=True) }} setting determines how often (in days) the rates are updated. Set this to zero to disable periodic updates.
 - When the default currency, or the list of supported currencies, is changed. This update runs immediately, within the request which changed the setting.
-- When a staff user requests an update (e.g. via the `POST /api/currency/refresh/` API endpoint). This update also runs within the web request.
+- When a staff user requests an update (e.g. via the `POST /api/currency/refresh/` API endpoint). This update is offloaded to the [background worker](../../start/processes.md#background-worker). If the background worker is not running, the update runs within the web request instead.
 
 As exchange rate updates may run within a web request, the plugin should apply a timeout to any requests made to an external API.
 

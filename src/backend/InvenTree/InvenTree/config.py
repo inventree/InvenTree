@@ -373,6 +373,52 @@ def get_boolean_setting(env_var=None, config_key=None, default_value=False):
     return is_true(get_setting(env_var, config_key, default_value))
 
 
+def get_auth_methods() -> dict[str, bool]:
+    """Return the enabled state of each configurable authentication method.
+
+    Each method is determined separately, in descending order of preference:
+
+    A) Environment variable INVENTREE_AUTH_METHODS
+    B) Configuration file (auth_methods)
+    C) Default value
+
+    So, a method which is disabled in the configuration file remains disabled,
+    unless it is explicitly enabled by the environment variable.
+
+    Raises:
+        ValueError: If a provided value is not a dictionary (or a valid JSON object).
+            Falling back to the defaults here could silently enable a method.
+    """
+    env_var = 'INVENTREE_AUTH_METHODS'
+    config_key = 'auth_methods'
+
+    methods = {'basic': True, 'magic_link': False}
+
+    # Ensure that the lookup metadata is recorded for this setting
+    get_setting(env_var, config_key)
+
+    for source, value in [
+        (config_key, get_config_value(config_key)),
+        (env_var, os.getenv(env_var)),
+    ]:
+        # Value is not provided
+        if value is None or value == '':
+            continue
+
+        if isinstance(value, str):
+            try:
+                value = json.loads(value)
+            except ValueError as exc:
+                raise ValueError(f'{source} must be a valid JSON object') from exc
+
+        if not isinstance(value, dict):
+            raise ValueError(f'{source} must be a dictionary')
+
+        methods.update({key: is_true(enabled) for key, enabled in value.items()})
+
+    return methods
+
+
 def get_media_dir(create=True, error=True):
     """Return the absolute path for the 'media' directory (where uploaded files are stored)."""
     md = get_setting('INVENTREE_MEDIA_ROOT', 'media_root')

@@ -3400,6 +3400,79 @@ class SalesOrderTest(OrderTest):
         self.assertIsNotNone(so.shipment_date)
         self.assertIsNotNone(so.shipped_by)
 
+    def test_so_complete_incomplete_lines(self):
+        """Test that an open order can be completed with incomplete line items.
+
+        Regression test: The order could not be completed, even if 'accept_incomplete' was set.
+        """
+        set_global_setting('SALESORDER_SHIP_COMPLETE', False)
+
+        part = Part.objects.filter(salable=True, virtual=False).first()
+        customer = Company.objects.filter(is_customer=True).first()
+
+        so = models.SalesOrder.objects.create(
+            reference='SO-12399', customer=customer, description='Incomplete order'
+        )
+
+        line = models.SalesOrderLineItem.objects.create(
+            order=so, part=part, quantity=10
+        )
+
+        so.issue_order()
+
+        # Ship only part of the line item
+        shipment = models.SalesOrderShipment.objects.create(
+            order=so, reference='SHIP-PARTIAL'
+        )
+        item = StockItem.objects.create(part=part, quantity=100, location=None)
+        models.SalesOrderAllocation.objects.create(
+            quantity=4, line=line, item=item, shipment=shipment
+        )
+
+        # Remove any other (empty) shipments, so that only the line item is incomplete
+        so.shipments.exclude(pk=shipment.pk).delete()
+
+        url = reverse('api-so-complete', kwargs={'pk': so.pk})
+
+        # A pending shipment prevents completion, even if incomplete lines are accepted
+        response = self.post(url, {'accept_incomplete': True}, expected_code=400)
+        self.assertIn('there are incomplete shipments', str(response.data))
+
+        shipment.complete_shipment(self.user)
+
+        so.refresh_from_db()
+        self.assertFalse(so.is_completed())
+
+        # Incomplete line items must be explicitly accepted
+        for data in [{}, {'accept_incomplete': False}]:
+            response = self.post(url, data, expected_code=400)
+            self.assertIn(
+                'Order has incomplete line items',
+                str(response.data['accept_incomplete']),
+            )
+
+        with self.assertRaisesMessage(
+            ValidationError,
+            'Order cannot be completed as there are incomplete line items',
+        ):
+            so.can_complete(raise_error=True)
+
+        so.refresh_from_db()
+        self.assertEqual(so.status, SalesOrderStatus.IN_PROGRESS.value)
+
+        # First call marks the order as "shipped", the second as "complete"
+        self.post(url, {'accept_incomplete': True}, expected_code=201)
+        so.refresh_from_db()
+        self.assertEqual(so.status, SalesOrderStatus.SHIPPED.value)
+
+        self.post(url, {'accept_incomplete': True}, expected_code=201)
+        so.refresh_from_db()
+        self.assertEqual(so.status, SalesOrderStatus.COMPLETE.value)
+
+        # The shipped quantity is not changed by completing the order
+        line.refresh_from_db()
+        self.assertEqual(line.shipped, 4)
+
     def test_output_options(self):
         """Test the output options for the SalesOrder detail endpoint."""
         self.run_output_test(

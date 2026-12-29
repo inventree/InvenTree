@@ -205,7 +205,12 @@ export default function SalesIndex() {
     ];
   }, [user, customersView, salesOrderView, returnOrderView]);
 
-  if (!user.isLoggedIn() || !user.hasViewVisible(UserRoles.sales_order)) {
+  // The page is available if the user can view either sales orders or return orders
+  if (
+    !user.isLoggedIn() ||
+    (!user.hasViewVisible(UserRoles.sales_order) &&
+      !user.hasViewVisible(UserRoles.return_order))
+  ) {
     return <PermissionDenied />;
   }
 

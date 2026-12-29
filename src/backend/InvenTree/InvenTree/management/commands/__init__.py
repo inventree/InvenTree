@@ -1,0 +1,1 @@
+"""Custom InvenTree management commands."""

@@ -134,6 +134,31 @@ function detect_local_env() {
   fi
 }
 
+function load_setting() {
+  # Export a setting of an existing installation, so that it can be passed to the setup commands
+  # Usage: load_setting <environment variable> <config file key> [<fallback config file key>...]
+  #
+  # Uses the same order as the running services: values set via 'inventree config:set', then the config file.
+  # A missing setting is unset, as any exported value (e.g. 'null') would override the defaults of InvenTree
+  local env_key=$1
+  shift
+
+  local config_key
+  local value=$(inventree config:get "${env_key}")
+
+  for config_key in "$@"; do
+    if [[ -z "${value}" ]]; then
+      value=$(jq -r --arg key "${config_key}" '.[] | getpath($key | split(".")) | if . == null then empty else . end' <<< "${INVENTREE_CONF_DATA}")
+    fi
+  done
+
+  if [[ -n "${value}" ]]; then
+    export "${env_key}=${value}"
+  else
+    unset "${env_key}"
+  fi
+}
+
 function detect_envs() {
   # Detect all envs that should be passed to setup commands
 
@@ -153,30 +178,25 @@ function detect_envs() {
     export INVENTREE_CONF_DATA=$(cat ${INVENTREE_CONFIG_FILE} | jc --yaml)
 
     # Parse the config file
-    export INVENTREE_MEDIA_ROOT=$(jq -r '.[].media_root' <<< ${INVENTREE_CONF_DATA})
-    export INVENTREE_STATIC_ROOT=$(jq -r '.[].static_root' <<< ${INVENTREE_CONF_DATA})
-    export INVENTREE_BACKUP_DIR=$(jq -r '.[].backup_dir' <<< ${INVENTREE_CONF_DATA})
-    export INVENTREE_PLUGINS_ENABLED=$(jq -r '.[].plugins_enabled' <<< ${INVENTREE_CONF_DATA})
-    export INVENTREE_PLUGIN_FILE=$(jq -r '.[].plugin_file' <<< ${INVENTREE_CONF_DATA})
-    export INVENTREE_SECRET_KEY_FILE=$(jq -r '.[].secret_key_file' <<< ${INVENTREE_CONF_DATA})
+    load_setting INVENTREE_MEDIA_ROOT media_root
+    load_setting INVENTREE_STATIC_ROOT static_root
+    load_setting INVENTREE_BACKUP_DIR backup_dir
+    load_setting INVENTREE_PLUGINS_ENABLED plugins_enabled
+    load_setting INVENTREE_PLUGIN_FILE plugin_file
+    load_setting INVENTREE_SECRET_KEY_FILE secret_key_file
 
-    export INVENTREE_DB_ENGINE=$(jq -r '.[].database.ENGINE' <<< ${INVENTREE_CONF_DATA})
-    export INVENTREE_DB_NAME=$(jq -r '.[].database.NAME' <<< ${INVENTREE_CONF_DATA})
-    export INVENTREE_DB_USER=$(jq -r '.[].database.USER' <<< ${INVENTREE_CONF_DATA})
-    export INVENTREE_DB_PASSWORD=$(jq -r '.[].database.PASSWORD' <<< ${INVENTREE_CONF_DATA})
-    export INVENTREE_DB_HOST=$(jq -r '.[].database.HOST' <<< ${INVENTREE_CONF_DATA})
-    export INVENTREE_DB_PORT=$(jq -r '.[].database.PORT' <<< ${INVENTREE_CONF_DATA})
+    # Database keys are lowercase - older config files may still use uppercase keys
+    load_setting INVENTREE_DB_ENGINE database.engine database.ENGINE
+    load_setting INVENTREE_DB_NAME database.name database.NAME
+    load_setting INVENTREE_DB_USER database.user database.USER
+    load_setting INVENTREE_DB_PASSWORD database.password database.PASSWORD
+    load_setting INVENTREE_DB_HOST database.host database.HOST
+    load_setting INVENTREE_DB_PORT database.port database.PORT
 
     # Parse site URL if not already set
     if [[ -z "${INVENTREE_SITE_URL}" ]]; then
-      # Try to read out the app config
-      if [[ -n "$(inventree config:get INVENTREE_SITE_URL)" ]]; then
-        echo "# POI03| Getting site URL from app config"
-        export INVENTREE_SITE_URL=$(inventree config:get INVENTREE_SITE_URL)
-      else
-        echo "# POI03| Getting site URL from config file"
-        export INVENTREE_SITE_URL=$(jq -r '.[].site_url' <<< ${INVENTREE_CONF_DATA})
-      fi
+      echo "# POI03| Getting site URL from app config or config file"
+      load_setting INVENTREE_SITE_URL site_url
     fi
   else
     echo "# POI03| No config file found: ${INVENTREE_CONFIG_FILE}, using envs or defaults"
@@ -226,7 +246,28 @@ function detect_envs() {
   echo "# POI03|    INVENTREE_SITE_URL=${INVENTREE_SITE_URL}"
 }
 
-function create_initscripts() {
+function disable_default_site() {
+  # Disable the default nginx site - only if it is the unmodified site which is provided by the nginx package
+  local enabled=/etc/nginx/sites-enabled/default
+  local available=/etc/nginx/sites-available/default
+
+  if [[ ! -e "${enabled}" ]]; then
+    return
+  fi
+
+  if [[ ! -L "${enabled}" ]] || [[ "$(readlink -f "${enabled}")" != "${available}" ]] || ! dpkg-query -S "${available}" >/dev/null 2>&1 || dpkg --verify nginx-common | grep -qF " ${available}"; then
+    echo "# POI09| The default nginx site has been modified - not disabling"
+    echo "# POI09| InvenTree might not be reachable until ${enabled} is disabled, or uses a different port"
+    return
+  fi
+
+  echo "# POI09| Disabling default nginx site - the file is still available in ${available}"
+  unlink "${enabled}"
+}
+
+function setup_environment() {
+  # Usage: setup_environment [<old version>] - the old version is only set when updating
+  local old_version=$1
 
   # Make sure python env exists
   if [[ -f "${APP_HOME}/env" ]]; then
@@ -253,11 +294,9 @@ function create_initscripts() {
     fi
   fi
 
-  # Unlink default config if it exists
-  if [[ -f "/etc/nginx/sites-enabled/default" ]]; then
-    echo "# POI09| Unlinking default nginx config\n# POI09| Old file still in /etc/nginx/sites-available/default"
-    sudo unlink /etc/nginx/sites-enabled/default
-    echo "# POI09| Unlinked default nginx config"
+  # The default nginx site uses the same port as InvenTree
+  if [[ -z "${old_version}" ]]; then
+    disable_default_site
   fi
 
   # Create InvenTree specific nginx config
@@ -267,20 +306,18 @@ function create_initscripts() {
   echo "# POI09| Setting up nginx to ${SETUP_NGINX_FILE}"
   # Always use the latest nginx config; important if new headers are added / needed for security
   cp ${APP_HOME}/contrib/packager.io/nginx.prod.conf ${SETUP_NGINX_FILE}
-  sed -i s/inventree-server:8000/localhost:6000/g ${SETUP_NGINX_FILE}
+  # Use the same port as the web process - this can be changed with 'inventree config:set PORT=<port>'
+  local web_port=$(inventree config:get PORT)
+  if [[ ! "${web_port}" =~ ^[0-9]+$ ]]; then web_port=6000; fi
+  echo "# POI09| Using port ${web_port} for the InvenTree web server"
+  # Do not use 'localhost' here: if it resolves to multiple addresses (IPv4 and IPv6), nginx handles these as separate servers,
+  # and does not try them again for 10 seconds after a failed connection - e.g. while InvenTree is starting
+  sed -i s/inventree-server:8000/127.0.0.1:${web_port}/g ${SETUP_NGINX_FILE}
   sed -i s=var/www=opt/inventree/data=g ${SETUP_NGINX_FILE}
   # Start nginx
   echo "# POI09| Starting nginx"
   ${INIT_CMD} start nginx
   echo "# POI09| Started nginx"
-
-  echo "# POI09| (Re)creating init scripts"
-  # This resets scale parameters to a known state
-  inventree scale web="1" worker="1"
-
-  echo "# POI09| Enabling InvenTree on boot"
-  ${INIT_CMD} enable inventree
-  echo "# POI09| Enabled InvenTree on boot"
 }
 
 function create_admin() {
@@ -308,13 +345,23 @@ function create_admin() {
 }
 
 function start_inventree() {
+  # The init scripts start the services, so all python packages must be installed before this point
+  echo "# POI15| (Re)creating init scripts"
+  # This resets scale parameters to a known state
+  inventree scale web="1" worker="1"
+
+  echo "# POI15| Enabling InvenTree on boot"
+  ${INIT_CMD} enable inventree
+  echo "# POI15| Enabled InvenTree on boot"
+
   echo "# POI15| Starting InvenTree"
   ${INIT_CMD} start inventree
   echo "# POI15| Started InvenTree"
 }
 
 function stop_inventree() {
-  echo "# POI11| Stopping InvenTree"
+  # The services do not exist yet on a new installation
+  echo "# POI11| Stopping InvenTree (if running)"
   ${INIT_CMD} stop inventree
   echo "# POI11| Stopped InvenTree"
 }
@@ -389,9 +436,9 @@ function set_env() {
 }
 
 function set_site() {
-  # Ensure IP is known
-  if [[ -z "${INVENTREE_IP}" ]]; then
-    echo "# POI14| No IP address found - skipping"
+  # Ensure that either the site URL or the IP is known
+  if [[ -z "${INVENTREE_SITE_URL}" ]] && [[ -z "${INVENTREE_IP}" ]]; then
+    echo "# POI14| No site URL or IP address found - skipping"
     return
   fi
 
@@ -416,13 +463,18 @@ function final_message() {
   echo -e "${SETUP_NGINX_FILE}"
   echo -e "Try opening InvenTree with any of \n${INVENTREE_SITE_URL} , http://localhost/ or http://${INVENTREE_IP}/ \n"
   # Print admin user data only if set
+  # Never print the password itself, as this output is also written to the setup log
   if [[ -n "${INVENTREE_ADMIN_USER}" ]]; then
     echo -e "Admin user data:"
     echo -e "   Email: ${INVENTREE_ADMIN_EMAIL}"
     echo -e "   Username: ${INVENTREE_ADMIN_USER}"
-    echo -e "   Password: ${INVENTREE_ADMIN_PASSWORD}"
+    if [[ -n "${INVENTREE_ADMIN_PASSWORD}" ]] && [[ "${INVENTREE_ADMIN_PASSWORD}" != "$(cat "${SETUP_ADMIN_PASSWORD_FILE}" 2>/dev/null)" ]]; then
+      echo -e "   Password: as provided via INVENTREE_ADMIN_PASSWORD"
+    else
+      echo -e "   Password: saved in ${SETUP_ADMIN_PASSWORD_FILE} (only readable by root)"
+    fi
   else
-    echo -e "No admin set during this operation - depending on the deployment method a admin user might have been created with an initial password saved in `$SETUP_ADMIN_PASSWORD_FILE`"
+    echo -e "No admin set during this operation - depending on the deployment method a admin user might have been created with an initial password saved in ${SETUP_ADMIN_PASSWORD_FILE}"
   fi
   echo -e "####################################################################################"
 }
@@ -431,10 +483,8 @@ function final_message() {
 function update_checks() {
   echo "# POI08| Running upgrade"
   local old_version=$1
-  local old_version_rev=$(echo ${old_version} | cut -d'-' -f1 | cut -d'.' -f2)
   local new_version=$(dpkg-query --show --showformat='${Version}' inventree)
-  local new_version_rev=$(echo ${new_version} | cut -d'-' -f1 | cut -d'.' -f2)
-  echo "# POI08| Old version is: ${old_version} | ${old_version_rev} - updating to ${new_version} | ${old_version_rev}"
+  echo "# POI08| Old version is: ${old_version} - updating to ${new_version}"
 
   local ABORT=false
   function check_config_value() {
@@ -454,8 +504,8 @@ function update_checks() {
     fi
   }
 
-  # Custom checks if old version is below 0.8.0
-  if [[ "${old_version_rev}" -lt "9" ]]; then
+  # Custom checks if old version is below 0.9.0
+  if dpkg --compare-versions "${old_version}" lt "0.9.0"; then
     echo "# POI08| Old version is below 0.9.0 - You might be missing some configs"
 
     # Check for BACKUP_DIR and SITE_URL in INVENTREE_CONF_DATA and config

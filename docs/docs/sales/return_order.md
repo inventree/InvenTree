@@ -132,7 +132,7 @@ To receive one or more line items:
 * or in bulk: select multiple unreceived rows in the line item table, then click on the {{ icon("square-arrow-right") }} *Receive selected items* button above the table
 
 !!! note "Permissions"
-    Marking line items as received requires the "Return order" ADD permission.
+    Marking line items as received requires the "Return order" CHANGE permission.
 
 !!! note "Order Status"
     Line items can only be received while the order [status](#return-order-status-codes) is *In Progress*.

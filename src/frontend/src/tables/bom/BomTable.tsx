@@ -788,7 +788,7 @@ export function BomTable({
           icon: <IconShoppingCart />,
           title: t`Order Stock`,
           hidden:
-            (false && !user.hasChangeRole(UserRoles.purchase_order)) ||
+            !user.hasAddRole(UserRoles.purchase_order) ||
             record.sub_part_detail?.purchaseable !== true,
           color: 'blue',
           onClick: () => {
@@ -868,7 +868,7 @@ export function BomTable({
         }}
       />
     ];
-  }, [isEditing, isLocked, user, table.hasSelectedRecords]);
+  }, [isEditing, isLocked, user, table.selectedRecords]);
 
   // Nested rows (for displaying subassemblies) - not available while editing
   const nestedRows: InvenTreeTableNestedRowProps | undefined = useMemo(() => {

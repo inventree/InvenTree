@@ -165,6 +165,7 @@ root_packages = [
     "part",
     "plugin",
     "plugins",
+    "pricing",
     "report",
     "stock",
     "users",
@@ -226,6 +227,7 @@ forbidden_modules = [
     "machine",
     "order",
     "part",
+    "pricing",
     "report",
     "stock",
     "users",
@@ -239,13 +241,15 @@ ignore_imports = [
     "generic.states.api_helpers -> users.permissions",
     "generic.states.test_transition -> users.models",
     "generic.modelfeatures.tests -> part.models",
+    "generic.models.modelmixins -> report.mixins",
+    "generic.models.modelmixins -> users.permissions",
 ]
 
 [[tool.importlinter.contracts]]
 name = "Report templatetags do not depend on feature apps"
 type = "forbidden"
 source_modules = ["report.templatetags"]
-forbidden_modules = ["build", "company", "importer", "machine", "order", "part", "stock", "users"]
+forbidden_modules = ["build", "company", "importer", "machine", "order", "part", "pricing", "stock", "users"]
 allow_indirect_imports = true
 
 
@@ -261,4 +265,7 @@ ancestors = [
     "stock",
     "web",
 ]
-ignore_imports = ["generic.templatetags.generic -> generic.states.tags"]
+ignore_imports = [
+    "generic.templatetags.generic -> generic.states.tags",
+    "generic.modelfeatures.tests -> generic.models.modelmixins",
+]

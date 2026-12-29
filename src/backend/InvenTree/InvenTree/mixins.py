@@ -4,9 +4,10 @@ import contextlib
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import connection, models, transaction
+from django.utils.translation import gettext_lazy as _
 
 from rest_framework import generics, mixins, status
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 
 import data_exporter.mixins
@@ -17,6 +18,14 @@ from InvenTree.helpers import remove_non_printable_characters, strip_html_tags
 from InvenTree.helpers_model import RowLockTimeoutError, lock_row
 from InvenTree.schema import schema_for_view_output_options
 from InvenTree.serializers import FilterableSerializerMixin
+
+
+def ensure_dict(data):
+    """Raise a ValidationError if the provided request data is not a dictionary (e.g. a JSON list)."""
+    if not isinstance(data, dict):
+        raise ValidationError({
+            'non_field_errors': [_('Invalid data - expected a dictionary')]
+        })
 
 
 class CleanCreate:  # noqa: D101
@@ -257,7 +266,12 @@ class CleanBase:
 
         Returns:
             dict: Provided data Sanitized; still in the same order.
+
+        Raises:
+            ValidationError: If the provided data is not a dictionary (e.g. a JSON list)
         """
+        ensure_dict(data)
+
         clean_data = {}
 
         for k, v in data.items():

@@ -1,6 +1,7 @@
 """Unit tests for the 'importer' app."""
 
 import datetime
+import json
 import os
 import threading
 from unittest import mock
@@ -692,6 +693,34 @@ class ImporterTest(ImporterMixin, InvenTreeTestCase):
         # Explicit lookup field
         with self.assertRaises(DjangoValidationError):
             row.lookup_related_field('part', '1', lookup_field='name')
+
+    def test_field_filters_same_field(self):
+        """Test that a field filter can refer to the same field as the value lookup."""
+        from part.models import PartCategory
+
+        category = PartCategory.objects.create(name='Match', description='Test')
+        PartCategory.objects.create(name='Other', description='Test')
+
+        session = DataImportSession.objects.create(
+            data_file=self.helper_file('companies.csv'),
+            model_type='part',
+            field_filters={'category': {'name': 'Match'}},
+        )
+
+        row = DataImportRow(session=session)
+        row.related_field_map = {}
+
+        # Both the automatic lookup, and a specific lookup field
+        for lookup in [None, 'name']:
+            with self.subTest(lookup=lookup):
+                self.assertEqual(
+                    row.lookup_related_field('category', 'Match', lookup), category.pk
+                )
+
+                # This category exists, but is excluded by the filter
+                self.assertEqual(
+                    row.lookup_related_field('category', 'Other', lookup), 'Other'
+                )
 
     def test_lookup_field_validation(self):
         """Test that DataImportColumnMap.clean() validates the lookup_field value."""
@@ -1632,6 +1661,30 @@ class ImportAPITest(ImporterMixin, InvenTreeAPITestCase):
         self.assertIn('already been started', str(response.data['error']))
 
         self.assertEqual(DataImportRow.objects.filter(session=session_id).count(), 12)
+
+    def test_session_null_characters(self):
+        """Test that NUL characters are rejected in the JSON fields of an import session."""
+        self.user.is_staff = True
+        self.user.save()
+        self.assignRole('purchase_order.add')
+
+        session = DataImportSession.objects.create(
+            data_file=self.helper_file('companies.csv'),
+            model_type='company',
+            user=self.user,
+        )
+
+        url = reverse('api-import-session-detail', kwargs={'pk': session.pk})
+
+        for field in ['field_defaults', 'field_overrides', 'field_filters']:
+            for value in [
+                {'name': ['a\x00b']},
+                # The value may also be supplied as a JSON encoded string
+                json.dumps({'name': 'a\x00b'}),
+            ]:
+                with self.subTest(field=field, value=value):
+                    response = self.patch(url, {field: value}, expected_code=400)
+                    self.assertIn('Null characters', str(response.data[field]))
 
     def test_session_list(self):
         """Test API endpoint which details the list of import sessions."""
@@ -2926,6 +2979,17 @@ class DataFileLimitTest(ImporterMixin, InvenTreeAPITestCase):
             self.assertRejected(
                 ContentFile(data, 'data.xlsx'), 'exceeds maximum size limit'
             )
+
+    def test_null_characters(self):
+        """Text files which contain NUL characters must be rejected."""
+        for name in ['data.csv', 'data.tsv']:
+            for data in [
+                b'na\x00me\nA\n',
+                b'name\nA\x00\n',
+                'name\nA\n'.encode('utf-16'),
+            ]:
+                with self.subTest(name=name, data=data):
+                    self.assertRejected(ContentFile(data, name), 'invalid characters')
 
     def test_invalid_xlsx(self):
         """Malformed Excel files are reported as validation errors."""

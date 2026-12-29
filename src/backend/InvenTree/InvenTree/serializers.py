@@ -27,7 +27,11 @@ from taggit.serializers import TaggitSerializer
 
 import InvenTree.ready
 from common.currency import currency_code_default, currency_code_mappings
-from InvenTree.fields import InvenTreeRestURLField, InvenTreeURLField
+from InvenTree.fields import (
+    InvenTreeRestJSONField,
+    InvenTreeRestURLField,
+    InvenTreeURLField,
+)
 from InvenTree.helpers import get_media_url, str2bool
 from InvenTree.helpers_model import getModelsWithMixin
 
@@ -925,6 +929,7 @@ class InvenTreeModelSerializer(
     # Switch out URLField mapping
     serializer_field_mapping = {
         **serializers.ModelSerializer.serializer_field_mapping,
+        models.JSONField: InvenTreeRestJSONField,
         models.URLField: InvenTreeRestURLField,
         InvenTreeURLField: InvenTreeRestURLField,
     }

@@ -62,7 +62,7 @@ To re-enable a company, simply follow the same process and set the `active` attr
 To delete a company, click on the {{ icon("trash", color="red", title="Delete") }} icon under the actions menu. Confirm the deletion using the checkbox then click on <span class="badge inventree confirm">Submit</span>
 
 !!! warning "Permission Required"
-    The edit button will not be available to users who do not have the required permissions to delete the company
+    The delete button will not be available to users who do not have the required permissions to delete the company
 
 !!! danger "Take Care"
     Deleting a company instance will also remove any orders or supplied parts associated with that company!
