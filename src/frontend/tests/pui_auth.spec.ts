@@ -37,16 +37,30 @@ test('Auth - Password Reset', async ({ page }) => {
 });
 
 test('Auth - Set Password', async ({ page }) => {
-  // No key provided - should redirect back to the login page
-  await navigate(page, 'set-password');
-  await page.getByText('Key invalid').first().waitFor();
+  // The server rejects any password reset (403) unless this setting is enabled
+  await setSettingState({ setting: 'LOGIN_ENABLE_PWD_FORGOT', value: true });
 
-  // Invalid key provided
-  await navigate(page, 'set-password?key=not-a-valid-key');
-  await page.getByText('Set new password').first().waitFor();
-  await page.getByRole('textbox', { name: 'Password' }).fill('a-new-Passw0rd!');
-  await page.getByRole('button', { name: 'Send Password' }).click();
-  await page.waitForLoadState('networkidle');
+  try {
+    // No key provided - should redirect back to the login page
+    await navigate(page, 'set-password');
+    await page.getByText('Key invalid').first().waitFor();
+
+    // Invalid key provided
+    await navigate(page, 'set-password?key=not-a-valid-key');
+    await page.getByText('Set new password').first().waitFor();
+    await page
+      .getByRole('textbox', { name: 'Password' })
+      .fill('a-new-Passw0rd!');
+    await page.getByRole('button', { name: 'Send Password' }).click();
+
+    // The key is rejected by the server
+    await page.getByText('Reset failed').waitFor();
+  } finally {
+    await setSettingState({
+      setting: 'LOGIN_ENABLE_PWD_FORGOT',
+      value: false
+    });
+  }
 });
 
 test('Auth - Verify Email', async ({ page }) => {
