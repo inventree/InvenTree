@@ -13,8 +13,12 @@ export default function SplashScreen({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [server, fetchServerApiState] = useServerApiState(
-    useShallow((state) => [state.server, state.fetchServerApiState])
+  const [server, fetchServerApiState, fetchServerInfo] = useServerApiState(
+    useShallow((state) => [
+      state.server,
+      state.fetchServerApiState,
+      state.fetchServerInfo
+    ])
   );
   const [checked_login, logged_in] = useUserState(
     useShallow((state) => [state.login_checked, state.isLoggedIn()])
@@ -35,7 +39,11 @@ export default function SplashScreen({
   // as it may be out of date - e.g. if the available login options have changed.
   // Note: This does not repeat a fetch which has already been made since page load
   useEffect(() => {
-    fetchServerApiState();
+    if (server.server === null) {
+      fetchServerApiState();
+    } else {
+      fetchServerInfo();
+    }
   }, []);
 
   const splash =

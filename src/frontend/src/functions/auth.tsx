@@ -220,7 +220,7 @@ export async function doBasicLogin(
  */
 export const doLogout = async (navigate: NavigateFunction) => {
   const { clearUserState, isLoggedIn } = useUserState.getState();
-  const { setAuthContext, fetchServerApiState } = useServerApiState.getState();
+  const { setAuthContext, fetchServerInfo } = useServerApiState.getState();
 
   // Logout from the server session
   if (isLoggedIn() || !!getCsrfCookie()) {
@@ -243,8 +243,10 @@ export const doLogout = async (navigate: NavigateFunction) => {
   setAuthContext(undefined);
   resetGlobalStatesFetched();
 
-  // Refresh the server information, as the available login options may have changed
-  fetchServerApiState(true);
+  // Refresh the server information, as the available login options may have changed.
+  // Note: Do not fetch the auth config here, as the response sets a new CSRF cookie,
+  // which conflicts with any login attempt made in the meantime
+  fetchServerInfo(true);
 
   navigate('/login');
 };
@@ -348,11 +350,28 @@ function observeProfile() {
   }
 }
 
+let pendingCsrfFetch: Promise<void> | null = null;
+
+/**
+ * Ensure that a CSRF cookie is available, before making a POST request.
+ *
+ * Concurrent calls share a single request: the server generates a new token for
+ * each request made without a cookie, so parallel requests replace each other's.
+ */
 export async function ensureCsrf() {
-  const cookie = getCsrfCookie();
-  if (cookie == undefined) {
-    await api.get(apiUrl(ApiEndpoints.auth_session)).catch(() => {});
+  if (getCsrfCookie() != undefined) {
+    return;
   }
+
+  pendingCsrfFetch ??= api
+    .get(apiUrl(ApiEndpoints.auth_session))
+    .then(() => {})
+    .catch(() => {})
+    .finally(() => {
+      pendingCsrfFetch = null;
+    });
+
+  await pendingCsrfFetch;
 }
 
 export async function handleReset(
