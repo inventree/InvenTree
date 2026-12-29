@@ -5,8 +5,9 @@ from decimal import Decimal
 from unittest import mock
 
 import django.core.exceptions as django_exceptions
-from django.db import transaction
+from django.db import connection, transaction
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 
 import build.models
 import part.filters
@@ -56,7 +57,29 @@ class BomItemTest(TestCase):
 
         self.assertIn(self.orphan, parts)
 
-        self.assertTrue(self.bob.check_if_part_in_bom(self.orphan))
+        # A direct match only needs an existence check.
+        with self.assertNumQueries(1):
+            self.assertTrue(self.bob.check_if_part_in_bom(self.orphan))
+
+    def test_bom_substitute_query_count(self):
+        """Adding a BOM line with a substitute should not add lookup queries."""
+        assembly = Part.objects.create(name='Assembly', assembly=True)
+        first = BomItem.objects.create(part=assembly, sub_part=self.r1, quantity=1)
+        alternate = Part.objects.create(name='Alternate resistor', component=True)
+        BomItemSubstitute.objects.create(bom_item=first, part=alternate)
+
+        with CaptureQueriesContext(connection) as queries:
+            self.assertTrue(assembly.check_if_part_in_bom(alternate))
+
+        second = BomItem.objects.create(part=assembly, sub_part=self.orphan, quantity=1)
+        other = Part.objects.create(name='Alternate component', component=True)
+        BomItemSubstitute.objects.create(bom_item=second, part=other)
+
+        with self.assertNumQueries(len(queries)):
+            self.assertTrue(assembly.check_if_part_in_bom(other))
+
+        unrelated = Part.objects.create(name='Unrelated part', component=True)
+        self.assertFalse(assembly.check_if_part_in_bom(unrelated))
 
     def test_used_in(self):
         """Test that the 'used_in_count' attribute is calculated correctly."""
