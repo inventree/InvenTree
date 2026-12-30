@@ -38,6 +38,14 @@ export function CompanyDetailsPanel({
       hidden: !instance?.website
     },
     {
+      type: 'link',
+      name: 'link',
+      label: t`External Link`,
+      external: true,
+      copy: true,
+      hidden: !instance?.link
+    },
+    {
       type: 'text',
       name: 'phone',
       label: t`Phone Number`,
