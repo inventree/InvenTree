@@ -111,7 +111,7 @@ class LabelPrinterBaseDriver(BaseDriver):
         Returns:
             A class instance of a DRF serializer class, by default this an instance of self.PrintingOptionsSerializer using the *args, **kwargs if existing for this driver
         """
-        return self.PrintingOptionsSerializer(*args, **kwargs)  # type: ignore
+        return self.PrintingOptionsSerializer(*args, **kwargs)
 
     # --- helper functions
     @property
@@ -207,6 +207,10 @@ class LabelPrinterBaseDriver(BaseDriver):
             ```
         """
 
+        def __init__(self, machine=None, *args, **kwargs):
+            """Initialize the printing options serializer."""
+            super().__init__(*args, **kwargs)
+
         copies = serializers.IntegerField(
             default=1,
             label=_('Copies'),
@@ -255,7 +259,7 @@ class LabelPrinterMachine(BaseMachineType):
         }
     }
 
-    MACHINE_STATUS: type[LabelPrinterStatus] = LabelPrinterStatus
+    MACHINE_STATUS: type[LabelPrinterStatus] = LabelPrinterStatus  # ty: ignore[incompatible-mutable-override]
 
     default_machine_status = LabelPrinterStatus.UNKNOWN
 
@@ -267,4 +271,4 @@ class LabelPrinterMachine(BaseMachineType):
         if not location_pk:
             return None
 
-        return StockLocation.objects.get(pk=location_pk)
+        return StockLocation.objects.filter(pk=location_pk).first()

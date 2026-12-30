@@ -8,13 +8,14 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from common.serializers import GenericReferencedSettingSerializer
+from InvenTree.fields import InvenTreeRestJSONField
 from plugin.models import PluginConfig, PluginSetting, PluginUserSetting
 
 
 class MetadataSerializer(serializers.ModelSerializer):
     """Serializer class for model metadata API access."""
 
-    metadata = serializers.JSONField(required=True)
+    metadata = InvenTreeRestJSONField(required=True)
 
     class Meta:
         """Metaclass options."""
@@ -25,6 +26,23 @@ class MetadataSerializer(serializers.ModelSerializer):
         """Initialize the metadata serializer with information on the model type."""
         self.Meta.model = model_type
         super().__init__(*args, **kwargs)
+
+    def validate_metadata(self, value):
+        """Ensure that the provided metadata is a JSON object."""
+        if not isinstance(value, dict):
+            raise serializers.ValidationError(_('Metadata must be a JSON object'))
+
+        return value
+
+    def validate(self, data):
+        """Ensure that metadata is provided, as DRF ignores 'required' for a partial update."""
+        if 'metadata' not in data:
+            raise serializers.ValidationError(
+                {'metadata': self.fields['metadata'].error_messages['required']},
+                code='required',
+            )
+
+        return super().validate(data)
 
     def update(self, instance, data):
         """Perform update on the metadata field.
@@ -156,7 +174,7 @@ class PluginConfigInstallSerializer(serializers.Serializer):
 
     def save(self):
         """Install a plugin from a package registry and set operational results as instance data."""
-        from plugin.installer import install_plugin
+        from plugin._internal.installer import install_plugin
 
         data = self.validated_data
 
@@ -164,6 +182,9 @@ class PluginConfigInstallSerializer(serializers.Serializer):
         url = data.get('url', '')
         version = data.get('version', None)
         user = self.context['request'].user
+
+        if not user or not user.is_superuser:
+            raise ValidationError(_('Only superuser accounts can administer plugins'))
 
         return install_plugin(
             url=url, packagename=packagename, version=version, user=user
@@ -207,7 +228,7 @@ class PluginReloadSerializer(serializers.Serializer):
 
     def save(self):
         """Reload the plugin registry."""
-        from plugin.registry import registry
+        from plugin import registry
 
         registry.reload_plugins(
             full_reload=self.validated_data.get('full_reload', False),
@@ -264,12 +285,15 @@ class PluginUninstallSerializer(serializers.Serializer):
 
     def update(self, instance, validated_data):
         """Uninstall the specified plugin."""
-        from plugin.installer import uninstall_plugin
+        from plugin._internal.installer import uninstall_plugin
+
+        user = self.context['request'].user
+
+        if not user or not user.is_superuser:
+            raise ValidationError(_('Only superuser accounts can administer plugins'))
 
         return uninstall_plugin(
-            instance,
-            user=self.context['request'].user,
-            delete_config=validated_data.get('delete_config', True),
+            instance, user=user, delete_config=validated_data.get('delete_config', True)
         )
 
 
@@ -277,9 +301,22 @@ class PluginSettingSerializer(GenericReferencedSettingSerializer):
     """Serializer for the PluginSetting model."""
 
     MODEL = PluginSetting
-    EXTRA_FIELDS = ['plugin']
+    EXTRA_FIELDS = ['plugin', 'read_only']
 
     plugin = serializers.CharField(source='plugin.key', read_only=True)
+
+    read_only = serializers.SerializerMethodField(
+        read_only=True,
+        help_text=_('Indicates if the setting is overridden by configuration'),
+        label=_('Override'),
+    )
+
+    def get_read_only(self, obj) -> bool:
+        """Return True if this plugin setting is locked by configuration."""
+        from common.settings import plugin_setting_overrides
+
+        overrides = plugin_setting_overrides(obj.plugin.key)
+        return obj.key in overrides
 
 
 class PluginUserSettingSerializer(GenericReferencedSettingSerializer):

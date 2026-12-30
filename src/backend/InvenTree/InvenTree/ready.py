@@ -35,108 +35,244 @@ def isAppLoaded(app_name: str) -> bool:
     return app_name in _loaded_apps
 
 
-def isInTestMode():
-    """Returns True if the database is in testing mode."""
-    return 'test' in sys.argv or sys.argv[0].endswith('pytest')
-
-
-def isWaitingForDatabase():
-    """Return True if we are currently waiting for the database to be ready."""
-    return 'wait_for_db' in sys.argv
-
-
-def isImportingData():
-    """Returns True if the database is currently importing (or exporting) data, e.g. 'loaddata' command is performed."""
-    return any(x in sys.argv for x in ['flush', 'loaddata', 'dumpdata'])
-
-
-def isRunningMigrations():
-    """Return True if the database is currently running migrations."""
-    return any(
-        x in sys.argv
-        for x in ['migrate', 'makemigrations', 'showmigrations', 'runmigrations']
-    )
-
-
-def isRebuildingData():
-    """Return true if any of the rebuilding commands are being executed."""
-    return any(
-        x in sys.argv
-        for x in [
-            'rebuild',
-            'rebuild_models',
-            'rebuild_thumbnails',
-            'remove_stale_contenttypes',
-        ]
-    )
-
-
-def isRunningBackup():
-    """Return true if any of the backup commands are being executed."""
-    return any(
-        x in sys.argv
-        for x in [
-            'backup',
-            'restore',
-            'dbbackup',
-            'dbrestore',
-            'mediabackup',
-            'mediarestore',
-        ]
-    )
-
-
-def isCollectingPlugins():
-    """Return True if the 'collectplugins' command is being executed."""
-    return 'collectplugins' in sys.argv
-
-
-def isGeneratingSchema():
-    """Return true if schema generation is being executed."""
-    if isInServerThread() or isInWorkerThread():
-        return False
-
-    if isRunningMigrations() or isRunningBackup() or isRebuildingData():
-        return False
-
-    if isImportingData():
-        return False
-
-    if isInTestMode():
-        return False
-
-    if isWaitingForDatabase():
-        return False
-
-    if isCollectingPlugins():
-        return False
-
-    # Additional set of commands which should not trigger schema generation
-    excluded_commands = [
+# Cached introspection of the command line arguments
+ARGV_COMMANDS: dict[str, tuple[str, ...]] = {
+    # Running in test mode
+    'test': ('test', 'pytest'),
+    # The 'test' management command - not pytest
+    'test_command': ('test',),
+    # Collecting the available plugins
+    'collect_plugins': ('collectplugins',),
+    # Listing the installed apps
+    'list_apps': ('list_apps',),
+    # Running an interactive shell session
+    'shell': ('shell',),
+    # Running as a background worker
+    'worker': ('qcluster',),
+    # Running the django development server
+    'runserver': ('runserver',),
+    # Waiting for the database to become available
+    'wait_for_db': ('wait_for_db',),
+    # #### #
+    # More complex groups
+    # #### #
+    # Importing (or exporting) database records
+    'import_data': ('flush', 'loaddata', 'bulkloaddata', 'dumpdata', 'bulkdumpdata'),
+    # Running database migrations
+    'migrations': ('migrate', 'makemigrations', 'showmigrations', 'runmigrations'),
+    # Applying database migrations
+    'apply_migrations': ('migrate', 'runmigrations'),
+    # Rebuilding database records
+    'rebuild_data': (
+        'rebuild',
+        'rebuild_models',
+        'rebuild_thumbnails',
+        'remove_stale_contenttypes',
+    ),
+    # Running a backup / restore operation
+    'backup': (
+        'backup',
+        'restore',
+        'dbbackup',
+        'dbrestore',
+        'mediabackup',
+        'mediarestore',
+        'cleanbackups',
+    ),
+    # Read-only commands, which should not trigger any database writes
+    'read_only': (
+        'help',
+        'check',
+        'shell',
+        'sqlflush',
+        'list_apps',
+        'wait_for_db',
+        'spectactular',
+        'makemessages',
+        'collectstatic',
+        'showmigrations',
+        'compilemessages',
+    ),
+    # Commands which should *not* trigger schema generation
+    'schema_excluded': (
         'compilemessages',
         'createsuperuser',
         'clean_settings',
         'collectstatic',
         'makemessages',
         'wait_for_db',
+        'list_apps',
         'gunicorn',
+        'sqlflush',
         'qcluster',
         'check',
         'shell',
-    ]
+        'help',
+    ),
+    # Commands which *do* trigger schema generation
+    'schema_generation': (
+        'schema',
+        'spectactular',
+        # schema adjacent calls
+        'export_audited_models',
+        'export_filters',
+        'export_fsm',
+        'export_report_context',
+        'export_roles',
+        'export_settings_definitions',
+        'export_status_codes',
+        'export_tags',
+    ),
+    # Commands which must not touch the database during the app 'ready' phase
+    'database_excluded': (
+        'compilemessages',
+        'createsuperuser',
+        'collectstatic',
+        'makemessages',
+        'spectactular',
+        'wait_for_db',
+        'check',
+    ),
+}
 
-    if any(cmd in sys.argv for cmd in excluded_commands):
-        return False
 
-    if 'schema' in sys.argv:
-        return True
+def _introspectCommands(argv: list[str]):
+    """Introspect the provided command line arguments."""
+    args = set(argv)
+    entrypoint = argv[0] if argv else ''
+
+    _context = {
+        key: not args.isdisjoint(commands) for key, commands in ARGV_COMMANDS.items()
+    }
+
+    # The entrypoint itself can indicate the context
+    _context['pytest_entrypoint'] = (
+        entrypoint.endswith('pytest') or 'pytest' in entrypoint.lower()
+    )
+    _context['gunicorn_entrypoint'] = 'gunicorn' in entrypoint
+
+    # The development server is running without the auto-reloader
+    _context['noreload'] = '--noreload' in args
+
+    # Merging conflicting database migrations
+    _context['merge_migrations'] = 'makemigrations' in args and '--merge' in args
+
+    return _context
+
+
+cmd_context = _introspectCommands(sys.argv)
+
+
+def isInTestMode():
+    """Returns True if the database is in testing mode."""
+    return cmd_context['test'] or cmd_context['pytest_entrypoint']
+
+
+def isWaitingForDatabase():
+    """Return True if we are currently waiting for the database to be ready."""
+    return cmd_context['wait_for_db']
+
+
+def isImportingData():
+    """Returns True if the database is currently importing (or exporting) data, e.g. 'loaddata' command is performed."""
+    return cmd_context['import_data']
+
+
+def isChangingMigrationState():
+    """Return True if database migrations are being applied, or conflicting migrations merged.
+
+    These commands must not run if the migration files do not match the release (INVE-E22).
+    """
+    return cmd_context['apply_migrations'] or cmd_context['merge_migrations']
+
+
+def isRunningMigrations():
+    """Return True if the database is currently running migrations."""
+    return cmd_context['migrations']
+
+
+def isRebuildingData():
+    """Return true if any of the rebuilding commands are being executed."""
+    return cmd_context['rebuild_data']
+
+
+def isRunningBackup():
+    """Return true if any of the backup commands are being executed."""
+    return cmd_context['backup']
+
+
+def isCollectingPlugins():
+    """Return True if the 'collectplugins' command is being executed."""
+    return cmd_context['collect_plugins']
+
+
+# Prefix of the RuntimeWarning Django emits when the database is queried before the app registry is ready
+APPS_NOT_READY_WARNING_MSG = (
+    'Accessing the database during app initialization is discouraged'
+)
+
+# This variable is used to cache the result of the isGeneratingSchema function, to prevent multiple executions of the same checks
+_IS_GENERATING_SCHEMA: bool | None = None
+
+
+def _setGeneratingSchema(value: bool):
+    """Set the value of the isGeneratingSchema variable.
+
+    When schema generation is detected, the Django 'APPS_NOT_READY' database warning
+    is suppressed for the remainder of the process. Schema generation (and the
+    'schema adjacent' export commands) intentionally query the database during model
+    import (e.g. to document custom status codes), so this warning is expected noise.
+    These are one-shot CLI processes, so a process-wide filter is safe here.
+    """
+    global _IS_GENERATING_SCHEMA
+    _IS_GENERATING_SCHEMA = value
+
+    if value:
+        warnings.filterwarnings(
+            'ignore', message=APPS_NOT_READY_WARNING_MSG, category=RuntimeWarning
+        )
+
+    return value
+
+
+def isGeneratingSchema():
+    """Return true if schema generation is being executed."""
+    global _IS_GENERATING_SCHEMA
+
+    if _IS_GENERATING_SCHEMA is not None:
+        return _IS_GENERATING_SCHEMA
+
+    if isInServerThread() or isInWorkerThread():
+        return _setGeneratingSchema(False)
+
+    if isRunningMigrations() or isRunningBackup() or isRebuildingData():
+        return _setGeneratingSchema(False)
+
+    if isImportingData():
+        return _setGeneratingSchema(False)
+
+    if isInTestMode():
+        return _setGeneratingSchema(False)
+
+    if isWaitingForDatabase():
+        return _setGeneratingSchema(False)
+
+    if isCollectingPlugins():
+        return _setGeneratingSchema(False)
+
+    # Additional set of commands which should not trigger schema generation
+    if cmd_context['schema_excluded']:
+        return _setGeneratingSchema(False)
+
+    if cmd_context['schema_generation']:
+        return _setGeneratingSchema(True)
 
     # This is a very inefficient call - so we only use it as a last resort
     result = any('drf_spectacular' in frame.filename for frame in inspect.stack())
 
     if not result:
         # We should only get here if we *are* generating schema
-        # Raise a warning, so that deevlopers can add extra checks above
+        # Raise a warning, so that developers can add extra checks above
 
         if settings.DEBUG:
             logger.warning(
@@ -144,12 +280,12 @@ def isGeneratingSchema():
             )
             logger.warning('sys.argv: %s', sys.argv)
 
-    return result
+    return _setGeneratingSchema(result)
 
 
 def isInWorkerThread():
     """Returns True if the current thread is a background worker thread."""
-    return 'qcluster' in sys.argv
+    return cmd_context['worker']
 
 
 def isInServerThread():
@@ -157,10 +293,10 @@ def isInServerThread():
     if isInWorkerThread():
         return False
 
-    if 'runserver' in sys.argv:
+    if cmd_context['runserver']:
         return True
 
-    return 'gunicorn' in sys.argv[0]
+    return cmd_context['gunicorn_entrypoint']
 
 
 def isInMainThread():
@@ -169,16 +305,34 @@ def isInMainThread():
     - The RUN_MAIN env is set in that case. However if --noreload is applied, this variable
     is not set because there are no different threads.
     """
-    if 'runserver' in sys.argv and '--noreload' not in sys.argv:
+    if cmd_context['runserver'] and not cmd_context['noreload']:
         return os.environ.get('RUN_MAIN', None) == 'true'
 
     return not isInWorkerThread()
+
+
+def isReadOnlyCommand():
+    """Return True if the current command is a read-only command, which should not trigger any database writes."""
+    if (
+        isImportingData()
+        or isRunningMigrations()
+        or isRebuildingData()
+        or isRunningBackup()
+    ):
+        return True
+
+    return cmd_context['read_only']
 
 
 def canAppAccessDatabase(
     allow_test: bool = False, allow_plugins: bool = False, allow_shell: bool = False
 ):
     """Returns True if the apps.py file can access database records.
+
+    Arguments:
+        allow_test: If True, override checks and allow database access during testing mode
+        allow_plugins: If True, override checks and allow database access during plugin loading
+        allow_shell: If True, override checks and allow database access during shell sessions
 
     There are some circumstances where we don't want the ready function in apps.py
     to touch the database
@@ -188,7 +342,7 @@ def canAppAccessDatabase(
         return False
 
     # Prevent database access if we are importing data
-    if isImportingData():
+    if not allow_plugins and isImportingData():
         return False
 
     # Prevent database access if we are rebuilding data
@@ -201,27 +355,19 @@ def canAppAccessDatabase(
 
     # If any of the following management commands are being executed,
     # prevent custom "on load" code from running!
-    excluded_commands = [
-        'check',
-        'createsuperuser',
-        'wait_for_db',
-        'makemessages',
-        'compilemessages',
-        'spectactular',
-        'collectstatic',
-    ]
+    if cmd_context['database_excluded']:
+        return False
 
-    if not allow_shell:
-        excluded_commands.append('shell')
+    if not allow_shell and cmd_context['shell']:
+        return False
 
-    if not allow_test:
-        # Override for testing mode?
-        excluded_commands.append('test')
+    if not allow_plugins and (
+        cmd_context['collect_plugins'] or cmd_context['list_apps']
+    ):
+        return False
 
-    if not allow_plugins:
-        excluded_commands.extend(['collectplugins'])
-
-    return all(cmd not in sys.argv for cmd in excluded_commands)
+    # Override for testing mode?
+    return allow_test or not isInTestMode()
 
 
 def isPluginRegistryLoaded():
@@ -250,9 +396,7 @@ def ignore_ready_warning(func):
     def wrapper(*args, **kwargs):
         with warnings.catch_warnings():
             warnings.filterwarnings(
-                'ignore',
-                message='Accessing the database during app initialization is discouraged',
-                category=RuntimeWarning,
+                'ignore', message=APPS_NOT_READY_WARNING_MSG, category=RuntimeWarning
             )
             return func(*args, **kwargs)
 

@@ -8,7 +8,9 @@ import json
 import os.path
 import re
 from decimal import Decimal, InvalidOperation
+from pathlib import Path
 from typing import Optional, TypeVar
+from urllib.parse import urlsplit
 from wsgiref.util import FileWrapper
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -21,19 +23,13 @@ from django.http import StreamingHttpResponse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-import bleach
-import bleach.css_sanitizer
-import bleach.sanitizer
+import nh3
 import structlog
-from bleach import clean
 from djmoney.money import Money
 from PIL import Image
 from stdimage.models import StdImageField, StdImageFieldFile
 
 from common.currency import currency_code_default
-
-from .setting.storages import StorageBackends
-from .settings import MEDIA_URL, STATIC_URL
 
 logger = structlog.get_logger('inventree')
 
@@ -186,9 +182,71 @@ def getMediaUrl(
         )
     if name is not None:
         file = regenerate_imagefile(file, name)
-    if settings.STORAGE_TARGET == StorageBackends.S3:
-        return str(file.url)
-    return os.path.join(MEDIA_URL, str(file.url))
+
+    return get_media_url(file.name)
+
+
+# Request cache key for the default storage base URL (see get_media_url)
+MEDIA_BASE_URL_CACHE_KEY = 'media_storage_base_url'
+
+# Matches '.' or '..' path segments, which urljoin() would resolve
+_DOT_SEGMENT_REGEX = re.compile(r'(^|/)\.\.?(/|$)')
+
+
+def _get_filesystem_base_url() -> str:
+    """Return the base URL of the default storage, if it is a plain FileSystemStorage.
+
+    Returns an empty string for any other storage backend
+    (e.g. S3, or a subclass which may override url()),
+    or if the base URL is not in the expected format.
+
+    The result is cached for the duration of the current request.
+    """
+    from django.core.files.storage import FileSystemStorage
+
+    from InvenTree.cache import get_session_cache, set_session_cache
+
+    base_url = get_session_cache(MEDIA_BASE_URL_CACHE_KEY)
+
+    if base_url is None:
+        base_url = ''
+
+        # Note: default_storage is a LazyObject - __class__ is proxied to the wrapped storage
+        if default_storage.__class__ is FileSystemStorage:
+            storage_base_url = default_storage.base_url
+
+            if isinstance(storage_base_url, str) and storage_base_url.endswith('/'):
+                base_url = storage_base_url
+
+        set_session_cache(MEDIA_BASE_URL_CACHE_KEY, base_url)
+
+    return base_url
+
+
+def get_media_url(name: str) -> str:
+    """Return the URL for the named file in the default (media) storage.
+
+    Equivalent to default_storage.url(name), but for the default FileSystemStorage
+    backend the URL is constructed directly, which avoids the overhead of urljoin().
+    This is significant when rendering URLs for large API list queries.
+
+    Arguments:
+        name: The name (path) of the file within the storage
+    """
+    if base_url := _get_filesystem_base_url():
+        from django.utils.encoding import filepath_to_uri
+
+        url = filepath_to_uri(name)
+
+        if url is not None:
+            url = url.lstrip('/')
+
+            # urljoin() resolves '.' and '..' segments, and collapses empty segments ('//')
+            # Defer to the storage backend for these (rare) cases
+            if '//' not in url and not _DOT_SEGMENT_REGEX.search(url):
+                return base_url + url
+
+    return default_storage.url(name)
 
 
 def regenerate_imagefile(_file, _name: str):
@@ -199,7 +257,7 @@ def regenerate_imagefile(_file, _name: str):
         _name: Name of the variation (e.g. 'thumbnail', 'preview')
     """
     name = _file.field.attr_class.get_variation_name(_file.name, _name)
-    return ImageFieldFile(_file.instance, _file, name)  # type: ignore
+    return ImageFieldFile(_file.instance, _file, name)
 
 
 def image2name(img_obj: StdImageField, do_preview: bool, do_thumbnail: bool):
@@ -226,11 +284,18 @@ def image2name(img_obj: StdImageField, do_preview: bool, do_thumbnail: bool):
 
 def getStaticUrl(filename):
     """Return the qualified access path for the given file, under the static media directory."""
-    return os.path.join(STATIC_URL, str(filename))
+    return StaticFilesStorage().url(filename)
 
 
-def TestIfImage(img):
-    """Test if an image file is indeed an image."""
+def TestIfImage(img) -> bool:
+    """Test if an image file is indeed an image.
+
+    Arguments:
+        img: A file-like object
+
+    Returns:
+        True if the file is a valid image, False otherwise
+    """
     try:
         Image.open(img).verify()
         return True
@@ -248,27 +313,49 @@ def getBlankThumbnail():
     return getStaticUrl('img/blank_image.thumbnail.png')
 
 
-def getLogoImage(as_file=False, custom=True):
-    """Return the InvenTree logo image, or a custom logo if available."""
+def checkStaticFile(*args) -> bool:
+    """Check if a file exists in the static storage."""
+    static_storage = StaticFilesStorage()
+    fn = Path(*args)
+    return static_storage.exists(str(fn))
+
+
+def getLogoImage(as_file: bool = False, custom: bool = True) -> str:
+    """Return the InvenTree logo image, or a custom logo if available.
+
+    Arguments:
+        as_file: If True, return a base64-encoded data URI of the image contents,
+                 suitable for embedding directly into a generated report (default = False)
+        custom: If True, return a custom logo if one has been provided (default = True)
+    """
+    # Note: Imported here to avoid circular imports, as the 'report' app also imports from this module
+    import report.helpers
+    from report.templatetags.report import (
+        get_media_file_contents,
+        get_static_file_contents,
+    )
+
     if custom and settings.CUSTOM_LOGO:
         static_storage = StaticFilesStorage()
 
         if static_storage.exists(settings.CUSTOM_LOGO):
-            storage = static_storage
-        elif default_storage.exists(settings.CUSTOM_LOGO):
-            storage = default_storage
-        else:
-            storage = None
-
-        if storage is not None:
             if as_file:
-                return f'file://{storage.path(settings.CUSTOM_LOGO)}'
-            return storage.url(settings.CUSTOM_LOGO)
+                return report.helpers.encode_file_base64(
+                    settings.CUSTOM_LOGO, get_static_file_contents(settings.CUSTOM_LOGO)
+                )
+            return static_storage.url(settings.CUSTOM_LOGO)
+        elif default_storage.exists(settings.CUSTOM_LOGO):
+            if as_file:
+                return report.helpers.encode_file_base64(
+                    settings.CUSTOM_LOGO, get_media_file_contents(settings.CUSTOM_LOGO)
+                )
+            return default_storage.url(settings.CUSTOM_LOGO)
 
     # If we have got to this point, return the default logo
     if as_file:
-        path = settings.STATIC_ROOT.joinpath('img/inventree.png')
-        return f'file://{path}'
+        return report.helpers.encode_file_base64(
+            'img/inventree.png', get_static_file_contents('img/inventree.png')
+        )
     return getStaticUrl('img/inventree.png')
 
 
@@ -311,7 +398,28 @@ def TestIfImageURL(url):
     ]
 
 
-def str2bool(text, test=True):
+def build_trusted_absolute_uri(request, path: str) -> str:
+    """Build an absolute URL for a link that is sent out of band (e.g. by email).
+
+    The scheme and host are taken from settings.SITE_URL, never from the request,
+    because the Host header is supplied by the client. Trusting it would let an
+    anonymous user get password reset or login links pointing at their own server.
+
+    If SITE_URL is not configured, fall back to the request. In that case the
+    server relies on ALLOWED_HOSTS to reject forged Host headers.
+
+    Arguments:
+        request: The current request (used only if SITE_URL is not set)
+        path: Absolute path (starting with '/') to append to the host
+    """
+    if site_url := getattr(settings, 'SITE_URL', None):
+        parts = urlsplit(site_url)
+        return f'{parts.scheme}://{parts.netloc}{path}'
+
+    return request.build_absolute_uri(path)
+
+
+def str2bool(text, test=True) -> bool:
     """Test if a string 'looks' like a boolean value.
 
     Args:
@@ -487,6 +595,30 @@ def GetExportFormats() -> list:
     return [opt[0] for opt in GetExportOptions()]
 
 
+def escape_export_value(value):
+    """Escape a value for export to a tabular data file, to prevent formula injection.
+
+    String values which start with a character that a spreadsheet application
+    may interpret as a formula are prefixed with a single quote character.
+    Non-string values are returned unchanged, as are strictly numeric
+    strings (e.g. "-222", "+1.5", "12e6"), which are not a formula risk.
+
+    Ref: https://owasp.org/www-community/attacks/CSV_Injection
+    """
+    if not isinstance(value, str):
+        return value
+
+    if value.startswith(('+', '-')) and re.fullmatch(
+        r'[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?', value
+    ):
+        return value
+
+    if value.startswith(('=', '+', '-', '@', '\t', '\r')):
+        return "'" + value
+
+    return value
+
+
 def DownloadFile(
     data, filename, content_type='application/text', inline=False
 ) -> StreamingHttpResponse:
@@ -536,29 +668,31 @@ def increment_serial_number(serial, part=None):
         incremented value, or None if incrementing could not be performed.
     """
     from InvenTree.exceptions import log_error
+    from InvenTree.ready import isReadOnlyCommand
     from plugin import PluginMixinEnum, registry
 
     # Ensure we start with a string value
     if serial is not None:
         serial = str(serial).strip()
 
-    # First, let any plugins attempt to increment the serial number
-    for plugin in registry.with_mixin(PluginMixinEnum.VALIDATION):
-        try:
-            if not hasattr(plugin, 'increment_serial_number'):
-                continue
+    if not isReadOnlyCommand():
+        # First, let any plugins attempt to increment the serial number
+        for plugin in registry.with_mixin(PluginMixinEnum.VALIDATION):
+            try:
+                if not hasattr(plugin, 'increment_serial_number'):
+                    continue
 
-            signature = inspect.signature(plugin.increment_serial_number)
+                signature = inspect.signature(plugin.increment_serial_number)
 
-            # Note: 2024-08-21 - The 'part' parameter has been added to the signature
-            if 'part' in signature.parameters:
-                result = plugin.increment_serial_number(serial, part=part)
-            else:
-                result = plugin.increment_serial_number(serial)
-            if result is not None:
-                return str(result)
-        except Exception:
-            log_error('increment_serial_number', plugin=plugin.slug)
+                # Note: 2024-08-21 - The 'part' parameter has been added to the signature
+                if 'part' in signature.parameters:
+                    result = plugin.increment_serial_number(serial, part=part)
+                else:
+                    result = plugin.increment_serial_number(serial)
+                if result is not None:
+                    return str(result)
+            except Exception:
+                log_error('increment_serial_number', plugin=plugin.slug)
 
     # If we get to here, no plugins were able to "increment" the provided serial value
     # Attempt to perform increment according to some basic rules
@@ -572,8 +706,11 @@ def extract_serial_numbers(
 
     The input string can be specified using the following concepts:
 
-    - Individual serials are separated by comma: 1, 2, 3, 6,22
-    - Sequential ranges with provided limits are separated by hyphens: 1-5, 20 - 40
+    - Individual serials are separated by comma (or whitespace): 1, 2, 3, 6,22
+    - Sequential ranges with provided limits are separated by hyphens: 1-5, 20-40
+    - Ranges must not contain whitespace (e.g. "20 - 40" is read as three separate values)
+    - If the number of supplied values matches the expected quantity, each value is used as-is
+      (i.e. "10-15" with an expected quantity of 1 yields the single serial "10-15")
     - The "next" available serial number can be specified with the tilde (~) character
     - Serial numbers can be supplied as <start>+ for getting all expected numbers starting from <start>
     - Serial numbers can be supplied as <start>+<length> for getting <length> numbers starting from <start>
@@ -612,6 +749,10 @@ def extract_serial_numbers(
         input_string = input_string.replace('~', str(next_value), 1)
         next_value = increment_serial_number(next_value, part=part)
 
+    from stock.models import StockItem
+
+    serial_max_length = int(StockItem._meta.get_field('serial').max_length)
+
     # Split input string by whitespace or comma (,) characters
     groups = re.split(r'[\s,]+', input_string)
 
@@ -631,7 +772,12 @@ def extract_serial_numbers(
         if len(serial) == 0:
             return
 
-        if serial in serials:
+        if len(serial) > serial_max_length:
+            add_error(
+                _('Serial number exceeds maximum length')
+                + f' ({serial_max_length}): {serial[:20]}...'
+            )
+        elif serial in serials:
             add_error(_('Duplicate serial') + f': {serial}')
         else:
             serials.append(serial)
@@ -881,13 +1027,13 @@ def clean_decimal(number):
 
 
 def strip_html_tags(value: str, raise_error=True, field_name=None):
-    """Strip HTML tags from an input string using the bleach library.
+    """Strip HTML tags from an input string using the nh3 library.
 
     If raise_error is True, a ValidationError will be thrown if HTML tags are detected
     """
     value = str(value).strip()
 
-    cleaned = clean(value, strip=True, tags=[], attributes=[])
+    cleaned = nh3.clean(value, tags=frozenset())
 
     # Add escaped characters back in
     replacements = {'&gt;': '>', '&lt;': '<', '&amp;': '&'}
@@ -921,65 +1067,6 @@ def remove_non_printable_characters(value: str, remove_newline=True) -> str:
         cleaned = regex.sub('', cleaned)
 
     return cleaned
-
-
-def clean_markdown(value: str) -> str:
-    """Clean a markdown string.
-
-    This function will remove javascript and other potentially harmful content from the markdown string.
-    """
-    import markdown
-
-    try:
-        markdownify_settings = settings.MARKDOWNIFY['default']
-    except (AttributeError, KeyError):
-        markdownify_settings = {}
-
-    extensions = markdownify_settings.get('MARKDOWN_EXTENSIONS', [])
-    extension_configs = markdownify_settings.get('MARKDOWN_EXTENSION_CONFIGS', {})
-
-    # Generate raw HTML from provided markdown (without sanitizing)
-    # Note: The 'html' output_format is required to generate self closing tags, e.g. <tag> instead of <tag />
-    html = markdown.markdown(
-        value or '',
-        extensions=extensions,
-        extension_configs=extension_configs,
-        output_format='html',
-    )
-
-    # Bleach settings
-    whitelist_tags = markdownify_settings.get(
-        'WHITELIST_TAGS', bleach.sanitizer.ALLOWED_TAGS
-    )
-    whitelist_attrs = markdownify_settings.get(
-        'WHITELIST_ATTRS', bleach.sanitizer.ALLOWED_ATTRIBUTES
-    )
-    whitelist_styles = markdownify_settings.get(
-        'WHITELIST_STYLES', bleach.css_sanitizer.ALLOWED_CSS_PROPERTIES
-    )
-    whitelist_protocols = markdownify_settings.get(
-        'WHITELIST_PROTOCOLS', bleach.sanitizer.ALLOWED_PROTOCOLS
-    )
-    strip = markdownify_settings.get('STRIP', True)
-
-    css_sanitizer = bleach.css_sanitizer.CSSSanitizer(
-        allowed_css_properties=whitelist_styles
-    )
-    cleaner = bleach.Cleaner(
-        tags=whitelist_tags,
-        attributes=whitelist_attrs,
-        css_sanitizer=css_sanitizer,
-        protocols=whitelist_protocols,
-        strip=strip,
-    )
-
-    # Clean the HTML content (for comparison). This must be the same as the original content
-    clean_html = cleaner.clean(html)
-
-    if html != clean_html:
-        raise ValidationError(_('Data contains prohibited markdown content'))
-
-    return value
 
 
 def hash_barcode(barcode_data: str) -> str:
@@ -1155,8 +1242,7 @@ def pui_url(subpath: str) -> str:
 
 def plugins_info(*args, **kwargs):
     """Return information about activated plugins."""
-    from plugin import PluginMixinEnum
-    from plugin.registry import registry
+    from plugin import PluginMixinEnum, registry
 
     # Check if plugins are even enabled
     if not settings.PLUGINS_ENABLED:
@@ -1169,3 +1255,100 @@ def plugins_info(*args, **kwargs):
     return [
         {'name': plg.name, 'slug': plg.slug, 'version': plg.version} for plg in plugins
     ]
+
+
+def plugins_disabled_mixins() -> list[dict]:
+    """Return information about active plugins which rely on a globally disabled integration.
+
+    Some plugin mixins only have an effect if the matching global setting is enabled
+    (e.g. a plugin which uses the UrlsMixin requires the 'ENABLE_PLUGINS_URL' setting).
+    If the setting is disabled, the plugin silently "does nothing" for that mixin -
+    which is hard to diagnose for an administrator.
+
+    Returns:
+        list: One entry for each (plugin, mixin) combination which is not operational
+    """
+    from common.settings import get_global_setting
+    from plugin import PluginMixinEnum, registry
+
+    # Check if plugins are even enabled
+    if not settings.PLUGINS_ENABLED:
+        return []
+
+    # Map each "gated" mixin to the global setting which enables it
+    mixin_settings = {
+        PluginMixinEnum.APP: 'ENABLE_PLUGINS_APP',
+        PluginMixinEnum.EVENTS: 'ENABLE_PLUGINS_EVENTS',
+        PluginMixinEnum.MAIL: 'ENABLE_PLUGINS_MAILS',
+        PluginMixinEnum.SCHEDULE: 'ENABLE_PLUGINS_SCHEDULE',
+        PluginMixinEnum.URLS: 'ENABLE_PLUGINS_URL',
+        PluginMixinEnum.USER_INTERFACE: 'ENABLE_PLUGINS_INTERFACE',
+    }
+
+    # Use the "effective" setting value (which respects any overrides),
+    # to match the value which is used when the mixins are activated
+    enabled_settings = {
+        setting
+        for setting in mixin_settings.values()
+        if str2bool(get_global_setting(setting, False, create=False))
+    }
+
+    disabled_mixins = {
+        mixin: setting
+        for mixin, setting in mixin_settings.items()
+        if setting not in enabled_settings
+    }
+
+    if not disabled_mixins:
+        return []
+
+    results = []
+
+    # Only active plugins which actually make use of the mixin are reported
+    for plg in registry.with_mixin(PluginMixinEnum.BASE, active=True):
+        for mixin, setting in disabled_mixins.items():
+            try:
+                if not plg.mixin_enabled(mixin):
+                    continue
+            except Exception:
+                continue
+
+            results.append({
+                'plugin': plg.slug,
+                # The plugin name may be a lazily translated string
+                'name': str(plg.name),
+                'mixin': str(mixin.value),
+                'setting': setting,
+            })
+
+    return results
+
+
+def sanitize_token(token_value: str, front=8, back=12) -> str:
+    """Sanitize a token by replacing the middle characters with asterisks.
+
+    Args:
+        token_value: The token string to sanitize
+        front: Number of characters to show at the start of the token (default = 8)
+        back: Number of characters to show at the end of the token (default = 12)
+
+    Returns:
+        The sanitized token string
+
+    Note:
+        Values too short to keep the 'front' and 'back' sections visible
+        are almost entirely masked, so that the full value is never exposed.
+    """
+    length = len(token_value)
+
+    if length <= front + back:
+        visible = min(front, length // 4)
+        return token_value[:visible] + '*' * (length - visible)
+
+    middle = length - (front + back)
+    return token_value[:front] + '*' * middle + token_value[-back:]
+
+
+def get_api_token_pepper() -> str:
+    """Return the secret 'pepper' used to compute v2 tokens."""
+    return settings.SECRET_KEY

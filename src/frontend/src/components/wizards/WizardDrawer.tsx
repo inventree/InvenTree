@@ -1,3 +1,5 @@
+import { Boundary } from '@lib/components/Boundary';
+import { StylishText } from '@lib/components/StylishText';
 import { t } from '@lingui/core/macro';
 import {
   ActionIcon,
@@ -16,8 +18,6 @@ import {
   IconCircleCheck
 } from '@tabler/icons-react';
 import { type ReactNode, useCallback, useMemo } from 'react';
-import { Boundary } from '../Boundary';
-import { StylishText } from '../items/StylishText';
 
 /**
  * Progress stepper displayed at the top of the wizard drawer.
@@ -27,12 +27,12 @@ function WizardProgressStepper({
   steps,
   onSelectStep,
   disableManualStepChange = false
-}: {
+}: Readonly<{
   currentStep: number;
   steps: string[];
   onSelectStep: (step: number) => void;
   disableManualStepChange?: boolean;
-}) {
+}>) {
   if (!steps || steps.length == 0) {
     return null;
   }
@@ -134,7 +134,7 @@ export default function WizardDrawer({
   onNextStep,
   onPreviousStep,
   disableManualStepChange
-}: {
+}: Readonly<{
   title: string;
   currentStep: number;
   steps: string[];
@@ -144,7 +144,7 @@ export default function WizardDrawer({
   onNextStep?: () => void;
   onPreviousStep?: () => void;
   disableManualStepChange?: boolean;
-}) {
+}>) {
   const titleBlock: ReactNode = useMemo(() => {
     return (
       <Stack gap='xs' style={{ width: '100%' }}>

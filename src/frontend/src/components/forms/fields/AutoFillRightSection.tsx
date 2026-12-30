@@ -14,13 +14,13 @@ export default function AutoFillRightSection({
   fieldName,
   definition,
   onChange
-}: {
+}: Readonly<{
   value: any;
   fieldName: string;
   definition: any;
   placeholderAutofill?: boolean;
   onChange: (value: any) => void;
-}) {
+}>) {
   if (definition.rightSection) {
     // Use the specified override value
     return definition.rightSection;
@@ -59,10 +59,10 @@ export default function AutoFillRightSection({
 export function AutoFillWarning({
   fieldName,
   message
-}: {
+}: Readonly<{
   fieldName: string;
   message: string;
-}) {
+}>) {
   return (
     <Tooltip label={message} position='top-end'>
       <IconExclamationMark

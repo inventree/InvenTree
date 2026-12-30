@@ -243,6 +243,19 @@ class BarcodeSOAllocateSerializer(BarcodeSerializer):
 
         return shipment
 
-    quantity = serializers.IntegerField(
-        required=False, help_text=_('Quantity to allocate')
+    quantity = serializers.DecimalField(
+        max_digits=15,
+        decimal_places=5,
+        required=False,
+        help_text=_('Quantity to allocate'),
     )
+
+    def validate_quantity(self, quantity):
+        """Ensure that the provided quantity is greater than zero.
+
+        Fractional quantities (e.g. 0.5) are permitted.
+        """
+        if quantity is not None and quantity <= 0:
+            raise ValidationError(_('Quantity must be greater than zero'))
+
+        return quantity

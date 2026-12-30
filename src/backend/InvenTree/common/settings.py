@@ -13,6 +13,19 @@ import InvenTree.ready
 logger = structlog.get_logger('inventree')
 
 
+def plugin_setting_overrides(slug: str) -> dict:
+    """Return a dictionary of plugin setting overrides for the given plugin slug.
+
+    These values are set via environment variables or configuration file.
+    """
+    from django.conf import settings
+
+    if hasattr(settings, 'PLUGIN_SETTING_OVERRIDES'):
+        return settings.PLUGIN_SETTING_OVERRIDES.get(slug, {}) or {}
+
+    return {}
+
+
 def global_setting_overrides() -> dict:
     """Return a dictionary of global settings overrides.
 
@@ -26,17 +39,57 @@ def global_setting_overrides() -> dict:
     return {}
 
 
-def get_global_setting(key, backup_value=None, environment_key=None, **kwargs):
-    """Return the value of a global setting using the provided key."""
+def get_global_setting(
+    key,
+    backup_value=None,
+    environment_key=None,
+    *,
+    create: Optional[bool] = None,
+    cache: Optional[bool] = None,
+    **unexpected,
+):
+    """Return the value of a global setting using the provided key.
+
+    Arguments:
+        key: The setting key
+        backup_value: Value to return if the setting is not found (defaults to the setting default)
+        environment_key: Environment variable which, if set, overrides the setting value
+        create: Create the setting in the database if it does not exist (default = True)
+        cache: Use the global cache for the lookup (default = GLOBAL_CACHE_ENABLED)
+
+    Any other keyword arguments are ignored (with a warning). They are not
+    forwarded, as they would otherwise become part of the setting cache key,
+    resulting in a stale cache entry which is never refreshed when the setting is saved.
+    """
+    import InvenTree.ready
     from common.models import InvenTreeSetting
+
+    if unexpected:
+        logger.warning(
+            'get_global_setting: ignoring unexpected arguments %s for setting %s',
+            sorted(unexpected.keys()),
+            key,
+        )
 
     if environment_key:
         value = environ.get(environment_key)
         if value:
             return value
 
+    kwargs = {}
+
     if backup_value is not None:
         kwargs['backup_value'] = backup_value
+
+    if create is not None:
+        kwargs['create'] = create
+
+    if cache is not None:
+        kwargs['cache'] = cache
+
+    # Prevent database writes if we are in a read-only command
+    if InvenTree.ready.isReadOnlyCommand():
+        kwargs['create'] = False
 
     return InvenTreeSetting.get_setting(key, **kwargs)
 
@@ -52,6 +105,12 @@ def set_global_setting(key, value, change_user=None, create=True, **kwargs):
 
     kwargs['change_user'] = change_user
     kwargs['create'] = create
+
+    if get_global_setting(key, create=False, cache=False) == value:
+        logger.debug(
+            f'Global setting "{key}" already has the desired value, no update needed'
+        )
+        return True
 
     return InvenTreeSetting.set_setting(key, value, **kwargs)
 
@@ -70,11 +129,11 @@ def set_global_warning(key: str, options: Optional[dict] = None) -> bool:
         key (str): The key for the warning.
         options (dict or bool): Options for the warning, or True to set a default warning.
 
-    Raises:
-        ValueError: If the key is not provided.
-
     Returns:
         bool: True if the warning was checked / set successfully, False if no check was performed.
+
+    Raises:
+        ValueError: If the key is not provided.
     """
     if not key:
         raise ValueError('Key must be provided for global warning setting.')
@@ -111,19 +170,3 @@ def set_global_warning(key: str, options: Optional[dict] = None) -> bool:
             SystemSetId.GLOBAL_WARNING, global_dict_val, change_user=None, create=True
         )
     return True
-
-
-def stock_expiry_enabled():
-    """Returns True if the stock expiry feature is enabled."""
-    from common.models import InvenTreeSetting
-
-    return InvenTreeSetting.get_setting('STOCK_ENABLE_EXPIRY', False, create=False)
-
-
-def prevent_build_output_complete_on_incompleted_tests():
-    """Returns True if the completion of the build outputs is disabled until the required tests are passed."""
-    from common.models import InvenTreeSetting
-
-    return InvenTreeSetting.get_setting(
-        'PREVENT_BUILD_COMPLETION_HAVING_INCOMPLETED_TESTS', False, create=False
-    )

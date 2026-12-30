@@ -2,7 +2,8 @@
 
 import io
 import json
-import time
+import os
+import uuid
 from datetime import timedelta
 from http import HTTPStatus
 from unittest import mock
@@ -15,10 +16,13 @@ from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import transaction
 from django.test import Client, TestCase
 from django.test.utils import override_settings
 from django.urls import reverse
+from django.utils import timezone
 
+import requests_mock
 from PIL import Image
 
 import common.validators
@@ -42,6 +46,7 @@ from .models import (
     InvenTreeCustomUserStateModel,
     InvenTreeSetting,
     InvenTreeUserSetting,
+    Note,
     NotesImage,
     NotificationEntry,
     NotificationMessage,
@@ -52,6 +57,7 @@ from .models import (
     WebhookEndpoint,
     WebhookMessage,
 )
+from .tasks import delete_old_notes_images
 
 CONTENT_TYPE_JSON = 'application/json'
 
@@ -86,6 +92,11 @@ class AttachmentTest(InvenTreeAPITestCase):
         }
 
         for fn, expected in filenames.items():
+            expected_path = f'attachments/part/{part.pk}/{expected}'
+            # Remove the file if it already exists (i.e. from a previous test run)
+            if default_storage.exists(expected_path):
+                default_storage.delete(expected_path)
+
             attachment = Attachment.objects.create(
                 attachment=self.generate_file(fn),
                 comment=f'Testing filename: {fn}',
@@ -93,7 +104,6 @@ class AttachmentTest(InvenTreeAPITestCase):
                 model_id=part.pk,
             )
 
-            expected_path = f'attachments/part/{part.pk}/{expected}'
             self.assertEqual(attachment.attachment.name, expected_path)
             self.assertEqual(attachment.file_size, 15)
 
@@ -218,6 +228,94 @@ class AttachmentTest(InvenTreeAPITestCase):
         self.assertIs(type(url), str)
         self.assertIn(f'/media/attachments/part/{part.pk}/test', url)
 
+    def test_generate_thumbnail_location(self):
+        """Test that a generated thumbnail is stored alongside its attachment file.
+
+        Regression test: thumbnails were previously saved to the top-level media
+        root, rather than in the same directory as the attachment they belong to.
+        """
+        part = Part.objects.first()
+
+        # Build a minimal valid PNG in memory
+        img_obj = Image.new('RGB', (10, 10), color='blue')
+        with io.BytesIO() as buf:
+            img_obj.save(buf, format='PNG')
+            png_bytes = buf.getvalue()
+
+        attachment = Attachment.objects.create(
+            attachment=ContentFile(png_bytes, 'thumbnail_location.png'),
+            comment='Testing thumbnail location',
+            model_type='part',
+            model_id=part.pk,
+        )
+
+        # The 'create' call offloads a task which generates the thumbnail synchronously
+        # (as no worker is running in the test environment), on a *separate* model
+        # instance - refresh from the DB to pick up those changes
+        attachment.refresh_from_db()
+
+        self.assertTrue(attachment.is_image)
+        self.assertTrue(attachment.thumbnail)
+        self.assertTrue(default_storage.exists(attachment.thumbnail.name))
+
+        attachment_dir = os.path.dirname(attachment.attachment.name)
+        thumbnail_dir = os.path.dirname(attachment.thumbnail.name)
+
+        self.assertEqual(attachment_dir, thumbnail_dir)
+        self.assertEqual(
+            os.path.basename(attachment.thumbnail.name),
+            f'thumb_{os.path.basename(attachment.attachment.name)}',
+        )
+
+        # Cleanup uploaded files to prevent them sticking around
+        attachment_path = attachment.attachment.name
+        thumbnail_path = attachment.thumbnail.name
+        attachment.delete()
+
+        for path in (attachment_path, thumbnail_path):
+            if default_storage.exists(path):
+                default_storage.delete(path)
+
+    def test_str_representation(self):
+        """Test the __str__ method of the Attachment model.
+
+        - If a file is attached, the string representation should be the file basename.
+        - If only a link is provided (no file), the string representation should be the link.
+        - If neither is set, fall back to the default django representation.
+        """
+        part = Part.objects.first()
+
+        # Case 1: Attachment has an uploaded file - string is the file basename
+        attachment = Attachment.objects.create(
+            attachment=self.generate_file('test.txt'),
+            comment='File attachment',
+            model_type='part',
+            model_id=part.pk,
+        )
+
+        self.assertTrue(str(attachment).startswith('test'))
+        self.assertTrue(str(attachment).endswith('.txt'))
+        self.assertEqual(str(attachment), os.path.basename(attachment.attachment.name))
+
+        # Case 2: Attachment has only a link (no uploaded file) - string is the link
+        link = 'https://www.example.org'
+        attachment = Attachment.objects.create(
+            link=link, comment='Link attachment', model_type='part', model_id=part.pk
+        )
+
+        self.assertEqual(str(attachment), link)
+
+        # Case 3: Attachment has neither a file nor a link set
+        # (bypass 'save' to skip the validation which requires one of these fields)
+        attachment = Attachment(
+            comment='Empty attachment', model_type='part', model_id=part.pk
+        )
+
+        self.assertFalse(attachment.attachment)
+        self.assertFalse(attachment.link)
+        self.assertEqual(str(attachment), super(Attachment, attachment).__str__())
+        self.assertEqual(str(attachment), f'Attachment object ({attachment.pk})')
+
 
 class SettingsTest(InvenTreeTestCase):
     """Tests for the 'settings' model."""
@@ -300,7 +398,7 @@ class SettingsTest(InvenTreeTestCase):
         result = InvenTreeSetting.allValues()
         self.assertIn('INVENTREE_INSTANCE', result)
         self.assertIn('PART_COPY_TESTS', result)
-        self.assertIn('STOCK_OWNERSHIP_CONTROL', result)
+        self.assertIn('STOCK_ENABLE_EXPIRY', result)
         self.assertIn('SIGNUP_GROUP', result)
         self.assertIn('SERVER_RESTART_REQUIRED', result)
 
@@ -405,11 +503,14 @@ class SettingsTest(InvenTreeTestCase):
             'hidden',
             'choices',
             'units',
+            'model',
+            'model_filters',
             'requires_restart',
             'after_save',
             'before_save',
             'confirm',
             'confirm_text',
+            'flags',
         ]
 
         for k in setting:
@@ -570,6 +671,23 @@ class SettingsTest(InvenTreeTestCase):
 class GlobalSettingsApiTest(InvenTreeAPITestCase):
     """Tests for the global settings API."""
 
+    def test_regional_locale_setting(self):
+        """Validate a string locale without altering existing date/week defaults."""
+        url = reverse('api-global-setting-detail', kwargs={'key': 'REGIONAL_LOCALE'})
+        response = self.patch(url, {'value': 'en_NL'})
+        self.assertEqual(response.data['value'], 'en-NL')
+        self.assertFalse(response.data['choices'])
+        self.patch(url, {'value': 'xx-ZZ'}, expected_code=400)
+        self.assertEqual(self.get(url).data['value'], 'en-NL')
+        self.assertEqual(InvenTreeSetting.get_setting('REGIONAL_LOCALE'), 'en-NL')
+        self.assertEqual(self.patch(url, {'value': ''}).data['value'], '')
+        self.assertEqual(self.patch(url, {'value': None}).data['value'], '')
+        self.assertEqual(InvenTreeSetting.get_setting('WEEK_STARTS_ON'), '1')
+        self.assertEqual(
+            InvenTreeUserSetting.get_setting('DATE_DISPLAY_FORMAT', user=self.user),
+            'YYYY-MM-DD',
+        )
+
     def setUp(self):
         """Ensure cache is cleared as part of test setup."""
         cache.clear()
@@ -655,6 +773,30 @@ class GlobalSettingsApiTest(InvenTreeAPITestCase):
         # There should be no user sessions now
         self.assertEqual(self.user.usersession_set.count(), 0)
 
+    def test_model_filters(self):
+        """Test that model-backed settings expose their model filters."""
+        for key, model_name, filters in [
+            (
+                'INVENTREE_DEFAULT_INTERNAL_COMPANY',
+                'company.company',
+                {'is_internal': True},
+            ),
+            (
+                'PURCHASEORDER_DEFAULT_RECEIVE_LOCATION',
+                'stock.stocklocation',
+                {'structural': False},
+            ),
+        ]:
+            url = reverse('api-global-setting-detail', kwargs={'key': key})
+            response = self.get(url, expected_code=200)
+
+            self.assertEqual(response.data['model_name'], model_name)
+            self.assertEqual(response.data['model_filters'], filters)
+
+        # Settings without a model have no filters
+        url = reverse('api-global-setting-detail', kwargs={'key': 'INVENTREE_INSTANCE'})
+        self.assertIsNone(self.get(url, expected_code=200).data['model_filters'])
+
     def test_api_detail(self):
         """Test that we can access the detail view for a setting based on the <key>."""
         # These keys are invalid, and should return 404
@@ -732,7 +874,9 @@ class UserSettingsApiTest(InvenTreeAPITestCase):
         )
 
         # Check the detail API endpoint
-        url = reverse('api-user-setting-detail', kwargs={'key': 'LABEL_INLINE'})
+        url = reverse(
+            'api-user-setting-detail', kwargs={'key': 'SEARCH_PREVIEW_SHOW_PARTS'}
+        )
         self.get(url, expected_code=401)
 
     def test_user_settings_api_list(self):
@@ -740,6 +884,32 @@ class UserSettingsApiTest(InvenTreeAPITestCase):
         url = reverse('api-user-setting-list')
 
         self.get(url, expected_code=200)
+
+    def test_build_default_values_race(self):
+        """Test that building default values tolerates keys created concurrently."""
+        key = 'DISPLAY_HISTORY_TAB'
+
+        InvenTreeUserSetting.objects.create(key=key, value='True', user=self.user)
+
+        # Simulate another request creating the key after the existing keys are checked
+        mock_qs = mock.Mock()
+        mock_qs.values_list.return_value = []
+
+        with (
+            mock.patch.object(
+                InvenTreeUserSetting.objects, 'filter', return_value=mock_qs
+            ),
+            self.assertNoLogs(logger='inventree', level='ERROR'),
+        ):
+            InvenTreeUserSetting.build_default_values(user=self.user)
+
+        settings = InvenTreeUserSetting.objects.filter(user=self.user)
+
+        self.assertEqual(settings.filter(key=key).count(), 1)
+        self.assertEqual(
+            set(settings.values_list('key', flat=True)),
+            {k for k in InvenTreeUserSetting.SETTINGS if not k.startswith('_')},
+        )
 
     def test_user_setting_invalid(self):
         """Test a user setting with an invalid key."""
@@ -749,7 +919,7 @@ class UserSettingsApiTest(InvenTreeAPITestCase):
 
     def test_user_setting_init(self):
         """Test we can retrieve a setting which has not yet been initialized."""
-        key = 'LABEL_INLINE'
+        key = 'SEARCH_PREVIEW_SHOW_PARTS'
 
         # Ensure it does not actually exist in the database
         self.assertFalse(InvenTreeUserSetting.objects.filter(key=key).exists())
@@ -1010,11 +1180,11 @@ class PluginSettingsApiTest(PluginMixin, InvenTreeAPITestCase):
 class PluginUserSettingsApiTest(PluginMixin, InvenTreeAPITestCase):
     """Tests for the plugin user settings API."""
 
-    def setUp(self):
-        """Ensure plugin is activated."""
+    @classmethod
+    def setUpTestData(cls):
+        """Ensure plugin is activated (once for the whole class)."""
+        super().setUpTestData()
         registry.set_plugin_state('sample', True)
-
-        super().setUp()
 
     def test_user_setting_list(self):
         """Test the plugin user setting list API."""
@@ -1106,6 +1276,41 @@ class TaskListApiTests(InvenTreeAPITestCase):
 
         for task in response.data:
             self.assertEqual(task['name'], 'time.sleep')
+
+    def test_task_detail(self):
+        """Test the BackgroundTaskDetail API endpoint."""
+        from InvenTree.tasks import offload_task
+
+        # Force run a task
+        result = offload_task('fake_module.test_task', force_sync=True)
+        self.assertFalse(result)
+        self.assertEqual(type(result), bool)
+
+        # Schedule a dummy task - and ensure it offloads to the worker
+        task_id = offload_task('fake_module.test_task', force_async=True)
+        self.assertIsNotNone(task_id)
+        self.assertEqual(type(task_id), str)
+
+        url = reverse('api-task-detail', kwargs={'task_id': task_id})
+
+        data = self.get(url, expected_code=200).data
+
+        self.assertEqual(data['task_id'], task_id)
+        self.assertTrue(data['exists'])
+        self.assertTrue(data['pending'])
+        self.assertFalse(data['complete'])
+        self.assertFalse(data['success'])
+
+        # Perform a lookup for a non-existent task
+        url = reverse('api-task-detail', kwargs={'task_id': 'doesnotexist'})
+
+        data = self.get(url, expected_code=404).data
+
+        self.assertEqual(data['task_id'], 'doesnotexist')
+        self.assertFalse(data['exists'])
+        self.assertFalse(data['pending'])
+        self.assertFalse(data['complete'])
+        self.assertFalse(data['success'])
 
 
 class WebhookMessageTests(TestCase):
@@ -1253,6 +1458,18 @@ class NotificationTest(InvenTreeAPITestCase):
 
         self.assertTrue(NotificationEntry.check_recent('test.notification', 1, delta))
 
+    def test_uuid_notification_entry(self):
+        """Notification entries support objects with UUID primary keys."""
+        notification_uid = uuid.uuid4()
+
+        NotificationEntry.notify('test.uuid_notification', notification_uid)
+
+        self.assertTrue(
+            NotificationEntry.check_recent(
+                'test.uuid_notification', notification_uid, timedelta(days=1)
+            )
+        )
+
     def test_api_list(self):
         """Test list URL."""
         url = reverse('api-notifications-list')
@@ -1269,11 +1486,40 @@ class NotificationTest(InvenTreeAPITestCase):
 
         self.assertEqual(
             response.data['description'],
-            'List view for all notifications of the current user.',
+            'Notifications for the current user.\n\n- User can only view / delete their own notification objects',
         )
 
         # POST action should fail (not allowed)
         response = self.post(url, {}, expected_code=405)
+
+    def test_api_read(self):
+        """Test that NotificationMessage can be marked as read."""
+        # Create a notification message
+        NotificationMessage.objects.create(
+            user=self.user,
+            category='test',
+            message='This is a test notification',
+            target_object=self.user,
+        )
+        user2 = get_user_model().objects.get(pk=2)
+        NotificationMessage.objects.create(
+            user=user2,
+            category='test',
+            message='This is a second test notification',
+            target_object=user2,
+        )
+
+        url = reverse('api-notifications-list')
+        self.assertEqual(NotificationMessage.objects.filter(read=True).count(), 0)
+        self.assertEqual(len(self.get(url, expected_code=200).data), 1)
+
+        # Read with readall endpoint
+        self.post(reverse('api-notifications-readall'), {}, expected_code=200)
+
+        self.assertEqual(NotificationMessage.objects.filter(read=True).count(), 1)
+        self.assertEqual(len(self.get(url, expected_code=200).data), 1)
+        # filtered by read status should be 0
+        self.assertEqual(len(self.get(url, {'read': False}, expected_code=200).data), 0)
 
     def test_bulk_delete(self):
         """Tests for bulk deletion of user notifications."""
@@ -1317,12 +1563,18 @@ class NotificationTest(InvenTreeAPITestCase):
 
         # Now, let's bulk delete all 'unread' notifications via the API,
         # but only associated with the logged in user
-        response = self.delete(url, {'filters': {'read': False}}, expected_code=200)
+        read_notifications = NotificationMessage.objects.filter(read=True)
+        response = self.delete(
+            url, {'items': [ntf.pk for ntf in read_notifications]}, expected_code=200
+        )
 
-        # Only 7 notifications should have been deleted,
+        # Only 3 notifications should have been deleted,
         # as the notifications associated with other users must remain untouched
-        self.assertEqual(NotificationMessage.objects.count(), 13)
-        self.assertEqual(NotificationMessage.objects.filter(user=self.user).count(), 3)
+        self.assertEqual(NotificationMessage.objects.count(), 17)
+        self.assertEqual(NotificationMessage.objects.filter(user=self.user).count(), 7)
+        self.assertEqual(
+            NotificationMessage.objects.filter(user=self.user, read=True).count(), 0
+        )
 
     def test_simple(self):
         """Test that a simple notification can be created."""
@@ -1525,34 +1777,128 @@ class CurrencyAPITests(InvenTreeAPITestCase):
         self.assertIn('base_currency', response.data)
         self.assertIn('exchange_rates', response.data)
 
-    def test_refresh_endpoint(self):
-        """Call the 'refresh currencies' endpoint."""
+    @requests_mock.Mocker()
+    def test_refresh_endpoint(self, m):
+        """Call the 'refresh currencies' endpoint.
+
+        The background worker is not running, so the update is performed immediately.
+        """
         from djmoney.contrib.exchange.models import Rate
+
+        url = reverse('api-currency-refresh')
 
         # Delete any existing exchange rate data
         Rate.objects.all().delete()
 
-        # Updating via the external exchange may not work every time
-        for _idx in range(5):
-            self.post(
-                reverse('api-currency-refresh'), expected_code=200, max_query_time=30
-            )
+        m.get(
+            'https://api.frankfurter.dev/v2/rates',
+            json=[
+                {'base': 'USD', 'quote': code, 'rate': 1.5}
+                for code in ['AUD', 'CAD', 'EUR']
+            ],
+        )
 
-            # There should be some new exchange rate objects now
-            if Rate.objects.all().exists():
-                # Exit early
-                return
+        response = self.post(url, expected_code=200)
 
-            # Delay and try again - might have problems with exchange rate endpoint
-            time.sleep(10)  # pragma: no cover
+        # The response describes the (completed) task
+        self.assertTrue(response.data['complete'])
+        self.assertTrue(response.data['success'])
+        self.assertEqual(response.data['task_id'], '')
 
-        raise TimeoutError(
-            'Could not refresh currency exchange data after 5 attempts'
-        )  # pragma: no cover
+        # There should be some new exchange rate objects now
+        self.assertTrue(Rate.objects.filter(currency='AUD').exists())
+
+        # A failed update is reported - and the existing rates are kept
+        m.get('https://api.frankfurter.dev/v2/rates', status_code=503)
+
+        response = self.post(url, expected_code=200)
+
+        self.assertTrue(response.data['complete'])
+        self.assertFalse(response.data['success'])
+        self.assertTrue(Rate.objects.filter(currency='AUD').exists())
+
+    def test_refresh_offloaded(self):
+        """With a background worker, the refresh is offloaded and the task ID returned."""
+        from InvenTree.tasks import refresh_exchange_rates
+
+        url = reverse('api-currency-refresh')
+
+        with mock.patch(
+            'InvenTree.tasks.offload_task', return_value='abc123'
+        ) as offload:
+            response = self.post(url, expected_code=404)
+
+        offload.assert_called_once_with(refresh_exchange_rates, group='currency')
+
+        # The task is not known to this (test) database: reported as not found
+        self.assertEqual(response.data['task_id'], 'abc123')
+        self.assertFalse(response.data['complete'])
+
+    def test_refresh_task(self):
+        """The refresh task fails if no exchange rates are stored."""
+        from InvenTree.tasks import refresh_exchange_rates
+
+        with mock.patch('InvenTree.tasks.update_exchange_rates', return_value=True):
+            refresh_exchange_rates()
+
+        for result in (False, None):
+            with (
+                mock.patch(
+                    'InvenTree.tasks.update_exchange_rates', return_value=result
+                ),
+                self.assertRaises(ValueError),
+            ):
+                refresh_exchange_rates()
 
 
 class NotesImageTest(InvenTreeAPITestCase):
     """Tests for uploading images to be used in markdown notes."""
+
+    def test_rollback_preserves_image_files(self):
+        """Rolled-back note edits and cascaded deletions preserve image files."""
+        for action in ['edit', 'delete_note', 'delete_part']:
+            with self.subTest(action=action):
+                part = Part.objects.create(name=f'Rollback {action}', active=False)
+                note = Note.objects.create(
+                    model_type=ContentType.objects.get_for_model(Part),
+                    model_id=part.pk,
+                    title='Rollback image cleanup',
+                )
+                with io.BytesIO() as buf:
+                    Image.new('RGB', (2, 2)).save(buf, format='PNG')
+                    image = NotesImage.objects.create(
+                        note=note,
+                        image=ContentFile(
+                            buf.getvalue(), name=f'rollback_{action}.png'
+                        ),
+                    )
+                note.content = f'<p>Image</p><img src="{image.image.url}">'
+                note.save()
+                part_pk, note_pk, image_pk = part.pk, note.pk, image.pk
+                original_content = note.content
+                image_name = image.image.name
+
+                with self.captureOnCommitCallbacks(execute=True):
+                    with self.assertRaisesMessage(ValueError, 'Abort transaction'):
+                        with transaction.atomic():
+                            if action == 'edit':
+                                note.content = '<p>Image removed</p>'
+                                note.save()
+                            elif action == 'delete_note':
+                                note.delete()
+                            else:
+                                part.delete()
+                            self.assertFalse(
+                                NotesImage.objects.filter(pk=image_pk).exists()
+                            )
+                            raise ValueError('Abort transaction')
+
+                self.assertTrue(Part.objects.filter(pk=part_pk).exists())
+                self.assertEqual(Note.objects.get(pk=note_pk).content, original_content)
+                self.assertEqual(
+                    NotesImage.objects.get(pk=image_pk).image.name, image_name
+                )
+                self.assertTrue(default_storage.exists(image_name))
 
     def test_invalid_files(self):
         """Test that invalid files are rejected."""
@@ -1589,30 +1935,231 @@ class NotesImageTest(InvenTreeAPITestCase):
         # Check that no extra database entries have been created
         self.assertEqual(NotesImage.objects.count(), n)
 
-    def test_valid_image(self):
-        """Test upload of a valid image file."""
-        n = NotesImage.objects.count()
+    def test_image_cleanup(self):
+        """Images no longer referenced in note content are deleted when the note is saved.
 
-        # Construct a simple image file
-        image = Image.new('RGB', (100, 100), color='red')
+        Specifically:
+        - An image removed from the content is deleted (DB record and file on disk)
+        - An image still referenced in the content is preserved (DB record and file on disk)
+        """
+        part = Part.objects.create(
+            name='Note Cleanup Test Part', description='Part for image-cleanup test'
+        )
+        part_ct = ContentType.objects.get_for_model(Part)
 
-        with io.BytesIO() as output:
-            image.save(output, format='PNG')
-            contents = output.getvalue()
+        note = Note(
+            model_type=part_ct,
+            model_id=part.pk,
+            title='Image Cleanup Test Note',
+            content='initial',
+        )
+        note.save()
 
-        self.post(
-            reverse('api-notes-image-list'),
-            data={
-                'image': SimpleUploadedFile(
-                    'test.png', contents, content_type='image/png'
-                )
-            },
-            format='multipart',
-            expected_code=201,
+        # Build a minimal valid PNG in memory
+        img_obj = Image.new('RGB', (10, 10), color='blue')
+        with io.BytesIO() as buf:
+            img_obj.save(buf, format='PNG')
+            png_bytes = buf.getvalue()
+
+        # Attach two images to the note
+        ni1 = NotesImage(note=note)
+        ni1.image.save('cleanup_keep.png', ContentFile(png_bytes))
+
+        ni2 = NotesImage(note=note)
+        ni2.image.save('cleanup_remove.png', ContentFile(png_bytes))
+
+        url1, url2 = ni1.image.url, ni2.image.url
+        name1, name2 = ni1.image.name, ni2.image.name
+
+        # Both records and files exist before any content-driven cleanup
+        self.assertEqual(note.images.count(), 2)
+        self.assertTrue(default_storage.exists(name1))
+        self.assertTrue(default_storage.exists(name2))
+
+        # Save with content that references both images — nothing should be removed
+        note.content = f'<img src="{url1}"><img src="{url2}">'
+        note.save()
+        self.assertEqual(note.images.count(), 2)
+        self.assertTrue(default_storage.exists(name1))
+        self.assertTrue(default_storage.exists(name2))
+
+        # Remove the second image from the content and save
+        note.content = f'<img src="{url1}">'
+        with self.captureOnCommitCallbacks(execute=True):
+            note.save()
+
+        # The removed image must be gone from both the DB and the file system
+        self.assertFalse(NotesImage.objects.filter(pk=ni2.pk).exists())
+        self.assertFalse(default_storage.exists(name2))
+
+        # The retained image must still exist in both the DB and the file system
+        self.assertTrue(NotesImage.objects.filter(pk=ni1.pk).exists())
+        self.assertTrue(default_storage.exists(name1))
+
+    def test_image_cleanup_on_cascade_delete(self):
+        """Images are removed from storage when their note is deleted via a cascade.
+
+        InvenTreeNoteMixin.delete() (and Note.delete()'s own cascade to its images) delete
+        notes/images via Django's deletion Collector, not by calling NotesImage.delete() on
+        each instance directly - the collector never invokes an overridden Model.delete()
+        on cascaded objects, only its pre_delete/post_delete signals. This exercises that
+        path specifically, rather than test_image_cleanup's direct note.save()-driven cleanup.
+        """
+        part = Part.objects.create(
+            name='Cascade Delete Cleanup Test Part',
+            description='Part for cascade-delete image-cleanup test',
+            active=False,  # Part.delete() refuses to delete an active part
+        )
+        part_ct = ContentType.objects.get_for_model(Part)
+
+        note = Note(
+            model_type=part_ct, model_id=part.pk, title='Cascade Test Note', content=''
+        )
+        note.save()
+
+        img_obj = Image.new('RGB', (10, 10), color='red')
+        with io.BytesIO() as buf:
+            img_obj.save(buf, format='PNG')
+            png_bytes = buf.getvalue()
+
+        ni = NotesImage(note=note)
+        ni.image.save('cascade_cleanup.png', ContentFile(png_bytes))
+        image_name = ni.image.name
+
+        self.assertTrue(default_storage.exists(image_name))
+
+        # Delete the *part*, not the note or image directly - this cascades
+        # Part -> InvenTreeNoteMixin.delete() -> Note -> NotesImage
+        with self.captureOnCommitCallbacks(execute=True):
+            part.delete()
+
+        self.assertFalse(NotesImage.objects.filter(pk=ni.pk).exists())
+        self.assertFalse(Note.objects.filter(pk=note.pk).exists())
+        self.assertFalse(default_storage.exists(image_name))
+
+    def test_copy_notes_with_images(self):
+        """Images are duplicated (file + DB record) when copy_notes_from is called.
+
+        Specifically:
+        - New NotesImage records are created pointing to the new notes
+        - The image files are physically copied (independent from the source)
+        - The new note content references the new image URLs, not the old ones
+        - Deleting the source note does not affect the copied note's images
+        """
+        # Build a minimal valid PNG in memory
+        img_obj = Image.new('RGB', (10, 10), color='green')
+        with io.BytesIO() as buf:
+            img_obj.save(buf, format='PNG')
+            png_bytes = buf.getvalue()
+
+        part_ct = ContentType.objects.get_for_model(Part)
+
+        src_part = Part.objects.create(
+            name='Copy Notes Source Part',
+            description='Source part for copy_notes_from test',
+        )
+        dst_part = Part.objects.create(
+            name='Copy Notes Dest Part',
+            description='Destination part for copy_notes_from test',
         )
 
-        # Check that a new file has been created
-        self.assertEqual(NotesImage.objects.count(), n + 1)
+        src_note = Note(
+            model_type=part_ct, model_id=src_part.pk, title='Src Note', content=''
+        )
+        src_note.save()
+
+        ni = NotesImage(note=src_note)
+        ni.image.save('copy_test.png', ContentFile(png_bytes))
+        old_url = ni.image.url
+        old_name = ni.image.name
+
+        src_note.content = f'![img]({old_url})'
+        src_note.save()
+
+        dst_part.copy_notes_from(src_part)
+
+        dst_note = dst_part.notes_list.get(title='Src Note')
+
+        # A new NotesImage must exist for the destination note
+        self.assertEqual(dst_note.images.count(), 1)
+        new_img = dst_note.images.first()
+
+        # The file must be a distinct copy
+        self.assertNotEqual(new_img.image.name, old_name)
+        self.assertTrue(default_storage.exists(new_img.image.name))
+
+        # The new note content must reference the new URL, not the old one
+        self.assertIn(new_img.image.url, dst_note.content)
+        self.assertNotIn(old_url, dst_note.content)
+
+        # Deleting the source NotesImage must not remove the copied image
+        # (files are independent; Django cascade does not call Python delete())
+        with self.captureOnCommitCallbacks(execute=True):
+            ni.delete()
+        self.assertFalse(default_storage.exists(old_name))
+        self.assertTrue(default_storage.exists(new_img.image.name))
+        self.assertTrue(NotesImage.objects.filter(pk=new_img.pk).exists())
+
+
+class DeleteOldNotesImagesTaskTest(InvenTreeAPITestCase):
+    """Tests for the delete_old_notes_images scheduled task."""
+
+    def setUp(self):
+        """Create a Note to attach images to."""
+        super().setUp()
+
+        part = Part.objects.create(name='Notes Image Task Test Part', description='x')
+        part_ct = ContentType.objects.get_for_model(Part)
+        self.note = Note.objects.create(
+            model_type=part_ct, model_id=part.pk, title='N', content=''
+        )
+
+    def _generate_image_bytes(self) -> bytes:
+        buf = io.BytesIO()
+        Image.new('RGB', (16, 16), color='blue').save(buf, format='PNG')
+        return buf.getvalue()
+
+    def _create_image(
+        self, name: str, age_days: int = 0, referenced: bool = False
+    ) -> NotesImage:
+        image = NotesImage.objects.create(note=self.note)
+        image.image.save(name, ContentFile(self._generate_image_bytes()))
+
+        if referenced:
+            self.note.content = f'<img src="{image.image.url}">'
+            self.note.save()
+
+        if age_days:
+            NotesImage.objects.filter(pk=image.pk).update(
+                date=timezone.now() - timedelta(days=age_days)
+            )
+
+        return image
+
+    def test_old_unreferenced_image_is_removed(self):
+        """An old image no longer referenced by its note's content is removed."""
+        image = self._create_image('old_unreferenced.png', age_days=100)
+        delete_old_notes_images()
+        self.assertFalse(NotesImage.objects.filter(pk=image.pk).exists())
+
+    def test_old_referenced_image_is_kept(self):
+        """An old image still referenced by its note's content is kept."""
+        image = self._create_image('old_referenced.png', age_days=100, referenced=True)
+        delete_old_notes_images()
+        self.assertTrue(NotesImage.objects.filter(pk=image.pk).exists())
+
+    def test_recent_unreferenced_image_is_kept(self):
+        """A recently-uploaded, unreferenced image is kept - not yet old enough."""
+        image = self._create_image('recent_unreferenced.png')
+        delete_old_notes_images()
+        self.assertTrue(NotesImage.objects.filter(pk=image.pk).exists())
+
+    def test_missing_file_is_removed_regardless_of_age(self):
+        """An image whose file no longer exists in storage is removed, even if recent."""
+        image = self._create_image('missing_file.png')
+        default_storage.delete(image.image.name)
+        delete_old_notes_images()
+        self.assertFalse(NotesImage.objects.filter(pk=image.pk).exists())
 
 
 class ProjectCodesTest(InvenTreeAPITestCase):
@@ -1672,6 +2219,23 @@ class ProjectCodesTest(InvenTreeAPITestCase):
             'Project Code with this Project Code already exists',
             str(response.data['code']),
         )
+
+    def test_filter_active(self):
+        """Test that the 'active' field can be filtered via the API."""
+        # Mark one code as inactive
+        code = ProjectCode.objects.first()
+        assert code is not None
+        code.active = False
+        code.save()
+
+        active_count = ProjectCode.objects.filter(active=True).count()
+        inactive_count = ProjectCode.objects.filter(active=False).count()
+
+        response = self.get(self.url, data={'active': True}, expected_code=200)
+        self.assertEqual(len(response.data), active_count)
+
+        response = self.get(self.url, data={'active': False}, expected_code=200)
+        self.assertEqual(len(response.data), inactive_count)
 
     def test_write_access(self):
         """Test that non-staff users have read-only access."""
@@ -1787,13 +2351,108 @@ class CustomUnitAPITest(InvenTreeAPITestCase):
         for name in invalid_name_values:
             self.patch(url, {'name': name}, expected_code=400)
 
+    def test_validation_circular(self):
+        """Test that circular / recursive unit definitions are rejected.
+
+        Ref: https://github.com/inventree/InvenTree/issues/12813
+        """
+        self.user.is_staff = True
+        self.user.save()
+
+        a = CustomUnit.objects.create(name='circular_a', definition='meter')
+        b = CustomUnit.objects.create(name='circular_b', definition='3 * circular_a')
+
+        # Editing 'a' to reference 'b' introduces a circular reference
+        response = self.patch(
+            reverse('api-custom-unit-detail', kwargs={'pk': a.pk}),
+            {'definition': '2 * circular_b'},
+            expected_code=400,
+        )
+
+        self.assertIn('non_field_errors', response.data)
+
+        # Ensure the original (non-circular) definition was not overwritten
+        a.refresh_from_db()
+        b.refresh_from_db()
+        self.assertEqual(a.definition, 'meter')
+        self.assertEqual(b.definition, '3 * circular_a')
+
+    def test_validation_builtin_clash(self):
+        """Test that custom units cannot override built-in unit definitions."""
+        import InvenTree.conversion as conversion
+
+        self.user.is_staff = True
+        self.user.save()
+
+        url = reverse('api-custom-unit-list')
+
+        # Names which resolve to a built-in unit (including prefixed / plural forms)
+        for name in ['pound', 'gram', 'kpound', 'meters', 'piece', 'R']:
+            response = self.post(
+                url, {'name': name, 'definition': '2 * kilogram'}, expected_code=400
+            )
+            self.assertIn('name', response.data)
+
+        # Symbols which resolve to a built-in unit
+        for symbol in ['lb', 'kg', 'ea']:
+            response = self.post(
+                url,
+                {'name': 'custom_mass', 'definition': '2 * kilogram', 'symbol': symbol},
+                expected_code=400,
+            )
+            self.assertIn('symbol', response.data)
+
+        self.assertFalse(CustomUnit.objects.filter(name='custom_mass').exists())
+
+        # Built-in conversions are unaffected
+        self.assertAlmostEqual(
+            float(conversion.convert_physical_value('1 lb', 'kg')), 0.45359237
+        )
+
+        # A non-clashing unit is accepted
+        self.post(
+            url,
+            {'name': 'custom_mass', 'definition': '2 * kilogram', 'symbol': 'cm2kg'},
+            expected_code=201,
+        )
+
     def test_api(self):
         """Test the CustomUnit API."""
-        response = self.get(reverse('api-all-unit-list'))
+        response = self.get(reverse('api-custom-unit-all'))
         self.assertIn('default_system', response.data)
         self.assertIn('available_systems', response.data)
         self.assertIn('available_units', response.data)
         self.assertEqual(len(response.data['available_units']) > 100, True)
+
+    def test_api_circular_unit(self):
+        """Test that a pre-existing circular unit definition does not break the 'all units' endpoint.
+
+        It is not possible to *create* a circular definition via the API (refer to
+        test_validation_circular), but this test guards against any other way such
+        a definition could end up in the database (e.g. a direct DB edit, or a bug
+        in some other validation path).
+
+        Ref: https://github.com/inventree/InvenTree/issues/12813
+        """
+        import InvenTree.conversion as conversion
+
+        a = CustomUnit.objects.create(name='circular_c', definition='meter')
+        b = CustomUnit.objects.create(name='circular_d', definition='3 * circular_c')
+
+        # Bypass model validation entirely, to simulate a pre-existing bad definition
+        CustomUnit.objects.filter(pk=a.pk).update(definition='2 * circular_d')
+        conversion.reload_unit_registry()
+
+        try:
+            response = self.get(reverse('api-custom-unit-all'), expected_code=200)
+
+            # The broken units are excluded, but the endpoint does not crash
+            self.assertNotIn('circular_c', response.data['available_units'])
+            self.assertNotIn('circular_d', response.data['available_units'])
+            self.assertGreater(len(response.data['available_units']), 100)
+        finally:
+            CustomUnit.objects.filter(pk__in=[a.pk, b.pk]).delete()
+            conversion.reload_unit_registry()
 
 
 class ContentTypeAPITest(InvenTreeAPITestCase):
@@ -2024,43 +2683,58 @@ class SelectionListTest(InvenTreeAPITestCase):
         # Test adding a new list via the API
         response = self.post(
             reverse('api-selectionlist-list'),
-            {
-                'name': 'New List',
-                'active': True,
-                'choices': [{'value': '1', 'label': 'Test Entry'}],
-            },
+            {'name': 'New List', 'active': True},
             expected_code=201,
         )
         list_pk = response.data['pk']
         self.assertEqual(response.data['name'], 'New List')
         self.assertTrue(response.data['active'])
+
+        entry_list_url = reverse('api-selectionlistentry-list', kwargs={'pk': list_pk})
+
+        # Add an entry via the entry API
+        response = self.post(
+            entry_list_url,
+            {'list': list_pk, 'value': '1', 'label': 'Test Entry'},
+            expected_code=201,
+        )
+        entry_pk = response.data['id']
+        self.assertEqual(response.data['value'], '1')
+        self.assertEqual(response.data['label'], 'Test Entry')
+
+        # Verify the entry appears in the list's choices
+        response = self.get(
+            reverse('api-selectionlist-detail', kwargs={'pk': list_pk}),
+            data={'choices': True},
+            expected_code=200,
+        )
         self.assertEqual(len(response.data['choices']), 1)
         self.assertEqual(response.data['choices'][0]['value'], '1')
 
-        # Test editing the list choices via the API (remove and add in same call)
-        response = self.patch(
-            reverse('api-selectionlist-detail', kwargs={'pk': list_pk}),
-            {'choices': [{'value': '2', 'label': 'New Label'}]},
-            expected_code=200,
+        # Edit the entry via the entry detail API
+        entry_url = reverse(
+            'api-selectionlistentry-detail', kwargs={'pk': list_pk, 'entrypk': entry_pk}
         )
-        self.assertEqual(response.data['name'], 'New List')
-        self.assertTrue(response.data['active'])
-        self.assertEqual(len(response.data['choices']), 1)
-        self.assertEqual(response.data['choices'][0]['value'], '2')
-        self.assertEqual(response.data['choices'][0]['label'], 'New Label')
-        entry_id = response.data['choices'][0]['id']
+        response = self.patch(entry_url, {'label': 'Updated Label'}, expected_code=200)
+        self.assertEqual(response.data['value'], '1')
+        self.assertEqual(response.data['label'], 'Updated Label')
 
-        # Test changing an entry via list API
-        response = self.patch(
+        # Add a second entry, then delete the first via the entry detail API
+        self.post(
+            entry_list_url,
+            {'list': list_pk, 'value': '2', 'label': 'Second Entry'},
+            expected_code=201,
+        )
+        self.delete(entry_url, expected_code=204)
+
+        # Verify only the second entry remains
+        response = self.get(
             reverse('api-selectionlist-detail', kwargs={'pk': list_pk}),
-            {'choices': [{'id': entry_id, 'value': '2', 'label': 'New Label Text'}]},
+            data={'choices': True},
             expected_code=200,
         )
-        self.assertEqual(response.data['name'], 'New List')
-        self.assertTrue(response.data['active'])
         self.assertEqual(len(response.data['choices']), 1)
         self.assertEqual(response.data['choices'][0]['value'], '2')
-        self.assertEqual(response.data['choices'][0]['label'], 'New Label Text')
 
     def test_api_locked(self):
         """Test editing with locked/unlocked list."""
@@ -2144,3 +2818,63 @@ class AdminTest(AdminTestCase):
             model=Attachment,
             model_kwargs={'link': 'https://aa.example.org', 'model_id': 1},
         )
+
+
+class UploadValidatorTest(TestCase):
+    """Unit tests for the validate_uploaded_file helper."""
+
+    def test_size_limit(self):
+        """Uploaded files must not exceed the INVENTREE_UPLOAD_MAX_SIZE setting."""
+        from django.core.exceptions import ValidationError
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        from common.settings import set_global_setting
+        from common.validators import validate_attachment_file, validate_uploaded_file
+
+        set_global_setting('INVENTREE_UPLOAD_MAX_SIZE', 1, change_user=None)
+        limit = 1024 * 1024
+
+        # Empty values are ignored
+        validate_uploaded_file(None)
+
+        # A file exactly at the limit is accepted
+        validate_uploaded_file(SimpleUploadedFile('ok.txt', b'\x00' * limit))
+
+        # A file over the limit is rejected, with the limit in the message
+        large = SimpleUploadedFile('big.txt', b'\x00' * (limit + 1))
+
+        for validator in [validate_uploaded_file, validate_attachment_file]:
+            with self.assertRaises(ValidationError) as err:
+                validator(large)
+
+            self.assertIn(
+                'File size exceeds maximum upload limit of 1 MB',
+                str(err.exception.messages),
+            )
+
+        set_global_setting('INVENTREE_UPLOAD_MAX_SIZE', 10, change_user=None)
+
+    def test_stored_files_skipped(self):
+        """Files which are already stored are not re-validated."""
+        from common.settings import set_global_setting
+        from common.validators import validate_uploaded_file
+
+        set_global_setting('INVENTREE_UPLOAD_MAX_SIZE', 1, change_user=None)
+
+        class StoredFile:
+            """A file which is already saved to storage."""
+
+            _committed = True
+            name = 'stored.txt'
+
+            @property
+            def size(self):
+                raise AssertionError('Size of stored file should not be accessed')
+
+            def __bool__(self):
+                return True
+
+        # No exception (and no storage access) for a stored file
+        validate_uploaded_file(StoredFile())
+
+        set_global_setting('INVENTREE_UPLOAD_MAX_SIZE', 10, change_user=None)

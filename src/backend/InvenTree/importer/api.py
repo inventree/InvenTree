@@ -4,11 +4,12 @@ from django.shortcuts import get_object_or_404
 from django.urls import include, path
 
 from drf_spectacular.utils import extend_schema
-from rest_framework import serializers
+from rest_framework import serializers, status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+import common.serializers
 import importer.models
 import importer.registry
 import importer.serializers
@@ -22,7 +23,6 @@ from InvenTree.mixins import (
     RetrieveUpdateAPI,
     RetrieveUpdateDestroyAPI,
 )
-from users.permissions import check_user_permission
 
 
 class DataImporterPermissionMixin:
@@ -73,6 +73,22 @@ class DataImportSessionMixin:
     serializer_class = importer.serializers.DataImportSessionSerializer
     permission_classes = [InvenTree.permissions.DataImporterPermission]
 
+    def get_queryset(self):
+        """Return the set of DataImportSession objects that the user has permission to view."""
+        queryset = super().get_queryset()
+
+        try:
+            user = self.request.user
+        except AttributeError:
+            raise PermissionDenied('User information is not available')
+
+        # Allow staff users access to all DataImportSession objects
+        if user.is_staff:
+            return queryset
+
+        # For non-staff users, only allow access to sessions that they have created
+        return queryset.filter(user=user)
+
 
 class DataImportSessionList(BulkDeleteMixin, DataImportSessionMixin, ListCreateAPI):
     """API endpoint for accessing a list of DataImportSession objects."""
@@ -99,10 +115,13 @@ class DataImportSessionAcceptFields(APIView):
         """Accept the field mapping for a DataImportSession."""
         session = get_object_or_404(importer.models.DataImportSession, pk=pk)
 
+        # Check session ownership
+        if not request.user.is_staff and session.user != request.user:
+            raise PermissionDenied()
+
         # Check that the user has permission to accept the field mapping
-        if model_class := session.model_class:
-            if not check_user_permission(request.user, model_class, 'change'):
-                raise PermissionDenied()
+        if not session.check_import_permission(request.user):
+            raise PermissionDenied()
 
         # Attempt to accept the mapping (may raise an exception if the mapping is invalid)
         session.accept_mapping()
@@ -111,27 +130,76 @@ class DataImportSessionAcceptFields(APIView):
 
 
 class DataImportSessionAcceptRows(DataImporterPermissionMixin, CreateAPI):
-    """API endpoint to accept the rows for a DataImportSession."""
+    """API endpoint to accept the rows for a DataImportSession.
+
+    The provided rows are validated, and then imported by the background worker.
+    The response is a DataOutput object, which can be used to monitor the
+    progress of the import task.
+    """
 
     queryset = importer.models.DataImportSession.objects.all()
     serializer_class = importer.serializers.DataImportAcceptRowSerializer
+
+    @extend_schema(responses={201: common.serializers.DataOutputSerializer})
+    def create(self, request, *args, **kwargs):
+        """Validate the selected rows, and offload the data import."""
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        output = serializer.save()
+
+        return Response(
+            common.serializers.DataOutputSerializer(
+                output, context=self.get_serializer_context()
+            ).data,
+            status=status.HTTP_201_CREATED,
+        )
 
     def get_serializer_context(self):
         """Add the import session object to the serializer context."""
         ctx = super().get_serializer_context()
 
         try:
-            ctx['session'] = importer.models.DataImportSession.objects.get(
+            session = importer.models.DataImportSession.objects.get(
                 pk=self.kwargs.get('pk', None)
             )
-        except Exception:
-            pass
+        except importer.models.DataImportSession.DoesNotExist:
+            session = None
+
+        if session:
+            user = self.request.user
+            if not user.is_staff and session.user != user:
+                raise PermissionDenied()
+            if not session.check_import_permission(user):
+                raise PermissionDenied()
+            ctx['session'] = session
 
         ctx['request'] = self.request
         return ctx
 
 
-class DataImportColumnMappingList(DataImporterPermissionMixin, ListAPI):
+class DataImportSessionChildMixin(DataImporterPermissionMixin):
+    """Mixin for DataImportRow and DataImportColumnMap views.
+
+    Ensures users can only access objects that belong to an import session they own.
+    Staff users retain access to all objects.
+    """
+
+    def get_queryset(self):
+        """Return only objects whose session belongs to the requesting user."""
+        queryset = super().get_queryset()
+
+        try:
+            user = self.request.user
+        except AttributeError:
+            raise PermissionDenied('User information is not available')
+
+        if user.is_staff:
+            return queryset
+
+        return queryset.filter(session__user=user)
+
+
+class DataImportColumnMappingList(DataImportSessionChildMixin, ListAPI):
     """API endpoint for accessing a list of DataImportColumnMap objects."""
 
     queryset = importer.models.DataImportColumnMap.objects.all()
@@ -141,15 +209,19 @@ class DataImportColumnMappingList(DataImporterPermissionMixin, ListAPI):
 
     filterset_fields = ['session']
 
+    ordering_fields = ['column', 'field', 'session']
 
-class DataImportColumnMappingDetail(DataImporterPermissionMixin, RetrieveUpdateAPI):
+    search_fields = ['column', 'field']
+
+
+class DataImportColumnMappingDetail(DataImportSessionChildMixin, RetrieveUpdateAPI):
     """Detail endpoint for a single DataImportColumnMap object."""
 
     queryset = importer.models.DataImportColumnMap.objects.all()
     serializer_class = importer.serializers.DataImportColumnMapSerializer
 
 
-class DataImportRowList(DataImporterPermissionMixin, BulkDeleteMixin, ListAPI):
+class DataImportRowList(DataImportSessionChildMixin, BulkDeleteMixin, ListAPI):
     """API endpoint for accessing a list of DataImportRow objects."""
 
     queryset = importer.models.DataImportRow.objects.all()
@@ -164,7 +236,7 @@ class DataImportRowList(DataImporterPermissionMixin, BulkDeleteMixin, ListAPI):
     ordering = 'row_index'
 
 
-class DataImportRowDetail(DataImporterPermissionMixin, RetrieveUpdateDestroyAPI):
+class DataImportRowDetail(DataImportSessionChildMixin, RetrieveUpdateDestroyAPI):
     """Detail endpoint for a single DataImportRow object."""
 
     queryset = importer.models.DataImportRow.objects.all()

@@ -1,24 +1,18 @@
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelType } from '@lib/enums/ModelType';
+import type { PanelType } from '@lib/types/Panel';
 import { t } from '@lingui/core/macro';
-import { Paper, Skeleton, Stack } from '@mantine/core';
+import { Skeleton, Stack } from '@mantine/core';
 import { IconInfoCircle } from '@tabler/icons-react';
 import { useMemo } from 'react';
-import { useParams } from 'react-router-dom';
-import {
-  type DetailsField,
-  DetailsTable
-} from '../../components/details/Details';
-import { ItemDetailsGrid } from '../../components/details/ItemDetails';
+import { useParams } from 'react-router';
 import {} from '../../components/items/ActionDropdown';
-import { RoleTable, type RuleSet } from '../../components/items/RoleTable';
-import { StylishText } from '../../components/items/StylishText';
 import InstanceDetail from '../../components/nav/InstanceDetail';
 import { PageDetail } from '../../components/nav/PageDetail';
-import type { PanelType } from '../../components/panels/Panel';
 import { PanelGroup } from '../../components/panels/PanelGroup';
 import {} from '../../hooks/UseForm';
 import { useInstance } from '../../hooks/UseInstance';
+import { GroupDetailsPanel } from './GroupDetailsPanel';
 
 /**
  * Detail page for a single group
@@ -36,28 +30,7 @@ export default function GroupDetail() {
       return <Skeleton />;
     }
 
-    const roles: RuleSet[] = instance?.roles ?? [];
-
-    const tl: DetailsField[] = [
-      {
-        type: 'text',
-        name: 'name',
-        label: t`Group Name`,
-        copy: true
-      }
-    ];
-
-    return (
-      <ItemDetailsGrid>
-        <DetailsTable fields={tl} item={instance} title={t`Group Details`} />
-        <Paper p='xs' withBorder>
-          <Stack gap='xs'>
-            <StylishText size='lg'>{t`Group Roles`}</StylishText>
-            <RoleTable roles={roles} />
-          </Stack>
-        </Paper>
-      </ItemDetailsGrid>
-    );
+    return <GroupDetailsPanel instance={instance} />;
   }, [instance, instanceQuery]);
 
   const groupPanels: PanelType[] = useMemo(() => {
@@ -75,6 +48,8 @@ export default function GroupDetail() {
     <InstanceDetail query={instanceQuery}>
       <Stack gap='xs'>
         <PageDetail
+          model={ModelType.group}
+          id={instance.pk}
           title={`${t`Group`}: ${instance.name}`}
           imageUrl={instance?.image}
           breadcrumbs={[

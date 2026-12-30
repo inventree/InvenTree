@@ -1,44 +1,42 @@
 """JSON serializers for Build API."""
 
+from collections.abc import Callable
 from decimal import Decimal
+from typing import Optional
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import models, transaction
-from django.db.models import (
-    BooleanField,
-    Case,
-    ExpressionWrapper,
-    F,
-    FloatField,
-    Q,
-    Sum,
-    Value,
-    When,
-)
+from django.db.models import BooleanField, Case, ExpressionWrapper, F, Q, Value, When
 from django.db.models.functions import Coalesce, Greatest
 from django.utils.translation import gettext_lazy as _
 
 from rest_framework import serializers
 from rest_framework.serializers import ValidationError
+from sql_util.utils import SubquerySum
 
-import build.tasks
 import common.filters
-import common.settings
 import company.serializers
 import InvenTree.helpers
 import part.filters
 import part.serializers as part_serializers
+import stock.models as stock_models
 from common.settings import get_global_setting
 from generic.states.fields import InvenTreeCustomStatusSerializerMixin
+from InvenTree.fields import PrefetchedPrimaryKeyRelatedField
 from InvenTree.mixins import DataImportExportSerializerMixin
 from InvenTree.serializers import (
+    BulkPrefetchSerializerMixin,
+    CustomStatusSerializerMixin,
+    DuplicateOptionsSerializer,
     FilterableSerializerMixin,
     InvenTreeDecimalField,
     InvenTreeModelSerializer,
-    NotesFieldMixin,
-    enable_filter,
+    InvenTreeTaggitSerializer,
+    OptionalField,
+    PrefetchSpec,
+    apply_duplicate_copy_options,
 )
-from InvenTree.tasks import offload_task
+from stock.allocations import StockAllocationUpdateMixin
 from stock.generators import generate_batch_code
 from stock.models import StockItem, StockLocation
 from stock.serializers import (
@@ -51,17 +49,20 @@ from users.serializers import OwnerSerializer, UserSerializer
 
 from .models import Build, BuildItem, BuildLine
 from .status_codes import BuildStatus
-from .tasks import consume_build_item, consume_build_line
+from .validators import check_build_output
 
 
 class BuildSerializer(
+    CustomStatusSerializerMixin,
     FilterableSerializerMixin,
-    NotesFieldMixin,
+    InvenTreeTaggitSerializer,
     DataImportExportSerializerMixin,
     InvenTreeCustomStatusSerializerMixin,
     InvenTreeModelSerializer,
 ):
     """Serializes a Build object."""
+
+    SKIP_CREATE_FIELDS = ['duplicate']
 
     class Meta:
         """Serializer metaclass."""
@@ -76,6 +77,7 @@ class BuildSerializer(
             'completed',
             'completion_date',
             'destination',
+            'duplicate',
             'external',
             'parent',
             'part',
@@ -94,7 +96,6 @@ class BuildSerializer(
             'status_custom_key',
             'target_date',
             'take_from',
-            'notes',
             'link',
             'issued_by',
             'issued_by_detail',
@@ -103,11 +104,13 @@ class BuildSerializer(
             'parameters',
             'priority',
             'level',
+            'tags',
         ]
         read_only_fields = [
             'completed',
             'creation_date',
-            'completion_data',
+            'issued_by',
+            'completion_date',
             'status',
             'status_text',
             'level',
@@ -117,15 +120,16 @@ class BuildSerializer(
 
     level = serializers.IntegerField(label=_('Build Level'), read_only=True)
 
-    status_text = serializers.CharField(source='get_status_display', read_only=True)
-
-    part_detail = enable_filter(
-        part_serializers.PartBriefSerializer(source='part', many=False, read_only=True),
-        True,
+    part_detail = OptionalField(
+        serializer_class=part_serializers.PartBriefSerializer,
+        serializer_kwargs={'source': 'part', 'many': False, 'read_only': True},
+        default_include=True,
         prefetch_fields=['part', 'part__category', 'part__pricing_data'],
     )
 
     parameters = common.filters.enable_parameters_filter()
+
+    tags = common.filters.enable_tags_filter()
 
     part_name = serializers.CharField(
         source='part.name', read_only=True, label=_('Part Name')
@@ -135,18 +139,24 @@ class BuildSerializer(
 
     overdue = serializers.BooleanField(read_only=True, default=False)
 
-    issued_by_detail = enable_filter(
-        UserSerializer(source='issued_by', read_only=True),
-        True,
+    issued_by_detail = OptionalField(
+        serializer_class=UserSerializer,
+        serializer_kwargs={'source': 'issued_by', 'read_only': True},
+        default_include=True,
         filter_name='user_detail',
         prefetch_fields=['issued_by'],
     )
 
-    responsible_detail = enable_filter(
-        OwnerSerializer(source='responsible', read_only=True, allow_null=True),
-        True,
+    responsible_detail = OptionalField(
+        serializer_class=OwnerSerializer,
+        serializer_kwargs={
+            'source': 'responsible',
+            'read_only': True,
+            'allow_null': True,
+        },
+        default_include=True,
         filter_name='user_detail',
-        prefetch_fields=['responsible'],
+        prefetch_fields=['responsible', 'responsible__owner'],
     )
 
     barcode_hash = serializers.CharField(read_only=True)
@@ -168,7 +178,8 @@ class BuildSerializer(
         queryset = queryset.annotate(
             overdue=Case(
                 When(
-                    Build.OVERDUE_FILTER, then=Value(True, output_field=BooleanField())
+                    Build.get_overdue_filter(),
+                    then=Value(True, output_field=BooleanField()),
                 ),
                 default=Value(False, output_field=BooleanField()),
             )
@@ -176,11 +187,37 @@ class BuildSerializer(
 
         return queryset
 
+    duplicate = DuplicateOptionsSerializer(
+        Build.objects.all(), copy_parameters=True, copy_notes=True
+    )
+
     def __init__(self, *args, **kwargs):
         """Determine if extra serializer fields are required."""
         kwargs.pop('create', False)
 
         super().__init__(*args, **kwargs)
+
+        if self.instance is not None:
+            # The 'part' field cannot be changed once a build order has been created
+            self.fields['part'].read_only = True
+
+    @transaction.atomic
+    def create(self, validated_data):
+        """Create a new Build instance, optionally copying data from an existing build."""
+        duplicate = validated_data.pop('duplicate', None)
+
+        instance = super().create(validated_data)
+
+        if duplicate:
+            apply_duplicate_copy_options(
+                instance,
+                duplicate,
+                duplicate['original'],
+                copy_notes=True,
+                copy_parameters=True,
+            )
+
+        return instance
 
     def validate_reference(self, reference):
         """Custom validation for the Build reference field."""
@@ -188,6 +225,20 @@ class BuildSerializer(
         Build.validate_reference_field(reference)
 
         return reference
+
+
+# Serializer context keys for data which is pre-calculated for a list of build outputs
+BUILD_OUTPUT_CACHE_KEY = '_build_output'
+BUILD_OUTPUT_ALLOCATED_KEY = '_build_output_fully_allocated'
+BUILD_OUTPUT_COMPLETION_KEY = '_build_output_completion_info'
+
+# Bulk-fetch the build outputs referenced in an 'outputs' list, in a single query
+BUILD_OUTPUT_PREFETCH = PrefetchSpec(
+    'outputs',
+    'output',
+    StockItem.objects.select_related('build'),
+    BUILD_OUTPUT_CACHE_KEY,
+)
 
 
 class BuildOutputSerializer(serializers.Serializer):
@@ -201,13 +252,23 @@ class BuildOutputSerializer(serializers.Serializer):
 
         fields = ['output']
 
-    output = serializers.PrimaryKeyRelatedField(
+    output = PrefetchedPrimaryKeyRelatedField(
+        cache_key=BUILD_OUTPUT_CACHE_KEY,
         queryset=StockItem.objects.all(),
         many=False,
         allow_null=False,
         required=True,
         label=_('Build Output'),
     )
+
+    def accept_incomplete_allocation(self) -> bool:
+        """Return True if the user has specified that incomplete allocations are ok."""
+        if request := self.context.get('request'):
+            return InvenTree.helpers.str2bool(
+                request.data.get('accept_incomplete_allocation', False)
+            )
+
+        return False
 
     def validate_output(self, output):
         """Perform validation for the output (StockItem) provided to the serializer."""
@@ -217,30 +278,29 @@ class BuildOutputSerializer(serializers.Serializer):
         to_complete = self.context.get('to_complete', False)
 
         # The stock item must point to the build
-        if output.build != build:
+        if output.build_id != build.pk:
             raise ValidationError(_('Build output does not match the parent build'))
 
         # The part must match!
-        if output.part != build.part:
+        if output.part_id != build.part_id:
             raise ValidationError(_('Output part does not match BuildOrder part'))
 
         # The build output must be "in production"
         if not output.is_building:
             raise ValidationError(_('This build output has already been completed'))
 
-        if to_complete:
-            # The build output must have all tracked parts allocated
-            if not build.is_output_fully_allocated(output):
-                # Check if the user has specified that incomplete allocations are ok
-                if request := self.context.get('request'):
-                    accept_incomplete = InvenTree.helpers.str2bool(
-                        request.data.get('accept_incomplete_allocation', False)
-                    )
-                else:
-                    accept_incomplete = False
+        if to_complete and not self.accept_incomplete_allocation():
+            # The build output must have all tracked parts allocated.
+            # Use the pre-calculated set of fully allocated outputs, if available
+            fully_allocated = self.context.get(BUILD_OUTPUT_ALLOCATED_KEY)
 
-                if not accept_incomplete:
-                    raise ValidationError(_('This build output is not fully allocated'))
+            if fully_allocated is not None:
+                is_allocated = output.pk in fully_allocated
+            else:
+                is_allocated = build.is_output_fully_allocated(output)
+
+            if not is_allocated:
+                raise ValidationError(_('This build output is not fully allocated'))
 
         return output
 
@@ -248,10 +308,18 @@ class BuildOutputSerializer(serializers.Serializer):
 class BuildOutputQuantitySerializer(BuildOutputSerializer):
     """Build output with quantity field."""
 
+    # Optional callable to validate the output field, if required
+    output_validator: Optional[Callable] = None
+
     class Meta:
         """Serializer metaclass."""
 
         fields = [*BuildOutputSerializer.Meta.fields, 'quantity']
+
+    def __init__(self, *args, **kwargs):
+        """Initialize the serializer."""
+        self.output_validator = kwargs.pop('output_validator', None)
+        super().__init__(*args, **kwargs)
 
     quantity = serializers.DecimalField(
         max_digits=15,
@@ -279,6 +347,17 @@ class BuildOutputQuantitySerializer(BuildOutputSerializer):
                 raise ValidationError({
                     'quantity': _('Quantity cannot be greater than the output quantity')
                 })
+
+        if self.output_validator:
+            # Call the parent serializer's output validator, if provided.
+            # Pass pre-calculated completion info for this output, if available
+            completion_info = self.context.get(BUILD_OUTPUT_COMPLETION_KEY, {})
+
+            self.output_validator(
+                output,
+                quantity=quantity,
+                completion_info=completion_info.get(output.pk),
+            )
 
         return data
 
@@ -343,6 +422,7 @@ class BuildOutputCreateSerializer(serializers.Serializer):
         return quantity
 
     batch_code = serializers.CharField(
+        max_length=StockItem._meta.get_field('batch').max_length,
         required=False,
         allow_blank=True,
         default=generate_batch_code,
@@ -391,12 +471,7 @@ class BuildOutputCreateSerializer(serializers.Serializer):
         quantity = data['quantity']
         serial_numbers = data.get('serial_numbers', '')
 
-        if part.trackable and not serial_numbers:
-            raise ValidationError({
-                'serial_numbers': _(
-                    'Serial numbers must be provided for trackable parts'
-                )
-            })
+        part.validate_serial_required(serial_numbers, field='serial_numbers')
 
         if serial_numbers:
             try:
@@ -435,13 +510,15 @@ class BuildOutputCreateSerializer(serializers.Serializer):
         )
 
 
-class BuildOutputDeleteSerializer(serializers.Serializer):
+class BuildOutputDeleteSerializer(BulkPrefetchSerializerMixin, serializers.Serializer):
     """DRF serializer for deleting (cancelling) one or more build outputs."""
 
     class Meta:
         """Serializer metaclass."""
 
         fields = ['outputs']
+
+    prefetch_fields = [BUILD_OUTPUT_PREFETCH]
 
     outputs = BuildOutputSerializer(many=True, required=True)
 
@@ -456,26 +533,16 @@ class BuildOutputDeleteSerializer(serializers.Serializer):
 
         return data
 
-    def save(self):
-        """'save' the serializer to delete the build outputs."""
-        data = self.validated_data
-        outputs = data.get('outputs', [])
 
-        build = self.context['build']
-
-        with transaction.atomic():
-            for item in outputs:
-                output = item['output']
-                build.delete_output(output)
-
-
-class BuildOutputScrapSerializer(serializers.Serializer):
+class BuildOutputScrapSerializer(BulkPrefetchSerializerMixin, serializers.Serializer):
     """Scrapping one or more build outputs."""
 
     class Meta:
         """Serializer metaclass."""
 
         fields = ['outputs', 'location', 'notes']
+
+    prefetch_fields = [BUILD_OUTPUT_PREFETCH]
 
     outputs = BuildOutputQuantitySerializer(many=True, required=True)
 
@@ -497,6 +564,7 @@ class BuildOutputScrapSerializer(serializers.Serializer):
 
     notes = serializers.CharField(
         label=_('Notes'),
+        max_length=stock_models.StockItem.TRACKING_NOTES_MAX_LENGTH,
         help_text=_('Reason for scrapping build output(s)'),
         required=True,
         allow_blank=False,
@@ -512,29 +580,115 @@ class BuildOutputScrapSerializer(serializers.Serializer):
 
         return data
 
-    def save(self):
-        """Save the serializer to scrap the build outputs."""
-        build = self.context['build']
-        request = self.context.get('request')
-        data = self.validated_data
-        outputs = data.get('outputs', [])
 
-        # Scrap the build outputs
-        with transaction.atomic():
-            for item in outputs:
-                output = item['output']
-                quantity = item.get('quantity', None)
-                build.scrap_build_output(
-                    output,
-                    quantity,
-                    data.get('location', None),
-                    user=request.user if request else None,
-                    notes=data.get('notes', ''),
-                    discard_allocations=data.get('discard_allocations', False),
-                )
+class BuildAllocationOptionsSerializer(serializers.Serializer):
+    """Common options for automatically allocating untracked stock against a build order.
+
+    These options are shared between:
+    - The BuildAutoAllocationSerializer (auto-allocate API endpoint)
+    - The BuildOutputCompleteSerializer (nested, for auto-allocation on output completion)
+    """
+
+    class Meta:
+        """Serializer metaclass."""
+
+        fields = [
+            'location',
+            'exclude_location',
+            'interchangeable',
+            'substitutes',
+            'optional_items',
+            'stock_sort_by',
+        ]
+
+    location = serializers.PrimaryKeyRelatedField(
+        queryset=StockLocation.objects.all(),
+        many=False,
+        allow_null=True,
+        required=False,
+        label=_('Source Location'),
+        help_text=_(
+            'Stock location where parts are to be sourced (leave blank to take from any location)'
+        ),
+    )
+
+    exclude_location = serializers.PrimaryKeyRelatedField(
+        queryset=StockLocation.objects.all(),
+        many=False,
+        allow_null=True,
+        required=False,
+        label=_('Exclude Location'),
+        help_text=_('Exclude stock items from this selected location'),
+    )
+
+    interchangeable = serializers.BooleanField(
+        default=False,
+        label=_('Interchangeable Stock'),
+        help_text=_('Stock items in multiple locations can be used interchangeably'),
+    )
+
+    substitutes = serializers.BooleanField(
+        default=True,
+        label=_('Substitute Stock'),
+        help_text=_('Allow allocation of substitute parts'),
+    )
+
+    optional_items = serializers.BooleanField(
+        default=False,
+        label=_('Optional Items'),
+        help_text=_('Allocate optional BOM items to build order'),
+    )
+
+    stock_sort_by = serializers.ChoiceField(
+        default=stock_models.STOCK_SORT_DEFAULT,
+        choices=stock_models.STOCK_SORT_CHOICES,
+        label=_('Stock Priority'),
+        help_text=_('Preferred order in which matching stock items are consumed'),
+    )
+
+    @classmethod
+    def default_options(cls) -> dict:
+        """Return the validated default values for all allocation options."""
+        serializer = cls(data={})
+        serializer.is_valid(raise_exception=True)
+        return dict(serializer.validated_data)
+
+    @classmethod
+    def allocation_kwargs(cls, data: dict) -> dict:
+        """Extract keyword arguments for Build.auto_allocate_stock from validated data.
+
+        Arguments:
+            data: Validated data from this serializer (or a subclass)
+        """
+        return {field: data.get(field) for field in cls.Meta.fields}
 
 
-class BuildOutputCompleteSerializer(serializers.Serializer):
+class BuildOutputAllocationOptionsSerializer(BuildAllocationOptionsSerializer):
+    """Allocation options used when auto-allocating stock on build output completion.
+
+    Extends the common allocation options with the ability to over-allocate stock.
+    """
+
+    class Meta:
+        """Serializer metaclass."""
+
+        fields = [
+            *BuildAllocationOptionsSerializer.Meta.fields,
+            'allow_over_allocation',
+        ]
+
+    allow_over_allocation = serializers.BooleanField(
+        default=False,
+        label=_('Allow Over Allocation'),
+        help_text=_(
+            'Allocate stock for the completed quantity, even if this exceeds the required quantity for the build order'
+        ),
+    )
+
+
+class BuildOutputCompleteSerializer(
+    BulkPrefetchSerializerMixin, serializers.Serializer
+):
     """DRF serializer for completing one or more build outputs."""
 
     class Meta:
@@ -546,9 +700,45 @@ class BuildOutputCompleteSerializer(serializers.Serializer):
             'status_custom_key',
             'accept_incomplete_allocation',
             'notes',
+            'auto_allocate_stock',
+            'allocation_options',
         ]
 
-    outputs = BuildOutputQuantitySerializer(many=True, required=True)
+    prefetch_fields = [BUILD_OUTPUT_PREFETCH]
+
+    outputs = BuildOutputQuantitySerializer(
+        many=True, required=True, output_validator=check_build_output
+    )
+
+    def after_prefetch(self, data):
+        """Pre-calculate allocation and completion info for all referenced build outputs.
+
+        The nested BuildOutputQuantitySerializer looks up these values,
+        rather than querying the database separately for each output.
+        """
+        build = self.context.get('build')
+
+        if build is None:
+            return
+
+        # Only outputs which belong to this build are relevant:
+        # any others are rejected by BuildOutputSerializer.validate_output
+        outputs = [
+            output
+            for output in self.context.get(BUILD_OUTPUT_CACHE_KEY, {}).values()
+            if output.build_id == build.pk
+        ]
+
+        if not InvenTree.helpers.str2bool(
+            data.get('accept_incomplete_allocation', False)
+        ):
+            self.context[BUILD_OUTPUT_ALLOCATED_KEY] = (
+                build.get_fully_allocated_outputs([output.pk for output in outputs])
+            )
+
+        self.context[BUILD_OUTPUT_COMPLETION_KEY] = build.get_output_completion_info(
+            outputs
+        )
 
     location = serializers.PrimaryKeyRelatedField(
         queryset=StockLocation.objects.all(),
@@ -557,6 +747,15 @@ class BuildOutputCompleteSerializer(serializers.Serializer):
         label=_('Location'),
         help_text=_('Location for completed build outputs'),
     )
+
+    def validate_location(self, location):
+        """Validate the provided location."""
+        if location and location.structural:
+            raise ValidationError(
+                _('Structural locations cannot be assigned stock items')
+            )
+
+        return location
 
     status_custom_key = StockStatusCustomSerializer(default=StockStatus.OK.value)
 
@@ -567,7 +766,32 @@ class BuildOutputCompleteSerializer(serializers.Serializer):
         help_text=_('Complete outputs if stock has not been fully allocated'),
     )
 
-    notes = serializers.CharField(label=_('Notes'), required=False, allow_blank=True)
+    notes = serializers.CharField(
+        label=_('Notes'),
+        max_length=stock_models.StockItem.TRACKING_NOTES_MAX_LENGTH,
+        required=False,
+        allow_blank=True,
+    )
+
+    auto_allocate_stock = serializers.BooleanField(
+        default=False,
+        required=False,
+        label=_('Auto Allocate Stock'),
+        help_text=_(
+            'Automatically allocate untracked stock to this build for the completed quantity. '
+            'Warning: this allocates additional stock, and may result in over-allocation '
+            'if stock has already been allocated for these outputs'
+        ),
+    )
+
+    allocation_options = BuildOutputAllocationOptionsSerializer(
+        required=False,
+        allow_null=True,
+        label=_('Allocation Options'),
+        help_text=_(
+            "Options for auto-allocating stock (only used if 'auto_allocate_stock' is set)"
+        ),
+    )
 
     def validate(self, data):
         """Perform data validation for this serializer."""
@@ -575,70 +799,16 @@ class BuildOutputCompleteSerializer(serializers.Serializer):
 
         outputs = data.get('outputs', [])
 
-        if common.settings.prevent_build_output_complete_on_incompleted_tests():
-            errors = []
-            for output in outputs:
-                stock_item = output['output']
-                if (
-                    stock_item.hasRequiredTests()
-                    and not stock_item.passedAllRequiredTests()
-                ):
-                    serial = stock_item.serial
-
-                    if serial:
-                        errors.append(
-                            _(
-                                f'Build output {serial} has not passed all required tests'
-                            )
-                        )
-                    else:
-                        errors.append(
-                            _('Build output has not passed all required tests')
-                        )
-
-            if errors:
-                raise ValidationError(errors)
-
         if len(outputs) == 0:
             raise ValidationError(_('A list of build outputs must be provided'))
 
+        # Ensure that the default allocation options are available, if not provided
+        if data.get('auto_allocate_stock') and not data.get('allocation_options'):
+            data['allocation_options'] = (
+                BuildOutputAllocationOptionsSerializer.default_options()
+            )
+
         return data
-
-    def save(self):
-        """Save the serializer to complete the build outputs."""
-        build = self.context['build']
-        request = self.context.get('request')
-
-        data = self.validated_data
-
-        location = data.get('location', None)
-        status = data.get('status_custom_key', StockStatus.OK.value)
-        notes = data.get('notes', '')
-
-        outputs = data.get('outputs', [])
-
-        # Cache some calculated values which can be passed to each output
-        required_tests = outputs[0]['output'].part.getRequiredTests()
-        prevent_on_incomplete = (
-            common.settings.prevent_build_output_complete_on_incompleted_tests()
-        )
-
-        # Mark the specified build outputs as "complete"
-        with transaction.atomic():
-            for item in outputs:
-                output = item['output']
-                quantity = item.get('quantity', None)
-
-                build.complete_build_output(
-                    output,
-                    request.user if request else None,
-                    quantity=quantity,
-                    location=location,
-                    status=status,
-                    notes=notes,
-                    required_tests=required_tests,
-                    prevent_on_incomplete=prevent_on_incomplete,
-                )
 
 
 class BuildIssueSerializer(serializers.Serializer):
@@ -902,7 +1072,8 @@ class BuildAllocationItemSerializer(serializers.Serializer):
 
         fields = ['build_item', 'stock_item', 'quantity', 'output']
 
-    build_line = serializers.PrimaryKeyRelatedField(
+    build_line = PrefetchedPrimaryKeyRelatedField(
+        cache_key='_build_line',
         queryset=BuildLine.objects.all(),
         many=False,
         allow_null=False,
@@ -913,6 +1084,10 @@ class BuildAllocationItemSerializer(serializers.Serializer):
     def validate_build_line(self, build_line):
         """Check if the parts match."""
         build = self.context['build']
+
+        # The build line must belong to this build
+        if build_line.build_id != build.pk:
+            raise ValidationError(_('Build line does not match the parent build'))
 
         # BomItem should point to the same 'part' as the parent build
         if build.part != build_line.bom_item.part:
@@ -930,7 +1105,8 @@ class BuildAllocationItemSerializer(serializers.Serializer):
 
         return build_line
 
-    stock_item = serializers.PrimaryKeyRelatedField(
+    stock_item = PrefetchedPrimaryKeyRelatedField(
+        cache_key='_stock_item',
         queryset=StockItem.objects.all(),
         many=False,
         allow_null=False,
@@ -942,6 +1118,9 @@ class BuildAllocationItemSerializer(serializers.Serializer):
         """Perform validation of the stock_item field."""
         if not stock_item.in_stock:
             raise ValidationError(_('Item must be in stock'))
+
+        # Expired stock may only be allocated if permitted
+        stock_item.check_expired_allowed('STOCK_ALLOW_EXPIRED_BUILD')
 
         return stock_item
 
@@ -956,7 +1135,8 @@ class BuildAllocationItemSerializer(serializers.Serializer):
 
         return quantity
 
-    output = serializers.PrimaryKeyRelatedField(
+    output = PrefetchedPrimaryKeyRelatedField(
+        cache_key='_output',
         queryset=StockItem.objects.filter(is_building=True),
         many=False,
         allow_null=True,
@@ -973,13 +1153,34 @@ class BuildAllocationItemSerializer(serializers.Serializer):
         quantity = data['quantity']
         output = data.get('output', None)
 
-        # build = self.context['build']
+        build = self.context['build']
 
-        # TODO: Check that the "stock item" is valid for the referenced "sub_part"
-        # Note: Because of allow_variants options, it may not be a direct match!
+        # The build output must belong to this build
+        if output is not None and output.build_id != build.pk:
+            raise ValidationError({
+                'output': _('Build output does not match the parent build')
+            })
+
+        # Check that the "stock item" is valid for the referenced "sub_part"
+        # Fast path: direct part match, avoids querying substitutes / variants below
+        # (which would otherwise cost extra queries per line for bulk allocations)
+        if stock_item.part_id != build_line.bom_item.sub_part_id and (
+            not build_line.bom_item.is_stock_item_valid(stock_item)
+        ):
+            raise ValidationError({
+                'stock_item': _('Selected stock item does not match BOM line')
+            })
 
         # Check that the quantity does not exceed the available amount from the stock item
-        q = stock_item.unallocated_quantity()
+        allocated = self.context.get('_stock_item_allocated')
+
+        if allocated is not None:
+            q = max(
+                stock_item.quantity - allocated.get(stock_item.pk, Decimal(0)),
+                Decimal(0),
+            )
+        else:
+            q = stock_item.unallocated_quantity()
 
         if quantity > q:
             q = InvenTree.helpers.clean_decimal(q)
@@ -1005,7 +1206,7 @@ class BuildAllocationItemSerializer(serializers.Serializer):
         return data
 
 
-class BuildAllocationSerializer(serializers.Serializer):
+class BuildAllocationSerializer(BulkPrefetchSerializerMixin, serializers.Serializer):
     """Serializer for allocating stock items against a build order."""
 
     class Meta:
@@ -1013,7 +1214,44 @@ class BuildAllocationSerializer(serializers.Serializer):
 
         fields = ['items']
 
+    prefetch_fields = [
+        PrefetchSpec(
+            'items',
+            'build_line',
+            BuildLine.objects.select_related(
+                'build', 'bom_item__part', 'bom_item__sub_part'
+            ),
+            '_build_line',
+        ),
+        PrefetchSpec(
+            'items',
+            'stock_item',
+            StockItem.objects.select_related(
+                'part', 'location', 'purchase_order__supplier'
+            ),
+            '_stock_item',
+        ),
+        PrefetchSpec(
+            'items',
+            'output',
+            StockItem.objects.filter(is_building=True).select_related(
+                'part', 'location', 'purchase_order__supplier'
+            ),
+            '_output',
+        ),
+    ]
+
     items = BuildAllocationItemSerializer(many=True)
+
+    def after_prefetch(self, data):
+        """Bulk-compute allocated quantities for every referenced stock item.
+
+        BuildAllocationItemSerializer.validate() checks each stock item's unallocated.
+        """
+        stock_items = self.context.get('_stock_item', {}).values()
+        self.context['_stock_item_allocated'] = StockItem.bulk_allocation_count(
+            stock_items
+        )
 
     def validate(self, data):
         """Validation."""
@@ -1031,91 +1269,25 @@ class BuildAllocationSerializer(serializers.Serializer):
         data = self.validated_data
 
         items = data.get('items', [])
-
-        with transaction.atomic():
-            for item in items:
-                build_line = item['build_line']
-                stock_item = item['stock_item']
-                quantity = item['quantity']
-                output = item.get('output', None)
-
-                # Ignore allocation for consumable BOM items
-                if build_line.bom_item.consumable:
-                    continue
-
-                params = {
-                    'build_line': build_line,
-                    'stock_item': stock_item,
-                    'install_into': output,
-                }
-
-                try:
-                    if build_item := BuildItem.objects.filter(**params).first():
-                        # Find an existing BuildItem for this stock item
-                        # If it exists, increase the quantity
-                        build_item.quantity += quantity
-                        build_item.save()
-                    else:
-                        # Create a new BuildItem to allocate stock
-                        build_item = BuildItem.objects.create(
-                            quantity=quantity, **params
-                        )
-                except (ValidationError, DjangoValidationError) as exc:
-                    # Catch model errors and re-throw as DRF errors
-                    raise ValidationError(detail=serializers.as_serializer_error(exc))
+        build = self.context['build']
+        build.allocate_stock(items)
 
 
-class BuildAutoAllocationSerializer(serializers.Serializer):
-    """DRF serializer for auto allocating stock items against a build order."""
+class BuildAutoAllocationSerializer(BuildAllocationOptionsSerializer):
+    """DRF serializer for auto allocating stock items against a build order.
+
+    Extends the common allocation options (BuildAllocationOptionsSerializer).
+    """
 
     class Meta:
         """Serializer metaclass."""
 
         fields = [
-            'location',
-            'exclude_location',
-            'interchangeable',
-            'substitutes',
-            'optional_items',
+            *BuildAllocationOptionsSerializer.Meta.fields,
+            'item_type',
+            'build_lines',
+            'quantity',
         ]
-
-    location = serializers.PrimaryKeyRelatedField(
-        queryset=StockLocation.objects.all(),
-        many=False,
-        allow_null=True,
-        required=False,
-        label=_('Source Location'),
-        help_text=_(
-            'Stock location where parts are to be sourced (leave blank to take from any location)'
-        ),
-    )
-
-    exclude_location = serializers.PrimaryKeyRelatedField(
-        queryset=StockLocation.objects.all(),
-        many=False,
-        allow_null=True,
-        required=False,
-        label=_('Exclude Location'),
-        help_text=_('Exclude stock items from this selected location'),
-    )
-
-    interchangeable = serializers.BooleanField(
-        default=False,
-        label=_('Interchangeable Stock'),
-        help_text=_('Stock items in multiple locations can be used interchangeably'),
-    )
-
-    substitutes = serializers.BooleanField(
-        default=True,
-        label=_('Substitute Stock'),
-        help_text=_('Allow allocation of substitute parts'),
-    )
-
-    optional_items = serializers.BooleanField(
-        default=False,
-        label=_('Optional Items'),
-        help_text=_('Allocate optional BOM items to build order'),
-    )
 
     item_type = serializers.ChoiceField(
         default=Build.BuildItemTypes.UNTRACKED,
@@ -1128,30 +1300,59 @@ class BuildAutoAllocationSerializer(serializers.Serializer):
         help_text=_('Select item type to auto-allocate'),
     )
 
-    def save(self):
-        """Perform the auto-allocation step."""
-        import InvenTree.tasks
+    build_lines = serializers.PrimaryKeyRelatedField(
+        queryset=BuildLine.objects.all(),
+        many=True,
+        required=False,
+        default=list,
+        label=_('Build Lines'),
+        help_text=_(
+            'Limit allocation to these build lines (leave blank to allocate all lines)'
+        ),
+    )
 
-        data = self.validated_data
+    quantity = serializers.DecimalField(
+        max_digits=15,
+        decimal_places=5,
+        required=False,
+        allow_null=True,
+        label=_('Build Quantity'),
+        help_text=_(
+            'Allocate stock for this number of additional build outputs (leave blank to fully allocate)'
+        ),
+    )
 
-        build_order = self.context['build']
+    def validate_quantity(self, quantity):
+        """Ensure that the provided build quantity is positive."""
+        if quantity is not None and quantity <= 0:
+            raise ValidationError(_('Quantity must be greater than zero'))
 
-        if not InvenTree.tasks.offload_task(
-            build.tasks.auto_allocate_build,
-            build_order.pk,
-            location=data.get('location', None),
-            exclude_location=data.get('exclude_location', None),
-            interchangeable=data['interchangeable'],
-            substitutes=data['substitutes'],
-            optional_items=data['optional_items'],
-            item_type=data.get('item_type', 'untracked'),
-            group='build',
+        return quantity
+
+    def validate(self, data):
+        """Validate the auto-allocation options."""
+        data = super().validate(data)
+
+        item_type = data.get('item_type', Build.BuildItemTypes.UNTRACKED)
+
+        if (
+            data.get('quantity') is not None
+            and item_type != Build.BuildItemTypes.UNTRACKED
         ):
-            raise ValidationError(_('Failed to start auto-allocation task'))
+            raise ValidationError({
+                'quantity': _(
+                    'Build quantity can only be specified for untracked items'
+                )
+            })
+
+        return data
 
 
 class BuildItemSerializer(
-    FilterableSerializerMixin, DataImportExportSerializerMixin, InvenTreeModelSerializer
+    StockAllocationUpdateMixin,
+    FilterableSerializerMixin,
+    DataImportExportSerializerMixin,
+    InvenTreeModelSerializer,
 ):
     """Serializes a BuildItem object, which is an allocation of a stock item against a build order."""
 
@@ -1223,31 +1424,34 @@ class BuildItemSerializer(
     )
 
     # Extra (optional) detail fields
-    part_detail = enable_filter(
-        part_serializers.PartBriefSerializer(
-            label=_('Part'),
-            source='stock_item.part',
-            many=False,
-            read_only=True,
-            allow_null=True,
-            pricing=False,
-        ),
-        True,
+    part_detail = OptionalField(
+        serializer_class=part_serializers.PartBriefSerializer,
+        serializer_kwargs={
+            'label': _('Part'),
+            'source': 'stock_item.part',
+            'many': False,
+            'read_only': True,
+            'allow_null': True,
+            'pricing': False,
+        },
+        default_include=True,
         prefetch_fields=['stock_item__part'],
     )
 
-    stock_item_detail = enable_filter(
-        StockItemSerializer(
-            source='stock_item',
-            read_only=True,
-            allow_null=True,
-            label=_('Stock Item'),
-            part_detail=False,
-            location_detail=False,
-            supplier_part_detail=False,
-            path_detail=False,
-        ),
-        True,
+    stock_item_detail = OptionalField(
+        serializer_class=StockItemSerializer,
+        serializer_kwargs={
+            'source': 'stock_item',
+            'read_only': True,
+            'allow_null': True,
+            'label': _('Stock Item'),
+            'part_detail': False,
+            'location_detail': False,
+            'supplier_part_detail': False,
+            'path_detail': False,
+            'project_code_detail': False,
+        },
+        default_include=True,
         filter_name='stock_detail',
         prefetch_fields=[
             'stock_item',
@@ -1257,18 +1461,20 @@ class BuildItemSerializer(
         ],
     )
 
-    install_into_detail = enable_filter(
-        StockItemSerializer(
-            source='install_into',
-            read_only=True,
-            allow_null=True,
-            label=_('Install Into'),
-            part_detail=False,
-            location_detail=False,
-            supplier_part_detail=False,
-            path_detail=False,
-        ),
-        False,
+    install_into_detail = OptionalField(
+        serializer_class=StockItemSerializer,
+        serializer_kwargs={
+            'source': 'install_into',
+            'read_only': True,
+            'allow_null': True,
+            'label': _('Install Into'),
+            'part_detail': False,
+            'location_detail': False,
+            'supplier_part_detail': False,
+            'path_detail': False,
+            'project_code_detail': False,
+        },
+        default_include=False,
         prefetch_fields=['install_into', 'install_into__part'],
     )
 
@@ -1276,26 +1482,28 @@ class BuildItemSerializer(
         label=_('Location'), source='stock_item.location', many=False, read_only=True
     )
 
-    location_detail = enable_filter(
-        LocationBriefSerializer(
-            label=_('Location'),
-            source='stock_item.location',
-            read_only=True,
-            allow_null=True,
-        ),
-        True,
+    location_detail = OptionalField(
+        serializer_class=LocationBriefSerializer,
+        serializer_kwargs={
+            'label': _('Location'),
+            'source': 'stock_item.location',
+            'read_only': True,
+            'allow_null': True,
+        },
+        default_include=True,
         prefetch_fields=['stock_item__location'],
     )
 
-    build_detail = enable_filter(
-        BuildSerializer(
-            label=_('Build'),
-            source='build_line.build',
-            many=False,
-            read_only=True,
-            allow_null=True,
-        ),
-        True,
+    build_detail = OptionalField(
+        serializer_class=BuildSerializer,
+        serializer_kwargs={
+            'label': _('Build'),
+            'source': 'build_line.build',
+            'many': False,
+            'read_only': True,
+            'allow_null': True,
+        },
+        default_include=True,
         prefetch_fields=[
             'build_line__build',
             'build_line__build__part',
@@ -1306,16 +1514,17 @@ class BuildItemSerializer(
         ],
     )
 
-    supplier_part_detail = enable_filter(
-        company.serializers.SupplierPartSerializer(
-            label=_('Supplier Part'),
-            source='stock_item.supplier_part',
-            many=False,
-            read_only=True,
-            allow_null=True,
-            brief=True,
-        ),
-        False,
+    supplier_part_detail = OptionalField(
+        serializer_class=company.serializers.SupplierPartSerializer,
+        serializer_kwargs={
+            'label': _('Supplier Part'),
+            'source': 'stock_item.supplier_part',
+            'many': False,
+            'read_only': True,
+            'allow_null': True,
+            'brief': True,
+        },
+        default_include=False,
         prefetch_fields=[
             'stock_item__supplier_part',
             'stock_item__supplier_part__supplier',
@@ -1332,7 +1541,7 @@ class BuildLineSerializer(
 ):
     """Serializer for a BuildItem object."""
 
-    export_exclude_fields = ['allocations']
+    export_exclude_fields = ['allocations', 'substitutes']
 
     export_child_fields = [
         'build_detail.reference',
@@ -1378,6 +1587,7 @@ class BuildLineSerializer(
             'external_stock',
             # Related fields
             'allocations',
+            'substitutes',
             # Extra fields only for data export
             'part_category_name',
             # Extra detail (related field) serializers
@@ -1405,11 +1615,15 @@ class BuildLineSerializer(
         read_only=True,
     )
 
-    allocations = enable_filter(
-        BuildItemSerializer(
-            many=True, read_only=True, allow_null=True, build_detail=False
-        ),
-        True,
+    allocations = OptionalField(
+        serializer_class=BuildItemSerializer,
+        serializer_kwargs={
+            'many': True,
+            'read_only': True,
+            'allow_null': True,
+            'build_detail': False,
+        },
+        default_include=True,
         prefetch_fields=[
             'allocations',
             'allocations__stock_item',
@@ -1426,7 +1640,7 @@ class BuildLineSerializer(
         source='bom_item.reference', label=_('Reference'), read_only=True
     )
     consumable = serializers.BooleanField(
-        source='bom_item.consumable', label=_('Consumable'), read_only=True
+        source='bom_item.is_consumable', label=_('Consumable'), read_only=True
     )
     optional = serializers.BooleanField(
         source='bom_item.optional', label=_('Optional'), read_only=True
@@ -1445,78 +1659,103 @@ class BuildLineSerializer(
     )
 
     quantity = serializers.FloatField(label=_('Quantity'))
-    consumed = serializers.FloatField(label=_('Consumed'))
+    # Note: The 'consumed' quantity is only adjusted by consuming allocated stock
+    consumed = serializers.FloatField(label=_('Consumed'), read_only=True)
 
     bom_item = serializers.PrimaryKeyRelatedField(label=_('BOM Item'), read_only=True)
 
     # Foreign key fields
-    bom_item_detail = enable_filter(
-        part_serializers.BomItemSerializer(
-            label=_('BOM Item'),
-            source='bom_item',
-            many=False,
-            read_only=True,
-            allow_null=True,
-            pricing=False,
-            substitutes=False,
-            sub_part_detail=False,
-            part_detail=False,
-            can_build=False,
-        ),
-        False,
+    bom_item_detail = OptionalField(
+        serializer_class=part_serializers.BomItemSerializer,
+        serializer_kwargs={
+            'label': _('BOM Item'),
+            'source': 'bom_item',
+            'many': False,
+            'read_only': True,
+            'allow_null': True,
+            'pricing': False,
+            'substitutes': False,
+            'sub_part_detail': False,
+            'part_detail': False,
+            'can_build': False,
+        },
+        default_include=False,
         prefetch_fields=['bom_item'],
     )
 
-    assembly_detail = enable_filter(
-        part_serializers.PartBriefSerializer(
-            label=_('Assembly'),
-            source='bom_item.part',
-            many=False,
-            read_only=True,
-            allow_null=True,
-            pricing=False,
-        ),
-        False,
+    substitutes = OptionalField(
+        serializer_class=part_serializers.BomItemSubstituteSerializer,
+        serializer_kwargs={
+            'label': _('Substitutes'),
+            'source': 'bom_item.substitutes',
+            'many': True,
+            'read_only': True,
+            'allow_null': True,
+            'required': False,
+        },
+        default_include=False,
+        prefetch_fields=[
+            'bom_item__substitutes',
+            'bom_item__substitutes__part',
+            'bom_item__substitutes__part__pricing_data',
+        ],
+    )
+
+    assembly_detail = OptionalField(
+        serializer_class=part_serializers.PartBriefSerializer,
+        serializer_kwargs={
+            'label': _('Assembly'),
+            'source': 'bom_item.part',
+            'many': False,
+            'read_only': True,
+            'allow_null': True,
+            'pricing': False,
+        },
+        default_include=False,
         prefetch_fields=['bom_item__part', 'bom_item__part__pricing_data'],
     )
 
-    part_detail = enable_filter(
-        part_serializers.PartBriefSerializer(
-            label=_('Part'),
-            source='bom_item.sub_part',
-            many=False,
-            read_only=True,
-            allow_null=True,
-            pricing=False,
-        ),
-        False,
+    part_detail = OptionalField(
+        serializer_class=part_serializers.PartBriefSerializer,
+        serializer_kwargs={
+            'label': _('Part'),
+            'source': 'bom_item.sub_part',
+            'many': False,
+            'read_only': True,
+            'allow_null': True,
+            'pricing': False,
+        },
+        default_include=False,
         prefetch_fields=['bom_item__sub_part', 'bom_item__sub_part__pricing_data'],
     )
 
-    category_detail = enable_filter(
-        part_serializers.CategorySerializer(
-            label=_('Category'),
-            source='bom_item.sub_part.category',
-            many=False,
-            read_only=True,
-            allow_null=True,
-        ),
-        False,
+    category_detail = OptionalField(
+        serializer_class=part_serializers.CategorySerializer,
+        serializer_kwargs={
+            'label': _('Category'),
+            'source': 'bom_item.sub_part.category',
+            'many': False,
+            'read_only': True,
+            'allow_null': True,
+            'path_detail': False,
+        },
+        default_include=False,
         prefetch_fields=['bom_item__sub_part__category'],
     )
 
-    build_detail = enable_filter(
-        BuildSerializer(
-            label=_('Build'),
-            source='build',
-            many=False,
-            read_only=True,
-            allow_null=True,
-            part_detail=False,
-            user_detail=False,
-            project_code_detail=False,
-        ),
-        True,
+    build_detail = OptionalField(
+        serializer_class=BuildSerializer,
+        serializer_kwargs={
+            'label': _('Build'),
+            'source': 'build',
+            'many': False,
+            'read_only': True,
+            'allow_null': True,
+            'part_detail': False,
+            'user_detail': False,
+            'project_code_detail': False,
+        },
+        default_include=True,
     )
 
     # Annotated (calculated) fields
@@ -1557,33 +1796,25 @@ class BuildLineSerializer(
         Note: If the 'build' is provided, we can use it to filter available stock, depending on the specified location for the build
 
         """
-        queryset = queryset.select_related(
-            'build',
-            'build__part',
-            'build__part__pricing_data',
-            'bom_item',
-            'bom_item__part',
-            'bom_item__part__pricing_data',
-            'bom_item__sub_part',
-            'bom_item__sub_part__pricing_data',
+        # Note: Only join the tables which are required for every row.
+        # The build (and its part) are shared across many rows, so a prefetch is cheaper
+        # than constructing duplicate model instances for each row via select_related.
+        # Other related data is prefetched by the optional fields (where required).
+        queryset = queryset.select_related('bom_item', 'bom_item__sub_part')
+
+        queryset = queryset.prefetch_related(
+            'build', 'build__part', 'build__part__pricing_data'
         )
 
         # Defer expensive fields which we do not need for this serializer
-
-        queryset = queryset.defer(
-            'build__notes',
-            'build__metadata',
-            'bom_item__metadata',
-            'bom_item__part__notes',
-            'bom_item__part__metadata',
-            'bom_item__sub_part__notes',
-            'bom_item__sub_part__metadata',
-        )
+        queryset = queryset.defer('bom_item__metadata', 'bom_item__sub_part__metadata')
 
         # Annotate the "allocated" quantity
         queryset = queryset.annotate(
             allocated=Coalesce(
-                Sum('allocations__quantity'), 0, output_field=models.DecimalField()
+                SubquerySum('allocations__quantity'),
+                0,
+                output_field=models.DecimalField(),
             )
         )
 
@@ -1685,32 +1916,9 @@ class BuildLineSerializer(
         )
 
         # Annotate the queryset with 'available variant stock' information
-        variant_stock_query = part.filters.variant_stock_query(
-            reference='bom_item__sub_part__', filter=stock_filter
-        )
-
-        queryset = queryset.alias(
-            variant_stock_total=part.filters.annotate_variant_quantity(
-                variant_stock_query, reference='quantity'
-            ),
-            variant_bo_allocations=part.filters.annotate_variant_quantity(
-                variant_stock_query, reference='sales_order_allocations__quantity'
-            ),
-            variant_so_allocations=part.filters.annotate_variant_quantity(
-                variant_stock_query, reference='allocations__quantity'
-            ),
-        )
-
         queryset = queryset.annotate(
-            available_variant_stock=Greatest(
-                ExpressionWrapper(
-                    F('variant_stock_total')
-                    - F('variant_bo_allocations')
-                    - F('variant_so_allocations'),
-                    output_field=FloatField(),
-                ),
-                0,
-                output_field=FloatField(),
+            available_variant_stock=part.filters.annotate_available_variant_stock(
+                reference='bom_item__sub_part__', filter=stock_filter
             )
         )
 
@@ -1786,6 +1994,7 @@ class BuildConsumeSerializer(serializers.Serializer):
 
     notes = serializers.CharField(
         label=_('Notes'),
+        max_length=stock_models.StockItem.TRACKING_NOTES_MAX_LENGTH,
         help_text=_('Optional notes for the stock consumption'),
         required=False,
         allow_blank=True,
@@ -1846,46 +2055,3 @@ class BuildConsumeSerializer(serializers.Serializer):
             raise ValidationError(_('At least one item or line must be provided'))
 
         return data
-
-    @transaction.atomic
-    def save(self):
-        """Perform the stock consumption step."""
-        data = self.validated_data
-        request = self.context.get('request')
-        notes = data.get('notes', '')
-
-        # We may be passed either a list of BuildItem or BuildLine instances
-        items = data.get('items', [])
-        lines = data.get('lines', [])
-
-        with transaction.atomic():
-            # Process the provided BuildItem objects
-            for item in items:
-                build_item = item['build_item']
-                quantity = item['quantity']
-
-                if build_item.install_into:
-                    # If the build item is tracked into an output, we do not consume now
-                    # Instead, it gets consumed when the output is completed
-                    continue
-
-                # Offload a background task to consume this BuildItem
-                offload_task(
-                    consume_build_item,
-                    build_item.pk,
-                    quantity,
-                    notes=notes,
-                    user_id=request.user.pk if request else None,
-                )
-
-            # Process the provided BuildLine objects
-            for line in lines:
-                build_line = line['build_line']
-
-                # Offload a background task to consume this BuildLine
-                offload_task(
-                    consume_build_line,
-                    build_line.pk,
-                    notes=notes,
-                    user_id=request.user.pk if request else None,
-                )

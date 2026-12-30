@@ -30,7 +30,7 @@ export default function AdminButton(props: Readonly<AdminButtonProps>) {
 
   const enabled: boolean = useMemo(() => {
     // Only users with superuser permission will see this button
-    if (!user || !user.isLoggedIn() || !user.isSuperuser()) {
+    if (!user?.isLoggedIn() || !user.isSuperuser()) {
       return false;
     }
 

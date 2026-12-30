@@ -1,23 +1,9 @@
-import {
-  type QueryObserverResult,
-  type UseQueryResult,
-  useQuery
-} from '@tanstack/react-query';
-import { useCallback, useMemo, useState } from 'react';
-
-import type { ApiEndpoints } from '@lib/enums/ApiEndpoints';
+import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { apiUrl } from '@lib/functions/Api';
-import type { PathParams } from '@lib/types/Core';
+import type { UseInstanceResult, useInstanceProps } from '@lib/types/Rendering';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useMemo, useState } from 'react';
 import { useApi } from '../contexts/ApiContext';
-
-export interface UseInstanceResult {
-  instance: any;
-  setInstance: (instance: any) => void;
-  refreshInstance: () => void;
-  refreshInstancePromise: () => Promise<QueryObserverResult<any, any>>;
-  instanceQuery: UseQueryResult;
-  isLoaded: boolean;
-}
 
 /**
  * Custom hook for loading a single instance of an instance from the API
@@ -40,32 +26,18 @@ export function useInstance<T = any>({
   refetchOnMount = true,
   refetchOnWindowFocus = false,
   updateInterval
-}: {
-  endpoint: ApiEndpoints;
-  pk?: string | number | undefined;
-  hasPrimaryKey?: boolean;
-  params?: any;
-  pathParams?: PathParams;
-  disabled?: boolean;
-  defaultValue?: any;
-  refetchOnMount?: boolean;
-  refetchOnWindowFocus?: boolean;
-  updateInterval?: number;
-}): UseInstanceResult {
+}: useInstanceProps): UseInstanceResult {
   const api = useApi();
+  const queryClient = useQueryClient();
 
-  const [instance, setInstance] = useState<T | undefined>(defaultValue);
+  // A memoized key to track changes in the params and pathParams
+  const paramsKey = useMemo(() => {
+    return JSON.stringify(params) + JSON.stringify(pathParams);
+  }, [params, pathParams]);
 
   const instanceQuery = useQuery<T>({
     enabled: !disabled,
-    queryKey: [
-      'instance',
-      endpoint,
-      pk,
-      JSON.stringify(params),
-      JSON.stringify(pathParams),
-      disabled
-    ],
+    queryKey: ['instance', endpoint, pk, paramsKey, disabled],
     retry: (failureCount, error: any) => {
       // If it's a 404, don't retry
       if (error.response?.status == 404) {
@@ -87,7 +59,6 @@ export function useInstance<T = any>({
           pk.toString().length == 0 ||
           pk.toString() == '-1'
         ) {
-          setInstance(defaultValue);
           return defaultValue;
         }
       }
@@ -102,10 +73,8 @@ export function useInstance<T = any>({
         .then((response) => {
           switch (response.status) {
             case 200:
-              setInstance(response.data);
               return response.data;
             default:
-              setInstance(defaultValue);
               return defaultValue;
           }
         });
@@ -115,6 +84,25 @@ export function useInstance<T = any>({
     refetchInterval: updateInterval
   });
 
+  // Local copy of the instance data, which can be overridden via setInstance.
+  // Initialized from the query data, so that cached data is available on the first render
+  // (otherwise the page renders with the default value until the query refetches).
+  const [instance, setInstance] = useState<T | undefined>(
+    instanceQuery.data ?? defaultValue
+  );
+
+  // Keep the local copy in sync with the query data.
+  // This is done during render (rather than in an effect) to prevent rendering stale data,
+  // e.g. when the primary key changes, or a refetch returns new data.
+  const [syncedData, setSyncedData] = useState<T | undefined>(
+    instanceQuery.data
+  );
+
+  if (instanceQuery.data !== syncedData) {
+    setSyncedData(instanceQuery.data);
+    setInstance(instanceQuery.data ?? defaultValue);
+  }
+
   const isLoaded = useMemo(() => {
     return (
       instanceQuery.isFetched &&
@@ -123,11 +111,20 @@ export function useInstance<T = any>({
     );
   }, [instanceQuery]);
 
+  const refetechInfo = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ['instance-info'] });
+    queryClient.invalidateQueries({
+      queryKey: ['tabledata', apiUrl(ApiEndpoints.audit_log_list)]
+    });
+  }, [queryClient]);
+
   const refreshInstance = useCallback(() => {
+    refetechInfo();
     instanceQuery.refetch();
   }, []);
 
   const refreshInstancePromise = useCallback(() => {
+    refetechInfo();
     return instanceQuery.refetch();
   }, []);
 

@@ -9,6 +9,7 @@ from rest_framework.response import Response
 
 import InvenTree.permissions
 from InvenTree.exceptions import log_error
+from InvenTree.mixins import ensure_dict
 from plugin import PluginMixinEnum, registry
 
 
@@ -47,6 +48,8 @@ class ActionPluginView(GenericAPIView):
     )
     def post(self, request, *args, **kwargs):
         """This function checks if all required info was submitted and then performs a plugin_action or returns an error."""
+        ensure_dict(request.data)
+
         action = request.data.get('action', None)
 
         data = request.data.get('data', None)

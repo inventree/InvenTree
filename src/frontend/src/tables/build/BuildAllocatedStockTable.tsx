@@ -6,20 +6,13 @@ import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelType } from '@lib/enums/ModelType';
 import { UserRoles } from '@lib/enums/Roles';
 import { apiUrl } from '@lib/functions/Api';
+import useTable from '@lib/hooks/UseTable';
 import { ActionButton, formatDecimal } from '@lib/index';
 import type { TableFilter } from '@lib/types/Filters';
 import type { StockOperationProps } from '@lib/types/Forms';
 import type { TableColumn } from '@lib/types/Tables';
 import { Alert } from '@mantine/core';
 import { IconCircleDashedCheck, IconCircleX } from '@tabler/icons-react';
-import { useConsumeBuildItemsForm } from '../../forms/BuildForms';
-import {
-  useDeleteApiFormModal,
-  useEditApiFormModal
-} from '../../hooks/UseForm';
-import { useStockAdjustActions } from '../../hooks/UseStockAdjustActions';
-import { useTable } from '../../hooks/UseTable';
-import { useUserState } from '../../states/UserState';
 import {
   DecimalColumn,
   IPNColumn,
@@ -28,9 +21,20 @@ import {
   ReferenceColumn,
   StatusColumn,
   StockColumn
-} from '../ColumnRenderers';
-import { IncludeVariantsFilter, StockLocationFilter } from '../Filter';
-import { InvenTreeTable } from '../InvenTreeTable';
+} from '../../components/tables/ColumnRenderers';
+import {
+  IncludeVariantsFilter,
+  StockLocationFilter
+} from '../../components/tables/Filter';
+import { InvenTreeTable } from '../../components/tables/InvenTreeTable';
+import { useConsumeBuildItemsForm } from '../../forms/BuildForms';
+import useBackgroundTask from '../../hooks/UseBackgroundTask';
+import {
+  useDeleteApiFormModal,
+  useEditApiFormModal
+} from '../../hooks/UseForm';
+import { useStockAdjustActions } from '../../hooks/UseStockAdjustActions';
+import { useUserState } from '../../states/UserState';
 
 /**
  * Render a table of allocated stock for a build.
@@ -150,7 +154,9 @@ export default function BuildAllocatedStockTable({
         accessor: 'sku',
         title: t`Supplier Part`,
         render: (record: any) => record?.supplier_part_detail?.SKU,
-        sortable: true
+        sortable: true,
+        copyable: true,
+        copyAccessor: 'supplier_part_detail.SKU'
       }
     ];
   }, []);
@@ -167,7 +173,7 @@ export default function BuildAllocatedStockTable({
       },
       quantity: {}
     },
-    table: table
+    onFormSuccess: () => table.refreshTable()
   });
 
   const deleteItem = useDeleteApiFormModal({
@@ -175,7 +181,7 @@ export default function BuildAllocatedStockTable({
     url: ApiEndpoints.build_item_list,
     title: t`Remove Allocated Stock`,
     submitText: t`Remove`,
-    table: table,
+    onFormSuccess: () => table.refreshTable(),
     preFormContent: (
       <Alert color='red' title={t`Confirm Removal`}>
         {t`Are you sure you want to remove this allocated stock from the order?`}
@@ -185,16 +191,28 @@ export default function BuildAllocatedStockTable({
 
   const [selectedItems, setSelectedItems] = useState<any[]>([]);
 
-  const itemsToConsume = useMemo(() => {
-    return selectedItems.filter((item) => !item.part_detail?.trackable);
-  }, [selectedItems]);
+  const [consumeTaskId, setConsumeTaskId] = useState<string>('');
+
+  useBackgroundTask({
+    taskId: consumeTaskId,
+    message: t`Consuming allocated stock`,
+    successMessage: t`Stock consumed successfully`,
+    onSuccess: () => {
+      table.refreshTable();
+    }
+  });
 
   const consumeStock = useConsumeBuildItemsForm({
     buildId: buildId ?? 0,
-    allocatedItems: itemsToConsume,
-    onFormSuccess: () => {
+    allocatedItems: selectedItems,
+    onFormSuccess: (response: any) => {
       table.clearSelectedRecords();
-      table.refreshTable();
+
+      if (response.task_id) {
+        setConsumeTaskId(response.task_id);
+      } else {
+        table.refreshTable();
+      }
     }
   });
 
@@ -214,7 +232,6 @@ export default function BuildAllocatedStockTable({
 
     return {
       items: stockItems,
-      model: ModelType.stockitem,
       refresh: table.refreshTable
     };
   }, [table.selectedRecords, table.refreshTable]);

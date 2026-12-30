@@ -219,6 +219,40 @@ class PartTest(TestCase):
         with self.assertRaises(ValidationError):
             part_2.validate_unique()
 
+    def test_duplicate_no_ipn_revision(self):
+        """Test that we cannot create a duplicate Part when IPN and revision are both blank strings.
+
+        Regression test: the underlying 'unique_part' database constraint treats
+        blank IPN/revision values (empty strings, as sent by the API when these
+        fields are omitted) as equal, so validate_unique() must catch this case
+        too, rather than raising an unhandled IntegrityError. Note that this is
+        distinct from *unset* (None/NULL) values, which the database constraint
+        does *not* treat as colliding (see test_revisions).
+        """
+        cat = PartCategory.objects.get(pk=1)
+
+        Part.objects.create(
+            category=cat,
+            name='dupe_test',
+            description='description',
+            IPN='',
+            revision='',
+        )
+
+        part = Part(
+            category=cat,
+            name='dupe_test',
+            description='description',
+            IPN='',
+            revision='',
+        )
+
+        with self.assertRaises(ValidationError):
+            part.validate_unique()
+
+        with self.assertRaises(ValidationError):
+            part.save()
+
     def test_attributes(self):
         """Test Part attributes."""
         self.assertEqual(self.r1.name, 'R_2K2_0805')
@@ -249,22 +283,6 @@ class PartTest(TestCase):
         """Test barcode format functionality."""
         barcode = self.r1.format_barcode()
         self.assertEqual('INV-PA3', barcode)
-
-    def test_sell_pricing(self):
-        """Check that the sell pricebreaks were loaded."""
-        self.assertTrue(self.r1.has_price_breaks)
-        self.assertEqual(self.r1.price_breaks.count(), 2)
-        # check that the sell pricebreaks work
-        self.assertEqual(float(self.r1.get_price(1)), 0.15)
-        self.assertEqual(float(self.r1.get_price(10)), 1.0)
-
-    def test_internal_pricing(self):
-        """Check that the sell pricebreaks were loaded."""
-        self.assertTrue(self.r1.has_internal_price_breaks)
-        self.assertEqual(self.r1.internal_price_breaks.count(), 2)
-        # check that the sell pricebreaks work
-        self.assertEqual(float(self.r1.get_internal_price(1)), 0.08)
-        self.assertEqual(float(self.r1.get_internal_price(10)), 0.5)
 
     def test_metadata(self):
         """Unit tests for the metadata field."""
@@ -353,6 +371,28 @@ class PartTest(TestCase):
 
         part.delete()
 
+    def test_delete_locking_disabled(self):
+        """Test that a locked part can be deleted when PART_ENABLE_LOCKING is disabled."""
+        part = Part.objects.create(
+            name='Locked Part Test',
+            description='Part for testing locking override',
+            active=False,
+        )
+
+        part.locked = True
+        part.save()
+
+        # With locking enabled (default), deletion of a locked part raises an error
+        with self.assertRaises(ValidationError):
+            part.delete()
+
+        # Disable locking globally — locked part should now be deletable
+        set_global_setting('PART_ENABLE_LOCKING', False)
+        part.delete()
+
+        # Re-enable for other tests
+        set_global_setting('PART_ENABLE_LOCKING', True)
+
     def test_revisions(self):
         """Test the 'revision' and 'revision_of' field."""
         template = Part.objects.create(
@@ -412,15 +452,11 @@ class PartTest(TestCase):
             name='Master Part', description='Master part (revision B)'
         )
 
-        with self.assertRaises(ValidationError) as exc:
-            rev_b.revision_of = rev_a
-            rev_b.revision = 'B'
-            rev_b.save()
-
-        self.assertIn(
-            'Cannot make a revision of a part which is already a revision',
-            str(exc.exception),
-        )
+        # Ensure we can make a revision of a revision
+        rev_b.revision_of = rev_a
+        rev_b.variant_of = template
+        rev_b.revision = 'B'
+        rev_b.save()
 
         rev_b.variant_of = template
         rev_b.revision_of = part
@@ -756,6 +792,42 @@ class PartSettingsTest(InvenTreeTestCase):
 
             Part.objects.filter(pk=part.pk).delete()
 
+    def test_ipn_regex(self):
+        """Test the PART_IPN_REGEX setting."""
+        from common.models import InvenTreeSetting
+
+        # An invalid regular expression cannot be saved
+        for pattern in ['[abc', '(unclosed', '*start']:
+            with self.assertRaises(ValidationError):
+                set_global_setting('PART_IPN_REGEX', pattern, self.user)
+
+        # Valid pattern: matching is a search (substring), unless anchored
+        set_global_setting('PART_IPN_REGEX', r'^PN-\d+$', self.user)
+
+        Part.objects.create(name='Valid', description='Matches', IPN='PN-123')
+
+        for ipn in ['PN-ABC', 'XPN-123', 'PN-123X']:
+            with self.assertRaises(ValidationError) as err:
+                Part.objects.create(name='Invalid', description='No match', IPN=ipn)
+            self.assertIn('IPN', err.exception.message_dict)
+
+        # Blank IPN values are not checked against the pattern
+        for ipn in [None, '', '   ']:
+            Part.objects.create(name='Blank', description='No IPN', IPN=ipn)
+
+        # A malformed pattern already stored in the database (bypassing validation)
+        # results in a validation error, rather than an unhandled exception
+        InvenTreeSetting.objects.filter(key='PART_IPN_REGEX').update(value='[abc')
+        cache.clear()
+
+        with self.assertRaises(ValidationError) as err:
+            Part.objects.create(name='Broken', description='Bad regex', IPN='PN-1')
+        self.assertIn('IPN', err.exception.message_dict)
+
+        # Clearing the pattern disables the check
+        set_global_setting('PART_IPN_REGEX', '', self.user)
+        Part.objects.create(name='Any', description='Any IPN', IPN='anything')
+
     def test_duplicate_ipn(self):
         """Test the setting which controls duplicate IPN values."""
         # Create a part
@@ -993,3 +1065,27 @@ class PartStockHistoryTest(InvenTreeTestCase):
         N_STOCKTAKE = PartStocktake.objects.count()
         perform_stocktake()
         self.assertEqual(PartStocktake.objects.count(), N_STOCKTAKE)
+
+    def test_auto_stocktake_period(self):
+        """Test that STOCKTAKE_AUTO_DAYS can be set to zero to disable automatic stocktake."""
+        from part.models import PartStocktake
+        from part.tasks import scheduled_stocktake_reports
+
+        set_global_setting('STOCKTAKE_ENABLE', True)
+
+        # Negative values are not allowed
+        with self.assertRaises(ValidationError):
+            set_global_setting('STOCKTAKE_AUTO_DAYS', -1)
+
+        # Zero is allowed, and disables automatic stocktake
+        set_global_setting('STOCKTAKE_AUTO_DAYS', 0)
+        self.assertEqual(get_global_setting('STOCKTAKE_AUTO_DAYS'), 0)
+
+        N = PartStocktake.objects.count()
+        scheduled_stocktake_reports()
+        self.assertEqual(PartStocktake.objects.count(), N)
+
+        # A positive value enables automatic stocktake
+        set_global_setting('STOCKTAKE_AUTO_DAYS', 1)
+        scheduled_stocktake_reports()
+        self.assertGreater(PartStocktake.objects.count(), N)

@@ -19,13 +19,13 @@ export default function SegmentedIconControl({
   size = 'sm',
   color,
   onChange
-}: {
+}: Readonly<{
   data: SegmentedIconControlItem[];
   value: string;
   size?: MantineSize;
   color?: MantineColor;
   onChange: (value: string) => void;
-}) {
+}>) {
   return (
     <SegmentedControl
       value={value}

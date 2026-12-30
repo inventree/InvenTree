@@ -1,17 +1,3 @@
-import { t } from '@lingui/core/macro';
-import { Badge, Group, Paper, Stack, Text } from '@mantine/core';
-import { Dropzone } from '@mantine/dropzone';
-import { notifications } from '@mantine/notifications';
-import {
-  IconCircleCheck,
-  IconExclamationCircle,
-  IconExternalLink,
-  IconFileUpload,
-  IconUpload,
-  IconX
-} from '@tabler/icons-react';
-import { type ReactNode, useCallback, useMemo, useState } from 'react';
-
 import { ActionButton } from '@lib/components/ActionButton';
 import { ProgressBar } from '@lib/components/ProgressBar';
 import {
@@ -22,25 +8,47 @@ import {
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import type { ModelType } from '@lib/enums/ModelType';
 import { apiUrl } from '@lib/functions/Api';
+import useTable from '@lib/hooks/UseTable';
 import type { TableFilter } from '@lib/types/Filters';
 import type { ApiFormFieldSet } from '@lib/types/Forms';
 import type { TableColumn } from '@lib/types/Tables';
+import { t } from '@lingui/core/macro';
+import { Badge, Group, Paper, Stack, Text } from '@mantine/core';
+import { Dropzone } from '@mantine/dropzone';
+import { notifications } from '@mantine/notifications';
+import {
+  IconCircleCheck,
+  IconDownload,
+  IconExclamationCircle,
+  IconExternalLink,
+  IconEye,
+  IconFileUpload,
+  IconUpload,
+  IconX
+} from '@tabler/icons-react';
+import { type ReactNode, useCallback, useMemo, useState } from 'react';
+import { useFileViewerModal } from '../../components/files/FileViewer';
+import { fileExtension } from '../../components/files/helpers';
 import { AttachmentLink } from '../../components/items/AttachmentLink';
+import type { FileViewerFile } from '../../components/plugins/PluginUIFeatureTypes';
+import { InvenTreeTable } from '../../components/tables/InvenTreeTable';
 import { useApi } from '../../contexts/ApiContext';
 import { formatFileSize } from '../../defaults/formatters';
+import { fileNameFromUrl, generateUrl } from '../../functions/urls';
 import {
   useCreateApiFormModal,
   useDeleteApiFormModal,
   useEditApiFormModal
 } from '../../hooks/UseForm';
-import { useTable } from '../../hooks/UseTable';
 import { useUserState } from '../../states/UserState';
-import { InvenTreeTable } from '../InvenTreeTable';
 
 /**
  * Define set of columns to display for the attachment table
  */
-function attachmentTableColumns(): TableColumn[] {
+function attachmentTableColumns(
+  onView: (record: any) => void,
+  canView: (record: any) => boolean
+): TableColumn[] {
   return [
     {
       accessor: 'attachment',
@@ -49,7 +57,13 @@ function attachmentTableColumns(): TableColumn[] {
       noWrap: true,
       render: (record: any) => {
         if (record.attachment) {
-          return <AttachmentLink attachment={record.attachment} />;
+          return (
+            <AttachmentLink
+              thumbnail={record.thumbnail}
+              attachment={record.attachment}
+              onView={canView(record) ? () => onView(record) : undefined}
+            />
+          );
         } else if (record.link) {
           return <AttachmentLink attachment={record.link} external />;
         } else {
@@ -99,10 +113,10 @@ function attachmentTableColumns(): TableColumn[] {
 function UploadProgress({
   filename,
   progress
-}: {
+}: Readonly<{
   filename: string;
   progress: number;
-}) {
+}>) {
   return (
     <Stack gap='xs'>
       <Text size='sm'>{t`Uploading file ${filename}`}</Text>
@@ -125,7 +139,46 @@ export function AttachmentTable({
   const user = useUserState();
   const table = useTable(`${model_type}-attachments`);
 
-  const tableColumns = useMemo(() => attachmentTableColumns(), []);
+  const fileViewer = useFileViewerModal();
+
+  const recordFile = useCallback(
+    (record: any): FileViewerFile | null => {
+      if (!record?.attachment) return null;
+
+      const filename = record.filename || fileNameFromUrl(record.attachment);
+
+      return {
+        url: generateUrl(record.attachment),
+        filename: filename,
+        extension: fileExtension(filename),
+        size: record.file_size ?? undefined,
+        modelType: model_type,
+        modelId: model_id
+      };
+    },
+    [model_type, model_id]
+  );
+
+  const viewRecord = useCallback(
+    (record: any) => {
+      const file = recordFile(record);
+      if (file) fileViewer.open(file);
+    },
+    [recordFile, fileViewer.open]
+  );
+
+  const canView = useCallback(
+    (record: any) => {
+      const file = recordFile(record);
+      return !!file && fileViewer.hasViewer(file);
+    },
+    [recordFile, fileViewer.hasViewer]
+  );
+
+  const tableColumns = useMemo(
+    () => attachmentTableColumns(viewRecord, canView),
+    [viewRecord, canView]
+  );
 
   const url = apiUrl(ApiEndpoints.attachment_list);
 
@@ -232,17 +285,26 @@ export function AttachmentTable({
         hidden: true
       },
       attachment: {},
+      filename: {},
       link: {},
       comment: {}
     };
 
     if (attachmentType != 'link') {
       delete fields['link'];
+    } else {
+      delete fields['attachment'];
+      delete fields['filename'];
     }
 
     // Remove the 'attachment' field if we are editing an existing attachment, or uploading a link
     if (attachmentType != 'attachment' || !!selectedAttachment) {
       delete fields['attachment'];
+    }
+
+    if (!selectedAttachment) {
+      // Cannot edit the filename during creation
+      delete fields['filename'];
     }
 
     return fields;
@@ -291,6 +353,11 @@ export function AttachmentTable({
         name: 'is_file',
         label: t`Is File`,
         description: t`Show file attachments`
+      },
+      {
+        name: 'is_image',
+        label: t`Is Image`,
+        description: t`Show image attachments`
       }
     ];
   }, []);
@@ -326,9 +393,32 @@ export function AttachmentTable({
   const rowActions = useCallback(
     (record: any): RowAction[] => {
       return [
+        {
+          title: t`View`,
+          icon: <IconEye />,
+          color: 'green',
+          hidden: !canView(record),
+          onClick: () => viewRecord(record)
+        },
+        {
+          title: t`Download`,
+          icon: <IconDownload />,
+          hidden: !record.attachment,
+          onClick: () => {
+            const a = document.createElement('a');
+            a.href = generateUrl(record.attachment);
+            a.download = record.filename ?? '';
+            a.click();
+          }
+        },
         RowEditAction({
           hidden: !user.hasChangePermission(model_type),
           onClick: () => {
+            if (record.attachment) {
+              setAttachmentType('attachment');
+            } else {
+              setAttachmentType('link');
+            }
             setSelectedAttachment(record.pk);
             editAttachment.open();
           }
@@ -342,11 +432,12 @@ export function AttachmentTable({
         })
       ];
     },
-    [user, model_type]
+    [user, model_type, canView, viewRecord]
   );
 
   return (
     <>
+      {fileViewer.modal}
       {uploadAttachment.modal}
       {editAttachment.modal}
       {deleteAttachment.modal}

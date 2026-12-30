@@ -10,7 +10,7 @@ from djmoney.contrib.exchange.models import convert_money
 from djmoney.money import Money
 
 import common.models
-from InvenTree.helpers import current_date
+from InvenTree.helpers import current_date, escape_export_value
 
 logger = structlog.get_logger('inventree')
 
@@ -208,14 +208,18 @@ def perform_stocktake(
 
     if generate_entry:
         # Bulk-create PartStocktake entries
-        part_models.PartStocktake.objects.bulk_create(history_entries)
+        part_models.PartStocktake.objects.bulk_create(history_entries, batch_size=250)
 
     if report_output:
         # Save report data, and mark as complete
 
         today = current_date()
 
-        serializer = part_serializers.PartStocktakeSerializer(exclude_pk=True)
+        # Check permissions against the user who requested the report,
+        # so that cost data is only included for users with the 'pricing' role
+        serializer = part_serializers.PartStocktakeSerializer(
+            exclude_pk=True, permission_user=report_output.user
+        )
 
         headers = serializer.generate_headers()
 
@@ -227,7 +231,9 @@ def perform_stocktake(
         for entry in history_entries:
             entry.date = today
             row = serializer.to_representation(entry)
-            dataset.append([row.get(header, '') for header in header_keys])
+            dataset.append([
+                escape_export_value(row.get(header, '')) for header in header_keys
+            ])
 
         datafile = dataset.export('csv')
 

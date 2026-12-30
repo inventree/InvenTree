@@ -12,15 +12,13 @@ import sys
 from datetime import datetime as dt
 from datetime import timedelta as td
 
-from django.conf import settings
-
 from .api_version import INVENTREE_API_TEXT, INVENTREE_API_VERSION
 
 # InvenTree software version
-INVENTREE_SW_VERSION = '1.3.0 dev'
+INVENTREE_SW_VERSION = '1.9.0 dev'
 
 # Minimum supported Python version
-MIN_PYTHON_VERSION = (3, 11)
+MIN_PYTHON_VERSION = (3, 12)
 
 logger = logging.getLogger('inventree')
 
@@ -36,17 +34,8 @@ try:
         main_repo = Repo(pathlib.Path(__file__).parent.parent.parent.parent.parent)
         main_commit = main_repo[main_repo.head()]
     except NotGitRepository:
-        output = logger.warning
-
-        try:
-            if settings.DOCKER:
-                output = logger.info
-        except Exception:
-            # We may not have access to settings at this point
-            pass
-
-        output(git_warning_txt)
-
+        if os.environ.get('INVENTREE_DOCKER', 'false') != 'true':
+            logger.warning(git_warning_txt)
         main_repo = None
         main_commit = None
 
@@ -55,6 +44,10 @@ try:
     except (KeyError, IndexError):
         logger.warning('INVE-W1: Current branch could not be detected.')
         main_branch = None
+
+    if main_repo is not None:
+        main_repo.close()
+        main_repo = None
 except ImportError:
     logger.warning(
         'INVE-W2: Dulwich module not found, git information will not be available.'
@@ -129,27 +122,14 @@ def isInvenTreeDevelopmentVersion() -> bool:
     return inventreeVersion().endswith('dev')
 
 
-def inventreeDocsVersion() -> str:
-    """Return the version string matching the latest documentation.
-
-    Development -> "latest"
-    Release -> "major.minor.sub" e.g. "0.5.2"
-    """
-    if isInvenTreeDevelopmentVersion():
-        return 'latest'
-
-    return INVENTREE_SW_VERSION
-
-
 def inventreeDocUrl() -> str:
     """Return URL for InvenTree documentation site."""
-    tag = inventreeDocsVersion()
-    return f'https://docs.inventree.org/en/{tag}'
+    return 'https://docs.inventree.org'
 
 
 def inventreeAppUrl() -> str:
     """Return URL for InvenTree app site."""
-    return 'https://docs.inventree.org/en/stable/app/'
+    return 'https://docs.inventree.org/en/latest/app/'
 
 
 def inventreeGithubUrl() -> str:
@@ -289,8 +269,10 @@ def inventreeBranch():
         return ' '.join(branch.splitlines())
 
     if main_branch is None:
-        return None
-    return main_branch.decode('utf-8')
+        return None  # pragma: no cover - branch information may not be available in all environments
+    return main_branch.decode(
+        'utf-8'
+    )  # pragma: no cover - branch information may not be available in all environments
 
 
 def inventreeTarget():
@@ -315,9 +297,14 @@ def inventreeDatabase():
 def inventree_identifier(override_announce: bool = False):
     """Return the InvenTree instance ID."""
     from common.settings import get_global_setting
+    from InvenTree.helpers import str2bool
 
-    if override_announce or get_global_setting(
-        'INVENTREE_ANNOUNCE_ID', environment_key='INVENTREE_ANNOUNCE_ID'
+    # Note: Values provided via the environment are strings, and must be parsed
+    # (e.g. INVENTREE_ANNOUNCE_ID=False must *not* announce the instance ID)
+    if override_announce or str2bool(
+        get_global_setting(
+            'INVENTREE_ANNOUNCE_ID', environment_key='INVENTREE_ANNOUNCE_ID'
+        )
     ):
-        return get_global_setting('INVENTREE_INSTANCE_ID', default='')
+        return get_global_setting('INVENTREE_INSTANCE_ID', backup_value='')
     return None

@@ -1,5 +1,6 @@
 import { t } from '@lingui/core/macro';
 import {
+  Accordion,
   Alert,
   Badge,
   Divider,
@@ -14,23 +15,24 @@ import { useDisclosure } from '@mantine/hooks';
 import { IconExclamationCircle } from '@tabler/icons-react';
 import { useCallback, useMemo, useState } from 'react';
 
+import { CopyButton } from '@lib/components/CopyButton';
 import { RowDeleteAction } from '@lib/components/RowActions';
+import { StylishText } from '@lib/components/StylishText';
 import { PassFailButton } from '@lib/components/YesNoButton';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { UserRoles } from '@lib/enums/Roles';
 import { apiUrl } from '@lib/functions/Api';
+import { shortenString } from '@lib/functions/String';
+import useTable from '@lib/hooks/UseTable';
 import type { TableFilter } from '@lib/types/Filters';
 import type { TableColumn } from '@lib/types/Tables';
-import { CopyButton } from '../../components/buttons/CopyButton';
-import { StylishText } from '../../components/items/StylishText';
 import { RenderUser } from '../../components/render/User';
-import { shortenString } from '../../functions/tables';
+import { GlobalSettingList } from '../../components/settings/SettingList';
+import { UserFilter } from '../../components/tables/Filter';
+import { InvenTreeTable } from '../../components/tables/InvenTreeTable';
 import { useDeleteApiFormModal } from '../../hooks/UseForm';
-import { useTable } from '../../hooks/UseTable';
 import { useGlobalSettingsState } from '../../states/SettingsStates';
 import { useUserState } from '../../states/UserState';
-import { UserFilter } from '../Filter';
-import { InvenTreeTable } from '../InvenTreeTable';
 
 /*
  * Render detail information for a particular barcode scan result.
@@ -258,23 +260,55 @@ export default function BarcodeScanHistoryTable() {
             icon={<IconExclamationCircle />}
             title={t`Logging Disabled`}
           >
-            <Text>{t`Barcode logging is not enabled`}</Text>
+            <Text>
+              {t`Barcode logging is not enabled.`}{' '}
+              {t`No barcode scan history will be recorded.`}
+            </Text>
           </Alert>
         )}
-        <InvenTreeTable
-          url={apiUrl(ApiEndpoints.barcode_history)}
-          tableState={table}
-          columns={tableColumns}
-          props={{
-            tableFilters: filters,
-            enableBulkDelete: canDelete,
-            rowActions: rowActions,
-            onRowClick: (row) => {
-              setSelectedResult(row);
-              open();
-            }
-          }}
-        />
+        <Accordion
+          key={`barcode-history-${globalSettings.isSet('BARCODE_STORE_RESULTS')}`}
+          multiple
+          defaultValue={
+            globalSettings.isSet('BARCODE_STORE_RESULTS')
+              ? ['history']
+              : ['settings']
+          }
+        >
+          {globalSettings.isSet('BARCODE_STORE_RESULTS') && (
+            <Accordion.Item value='history'>
+              <Accordion.Control>
+                <StylishText size='lg'>{t`Scan History`}</StylishText>
+              </Accordion.Control>
+              <Accordion.Panel>
+                <InvenTreeTable
+                  url={apiUrl(ApiEndpoints.barcode_history)}
+                  tableState={table}
+                  columns={tableColumns}
+                  props={{
+                    tableFilters: filters,
+                    enableBulkDelete: canDelete,
+                    rowActions: rowActions,
+                    onRowClick: (row) => {
+                      setSelectedResult(row);
+                      open();
+                    }
+                  }}
+                />
+              </Accordion.Panel>
+            </Accordion.Item>
+          )}
+          <Accordion.Item value='settings'>
+            <Accordion.Control>
+              <StylishText size='lg'>{t`Barcode Scan Settings`}</StylishText>
+            </Accordion.Control>
+            <Accordion.Panel>
+              <GlobalSettingList
+                keys={['BARCODE_STORE_RESULTS', 'BARCODE_RESULTS_MAX_NUM']}
+              />
+            </Accordion.Panel>
+          </Accordion.Item>
+        </Accordion>
       </Stack>
     </>
   );

@@ -4,12 +4,10 @@ import datetime
 import json
 import logging
 import os
-import random
 import shutil
-import string
 import sys
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 logger = logging.getLogger('inventree')
 CONFIG_DATA = None
@@ -58,6 +56,56 @@ def to_dict(value):
             error,
         )
     return {}
+
+
+def ensure_middleware(
+    middleware: list[str], required: str, after: Optional[str] = None
+) -> list[str]:
+    """Ensure that a required middleware class is present in the provided MIDDLEWARE list.
+
+    The MIDDLEWARE setting can be overridden via the configuration file, which may omit
+    middleware which is required for correct operation. Any missing middleware is added
+    (and a warning logged), rather than preventing the server from starting.
+
+    Arguments:
+        middleware: The configured list of middleware classes
+        required: The middleware class which must be present
+        after: Insert after this middleware class (if present), otherwise append
+
+    Returns:
+        A list of middleware classes, including the required middleware
+    """
+    middleware = list(middleware)
+
+    if required in middleware:
+        return middleware
+
+    logger.warning(
+        'INVE-W17: %s missing from MIDDLEWARE configuration - adding automatically',
+        required,
+    )
+
+    if after and after in middleware:
+        middleware.insert(middleware.index(after) + 1, required)
+    else:
+        middleware.append(required)
+
+    return middleware
+
+
+def ensure_removed(values: list[str], forbidden: str, setting: str) -> list[str]:
+    """Ensure that a forbidden class is not present in a list setting."""
+    values = list(values)
+
+    if forbidden not in values:
+        return values
+
+    logger.warning(
+        'INVE-W21: %s is not supported in %s configuration - removing automatically',
+        forbidden,
+        setting,
+    )
+    return [value for value in values if value != forbidden]
 
 
 def is_true(x):
@@ -191,7 +239,7 @@ def load_config_data(set_cache: bool = False) -> map | None:
     if CONFIG_DATA is not None and not set_cache:
         return CONFIG_DATA
 
-    import yaml
+    import yaml.parser
 
     cfg_file = get_config_file()
 
@@ -199,7 +247,7 @@ def load_config_data(set_cache: bool = False) -> map | None:
         try:
             data = yaml.safe_load(cfg)
         except yaml.parser.ParserError as error:
-            logger.error(
+            logger.exception(
                 "INVE-E13: Error reading InvenTree configuration file '%s': %s",
                 cfg_file,
                 error,
@@ -254,6 +302,24 @@ def do_typecast(value, type, var_name=None):
     return value
 
 
+def get_config_value(config_key: str) -> Optional[Any]:
+    """Helper function to retrieve a configuration value from the config file."""
+    cfg_data = load_config_data()
+
+    result = None
+
+    # Hack to allow 'path traversal' in configuration file
+    for key in config_key.strip().split('.'):
+        if type(cfg_data) is not dict or key not in cfg_data:
+            result = None
+            break
+
+        result = cfg_data[key]
+        cfg_data = cfg_data[key]
+
+    return result
+
+
 def get_setting(env_var=None, config_key=None, default_value=None, typecast=None):
     """Helper function for retrieving a configuration setting value.
 
@@ -270,10 +336,13 @@ def get_setting(env_var=None, config_key=None, default_value=None, typecast=None
 
     def set_metadata(source: str):
         """Set lookup metadata for the setting."""
+        global CONFIG_LOOKUPS
+
         key = env_var or config_key
         CONFIG_LOOKUPS[key] = {
             'env_var': env_var,
             'config_key': config_key,
+            'default_value': default_value,
             'source': source,
             'accessed': datetime.datetime.now(),
         }
@@ -288,18 +357,7 @@ def get_setting(env_var=None, config_key=None, default_value=None, typecast=None
 
     # Next, try to load from configuration file
     if config_key is not None:
-        cfg_data = load_config_data()
-
-        result = None
-
-        # Hack to allow 'path traversal' in configuration file
-        for key in config_key.strip().split('.'):
-            if type(cfg_data) is not dict or key not in cfg_data:
-                result = None
-                break
-
-            result = cfg_data[key]
-            cfg_data = cfg_data[key]
+        result = get_config_value(config_key)
 
         if result is not None:
             set_metadata('yaml')
@@ -313,6 +371,52 @@ def get_setting(env_var=None, config_key=None, default_value=None, typecast=None
 def get_boolean_setting(env_var=None, config_key=None, default_value=False):
     """Helper function for retrieving a boolean configuration setting."""
     return is_true(get_setting(env_var, config_key, default_value))
+
+
+def get_auth_methods() -> dict[str, bool]:
+    """Return the enabled state of each configurable authentication method.
+
+    Each method is determined separately, in descending order of preference:
+
+    A) Environment variable INVENTREE_AUTH_METHODS
+    B) Configuration file (auth_methods)
+    C) Default value
+
+    So, a method which is disabled in the configuration file remains disabled,
+    unless it is explicitly enabled by the environment variable.
+
+    Raises:
+        ValueError: If a provided value is not a dictionary (or a valid JSON object).
+            Falling back to the defaults here could silently enable a method.
+    """
+    env_var = 'INVENTREE_AUTH_METHODS'
+    config_key = 'auth_methods'
+
+    methods = {'basic': True, 'magic_link': False}
+
+    # Ensure that the lookup metadata is recorded for this setting
+    get_setting(env_var, config_key)
+
+    for source, value in [
+        (config_key, get_config_value(config_key)),
+        (env_var, os.getenv(env_var)),
+    ]:
+        # Value is not provided
+        if value is None or value == '':
+            continue
+
+        if isinstance(value, str):
+            try:
+                value = json.loads(value)
+            except ValueError as exc:
+                raise ValueError(f'{source} must be a valid JSON object') from exc
+
+        if not isinstance(value, dict):
+            raise ValueError(f'{source} must be a dictionary')
+
+        methods.update({key: is_true(enabled) for key, enabled in value.items()})
+
+    return methods
 
 
 def get_media_dir(create=True, error=True):
@@ -438,9 +542,10 @@ def get_secret_key(return_path: bool = False) -> str | Path:
         logger.info("Generating random key file at '%s'", secret_key_file)
         ensure_dir(secret_key_file.parent)
 
-        # Create a random key file
-        options = string.digits + string.ascii_letters + string.punctuation
-        key = ''.join([random.choice(options) for _idx in range(100)])
+        # Create a random key file (using a cryptographically secure generator)
+        from django.core.management.utils import get_random_secret_key
+
+        key = get_random_secret_key()
         secret_key_file.write_text(key)
 
     if return_path:
@@ -537,6 +642,22 @@ def get_custom_file(
     return value
 
 
+def get_social_backends(defaults: list[str], backends: list[str]) -> list[str]:
+    """Return a de-duplicated list of fully-qualified allauth social provider apps.
+
+    Backends may be specified either as the short provider name (e.g. 'openid_connect')
+    or the full module path (e.g. 'allauth.socialaccount.providers.openid_connect').
+    Names are normalized before de-duplication, so both forms map to the same app.
+    The returned list is sorted alphabetically.
+    """
+    prefix = 'allauth.socialaccount.providers.'
+
+    return sorted({
+        app if app.startswith(prefix) else prefix + app
+        for app in [*defaults, *backends]
+    })
+
+
 def get_frontend_settings(debug=True):
     """Return a dictionary of settings for the frontend interface."""
     # New settings
@@ -544,13 +665,14 @@ def get_frontend_settings(debug=True):
         'INVENTREE_FRONTEND_SETTINGS', 'frontend_settings', {}, typecast=dict
     )
 
+    base_url = get_setting(
+        'INVENTREE_FRONTEND_URL_BASE', 'frontend_url_base', 'web', typecast=str
+    )
+
     # Set the base URL for the user interface
     # This is the UI path e.g. '/web/'
     if 'base_url' not in frontend_settings:
-        frontend_settings['base_url'] = (
-            get_setting('INVENTREE_FRONTEND_URL_BASE', 'frontend_url_base', 'web')
-            or 'web'
-        )
+        frontend_settings['base_url'] = base_url
 
     # If provided, specify the API host
     api_host = frontend_settings.get('api_host', None) or get_setting(

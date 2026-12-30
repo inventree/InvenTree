@@ -1,10 +1,11 @@
 """Schema processing functions for cleaning up generated schema."""
 
 from itertools import chain
-from typing import Any, Optional
+from typing import Any, Optional, TypedDict
 
 from django.conf import settings
 
+from drf_spectacular.authentication import BasicScheme
 from drf_spectacular.contrib.django_oauth_toolkit import DjangoOAuthToolkitScheme
 from drf_spectacular.drainage import warn
 from drf_spectacular.openapi import AutoSchema
@@ -16,10 +17,18 @@ from drf_spectacular.utils import (
     extend_schema,
     extend_schema_view,
 )
+from rest_framework import serializers, viewsets
 from rest_framework.pagination import LimitOffsetPagination
 
 from InvenTree.permissions import OASTokenMixin
-from users.oauth2_scopes import oauth2_scopes
+from users.oauth2_scopes import DEFAULT_READ, oauth2_scopes
+
+
+class _SchemaPathDetails(TypedDict):
+    method: str
+    oauth: list[str]
+    alternatives: list[list[str]]
+    sec: bool
 
 
 class ExtendedOAuth2Scheme(DjangoOAuthToolkitScheme):
@@ -34,17 +43,55 @@ class ExtendedOAuth2Scheme(DjangoOAuthToolkitScheme):
             return ret
 
         # If no security requirement is found, try if the view uses our OASTokenMixin
+        # A token has to satisfy *all* of these permissions, so their alternatives are combined
+        alternatives = None
         for permission in auto_schema.view.get_permissions():
             if isinstance(permission, OASTokenMixin):
                 alt_scopes = permission.get_required_alternate_scopes(
                     auto_schema.view.request, auto_schema.view
                 )
                 alt_scopes = alt_scopes.get(auto_schema.method, [])
-                return [{self.name: group} for group in alt_scopes]
+                alternatives = (
+                    alt_scopes
+                    if alternatives is None
+                    else combine_scope_alternatives(alternatives, alt_scopes)
+                )
+
+        if alternatives is not None:
+            return [{self.name: group} for group in alternatives]
+
+
+def combine_scope_alternatives(
+    first: list[list[str]], second: list[list[str]]
+) -> list[list[str]]:
+    """Combine two lists of scope alternatives, which both have to be satisfied."""
+    combined = []
+
+    for a in first:
+        for b in second:
+            group = [*a, *(scope for scope in b if scope not in a)]
+            if group not in combined:
+                combined.append(group)
+
+    return combined
 
 
 class ExtendedAutoSchema(AutoSchema):
     """Extend drf-spectacular to allow customizing the schema to match the actual API behavior."""
+
+    def _map_serializer_field(self, field, direction, *args, **kwargs):
+        """Custom field mapping overrides, falling back to default behavior."""
+        schema = super()._map_serializer_field(field, direction, *args, **kwargs)
+
+        direction_value = getattr(direction, 'value', direction)
+
+        # File and image fields in request schemas must be represented as binary
+        # payloads. In response schemas they are still rendered as URLs.
+        if direction_value == 'request' and isinstance(field, serializers.FileField):
+            schema['type'] = 'string'
+            schema['format'] = 'binary'
+
+        return schema
 
     def is_bulk_action(self, ref: str) -> bool:
         """Check the class of the current view for the bulk mixins."""
@@ -55,9 +102,17 @@ class ExtendedAutoSchema(AutoSchema):
         result_id = super().get_operation_id()
 
         # rename bulk actions to deconflict with single action operation_id
-        if (self.method == 'DELETE' and self.is_bulk_action('BulkDeleteMixin')) or (
-            (self.method == 'PUT' or self.method == 'PATCH')
-            and self.is_bulk_action('BulkUpdateMixin')
+        if (
+            (self.method == 'DELETE' and self.is_bulk_action('BulkDeleteMixin'))
+            or (
+                self.method == 'DELETE'
+                and self.is_bulk_action('BulkDeleteViewsetMixin')
+                and self.view.action == 'bulk_delete'
+            )
+            or (
+                (self.method == 'PUT' or self.method == 'PATCH')
+                and self.is_bulk_action('BulkUpdateMixin')
+            )
         ):
             action = self.method_mapping[self.method.lower()]
             result_id = result_id.replace(action, 'bulk_' + action)
@@ -81,7 +136,11 @@ class ExtendedAutoSchema(AutoSchema):
 
         # drf-spectacular doesn't support a body on DELETE endpoints because the semantics are not well-defined and
         # OpenAPI recommends against it. This allows us to generate a schema that follows existing behavior.
-        if self.method == 'DELETE' and self.is_bulk_action('BulkDeleteMixin'):
+        if (self.method == 'DELETE' and self.is_bulk_action('BulkDeleteMixin')) or (
+            self.method == 'DELETE'
+            and getattr(self.view, 'action', None) == 'bulk_delete'
+            and self.is_bulk_action('BulkDeleteViewsetMixin')
+        ):
             original_method = self.method
             self.method = 'PUT'
             request_body = self._get_request_body()
@@ -185,6 +244,12 @@ class ExtendedAutoSchema(AutoSchema):
         return data
 
 
+class InvenTreeBasicAuthExtension(BasicScheme):
+    """Fix for custom basic authentication class."""
+
+    target_class = 'users.authentication.InvenTreeBasicAuthentication'
+
+
 def postprocess_schema_enums(result, generator, **kwargs):
     """Override call to drf-spectacular's enum postprocessor to filter out specific warnings."""
     from drf_spectacular import drainage
@@ -196,12 +261,18 @@ def postprocess_schema_enums(result, generator, **kwargs):
         """Custom patch to ignore some drf-spectacular warnings.
 
         - Some warnings are unavoidable due to the way that InvenTree implements generic relationships (via ContentType).
+        - Some warnings are unavoidable due to the way that InvenTree implements custom (database-editable) status codes:
+          multiple serializers legitimately expose a 'status' field backed by the same dynamic StockStatus choice set
+          (e.g. stock adjustment, receiving a purchase order line, disassembling a stock item), and drf-spectacular
+          cannot settle on a single stable name for the shared, runtime-dependent choice set.
         - The cleanest way to handle this appears to be to override the 'warn' function from drf-spectacular.
 
         Ref: https://github.com/inventree/InvenTree/pull/10699
         """
         ignore_patterns = [
-            'enum naming encountered a non-optimally resolvable collision for fields named "model_type"'
+            'enum naming encountered a non-optimally resolvable collision for fields named "model_type"',
+            'enum naming encountered a non-optimally resolvable collision for fields named "status"',
+            'encountered multiple names for the same choice set (StatusCustomKeyEnum)',
         ]
 
         if any(pattern in msg for pattern in ignore_patterns):
@@ -248,7 +319,7 @@ def postprocess_required_nullable(result, generator, request, public):
 
 def postprocess_print_stats(result, generator, request, public):
     """Prints statistics against schema."""
-    rlt_dict = {}
+    rlt_dict: dict[str, _SchemaPathDetails] = {}
     for path in result['paths']:
         for method in result['paths'][path]:
             sec = result['paths'][path][method].get('security', [])
@@ -256,6 +327,7 @@ def postprocess_print_stats(result, generator, request, public):
             rlt_dict[f'{path}:{method}'] = {
                 'method': method,
                 'oauth': list(chain(*scopes)),
+                'alternatives': scopes,
                 'sec': sec is None,
             }
 
@@ -270,7 +342,7 @@ def postprocess_print_stats(result, generator, request, public):
     scopes = {}
     for path, details in rlt_dict.items():
         if details['oauth']:
-            for scope in details['oauth']:
+            for scope in list(details['oauth']):
                 if scope not in scopes:
                     scopes[scope] = []
                 scopes[scope].append(path)
@@ -302,6 +374,20 @@ def postprocess_print_stats(result, generator, request, public):
             '\n\nPlease check the schema and add oauth2 scopes where necessary.'
         )
 
+    # Raise error if a write operation can be performed with the general read scope
+    read_scopes = {DEFAULT_READ, 'openid'}
+    read_writable = [
+        path
+        for path, details in rlt_dict.items()
+        if details['method'] not in ('get', 'head', 'options')
+        and any(set(group) <= read_scopes for group in details['alternatives'])
+    ]
+    if len(read_writable) > 0:
+        warn(
+            f'Found {len(read_writable)} write operations which are accessible with the read scope:\n{", ".join(read_writable)}. '
+            '\n\nPlease check the scopes of these paths.'
+        )
+
     return result
 
 
@@ -325,7 +411,30 @@ def schema_for_view_output_options(view_class):
         )
         parameters.append(param)
 
-    extended_view = extend_schema_view(get=extend_schema(parameters=parameters))(
-        view_class
-    )
+    # DRF viewsets dispatch GET requests to the 'list' action, rather than a 'get' method
+    operation = 'list' if issubclass(view_class, viewsets.ViewSetMixin) else 'get'
+    extended_view = extend_schema_view(**{
+        operation: extend_schema(parameters=parameters)
+    })(view_class)
     return extended_view
+
+
+def exclude_from_schema(klass: type[Any], alternative_path: str) -> type[Any]:
+    """Decorator to exclude a view from the OpenAPI schema.
+
+    This is used to hide legacy endpoints from the schema, while still retaining them for backwards compatibility.
+    """
+
+    class LegacyView(klass):
+        """Dummy doc."""
+
+    LegacyView.__name__ = klass.__name__ + ' - Legacy'
+    LegacyView.__doc__ = f'This is a legacy endpoint, retained for backwards compatibility. Consider migrating to the new endpoint under {alternative_path}.'
+
+    # Exclude all default operations from the schema
+    for operation in ['get', 'post', 'put', 'patch', 'delete']:
+        if hasattr(klass, operation):
+            LegacyView = extend_schema_view(**{operation: extend_schema(exclude=True)})(
+                LegacyView
+            )
+    return LegacyView

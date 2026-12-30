@@ -2,59 +2,97 @@
 
 import re
 
-from django.core.exceptions import ValidationError
+from django.core.exceptions import SuspiciousFileOperation, ValidationError
+from django.core.files.storage import default_storage
 from django.utils.translation import gettext_lazy as _
 
 import common.icons
 from common.settings import get_global_setting
 
 
+def models_with_mixin(mixin_class) -> list:
+    """Return a list of models which inherit from the given mixin class."""
+    import InvenTree.helpers_model
+
+    return list(InvenTree.helpers_model.getModelsWithMixin(mixin_class))
+
+
+def model_options_for_mixin(mixin_class) -> list:
+    """Return (name, verbose_name) choices for models which inherit from the given mixin class."""
+    return [
+        (model.__name__.lower(), model._meta.verbose_name)
+        for model in models_with_mixin(mixin_class)
+    ]
+
+
+def note_model_types():
+    """Return a list of valid note model choices."""
+    from generic.models.modelmixins import InvenTreeNoteMixin
+
+    return models_with_mixin(InvenTreeNoteMixin)
+
+
+def note_model_options():
+    """Return a list of options for models which support notes."""
+    from generic.models.modelmixins import InvenTreeNoteMixin
+
+    return model_options_for_mixin(InvenTreeNoteMixin)
+
+
+def validate_note_model_type(value):
+    """Ensure that the provided content type supports notes.
+
+    Accepts either a ContentType instance, or a raw primary key - Django calls
+    a ForeignKey's field-level validators with the raw attname value (the
+    related object's pk), while callers with an actual ContentType instance
+    in hand (e.g. Note.clean()) can pass it directly.
+    """
+    from django.contrib.contenttypes.models import ContentType
+
+    if not value:
+        return
+
+    if not isinstance(value, ContentType):
+        try:
+            value = ContentType.objects.get(pk=value)
+        except ContentType.DoesNotExist:
+            raise ValidationError(_('Invalid content type'))
+
+    if value.model_class() not in note_model_types():
+        raise ValidationError(_('Model type does not support notes'))
+
+
 def parameter_model_types():
     """Return a list of valid parameter model choices."""
-    import InvenTree.models
+    from generic.models.modelmixins import InvenTreeParameterMixin
 
-    return list(
-        InvenTree.helpers_model.getModelsWithMixin(
-            InvenTree.models.InvenTreeParameterMixin
-        )
-    )
+    return models_with_mixin(InvenTreeParameterMixin)
 
 
 def parameter_model_options():
     """Return a list of options for models which support parameters."""
-    return [
-        (model.__name__.lower(), model._meta.verbose_name)
-        for model in parameter_model_types()
-    ]
+    from generic.models.modelmixins import InvenTreeParameterMixin
+
+    return model_options_for_mixin(InvenTreeParameterMixin)
 
 
 def parameter_template_model_options():
     """Return a list of options for models which support parameter templates."""
-    options = [
-        (model.__name__.lower(), model._meta.verbose_name)
-        for model in parameter_model_types()
-    ]
-
-    return [(None, _('All models')), *options]
+    return [(None, _('All models')), *parameter_model_options()]
 
 
 def attachment_model_types():
     """Return a list of valid attachment model choices."""
-    import InvenTree.models
+    from generic.models.modelmixins import InvenTreeAttachmentMixin
 
-    return list(
-        InvenTree.helpers_model.getModelsWithMixin(
-            InvenTree.models.InvenTreeAttachmentMixin
-        )
-    )
+    return models_with_mixin(InvenTreeAttachmentMixin)
 
 
 def attachment_model_options():
     """Return a list of options for models which support attachments."""
-    return [
-        (model.__name__.lower(), model._meta.verbose_name)
-        for model in attachment_model_types()
-    ]
+    from generic.models.modelmixins import InvenTreeAttachmentMixin
+
+    return model_options_for_mixin(InvenTreeAttachmentMixin)
 
 
 def attachment_model_class_from_label(label: str):
@@ -76,50 +114,53 @@ def validate_attachment_model_type(value):
         raise ValidationError('Model type does not support attachments')
 
 
-def validate_notes_model_type(value):
-    """Ensure that the provided model type is valid.
+def validate_uploaded_file(file):
+    """Ensure that an uploaded file is valid.
 
-    The provided value must map to a model which implements the 'InvenTreeNotesMixin'.
+    This validator should be applied to every model field which accepts user uploads.
+
+    Checks:
+    - The file size does not exceed the INVENTREE_UPLOAD_MAX_SIZE setting
+    - The file name is valid for the storage backend
+
+    Only newly uploaded files are checked. Files which are already stored are skipped,
+    so that existing records remain editable (e.g. if the upload limit is reduced),
+    and the storage backend is not accessed to determine the size of stored files.
     """
-    import InvenTree.helpers_model
-    import InvenTree.models
-
-    if not value:
-        # Empty values are allowed
+    if not file:
         return
 
-    model_types = list(
-        InvenTree.helpers_model.getModelsWithMixin(InvenTree.models.InvenTreeNotesMixin)
-    )
+    # FieldFile objects which are already saved to storage are "committed"
+    if getattr(file, '_committed', False):
+        return
 
-    model_names = [model.__name__.lower() for model in model_types]
+    max_size = get_global_setting('INVENTREE_UPLOAD_MAX_SIZE', create=False)
 
-    if value.lower() not in model_names:
-        raise ValidationError(f"Invalid model type '{value}'")
-
-
-def validate_decimal_places_min(value):
-    """Validator for PRICING_DECIMAL_PLACES_MIN setting."""
     try:
-        value = int(value)
-        places_max = int(get_global_setting('PRICING_DECIMAL_PLACES', create=False))
-    except Exception:
-        return
+        max_bytes = int(max_size) * 1024 * 1024
+    except (TypeError, ValueError):  # pragma: no cover
+        max_bytes = None
 
-    if value > places_max:
-        raise ValidationError(_('Minimum places cannot be greater than maximum places'))
+    if max_bytes and file.size > max_bytes:
+        raise ValidationError(
+            _('File size exceeds maximum upload limit of {max_size} MB').format(
+                max_size=max_size
+            )
+        )
 
-
-def validate_decimal_places_max(value):
-    """Validator for PRICING_DECIMAL_PLACES_MAX setting."""
     try:
-        value = int(value)
-        places_min = int(get_global_setting('PRICING_DECIMAL_PLACES_MIN', create=False))
-    except Exception:
-        return
+        default_storage.generate_filename(file.name)
+    except SuspiciousFileOperation:  # pragma: no cover
+        raise ValidationError(_('Invalid file name'))
 
-    if value < places_min:
-        raise ValidationError(_('Maximum places cannot be less than minimum places'))
+
+def validate_attachment_file(attachment):
+    """Ensure that the provided attachment file is valid.
+
+    Note: Retained for compatibility with existing database migrations.
+    New code should use validate_uploaded_file instead.
+    """
+    validate_uploaded_file(attachment)
 
 
 def validate_email_domains(setting):
@@ -155,3 +196,13 @@ def validate_variable_string(value: str):
     """The passed value must be a valid variable identifier string."""
     if not re.match(r'^[a-zA-Z_][a-zA-Z0-9_]*$', value):
         raise ValidationError(_('Value must be a valid variable identifier'))
+
+
+def validate_locale(value: str):
+    """Validate that the provided value is a valid locale string."""
+    from common.locales import normalize_locale
+
+    if not value:
+        return
+
+    normalize_locale(value)

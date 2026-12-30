@@ -14,19 +14,11 @@ import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelType } from '@lib/enums/ModelType';
 import { UserRoles } from '@lib/enums/Roles';
 import { apiUrl } from '@lib/functions/Api';
+import { formatDecimal } from '@lib/functions/Formatting';
+import useTable from '@lib/hooks/UseTable';
 import type { TableFilter } from '@lib/types/Filters';
 import type { TableColumn } from '@lib/types/Tables';
 import { IconPackageImport } from '@tabler/icons-react';
-import ImportPartWizard from '../../components/wizards/ImportPartWizard';
-import { useSupplierPartFields } from '../../forms/CompanyForms';
-import {
-  useCreateApiFormModal,
-  useDeleteApiFormModal,
-  useEditApiFormModal
-} from '../../hooks/UseForm';
-import { usePluginsWithMixin } from '../../hooks/UsePlugins';
-import { useTable } from '../../hooks/UseTable';
-import { useUserState } from '../../states/UserState';
 import {
   BooleanColumn,
   CompanyColumn,
@@ -36,9 +28,19 @@ import {
   LinkColumn,
   NoteColumn,
   PartColumn
-} from '../ColumnRenderers';
-import { InvenTreeTable } from '../InvenTreeTable';
-import { TableHoverCard } from '../TableHoverCard';
+} from '../../components/tables/ColumnRenderers';
+import { TagsFilter } from '../../components/tables/Filter';
+import { InvenTreeTable } from '../../components/tables/InvenTreeTable';
+import { TableHoverCard } from '../../components/tables/TableHoverCard';
+import ImportPartWizard from '../../components/wizards/ImportPartWizard';
+import { useSupplierPartFields } from '../../forms/CompanyForms';
+import {
+  useCreateApiFormModal,
+  useDeleteApiFormModal,
+  useEditApiFormModal
+} from '../../hooks/UseForm';
+import { usePluginsWithMixin } from '../../hooks/UsePlugins';
+import { useUserState } from '../../states/UserState';
 
 /*
  * Construct a table listing supplier parts
@@ -60,7 +62,8 @@ export function SupplierPartTable({
       {
         name: 'active',
         value: 'true'
-      }
+      },
+      TagsFilter({ modelType: ModelType.supplierpart })
     ];
 
     if (!supplierId) {
@@ -91,11 +94,13 @@ export function SupplierPartTable({
     return [
       PartColumn({
         switchable: !!partId,
-        part: 'part_detail'
+        part: 'part_detail',
+        filter: ['part_active']
       }),
       IPNColumn({}),
       {
         accessor: 'supplier',
+        filter: 'supplier_active',
         sortable: true,
         render: (record: any) => (
           <CompanyColumn company={record?.supplier_detail} />
@@ -139,7 +144,15 @@ export function SupplierPartTable({
       }),
       DecimalColumn({
         accessor: 'in_stock',
-        sortable: true
+        sortable: true,
+        filter: ['has_stock']
+      }),
+      DecimalColumn({
+        accessor: 'on_order',
+        title: t`On Order`,
+        sortable: true,
+        defaultVisible: false,
+        filter: ['on_order']
       }),
       {
         accessor: 'packaging',
@@ -177,19 +190,43 @@ export function SupplierPartTable({
         accessor: 'available',
         sortable: true,
         defaultVisible: false,
+        filter: 'has_stock',
         render: (record: any) => {
           const extra = [];
+          let availability: number | string = '-';
 
-          if (record.availablility_updated) {
+          if (record.available === null || record.available === undefined) {
+            availability = '-';
+          } else {
+            availability = formatDecimal(record.available) || '-';
+          }
+
+          if (record.availability_updated) {
             extra.push(
               <Text>
-                {t`Updated`} : {record.availablility_updated}
+                {t`Updated`} : {record.availability_updated}
               </Text>
             );
           }
 
-          return <TableHoverCard value={record.available} extra={extra} />;
+          return (
+            <TableHoverCard
+              title={t`Supplier Availability`}
+              value={availability}
+              extra={extra}
+            />
+          );
         }
+      },
+      {
+        accessor: 'lead_time_days',
+        title: t`Lead Time`,
+        sortable: true,
+        defaultVisible: false,
+        render: (record: any) =>
+          record.lead_time_days === null || record.lead_time_days === undefined
+            ? '-'
+            : t`${record.lead_time_days} days`
       }
     ];
   }, [partId]);
@@ -210,7 +247,8 @@ export function SupplierPartTable({
     onFormSuccess: (response: any) => {
       table.refreshTable();
     },
-    successMessage: t`Supplier part created`
+    successMessage: t`Supplier part created`,
+    keepOpenOption: true
   });
 
   const supplierPlugins = usePluginsWithMixin('supplier');
@@ -267,11 +305,16 @@ export function SupplierPartTable({
         name: 'has_stock',
         label: t`In Stock`,
         description: t`Show supplier parts with stock`
+      },
+      {
+        name: 'on_order',
+        label: t`On Order`,
+        description: t`Show supplier parts on order`
       }
     ];
   }, []);
 
-  const editSupplierPartFields = useSupplierPartFields({});
+  const editSupplierPartFields = useSupplierPartFields({ editing: true });
 
   const [selectedSupplierPart, setSelectedSupplierPart] =
     useState<any>(undefined);
@@ -286,10 +329,14 @@ export function SupplierPartTable({
     }
   });
 
+  const duplicateSupplierPartFields = useSupplierPartFields({
+    duplicateSupplierPartId: selectedSupplierPart?.pk
+  });
+
   const duplicateSupplierPart = useCreateApiFormModal({
     url: ApiEndpoints.supplier_part_list,
     title: t`Add Supplier Part`,
-    fields: useMemo(() => editSupplierPartFields, [editSupplierPartFields]),
+    fields: duplicateSupplierPartFields,
     initialData: {
       ...selectedSupplierPart,
       primary: false,

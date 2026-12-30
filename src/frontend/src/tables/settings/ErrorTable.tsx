@@ -1,19 +1,19 @@
 import { t } from '@lingui/core/macro';
 import { Group, Loader, Stack, Table, Text } from '@mantine/core';
 import { useCallback, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router';
 
+import { CopyButton } from '@lib/components/CopyButton';
 import { type RowAction, RowDeleteAction } from '@lib/components/RowActions';
+import { DetailDrawer } from '@lib/components/nav/DetailDrawer';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { apiUrl } from '@lib/functions/Api';
+import useTable from '@lib/hooks/UseTable';
 import type { TableColumn } from '@lib/types/Tables';
-import { CopyButton } from '../../components/buttons/CopyButton';
-import { DetailDrawer } from '../../components/nav/DetailDrawer';
+import { InvenTreeTable } from '../../components/tables/InvenTreeTable';
 import { useDeleteApiFormModal } from '../../hooks/UseForm';
 import { useInstance } from '../../hooks/UseInstance';
-import { useTable } from '../../hooks/UseTable';
 import { useUserState } from '../../states/UserState';
-import { InvenTreeTable } from '../InvenTreeTable';
 
 function ErrorDetail({ errorId }: Readonly<{ errorId?: number }>) {
   const { id } = useParams();
@@ -74,8 +74,9 @@ function ErrorDetail({ errorId }: Readonly<{ errorId?: number }>) {
           <Table.Tr>
             <Table.Td colSpan={2}>
               <Stack gap={3}>
-                {error.data?.split('\n').map((line: string, index: number) => (
-                  <Text size='xs' key={`error-line-${index}`}>
+                {error.data?.split('\n').map((line: string, idx: number) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: no unique key
+                  <Text size='xs' key={`error-line-${idx}`}>
                     {line}
                   </Text>
                 ))}

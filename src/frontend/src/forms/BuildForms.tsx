@@ -1,14 +1,11 @@
 import { t } from '@lingui/core/macro';
-import { Alert, Divider, Group, List, Stack, Table, Text } from '@mantine/core';
+import { Alert, Divider, List, Stack, Table, Text } from '@mantine/core';
 import {
   IconCalendar,
-  IconCircleCheck,
   IconInfoCircle,
   IconLink,
-  IconList,
   IconSitemap,
   IconTruckDelivery,
-  IconUser,
   IconUsersGroup
 } from '@tabler/icons-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -16,6 +13,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelType } from '@lib/enums/ModelType';
 import RemoveRowButton from '../components/buttons/RemoveRowButton';
+import {
+  ExcludedItemsAlert,
+  FullyAllocatedAlert,
+  type ItemExclusionRule,
+  LineCompleteLabel,
+  excludeItems,
+  hasZeroQuantity
+} from '../components/forms/SelectedItems';
 import { StandaloneField } from '../components/forms/StandaloneField';
 
 import { ProgressBar } from '@lib/components/ProgressBar';
@@ -23,6 +28,7 @@ import { apiUrl } from '@lib/functions/Api';
 import type { ApiFormFieldSet, ApiFormFieldType } from '@lib/types/Forms';
 import {
   TableFieldErrorWrapper,
+  TableFieldQuantityInput,
   type TableFieldRowProps
 } from '../components/forms/fields/TableField';
 import { StatusRenderer } from '../components/render/StatusRenderer';
@@ -30,22 +36,25 @@ import {
   RenderStockItem,
   RenderStockLocation
 } from '../components/render/Stock';
+import { RenderPartColumn } from '../components/tables/ColumnRenderers';
 import { useCreateApiFormModal } from '../hooks/UseForm';
 import {
   useBatchCodeGenerator,
   useSerialNumberGenerator
 } from '../hooks/UseGenerator';
 import { useGlobalSettingsState } from '../states/SettingsStates';
-import { RenderPartColumn } from '../tables/ColumnRenderers';
+import { DuplicateField, ProjectCodeField, TagsField } from './CommonFields';
 
 /**
  * Field set for BuildOrder forms
  */
 export function useBuildOrderFields({
   create,
+  duplicateBuildId,
   modalId
 }: {
   create: boolean;
+  duplicateBuildId?: number | null;
   modalId: string;
 }): ApiFormFieldSet {
   const [destination, setDestination] = useState<number | null | undefined>(
@@ -93,9 +102,7 @@ export function useBuildOrderFields({
       },
       title: {},
       quantity: {},
-      project_code: {
-        icon: <IconList />
-      },
+      project_code: ProjectCodeField(),
       priority: {},
       parent: {
         icon: <IconSitemap />,
@@ -125,14 +132,9 @@ export function useBuildOrderFields({
         },
         value: destination
       },
+      tags: TagsField({}),
       link: {
         icon: <IconLink />
-      },
-      issued_by: {
-        icon: <IconUser />,
-        filters: {
-          is_active: true
-        }
       },
       responsible: {
         icon: <IconUsersGroup />,
@@ -140,7 +142,14 @@ export function useBuildOrderFields({
           is_active: true
         }
       },
-      external: {}
+      external: {},
+      duplicate: DuplicateField({
+        originalId: duplicateBuildId,
+        extraFields: {
+          copy_parameters: {},
+          copy_notes: {}
+        }
+      })
     };
 
     if (!globalSettings.isSet('PROJECT_CODES_ENABLED', true)) {
@@ -151,8 +160,19 @@ export function useBuildOrderFields({
       delete fields.external;
     }
 
+    if (!duplicateBuildId) {
+      delete fields.duplicate;
+    }
+
     return fields;
-  }, [create, destination, batchCode, batchGenerator.result, globalSettings]);
+  }, [
+    create,
+    destination,
+    batchCode,
+    batchGenerator.result,
+    globalSettings,
+    duplicateBuildId
+  ]);
 }
 
 export function useBuildOrderOutputFields({
@@ -226,6 +246,32 @@ export function useBuildOrderOutputFields({
   }, [quantity, batchGenerator.result, serialGenerator.result, trackable]);
 }
 
+/*
+ * Field definitions for the common stock auto-allocation options.
+ * These match the BuildAllocationOptionsSerializer on the server.
+ *
+ * Shared between the "auto allocate" form and the "complete build outputs" form.
+ */
+function buildAllocationOptionsFields({
+  tracked = false
+}: {
+  tracked?: boolean;
+} = {}): ApiFormFieldSet {
+  return {
+    location: {},
+    exclude_location: {},
+    interchangeable: {
+      hidden: tracked
+    },
+    substitutes: {},
+    optional_items: {
+      hidden: tracked,
+      value: tracked ? false : undefined
+    },
+    stock_sort_by: {}
+  };
+}
+
 export function useBuildAutoAllocateFields({
   item_type
 }: {
@@ -233,19 +279,16 @@ export function useBuildAutoAllocateFields({
 }): ApiFormFieldSet {
   return useMemo(() => {
     return {
-      location: {},
-      exclude_location: {},
+      ...buildAllocationOptionsFields({ tracked: item_type === 'tracked' }),
       item_type: {
         value: item_type,
         hidden: true
       },
-      interchangeable: {
-        hidden: item_type === 'tracked'
+      build_lines: {
+        hidden: true
       },
-      substitutes: {},
-      optional_items: {
-        hidden: item_type === 'tracked',
-        value: item_type === 'tracked' ? false : undefined
+      quantity: {
+        hidden: item_type !== 'untracked'
       }
     };
   }, [item_type]);
@@ -276,15 +319,10 @@ function BuildOutputFormRow({
 
     // Non-serialized output - quantity can be changed
     return (
-      <StandaloneField
-        fieldName='quantity'
-        fieldDefinition={{
-          field_type: 'number',
-          required: true,
-          value: props.item.quantity,
-          onValueChange: (value: any) => {
-            props.changeFn(props.idx, 'quantity', value);
-          }
+      <TableFieldQuantityInput
+        value={props.item.quantity ?? ''}
+        onChange={(value) => {
+          props.changeFn(props.rowId, 'quantity', value);
         }}
         error={props.rowErrors?.quantity?.message}
       />
@@ -292,32 +330,30 @@ function BuildOutputFormRow({
   }, [props, record]);
 
   return (
-    <>
-      <Table.Tr>
+    <Table.Tr>
+      <Table.Td>
+        <RenderPartColumn part={record.part_detail} />
+      </Table.Td>
+      <Table.Td>{stockItemColumn}</Table.Td>
+      {withQuantityColumn && (
         <Table.Td>
-          <RenderPartColumn part={record.part_detail} />
+          <TableFieldErrorWrapper props={props} errorKey='output'>
+            {quantityColumn}
+          </TableFieldErrorWrapper>
         </Table.Td>
-        <Table.Td>{stockItemColumn}</Table.Td>
-        {withQuantityColumn && (
-          <Table.Td>
-            <TableFieldErrorWrapper props={props} errorKey='output'>
-              {quantityColumn}
-            </TableFieldErrorWrapper>
-          </Table.Td>
-        )}
-        <Table.Td>{record.batch}</Table.Td>
-        <Table.Td>
-          <StatusRenderer
-            status={record.custom_status_key || record.status}
-            fallbackStatus={record.status}
-            type={ModelType.stockitem}
-          />{' '}
-        </Table.Td>
-        <Table.Td style={{ width: '1%', whiteSpace: 'nowrap' }}>
-          <RemoveRowButton onClick={() => props.removeFn(props.idx)} />
-        </Table.Td>
-      </Table.Tr>
-    </>
+      )}
+      <Table.Td>{record.batch}</Table.Td>
+      <Table.Td>
+        <StatusRenderer
+          status={record.custom_status_key || record.status}
+          fallbackStatus={record.status}
+          type={ModelType.stockitem}
+        />{' '}
+      </Table.Td>
+      <Table.Td style={{ width: '1%', whiteSpace: 'nowrap' }}>
+        <RemoveRowButton onClick={() => props.removeFn(props.rowId)} />
+      </Table.Td>
+    </Table.Tr>
   );
 }
 
@@ -334,6 +370,9 @@ export function useCompleteBuildOutputsForm({
 }) {
   const [location, setLocation] = useState<number | null>(null);
 
+  // Optionally auto-allocate untracked stock when completing outputs
+  const [autoAllocate, setAutoAllocate] = useState<boolean>(false);
+
   useEffect(() => {
     if (location) {
       return;
@@ -344,20 +383,26 @@ export function useCompleteBuildOutputsForm({
     );
   }, [location, build.destination, build.part_detail]);
 
+  // Memoize the outputs once to avoid re-rendering issues
+  const buildOutputs = useMemo(() => {
+    return outputs.map((output: any) => {
+      return {
+        id: output.pk,
+        output: output.pk,
+        quantity: output.quantity
+      };
+    });
+  }, [outputs]);
+
   const buildOutputCompleteFields: ApiFormFieldSet = useMemo(() => {
     return {
       outputs: {
         field_type: 'table',
-        value: outputs.map((output: any) => {
-          return {
-            output: output.pk,
-            quantity: output.quantity
-          };
-        }),
+        value: buildOutputs,
         modelRenderer: (row: TableFieldRowProps) => {
           const record = outputs.find((output) => output.pk == row.item.output);
           return (
-            <BuildOutputFormRow props={row} record={record} key={record.pk} />
+            <BuildOutputFormRow props={row} record={record} key={row.rowId} />
           );
         },
         headers: [
@@ -382,17 +427,61 @@ export function useCompleteBuildOutputsForm({
       notes: {},
       accept_incomplete_allocation: {
         hidden: !hasTrackedItems
+      },
+      auto_allocate_stock: {
+        value: autoAllocate,
+        onValueChange: (value: any) => {
+          setAutoAllocate(!!value);
+        }
+      },
+      // Auto-allocation options are only shown if auto-allocation is enabled
+      allocation_options: {
+        field_type: 'nested object',
+        hidden: !autoAllocate,
+        children: (() => {
+          const options = buildAllocationOptionsFields();
+
+          // Default values match the "auto allocate" form
+          options.location.value = build.take_from;
+          options.interchangeable.value = true;
+          options.substitutes.value = true;
+          options.optional_items.value = false;
+
+          return {
+            ...options,
+            allow_over_allocation: {
+              value: false
+            }
+          };
+        })()
       }
     };
-  }, [location, outputs, hasTrackedItems]);
+  }, [location, outputs, hasTrackedItems, autoAllocate, build.take_from]);
+
+  const preFormContent = useMemo(() => {
+    if (!autoAllocate) {
+      return undefined;
+    }
+
+    return (
+      <Alert color='orange' title={t`Auto Allocate Stock`}>
+        <Text>{t`Untracked stock will be automatically allocated to this build order for the completed quantity.`}</Text>
+        <Text>{t`If stock has already been allocated for these build outputs, this may result in over-allocation.`}</Text>
+      </Alert>
+    );
+  }, [autoAllocate]);
 
   return useCreateApiFormModal({
     url: apiUrl(ApiEndpoints.build_output_complete, build.pk),
     method: 'POST',
     title: t`Complete Build Outputs`,
     fields: buildOutputCompleteFields,
+    onOpen: () => {
+      setAutoAllocate(false);
+    },
+    preFormContent: preFormContent,
     onFormSuccess: onFormSuccess,
-    successMessage: t`Build outputs have been completed`,
+    successMessage: null,
     size: '80%'
   });
 }
@@ -421,20 +510,26 @@ export function useScrapBuildOutputsForm({
     );
   }, [location, build.destination, build.part_detail]);
 
+  // Memoize the outputs once to avoid re-rendering issues
+  const buildOutputs = useMemo(() => {
+    return outputs.map((output: any) => {
+      return {
+        id: output.pk,
+        output: output.pk,
+        quantity: output.quantity
+      };
+    });
+  }, [outputs]);
+
   const buildOutputScrapFields: ApiFormFieldSet = useMemo(() => {
     return {
       outputs: {
         field_type: 'table',
-        value: outputs.map((output: any) => {
-          return {
-            output: output.pk,
-            quantity: output.quantity
-          };
-        }),
+        value: buildOutputs,
         modelRenderer: (row: TableFieldRowProps) => {
           const record = outputs.find((output) => output.pk == row.item.output);
           return (
-            <BuildOutputFormRow props={row} record={record} key={record.pk} />
+            <BuildOutputFormRow props={row} record={record} key={row.rowId} />
           );
         },
         headers: [
@@ -473,7 +568,7 @@ export function useScrapBuildOutputsForm({
     ),
     fields: buildOutputScrapFields,
     onFormSuccess: onFormSuccess,
-    successMessage: t`Build outputs have been scrapped`,
+    successMessage: null,
     size: '80%'
   });
 }
@@ -487,15 +582,21 @@ export function useCancelBuildOutputsForm({
   outputs: any[];
   onFormSuccess: (response: any) => void;
 }) {
+  // Memoize the outputs once to avoid re-rendering issues
+  const buildOutputs = useMemo(() => {
+    return outputs.map((output: any) => {
+      return {
+        id: output.pk,
+        output: output.pk
+      };
+    });
+  }, [outputs]);
+
   const buildOutputCancelFields: ApiFormFieldSet = useMemo(() => {
     return {
       outputs: {
         field_type: 'table',
-        value: outputs.map((output: any) => {
-          return {
-            output: output.pk
-          };
-        }),
+        value: buildOutputs,
         modelRenderer: (row: TableFieldRowProps) => {
           const record = outputs.find((output) => output.pk == row.item.output);
           return (
@@ -534,9 +635,34 @@ export function useCancelBuildOutputsForm({
     ),
     fields: buildOutputCancelFields,
     onFormSuccess: onFormSuccess,
-    successMessage: t`Build outputs have been cancelled`,
+    successMessage: null,
     size: '80%'
   });
+}
+
+/**
+ * Return true if the given build line record is "effectively consumable" -
+ * i.e. either the BOM line itself, or the underlying part, is marked as consumable.
+ */
+export function isLineConsumable(record: any): boolean {
+  return (
+    !!record?.bom_item_detail?.consumable || !!record?.part_detail?.consumable
+  );
+}
+
+/**
+ * Return the quantity still to be allocated against a build line.
+ *
+ * Note: The 'consumed' quantity applies to the build order as a whole,
+ * so it is ignored when allocating against a particular build output.
+ */
+function remainingToAllocate(record: any, outputId?: number | null): number {
+  const consumed = outputId ? 0 : (record.consumed ?? 0);
+  const remaining =
+    record.requiredQuantity - record.allocatedQuantity - consumed;
+
+  // Round to the precision supported by the server, to discard floating point error
+  return Math.max(0, Number(remaining.toFixed(5)));
 }
 
 // Construct a single row in the 'allocate stock to build' table
@@ -571,7 +697,7 @@ function BuildAllocateLineRow({
       value: props.item.stock_item,
       name: 'stock_item',
       onValueChange: (value: any, instance: any) => {
-        props.changeFn(props.idx, 'stock_item', value);
+        props.changeFn(props.rowId, 'stock_item', value);
 
         // Update the allocated quantity based on the selected stock item
         if (instance) {
@@ -579,7 +705,7 @@ function BuildAllocateLineRow({
 
           if (available < props.item.quantity) {
             props.changeFn(
-              props.idx,
+              props.rowId,
               'quantity',
               Math.min(props.item.quantity, available)
             );
@@ -589,17 +715,13 @@ function BuildAllocateLineRow({
     };
   }, [record, props]);
 
-  const quantityField: ApiFormFieldType = useMemo(() => {
-    return {
-      field_type: 'number',
-      name: 'quantity',
-      required: true,
-      value: props.item.quantity,
-      onValueChange: (value: any) => {
-        props.changeFn(props.idx, 'quantity', value);
-      }
-    };
-  }, [props]);
+  // Total quantity which must be allocated (excluding any consumed stock)
+  const required: number = Math.max(
+    0,
+    record.requiredQuantity - (output?.pk ? 0 : (record.consumed ?? 0))
+  );
+
+  const fullyAllocated: boolean = remainingToAllocate(record, output?.pk) <= 0;
 
   return (
     <Table.Tr key={`table-row-${record.pk}`}>
@@ -610,12 +732,21 @@ function BuildAllocateLineRow({
         <Text size='sm'>{record.part_detail?.IPN}</Text>
       </Table.Td>
       <Table.Td>
-        <ProgressBar
-          value={record.allocatedQuantity}
-          maximum={record.requiredQuantity - record.consumed}
-          progressLabel
-          units={record.part_detail?.units}
-        />
+        <Stack gap={4}>
+          {(required > 0 || record.allocatedQuantity > 0) && (
+            <ProgressBar
+              value={record.allocatedQuantity}
+              maximum={required}
+              progressLabel
+              units={record.part_detail?.units}
+            />
+          )}
+          {fullyAllocated && (
+            <LineCompleteLabel
+              label={required > 0 ? t`Fully allocated` : t`Fully consumed`}
+            />
+          )}
+        </Stack>
       </Table.Td>
       <Table.Td>
         <StandaloneField
@@ -625,14 +756,17 @@ function BuildAllocateLineRow({
         />
       </Table.Td>
       <Table.Td>
-        <StandaloneField
-          fieldName='quantity'
-          fieldDefinition={quantityField}
+        <TableFieldQuantityInput
+          min={0}
+          value={props.item.quantity ?? ''}
+          onChange={(value) => {
+            props.changeFn(props.rowId, 'quantity', value);
+          }}
           error={props.rowErrors?.quantity?.message}
         />
       </Table.Td>
       <Table.Td>
-        <RemoveRowButton onClick={() => props.removeFn(props.idx)} />
+        <RemoveRowButton onClick={() => props.removeFn(props.rowId)} />
       </Table.Td>
     </Table.Tr>
   );
@@ -660,6 +794,34 @@ export function useAllocateStockToBuildForm({
     undefined
   );
 
+  // Exclude any lines which cannot be allocated
+  const { validItems, excluded } = useMemo(
+    () =>
+      excludeItems(lineItems, [
+        { reason: t`Consumable items`, exclude: isLineConsumable },
+        outputId
+          ? {
+              reason: t`Untracked parts, which are allocated against the build order`,
+              exclude: (item) => !item.trackable
+            }
+          : {
+              reason: t`Tracked parts, which are allocated against individual build outputs`,
+              exclude: (item) => item.trackable
+            }
+      ]),
+    [lineItems, outputId]
+  );
+
+  // Memoize the line items once to avoid re-rendering
+  const buildLines = useMemo(() => {
+    return validItems.map((item) => {
+      return {
+        id: item.pk,
+        ...item
+      };
+    });
+  }, [validItems]);
+
   const buildAllocateFields: ApiFormFieldSet = useMemo(() => {
     const fields: ApiFormFieldSet = {
       items: {
@@ -673,13 +835,15 @@ export function useAllocateStockToBuildForm({
           { title: t`Quantity`, style: { minWidth: '175px' } },
           { title: '', style: { width: '50px' } }
         ],
+        // Do not submit rows which have no quantity to allocate
+        skipRow: hasZeroQuantity,
         modelRenderer: (row: TableFieldRowProps) => {
           // Find the matching record from the passed 'lineItems'
           const record =
-            lineItems.find((item) => item.pk == row.item.build_line) ?? {};
+            buildLines.find((item) => item.pk == row.item.build_line) ?? {};
           return (
             <BuildAllocateLineRow
-              key={row.idx}
+              key={row.rowId}
               output={output}
               props={row}
               record={record}
@@ -691,7 +855,7 @@ export function useAllocateStockToBuildForm({
     };
 
     return fields;
-  }, [output, lineItems, sourceLocation]);
+  }, [output, buildLines, sourceLocation]);
 
   useEffect(() => {
     setSourceLocation(build?.take_from);
@@ -713,6 +877,12 @@ export function useAllocateStockToBuildForm({
     };
   }, [build?.take_from]);
 
+  // Are any of the selected lines already fully allocated?
+  const hasFullyAllocated: boolean = useMemo(
+    () => validItems.some((item) => remainingToAllocate(item, outputId) <= 0),
+    [validItems, outputId]
+  );
+
   const preFormContent = useMemo(() => {
     return (
       <Stack gap='xs'>
@@ -728,10 +898,12 @@ export function useAllocateStockToBuildForm({
             <Divider />
           </Stack>
         )}
+        {hasFullyAllocated && <FullyAllocatedAlert />}
+        <ExcludedItemsAlert excluded={excluded} />
         <StandaloneField fieldDefinition={sourceLocationField} />
       </Stack>
     );
-  }, [output, sourceLocationField]);
+  }, [output, sourceLocationField, hasFullyAllocated, excluded]);
 
   return useCreateApiFormModal({
     url: ApiEndpoints.build_order_allocate,
@@ -741,41 +913,39 @@ export function useAllocateStockToBuildForm({
     preFormContent: preFormContent,
     successMessage: t`Stock items allocated`,
     onFormSuccess: onFormSuccess,
+    keepOpenOption: true,
     initialData: {
-      items: lineItems
-        .filter((item) => {
-          if (outputId) {
-            // Do not filter items for tracked outputs
-            return true;
-          } else {
-            return (
-              item.requiredQuantity > item.allocatedQuantity + item.consumed
-            );
-          }
-        })
-        .map((item) => {
-          return {
-            build_line: item.pk,
-            stock_item: undefined,
-            quantity: Math.max(
-              0,
-              item.requiredQuantity - item.allocatedQuantity - item.consumed
-            ),
-            output: outputId
-          };
-        })
+      items: validItems.map((item) => {
+        return {
+          id: item.pk,
+          build_line: item.pk,
+          stock_item: undefined,
+          quantity: remainingToAllocate(item, outputId),
+          output: outputId
+        };
+      })
     },
     size: '80%'
   });
 }
 
+// Tracked parts cannot be consumed directly against a build order
+function trackedPartRule(): ItemExclusionRule {
+  return {
+    reason: t`Tracked parts, which are consumed when build outputs are completed`,
+    exclude: (item) => !!item.part_detail?.trackable
+  };
+}
+
 function BuildConsumeItemRow({
   props,
   record
-}: {
+}: Readonly<{
   props: TableFieldRowProps;
   record: any;
-}) {
+}>) {
+  const [quantity, setQuantity] = useState<number>(props.item?.quantity ?? 0);
+
   return (
     <Table.Tr key={`table-row-${record.pk}`}>
       <Table.Td>
@@ -791,21 +961,18 @@ function BuildConsumeItemRow({
       </Table.Td>
       <Table.Td>{record.quantity}</Table.Td>
       <Table.Td>
-        <StandaloneField
-          fieldName='quantity'
-          fieldDefinition={{
-            field_type: 'number',
-            required: true,
-            value: props.item.quantity,
-            onValueChange: (value: any) => {
-              props.changeFn(props.idx, 'quantity', value);
-            }
+        <TableFieldQuantityInput
+          min={0}
+          value={quantity}
+          onChange={(value) => {
+            setQuantity(value === '' ? 0 : value);
+            props.changeFn(props.rowId, 'quantity', value);
           }}
           error={props.rowErrors?.quantity?.message}
         />
       </Table.Td>
       <Table.Td>
-        <RemoveRowButton onClick={() => props.removeFn(props.idx)} />
+        <RemoveRowButton onClick={() => props.removeFn(props.rowId)} />
       </Table.Td>
     </Table.Tr>
   );
@@ -823,6 +990,12 @@ export function useConsumeBuildItemsForm({
   allocatedItems: any[];
   onFormSuccess: (response: any) => void;
 }) {
+  // Tracked items are consumed when the associated build output is completed
+  const { validItems, excluded } = useMemo(
+    () => excludeItems(allocatedItems, [trackedPartRule()]),
+    [allocatedItems]
+  );
+
   const consumeFields: ApiFormFieldSet = useMemo(() => {
     return {
       items: {
@@ -836,30 +1009,32 @@ export function useConsumeBuildItemsForm({
           { title: t`Quantity` }
         ],
         modelRenderer: (row: TableFieldRowProps) => {
-          const record = allocatedItems.find(
+          const record = validItems.find(
             (item) => item.pk == row.item.build_item
           );
 
           return (
-            <BuildConsumeItemRow key={row.idx} props={row} record={record} />
+            <BuildConsumeItemRow key={row.rowId} props={row} record={record} />
           );
         }
       },
       notes: {}
     };
-  }, [allocatedItems]);
+  }, [validItems]);
 
   return useCreateApiFormModal({
     url: ApiEndpoints.build_order_consume,
     pk: buildId,
     title: t`Consume Stock`,
-    successMessage: t`Stock items scheduled to be consumed`,
+    successMessage: null,
     onFormSuccess: onFormSuccess,
     size: '80%',
+    preFormContent: <ExcludedItemsAlert excluded={excluded} />,
     fields: consumeFields,
     initialData: {
-      items: allocatedItems.map((item) => {
+      items: validItems.map((item) => {
         return {
+          id: item.pk,
           build_item: item.pk,
           quantity: item.quantity
         };
@@ -871,10 +1046,10 @@ export function useConsumeBuildItemsForm({
 function BuildConsumeLineRow({
   props,
   record
-}: {
+}: Readonly<{
   props: TableFieldRowProps;
   record: any;
-}) {
+}>) {
   const allocated: number = record.allocatedQuantity ?? record.allocated;
   const required: number = record.requiredQuantity ?? record.required;
   const remaining: number = Math.max(0, required - record.consumed);
@@ -886,12 +1061,7 @@ function BuildConsumeLineRow({
       </Table.Td>
       <Table.Td>
         {remaining <= 0 ? (
-          <Group gap='xs'>
-            <IconCircleCheck size={16} color='green' />
-            <Text size='sm' style={{ fontStyle: 'italic' }}>
-              {t`Fully consumed`}
-            </Text>
-          </Group>
+          <LineCompleteLabel label={t`Fully consumed`} />
         ) : (
           <ProgressBar value={allocated} maximum={remaining} progressLabel />
         )}
@@ -904,7 +1074,7 @@ function BuildConsumeLineRow({
         />
       </Table.Td>
       <Table.Td>
-        <RemoveRowButton onClick={() => props.removeFn(props.idx)} />
+        <RemoveRowButton onClick={() => props.removeFn(props.rowId)} />
       </Table.Td>
     </Table.Tr>
   );
@@ -922,9 +1092,11 @@ export function useConsumeBuildLinesForm({
   buildLines: any[];
   onFormSuccess: (response: any) => void;
 }) {
-  const filteredLines = useMemo(() => {
-    return buildLines.filter((line) => !line.part_detail?.trackable);
-  }, [buildLines]);
+  // Tracked items are consumed when the associated build output is completed
+  const { validItems: filteredLines, excluded } = useMemo(
+    () => excludeItems(buildLines, [trackedPartRule()]),
+    [buildLines]
+  );
 
   const consumeFields: ApiFormFieldSet = useMemo(() => {
     return {
@@ -942,7 +1114,7 @@ export function useConsumeBuildLinesForm({
           );
 
           return (
-            <BuildConsumeLineRow key={row.idx} props={row} record={record} />
+            <BuildConsumeLineRow key={row.rowId} props={row} record={record} />
           );
         }
       },
@@ -954,12 +1126,15 @@ export function useConsumeBuildLinesForm({
     url: ApiEndpoints.build_order_consume,
     pk: buildId,
     title: t`Consume Stock`,
-    successMessage: t`Stock items scheduled to be consumed`,
+    successMessage: null,
     onFormSuccess: onFormSuccess,
+    preFormContent: <ExcludedItemsAlert excluded={excluded} />,
     fields: consumeFields,
+    size: '80%',
     initialData: {
       lines: filteredLines.map((item) => {
         return {
+          id: item.pk,
           build_line: item.pk
         };
       })

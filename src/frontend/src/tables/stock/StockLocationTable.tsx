@@ -8,21 +8,29 @@ import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelType } from '@lib/enums/ModelType';
 import { UserRoles } from '@lib/enums/Roles';
 import { apiUrl } from '@lib/functions/Api';
+import useTable from '@lib/hooks/UseTable';
 import type { TableFilter } from '@lib/types/Filters';
 import type { TableColumn } from '@lib/types/Tables';
 import { ActionDropdown } from '../../components/items/ActionDropdown';
 import { ApiIcon } from '../../components/items/ApiIcon';
-import { stockLocationFields } from '../../forms/StockForms';
+import {
+  BooleanColumn,
+  DescriptionColumn,
+  EffectiveOwnerColumn
+} from '../../components/tables/ColumnRenderers';
+import {
+  OwnedByMeFilter,
+  StockOwnerFilter
+} from '../../components/tables/Filter';
+import { InvenTreeTable } from '../../components/tables/InvenTreeTable';
+import { useStockLocationFields } from '../../forms/StockForms';
 import { InvenTreeIcon } from '../../functions/icons';
 import {
   useBulkEditApiFormModal,
   useCreateApiFormModal,
   useEditApiFormModal
 } from '../../hooks/UseForm';
-import { useTable } from '../../hooks/UseTable';
 import { useUserState } from '../../states/UserState';
-import { BooleanColumn, DescriptionColumn } from '../ColumnRenderers';
-import { InvenTreeTable } from '../InvenTreeTable';
 
 /**
  * Stock location table
@@ -49,6 +57,11 @@ export function StockLocationTable({ parentId }: Readonly<{ parentId?: any }>) {
         description: t`Show external locations`
       },
       {
+        name: 'exclude_from_stock',
+        label: t`Exclude from Stock`,
+        description: t`Show locations excluded from stock calculations`
+      },
+      {
         name: 'has_location_type',
         label: t`Has location type`
       },
@@ -59,7 +72,9 @@ export function StockLocationTable({ parentId }: Readonly<{ parentId?: any }>) {
         apiUrl: apiUrl(ApiEndpoints.stock_location_type_list),
         model: ModelType.stocklocationtype,
         modelRenderer: (instance: any) => instance.name
-      }
+      },
+      StockOwnerFilter(),
+      OwnedByMeFilter()
     ];
   }, []);
 
@@ -68,6 +83,7 @@ export function StockLocationTable({ parentId }: Readonly<{ parentId?: any }>) {
       {
         accessor: 'name',
         switchable: false,
+        copyable: true,
         render: (record: any) => (
           <Group gap='xs'>
             {record.icon && <ApiIcon name={record.icon} />}
@@ -78,6 +94,7 @@ export function StockLocationTable({ parentId }: Readonly<{ parentId?: any }>) {
       DescriptionColumn({}),
       {
         accessor: 'pathstring',
+        copyable: true,
         sortable: true
       },
       {
@@ -92,25 +109,34 @@ export function StockLocationTable({ parentId }: Readonly<{ parentId?: any }>) {
         accessor: 'external',
         defaultVisible: false
       }),
+      BooleanColumn({
+        accessor: 'exclude_from_stock',
+        defaultVisible: false
+      }),
       {
         accessor: 'location_type',
         sortable: false,
+        filter: ['has_location_type', 'location_type'],
         render: (record: any) => record.location_type_detail?.name
-      }
+      },
+      EffectiveOwnerColumn({
+        inheritedLabel: t`Inherited from parent location`
+      })
     ];
   }, []);
 
   const newLocation = useCreateApiFormModal({
     url: ApiEndpoints.stock_location_list,
     title: t`Add Stock Location`,
-    fields: stockLocationFields(),
+    fields: useStockLocationFields(),
     focus: 'name',
     initialData: {
       parent: parentId
     },
     follow: true,
     modelType: ModelType.stocklocation,
-    table: table
+    table: table,
+    keepOpenOption: true
   });
 
   const [selectedLocation, setSelectedLocation] = useState<number>(-1);
@@ -119,7 +145,7 @@ export function StockLocationTable({ parentId }: Readonly<{ parentId?: any }>) {
     url: ApiEndpoints.stock_location_list,
     pk: selectedLocation,
     title: t`Edit Stock Location`,
-    fields: stockLocationFields(),
+    fields: useStockLocationFields(),
     onFormSuccess: (record: any) => table.updateRecord(record)
   });
 

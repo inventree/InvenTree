@@ -28,20 +28,33 @@ export function SettingList({
   settingsState,
   keys,
   onChange,
-  onLoaded
+  onLoaded,
+  doGet
 }: Readonly<{
   heading?: string;
   settingsState: SettingsStateProps;
   keys?: string[];
   onChange?: () => void;
   onLoaded?: (settings: SettingsStateProps) => void;
+  doGet?: boolean;
 }>) {
   useEffect(() => {
-    if (settingsState.loaded) {
+    if (settingsState.loaded === true) {
       // Call the onLoaded callback if provided
       onLoaded?.(settingsState);
     }
   }, [settingsState.loaded, settingsState.settings]);
+
+  // get data if doGet is true to break memos leading to hidden group panels
+  useMemo(() => {
+    if (doGet && !settingsState.loaded) {
+      settingsState.fetchSettings().then((success) => {
+        if (success) {
+          onLoaded?.(settingsState);
+        }
+      });
+    }
+  }, [doGet, settingsState]);
 
   const api = useApi();
 
@@ -81,7 +94,9 @@ export function SettingList({
         api_url: setting?.api_url ?? '',
         model: (setting?.model_name?.split('.')[1] as ModelType) ?? null,
         filters: setting?.model_filters || undefined,
-        choices: setting?.choices ?? undefined
+        choices: setting?.choices ?? undefined,
+        // The API only returns a placeholder for protected settings
+        hideInitialValue: setting?.protected ?? false
       }
     },
     successMessage: t`Setting ${key} updated successfully`,
@@ -215,20 +230,28 @@ export function UserSettingList({
 
 export function GlobalSettingList({
   keys,
-  heading
-}: Readonly<{ keys: string[]; heading?: string }>) {
+  heading,
+  onChange
+}: Readonly<{ keys: string[]; heading?: string; onChange?: () => void }>) {
   const globalSettings = useGlobalSettingsState();
 
   return (
-    <SettingList settingsState={globalSettings} keys={keys} heading={heading} />
+    <SettingList
+      settingsState={globalSettings}
+      keys={keys}
+      heading={heading}
+      onChange={onChange}
+    />
   );
 }
 
 export function PluginSettingList({
   pluginKey,
+  doGet,
   onLoaded
 }: Readonly<{
   pluginKey: string;
+  doGet?: boolean;
   onLoaded?: (settings: SettingsStateProps) => void;
 }>) {
   const store = useMemo(
@@ -246,14 +269,22 @@ export function PluginSettingList({
     pluginSettings.fetchSettings();
   }, [pluginSettings.fetchSettings]);
 
-  return <SettingList settingsState={pluginSettings} onLoaded={onLoaded} />;
+  return (
+    <SettingList
+      settingsState={pluginSettings}
+      onLoaded={onLoaded}
+      doGet={doGet}
+    />
+  );
 }
 
 export function PluginUserSettingList({
   pluginKey,
+  doGet,
   onLoaded
 }: Readonly<{
   pluginKey: string;
+  doGet?: boolean;
   onLoaded?: (settings: SettingsStateProps) => void;
 }>) {
   const store = useMemo(
@@ -271,7 +302,13 @@ export function PluginUserSettingList({
     pluginUserSettings.fetchSettings();
   }, [pluginUserSettings.fetchSettings]);
 
-  return <SettingList settingsState={pluginUserSettings} onLoaded={onLoaded} />;
+  return (
+    <SettingList
+      settingsState={pluginUserSettings}
+      onLoaded={onLoaded}
+      doGet={doGet}
+    />
+  );
 }
 
 export function MachineSettingList({

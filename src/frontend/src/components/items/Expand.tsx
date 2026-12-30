@@ -6,9 +6,9 @@ import type { ReactNode } from 'react';
 export default function Expand({
   children,
   flex
-}: {
+}: Readonly<{
   children: ReactNode;
   flex?: number;
-}) {
+}>) {
   return <div style={{ flexGrow: flex ?? 1 }}>{children}</div>;
 }

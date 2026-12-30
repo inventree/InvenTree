@@ -1,5 +1,7 @@
 """API endpoints for barcode plugins."""
 
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
 from django.db.models import F
 from django.urls import include, path
 from django.utils.translation import gettext_lazy as _
@@ -22,13 +24,30 @@ from InvenTree.api import BulkDeleteMixin
 from InvenTree.exceptions import log_error
 from InvenTree.filters import SEARCH_ORDER_FILTER
 from InvenTree.helpers import hash_barcode
-from InvenTree.mixins import ListAPI, RetrieveDestroyAPI
+from InvenTree.mixins import ListAPI, RetrieveDestroyAPI, RowLockMixin, ensure_dict
 from plugin import PluginMixinEnum, registry
 from users.permissions import check_user_permission
 
 from . import serializers as barcode_serializers
 
 logger = structlog.get_logger('inventree')
+
+
+def get_barcode_plugins(mixin: str = PluginMixinEnum.BARCODE) -> list:
+    """Return the active barcode plugins, in the order they should be queried.
+
+    Plugins are sorted by their BARCODE_PRIORITY attribute (highest first).
+    The sort is stable, so plugins with equal priority retain registry order.
+    """
+    plugins = registry.with_mixin(mixin)
+
+    def priority(plugin) -> int:
+        try:
+            return int(getattr(plugin, 'BARCODE_PRIORITY', 0))
+        except (TypeError, ValueError):
+            return 0
+
+    return sorted(plugins, key=priority, reverse=True)
 
 
 class BarcodeView(CreateAPIView):
@@ -48,12 +67,18 @@ class BarcodeView(CreateAPIView):
         from common.models import BarcodeScanResult
 
         # Extract context data from the request
-        context = {**request.GET.dict(), **request.POST.dict(), **request.data}
+        context: dict[str, str] = {
+            **request.GET.dict(),
+            **request.POST.dict(),
+            **request.data,
+        }
 
         barcode = context.pop('barcode', '')
 
         # Exit if storing barcode scans is disabled
-        if not get_global_setting('BARCODE_STORE_RESULTS', backup=False, create=False):
+        if not get_global_setting(
+            'BARCODE_STORE_RESULTS', backup_value=False, create=False
+        ):
             return
 
         # Ensure that the response data is stringified first, otherwise cannot be JSON encoded
@@ -65,12 +90,7 @@ class BarcodeView(CreateAPIView):
             response = str(response)
 
         # Ensure that the context data is stringified first, otherwise cannot be JSON encoded
-        if isinstance(context, dict):
-            context = {key: str(value) for key, value in context.items()}
-        elif context is None:
-            pass
-        else:
-            context = str(context)
+        context = {key: str(value) for key, value in context.items()}
 
         # Ensure data is not too long
         if len(barcode) > BarcodeScanResult.BARCODE_SCAN_MAX_LEN:
@@ -112,6 +132,8 @@ class BarcodeView(CreateAPIView):
 
     def create(self, request, *args, **kwargs):
         """Handle create method - override default create."""
+        ensure_dict(request.data)
+
         serializer = self.get_serializer(data=request.data)
 
         try:
@@ -143,9 +165,9 @@ class BarcodeView(CreateAPIView):
     def scan_barcode(self, barcode: str, request, **kwargs):
         """Perform a generic 'scan' of the provided barcode data.
 
-        Check each loaded plugin, and return the first valid match
+        Check each loaded plugin (in priority order), and return the first valid match
         """
-        plugins = registry.with_mixin(PluginMixinEnum.BARCODE)
+        plugins = get_barcode_plugins(PluginMixinEnum.BARCODE)
 
         # Look for a barcode plugin which knows how to deal with this barcode
         plugin = None
@@ -153,7 +175,9 @@ class BarcodeView(CreateAPIView):
 
         for current_plugin in plugins:
             try:
-                result = current_plugin.scan(barcode)
+                result = current_plugin.scan(barcode, user=request.user, **kwargs)
+            except PermissionDenied as exc:
+                raise exc
             except Exception:
                 log_error('BarcodeView.scan_barcode', plugin=current_plugin.slug)
                 continue
@@ -258,12 +282,15 @@ class BarcodeGenerate(CreateAPIView):
         except model_cls.DoesNotExist:
             raise ValidationError({'error': _('Model instance not found')})
 
+        if not check_user_permission(request.user, model_cls, 'view'):
+            raise PermissionDenied()
+
         barcode_data = plugin.base.barcodes.helper.generate_barcode(model_instance)
 
         return Response({'barcode': barcode_data}, status=status.HTTP_200_OK)
 
 
-class BarcodeAssign(BarcodeView):
+class BarcodeAssign(RowLockMixin, BarcodeView):
     """Endpoint for assigning a barcode to a stock item.
 
     - This only works if the barcode is not already associated with an object in the database
@@ -282,7 +309,7 @@ class BarcodeAssign(BarcodeView):
 
         # First check if the provided barcode matches an existing database entry
         if inventree_barcode_plugin:
-            result = inventree_barcode_plugin.scan(barcode)
+            result = inventree_barcode_plugin.scan(barcode, user=request.user, **kwargs)
 
             if result is not None:
                 result['error'] = _('Barcode matches existing item')
@@ -308,7 +335,12 @@ class BarcodeAssign(BarcodeView):
                         'error': f'You do not have the required permissions for {model}'
                     })
 
-                instance.assign_barcode(barcode_data=barcode, barcode_hash=barcode_hash)
+                # Lock (and reload) the instance, as assigning the barcode saves it in full
+                with transaction.atomic():
+                    instance = self.lock_instance(instance)
+                    instance.assign_barcode(
+                        barcode_data=barcode, barcode_hash=barcode_hash
+                    )
 
                 return Response({
                     'success': f'Assigned barcode to {label} instance',
@@ -323,7 +355,7 @@ class BarcodeAssign(BarcodeView):
         })
 
 
-class BarcodeUnassign(BarcodeView):
+class BarcodeUnassign(RowLockMixin, BarcodeView):
     """Endpoint for unlinking / unassigning a custom barcode from a database object."""
 
     serializer_class = barcode_serializers.BarcodeUnassignSerializer
@@ -367,7 +399,10 @@ class BarcodeUnassign(BarcodeView):
                     })
 
                 # Unassign the barcode data from the model instance
-                instance.unassign_barcode()
+                # Lock (and reload) the instance, as this saves it in full
+                with transaction.atomic():
+                    instance = self.lock_instance(instance)
+                    instance.unassign_barcode()
 
                 return Response({
                     'success': f'Barcode unassigned from {label} instance'
@@ -386,8 +421,6 @@ class BarcodePOAllocate(BarcodeView):
     - A ManufacturerPart object
     - A SupplierPart object
     """
-
-    role_required = ['purchase_order.add']
 
     serializer_class = barcode_serializers.BarcodePOAllocateSerializer
 
@@ -442,6 +475,13 @@ class BarcodePOAllocate(BarcodeView):
 
     def handle_barcode(self, barcode: str, request, **kwargs):
         """Scan the provided barcode data."""
+        if not check_user_permission(request.user, order.models.PurchaseOrder, 'add'):
+            raise PermissionDenied({
+                'error': _(
+                    'You do not have the required permissions for purchase orders'
+                )
+            })
+
         # The purchase order is provided as part of the request
         purchase_order = kwargs.get('purchase_order')
 
@@ -459,7 +499,9 @@ class BarcodePOAllocate(BarcodeView):
                     manufacturer_part=response.get('manufacturerpart', None),
                 )
                 response['success'] = _('Matched supplier part')
-                response['supplierpart'] = supplier_part.format_matched_response()
+                response['supplierpart'] = supplier_part.format_matched_response(
+                    user=request.user
+                )
             except ValidationError as e:
                 response['error'] = str(e)
 
@@ -489,12 +531,17 @@ class BarcodePOReceive(BarcodeView):
     - location: The destination location for the received item (optional)
     """
 
-    role_required = ['purchase_order.add']
-
     serializer_class = barcode_serializers.BarcodePOReceiveSerializer
 
     def handle_barcode(self, barcode: str, request, **kwargs):
         """Handle a barcode scan for a purchase order item."""
+        if not check_user_permission(request.user, order.models.PurchaseOrder, 'add'):
+            raise PermissionDenied({
+                'error': _(
+                    'You do not have the required permissions for purchase orders'
+                )
+            })
+
         logger.debug("BarcodePOReceive: scanned barcode - '%s'", barcode)
 
         # Extract optional fields from the dataset
@@ -524,19 +571,32 @@ class BarcodePOReceive(BarcodeView):
             filter(lambda plugin: plugin.name == 'InvenTreeBarcode', plugins)
         )
 
-        if result := internal_barcode_plugin.scan(barcode):
+        if result := internal_barcode_plugin.scan(barcode, user=request.user, **kwargs):
             if 'stockitem' in result:
                 response['error'] = _('Item has already been received')
                 self.log_scan(request, response, False)
                 raise ValidationError(response)
 
         # Now, look just for "supplier-barcode" plugins
-        plugins = registry.with_mixin(PluginMixinEnum.SUPPLIER_BARCODE)
+        plugins = get_barcode_plugins(PluginMixinEnum.SUPPLIER_BARCODE)
+
+        plugin_slug = None
 
         plugin_response = None
 
+        plugin_error = None
+
+        no_supplier_plugin_error = []
+
+        supplier_purchase_order = None
+
+        plugin_supplier = None
+
+        supplier_part = None
+
         for current_plugin in plugins:
             try:
+                # Will either Output Debugresponse if No_Match is True or return the regular response if No_Match is False
                 result = current_plugin.scan_receive_item(
                     barcode,
                     request.user,
@@ -546,12 +606,67 @@ class BarcodePOReceive(BarcodeView):
                     line_item=line_item,
                     auto_allocate=auto_allocate,
                 )
+
             except Exception:
                 log_error('BarcodePOReceive.handle_barcode', plugin=current_plugin.slug)
                 continue
 
-            if result is None:
+            if not isinstance(result, dict):
+                # Plugin returned an invalid response - ignore it
+                logger.warning(
+                    'Plugin %s returned invalid type from scan_receive_item: %s',
+                    current_plugin.slug,
+                    type(result).__name__,
+                )
                 continue
+
+            no_match = result.get('no_match', True)
+
+            # No_Match Determines if it found a exact match for all the required fields from scan_recieve_item
+            if no_match is True:
+                supplier_found = False
+
+                try:
+                    plugin_slug = current_plugin.slug
+                    supplier_purchase_order = result.get('PO')
+                    plugin_supplier = result.get('supplier')
+                    supplier_part = result.get('supplier_part')
+                except KeyError as e:
+                    log_error(
+                        f'BarcodePOReceive.handle_barcode debugresponse: KeyError {e}'
+                    )
+                    continue
+
+                # Supplier does not have associated Supplier ID
+                if plugin_supplier is None:
+                    no_supplier_plugin_error.append(plugin_slug)
+                    continue
+
+                # No Purchase Order or Supplier Part Found
+                if supplier_purchase_order is None and supplier_part is None:
+                    continue
+
+                # Purchase Order exists and is found but Supplier part does not exist
+                if supplier_purchase_order != None and supplier_part is None:
+                    # Supplier was Found
+                    supplier_found = True
+                    plugin_error = _('Purchase order Found\rNo supplier Part Match')
+
+                # Supplier Part is Found but Purchase Order does not exist
+                elif supplier_purchase_order is None and supplier_part != None:
+                    # Supplier was Found
+                    supplier_found = True
+                    plugin_error = _('Supplier Part Found\rNo Purchase Order Match')
+
+                # Supplier for PO or Supplier part in barcode was found
+                if supplier_found is True:
+                    # Adds info on for what was found in the barcode
+                    response['supplier_matches'] = {
+                        'purchase_order': supplier_purchase_order,
+                        'no_match': no_match,
+                        'supplier': plugin_supplier,
+                        'supplier_part': supplier_part,
+                    }
 
             if 'error' in result:
                 logger.info(
@@ -569,12 +684,19 @@ class BarcodePOReceive(BarcodeView):
 
         response['plugin'] = plugin.name if plugin else None
 
-        if plugin_response:
+        # If there is a plugin response, and there is a match (no_match = false), combine the dictionaries
+        if plugin_response and plugin_response.get('no_match') is False:
             response = {**response, **plugin_response}
+        elif no_supplier_plugin_error:
+            response['no_supplier_plugin_error'] = no_supplier_plugin_error
 
         # A plugin has not been found!
         if plugin is None:
             response['error'] = _('No plugin match for supplier barcode')
+
+        # A plugin was found, with a Error
+        elif plugin_error:
+            response['error'] = plugin_error
 
         self.log_scan(request, response, 'success' in response)
 
@@ -597,8 +719,6 @@ class BarcodeSOAllocate(BarcodeView):
     - Quantity
     """
 
-    role_required = ['sales_order.add']
-
     serializer_class = barcode_serializers.BarcodeSOAllocateSerializer
 
     def get_line_item(self, stock_item, **kwargs):
@@ -612,6 +732,10 @@ class BarcodeSOAllocate(BarcodeView):
 
         # Next, check if a line-item is provided (optional field)
         if line_item := kwargs.get('line'):
+            # The provided line item must belong to the provided sales order
+            if line_item.order != sales_order:
+                raise ValidationError(_('Line item does not match sales order'))
+
             return line_item
 
         # If not provided, we need to find the correct line item
@@ -666,6 +790,11 @@ class BarcodeSOAllocate(BarcodeView):
             line: SalesOrderLineItem ID value (optional)
             shipment: SalesOrderShipment ID value (optional)
         """
+        if not check_user_permission(request.user, order.models.SalesOrder, 'add'):
+            raise PermissionDenied({
+                'error': _('You do not have the required permissions for sales orders')
+            })
+
         logger.debug("BarcodeSOAllocate: scanned barcode - '%s'", barcode)
 
         response = self.scan_barcode(barcode, request, **kwargs)
@@ -733,14 +862,21 @@ class BarcodeSOAllocate(BarcodeView):
             elif all(
                 x is not None for x in [line_item, sales_order, shipment, quantity]
             ):
-                order.models.SalesOrderAllocation.objects.create(
+                allocation = order.models.SalesOrderAllocation(
                     line=line_item,
                     shipment=shipment,
                     item=stock_item,
                     quantity=quantity,
                 )
 
-                response['success'] = _('Stock item allocated to sales order')
+                # Run full model validation before saving
+                try:
+                    allocation.full_clean()
+                except DjangoValidationError as exc:
+                    response['error'] = ' '.join(str(m) for m in exc.messages)
+                else:
+                    allocation.save()
+                    response['success'] = _('Stock item allocated to sales order')
 
         else:
             response['error'] = _('Not enough information')
@@ -765,6 +901,16 @@ class BarcodeScanResultMixin:
         """Return the queryset for the BarcodeScan API."""
         queryset = super().get_queryset()
 
+        try:
+            user = self.request.user
+        except AttributeError:
+            raise PermissionDenied('User information is not available')
+
+        # Allow staff users access to all BarcodeScanResult objects
+        if not user.is_staff:
+            # All other users are limited to viewing their own barcode scan history
+            queryset = queryset.filter(user=user)
+
         # Pre-fetch user data
         queryset = queryset.prefetch_related('user')
 
@@ -787,11 +933,11 @@ class BarcodeScanResultList(BarcodeScanResultMixin, BulkDeleteMixin, ListAPI):
     filterset_class = BarcodeScanResultFilter
     filter_backends = SEARCH_ORDER_FILTER
 
-    ordering_fields = ['user', 'plugin', 'timestamp', 'endpoint', 'result']
+    ordering_fields = ['user', 'timestamp', 'endpoint', 'result']
 
     ordering = '-timestamp'
 
-    search_fields = ['plugin']
+    search_fields = ['data']
 
 
 class BarcodeScanResultDetail(BarcodeScanResultMixin, RetrieveDestroyAPI):

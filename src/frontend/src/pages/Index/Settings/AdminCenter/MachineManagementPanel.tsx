@@ -13,10 +13,10 @@ import { IconInfoCircle, IconRefresh } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
+import { StylishText } from '@lib/components/StylishText';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { apiUrl } from '@lib/functions/Api';
 import { api } from '../../../../App';
-import { StylishText } from '../../../../components/items/StylishText';
 import { GlobalSettingList } from '../../../../components/settings/SettingList';
 import { MachineListTable } from '../../../../tables/machine/MachineListTable';
 import {
@@ -107,8 +107,9 @@ export default function MachineManagementPanel() {
             </Group>
             {hasErrors && (
               <List>
-                {registryStatus?.registry_errors?.map((error, i) => (
-                  <List.Item key={i}>
+                {registryStatus?.registry_errors?.map((error, idx) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: no unique key
+                  <List.Item key={`registry-error-${idx}`}>
                     <Code>{error.message}</Code>
                   </List.Item>
                 ))}

@@ -2,7 +2,6 @@
 title: Companies
 ---
 
-
 ## Companies
 
 External companies are represented by the *Company* database model. Each company may be classified into the following categories:
@@ -13,6 +12,31 @@ External companies are represented by the *Company* database model. Each company
 
 !!! tip "Multi Purpose"
     A company may be allocated to multiple categories, for example, a company may be both a supplier and a customer.
+
+### Internal Companies
+
+A company can also be marked as *internal*, meaning that it represents your own organization rather than an external business. Internal companies can have their own [contacts](#contacts) and [addresses](#addresses), just like any other company.
+
+More than one internal company can be defined - for example, if your organization operates as multiple legal entities, or from multiple sites.
+
+Internal companies are managed from the *Internal Companies* panel in the [Admin Center](../settings/admin.md). To mark an existing company as internal, edit the company and set the `is_internal` attribute to `True`.
+
+#### Default Internal Company
+
+The `INVENTREE_DEFAULT_INTERNAL_COMPANY` [global setting](../settings/global.md#server-settings) selects which internal company represents your organization by default. Only companies marked as internal can be selected.
+
+If this setting is not specified, and exactly one internal company exists, that company is used as the default.
+
+The default internal company is available to all [report and label templates](../report/context_variables.md) as the `internal_company` context variable. For example, to render your organization's name and primary address in a report header:
+
+```html
+{% raw %}
+{% if internal_company %}
+<h3>{{ internal_company.name }}</h3>
+<p>{{ internal_company.primary_address }}</p>
+{% endif %}
+{% endraw %}
+```
 
 ### Edit Company
 
@@ -38,7 +62,7 @@ To re-enable a company, simply follow the same process and set the `active` attr
 To delete a company, click on the {{ icon("trash", color="red", title="Delete") }} icon under the actions menu. Confirm the deletion using the checkbox then click on <span class="badge inventree confirm">Submit</span>
 
 !!! warning "Permission Required"
-    The edit button will not be available to users who do not have the required permissions to delete the company
+    The delete button will not be available to users who do not have the required permissions to delete the company
 
 !!! danger "Take Care"
     Deleting a company instance will also remove any orders or supplied parts associated with that company!
@@ -51,7 +75,7 @@ The list of contacts associated with a particular company is available in the <s
 
 {{ image("purchasing/contact_list.png", "Company Contacts") }}
 
-A *contact* can be assigned to orders, (such as [purchase orders](../purchasing/purchase_order.md) or [sales orders](../sales/sales_order.md)).
+A *contact* can be assigned to orders, (such as [purchase orders](../purchasing/purchase_order.md) or [sales orders](../sales/sales_order.md)), and to individual [sales order shipments](../sales/sales_order.md#shipment-contact).
 
 ### Addresses
 
@@ -68,6 +92,8 @@ Addresses are composed differently across the world, and InvenTree reflects this
 | City | The city/region tied to the postal code |
 | Province | The larger region the address is located in. Also known as State in some countries |
 | Country | Country the address is located in |
+| Phone | Phone number for this address (optional) |
+| Email | Email address for this address (optional) |
 
 Here are a couple of examples of how the address structure differs by country, but these components can construct a correctly formatted address for any given country.
 

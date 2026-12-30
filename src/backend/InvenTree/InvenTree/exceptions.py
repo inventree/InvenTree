@@ -7,24 +7,62 @@ import traceback
 from typing import Optional
 
 from django.conf import settings
+from django.core.exceptions import AppRegistryNotReady
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils.translation import gettext_lazy as _
 
 import structlog
-from rest_framework import serializers
+from rest_framework import serializers, status
+from rest_framework.exceptions import APIException, ParseError
 from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.response import Response
 
 logger = structlog.get_logger('inventree')
 
 
+class ResourceLockedError(APIException):
+    """The requested object is locked by another operation, and cannot be modified right now.
+
+    Returned (as HTTP 409) when a database row could not be locked within a reasonable
+    time, e.g. because a background task is updating the same object.
+    The request has not been applied, and can safely be retried.
+    """
+
+    status_code = status.HTTP_409_CONFLICT
+    default_detail = _(
+        'INVE-E21: This item is currently being updated by another process - please try again'
+    )
+    default_code = 'resource_locked'
+
+
+def field_validation_error(
+    exc: DjangoValidationError, field: str
+) -> DjangoValidationError:
+    """Return a ValidationError which reports all messages of the provided error against a single field.
+
+    A validator (e.g. a validation plugin) may raise a ValidationError with a single message,
+    a list of messages, or a dict of field errors. Reading 'exc.message' only works for
+    the first form (and does not substitute message parameters), so use this function
+    to re-raise such an error against a particular model field.
+
+    Arguments:
+        exc: The ValidationError which was raised
+        field: The name of the field to report the error(s) against
+
+    Returns:
+        A ValidationError of the form {field: [messages]}
+    """
+    return DjangoValidationError({field: exc.messages})
+
+
 def log_error(
-    path,
-    error_name=None,
-    error_info=None,
-    error_data=None,
+    path: Optional[str] = None,
+    error_name: Optional[str] = None,
+    error_info: Optional[str] = None,
+    error_data: Optional[str] = None,
     scope: Optional[str] = None,
     plugin: Optional[str] = None,
+    user_id: Optional[int] = None,
 ):
     """Log an error to the database.
 
@@ -37,6 +75,7 @@ def log_error(
         error_data: The error data (optional, overrides 'data')
         scope: The scope of the error (optional)
         plugin: The plugin name associated with this error (optional)
+        user_id: The user ID associated with this error (optional)
     """
     import InvenTree.ready
 
@@ -66,10 +105,13 @@ def log_error(
         data = error_data
     else:
         try:
-            formatted_exception = traceback.format_exception(kind, info, data)  # type: ignore[no-matching-overload]
+            formatted_exception = traceback.format_exception(kind, info, data)
             data = '\n'.join(formatted_exception)
         except AttributeError:
             data = 'No traceback information available'
+
+    if user_id:
+        data = f'User ID: {user_id}\n{data}'
 
     # Log error to stderr
     logger.error(info)
@@ -82,14 +124,20 @@ def log_error(
         # If a scope is specified, prepend it to the path
         path = f'{scope}:{path}'
 
-    # Ensure the error information does not exceed field size limits
-    path = path[:200]
-    kind = kind[:128]
-
     try:
+        # Escape NUL bytes, which cannot be stored in a PostgreSQL text field
+        path, kind, info, data = (
+            str(value or '').replace('\x00', '\\x00')
+            for value in (path, kind, info, data)
+        )
+
+        # Ensure the error information does not exceed field size limits
+        path = path[:200]
+        kind = kind[:128]
+
         from error_report.models import Error
 
-        Error.objects.create(kind=kind, info=info or '', data=data or '', path=path)
+        Error.objects.create(kind=kind, info=info, data=data, path=path)
     except Exception:
         # Not much we can do if logging the error throws a db exception
         logger.exception('Failed to log exception to database')
@@ -109,16 +157,40 @@ def exception_handler(exc, context):
 
     response = None
 
-    # Pass exception to sentry.io handler
-    try:
-        InvenTree.sentry.report_exception(exc)
-    except Exception:
-        # If sentry.io fails, we don't want to crash the server!
-        pass
+    # The Django app registry can be transiently un-ready while the plugin
+    # registry is reloading apps (see plugin.registry.PluginsRegistry._reload_apps).
+    # Any request handled by another thread/worker during that window can trip
+    # this - it is not a real server error, so ask the client to retry shortly
+    # rather than surfacing a 500.
+    if isinstance(exc, AppRegistryNotReady):
+        response = Response(
+            {
+                'error': 'AppRegistryNotReady',
+                'detail': _(
+                    'Server is temporarily reloading, please retry the request'
+                ),
+            },
+            status=503,
+        )
+        response['Retry-After'] = '1'
+        return response
 
     # Catch any django validation error, and re-throw a DRF validation error
-    if isinstance(exc, DjangoValidationError):
+    elif isinstance(exc, DjangoValidationError):
         exc = DRFValidationError(detail=serializers.as_serializer_error(exc))
+
+    # Malformed request data (e.g. invalid JSON) is a client error, not a server error.
+    # The message is kept under the 'detail' key, so the response format is unchanged
+    elif isinstance(exc, ParseError):
+        exc = DRFValidationError(detail={'detail': exc.detail})
+
+    else:
+        # Pass any other (unhandled) exception to sentry.io handler
+        try:
+            InvenTree.sentry.report_exception(exc)
+        except Exception:
+            # If sentry.io fails, we don't want to crash the server!
+            pass
 
     # Default to the built-in DRF exception handler
     response = drfviews.exception_handler(exc, context)

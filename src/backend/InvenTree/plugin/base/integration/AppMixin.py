@@ -11,6 +11,7 @@ from django.contrib import admin
 import structlog
 
 from InvenTree.config import get_plugin_dir
+from InvenTree.exceptions import log_error
 from plugin import PluginMixinEnum
 
 logger = structlog.get_logger('inventree')
@@ -51,18 +52,24 @@ class AppMixin:
         """
         from common.settings import get_global_setting
 
-        if settings.PLUGIN_TESTING or get_global_setting('ENABLE_PLUGINS_APP'):
+        if settings.PLUGIN_TESTING or get_global_setting(
+            'ENABLE_PLUGINS_APP', create=False
+        ):
             logger.info('Registering IntegrationPlugin apps')
             apps_changed = False
 
             # add them to the INSTALLED_APPS
             for _key, plugin in plugins:
-                if plugin.mixin_enabled(PluginMixinEnum.APP):
-                    plugin_path = cls._get_plugin_path(plugin)
-                    if plugin_path not in settings.INSTALLED_APPS:
-                        settings.INSTALLED_APPS += [plugin_path]
-                        registry.installed_apps += [plugin_path]
-                        apps_changed = True
+                # A single broken plugin must not prevent activation of the others
+                try:
+                    if plugin.mixin_enabled(PluginMixinEnum.APP):
+                        plugin_path = cls._get_plugin_path(plugin)
+                        if plugin_path not in settings.INSTALLED_APPS:
+                            settings.INSTALLED_APPS += [plugin_path]
+                            registry.installed_apps += [plugin_path]
+                            apps_changed = True
+                except Exception:
+                    log_error('activate_app', plugin=_key)
 
             # if apps were changed or force loading base apps -> reload
             # Ignore reloading if we are in testing mode and apps are unchanged so that tests run faster
@@ -113,9 +120,14 @@ class AppMixin:
                 break
 
             # unregister the models (yes, models are just kept in multilevel dicts)
+            # Note: Django registers models under the app_label (app_name),
+            # not the full dotted plugin_path. For plugins with nested module
+            # paths (e.g. "myplugin.myplugin"), plugin_path != app_name, so
+            # using plugin_path here would look up the wrong key in the
+            # defaultdict and raise KeyError on .pop().
             for model in models:
                 # remove model from general registry
-                apps.all_models[plugin_path].pop(model)
+                apps.all_models[app_name].pop(model, None)
 
             # clear the registry for that app
             # so that the import trick will work on reloading the same plugin

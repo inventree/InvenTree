@@ -7,8 +7,10 @@ from django.utils.translation import gettext_lazy as _
 import django_filters.rest_framework.filters as rest_filters
 from django_filters.rest_framework.filterset import FilterSet
 
+import common.filters
 import part.models
 from data_exporter.mixins import DataExportViewMixin
+from generic.search import search_provider
 from InvenTree.api import ListCreateDestroyAPIView, ParameterListMixin, meta_path
 from InvenTree.fields import InvenTreeOutputOption, OutputConfiguration
 from InvenTree.filters import SEARCH_ORDER_FILTER
@@ -37,6 +39,25 @@ from .serializers import (
 )
 
 
+class CompanyFilter(FilterSet):
+    """Custom API filters for the CompanyList endpoint."""
+
+    class Meta:
+        """Metaclass options."""
+
+        model = Company
+        fields = [
+            'is_customer',
+            'is_manufacturer',
+            'is_supplier',
+            'is_internal',
+            'name',
+            'active',
+        ]
+
+    tag_name = common.filters.TagsFilter()
+
+
 class CompanyMixin(OutputOptionsMixin):
     """Mixin class for Company API endpoints."""
 
@@ -51,6 +72,14 @@ class CompanyMixin(OutputOptionsMixin):
         return queryset
 
 
+@search_provider(
+    ref_names=['company', 'supplier', 'manufacturer', 'customer'],
+    default_filters={
+        'supplier': {'is_supplier': True},
+        'manufacturer': {'is_manufacturer': True},
+        'customer': {'is_customer': True},
+    },
+)
 class CompanyList(CompanyMixin, ParameterListMixin, DataExportViewMixin, ListCreateAPI):
     """API endpoint for accessing a list of Company objects.
 
@@ -62,13 +91,7 @@ class CompanyList(CompanyMixin, ParameterListMixin, DataExportViewMixin, ListCre
 
     filter_backends = SEARCH_ORDER_FILTER
 
-    filterset_fields = [
-        'is_customer',
-        'is_manufacturer',
-        'is_supplier',
-        'name',
-        'active',
-    ]
+    filterset_class = CompanyFilter
 
     search_fields = ['name', 'description', 'website', 'tax_id']
 
@@ -84,14 +107,14 @@ class CompanyDetail(CompanyMixin, RetrieveUpdateDestroyAPI):
 class ContactList(DataExportViewMixin, ListCreateDestroyAPIView):
     """API endpoint for list view of Company model."""
 
-    queryset = Contact.objects.all()
+    queryset = Contact.objects.all().select_related('company')
     serializer_class = ContactSerializer
 
     filter_backends = SEARCH_ORDER_FILTER
 
     filterset_fields = ['company']
 
-    search_fields = ['company__name', 'name']
+    search_fields = ['company__name', 'name', 'email', 'phone', 'role']
 
     ordering_fields = ['name']
 
@@ -101,7 +124,7 @@ class ContactList(DataExportViewMixin, ListCreateDestroyAPIView):
 class ContactDetail(RetrieveUpdateDestroyAPI):
     """Detail endpoint for Company model."""
 
-    queryset = Contact.objects.all()
+    queryset = Contact.objects.all().select_related('company')
     serializer_class = ContactSerializer
 
 
@@ -114,6 +137,18 @@ class AddressList(DataExportViewMixin, ListCreateDestroyAPIView):
     filter_backends = SEARCH_ORDER_FILTER
 
     filterset_fields = ['company']
+
+    search_fields = [
+        'company__name',
+        'title',
+        'line1',
+        'line2',
+        'postal_city',
+        'postal_code',
+        'country',
+        'phone',
+        'email',
+    ]
 
     ordering_fields = ['title']
 
@@ -144,6 +179,8 @@ class ManufacturerPartFilter(FilterSet):
     manufacturer_active = rest_filters.BooleanFilter(
         field_name='manufacturer__active', label=_('Manufacturer is Active')
     )
+
+    tag_name = common.filters.TagsFilter()
 
 
 class ManufacturerOutputOptions(OutputConfiguration):
@@ -179,11 +216,14 @@ class ManufacturerPartMixin(SerializerContextMixin):
         queryset = super().get_queryset(*args, **kwargs)
 
         queryset = queryset.prefetch_related('supplier_parts')
+        queryset = queryset.prefetch_related('part', 'part__pricing_data')
 
         return queryset
 
 
+@search_provider(ref_names=['manufacturerpart'])
 class ManufacturerPartList(
+    DataExportViewMixin,
     ManufacturerPartMixin,
     SerializerContextMixin,
     OutputOptionsMixin,
@@ -297,6 +337,17 @@ class SupplierPartFilter(FilterSet):
         else:
             return queryset.exclude(in_stock__gt=0)
 
+    on_order = rest_filters.BooleanFilter(label=_('On Order'), method='filter_on_order')
+
+    def filter_on_order(self, queryset, name, value):
+        """Filter the queryset based on whether the SupplierPart has stock on order."""
+        if value:
+            return queryset.filter(on_order__gt=0)
+        else:
+            return queryset.exclude(on_order__gt=0)
+
+    tag_name = common.filters.TagsFilter()
+
 
 class SupplierPartOutputOptions(OutputConfiguration):
     """Available output options for the SupplierPart endpoints."""
@@ -346,6 +397,7 @@ class SupplierPartMixin:
         return queryset
 
 
+@search_provider(ref_names=['supplierpart'])
 class SupplierPartList(
     DataExportViewMixin,
     SupplierPartMixin,
@@ -375,6 +427,9 @@ class SupplierPartList(
         'packaging',
         'pack_quantity',
         'in_stock',
+        'on_order',
+        'available',
+        'lead_time_days',
         'updated',
     ]
 
@@ -441,6 +496,11 @@ class SupplierPriceBreakMixin:
     queryset = SupplierPriceBreak.objects.all()
     serializer_class = SupplierPriceBreakSerializer
 
+    def get_queryset(self):
+        """Return annotated queryset for the SupplierPriceBreak endpoints."""
+        queryset = super().get_queryset()
+        return SupplierPriceBreakSerializer.annotate_queryset(queryset)
+
 
 class SupplierPriceBreakOutputOptions(OutputConfiguration):
     """Available output options for the SupplierPriceBreak endpoints."""
@@ -478,7 +538,12 @@ class SupplierPriceBreakList(
     filter_backends = SEARCH_ORDER_FILTER
     ordering_fields = ['quantity', 'supplier', 'SKU', 'price']
 
-    search_fields = ['part__SKU', 'part__supplier__name']
+    search_fields = [
+        'part__SKU',
+        'part__supplier__name',
+        'part__part__name',
+        'part__part__IPN',
+    ]
 
     ordering_field_aliases = {'supplier': 'part__supplier__name', 'SKU': 'part__SKU'}
 

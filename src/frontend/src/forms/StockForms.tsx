@@ -1,37 +1,9 @@
-import { t } from '@lingui/core/macro';
-import {
-  Alert,
-  Flex,
-  Group,
-  List,
-  Skeleton,
-  Stack,
-  Table,
-  Text
-} from '@mantine/core';
-import { useDisclosure } from '@mantine/hooks';
-import { modals } from '@mantine/modals';
-import {
-  IconCalendarExclamation,
-  IconCoins,
-  IconCurrencyDollar,
-  IconLink,
-  IconPackage,
-  IconUsersGroup
-} from '@tabler/icons-react';
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { type JSX, Suspense, useEffect, useMemo, useState } from 'react';
-
 import { ActionButton } from '@lib/components/ActionButton';
+import { StylishText } from '@lib/components/StylishText';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelType } from '@lib/enums/ModelType';
-import dayjs from 'dayjs';
-import { useNavigate } from 'react-router-dom';
-import { api } from '../App';
-import RemoveRowButton from '../components/buttons/RemoveRowButton';
-import { StandaloneField } from '../components/forms/StandaloneField';
-
 import { apiUrl } from '@lib/functions/Api';
+import { formatDecimal } from '@lib/functions/Formatting';
 import { getDetailUrl } from '@lib/functions/Navigation';
 import type {
   ApiFormAdjustFilterType,
@@ -40,17 +12,75 @@ import type {
   ApiFormModalProps,
   StockOperationProps
 } from '@lib/types/Forms';
+import { t } from '@lingui/core/macro';
+import {
+  Alert,
+  Collapse,
+  Flex,
+  Group,
+  List,
+  NumberInput,
+  Paper,
+  Skeleton,
+  Stack,
+  Table,
+  Text,
+  UnstyledButton
+} from '@mantine/core';
+import { useDisclosure } from '@mantine/hooks';
+import { modals } from '@mantine/modals';
+import {
+  IconCalendarExclamation,
+  IconChevronDown,
+  IconChevronUp,
+  IconCoins,
+  IconCopy,
+  IconCurrencyDollar,
+  IconLink,
+  IconPackage,
+  IconUsersGroup
+} from '@tabler/icons-react';
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
+
+import dayjs from 'dayjs';
+import {
+  type JSX,
+  type ReactNode,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
+import { useFormContext, useWatch } from 'react-hook-form';
+import { useNavigate } from 'react-router';
+import { api } from '../App';
+import RemoveRowButton from '../components/buttons/RemoveRowButton';
+import {
+  ExcludedItemsAlert,
+  type ItemExclusionRule,
+  excludeItems
+} from '../components/forms/SelectedItems';
 import {
   TableFieldExtraRow,
+  TableFieldQuantityInput,
   type TableFieldRowProps
 } from '../components/forms/fields/TableField';
 import { Thumbnail } from '../components/images/Thumbnail';
-import { StylishText } from '../components/items/StylishText';
-import { StatusRenderer } from '../components/render/StatusRenderer';
-import { RenderStockLocation } from '../components/render/Stock';
+import {
+  StatusRenderer,
+  getStatusCodeOptions
+} from '../components/render/StatusRenderer';
+import {
+  RenderStockItem,
+  RenderStockLocation
+} from '../components/render/Stock';
+import { StatusFilterOptions } from '../components/tables/Filter';
 import { InvenTreeIcon } from '../functions/icons';
 import {
   useApiFormModal,
+  useBulkEditApiFormModal,
   useCreateApiFormModal,
   useDeleteApiFormModal
 } from '../hooks/UseForm';
@@ -60,25 +90,29 @@ import {
 } from '../hooks/UseGenerator';
 import useStatusCodes from '../hooks/UseStatusCodes';
 import { useGlobalSettingsState } from '../states/SettingsStates';
-import { StatusFilterOptions } from '../tables/Filter';
+import { DuplicateField, ProjectCodeField, TagsField } from './CommonFields';
 
 /**
  * Construct a set of fields for creating / editing a StockItem instance
  */
 export function useStockFields({
   partId,
+  locationId,
   stockItem,
   create = false,
   supplierPartId,
   pricing,
-  modalId
+  modalId,
+  duplicateStockItem
 }: {
   partId?: number;
+  locationId?: number;
   stockItem?: any;
   modalId: string;
   create: boolean;
   supplierPartId?: number;
   pricing?: { [priceBreak: number]: [number, string] };
+  duplicateStockItem?: any;
 }): ApiFormFieldSet {
   const globalSettings = useGlobalSettingsState();
 
@@ -88,6 +122,9 @@ export function useStockFields({
   const [supplierPart, setSupplierPart] = useState<number | null>(
     supplierPartId ?? null
   );
+
+  // Keep track of the "location" for the new stock item
+  const [location, setLocation] = useState<number | null>(locationId ?? null);
 
   const [expiryDate, setExpiryDate] = useState<string | null>(null);
   const [quantity, setQuantity] = useState<number | null>(null);
@@ -174,6 +211,15 @@ export function useStockFields({
               dayjs().add(expiry_days, 'days').format('YYYY-MM-DD')
             );
           }
+
+          // Fill out the default location for the part, if not already set
+          setLocation(
+            (current) =>
+              current ??
+              record?.default_location ??
+              record?.category_default_location ??
+              null
+          );
         }
       },
       supplier_part: {
@@ -203,7 +249,10 @@ export function useStockFields({
       location: {
         // Cannot adjust location for existing stock items
         hidden: !create,
+        exclude: !create,
+        value: location,
         onValueChange: (value) => {
+          setLocation(value);
           batchGenerator.update({ location: value });
         },
         filters: {
@@ -211,7 +260,9 @@ export function useStockFields({
         }
       },
       quantity: {
+        // Cannot adjust quantity for existing stock items
         hidden: !create,
+        exclude: !create,
         description: t`Enter initial quantity for this stock item`,
         onValueChange: (value) => {
           batchGenerator.update({ quantity: value });
@@ -224,13 +275,19 @@ export function useStockFields({
         disabled: partInstance?.trackable == false,
         description: t`Enter serial numbers for new stock (or leave blank)`,
         required: false,
-        hidden: !create,
+        hidden: !create || !partInstance?.trackable,
         placeholderAutofill: true,
         placeholder: serialGenerator.result && `${serialGenerator.result}+`
       },
       serial: {
         placeholderAutofill: true,
         placeholder: serialGenerator.result,
+        // If serial editing is disabled, an existing serial number cannot be changed
+        // (but a serial number can still be assigned to an item which does not have one)
+        disabled:
+          !create &&
+          !globalSettings.isSet('STOCK_ALLOW_EDIT_SERIAL') &&
+          !!stockItem?.serial,
         hidden:
           create ||
           partInstance.trackable == false ||
@@ -271,6 +328,8 @@ export function useStockFields({
       packaging: {
         icon: <IconPackage />
       },
+      project_code: ProjectCodeField(),
+      tags: TagsField({}),
       link: {
         icon: <IconLink />
       },
@@ -285,8 +344,29 @@ export function useStockFields({
       delete fields.expiry_date;
     }
 
+    if (!globalSettings.isSet('PROJECT_CODES_ENABLED', true)) {
+      delete fields.project_code;
+    }
+
     if (!create) {
       delete fields.serial_numbers;
+    }
+
+    // Additional fields for stock item duplication
+    if (create && duplicateStockItem?.pk) {
+      fields.duplicate = {
+        icon: <IconCopy />,
+        ...DuplicateField({
+          originalId: duplicateStockItem.pk,
+          extraFields: {
+            copy_notes: { value: true },
+            copy_tests: {
+              value: false,
+              hidden: !duplicateStockItem?.part_detail?.testable
+            }
+          }
+        })
+      };
     }
 
     return fields;
@@ -297,12 +377,14 @@ export function useStockFields({
     partId,
     globalSettings,
     supplierPart,
+    location,
     create,
     supplierPartId,
     purchasePrice,
     purchasePriceCurrency,
     serialGenerator.result,
     batchGenerator.result,
+    duplicateStockItem,
     create
   ]);
 }
@@ -320,7 +402,8 @@ export function useCreateStockItem() {
     url: ApiEndpoints.stock_item_list,
     fields: fields,
     modalId: 'create-stock-item',
-    title: t`Add Stock Item`
+    title: t`Add Stock Item`,
+    keepOpenOption: true
   });
 }
 
@@ -384,7 +467,8 @@ export function useStockItemInstallFields({
           in_stock: true,
           available: true,
           tracked: true,
-          part: selectedPart ? selectedPart : undefined
+          part: selectedPart ? selectedPart : undefined,
+          include_variants: false
         }
       },
       quantity: {},
@@ -423,6 +507,497 @@ export function useStockItemSerializeFields({
       destination: {}
     };
   }, [serialGenerator.result]);
+}
+
+function DisassemblyLineRow({
+  props,
+  record,
+  installedItems,
+  serialized,
+  statuses
+}: Readonly<{
+  props: TableFieldRowProps;
+  record: any;
+  installedItems: any[];
+  serialized: boolean;
+  statuses: any;
+}>) {
+  // Number of assemblies being disassembled (top-level form field)
+  const assemblies = useWatch({ name: 'quantity' });
+
+  // Once the user manually edits the row quantity, stop auto-scaling it
+  const [edited, setEdited] = useState<boolean>(false);
+
+  const [installedOpen, installedHandlers] = useDisclosure(false);
+
+  const [locationOpen, locationHandlers] = useDisclosure(false, {
+    onClose: () => props.changeFn(props.rowId, 'location', undefined)
+  });
+
+  const [statusOpen, statusHandlers] = useDisclosure(false, {
+    onClose: () => props.changeFn(props.rowId, 'status', undefined)
+  });
+
+  useEffect(() => {
+    if (edited) {
+      return;
+    }
+
+    const n = Number(assemblies);
+    const unit = Number(record.quantity);
+
+    if (Number.isFinite(n) && Number.isFinite(unit)) {
+      const expected = unit * n;
+
+      if (props.item.quantity !== expected) {
+        props.changeFn(props.rowId, 'quantity', expected);
+      }
+    }
+  }, [assemblies, edited]);
+
+  return (
+    <>
+      <Table.Tr>
+        <Table.Td>
+          <Group gap='xs' justify='left' wrap='nowrap'>
+            <Thumbnail
+              size={32}
+              src={record.sub_part_detail?.thumbnail}
+              align='center'
+            />
+            <Stack gap={2}>
+              <div>{record.sub_part_detail?.name}</div>
+              {installedItems.length > 0 && (
+                <UnstyledButton
+                  onClick={() => installedHandlers.toggle()}
+                  aria-label={`toggle-installed-items-${props.rowId}`}
+                >
+                  <Group gap={4} wrap='nowrap'>
+                    {installedOpen ? (
+                      <IconChevronUp size={14} />
+                    ) : (
+                      <IconChevronDown size={14} />
+                    )}
+                    <Text size='xs' c='blue'>
+                      {t`Installed Items`}: {installedItems.length}
+                    </Text>
+                  </Group>
+                </UnstyledButton>
+              )}
+            </Stack>
+          </Group>
+        </Table.Td>
+        <Table.Td>{record.quantity}</Table.Td>
+        <Table.Td style={{ whiteSpace: 'nowrap' }}>
+          {serialized ? (
+            // Quantity is fixed when disassembling a serialized stock item
+            <Text size='sm' aria-label='text-field-quantity'>
+              {formatDecimal(props.item.quantity)}
+            </Text>
+          ) : (
+            <TableFieldQuantityInput
+              min={0}
+              value={props.item.quantity ?? ''}
+              onChange={(value) => {
+                setEdited(true);
+                props.changeFn(props.rowId, 'quantity', value);
+              }}
+              error={props.rowErrors?.quantity?.message}
+            />
+          )}
+        </Table.Td>
+        <Table.Td style={{ whiteSpace: 'nowrap' }}>
+          <NumberInput
+            radius='sm'
+            aria-label='number-field-purchase_price'
+            placeholder={t`Automatic`}
+            min={0}
+            decimalScale={6}
+            value={props.item.purchase_price ?? ''}
+            onChange={(value) => {
+              props.changeFn(
+                props.rowId,
+                'purchase_price',
+                value === '' ? null : value
+              );
+            }}
+            error={props.rowErrors?.purchase_price?.message}
+          />
+        </Table.Td>
+        <Table.Td style={{ width: '1%', whiteSpace: 'nowrap' }}>
+          <Flex gap='1px'>
+            <ActionButton
+              size='sm'
+              onClick={() => locationHandlers.toggle()}
+              icon={<InvenTreeIcon icon='location' />}
+              tooltip={t`Set Location`}
+              tooltipAlignment='top'
+              variant={locationOpen ? 'outline' : 'transparent'}
+            />
+            <ActionButton
+              size='sm'
+              onClick={() => statusHandlers.toggle()}
+              icon={<InvenTreeIcon icon='status' />}
+              tooltip={t`Change Status`}
+              tooltipAlignment='top'
+              variant={statusOpen ? 'outline' : 'transparent'}
+            />
+          </Flex>
+        </Table.Td>
+        <Table.Td>
+          <RemoveRowButton
+            onClick={() => props.removeFn(props.rowId)}
+            disabled={installedItems.length > 0}
+            tooltip={
+              installedItems.length > 0
+                ? t`This row cannot be removed as it has installed items`
+                : undefined
+            }
+          />
+        </Table.Td>
+      </Table.Tr>
+      {installedItems.length > 0 && (
+        <Table.Tr>
+          <Table.Td colSpan={6} style={{ padding: 0, borderBottom: 'none' }}>
+            <Collapse expanded={installedOpen}>
+              <Paper p='xs' pl='xl'>
+                <Stack gap='xs'>
+                  <Text size='xs' c='dimmed'>
+                    {t`The following installed items will be uninstalled during disassembly`}
+                  </Text>
+                  {installedItems.map((item: any) => (
+                    <RenderStockItem key={item.pk} instance={item} />
+                  ))}
+                </Stack>
+              </Paper>
+            </Collapse>
+          </Table.Td>
+        </Table.Tr>
+      )}
+      <TableFieldExtraRow
+        visible={locationOpen}
+        fieldName='location'
+        onValueChange={(value) =>
+          props.changeFn(props.rowId, 'location', value)
+        }
+        fieldDefinition={{
+          field_type: 'related field',
+          model: ModelType.stocklocation,
+          api_url: apiUrl(ApiEndpoints.stock_location_list),
+          filters: {
+            structural: false
+          },
+          value: props.item.location,
+          label: t`Location`,
+          description: t`Custom location for the component items`,
+          icon: <InvenTreeIcon icon='location' />
+        }}
+        error={props.rowErrors?.location?.message}
+      />
+      <TableFieldExtraRow
+        visible={statusOpen}
+        fieldName='status'
+        defaultValue={10}
+        onValueChange={(value) => props.changeFn(props.rowId, 'status', value)}
+        fieldDefinition={{
+          field_type: 'choice',
+          api_url: apiUrl(ApiEndpoints.stock_status),
+          choices: statuses,
+          label: t`Status`,
+          description: t`Status for the component items`
+        }}
+        error={props.rowErrors?.status?.message}
+      />
+    </>
+  );
+}
+
+/**
+ * Display a summary of the stock item which is about to be disassembled.
+ */
+function DisassemblyItemInfo({
+  stockItem
+}: Readonly<{
+  stockItem: any;
+}>) {
+  const serialized: boolean =
+    !!stockItem.serial && Number(stockItem.quantity) == 1;
+
+  const details: { label: string; value: ReactNode }[] = useMemo(() => {
+    const rows = [
+      {
+        label: t`Location`,
+        value: stockItem.location_detail?.pathstring ?? t`No location set`
+      }
+    ];
+
+    if (serialized) {
+      rows.push({
+        label: t`Serial Number`,
+        value: stockItem.serial
+      });
+    } else {
+      rows.push({
+        label: t`Quantity`,
+        value: formatDecimal(stockItem.quantity)
+      });
+    }
+
+    if (stockItem.batch) {
+      rows.push({
+        label: t`Batch Code`,
+        value: stockItem.batch
+      });
+    }
+
+    return rows;
+  }, [stockItem, serialized]);
+
+  return (
+    <Paper withBorder p='sm'>
+      <Group gap='md' wrap='nowrap' align='center'>
+        <Thumbnail
+          size={56}
+          src={stockItem.part_detail?.thumbnail}
+          align='center'
+        />
+        <Group grow wrap='nowrap'>
+          <Stack gap={2}>
+            <Text fw={700}>
+              {stockItem.part_detail?.full_name ?? stockItem.part_detail?.name}
+            </Text>
+            {stockItem.part_detail?.description && (
+              <Text size='sm' c='dimmed'>
+                {stockItem.part_detail.description}
+              </Text>
+            )}
+          </Stack>
+          <Table withRowBorders={false} verticalSpacing={2}>
+            <Table.Tbody>
+              {details.map((row) => (
+                <Table.Tr key={row.label}>
+                  <Table.Td style={{ width: '1%', whiteSpace: 'nowrap' }}>
+                    <Text size='sm' c='dimmed'>
+                      {row.label}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td>
+                    <Text size='sm'>{row.value}</Text>
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Group>
+      </Group>
+    </Paper>
+  );
+}
+
+/**
+ * Display any installed stock items which could not be matched
+ * against a BOM line item for the disassembly operation.
+ */
+function DisassemblyLeftoverItems({
+  items
+}: Readonly<{
+  items: any[];
+}>) {
+  if (items.length == 0) {
+    return null;
+  }
+
+  return (
+    <Alert
+      color='yellow'
+      icon={<IconPackage />}
+      title={t`Additional Installed Items`}
+    >
+      <Stack gap='xs'>
+        <Text size='sm'>
+          {t`The following items are installed within this stock item, but do not match a listed component. They will be uninstalled during disassembly.`}
+        </Text>
+        {items.map((item: any) => (
+          <RenderStockItem key={item.pk} instance={item} />
+        ))}
+      </Stack>
+    </Alert>
+  );
+}
+
+/**
+ * Form for disassembling a stock item into its component parts,
+ * based on the Bill of Materials for the associated part.
+ */
+export function useDisassembleStockItem({
+  stockItem,
+  refresh
+}: {
+  stockItem: any;
+  refresh: () => void;
+}) {
+  // Fetch BOM lines for the part associated with the stock item
+  const bomQuery = useQuery({
+    queryKey: ['bom-items-disassemble', stockItem.pk, stockItem.part],
+    enabled: !!stockItem.part && (stockItem.part_detail?.assembly ?? false),
+    queryFn: async () =>
+      api
+        .get(apiUrl(ApiEndpoints.bom_list), {
+          params: {
+            part: stockItem.part,
+            sub_part_detail: true,
+            substitutes: true
+          }
+        })
+        .then((response) => response.data ?? [])
+  });
+
+  // Fetch any stock items which are installed within this stock item
+  const installedQuery = useQuery({
+    queryKey: ['installed-items-disassemble', stockItem.pk],
+    enabled: !!stockItem.pk && (stockItem.part_detail?.assembly ?? false),
+    queryFn: async () =>
+      api
+        .get(apiUrl(ApiEndpoints.stock_item_list), {
+          params: {
+            belongs_to: stockItem.pk,
+            part_detail: true
+          }
+        })
+        .then((response) => response.data ?? [])
+  });
+
+  const bomItems: any[] = useMemo(() => {
+    // Consumable BOM lines are excluded from disassembly,
+    // as are any lines which point to a virtual part
+    return (bomQuery.data ?? []).filter(
+      (elem: any) =>
+        !elem.consumable &&
+        !elem.sub_part_detail?.consumable &&
+        !elem.sub_part_detail?.virtual
+    );
+  }, [bomQuery.data]);
+
+  const records = useMemo(
+    () => Object.fromEntries(bomItems.map((elem: any) => [elem.pk, elem])),
+    [bomItems]
+  );
+
+  // Map installed stock items against the available BOM lines.
+  // Note: This mirrors the matching performed by the server during disassembly,
+  // matching against the referenced sub_part or any designated substitute parts.
+  // Variants of the sub_part cannot be resolved client-side, so any such items
+  // are reported as "leftover" items instead.
+  const { installedMap, leftoverItems } = useMemo(() => {
+    const map: Record<number, any[]> = {};
+    const leftover: any[] = [];
+
+    for (const item of installedQuery.data ?? []) {
+      const bomItem = bomItems.find(
+        (elem: any) =>
+          elem.sub_part === item.part ||
+          elem.substitutes?.some((sub: any) => sub.part === item.part)
+      );
+
+      if (bomItem) {
+        map[bomItem.pk] = [...(map[bomItem.pk] ?? []), item];
+      } else {
+        leftover.push(item);
+      }
+    }
+
+    return { installedMap: map, leftoverItems: leftover };
+  }, [bomItems, installedQuery.data]);
+
+  // A serialized stock item must be disassembled in its entirety
+  const serialized: boolean =
+    !!stockItem.serial && Number(stockItem.quantity) == 1;
+
+  const stockStatusCodes = useMemo(
+    () => getStatusCodeOptions(ModelType.stockitem),
+    []
+  );
+
+  const fields: ApiFormFieldSet = useMemo(() => {
+    return {
+      quantity: {
+        disabled: serialized
+      },
+      location: {
+        filters: {
+          structural: false
+        }
+      },
+      items: {
+        field_type: 'table',
+        value: bomItems.map((elem: any) => {
+          return {
+            id: elem.pk,
+            bom_item: elem.pk,
+            quantity:
+              (Number(elem.quantity) || 0) * (Number(stockItem.quantity) || 0),
+            purchase_price: null,
+            purchase_price_currency:
+              stockItem.purchase_price_currency ?? undefined
+          };
+        }),
+        modelRenderer: (row: TableFieldRowProps) => {
+          const record = records[row.item.bom_item];
+
+          if (!record) {
+            return null;
+          }
+
+          return (
+            <DisassemblyLineRow
+              props={row}
+              record={record}
+              installedItems={installedMap[row.item.bom_item] ?? []}
+              serialized={serialized}
+              statuses={stockStatusCodes}
+              key={row.rowId}
+            />
+          );
+        },
+        headers: [
+          { title: t`Component`, style: { minWidth: '200px' } },
+          { title: t`Unit Quantity`, style: { width: '100px' } },
+          { title: t`Quantity`, style: { width: '200px' } },
+          { title: t`Unit Price`, style: { width: '200px' } },
+          { title: t`Actions` },
+          { title: '', style: { width: '50px' } }
+        ]
+      },
+      notes: {}
+    };
+  }, [
+    bomItems,
+    records,
+    installedMap,
+    stockItem,
+    serialized,
+    stockStatusCodes
+  ]);
+
+  return useCreateApiFormModal({
+    url: ApiEndpoints.stock_disassemble,
+    pk: stockItem.pk,
+    title: t`Disassemble Stock Item`,
+    fields: fields,
+    preFormContent: <DisassemblyItemInfo stockItem={stockItem} />,
+    postFormContent: <DisassemblyLeftoverItems items={leftoverItems} />,
+    initialData: {
+      quantity: stockItem.quantity,
+      location: stockItem.location
+    },
+    size: '80%',
+    successMessage: t`Stock item disassembled`,
+    onFormSuccess: refresh,
+    onOpen: () => {
+      // Ensure the installed items data is up to date when the form is opened
+      installedQuery.refetch();
+    }
+  });
 }
 
 function StockItemDefaultMove({
@@ -487,12 +1062,31 @@ function StockItemDefaultMove({
 function moveToDefault(
   stockItem: any,
   value: StockItemQuantity,
-  refresh: () => void
+  refresh: () => void,
+  options?: {
+    title?: string;
+    onConfirm?: (location: number) => void;
+  }
 ) {
+  const location =
+    stockItem.part_detail?.default_location ??
+    stockItem.part_detail?.category_default_location;
+
   modals.openConfirmModal({
-    title: <StylishText>{t`Confirm Stock Transfer`}</StylishText>,
+    title: (
+      <StylishText>{options?.title ?? t`Confirm Stock Transfer`}</StylishText>
+    ),
     children: <StockItemDefaultMove stockItem={stockItem} value={value} />,
     onConfirm: () => {
+      if (!location) {
+        return;
+      }
+
+      if (options?.onConfirm) {
+        options.onConfirm(location);
+        return;
+      }
+
       if (
         stockItem.location === stockItem.part_detail?.default_location ||
         stockItem.location === stockItem.part_detail?.category_default_location
@@ -509,9 +1103,7 @@ function moveToDefault(
               status: stockItem.status
             }
           ],
-          location:
-            stockItem.part_detail?.default_location ??
-            stockItem.part_detail?.category_default_location
+          location: location
         })
         .then((response) => {
           refresh();
@@ -524,19 +1116,107 @@ function moveToDefault(
   });
 }
 
-type StockAdjustmentItemWithRecord = {
-  obj: any;
-} & StockAdjustmentItem;
+/*
+ * Memoize a list of stock items for use in a stock operations modal.
+ * These items may be provided directly, or fetched from the API
+ *
+ * @param opened - Is the underlying modal opened or closed?
+ * @param items - Optional list of stock items to use directly
+ * @param category - Optional category ID to filter stock items
+ * @param location - Optional location ID to filter stock items
+ * @param part - Optional part ID to filter stock items
+ * @param filters - Optional additional filters to apply to the stock item query
+ */
+function useStockItems({
+  opened,
+  items,
+  filters
+}: Readonly<{
+  opened: boolean;
+  items?: any[] | any;
+  filters?: { [key: string]: any };
+}>) {
+  // Only query the API if the items are not provided directly
+  const query = useQuery({
+    enabled: opened && items === undefined,
+    queryKey: ['stockItems', filters],
+    queryFn: async () => {
+      if (!opened) {
+        return [];
+      }
 
-type TableFieldRefreshFn = (idx: number) => void;
-type TableFieldChangeFn = (idx: number, key: string, value: any) => void;
+      // Fetch via the API
+      const url = apiUrl(ApiEndpoints.stock_item_list);
 
-type StockRow = {
-  item: StockAdjustmentItemWithRecord;
-  idx: number;
-  changeFn: TableFieldChangeFn;
-  removeFn: TableFieldRefreshFn;
-};
+      return api
+        .get(url, {
+          params: {
+            ...filters,
+            part_detail: true,
+            location_detail: true,
+            cascade: false
+          }
+        })
+        .then((response) => response.data ?? []);
+    }
+  });
+
+  return useMemo(() => {
+    if (!opened) {
+      return [];
+    }
+
+    if (items !== undefined) {
+      return Array.isArray(items) ? items : [items];
+    }
+
+    return query.data ?? [];
+  }, [opened, items, query.data]);
+}
+
+function ReturnStockMoveButton({
+  record,
+  quantity,
+  onRemove,
+  returnStock
+}: Readonly<{
+  record: any;
+  quantity: StockItemQuantity;
+  onRemove: () => void;
+  returnStock: boolean;
+}>) {
+  const form = useFormContext();
+
+  return (
+    <ActionButton
+      onClick={() =>
+        moveToDefault(
+          record,
+          quantity,
+          onRemove,
+          returnStock
+            ? {
+                title: t`Confirm Stock Return`,
+                onConfirm: (location: number) => {
+                  form.setValue('location', location, {
+                    shouldDirty: true,
+                    shouldValidate: true
+                  });
+                }
+              }
+            : undefined
+        )
+      }
+      icon={<InvenTreeIcon icon='default_location' />}
+      tooltip={t`Move to default location`}
+      tooltipAlignment='top'
+      disabled={
+        !record.part_detail?.default_location &&
+        !record.part_detail?.category_default_location
+      }
+    />
+  );
+}
 
 function StockOperationsRow({
   props,
@@ -545,16 +1225,22 @@ function StockOperationsRow({
   add = false,
   setMax = false,
   merge = false,
+  transferMerge = false,
+  returnStock = false,
   record
-}: {
+}: Readonly<{
   props: TableFieldRowProps;
   transfer?: boolean;
   changeStatus?: boolean;
   add?: boolean;
   setMax?: boolean;
   merge?: boolean;
+  transferMerge?: boolean;
+  returnStock?: boolean;
   record?: any;
-}) {
+}>) {
+  const rowId = props.rowId;
+
   const statusOptions: ApiFormFieldChoice[] = useMemo(() => {
     return (
       StatusFilterOptions(ModelType.stockitem)()?.map((choice) => {
@@ -572,37 +1258,54 @@ function StockOperationsRow({
 
   const [status, setStatus] = useState<number | undefined>(undefined);
 
-  const removeAndRefresh = () => {
-    props.removeFn(props.idx);
-  };
+  const [packagingOpen, packagingHandlers] = useDisclosure(false);
+  const [statusOpen, statusHandlers] = useDisclosure(false);
+  const hasMountedPackagingRef = useRef(false);
+  const hasMountedStatusRef = useRef(false);
 
-  const callChangeFn = (idx: number, key: string, value: any) => {
-    setTimeout(() => props.changeFn(idx, key, value), 0);
-  };
-
-  const [packagingOpen, packagingHandlers] = useDisclosure(false, {
-    onOpen: () => {
-      if (transfer) {
-        callChangeFn(props.idx, 'packaging', record?.packaging || undefined);
-      }
-    },
-    onClose: () => {
-      if (transfer) {
-        callChangeFn(props.idx, 'packaging', undefined);
-      }
+  useEffect(() => {
+    if (!transfer) {
+      return;
     }
-  });
 
-  const [statusOpen, statusHandlers] = useDisclosure(false, {
-    onOpen: () => {
+    if (!hasMountedPackagingRef.current) {
+      hasMountedPackagingRef.current = true;
+      return;
+    }
+
+    props.changeFn(
+      rowId,
+      'packaging',
+      packagingOpen ? record?.packaging || undefined : undefined
+    );
+  }, [transfer, packagingOpen, rowId, record?.packaging, props.changeFn]);
+
+  useEffect(() => {
+    if (!changeStatus) {
+      return;
+    }
+
+    if (!hasMountedStatusRef.current) {
+      hasMountedStatusRef.current = true;
+      return;
+    }
+
+    if (statusOpen) {
       setStatus(record?.status_custom_key || record?.status || undefined);
-      props.changeFn(props.idx, 'status', record?.status || undefined);
-    },
-    onClose: () => {
-      setStatus(undefined);
-      callChangeFn(props.idx, 'status', undefined);
+      props.changeFn(rowId, 'status', record?.status || undefined);
+      return;
     }
-  });
+
+    setStatus(undefined);
+    props.changeFn(rowId, 'status', undefined);
+  }, [
+    changeStatus,
+    statusOpen,
+    rowId,
+    record?.status,
+    record?.status_custom_key,
+    props.changeFn
+  ]);
 
   const stockString: string = useMemo(() => {
     if (!record) {
@@ -617,10 +1320,15 @@ function StockOperationsRow({
   }, [record]);
 
   return !record ? (
-    <div>{t`Loading...`}</div>
+    <Table.Tr>
+      <Table.Td colSpan={6}>{t`Loading...`}</Table.Td>
+    </Table.Tr>
   ) : (
     <>
-      <Table.Tr>
+      <Table.Tr
+        aria-label={`stock-op-row-${rowId}`}
+        key={`stock-op-row-${rowId}`}
+      >
         <Table.Td>
           <Stack gap='xs'>
             <Flex gap='sm' align='center'>
@@ -654,15 +1362,12 @@ function StockOperationsRow({
         </Table.Td>
         {!merge && (
           <Table.Td>
-            <StandaloneField
-              fieldName='quantity'
-              fieldDefinition={{
-                field_type: 'number',
-                value: quantity,
-                onValueChange: (value: any) => {
-                  setQuantity(value);
-                  props.changeFn(props.idx, 'quantity', value);
-                }
+            <TableFieldQuantityInput
+              min={0}
+              value={quantity ?? ''}
+              onChange={(value) => {
+                setQuantity(value);
+                props.changeFn(rowId, 'quantity', value);
               }}
               error={props.rowErrors?.quantity?.message}
             />
@@ -670,20 +1375,30 @@ function StockOperationsRow({
         )}
         <Table.Td>
           <Flex gap='3px'>
-            {transfer && (
-              <ActionButton
-                onClick={() =>
-                  moveToDefault(record, props.item.quantity, removeAndRefresh)
-                }
-                icon={<InvenTreeIcon icon='default_location' />}
-                tooltip={t`Move to default location`}
-                tooltipAlignment='top'
-                disabled={
-                  !record.part_detail?.default_location &&
-                  !record.part_detail?.category_default_location
-                }
-              />
-            )}
+            {transfer &&
+              (returnStock ? (
+                <ReturnStockMoveButton
+                  record={record}
+                  quantity={props.item.quantity}
+                  onRemove={() => props.removeFn(rowId)}
+                  returnStock={returnStock}
+                />
+              ) : (
+                <ActionButton
+                  onClick={() =>
+                    moveToDefault(record, props.item.quantity, () =>
+                      props.removeFn(rowId)
+                    )
+                  }
+                  icon={<InvenTreeIcon icon='default_location' />}
+                  tooltip={t`Move to default location`}
+                  tooltipAlignment='top'
+                  disabled={
+                    !record.part_detail?.default_location &&
+                    !record.part_detail?.category_default_location
+                  }
+                />
+              ))}
             {changeStatus && (
               <ActionButton
                 size='sm'
@@ -702,7 +1417,18 @@ function StockOperationsRow({
                 variant={packagingOpen ? 'filled' : 'transparent'}
               />
             )}
-            <RemoveRowButton onClick={() => props.removeFn(props.idx)} />
+            {transferMerge && (
+              <ActionButton
+                size='sm'
+                icon={<InvenTreeIcon icon='merge' />}
+                tooltip={t`Merge into existing stock`}
+                onClick={() =>
+                  props.changeFn(rowId, 'merge', !props.item?.merge)
+                }
+                variant={props.item?.merge ? 'filled' : 'transparent'}
+              />
+            )}
+            <RemoveRowButton onClick={() => props.removeFn(rowId)} />
           </Flex>
         </Table.Td>
       </Table.Tr>
@@ -711,7 +1437,7 @@ function StockOperationsRow({
           visible={statusOpen}
           onValueChange={(value: any) => {
             setStatus(value);
-            props.changeFn(props.idx, 'status', value || undefined);
+            props.changeFn(rowId, 'status', value || undefined);
           }}
           fieldName='status'
           fieldDefinition={{
@@ -727,7 +1453,7 @@ function StockOperationsRow({
         <TableFieldExtraRow
           visible={transfer && packagingOpen}
           onValueChange={(value: any) => {
-            props.changeFn(props.idx, 'packaging', value || undefined);
+            props.changeFn(rowId, 'packaging', value || undefined);
           }}
           fieldName='packaging'
           fieldDefinition={{
@@ -749,24 +1475,29 @@ type StockAdjustmentItem = {
   batch?: string;
   status?: number | '' | null;
   packaging?: string;
+  merge?: boolean;
 };
 
-function mapAdjustmentItems(items: any[]) {
-  const mappedItems: StockAdjustmentItemWithRecord[] = items.map((elem) => {
+function mapAdjustmentItems(items: any[], mergeDefault?: boolean) {
+  const mappedItems: StockAdjustmentItem[] = items.map((elem) => {
     return {
+      id: elem.pk,
       pk: elem.pk,
       quantity: elem.quantity,
       batch: elem.batch || undefined,
       status: elem.status || undefined,
       packaging: elem.packaging || undefined,
-      obj: elem
+      merge: elem.merge ?? mergeDefault ?? false
     };
   });
 
   return mappedItems;
 }
 
-function stockTransferFields(items: any[]): ApiFormFieldSet {
+function stockTransferFields(
+  items: any[],
+  mergeDefault = false
+): ApiFormFieldSet {
   if (!items) {
     return {};
   }
@@ -779,7 +1510,7 @@ function stockTransferFields(items: any[]): ApiFormFieldSet {
   const fields: ApiFormFieldSet = {
     items: {
       field_type: 'table',
-      value: mapAdjustmentItems(items),
+      value: mapAdjustmentItems(items, mergeDefault),
       modelRenderer: (row: TableFieldRowProps) => {
         const record = records[row.item.pk];
 
@@ -789,7 +1520,8 @@ function stockTransferFields(items: any[]): ApiFormFieldSet {
             transfer
             changeStatus
             setMax
-            key={record.pk}
+            transferMerge
+            key={row.rowId}
             record={record}
           />
         );
@@ -819,10 +1551,7 @@ function stockReturnFields(items: any[]): ApiFormFieldSet {
     return {};
   }
 
-  // Only include items that are currently *not* in stock
-  const records = Object.fromEntries(
-    items.filter((item) => !item.in_stock).map((item) => [item.pk, item])
-  );
+  const records = Object.fromEntries(items.map((item) => [item.pk, item]));
 
   const fields: ApiFormFieldSet = {
     items: {
@@ -834,9 +1563,10 @@ function stockReturnFields(items: any[]): ApiFormFieldSet {
         return (
           <StockOperationsRow
             props={row}
-            key={record.pk}
+            key={row.rowId}
             record={record}
             transfer
+            returnStock
             changeStatus
           />
         );
@@ -851,12 +1581,25 @@ function stockReturnFields(items: any[]): ApiFormFieldSet {
       ]
     },
     location: {
+      field_type: 'related field',
+      api_url: apiUrl(ApiEndpoints.stock_location_list),
+      model: ModelType.stocklocation,
+      required: true,
       filters: {
         structural: false
       }
     },
-    merge: {},
-    notes: {}
+    merge: {
+      field_type: 'boolean',
+      label: t`Merge into existing stock`,
+      description: t`Merge returned items into existing stock items if possible`,
+      value: false
+    },
+    notes: {
+      field_type: 'string',
+      label: t`Notes`,
+      description: t`Stock transaction notes`
+    }
   };
 
   return fields;
@@ -889,7 +1632,7 @@ function stockRemoveFields(items: any[]): ApiFormFieldSet {
             setMax
             changeStatus
             add
-            key={record.pk}
+            key={row.rowId}
             record={record}
           />
         );
@@ -935,7 +1678,7 @@ function stockAddFields(items: any[]): ApiFormFieldSet {
             changeStatus
             props={row}
             add
-            key={record.pk}
+            key={row.rowId}
             record={record}
           />
         );
@@ -956,13 +1699,14 @@ function stockAddFields(items: any[]): ApiFormFieldSet {
 }
 
 function stockCountFields(items: any[]): ApiFormFieldSet {
-  if (!items) {
-    return {};
-  }
+  const records = Object.fromEntries(
+    items?.map((item) => [item.pk, item]) ?? []
+  );
 
-  const records = Object.fromEntries(items.map((item) => [item.pk, item]));
+  const initialValue = items ? mapAdjustmentItems(items) : [];
 
-  const initialValue = mapAdjustmentItems(items);
+  // Extract all location values from the items
+  const locations = [...new Set(items?.map((item) => item.location))];
 
   const fields: ApiFormFieldSet = {
     items: {
@@ -973,8 +1717,8 @@ function stockCountFields(items: any[]): ApiFormFieldSet {
           <StockOperationsRow
             props={row}
             changeStatus
-            key={row.item.pk}
-            record={records[row.item.pk]}
+            key={row.rowId}
+            record={records[row.item?.pk]}
           />
         );
       },
@@ -986,6 +1730,12 @@ function stockCountFields(items: any[]): ApiFormFieldSet {
         { title: t`Count`, style: { width: '200px' } },
         { title: t`Actions` }
       ]
+    },
+    location: {
+      value: locations.length === 1 ? locations[0] : undefined,
+      filters: {
+        structural: false
+      }
     },
     notes: {}
   };
@@ -1015,7 +1765,7 @@ function stockChangeStatusFields(items: any[]): ApiFormFieldSet {
         return (
           <StockOperationsRow
             props={row}
-            key={row.item}
+            key={row.rowId}
             merge
             record={records[row.item]}
           />
@@ -1074,15 +1824,14 @@ function stockMergeFields(items: any[]): ApiFormFieldSet {
       field_type: 'table',
       value: items.map((elem) => {
         return {
-          item: elem.pk,
-          obj: elem
+          item: elem.pk
         };
       }),
       modelRenderer: (row: TableFieldRowProps) => {
         return (
           <StockOperationsRow
             props={row}
-            key={row.item.item}
+            key={row.rowId}
             merge
             changeStatus
             record={records[row.item.item]}
@@ -1123,15 +1872,14 @@ function stockAssignFields(items: any[]): ApiFormFieldSet {
       field_type: 'table',
       value: items.map((elem) => {
         return {
-          item: elem.pk,
-          obj: elem
+          item: elem.pk
         };
       }),
       modelRenderer: (row: TableFieldRowProps) => {
         return (
           <StockOperationsRow
             props={row}
-            key={row.item.item}
+            key={row.rowId}
             merge
             record={records[row.item.item]}
           />
@@ -1175,7 +1923,7 @@ function stockDeleteFields(items: any[]): ApiFormFieldSet {
         return (
           <StockOperationsRow
             props={row}
-            key={record.pk}
+            key={row.rowId}
             merge
             record={record}
           />
@@ -1203,8 +1951,6 @@ type apiModalFunc = (props: ApiFormModalProps) => {
 
 function useStockOperationModal({
   items,
-  pk,
-  model,
   refresh,
   fieldGenerator,
   endpoint,
@@ -1212,70 +1958,53 @@ function useStockOperationModal({
   title,
   preFormContent,
   successMessage,
+  exclusionRules,
   modalFunc = useCreateApiFormModal
 }: {
   items?: object;
-  pk?: number;
   filters?: any;
-  model: ModelType | string;
   refresh: () => void;
   fieldGenerator: (items: any[]) => ApiFormFieldSet;
   endpoint: ApiEndpoints;
   title: string;
   preFormContent?: JSX.Element;
   successMessage?: string;
+  exclusionRules?: ItemExclusionRule[];
   modalFunc?: apiModalFunc;
 }) {
-  const baseParams: any = {
-    part_detail: true,
-    location_detail: true,
-    cascade: false
-  };
-
-  const params = useMemo(() => {
-    const query_params: any = {
-      ...baseParams,
-      ...(filters ?? {})
-    };
-
-    query_params[model] =
-      pk === undefined && model === 'location' ? 'null' : pk;
-
-    return query_params;
-  }, [baseParams, filters, model, pk]);
-
   const [opened, setOpened] = useState<boolean>(false);
 
-  const { data } = useQuery({
-    queryKey: ['stockitems', opened, model, pk, items, params],
-    queryFn: async () => {
-      if (items) {
-        // If a list of items is provided, use that directly
-        return Array.isArray(items) ? items : [items];
-      }
-
-      if (!pk || !opened) {
-        return [];
-      }
-
-      const url = apiUrl(ApiEndpoints.stock_item_list);
-
-      return api
-        .get(url, {
-          params: params
-        })
-        .then((response) => response.data ?? []);
-    }
+  const stockItems = useStockItems({
+    opened: opened,
+    items: items,
+    filters: filters
   });
 
-  const fields = useMemo(() => {
-    return fieldGenerator(data);
-  }, [data]);
+  // Exclude any items which are not valid for this operation
+  const { validItems, excluded } = useMemo(
+    () => excludeItems(stockItems, exclusionRules ?? []),
+    // Note: The rules are constant for a given operation (only 'stockItems' can change)
+    [stockItems]
+  );
+
+  // Rebuild the "fields" object
+  const fields = useMemo(
+    () => fieldGenerator(validItems),
+    [fieldGenerator, validItems]
+  );
 
   return modalFunc({
     url: endpoint,
     fields: fields,
-    preFormContent: preFormContent,
+    preFormContent:
+      excluded.length > 0 ? (
+        <Stack gap='xs'>
+          {preFormContent}
+          <ExcludedItemsAlert excluded={excluded} />
+        </Stack>
+      ) : (
+        preFormContent
+      ),
     title: title,
     size: '80%',
     successMessage: successMessage,
@@ -1285,10 +2014,19 @@ function useStockOperationModal({
   });
 }
 
+// Serialized stock items have a fixed quantity
+function serializedItemRule(): ItemExclusionRule {
+  return {
+    reason: t`Serialized stock items`,
+    exclude: (item) => !!item.serial
+  };
+}
+
 export function useAddStockItem(props: StockOperationProps) {
   return useStockOperationModal({
     ...props,
     fieldGenerator: stockAddFields,
+    exclusionRules: [serializedItemRule()],
     endpoint: ApiEndpoints.stock_add,
     title: t`Add Stock`,
     successMessage: t`Stock added`,
@@ -1304,6 +2042,13 @@ export function useRemoveStockItem(props: StockOperationProps) {
   return useStockOperationModal({
     ...props,
     fieldGenerator: stockRemoveFields,
+    exclusionRules: [
+      serializedItemRule(),
+      {
+        reason: t`Stock items with no remaining quantity`,
+        exclude: (item) => !(item.quantity > 0)
+      }
+    ],
     endpoint: ApiEndpoints.stock_remove,
     title: t`Remove Stock`,
     successMessage: t`Stock removed`,
@@ -1316,9 +2061,20 @@ export function useRemoveStockItem(props: StockOperationProps) {
 }
 
 export function useTransferStockItem(props: StockOperationProps) {
+  const globalSettings = useGlobalSettingsState();
+
+  const fieldGenerator = useCallback(
+    (items: any[]) =>
+      stockTransferFields(
+        items,
+        globalSettings.isSet('STOCK_MERGE_ON_TRANSFER')
+      ),
+    [globalSettings]
+  );
+
   return useStockOperationModal({
     ...props,
-    fieldGenerator: stockTransferFields,
+    fieldGenerator: fieldGenerator,
     endpoint: ApiEndpoints.stock_transfer,
     title: t`Transfer Stock`,
     successMessage: t`Stock transferred`,
@@ -1334,6 +2090,12 @@ export function useReturnStockItem(props: StockOperationProps) {
   return useStockOperationModal({
     ...props,
     fieldGenerator: stockReturnFields,
+    exclusionRules: [
+      {
+        reason: t`Items which are already in stock`,
+        exclude: (item) => !!item.in_stock
+      }
+    ],
     endpoint: ApiEndpoints.stock_return,
     title: t`Return Stock`,
     successMessage: t`Stock returned`,
@@ -1346,9 +2108,14 @@ export function useReturnStockItem(props: StockOperationProps) {
 }
 
 export function useCountStockItem(props: StockOperationProps) {
+  const fieldGenerator = useCallback(
+    (items: any[]) => stockCountFields(items),
+    []
+  );
+
   return useStockOperationModal({
     ...props,
-    fieldGenerator: stockCountFields,
+    fieldGenerator: fieldGenerator,
     endpoint: ApiEndpoints.stock_count,
     title: t`Count Stock`,
     successMessage: t`Stock counted`,
@@ -1375,10 +2142,43 @@ export function useChangeStockStatus(props: StockOperationProps) {
   });
 }
 
+export function useChangeStockBatchCode(props: StockOperationProps) {
+  // Return a common batch code value if all items share the same batch code, otherwise return undefined
+  const batchCode = useMemo(() => {
+    const batchCodeValues = new Set(
+      props.items?.filter((item) => item.batch).map((item) => item.batch)
+    );
+
+    if (batchCodeValues.size === 1) {
+      return batchCodeValues.values().next().value;
+    }
+
+    return undefined;
+  }, [props.items]);
+
+  return useBulkEditApiFormModal({
+    url: ApiEndpoints.stock_item_list,
+    items: props.items?.map((item: any) => item.pk) ?? [],
+    title: t`Change Batch Code`,
+    preFormContent: (
+      <Alert color='blue'>
+        {t`Change batch code for the selected stock items`}
+      </Alert>
+    ),
+    fields: {
+      batch: {
+        value: batchCode
+      }
+    },
+    onFormSuccess: props.refresh
+  });
+}
+
 export function useMergeStockItem(props: StockOperationProps) {
   return useStockOperationModal({
     ...props,
     fieldGenerator: stockMergeFields,
+    exclusionRules: [serializedItemRule()],
     endpoint: ApiEndpoints.stock_merge,
     title: t`Merge Stock`,
     successMessage: t`Stock merged`,
@@ -1395,15 +2195,15 @@ export function useMergeStockItem(props: StockOperationProps) {
 }
 
 export function useAssignStockItem(props: StockOperationProps) {
-  // Filter items - only allow 'salable' items
-  const items = useMemo(() => {
-    return props.items?.filter((item) => item?.part_detail?.salable);
-  }, [props.items]);
-
   return useStockOperationModal({
     ...props,
-    items: items,
     fieldGenerator: stockAssignFields,
+    exclusionRules: [
+      {
+        reason: t`Parts which are not salable`,
+        exclude: (item) => !item.part_detail?.salable
+      }
+    ],
     endpoint: ApiEndpoints.stock_assign,
     title: t`Assign Stock to Customer`,
     successMessage: t`Stock assigned to customer`
@@ -1426,7 +2226,7 @@ export function useDeleteStockItem(props: StockOperationProps) {
   });
 }
 
-export function stockLocationFields(): ApiFormFieldSet {
+export function useStockLocationFields(): ApiFormFieldSet {
   const fields: ApiFormFieldSet = {
     parent: {
       description: t`Parent stock location`,
@@ -1434,8 +2234,12 @@ export function stockLocationFields(): ApiFormFieldSet {
     },
     name: {},
     description: {},
+    owner: {
+      icon: <IconUsersGroup />
+    },
     structural: {},
     external: {},
+    exclude_from_stock: {},
     custom_icon: {
       field_type: 'icon'
     },
@@ -1443,6 +2247,16 @@ export function stockLocationFields(): ApiFormFieldSet {
   };
 
   return fields;
+}
+
+export function getStockLocationTypeFields(): ApiFormFieldSet {
+  return {
+    name: {},
+    description: {},
+    icon: {
+      field_type: 'icon'
+    }
+  };
 }
 
 // Construct a set of fields for
@@ -1549,11 +2363,7 @@ export function useTestResultFields({
 /**
  * Modal form for finding a particular stock item by serial number
  */
-export function useFindSerialNumberForm({
-  partId
-}: {
-  partId: number;
-}) {
+export function useFindSerialNumberForm({ partId }: { partId: number }) {
   const navigate = useNavigate();
 
   return useApiFormModal({

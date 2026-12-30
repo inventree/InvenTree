@@ -19,9 +19,12 @@ export const emptyServerAPI = {
   installer: null,
   target: null,
   default_locale: null,
+  default_regional_locale: null,
+  regional_locale_info: null,
   django_admin: null,
   settings: null,
-  customize: null
+  customize: null,
+  system_state: null
 };
 
 export interface SiteMarkProps {

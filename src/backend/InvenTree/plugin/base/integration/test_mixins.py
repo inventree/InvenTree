@@ -1,5 +1,8 @@
 """Unit tests for base mixins for plugins."""
 
+from collections import OrderedDict, defaultdict
+from unittest.mock import MagicMock, patch
+
 from django.conf import settings
 from django.test import TestCase
 from django.urls import include, path, re_path
@@ -8,11 +11,11 @@ import requests_mock
 
 from InvenTree.unit_test import InvenTreeTestCase
 from plugin import InvenTreePlugin
-from plugin.helpers import MixinNotImplementedError
+from plugin.base.integration.api import ApiConfigError
 from plugin.mixins import (
+    AllocateMixin,
     APICallMixin,
     AppMixin,
-    NavigationMixin,
     SettingsMixin,
     UrlsMixin,
 )
@@ -76,6 +79,59 @@ class SettingsMixinTest(BaseMixinDefinition, InvenTreeTestCase):
 
         # no setting
         self.assertEqual(self.mixin_nothing.get_setting(''), '')
+
+    def test_user_settings(self):
+        """Test that user settings can be set for any user (regression test).
+
+        Previously, set_user_setting() passed the user as the 'change_user',
+        so the value was silently discarded for non-staff users.
+        """
+        from django.contrib.auth import get_user_model
+
+        from plugin import registry
+
+        User = get_user_model()
+
+        registry.set_plugin_state('sample', True)
+        plugin = registry.get_plugin('sample', active=True)
+        self.assertIsNotNone(plugin)
+
+        normal_user = User.objects.create_user(
+            username='normal-user', password='password', is_staff=False
+        )
+        other_user = User.objects.create_user(
+            username='other-user', password='password', is_staff=False
+        )
+        staff_user = User.objects.create_user(
+            username='staff-user', password='password', is_staff=True
+        )
+
+        def text(user):
+            return plugin.get_user_setting('USER_SETTING_1', user, cache=False)
+
+        def flag(user):
+            return plugin.get_user_setting('USER_SETTING_2', user, cache=False)
+
+        # Defaults
+        for user in [normal_user, other_user, staff_user]:
+            self.assertEqual(text(user), 'Default Value')
+            self.assertTrue(flag(user))
+
+        # A non-staff user can save their own settings
+        plugin.set_user_setting('USER_SETTING_1', 'normal', normal_user)
+        plugin.set_user_setting('USER_SETTING_2', False, normal_user)
+
+        self.assertEqual(text(normal_user), 'normal')
+        self.assertFalse(flag(normal_user))
+
+        # So can a staff user
+        plugin.set_user_setting('USER_SETTING_1', 'staff', staff_user)
+        self.assertEqual(text(staff_user), 'staff')
+
+        # Settings are stored per user
+        self.assertEqual(text(other_user), 'Default Value')
+        self.assertTrue(flag(other_user))
+        self.assertEqual(text(normal_user), 'normal')
 
 
 class UrlsMixinTest(BaseMixinDefinition, TestCase):
@@ -145,47 +201,82 @@ class AppMixinTest(BaseMixinDefinition, TestCase):
         """Test that the sample plugin registers in settings."""
         self.assertIn('plugin.samples.integration', settings.INSTALLED_APPS)
 
+    def test_deactivate_nested_plugin_path(self):
+        """Test that _deactivate_mixin uses app_name (not plugin_path) for model deregistration.
 
-class NavigationMixinTest(BaseMixinDefinition, TestCase):
-    """Tests for NavigationMixin."""
+        External plugins with nested module paths (e.g. "purchase_quotation.purchase_quotation")
+        have plugin_path != app_name. Django registers models under app_name (the last component),
+        so using the full plugin_path to look up apps.all_models would access the wrong key
+        in the defaultdict and raise KeyError on .pop().
+        """
+        # Simulate a nested plugin path like an external plugin installed via:
+        #   entry_points={"inventree_plugins": [
+        #       "PurchaseQuotationPlugin = purchase_quotation.plugin:PurchaseQuotationPlugin"
+        #   ]}
+        # where the package structure is purchase_quotation/purchase_quotation/
+        nested_plugin_path = 'purchase_quotation.purchase_quotation'
+        app_name = 'purchase_quotation'  # Django registers models under this
 
-    MIXIN_HUMAN_NAME = 'Navigation Links'
-    MIXIN_NAME = 'navigation'
-    MIXIN_ENABLE_CHECK = 'has_navigation'
+        # Set up a mock registry with the nested plugin path
+        mock_registry = MagicMock()
+        mock_registry.installed_apps = [nested_plugin_path]
+
+        # Create a fake model
+        mock_model = MagicMock()
+        mock_model._meta.model_name = 'purchasequotation'
+
+        # Create a mock app_config that returns our fake model
+        mock_app_config = MagicMock()
+        mock_app_config.get_models.return_value = [mock_model]
+
+        # Set up apps.all_models with the model registered under app_name
+        # (this is how Django actually stores it)
+        fake_all_models = defaultdict(OrderedDict)
+        fake_all_models[app_name]['purchasequotation'] = mock_model
+
+        with (
+            patch(
+                'plugin.base.integration.AppMixin.apps.get_app_config',
+                return_value=mock_app_config,
+            ),
+            patch('plugin.base.integration.AppMixin.apps.all_models', fake_all_models),
+        ):
+            # This should NOT raise KeyError - the fix ensures we use
+            # app_name (the last path component) instead of the full plugin_path
+            AppMixin._deactivate_mixin(mock_registry, force_reload=False)
+
+        # Verify the model was removed from the registry
+        self.assertNotIn('purchasequotation', fake_all_models.get(app_name, {}))
+        # Verify the full nested path was NOT used as a key
+        # (defaultdict would have created an empty entry if accessed)
+        self.assertNotIn(nested_plugin_path, fake_all_models)
+
+
+class AllocateMixinTest(BaseMixinDefinition, TestCase):
+    """Tests for AllocateMixin."""
+
+    MIXIN_HUMAN_NAME = 'Allocate'
+    MIXIN_NAME = 'allocate'
+    MIXIN_ENABLE_CHECK = 'has_allocate'
 
     def setUp(self):
         """Setup for all tests."""
 
-        class NavigationCls(NavigationMixin, InvenTreePlugin):
-            NAVIGATION = [{'name': 'aa', 'link': 'plugin:test:test_view'}]
-            NAVIGATION_TAB_NAME = 'abcd1'
-
-        self.mixin = NavigationCls()
-
-        class NothingNavigationCls(NavigationMixin, InvenTreePlugin):
+        class AllocateCls(AllocateMixin, InvenTreePlugin):
             pass
 
-        self.nothing_mixin = NothingNavigationCls()
+        self.mixin = AllocateCls()
 
     def test_function(self):
-        """Test that a correct configuration functions."""
-        # check right configuration
+        """Test that the default hook implementations are pass-through."""
+        stock_items = ['a', 'b', 'c']
+
         self.assertEqual(
-            self.mixin.navigation, [{'name': 'aa', 'link': 'plugin:test:test_view'}]
+            self.mixin.filter_build_allocation(None, stock_items), stock_items
         )
-
-        # navigation name
-        self.assertEqual(self.mixin.navigation_name, 'abcd1')
-        self.assertEqual(self.nothing_mixin.navigation_name, '')
-
-    def test_fail(self):
-        """Test that wrong links fail."""
-        with self.assertRaises(NotImplementedError):
-
-            class NavigationCls(NavigationMixin, InvenTreePlugin):
-                NAVIGATION = ['aa', 'aa']
-
-            NavigationCls()
+        self.assertEqual(
+            self.mixin.filter_sales_order_allocation(None, stock_items), stock_items
+        )
 
 
 class APICallMixinTest(BaseMixinDefinition, TestCase):
@@ -333,6 +424,28 @@ class APICallMixinTest(BaseMixinDefinition, TestCase):
         )
         self.assertTrue(result)
 
+    def test_api_call_timeout(self):
+        """Test that api calls always use a timeout (unless explicitly disabled)."""
+        with patch('plugin.base.integration.APICallMixin.requests.request') as req:
+            req.return_value.json.return_value = {}
+
+            # Default timeout
+            self.mixin.api_call('orgs/inventree')
+            self.assertEqual(req.call_args.kwargs['timeout'], 10)
+
+            # Timeout provided for a single call
+            self.mixin.api_call('orgs/inventree', timeout=3)
+            self.assertEqual(req.call_args.kwargs['timeout'], 3)
+
+            # Timeout explicitly disabled
+            self.mixin.api_call('orgs/inventree', timeout=None)
+            self.assertIsNone(req.call_args.kwargs['timeout'])
+
+            # Timeout overridden by the plugin class
+            self.mixin.API_TIMEOUT = (2, 5)
+            self.mixin.api_call('orgs/inventree')
+            self.assertEqual(req.call_args.kwargs['timeout'], (2, 5))
+
     @requests_mock.Mocker()
     def test_function_errors(self, m: requests_mock.Mocker):
         """Test function errors."""
@@ -340,13 +453,13 @@ class APICallMixinTest(BaseMixinDefinition, TestCase):
         m.get('https://api.example.com/orgs/inventree', status_code=404)
         m.post('https://api.example.com/api/users/', status_code=400)
 
-        # wrongly defined plugins should not load
-        with self.assertRaises(MixinNotImplementedError):
-            self.mixin_wrong.has_api_call()
+        # No configuration is required up front - the plugin might provide it dynamically
+        self.assertTrue(self.mixin_wrong.has_api_call)
+        self.assertTrue(self.mixin_wrong2.has_api_call)
 
-        # cover wrong token setting
-        with self.assertRaises(MixinNotImplementedError):
-            self.mixin_wrong2.has_api_call()
+        # ... but a call without any URL fails when it is made
+        with self.assertRaises(ApiConfigError):
+            self.mixin_wrong.api_call('orgs/inventree')
 
         # Too many data arguments
         with self.assertRaises(ValueError):

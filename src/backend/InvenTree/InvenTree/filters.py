@@ -12,6 +12,7 @@ import django_filters.rest_framework.filters as rest_filters
 from rest_framework import filters
 
 import InvenTree.helpers
+from InvenTree.validators import validate_regex
 
 
 class InvenTreeDateFilter(rest_filters.DateFilter):
@@ -35,8 +36,17 @@ class InvenTreeSearchFilter(filters.SearchFilter):
 
         The following query params are available to 'augment' the search (in decreasing order of priority)
         - search_notes: If True, 'notes' is added to the search_fields if it isn't already present
+        - search_fields: Comma-separated list of field names, limits the search to a subset of the available search_fields
         - search_regex: If True, search is performed on 'regex' comparison
         """
+        from generic.models.modelmixins import InvenTreeNoteMixin
+
+        # Set (and read, in filter_queryset) on self rather than returned some other
+        # way, since get_search_fields() only returns the field list, not the
+        # queryset - and DRF instantiates a fresh filter backend per request, so
+        # this doesn't leak state across requests.
+        self._search_notes_fans_out = False
+
         search_notes = InvenTree.helpers.str2bool(
             request.query_params.get('search_notes', False)
         )
@@ -45,7 +55,25 @@ class InvenTreeSearchFilter(filters.SearchFilter):
 
         if search_notes and 'notes' not in search_fields:
             # don't modify existing list, create a new object so further queries aren't affected
-            search_fields = [*search_fields, 'notes']
+
+            model = view.get_serializer_class().Meta.model
+
+            notes_field: str = ''
+
+            if issubclass(model, InvenTreeNoteMixin):
+                notes_field = 'notes_list__content'
+            elif hasattr(model, 'notes'):
+                notes_field = 'notes'
+
+            if notes_field:
+                search_fields = [*search_fields, notes_field]
+                # notes_list__content traverses a reverse one-to-many relation (an
+                # instance can have multiple notes) - the queryset needs
+                # deduplicating afterwards, or an instance with 2+ matching notes
+                # is returned once per matching note instead of once overall.
+                self._search_notes_fans_out = notes_field == 'notes_list__content'
+
+        search_fields = self.limit_search_fields(search_fields, request)
 
         regex = InvenTree.helpers.str2bool(
             request.query_params.get('search_regex', False)
@@ -62,6 +90,39 @@ class InvenTreeSearchFilter(filters.SearchFilter):
 
         return fields
 
+    @staticmethod
+    def field_name(field: str) -> str:
+        """Return the 'plain' name of a search field, without any DRF lookup prefix."""
+        return field.lstrip(''.join(filters.SearchFilter.lookup_prefixes.keys()))
+
+    def limit_search_fields(self, search_fields, request):
+        """Limit the search fields to the subset requested by the 'search_fields' query param.
+
+        - Only fields which the view has marked as searchable can be selected
+        - If no (valid) fields are requested, all search fields are used (default behavior)
+        """
+        requested = request.query_params.get('search_fields', '')
+
+        requested = {name.strip() for name in str(requested).split(',') if name.strip()}
+
+        if not requested or not search_fields:
+            return search_fields
+
+        limited = [
+            field for field in search_fields if self.field_name(field) in requested
+        ]
+
+        return limited or search_fields
+
+    def filter_queryset(self, request, queryset, view):
+        """Apply the search filter, then deduplicate if notes search fanned out the join."""
+        queryset = super().filter_queryset(request, queryset, view)
+
+        if getattr(self, '_search_notes_fans_out', False):
+            queryset = queryset.distinct()
+
+        return queryset
+
     def get_search_terms(self, request):
         """Return the search terms for this search request.
 
@@ -69,6 +130,10 @@ class InvenTreeSearchFilter(filters.SearchFilter):
         """
         whole = InvenTree.helpers.str2bool(
             request.query_params.get('search_whole', False)
+        )
+
+        regex = InvenTree.helpers.str2bool(
+            request.query_params.get('search_regex', False)
         )
 
         terms = []
@@ -82,6 +147,12 @@ class InvenTreeSearchFilter(filters.SearchFilter):
                 if not term:
                     # Ignore blank inputs
                     continue
+
+                if regex:
+                    try:
+                        validate_regex(term)
+                    except ValidationError as exc:
+                        raise ValidationError({self.search_param: exc.messages})
 
                 if whole:
                     # Wrap the search term to enable word-boundary matching

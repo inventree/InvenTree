@@ -33,12 +33,16 @@ Before continuing, it is important that the difference between *untracked* and *
 
 A [Bill of Materials](./bom.md) to generate an assembly may consist of a mixture of *untracked* and *tracked* components. The build order process can facilitate this, as documented in the sections below.
 
+The stock items which can be allocated against a particular line item are determined by the BOM line item. In addition to the specified part, stock for any [substitute](./bom.md#substitute-bom-line-items) parts can be allocated, and stock for any [variants](../part/template.md) of the specified part can be allocated if the line item [allows variants](./bom.md#allow-variants).
+
 ### Tracked Build Outputs
 
-If a Build Order is created for an assembled part which is itself designed as *trackable*, some extra restrictions apply:
+If the [BOM](./bom.md) for the assembled part contains one or more *tracked* (trackable) components, some extra restrictions apply when creating build outputs:
 
-- Build outputs must be single quantity
-- Build outputs must be serialized as they are created
+- Serial numbers *must* be provided when the build output is created - this allows the tracked sub-components to be allocated against a specific unit
+- Each generated build output is single quantity (one output per serial number)
+
+If the assembled part itself is *trackable*, but the BOM does not contain any tracked components, serial numbers are *not* required at the point of creation - a single build output may be created with a batch quantity, and [serialized later](../part/trackable.md#build-outputs-without-serial-numbers).
 
 ## Allocating Untracked Stock
 
@@ -66,6 +70,12 @@ Selecting *Allocate Stock* opens a dialog window which displays the stock items 
 Note here that there are two parts in the BOM which can be automatically allocated, as they only have a single corresponding StockItem available.
 However the other BOM line item exists in multiple locations, and thus cannot be automatically allocated. These will need to be manually selected by the user.
 
+#### Fully Allocated Lines
+
+Any selected lines which do not require further allocation are still displayed in the dialog, marked as *Fully allocated* (or *Fully consumed*), with an initial quantity of zero. To allocate more stock than is required for the build, enter a quantity against the line.
+
+Any lines with a quantity of zero are skipped when the form is submitted.
+
 ### Row Allocation
 
 Stock can be manually allocated to the build as required, using the *Allocate stock* button available in each row of the allocation table
@@ -80,7 +90,16 @@ The *Deallocate Stock* button can be used to remove all allocations of untracked
 
 ## Automatic Stock Allocation
 
-To speed up the allocation process, the *Auto Allocate* button can be used to allocate untracked stock items to the build. Automatic allocation of stock items does not work in every situation, as a number of criteria must be met.
+To speed up the allocation process, the *Auto Allocate* button can be used to automatically allocate stock items to the build.
+
+!!! info "Background Task"
+    Auto-allocation runs as a background task. The UI will display a progress indicator while the task is running.
+
+#### Selecting Lines to Allocate
+
+By default, auto-allocation processes **all eligible BOM line items** in the build order. To restrict allocation to a subset of lines, select the desired rows in the allocation table before pressing the button — the dialog will indicate how many lines are selected.
+
+#### Auto Allocation Options
 
 The *Automatic Allocation* dialog is presented as shown below:
 
@@ -90,12 +109,16 @@ The *Automatic Allocation* dialog is presented as shown below:
 
 Select the master location where stock items are to be allocated from. Leave this input blank to allocate stock items from any available location.
 
+**Exclude Location**
+
+Exclude stock from a specific location (and all of its sub-locations). Useful for reserving stock in a particular area.
+
 **Interchangeable Stock**
 
 Set this option to *True* to signal that stock items can be used interchangeably. This means that in the case where multiple stock items are available, the auto-allocation routine does not care which stock item it uses.
 
 !!! warning "Take Care"
-    If the *Interchangeable Stock* option is enabled, and there are multiple stock items available, the results of the automatic allocation algorithm may somewhat unexpected.
+    If the *Interchangeable Stock* option is enabled, and there are multiple stock items available, the results of the automatic allocation algorithm may be somewhat unexpected.
 
 !!! info "Example"
     Let's say that we have 5 reels of our *C_100nF_0603* capacitor, each with 4,000 parts available. If we do not mind which of these reels the stock should be taken from, we enable the *Interchangeable Stock* option in the dialog above. In this case, the stock will be allocated from one of these reels, and eventually subtracted from stock when the build is completed.
@@ -103,6 +126,50 @@ Set this option to *True* to signal that stock items can be used interchangeably
 **Substitute Stock**
 
 Set this option to *True* to allow substitute parts (as specified by the BOM) to be allocated, if the primary parts are not available.
+
+**Optional Items**
+
+Set this option to *True* to include optional BOM line items in the auto-allocation. By default, optional items are not automatically allocated.
+
+**Item Type**
+
+Controls which category of BOM line items is considered for auto-allocation:
+
+| Option | Description |
+| --- | --- |
+| Untracked Items | Only untracked (non-serialized) BOM lines are allocated *(default)* |
+| Tracked Items | Only tracked BOM lines are allocated |
+| All Items | Both tracked and untracked BOM lines are allocated |
+
+**Stock Priority**
+
+Controls the order in which matching stock items are consumed:
+
+| Option | Description |
+| --- | --- |
+| Oldest stock first (FIFO) | Stock items updated least recently are consumed first *(default)* |
+| Newest stock first (LIFO) | Stock items updated most recently are consumed first |
+| Smallest quantity first | Stock items with the lowest available quantity are consumed first |
+| Largest quantity first | Stock items with the highest available quantity are consumed first |
+| Soonest expiry date first | Stock items expiring earliest are consumed first; items with no expiry date are used last |
+
+**Build Quantity**
+
+Allocate stock for a specified number of *additional* build outputs, rather than for the entire build order. Leave this input blank (the default) to fully allocate the build order.
+
+When a build quantity is specified, the following rules apply to each BOM line item:
+
+- The quantity allocated is the amount required to build the specified number of outputs, *in addition to* any stock which has already been allocated
+- Any [setup quantity](./bom.md#bom-line-items) for the BOM item is ignored (attrition and rounding multiple are still applied)
+- The total allocated quantity is never more than the outstanding requirement for that line item
+
+This option is only available when allocating untracked stock items.
+
+!!! info "Example"
+    A build order requires 10 assemblies, each of which requires 2 x *C_100nF_0603* capacitors. Specifying a build quantity of 3 allocates 6 capacitors to the build. Running the auto-allocation again with a build quantity of 3 allocates a further 6 capacitors (12 in total).
+
+!!! tip "Allocate on Completion"
+    Untracked stock can also be automatically allocated as build outputs are completed - refer to the [build output completion options](./output.md#auto-allocate-stock).
 
 ## Allocating Tracked Stock
 

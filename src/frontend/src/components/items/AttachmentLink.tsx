@@ -1,4 +1,5 @@
-import { Anchor, Group } from '@mantine/core';
+import { eventModified } from '@lib/functions/Navigation';
+import { Anchor, Box, Group } from '@mantine/core';
 import {
   IconFile,
   IconFileTypeCsv,
@@ -11,7 +12,8 @@ import {
   IconPhoto
 } from '@tabler/icons-react';
 import { type ReactNode, useMemo } from 'react';
-import { generateUrl } from '../../functions/urls';
+import { fileNameFromUrl, generateUrl } from '../../functions/urls';
+import { Thumbnail } from '../images/Thumbnail';
 
 /**
  * Return an icon based on the provided filename
@@ -23,7 +25,8 @@ export function attachmentIcon(attachment: string): ReactNode {
     return <IconFileUnknown size={sz} />;
   }
 
-  const suffix = attachment.split('.').pop()?.toLowerCase() ?? '';
+  const suffix =
+    fileNameFromUrl(attachment).split('.').pop()?.toLowerCase() ?? '';
   switch (suffix) {
     case 'pdf':
       return <IconFileTypePdf size={sz} />;
@@ -59,10 +62,14 @@ export function attachmentIcon(attachment: string): ReactNode {
  */
 export function AttachmentLink({
   attachment,
-  external
+  thumbnail,
+  external,
+  onView
 }: Readonly<{
   attachment: string;
+  thumbnail?: string;
   external?: boolean;
+  onView?: () => void;
 }>): ReactNode {
   const url = useMemo(() => {
     if (external) {
@@ -77,14 +84,35 @@ export function AttachmentLink({
       return '-';
     }
 
-    return external ? attachment : (attachment.split('/').pop() ?? '-');
+    return external ? attachment : fileNameFromUrl(attachment) || '-';
   }, [attachment, external]);
 
   return (
-    <Group justify='left' gap='sm' wrap='nowrap'>
-      {external ? <IconLink /> : attachmentIcon(attachment)}
+    <Group justify='left' gap='sm' wrap='nowrap' miw={0} maw='100%'>
+      <Box display='flex' style={{ flexShrink: 0 }}>
+        {thumbnail ? (
+          <Thumbnail src={thumbnail} hover size={16} />
+        ) : external ? (
+          <IconLink />
+        ) : (
+          attachmentIcon(attachment)
+        )}
+      </Box>
       {!!attachment ? (
-        <Anchor href={url} target='_blank' rel='noopener noreferrer'>
+        <Anchor
+          href={url}
+          target='_blank'
+          rel='noopener noreferrer'
+          onClick={(event: any) => {
+            if (onView && !eventModified(event)) {
+              event.preventDefault();
+              onView();
+            }
+          }}
+          title={text}
+          truncate='end'
+          miw={0}
+        >
           {text}
         </Anchor>
       ) : (

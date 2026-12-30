@@ -8,22 +8,15 @@ import {
   CompanyColumn,
   DescriptionColumn,
   ReferenceColumn
-} from '../ColumnRenderers';
-import {
-  AssignedToMeFilter,
-  OrderStatusFilter,
-  OutstandingFilter,
-  OverdueFilter,
-  ProjectCodeFilter,
-  ResponsibleFilter
-} from '../Filter';
+} from '../../components/tables/ColumnRenderers';
 import ParametricDataTable from '../general/ParametricDataTable';
+import ReturnOrderFilters from './ReturnOrderFilters';
 
 export default function ReturnOrderParametricTable({
   queryParams
-}: {
+}: Readonly<{
   queryParams?: Record<string, any>;
-}): ReactNode {
+}>): ReactNode {
   const customColumns: TableColumn[] = useMemo(() => {
     return [
       ReferenceColumn({ switchable: false }),
@@ -40,14 +33,7 @@ export default function ReturnOrderParametricTable({
   }, []);
 
   const customFilters: TableFilter[] = useMemo(() => {
-    return [
-      OrderStatusFilter({ model: ModelType.returnorder }),
-      OutstandingFilter(),
-      OverdueFilter(),
-      AssignedToMeFilter(),
-      ProjectCodeFilter(),
-      ResponsibleFilter()
-    ];
+    return ReturnOrderFilters({ includeDateFilters: true });
   }, []);
 
   return (

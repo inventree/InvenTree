@@ -19,7 +19,7 @@ import { useForm } from '@mantine/form';
 import { useDisclosure } from '@mantine/hooks';
 import { showNotification } from '@mantine/notifications';
 import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 import { api } from '../../App';
 import {
@@ -40,14 +40,19 @@ export function AuthenticationForm() {
   });
   const simpleForm = useForm({ initialValues: { email: '' } });
   const [classicLoginMode, setMode] = useDisclosure(true);
-  const [auth_config, sso_enabled, password_forgotten_enabled] =
-    useServerApiState(
-      useShallow((state) => [
-        state.auth_config,
-        state.sso_enabled,
-        state.password_forgotten_enabled
-      ])
-    );
+  const [
+    auth_config,
+    sso_enabled,
+    password_forgotten_enabled,
+    magic_link_enabled
+  ] = useServerApiState(
+    useShallow((state) => [
+      state.auth_config,
+      state.sso_enabled,
+      state.password_forgotten_enabled,
+      state.magic_link_enabled
+    ])
+  );
   const navigate = useNavigate();
   const location = useLocation();
   const { isLoggedIn } = useUserState();
@@ -61,9 +66,9 @@ export function AuthenticationForm() {
       doBasicLogin(
         classicForm.values.username,
         classicForm.values.password,
-
         navigate,
-        classicForm.values.code
+        classicForm.values.code,
+        location?.state
       )
         .then((success) => {
           setIsLoggingIn(false);
@@ -153,12 +158,11 @@ export function AuthenticationForm() {
               />
             </VisuallyHidden>
             {password_forgotten_enabled() === true && (
-              <Group justify='space-between' mt='0'>
+              <Group justify='flex-start' mt='xs'>
                 <Anchor
                   component='button'
                   type='button'
-                  c='dimmed'
-                  size='xs'
+                  size='sm'
                   onClick={() => navigate('/reset-password')}
                 >
                   <Trans>Reset password</Trans>
@@ -178,20 +182,25 @@ export function AuthenticationForm() {
           </Stack>
         )}
 
-        <Group justify='space-between' mt='xl'>
-          <Anchor
-            component='button'
-            type='button'
-            c='dimmed'
-            size='xs'
-            onClick={() => setMode.toggle()}
-          >
-            {classicLoginMode ? (
-              <Trans>Send me an email</Trans>
-            ) : (
-              <Trans>Use username and password</Trans>
-            )}
-          </Anchor>
+        <Group
+          justify={magic_link_enabled() ? 'space-between' : 'flex-end'}
+          mt='xl'
+        >
+          {magic_link_enabled() && (
+            <Anchor
+              component='button'
+              type='button'
+              c='dimmed'
+              size='xs'
+              onClick={() => setMode.toggle()}
+            >
+              {classicLoginMode ? (
+                <Trans>Send me an email</Trans>
+              ) : (
+                <Trans>Use username and password</Trans>
+              )}
+            </Anchor>
+          )}
           <Button type='submit' disabled={isLoggingIn} onClick={handleLogin}>
             {isLoggingIn ? (
               <Loader size='sm' />

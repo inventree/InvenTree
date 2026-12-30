@@ -1,14 +1,21 @@
+import { Boundary } from '@lib/components/Boundary';
+import { ModelInformationDict } from '@lib/enums/ModelInformation';
+import { ModelType } from '@lib/enums/ModelType';
+import { apiUrl } from '@lib/functions/Api';
 import { t } from '@lingui/core/macro';
 import {
   Alert,
+  Button,
   CloseButton,
   Group,
   List,
   ListItem,
   Overlay,
+  Splitter,
   Stack,
   Tabs
 } from '@mantine/core';
+import { useWindowEvent } from '@mantine/hooks';
 import { openConfirmModal } from '@mantine/modals';
 import {
   hideNotification,
@@ -21,16 +28,11 @@ import {
   IconExclamationCircle,
   IconRefresh
 } from '@tabler/icons-react';
-import Split from '@uiw/react-split';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
-import { ModelInformationDict } from '@lib/enums/ModelInformation';
-import { ModelType } from '@lib/enums/ModelType';
-import { apiUrl } from '@lib/functions/Api';
 import { api } from '../../../App';
+import { fileNameFromUrl } from '../../../functions/urls';
 import type { TemplateI } from '../../../tables/settings/TemplateTable';
-import { Boundary } from '../../Boundary';
 import { SplitButton } from '../../buttons/SplitButton';
 import { StandaloneField } from '../../forms/StandaloneField';
 
@@ -78,16 +80,90 @@ export type PreviewArea = {
 
 export type TemplateEditorProps = {
   templateUrl: string;
-  printingUrl: string;
+  printingUrl?: string;
   editors: Editor[];
   previewAreas: PreviewArea[];
   template: TemplateI;
+  // Name of the file field on the template model (e.g. 'template' or 'snippet')
+  fileField?: string;
+  // Populated by the editor with a function to check for unsaved changes
+  unsavedChangesRef?: UnsavedChangesRef;
 };
 
+export type UnsavedChangesRef = React.MutableRefObject<
+  (() => Promise<boolean>) | null
+>;
+
+// Compare template code, ignoring differences in line endings
+function codeDiffers(a: string, b: string): boolean {
+  return a.replaceAll('\r\n', '\n') !== b.replaceAll('\r\n', '\n');
+}
+
+/**
+ * Guard a drawer which contains a TemplateEditor against accidental closing.
+ *
+ * - Pass "unsavedChangesRef" to the TemplateEditor component
+ * - Pass "onBeforeClose" to the DetailDrawer component
+ */
+export function useTemplateEditorCloseGuard() {
+  const unsavedChangesRef: UnsavedChangesRef = useRef(null);
+
+  const onBeforeClose = useCallback((close: () => void) => {
+    const check = unsavedChangesRef.current;
+
+    if (!check) {
+      close();
+      return;
+    }
+
+    check()
+      .then((unsaved) => {
+        if (!unsaved) {
+          close();
+          return;
+        }
+
+        openConfirmModal({
+          title: t`Unsaved Changes`,
+          children: (
+            <Alert
+              color='yellow'
+              icon={<IconAlertTriangle />}
+              title={t`The template has unsaved changes`}
+            >
+              {t`If you close the editor now, your changes will be lost. Do you want to proceed?`}
+            </Alert>
+          ),
+          labels: {
+            confirm: t`Discard Changes`,
+            cancel: t`Keep Editing`
+          },
+          confirmProps: {
+            color: 'red'
+          },
+          onConfirm: close
+        });
+      })
+      .catch(() => close());
+  }, []);
+
+  return { unsavedChangesRef, onBeforeClose };
+}
+
 export function TemplateEditor(props: Readonly<TemplateEditorProps>) {
-  const { templateUrl, editors, previewAreas, template } = props;
+  const {
+    templateUrl,
+    editors,
+    previewAreas,
+    template,
+    fileField = 'template',
+    unsavedChangesRef
+  } = props;
   const editorRef = useRef<EditorRef | null>(null);
   const previewRef = useRef<PreviewAreaRef | null>(null);
+
+  // If no preview areas are provided, the template is saved directly
+  const hasPreview = previewAreas.length > 0;
 
   const [hasSaveConfirmed, setHasSaveConfirmed] = useState(false);
 
@@ -95,12 +171,72 @@ export function TemplateEditor(props: Readonly<TemplateEditorProps>) {
   const [renderingErrors, setRenderingErrors] = useState<string[] | null>(null);
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
 
+  // While dragging the splitter, stop the preview (e.g. a PDF iframe) from swallowing pointer events
+  const [isResizing, setIsResizing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+
   const [editorValue, setEditorValue] = useState<null | string>(editors[0].key);
   const [previewValue, setPreviewValue] = useState<null | string>(
-    previewAreas[0].key
+    previewAreas[0]?.key ?? null
   );
 
   const codeRef = useRef<string | undefined>(undefined);
+
+  // The template code as it is currently stored on the server
+  const savedCodeRef = useRef<string | undefined>(undefined);
+
+  // Check if the code in the editor differs from the code stored on the server
+  const hasUnsavedChanges = useCallback(async () => {
+    if (savedCodeRef.current === undefined) return false;
+
+    try {
+      // An editor which is still initializing (e.g. a plugin editor) cannot provide its code yet:
+      // fall back to the code which was last handed to the editor
+      const code =
+        (await Promise.resolve(editorRef.current?.getCode())) ??
+        codeRef.current;
+
+      // The editor content is unknown: err on the side of asking for confirmation
+      if (code === undefined) return true;
+
+      return codeDiffers(code, savedCodeRef.current);
+    } catch {
+      // The editor state is unknown: err on the side of asking for confirmation
+      return true;
+    }
+  }, []);
+
+  // Expose the check to the parent component (e.g. to guard closing of a drawer)
+  useEffect(() => {
+    if (!unsavedChangesRef) return;
+
+    unsavedChangesRef.current = hasUnsavedChanges;
+
+    return () => {
+      unsavedChangesRef.current = null;
+    };
+  }, [unsavedChangesRef, hasUnsavedChanges]);
+
+  // Warn before the page is closed or reloaded with unsaved changes
+  // Note: this must be synchronous, so editors which provide their code asynchronously are not covered
+  useWindowEvent('beforeunload', (event) => {
+    let code: unknown;
+
+    try {
+      code = editorRef.current?.getCode();
+    } catch {
+      return;
+    }
+
+    if (
+      typeof code === 'string' &&
+      savedCodeRef.current !== undefined &&
+      codeDiffers(code, savedCodeRef.current)
+    ) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  });
 
   const loadCodeToEditor = useCallback(async (code: string) => {
     try {
@@ -131,12 +267,12 @@ export function TemplateEditor(props: Readonly<TemplateEditorProps>) {
     if (!templateUrl) return;
 
     api.get(templateUrl).then((response: any) => {
-      if (response.data?.template) {
+      if (response.data?.[fileField]) {
         // Fetch the raw template file from the server
         // Request that it is provided without any caching,
         // to ensure that we always get the latest version
         api
-          .get(response.data.template, {
+          .get(response.data[fileField], {
             headers: {
               'Cache-Control': 'no-cache',
               Pragma: 'no-cache',
@@ -145,11 +281,13 @@ export function TemplateEditor(props: Readonly<TemplateEditorProps>) {
           })
           .then((res) => {
             codeRef.current = res.data;
+            savedCodeRef.current =
+              typeof res.data === 'string' ? res.data : undefined;
             loadCodeToEditor(res.data);
           })
           .catch(() => {
             console.error(
-              `ERR: Could not load template from ${response.data.template}`
+              `ERR: Could not load template from ${response.data[fileField]}`
             );
             codeRef.current = undefined;
             hideNotification('template-load-error');
@@ -202,15 +340,24 @@ export function TemplateEditor(props: Readonly<TemplateEditorProps>) {
       if (code === undefined || !previewItem) return;
 
       setIsPreviewLoading(true);
-      Promise.resolve(
-        previewRef.current?.updatePreview(
-          code,
-          previewItem,
-          saveTemplate,
-          props
-        )
-      )
+
+      const result = previewRef.current?.updatePreview(
+        code,
+        previewItem,
+        saveTemplate,
+        props
+      );
+
+      // Only a returned promise reports whether the template was actually stored
+      const isConfirmed = typeof (result as any)?.then === 'function';
+
+      Promise.resolve(result)
         .then(() => {
+          if (saveTemplate && isConfirmed) {
+            // The preview area has stored the template on the server
+            savedCodeRef.current = code;
+          }
+
           setRenderingErrors(null);
 
           notifications.hide('template-preview');
@@ -223,7 +370,7 @@ export function TemplateEditor(props: Readonly<TemplateEditorProps>) {
           });
         })
         .catch((error) => {
-          const msg = error?.message;
+          const msg = error?.message || error?.toString();
 
           if (msg) {
             if (Array.isArray(msg)) {
@@ -244,10 +391,50 @@ export function TemplateEditor(props: Readonly<TemplateEditorProps>) {
     [previewItem]
   );
 
+  // Save the template file directly to the server, without any preview
+  const saveTemplate = useCallback(async () => {
+    const code = await getCodeFromEditor();
+
+    if (code === undefined) return;
+
+    const filename =
+      fileNameFromUrl((template as any)[fileField]) || 'template.html';
+
+    const formData = new FormData();
+    formData.append(fileField, new File([code], filename));
+
+    setIsSaving(true);
+
+    api
+      .patch(templateUrl, formData)
+      .then(() => {
+        savedCodeRef.current = code;
+        hideNotification('template-save');
+        showNotification({
+          id: 'template-save',
+          title: t`Saved`,
+          message: t`Template file has been updated`,
+          color: 'green'
+        });
+      })
+      .catch(() => {
+        hideNotification('template-save');
+        showNotification({
+          id: 'template-save',
+          title: t`Error`,
+          message: t`Could not save the template to the server.`,
+          color: 'red'
+        });
+      })
+      .finally(() => {
+        setIsSaving(false);
+      });
+  }, [getCodeFromEditor, template, templateUrl, fileField]);
+
   const previewApiUrl = useMemo(
     () =>
       ModelInformationDict[template.model_type ?? ModelType.stockitem]
-        .api_endpoint,
+        ?.api_endpoint,
     [template]
   );
 
@@ -261,181 +448,216 @@ export function TemplateEditor(props: Readonly<TemplateEditorProps>) {
   }, [template]);
 
   useEffect(() => {
+    // No preview item can be fetched for models unknown to the frontend
+    if (!hasPreview || !previewApiUrl) return;
+
     api
       .get(apiUrl(previewApiUrl), { params: { limit: 1, ...templateFilters } })
       .then((res) => {
         if (res.data.results.length === 0) return;
         setPreviewItem(res.data.results[0].pk);
       });
-  }, [previewApiUrl, templateFilters]);
+  }, [hasPreview, previewApiUrl, templateFilters]);
 
   return (
     <Boundary label='TemplateEditor'>
       <Stack style={{ height: '100%', flex: '1' }}>
-        <Split style={{ gap: '10px' }}>
-          <Tabs
-            value={editorValue}
-            onChange={async (v) => {
-              codeRef.current = await getCodeFromEditor();
-              setEditorValue(v);
-            }}
-            keepMounted={false}
-            style={{
-              minWidth: '300px',
-              flex: '1',
-              display: 'flex',
-              flexDirection: 'column'
-            }}
+        <Splitter
+          style={{ flex: 1, minHeight: 0 }}
+          onResizeStart={() => setIsResizing(true)}
+          onResizeEnd={() => setIsResizing(false)}
+        >
+          <Splitter.Pane
+            defaultSize={hasPreview ? 50 : 100}
+            min={20}
+            style={{ display: 'flex' }}
           >
-            <Tabs.List>
-              {editors.map((Editor, index) => {
-                return (
-                  <Tabs.Tab
-                    key={Editor.key}
-                    value={Editor.key}
-                    leftSection={Editor.icon}
-                  >
-                    {Editor.name}
-                  </Tabs.Tab>
-                );
-              })}
-
-              <Group justify='right' style={{ flex: '1' }} wrap='nowrap'>
-                <SplitButton
-                  loading={isPreviewLoading}
-                  defaultSelected='preview_save'
-                  name='preview-options'
-                  options={[
-                    {
-                      key: 'preview',
-                      name: t`Reload preview`,
-                      tooltip: t`Use the currently stored template from the server`,
-                      icon: IconRefresh,
-                      onClick: () => updatePreview(true, false),
-                      disabled: !previewItem || isPreviewLoading
-                    },
-                    {
-                      key: 'preview_save',
-                      name: t`Save & Reload Preview`,
-                      tooltip: t`Save the current template and reload the preview`,
-                      icon: IconDeviceFloppy,
-                      onClick: () => updatePreview(hasSaveConfirmed),
-                      disabled: !previewItem || isPreviewLoading
-                    }
-                  ]}
-                />
-              </Group>
-            </Tabs.List>
-
-            {editors.map((Editor) => (
-              <Tabs.Panel
-                key={Editor.key}
-                value={Editor.key}
-                style={{
-                  display: 'flex',
-                  flex: editorValue === Editor.key ? 1 : 0
-                }}
-              >
-                {/* @ts-ignore-next-line */}
-                <Editor.component ref={editorRef} template={props.template} />
-              </Tabs.Panel>
-            ))}
-          </Tabs>
-
-          <Tabs
-            value={previewValue}
-            onChange={setPreviewValue}
-            keepMounted={false}
-            style={{
-              minWidth: '200px',
-              display: 'flex',
-              flexDirection: 'column'
-            }}
-          >
-            <Tabs.List>
-              {previewAreas.map((PreviewArea) => (
-                <Tabs.Tab
-                  key={PreviewArea.key}
-                  value={PreviewArea.key}
-                  leftSection={PreviewArea.icon}
-                >
-                  {PreviewArea.name}
-                </Tabs.Tab>
-              ))}
-            </Tabs.List>
-
-            <div
+            <Tabs
+              value={editorValue}
+              onChange={async (v) => {
+                codeRef.current = await getCodeFromEditor();
+                setEditorValue(v);
+              }}
+              keepMounted={false}
               style={{
-                minWidth: '100%',
-                paddingBottom: '10px',
-                paddingTop: '10px'
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column'
               }}
             >
-              <StandaloneField
-                fieldDefinition={{
-                  field_type: 'related field',
-                  api_url: apiUrl(previewApiUrl),
-                  description: '',
-                  label: t`Select instance to preview`,
-                  model: template.model_type,
-                  value: previewItem,
-                  filters: templateFilters,
-                  onValueChange: (value) => setPreviewItem(value)
-                }}
-              />
-            </div>
+              <Tabs.List>
+                {editors.map((Editor, index) => {
+                  return (
+                    <Tabs.Tab
+                      key={Editor.key}
+                      value={Editor.key}
+                      leftSection={Editor.icon}
+                    >
+                      {Editor.name}
+                    </Tabs.Tab>
+                  );
+                })}
 
-            {previewAreas.map((PreviewArea) => (
-              <Tabs.Panel
-                key={PreviewArea.key}
-                value={PreviewArea.key}
-                style={{
-                  display: 'flex',
-                  flex: previewValue === PreviewArea.key ? 1 : 0
-                }}
-              >
-                <div
+                <Group justify='right' style={{ flex: '1' }} wrap='nowrap'>
+                  {hasPreview ? (
+                    <SplitButton
+                      loading={isPreviewLoading}
+                      defaultSelected='preview_save'
+                      name='preview-options'
+                      options={[
+                        {
+                          key: 'preview',
+                          name: t`Reload preview`,
+                          tooltip: t`Use the currently stored template from the server`,
+                          icon: IconRefresh,
+                          onClick: () => updatePreview(true, false),
+                          disabled: !previewItem || isPreviewLoading
+                        },
+                        {
+                          key: 'preview_save',
+                          name: t`Save & Reload Preview`,
+                          tooltip: t`Save the current template and reload the preview`,
+                          icon: IconDeviceFloppy,
+                          onClick: () => updatePreview(hasSaveConfirmed),
+                          disabled: !previewItem || isPreviewLoading
+                        }
+                      ]}
+                    />
+                  ) : (
+                    <Button
+                      leftSection={<IconDeviceFloppy size={18} />}
+                      loading={isSaving}
+                      onClick={() => saveTemplate()}
+                    >
+                      {t`Save`}
+                    </Button>
+                  )}
+                </Group>
+              </Tabs.List>
+
+              {editors.map((Editor) => (
+                <Tabs.Panel
+                  key={Editor.key}
+                  value={Editor.key}
                   style={{
-                    height: '100%',
-                    position: 'relative',
                     display: 'flex',
-                    flex: '1'
+                    flex: editorValue === Editor.key ? 1 : 0
                   }}
                 >
                   {/* @ts-ignore-next-line */}
-                  <PreviewArea.component ref={previewRef} />
+                  <Editor.component ref={editorRef} template={props.template} />
+                </Tabs.Panel>
+              ))}
+            </Tabs>
+          </Splitter.Pane>
 
-                  {renderingErrors && (
-                    <Overlay color='red' center blur={0.2}>
-                      <CloseButton
-                        onClick={() => setRenderingErrors(null)}
-                        style={{
-                          position: 'absolute',
-                          top: '10px',
-                          right: '10px',
-                          color: '#fff'
-                        }}
-                        variant='filled'
-                      />
-                      <Alert
-                        color='red'
-                        icon={<IconExclamationCircle />}
-                        title={t`Error rendering template`}
-                        mx='10px'
-                      >
-                        <List>
-                          {renderingErrors.map((error, index) => (
-                            <ListItem key={index}>{error}</ListItem>
-                          ))}
-                        </List>
-                      </Alert>
-                    </Overlay>
-                  )}
+          {hasPreview && (
+            <Splitter.Pane
+              defaultSize={50}
+              min={20}
+              style={{
+                display: 'flex',
+                pointerEvents: isResizing ? 'none' : undefined
+              }}
+            >
+              <Tabs
+                value={previewValue}
+                onChange={setPreviewValue}
+                keepMounted={false}
+                style={{
+                  flex: 1,
+                  display: 'flex',
+                  flexDirection: 'column'
+                }}
+              >
+                <Tabs.List>
+                  {previewAreas.map((PreviewArea) => (
+                    <Tabs.Tab
+                      key={PreviewArea.key}
+                      value={PreviewArea.key}
+                      leftSection={PreviewArea.icon}
+                    >
+                      {PreviewArea.name}
+                    </Tabs.Tab>
+                  ))}
+                </Tabs.List>
+
+                <div
+                  style={{
+                    minWidth: '100%',
+                    paddingBottom: '10px',
+                    paddingTop: '10px'
+                  }}
+                >
+                  <StandaloneField
+                    fieldDefinition={{
+                      field_type: 'related field',
+                      api_url: previewApiUrl
+                        ? apiUrl(previewApiUrl)
+                        : undefined,
+                      description: '',
+                      label: t`Select instance to preview`,
+                      model: template.model_type,
+                      value: previewItem,
+                      filters: templateFilters,
+                      onValueChange: (value) => setPreviewItem(value)
+                    }}
+                  />
                 </div>
-              </Tabs.Panel>
-            ))}
-          </Tabs>
-        </Split>
+
+                {previewAreas.map((PreviewArea) => (
+                  <Tabs.Panel
+                    key={PreviewArea.key}
+                    value={PreviewArea.key}
+                    style={{
+                      display: 'flex',
+                      flex: previewValue === PreviewArea.key ? 1 : 0
+                    }}
+                  >
+                    <div
+                      style={{
+                        height: '100%',
+                        position: 'relative',
+                        display: 'flex',
+                        flex: '1'
+                      }}
+                    >
+                      {/* @ts-ignore-next-line */}
+                      <PreviewArea.component ref={previewRef} />
+
+                      {renderingErrors && (
+                        <Overlay color='red' center blur={0.2}>
+                          <CloseButton
+                            onClick={() => setRenderingErrors(null)}
+                            style={{
+                              position: 'absolute',
+                              top: '10px',
+                              right: '10px',
+                              color: '#fff'
+                            }}
+                            variant='filled'
+                          />
+                          <Alert
+                            color='red'
+                            icon={<IconExclamationCircle />}
+                            title={t`Error rendering template`}
+                            mx='10px'
+                          >
+                            <List>
+                              {renderingErrors.map((error, index) => (
+                                <ListItem key={index}>{error}</ListItem>
+                              ))}
+                            </List>
+                          </Alert>
+                        </Overlay>
+                      )}
+                    </div>
+                  </Tabs.Panel>
+                ))}
+              </Tabs>
+            </Splitter.Pane>
+          )}
+        </Splitter>
       </Stack>
     </Boundary>
   );

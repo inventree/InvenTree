@@ -2,6 +2,7 @@
 
 import os
 from decimal import Decimal
+from typing import Optional, TypedDict
 
 from django.apps import apps
 from django.conf import settings
@@ -16,17 +17,27 @@ from django.utils.translation import gettext_lazy as _
 from django.utils.translation import pgettext_lazy as __
 
 from moneyed import CURRENCIES
-from taggit.managers import TaggableManager
 
 import common.currency
 import common.models
 import InvenTree.conversion
 import InvenTree.helpers
-import InvenTree.models
 import InvenTree.ready
 import InvenTree.validators
 import report.mixins
+from audit.helpers import audited_update
 from common.currency import currency_code_default
+from common.settings import get_global_setting
+from generic.models.base import InvenTreeMetadataModel, InvenTreeModel
+from generic.models.modelmixins import (
+    InvenTreeAttachmentMixin,
+    InvenTreeAuditMixin,
+    InvenTreeBarcodeMixin,
+    InvenTreeImageMixin,
+    InvenTreeNoteMixin,
+    InvenTreeParameterMixin,
+    InvenTreeTagsMixin,
+)
 from InvenTree.fields import InvenTreeURLField, RoundingDecimalField
 from order.status_codes import PurchaseOrderStatusGroups
 
@@ -53,7 +64,7 @@ def rename_company_image(instance, filename):
     return os.path.join(base, fn)
 
 
-class CompanyReportContext(report.mixins.BaseReportContext):
+class CompanyReportContext(report.mixins.BaseReportContext, TypedDict):
     """Report context for the Company model.
 
     Attributes:
@@ -75,13 +86,24 @@ class CompanyReportContext(report.mixins.BaseReportContext):
     address: str
 
 
+def default_internal_company() -> Optional[int]:
+    """Return the primary key of the default internal company (if available).
+
+    Used as a callable default for fields which reference an internal company.
+    """
+    company = Company.get_default_internal()
+    return company.pk if company else None
+
+
 class Company(
-    InvenTree.models.InvenTreeAttachmentMixin,
-    InvenTree.models.InvenTreeParameterMixin,
-    InvenTree.models.InvenTreeNotesMixin,
+    InvenTreeAuditMixin,
+    InvenTreeAttachmentMixin,
+    InvenTreeParameterMixin,
+    InvenTreeNoteMixin,
+    InvenTreeTagsMixin,
     report.mixins.InvenTreeReportMixin,
-    InvenTree.models.InvenTreeImageMixin,
-    InvenTree.models.InvenTreeMetadataModel,
+    InvenTreeImageMixin,
+    InvenTreeMetadataModel,
 ):
     """A Company object represents an external company.
 
@@ -90,6 +112,7 @@ class Company(
     - A supplier is a company from which parts can be purchased
     - A customer is a company to which parts can be sold
     - A manufacturer is a company which manufactures a raw good (they may or may not be a "supplier" also)
+    - An internal company represents your own organization (or one of its entities / sites)
 
 
     Attributes:
@@ -106,6 +129,7 @@ class Company(
         is_customer: boolean value, is this company a customer
         is_supplier: boolean value, is this company a supplier
         is_manufacturer: boolean value, is this company a manufacturer
+        is_internal: boolean value, does this company represent your own organization
         currency_code: Specifies the default currency for the company
         tax_id: Tax ID for the company
     """
@@ -127,6 +151,29 @@ class Company(
     def get_api_url():
         """Return the API URL associated with the Company model."""
         return reverse('api-company-list')
+
+    @classmethod
+    def get_default_internal(cls) -> Optional['Company']:
+        """Return the default internal company for this InvenTree instance.
+
+        - If the INVENTREE_DEFAULT_INTERNAL_COMPANY setting points to an internal company, return it
+        - Otherwise, if exactly one internal company exists, return it
+        - Otherwise, return None
+        """
+        internal = cls.objects.filter(is_internal=True)
+
+        if pk := get_global_setting(
+            'INVENTREE_DEFAULT_INTERNAL_COMPANY', backup_value=None
+        ):
+            try:
+                if company := internal.filter(pk=int(pk)).first():
+                    return company
+            except (TypeError, ValueError):
+                pass
+
+        companies = list(internal[:2])
+
+        return companies[0] if len(companies) == 1 else None
 
     def report_context(self) -> CompanyReportContext:
         """Generate a dict of context data to provide to the reporting framework."""
@@ -211,6 +258,12 @@ class Company(
         help_text=_('Does this company manufacture parts?'),
     )
 
+    is_internal = models.BooleanField(
+        default=False,
+        verbose_name=_('Is internal'),
+        help_text=_('Does this company represent your own organization?'),
+    )
+
     currency = models.CharField(
         max_length=3,
         verbose_name=_('Currency'),
@@ -228,7 +281,8 @@ class Company(
     )
 
     @property
-    def address(self):
+    @report.mixins.report_attribute()
+    def address(self) -> Optional[str]:
         """Return the string representation for the primary address.
 
         This property exists for backwards compatibility
@@ -238,18 +292,24 @@ class Company(
         return str(addr) if addr is not None else None
 
     @property
-    def primary_address(self):
+    @report.mixins.report_attribute()
+    def primary_address(self) -> Optional['Address']:
         """Returns address object of primary address for this Company."""
         # We may have a pre-fetched primary address list
         if hasattr(self, 'primary_address_list'):
             addresses = self.primary_address_list
-            return addresses[0] if len(addresses) > 0 else None
+            return (
+                addresses[0]
+                if len(addresses) > 0 and isinstance(addresses, list)
+                else None
+            )
 
         # Otherwise, query the database
         return self.addresses.filter(primary=True).first()
 
     @property
-    def currency_code(self):
+    @report.mixins.report_attribute()
+    def currency_code(self) -> str:
         """Return the currency code associated with this company.
 
         - If the currency code is invalid, use the default currency
@@ -271,7 +331,8 @@ class Company(
         return InvenTree.helpers.pui_url(f'/purchasing/manufacturer/{self.id}')
 
     @property
-    def parts(self):
+    @report.mixins.report_attribute()
+    def parts(self) -> report.mixins.QuerySet['SupplierPart']:
         """Return SupplierPart objects which are supplied or manufactured by this company."""
         return SupplierPart.objects.filter(
             Q(supplier=self.id) | Q(manufacturer_part__manufacturer=self.id)
@@ -287,7 +348,7 @@ class Company(
         ).distinct()
 
 
-class Contact(InvenTree.models.InvenTreeMetadataModel):
+class Contact(InvenTreeAuditMixin, InvenTreeMetadataModel):
     """A Contact represents a person who works at a particular company. A Company may have zero or more associated Contact objects.
 
     Attributes:
@@ -299,6 +360,9 @@ class Contact(InvenTree.models.InvenTreeMetadataModel):
     """
 
     IMPORT_ID_FIELDS = ['name', 'email']
+
+    # Changes to a contact are included in the history of the company
+    AUDIT_PARENT_FIELD = 'company'
 
     class Meta:
         """Metaclass defines extra model options."""
@@ -322,8 +386,12 @@ class Contact(InvenTree.models.InvenTreeMetadataModel):
 
     role = models.CharField(max_length=100, blank=True)
 
+    def __str__(self):
+        """Return a string representation of this Contact."""
+        return self.name
 
-class Address(InvenTree.models.InvenTreeModel):
+
+class Address(InvenTreeAuditMixin, InvenTreeModel):
     """An address represents a physical location where the company is located. It is possible for a company to have multiple locations.
 
     Attributes:
@@ -334,10 +402,15 @@ class Address(InvenTree.models.InvenTreeModel):
         line2: Optional line two for address
         postal_code: Postal code, city and state
         country: Location country
+        phone: Phone number for this address
+        email: Email address for this address
         shipping_notes: Notes for couriers transporting shipments to this address
         internal_shipping_notes: Internal notes regarding shipping to this address
         link: External link to additional address information
     """
+
+    # Changes to an address are included in the history of the company
+    AUDIT_PARENT_FIELD = 'company'
 
     class Meta:
         """Metaclass defines extra model options."""
@@ -383,9 +456,13 @@ class Address(InvenTree.models.InvenTreeModel):
 
         # Once this address is saved, check others
         if self.primary:
-            Address.objects.filter(company=self.company).exclude(pk=self.pk).filter(
-                primary=True
-            ).update(primary=False)
+            audited_update(
+                Address.objects
+                .filter(company=self.company)
+                .exclude(pk=self.pk)
+                .filter(primary=True),
+                primary=False,
+            )
 
     @staticmethod
     def get_api_url():
@@ -455,6 +532,19 @@ class Address(InvenTree.models.InvenTreeModel):
         blank=True,
     )
 
+    phone = models.CharField(
+        max_length=50,
+        verbose_name=_('Phone number'),
+        help_text=_('Phone number for this address'),
+        blank=True,
+    )
+
+    email = models.EmailField(
+        verbose_name=_('Email'),
+        help_text=_('Email address for this address'),
+        blank=True,
+    )
+
     shipping_notes = models.CharField(
         max_length=100,
         verbose_name=_('Courier shipping notes'),
@@ -478,11 +568,13 @@ class Address(InvenTree.models.InvenTreeModel):
 
 
 class ManufacturerPart(
-    InvenTree.models.InvenTreeAttachmentMixin,
-    InvenTree.models.InvenTreeParameterMixin,
-    InvenTree.models.InvenTreeBarcodeMixin,
-    InvenTree.models.InvenTreeNotesMixin,
-    InvenTree.models.InvenTreeMetadataModel,
+    InvenTreeAuditMixin,
+    InvenTreeAttachmentMixin,
+    InvenTreeParameterMixin,
+    InvenTreeBarcodeMixin,
+    InvenTreeNoteMixin,
+    InvenTreeTagsMixin,
+    InvenTreeMetadataModel,
 ):
     """Represents a unique part as provided by a Manufacturer Each ManufacturerPart is identified by a MPN (Manufacturer Part Number) Each ManufacturerPart is also linked to a Part object. A Part may be available from multiple manufacturers.
 
@@ -495,6 +587,9 @@ class ManufacturerPart(
     """
 
     IMPORT_ID_FIELDS = ['MPN']
+
+    # Changes to a manufacturer part are included in the history of the manufacturer
+    AUDIT_PARENT_FIELD = 'manufacturer'
 
     class Meta:
         """Metaclass defines extra model options."""
@@ -554,8 +649,6 @@ class ManufacturerPart(
         help_text=_('Manufacturer part description'),
     )
 
-    tags = TaggableManager(blank=True)
-
     @classmethod
     def create(cls, part, manufacturer, mpn, description, link=None):
         """Check if ManufacturerPart instance does not already exist then create it."""
@@ -594,13 +687,14 @@ class ManufacturerPart(
 
 
 class SupplierPart(
-    InvenTree.models.InvenTreeAttachmentMixin,
-    InvenTree.models.InvenTreeParameterMixin,
-    InvenTree.models.MetadataMixin,
-    InvenTree.models.InvenTreeBarcodeMixin,
-    InvenTree.models.InvenTreeNotesMixin,
+    InvenTreeAuditMixin,
+    InvenTreeAttachmentMixin,
+    InvenTreeParameterMixin,
+    InvenTreeBarcodeMixin,
+    InvenTreeNoteMixin,
+    InvenTreeTagsMixin,
     common.models.MetaMixin,
-    InvenTree.models.InvenTreeModel,
+    InvenTreeMetadataModel,
 ):
     """Represents a unique part as provided by a Supplier Each SupplierPart is identified by a SKU (Supplier Part Number) Each SupplierPart is also linked to a Part or ManufacturerPart object. A Part may be available from multiple suppliers.
 
@@ -616,14 +710,25 @@ class SupplierPart(
         note: Longer form note field
         base_cost: Base charge added to order independent of quantity e.g. "Reeling Fee"
         multiple: Multiple that the part is provided in
-        lead_time: Supplier lead time
         packaging: packaging that the part is supplied in, e.g. "Reel"
         pack_quantity: Quantity of item supplied in a single pack (e.g. 30ml in a single tube)
         pack_quantity_native: Pack quantity, converted to "native" units of the referenced part
+        lead_time_days: Supplier lead time, in days
         updated: Date that the SupplierPart was last updated
     """
 
     IMPORT_ID_FIELDS = ['SKU']
+
+    # Changes to a supplier part are included in the history of the supplier
+    AUDIT_PARENT_FIELD = 'supplier'
+
+    AUDIT_EXCLUDE_FIELDS = (
+        # Supplier-provided stock levels (e.g. updated by supplier plugins) are not user edits
+        'available',
+        'availability_updated',
+        # Derived from 'pack_quantity'
+        'pack_quantity_native',
+    )
 
     class Meta:
         """Metaclass defines extra model options."""
@@ -634,8 +739,6 @@ class SupplierPart(
 
         # This model was moved from the 'Part' app
         db_table = 'part_supplierpart'
-
-    tags = TaggableManager(blank=True)
 
     @staticmethod
     def get_api_url():
@@ -708,6 +811,40 @@ class SupplierPart(
                     )
                 })
 
+    # Fields which affect the pricing of the linked Part
+    # - 'pack_quantity_native' is derived from 'pack_quantity'
+    # - price breaks trigger their own pricing updates
+    PRICING_FIELDS = ('part', 'pack_quantity')
+
+    def pricing_fields_changed(self, update_fields=None) -> bool:
+        """Return True if saving this SupplierPart could change the linked Part's pricing.
+
+        Arguments:
+            update_fields: The 'update_fields' passed to save(), if any
+
+        Returns:
+            True for a new SupplierPart, or if any of PRICING_FIELDS differ from the stored values
+        """
+        if not self.pk:
+            return True
+
+        # Compare by attribute name (e.g. 'part_id'), so that foreign keys are
+        # compared as stored ids rather than as model instances
+        attnames = [self._meta.get_field(f).attname for f in self.PRICING_FIELDS]
+
+        # update_fields may name a foreign key either way ('part' or 'part_id')
+        if update_fields is not None and not {
+            self._meta.get_field(f).name for f in update_fields
+        } & set(self.PRICING_FIELDS):
+            return False
+
+        stored = SupplierPart.objects.filter(pk=self.pk).values_list(*attnames).first()
+
+        if stored is None:
+            return True
+
+        return stored != tuple(getattr(self, a) for a in attnames)
+
     def save(self, *args, **kwargs):
         """Overriding save method to connect an existing ManufacturerPart."""
         manufacturer_part = None
@@ -737,6 +874,12 @@ class SupplierPart(
         self.clean()
         self.validate_unique()
 
+        # Record whether this save changes anything which affects Part pricing,
+        # so that the post_save handler can skip needless pricing updates
+        self._pricing_changed = self.pricing_fields_changed(
+            update_fields=kwargs.get('update_fields')
+        )
+
         # Ensure that only one SupplierPart is marked as "primary" for a given Part
         others = SupplierPart.objects.filter(part=self.part).exclude(pk=self.pk)
 
@@ -748,9 +891,13 @@ class SupplierPart(
 
         # Once this SupplierPart is saved, check others
         if self.primary:
-            SupplierPart.objects.filter(part=self.part).exclude(pk=self.pk).filter(
-                primary=True
-            ).update(primary=False)
+            audited_update(
+                SupplierPart.objects
+                .filter(part=self.part)
+                .exclude(pk=self.pk)
+                .filter(primary=True),
+                primary=False,
+            )
 
     part = models.ForeignKey(
         'part.Part',
@@ -866,8 +1013,12 @@ class SupplierPart(
         help_text=_('Order multiple'),
     )
 
-    # TODO - Reimplement lead-time as a charfield with special validation (pattern matching).
-    # lead_time = models.DurationField(blank=True, null=True)
+    lead_time_days = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        verbose_name=_('Lead Time'),
+        help_text=_('Supplier lead time, in days'),
+    )
 
     available = models.DecimalField(
         max_digits=10,
@@ -993,7 +1144,7 @@ class SupplierPart(
         return s
 
 
-class SupplierPriceBreak(common.models.PriceBreak):
+class SupplierPriceBreak(InvenTreeAuditMixin, common.models.PriceBreak):
     """Represents a quantity price break for a SupplierPart.
 
     - Suppliers can offer discounts at larger quantities
@@ -1006,6 +1157,9 @@ class SupplierPriceBreak(common.models.PriceBreak):
         cost: Cost at specified quantity
         currency: Reference to the currency of this pricebreak (leave empty for base currency)
     """
+
+    # Changes to a price break are included in the history of the supplier part
+    AUDIT_PARENT_FIELD = 'part'
 
     class Meta:
         """Metaclass defines extra model options."""
@@ -1033,20 +1187,77 @@ class SupplierPriceBreak(common.models.PriceBreak):
     )
 
 
+@receiver(post_save, sender=SupplierPart, dispatch_uid='post_save_supplier_part')
+def after_save_supplier_part(sender, instance, created, **kwargs):
+    """Callback function when a SupplierPart is created or updated.
+
+    Triggers a pricing update for the linked Part, so that changes to
+    pack_quantity are reflected in Part pricing and BOM cost rollups.
+
+    Saves which change nothing that affects pricing (e.g. only the supplier
+    'available' quantity) do not trigger a pricing update.
+    """
+    if not created and not getattr(instance, '_pricing_changed', True):
+        return
+
+    if (
+        InvenTree.ready.canAppAccessDatabase(allow_test=settings.TESTING_PRICING)
+        and not InvenTree.ready.isImportingData()
+        and instance.part
+    ):
+        instance.part.schedule_pricing_update(create=True)
+
+
+@receiver(post_delete, sender=SupplierPart, dispatch_uid='post_delete_supplier_part')
+def after_delete_supplier_part(sender, instance, **kwargs):
+    """Callback function when a SupplierPart is deleted.
+
+    Triggers a pricing update for the linked Part, so that removal of a
+    supplier part is reflected in Part pricing and BOM cost rollups.
+    """
+    from part.models import Part
+
+    if (
+        not InvenTree.ready.canAppAccessDatabase(allow_test=settings.TESTING_PRICING)
+        or InvenTree.ready.isImportingData()
+        or InvenTree.ready.isRunningMigrations()
+    ):
+        return
+
+    try:
+        if part := instance.part:
+            part.schedule_pricing_update(create=False)
+    except (Part.DoesNotExist, SupplierPart.DoesNotExist):
+        # The underlying SupplierPart instance has been deleted
+        return
+
+
 @receiver(
     post_save, sender=SupplierPriceBreak, dispatch_uid='post_save_supplier_price_break'
 )
 def after_save_supplier_price(sender, instance, created, **kwargs):
     """Callback function when a SupplierPriceBreak is created or updated."""
-    if (
-        (
-            InvenTree.ready.canAppAccessDatabase(allow_test=settings.TESTING_PRICING)
-            and not InvenTree.ready.isImportingData()
-        )
-        and instance.part
-        and instance.part.part
-    ):
-        instance.part.part.schedule_pricing_update(create=True)
+    from part.models import Part
+
+    if not InvenTree.ready.canAppAccessDatabase(allow_test=settings.TESTING_PRICING):
+        return
+
+    if InvenTree.ready.isImportingData():
+        return
+
+    try:
+        supplier_part = instance.part
+    except SupplierPart.DoesNotExist:
+        # The underlying SupplierPart instance has been deleted
+        return
+
+    try:
+        base_part = supplier_part.part
+    except Part.DoesNotExist:
+        # The underlying Part instance has been deleted
+        return
+
+    base_part.schedule_pricing_update(create=True)
 
 
 @receiver(
@@ -1056,12 +1267,24 @@ def after_save_supplier_price(sender, instance, created, **kwargs):
 )
 def after_delete_supplier_price(sender, instance, **kwargs):
     """Callback function when a SupplierPriceBreak is deleted."""
-    if (
-        (
-            InvenTree.ready.canAppAccessDatabase(allow_test=settings.TESTING_PRICING)
-            and not InvenTree.ready.isImportingData()
-        )
-        and instance.part
-        and instance.part.part
-    ):
-        instance.part.part.schedule_pricing_update(create=False)
+    from part.models import Part
+
+    if not InvenTree.ready.canAppAccessDatabase(allow_test=settings.TESTING_PRICING):
+        return
+
+    if InvenTree.ready.isImportingData():
+        return
+
+    try:
+        supplier_part = instance.part
+    except SupplierPart.DoesNotExist:
+        # The underlying SupplierPart instance has been deleted
+        return
+
+    try:
+        base_part = supplier_part.part
+    except Part.DoesNotExist:
+        # The underlying Part instance has been deleted
+        return
+
+    base_part.schedule_pricing_update(create=False)

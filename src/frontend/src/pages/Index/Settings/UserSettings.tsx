@@ -9,22 +9,19 @@ import {
   IconSearch,
   IconUserCircle
 } from '@tabler/icons-react';
-import { lazy, useMemo } from 'react';
+import { useMemo } from 'react';
 
+import { PluginPanelKey } from '@lib/enums/ModelType';
+import type { PanelType } from '@lib/types/Panel';
 import { useShallow } from 'zustand/react/shallow';
 import PageTitle from '../../../components/nav/PageTitle';
 import { SettingsHeader } from '../../../components/nav/SettingsHeader';
-import type { PanelType } from '../../../components/panels/Panel';
 import { PanelGroup } from '../../../components/panels/PanelGroup';
 import { UserSettingList } from '../../../components/settings/SettingList';
-import { Loadable } from '../../../functions/loading';
 import { useUserState } from '../../../states/UserState';
 import { SecurityContent } from './AccountSettings/SecurityContent';
 import { AccountContent } from './AccountSettings/UserPanel';
-
-const PluginSettingsGroup = Loadable(
-  lazy(() => import('./PluginSettingsGroup'))
-);
+import PluginSettingsGroup from './PluginSettingsGroup';
 
 /**
  * User settings page
@@ -58,14 +55,22 @@ export default function UserSettings() {
               'ICONS_IN_NAVBAR',
               'STICKY_HEADER',
               'STICKY_TABLE_HEADER',
+              'ROTATE_TABLE_HEADERS',
+              'ENABLE_PREVIEW_PANEL',
               'SHOW_SPOTLIGHT',
               'BARCODE_IN_FORM_FIELDS',
               'DATE_DISPLAY_FORMAT',
               'FORMS_CLOSE_USING_ESCAPE',
               'DISPLAY_STOCKTAKE_TAB',
+              'DISPLAY_HISTORY_TAB',
               'ENABLE_LAST_BREADCRUMB',
+              'NAVIGATION_TREE_PINNED',
+              'SHOW_EXTRA_MODEL_INFO',
               'SHOW_FULL_LOCATION_IN_TABLES',
-              'SHOW_FULL_CATEGORY_IN_TABLES'
+              'SHOW_FULL_CATEGORY_IN_TABLES',
+              'SHOW_BOM_SUBASSEMBLY_LEVELS',
+              'DISPLAY_ITEMS_FINAL_LEVEL',
+              'USE_TABLE_NAVIGATION'
             ]}
           />
         )
@@ -80,6 +85,7 @@ export default function UserSettings() {
               'SEARCH_WHOLE',
               'SEARCH_REGEX',
               'SEARCH_NOTES',
+              'SEARCH_RESULTS_PREVIEW_PANEL',
               'SEARCH_PREVIEW_RESULTS',
               'SEARCH_PREVIEW_SHOW_PARTS',
               'SEARCH_HIDE_INACTIVE_PARTS',
@@ -107,31 +113,35 @@ export default function UserSettings() {
         label: t`Notifications`,
         icon: <IconBellCog />,
         content: (
-          <PluginSettingsGroup
-            mixin='notification'
-            global={false}
-            message={t`The settings below are specific to each available notification method`}
-          />
+          <Stack gap='xs'>
+            {/* Error reports are only sent to staff users */}
+            {user?.is_staff && (
+              <UserSettingList keys={['NOTIFICATION_ERROR_REPORT']} />
+            )}
+            <PluginSettingsGroup
+              mixin='notification'
+              global={false}
+              message={t`The settings below are specific to each available notification method`}
+            />
+          </Stack>
         )
       },
       {
         name: 'reporting',
         label: t`Reporting`,
         icon: <IconFileAnalytics />,
-        content: (
-          <UserSettingList
-            keys={['REPORT_INLINE', 'LABEL_INLINE', 'LABEL_DEFAULT_PRINTER']}
-          />
-        )
+        content: <UserSettingList keys={['LABEL_DEFAULT_PRINTER']} />
       },
       {
         name: 'plugins',
         label: t`Plugin Settings`,
         icon: <IconPlugConnected />,
-        content: <PluginSettingsGroup global={false} />
+        content: (
+          <PluginSettingsGroup global={false} includeBaseSettings={true} />
+        )
       }
     ];
-  }, []);
+  }, [user]);
 
   if (!isLoggedIn()) {
     return <Skeleton />;
@@ -154,8 +164,8 @@ export default function UserSettings() {
         <PanelGroup
           pageKey='user-settings'
           panels={userSettingsPanels}
-          model='usersettings'
-          id={null}
+          pluginPanelWithoutId
+          pluginPanelKey={PluginPanelKey.usersettings}
         />
       </Stack>
     </>

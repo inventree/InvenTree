@@ -5,13 +5,13 @@ import { IconEdit, IconKey, IconUser } from '@tabler/icons-react';
 import { useMemo } from 'react';
 
 import { ActionButton } from '@lib/components/ActionButton';
+import { StylishText } from '@lib/components/StylishText';
 import { YesNoUndefinedButton } from '@lib/components/YesNoButton';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import type { ApiFormFieldSet } from '@lib/types/Forms';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 import { ActionDropdown } from '../../../../components/items/ActionDropdown';
-import { StylishText } from '../../../../components/items/StylishText';
 import { useEditApiFormModal } from '../../../../hooks/UseForm';
 import { useUserState } from '../../../../states/UserState';
 
@@ -39,6 +39,7 @@ export function AccountDetailPanel() {
 
   const profileFields: ApiFormFieldSet = useMemo(() => {
     return {
+      regional_locale: { placeholder: 'en-NL' },
       displayname: {},
       position: {},
       status: {},
@@ -53,7 +54,7 @@ export function AccountDetailPanel() {
 
   const editProfile = useEditApiFormModal({
     title: t`Edit Profile Information`,
-    url: ApiEndpoints.user_profile,
+    url: ApiEndpoints.user_me_profile,
     onFormSuccess: fetchUserState,
     fields: profileFields,
     successMessage: t`Profile details updated`
@@ -69,7 +70,7 @@ export function AccountDetailPanel() {
         value: <YesNoUndefinedButton value={user?.profile?.active} />
       },
       {
-        label: t`Staff Access`,
+        label: t`Administrator`,
         value: <YesNoUndefinedButton value={user?.is_staff} />
       },
       {
@@ -82,6 +83,10 @@ export function AccountDetailPanel() {
 
   const profileDetailFields = useMemo(
     () => [
+      {
+        label: t`Regional Locale`,
+        value: user?.profile?.regional_locale || t`System default`
+      },
       { label: t`Display Name`, value: user?.profile?.displayname },
       { label: t`Position`, value: user?.profile?.position },
       { label: t`Status`, value: user?.profile?.status },

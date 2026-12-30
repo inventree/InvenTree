@@ -119,6 +119,16 @@ class SampleUserInterfacePlugin(SettingsMixin, UserInterfaceMixin, InvenTreePlug
                     'context': {'part_name': part.name if part else ''},
                 })
 
+                # A panel which displays part information in the standard "details" format
+                panels.append({
+                    'key': 'part-details-panel',
+                    'title': _('Plugin Part Details'),
+                    'source': self.plugin_static_file(
+                        'sample_panel.js:renderPartDetailsPanel'
+                    ),
+                    'icon': 'ti:list-details:outline',
+                })
+
         # Next, add a custom panel which will appear on the 'purchaseorder' page
         if target_model == 'purchaseorder' and self.get_setting(
             'ENABLE_PURCHASE_ORDER_PANELS'
@@ -222,8 +232,77 @@ class SampleUserInterfacePlugin(SettingsMixin, UserInterfaceMixin, InvenTreePlug
                 'key': 'sample-nav-item',
                 'title': 'Sample Nav Item',
                 'icon': 'ti:menu',
-                'options': {'url': '/sample/page/'},
+                'options': {'url': 'plugin/sampleui/test'},
             }
+        ]
+
+    def get_ui_table_actions(self, request, context, **kwargs):
+        """Add a selection-aware action to stock item tables."""
+        if context.get('model_type') != 'stockitem':
+            return []
+
+        return [
+            {
+                'key': 'sample-stock-table-action',
+                'title': _('Sample Stock Table Action'),
+                'icon': 'ti:puzzle:outline',
+                'source': self.plugin_static_file('sample_table_action.js'),
+                'options': {'requires_selection': True},
+            }
+        ]
+
+    def get_ui_file_viewers(self, request, context, **kwargs):
+        """Sample CSV/TSV file viewer."""
+        return [
+            {
+                'key': 'sample-csv-viewer',
+                'title': _('Table View'),
+                'description': _('Render delimited text files as a table'),
+                'icon': 'ti:table:outline',
+                'source': self.plugin_static_file('sample_file_viewer.js'),
+                'options': {
+                    'extensions': ['csv', '.TSV'],
+                    'mime_types': ['text/csv', 'text/tab-separated-values'],
+                    'max_size': 5 * 1024 * 1024,
+                },
+            },
+            # Invalid: no file types given, so the API drops this viewer; used for tests
+            {
+                'key': 'sample-invalid-viewer',
+                'title': 'Invalid Viewer',
+                'source': self.plugin_static_file('sample_file_viewer.js'),
+                'options': {},
+            },
+        ]
+
+    def get_ui_primary_actions(self, request, context, **kwargs):
+        """Return a list of custom primary action buttons."""
+        return [
+            {
+                'key': 'sample-primary-action',
+                'title': 'Sample Primary Action',
+                'icon': 'ti:plus:outline',
+                'options': {'url': '/core/sample-primary-action/', 'color': 'orange'},
+            }
+        ]
+
+    def get_ui_routes(self, request, context, **kwargs):
+        """Return a list of custom UI routes."""
+        return [
+            {
+                # Adds a simple route to /web/plugin/sampleui/test
+                'key': 'sample-route',
+                'title': 'Sample Route',
+                'source': self.plugin_static_file('sample_route.js:getBasicPage'),
+                'options': {'path': 'test'},
+            },
+            {
+                # Adds a simple route, with an argument to /web/plugin/sampleui/test/:arg1 (e.g., /web/plugin/sampleui/test/1)
+                'key': 'sample-route-arg',
+                'title': 'Sample Route Arg',
+                'source': self.plugin_static_file('sample_route.js:getArgPage'),
+                'options': {'path': 'test/:arg1'},
+            },
         ]
 
     def get_admin_context(self) -> dict:

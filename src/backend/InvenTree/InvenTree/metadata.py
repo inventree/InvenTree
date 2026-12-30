@@ -5,11 +5,12 @@ from django.http import Http404
 from django.urls import reverse
 
 import structlog
-from rest_framework import exceptions, serializers
+from rest_framework import exceptions, permissions, serializers
 from rest_framework.fields import empty
 from rest_framework.metadata import SimpleMetadata
 from rest_framework.request import clone_request
 from rest_framework.utils import model_meta
+from taggit.serializers import TagListSerializerField
 
 import common.models
 import InvenTree.permissions
@@ -131,19 +132,25 @@ class InvenTreeMetadata(SimpleMetadata):
 
             # Remove any HTTP methods that the user does not have permission for
             for method, permission in rolemap.items():
+                # general model / role permission
                 result = check_user_permission(user, self.model, permission) or (
                     role_required and check_user_role(user, role_required, permission)
                 )
+
+                # Views guarded only by an "any authenticated user" permission class
+                # do not require model permissions (e.g. users managing their own API tokens)
+                if not result:
+                    result = self.allows_any_authenticated_user(view)
 
                 if method in actions and not result:
                     del actions[method]
 
             # Add a 'DELETE' action if we are allowed to delete
-            if 'DELETE' in view.allowed_methods:
-                if check_user_permission(user, self.model, 'delete') or (
-                    role_required and check_user_role(user, role_required, 'delete')
-                ):
-                    actions['DELETE'] = {}
+            if 'DELETE' in view.allowed_methods and (
+                check_user_permission(user, self.model, 'delete')
+                or (role_required and check_user_role(user, role_required, 'delete'))
+            ):
+                actions['DELETE'] = {}
 
             metadata['actions'] = actions
 
@@ -152,7 +159,157 @@ class InvenTreeMetadata(SimpleMetadata):
             # then we don't need a permission
             pass
 
+        if filters := self.get_filter_metadata(request, view):
+            metadata['filters'] = filters
+
+        if search_fields := self.get_search_field_metadata(view):
+            metadata['search_fields'] = search_fields
+
         return metadata
+
+    @staticmethod
+    def allows_any_authenticated_user(view) -> bool:
+        """Return True if the view is guarded by a single permission class which grants access to any authenticated user.
+
+        Such views do not require model / role permissions,
+        so the available actions should not be filtered by them.
+        """
+        permission_classes = getattr(view, 'permission_classes', None) or []
+
+        if len(permission_classes) != 1:
+            return False
+
+        perm = permission_classes[0]
+
+        return perm is permissions.IsAuthenticated or bool(
+            getattr(perm, 'allows_any_authenticated_user', False)
+        )
+
+    def get_search_field_metadata(self, view) -> list[dict]:
+        """Return information on the fields which can be searched for an API endpoint.
+
+        A client can use this to let the user choose which fields a search applies to,
+        by passing a subset of the field names in the 'search_fields' query parameter.
+
+        Returns:
+            list: A list of {'name', 'label'} entries, one for each searchable field
+        """
+        from InvenTree.filters import InvenTreeSearchFilter
+
+        backends = getattr(view, 'filter_backends', None) or []
+
+        if not any(
+            isinstance(backend, type) and issubclass(backend, InvenTreeSearchFilter)
+            for backend in backends
+        ):
+            return []
+
+        try:
+            model = view.get_serializer_class().Meta.model
+        except Exception:
+            model = None
+
+        fields = []
+
+        for field in getattr(view, 'search_fields', None) or []:
+            name = InvenTreeSearchFilter.field_name(field)
+
+            fields.append({
+                'name': name,
+                'label': self.get_search_field_label(model, name),
+            })
+
+        return fields
+
+    def get_search_field_label(self, model, name: str) -> str:
+        """Construct a human readable label for a (possibly related) search field.
+
+        e.g. 'part__name' -> 'Part / Name' (using the translated field names)
+        """
+        labels = []
+
+        for part in name.split('__'):
+            label = None
+
+            if model is not None:
+                try:
+                    field = model._meta.get_field(part)
+                    label = getattr(field, 'verbose_name', None)
+                    model = getattr(field, 'related_model', None)
+                except Exception:
+                    # Not a model field (e.g. an annotation) - fall back to the raw name
+                    model = None
+
+            if not label:
+                label = part.replace('_', ' ')
+
+            label = str(label)
+            labels.append(label[:1].upper() + label[1:])
+
+        return ' / '.join(labels)
+
+    def get_filter_metadata(self, request, view) -> dict:
+        """Return information on the choice filters available for an API endpoint.
+
+        For each ChoiceFilter (or MultipleChoiceFilter) defined by the view's filterset,
+        the available choices are provided, e.g. so that a client can render a filter selection.
+        Model-backed choice filters (ModelChoiceFilter etc) are excluded.
+
+        The filterset is instantiated with the current request, so that the
+        choices can be specific to the requesting user.
+
+        Returns:
+            dict: A mapping of filter name -> {'type', 'label', 'choices'}
+        """
+        from django_filters import (
+            ChoiceFilter,
+            ModelChoiceFilter,
+            ModelMultipleChoiceFilter,
+            MultipleChoiceFilter,
+        )
+
+        filterset_class = getattr(view, 'filterset_class', None)
+
+        if filterset_class is None:
+            return {}
+
+        try:
+            filterset = filterset_class(
+                data={}, queryset=view.get_queryset(), request=request
+            )
+        except Exception:
+            # Filter information is optional - never prevent the OPTIONS response
+            logger.exception(
+                'Could not construct filterset for %s', view.__class__.__name__
+            )
+            return {}
+
+        filters = {}
+
+        for name, filter_instance in filterset.filters.items():
+            if not isinstance(filter_instance, (ChoiceFilter, MultipleChoiceFilter)):
+                continue
+
+            # Model-backed choices (e.g. foreign key filters) are not exposed:
+            # these may be unbounded, and would expose related objects to the client
+            if isinstance(
+                filter_instance, (ModelChoiceFilter, ModelMultipleChoiceFilter)
+            ):
+                continue
+
+            choices = [
+                {'value': value, 'display_name': str(label)}
+                for value, label in filter_instance.field.choices
+                if value not in ('', None)
+            ]
+
+            filters[name] = {
+                'type': 'choice',
+                'label': str(filter_instance.label or name),
+                'choices': choices,
+            }
+
+        return filters
 
     def override_value(self, field_name: str, field_key: str, field_value, model_value):
         """Override a value on the serializer with a matching value for the model.
@@ -195,6 +352,23 @@ class InvenTreeMetadata(SimpleMetadata):
 
         return field_value
 
+    @staticmethod
+    def is_read_only_serializer(serializer) -> bool:
+        """Return True if the serializer (or any of its parents) is read-only.
+
+        A nested serializer declared with read_only=True (including the child of a
+        read-only ListSerializer) cannot accept input data.
+        """
+        node = serializer
+
+        while node is not None:
+            if getattr(node, 'read_only', False):
+                return True
+
+            node = getattr(node, 'parent', None)
+
+        return False
+
     def get_serializer_info(self, serializer):
         """Override get_serializer_info so that we can add 'default' values to any fields whose Meta.model specifies a default value."""
         self.serializer = serializer
@@ -203,8 +377,15 @@ class InvenTreeMetadata(SimpleMetadata):
 
         serializer_info = super().get_serializer_info(serializer)
 
-        # Look for any dynamic fields which were not available when the serializer was instantiated
-        if hasattr(serializer, 'Meta'):
+        # Look for any dynamic fields which were not available when the serializer was
+        # instantiated - this lets an OPTIONS/schema response document an OptionalField
+        # (e.g. `part_detail`) even when it wasn't included on this particular instance,
+        # by rehydrating it directly from the class attribute.
+        if (
+            hasattr(serializer, 'Meta')
+            and not getattr(serializer, '_is_importing', False)
+            and not getattr(serializer, '_exporting_data', False)
+        ):
             for field_name in serializer.Meta.fields:
                 if field_name in serializer_info:
                     # Already know about this one
@@ -231,12 +412,19 @@ class InvenTreeMetadata(SimpleMetadata):
             'label': 'verbose_name',
         }
 
+        # Default values are only meaningful for writable serializers.
+        # Nested read-only serializers (e.g. 'build_detail') cannot accept input,
+        # and computing their defaults can be expensive (e.g. generating the next reference).
+        include_defaults = not self.is_read_only_serializer(serializer)
+
         try:
             model_class = serializer.Meta.model
 
             model_fields = model_meta.get_field_info(model_class)
 
-            if model_default_func := getattr(model_class, 'api_defaults', None):
+            model_default_func = getattr(model_class, 'api_defaults', None)
+
+            if include_defaults and model_default_func:
                 model_default_values = model_default_func(request=request) or {}
             else:
                 model_default_values = {}
@@ -250,7 +438,7 @@ class InvenTreeMetadata(SimpleMetadata):
                     if name in write_only_fields:
                         serializer_info[name]['write_only'] = True
 
-                    if field.has_default():
+                    if include_defaults and field.has_default():
                         default = field.default
 
                         if callable(default):
@@ -264,14 +452,26 @@ class InvenTreeMetadata(SimpleMetadata):
                     elif name in model_default_values:
                         serializer_info[name]['default'] = model_default_values[name]
 
-                    for field_key, model_key in extra_attributes.items():
-                        field_value = getattr(serializer.fields[name], field_key, None)
-                        model_value = getattr(field, model_key, None)
+                    # Note: `name` may be present in `serializer_info` (above) without
+                    # being a live entry in `serializer.fields` - the 'dynamic fields'
+                    # lookup a few lines up adds metadata for OptionalFields that were
+                    # excluded from *this* serializer instance (e.g. no matching query
+                    # parameter was supplied), by rehydrating them directly from the
+                    # class attribute. A model field can coincidentally share its name
+                    # with such an OptionalField (e.g. `Group.permissions`, a real M2M
+                    # field, vs. `GroupSerializer.permissions`, a computed OptionalField)
+                    # - only touch `serializer.fields[name]` once we know it's real.
+                    if name in serializer.fields:
+                        for field_key, model_key in extra_attributes.items():
+                            field_value = getattr(
+                                serializer.fields[name], field_key, None
+                            )
+                            model_value = getattr(field, model_key, None)
 
-                        if value := self.override_value(
-                            name, field_key, field_value, model_value
-                        ):
-                            serializer_info[name][field_key] = value
+                            if value := self.override_value(
+                                name, field_key, field_value, model_value
+                            ):
+                                serializer_info[name][field_key] = value
 
             # Iterate through relations
             for name, relation in model_fields.relations.items():
@@ -295,14 +495,19 @@ class InvenTreeMetadata(SimpleMetadata):
                     relation.model_field.get_limit_choices_to()
                 )
 
-                for field_key, model_key in extra_attributes.items():
-                    field_value = getattr(serializer.fields[name], field_key, None)
-                    model_value = getattr(relation.model_field, model_key, None)
+                # See the comment above, in the 'simple fields' loop - `name` being in
+                # `serializer_info` doesn't guarantee it's a live `serializer.fields`
+                # entry (it may be a rehydrated, excluded OptionalField that happens to
+                # share its name with a real model relation).
+                if name in serializer.fields:
+                    for field_key, model_key in extra_attributes.items():
+                        field_value = getattr(serializer.fields[name], field_key, None)
+                        model_value = getattr(relation.model_field, model_key, None)
 
-                    if value := self.override_value(
-                        name, field_key, field_value, model_value
-                    ):
-                        serializer_info[name][field_key] = value
+                        if value := self.override_value(
+                            name, field_key, field_value, model_value
+                        ):
+                            serializer_info[name][field_key] = value
 
                 if name in model_default_values:
                     serializer_info[name]['default'] = model_default_values[name]
@@ -364,6 +569,15 @@ class InvenTreeMetadata(SimpleMetadata):
 
         We take the regular DRF metadata and add our own unique flavor
         """
+        from InvenTree.serializers import OptionalField
+
+        if isinstance(field, OptionalField) or issubclass(
+            field.__class__, OptionalField
+        ):
+            # Rehydrate the OptionalField for proper introspection
+            rehydrated_field = field.serializer_class(**(field.serializer_kwargs or {}))
+            return self.get_field_info(rehydrated_field)
+
         # Try to add the child property to the dependent field to be used by the super call
         if self.label_lookup[field] == 'dependent field':
             field.get_child(raise_exception=True)
@@ -373,7 +587,14 @@ class InvenTreeMetadata(SimpleMetadata):
 
         # If a default value is specified for the serializer field, add it!
         if 'default' not in field_info and field.default != empty:
-            field_info['default'] = field.get_default()
+            default = field.get_default()
+
+            # Related fields resolve their default to a model instance,
+            # which is not JSON serializable - reduce it to its primitive representation
+            if isinstance(field, serializers.RelatedField) and default is not None:
+                default = field.to_representation(default)
+
+            field_info['default'] = default
 
         # Force non-nullable fields to read as "required"
         # (even if there is a default value!)
@@ -443,3 +664,5 @@ class InvenTreeMetadata(SimpleMetadata):
 
 
 InvenTreeMetadata.label_lookup[DependentField] = 'dependent field'
+InvenTreeMetadata.label_lookup[serializers.JSONField] = 'json'
+InvenTreeMetadata.label_lookup[TagListSerializerField] = 'tags'

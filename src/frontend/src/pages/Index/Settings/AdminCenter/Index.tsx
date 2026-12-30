@@ -1,39 +1,46 @@
+import { PluginPanelKey } from '@lib/enums/ModelType';
+import { UserRoles } from '@lib/enums/Roles';
+import type { PanelGroupType, PanelType } from '@lib/types/Panel';
 import { t } from '@lingui/core/macro';
 import { Stack } from '@mantine/core';
 import {
+  IconBuilding,
   IconCoins,
   IconCpu,
   IconDevicesPc,
   IconExclamationCircle,
+  IconFileCode,
   IconFileDownload,
+  IconFileSearch,
   IconFileUpload,
   IconHome,
   IconList,
   IconListDetails,
   IconMail,
+  IconNetwork,
+  IconNotes,
   IconPackages,
+  IconPhoto,
   IconPlugConnected,
   IconQrcode,
   IconReport,
   IconScale,
+  IconShieldLock,
   IconSitemap,
   IconTags,
   IconUsersGroup
 } from '@tabler/icons-react';
 import { lazy, useMemo } from 'react';
-
-import { UserRoles } from '@lib/enums/Roles';
 import PermissionDenied from '../../../../components/errors/PermissionDenied';
 import PageTitle from '../../../../components/nav/PageTitle';
 import { SettingsHeader } from '../../../../components/nav/SettingsHeader';
-import type {
-  PanelGroupType,
-  PanelType
-} from '../../../../components/panels/Panel';
 import { PanelGroup } from '../../../../components/panels/PanelGroup';
 import { GlobalSettingList } from '../../../../components/settings/SettingList';
 import { Loadable } from '../../../../functions/loading';
 import { useUserState } from '../../../../states/UserState';
+import { CompanyTable } from '../../../../tables/company/CompanyTable';
+import ParameterTemplateTable from '../../../../tables/general/ParameterTemplateTable';
+import SelectionListTable from '../../../../tables/settings/SelectionListTable';
 
 const ReportTemplatePanel = Loadable(
   lazy(() => import('./ReportTemplatePanel'))
@@ -67,11 +74,23 @@ const PluginManagementPanel = Loadable(
   lazy(() => import('./PluginManagementPanel'))
 );
 
+const ApiCallManagementPanel = Loadable(
+  lazy(() => import('./ApiCallManagementPanel'))
+);
+
 const MachineManagementPanel = Loadable(
   lazy(() => import('./MachineManagementPanel'))
 );
 
-const ParameterPanel = Loadable(lazy(() => import('./ParameterPanel')));
+const NoteTemplatePanel = Loadable(lazy(() => import('./NoteTemplatePanel')));
+
+const IdentityManagementPanel = Loadable(
+  lazy(() => import('./IdentityManagementPanel'))
+);
+
+const AuditLogManagementPanel = Loadable(
+  lazy(() => import('./AuditLogManagementPanel'))
+);
 
 const ErrorReportTable = Loadable(
   lazy(() => import('../../../../tables/settings/ErrorTable'))
@@ -105,6 +124,14 @@ const LocationTypesTable = Loadable(
   lazy(() => import('../../../../tables/stock/LocationTypesTable'))
 );
 
+const SnippetTable = Loadable(
+  lazy(() => import('../../../../tables/settings/SnippetTable'))
+);
+
+const AssetTable = Loadable(
+  lazy(() => import('../../../../tables/settings/AssetTable'))
+);
+
 export default function AdminCenter() {
   const user = useUserState();
 
@@ -126,7 +153,7 @@ export default function AdminCenter() {
       },
       {
         name: 'email',
-        label: t`Email Settings`,
+        label: t`Email`,
         icon: <IconMail />,
         content: <EmailManagementPanel />,
         hidden: !user.isSuperuser()
@@ -162,6 +189,23 @@ export default function AdminCenter() {
         content: <ErrorReportTable />
       },
       {
+        name: 'audit-log',
+        label: t`Audit Log`,
+        icon: <IconFileSearch />,
+        content: <AuditLogManagementPanel />
+      },
+      {
+        name: 'companies',
+        label: t`Companies`,
+        icon: <IconBuilding />,
+        content: (
+          <Stack gap='xs'>
+            <GlobalSettingList keys={['INVENTREE_DEFAULT_INTERNAL_COMPANY']} />
+            <CompanyTable companyType='all' />
+          </Stack>
+        )
+      },
+      {
         name: 'currencies',
         label: t`Currencies`,
         icon: <IconCoins />,
@@ -194,8 +238,22 @@ export default function AdminCenter() {
         name: 'parameters',
         label: t`Parameters`,
         icon: <IconList />,
-        content: <ParameterPanel />,
+        content: <ParameterTemplateTable />,
         hidden: !user.hasViewRole(UserRoles.part)
+      },
+      {
+        name: 'selection-lists',
+        label: t`Selection Lists`,
+        icon: <IconList />,
+        content: <SelectionListTable />,
+        hidden: !user.hasViewRole(UserRoles.part)
+      },
+      {
+        name: 'notes',
+        label: t`Note Templates`,
+        icon: <IconNotes />,
+        content: <NoteTemplatePanel />,
+        hidden: !user.isStaff()
       },
       {
         name: 'category-parameters',
@@ -217,6 +275,18 @@ export default function AdminCenter() {
         content: <ReportTemplatePanel />
       },
       {
+        name: 'snippets',
+        label: t`Report Snippets`,
+        icon: <IconFileCode />,
+        content: <SnippetTable />
+      },
+      {
+        name: 'assets',
+        label: t`Report Assets`,
+        icon: <IconPhoto />,
+        content: <AssetTable />
+      },
+      {
         name: 'location-types',
         label: t`Location Types`,
         icon: <IconPackages />,
@@ -231,10 +301,24 @@ export default function AdminCenter() {
         hidden: !user.hasViewRole(UserRoles.admin)
       },
       {
+        name: 'api-calls',
+        label: t`API Calls`,
+        icon: <IconNetwork />,
+        content: <ApiCallManagementPanel />,
+        hidden: !user.isStaff() || !user.hasViewRole(UserRoles.admin)
+      },
+      {
         name: 'machine',
         label: t`Machines`,
         icon: <IconDevicesPc />,
         content: <MachineManagementPanel />,
+        hidden: !user.hasViewRole(UserRoles.admin)
+      },
+      {
+        name: 'identity',
+        label: t`Identity Federation`,
+        icon: <IconShieldLock />,
+        content: <IdentityManagementPanel />,
         hidden: !user.hasViewRole(UserRoles.admin)
       }
     ];
@@ -245,13 +329,19 @@ export default function AdminCenter() {
       {
         id: 'ops',
         label: t`Operations`,
+        panelIDs: ['user', 'identity']
+      },
+      {
+        id: 'logs',
+        label: t`Logs`,
         panelIDs: [
-          'user',
+          'audit-log',
+          'errors',
+          'api-calls',
           'barcode-history',
           'background',
-          'errors',
-          'currencies',
-          'email'
+          'email',
+          'export'
         ]
       },
       {
@@ -259,26 +349,23 @@ export default function AdminCenter() {
         label: t`Data Management`,
         panelIDs: [
           'import',
-          'export',
+          'companies',
+          'currencies',
           'project-codes',
           'custom-states',
-          'custom-units'
+          'custom-units',
+          'selection-lists',
+          'parameters',
+          'category-parameters',
+          'notes',
+          'location-types',
+          'stocktake'
         ]
       },
       {
         id: 'reporting',
         label: t`Reporting`,
-        panelIDs: ['labels', 'reports']
-      },
-      {
-        id: 'plm',
-        label: t`PLM`,
-        panelIDs: [
-          'parameters',
-          'category-parameters',
-          'location-types',
-          'stocktake'
-        ]
+        panelIDs: ['labels', 'reports', 'snippets', 'assets']
       },
       {
         id: 'extend',
@@ -303,8 +390,8 @@ export default function AdminCenter() {
             panels={adminCenterPanels}
             groups={grouping}
             collapsible={true}
-            model='admincenter'
-            id={null}
+            pluginPanelWithoutId
+            pluginPanelKey={PluginPanelKey.admincenter}
           />
         </Stack>
       ) : (

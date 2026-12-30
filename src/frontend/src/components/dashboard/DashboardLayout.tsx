@@ -8,14 +8,16 @@ import {
   Space,
   Text
 } from '@mantine/core';
-import { useDisclosure, useHotkeys } from '@mantine/hooks';
+import { useDisclosure } from '@mantine/hooks';
 import { IconExclamationCircle, IconInfoCircle } from '@tabler/icons-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type Layout, Responsive, WidthProvider } from 'react-grid-layout';
 
+import { useInvenTreeHotkeys } from '@lib/functions/Events';
 import { useShallow } from 'zustand/react/shallow';
 import { useDashboardItems } from '../../hooks/UseDashboardItems';
 import { useLocalState } from '../../states/LocalState';
+import { useUserState } from '../../states/UserState';
 import DashboardMenu from './DashboardMenu';
 import DashboardWidget, { type DashboardWidgetProps } from './DashboardWidget';
 import DashboardWidgetDrawer from './DashboardWidgetDrawer';
@@ -23,8 +25,20 @@ import DashboardWidgetDrawer from './DashboardWidgetDrawer';
 const ReactGridLayout = WidthProvider(Responsive);
 
 export default function DashboardLayout() {
+  const user = useUserState();
+
   // Dashboard layout definition
-  const [layouts, setLayouts] = useState({});
+  const [layouts, _setLayouts] = useState({});
+
+  // Most recent layouts, for effects whose render-time `layouts` may already
+  // be stale: react-grid-layout can report a new layout (via onLayoutChange)
+  // in the same commit, before the parent's effects run.
+  const layoutsRef = useRef<any>({});
+
+  const setLayouts = useCallback((newLayouts: any) => {
+    layoutsRef.current = newLayouts;
+    _setLayouts(newLayouts);
+  }, []);
   // Dashboard widget selection
   const [widgets, setWidgets] = useState<DashboardWidgetProps[]>([]);
 
@@ -58,9 +72,10 @@ export default function DashboardLayout() {
   const [loaded, setLoaded] = useState(false);
 
   // Keyboard shortcut for editing the dashboard layout
-  useHotkeys([
+  useInvenTreeHotkeys([
     [
       'mod+E',
+      t`Toggle dashboard edit mode`,
       () => {
         setEditing.toggle();
       }
@@ -97,11 +112,14 @@ export default function DashboardLayout() {
         setWidgets([...widgets, newWidget]);
       }
 
-      // Update the layouts to include the new widget (and enforce initial size)
+      // Update the layouts to include the new widget.
+      // Pass overrideSize=false so existing widgets keep their user-set
+      // dimensions; only the newly added widget will receive default sizing
+      // via react-grid-layout's auto-placement.
       const _layouts: any = { ...layouts };
 
       Object.keys(_layouts).forEach((key) => {
-        _layouts[key] = updateLayoutForWidget(_layouts[key], widgets, true);
+        _layouts[key] = updateLayoutForWidget(_layouts[key], widgets, false);
       });
 
       setLayouts(_layouts);
@@ -165,7 +183,7 @@ export default function DashboardLayout() {
 
   // Rebuild layout when the widget list changes
   useEffect(() => {
-    onLayoutChange({}, layouts);
+    onLayoutChange({}, { ...layoutsRef.current });
   }, [widgets]);
 
   const onLayoutChange = useCallback(
@@ -221,8 +239,8 @@ export default function DashboardLayout() {
     setLayouts({});
   }, []);
 
-  const defaultLayouts = {
-    lg: [
+  const defaultLayouts: any = useMemo(() => {
+    const layouts: any[] = [
       {
         w: 6,
         h: 4,
@@ -233,8 +251,12 @@ export default function DashboardLayout() {
         minH: 4,
         moved: false,
         static: false
-      },
-      {
+      }
+    ];
+
+    if (user.isSuperuser()) {
+      // Superuser can also view the "news" widget
+      layouts.push({
         w: 6,
         h: 4,
         x: 6,
@@ -244,17 +266,23 @@ export default function DashboardLayout() {
         minH: 4,
         moved: false,
         static: false
-      }
-    ]
-  };
-  const loadWigs = ['news', 'gstart'];
+      });
+    }
+
+    return {
+      lg: layouts
+    };
+  }, [user]);
   const defaultWidgets = useMemo(() => {
+    // Only superusers can view the "news" widget (matches defaultLayouts)
+    const loadWigs = user.isSuperuser() ? ['news', 'gstart'] : ['gstart'];
+
     return loadWigs
       .map((lwid: string) =>
         availableWidgets.items.find((wid) => wid.label === lwid)
       )
       .filter((widget): widget is DashboardWidgetProps => widget !== undefined);
-  }, [availableWidgets.items, defaultLayouts]);
+  }, [availableWidgets.items, defaultLayouts, user]);
 
   return (
     <>

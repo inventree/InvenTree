@@ -3,12 +3,17 @@ import { t } from '@lingui/core/macro';
 import { DateInput } from '@mantine/dates';
 import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
-import { useCallback, useId, useMemo } from 'react';
+import { memo, useCallback, useId, useMemo } from 'react';
 import type { FieldValues, UseControllerReturn } from 'react-hook-form';
+import {
+  regionalDateInputFormat,
+  useRegionalDateFormat,
+  useRegionalLocale
+} from '../../../contexts/RegionalLocaleContext';
 
 dayjs.extend(customParseFormat);
 
-export default function DateField({
+function DateField({
   controller,
   definition
 }: Readonly<{
@@ -23,6 +28,11 @@ export default function DateField({
   } = controller;
 
   const valueFormat = 'YYYY-MM-DD';
+  const { code } = useRegionalLocale();
+  const regionalFormat = useRegionalDateFormat();
+  const displayFormat = regionalFormat
+    ? regionalDateInputFormat(code)
+    : valueFormat;
 
   const onChange = useCallback(
     (value: any) => {
@@ -67,7 +77,7 @@ export default function DateField({
       value={dateValue}
       clearable={!definition.required}
       onChange={onChange}
-      valueFormat={valueFormat}
+      valueFormat={displayFormat}
       label={definition.label}
       description={definition.description}
       placeholder={definition.placeholder ?? t`Select date`}
@@ -76,3 +86,5 @@ export default function DateField({
     />
   );
 }
+
+export default memo(DateField);

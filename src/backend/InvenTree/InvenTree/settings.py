@@ -12,7 +12,6 @@ database setup in this file.
 import logging
 import os
 import sys
-from pathlib import Path
 from typing import Optional
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -26,14 +25,32 @@ from corsheaders.defaults import default_headers as default_cors_headers
 
 import InvenTree.backup
 from InvenTree.cache import get_cache_config, is_global_cache_enabled
-from InvenTree.config import get_boolean_setting, get_oidc_private_key, get_setting
-from InvenTree.ready import isInMainThread, isRunningBackup
+from InvenTree.config import (
+    ensure_middleware,
+    ensure_removed,
+    get_auth_methods,
+    get_boolean_setting,
+    get_oidc_private_key,
+    get_setting,
+)
+from InvenTree.ready import isInMainThread, isInServerThread, isRunningBackup
 from InvenTree.sentry import default_sentry_dsn, init_sentry
+from InvenTree.tracing import ensure_otel_middleware
+from InvenTree.validators import invalid_site_url_hint
 from InvenTree.version import checkMinPythonVersion, inventreeCommitHash
 from users.oauth2_scopes import oauth2_scopes
 
 from . import config
-from .setting import locales, markdown, spectacular, storages
+from .setting import (
+    db_backend,
+    ldap,
+    locales,
+    markdown,
+    spectacular,
+    storages,
+    tracing,
+    worker,
+)
 
 try:
     import django_stubs_ext
@@ -48,7 +65,11 @@ INVENTREE_BASE_URL = 'https://inventree.org'
 INVENTREE_NEWS_URL = f'{INVENTREE_BASE_URL}/news/feed.atom'
 
 # Determine if we are running in "test" mode e.g. "manage.py test"
-TESTING = 'test' in sys.argv or 'TESTING' in os.environ or 'pytest' in sys.argv
+TESTING = (
+    'test' in sys.argv
+    or 'TESTING' in os.environ
+    or any('pytest' in arg for arg in sys.argv)
+)
 
 if TESTING:
     # Use a weaker password hasher for testing (improves testing speed)
@@ -81,13 +102,37 @@ DEBUG = get_boolean_setting('INVENTREE_DEBUG', 'debug', False)
 # Internal flag to determine if we are running in docker mode
 DOCKER = get_boolean_setting('INVENTREE_DOCKER', default_value=False)
 
+AUTO_UPDATE = get_boolean_setting('INVENTREE_AUTO_UPDATE', 'auto_update', False)
+
 # Configure logging settings
 LOG_LEVEL = get_setting('INVENTREE_LOG_LEVEL', 'log_level', 'WARNING')
 JSON_LOG = get_boolean_setting('INVENTREE_JSON_LOG', 'json_log', False)
 WRITE_LOG = get_boolean_setting('INVENTREE_WRITE_LOG', 'write_log', False)
 CONSOLE_LOG = get_boolean_setting('INVENTREE_CONSOLE_LOG', 'console_log', True)
 
-logging.basicConfig(level=LOG_LEVEL, format='%(asctime)s %(levelname)s %(message)s')
+# Ensure all log records have the same shape
+LOG_FOREIGN_PRE_CHAIN = [
+    structlog.processors.TimeStamper(fmt='iso'),
+    structlog.stdlib.add_logger_name,
+    structlog.stdlib.add_log_level,
+]
+LOG_JSON_PROCESSORS = [
+    structlog.stdlib.ProcessorFormatter.remove_processors_meta,
+    structlog.processors.format_exc_info,
+    structlog.processors.JSONRenderer(),
+]
+
+if JSON_LOG:
+    # startup logging
+    _early_log_handler = logging.StreamHandler()
+    _early_log_handler.setFormatter(
+        structlog.stdlib.ProcessorFormatter(
+            processors=LOG_JSON_PROCESSORS, foreign_pre_chain=LOG_FOREIGN_PRE_CHAIN
+        )
+    )
+    logging.basicConfig(level=LOG_LEVEL, handlers=[_early_log_handler])
+else:
+    logging.basicConfig(level=LOG_LEVEL, format='%(asctime)s %(levelname)s %(message)s')
 
 if LOG_LEVEL not in ['DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL']:
     LOG_LEVEL = 'WARNING'  # pragma: no cover
@@ -103,27 +148,34 @@ LOGGING = {
     'formatters': {
         'json_formatter': {
             '()': structlog.stdlib.ProcessorFormatter,
-            'processor': structlog.processors.JSONRenderer(),
+            'processors': LOG_JSON_PROCESSORS,
+            'foreign_pre_chain': LOG_FOREIGN_PRE_CHAIN,
         },
         'plain_console': {
             '()': structlog.stdlib.ProcessorFormatter,
             'processor': structlog.dev.ConsoleRenderer(),
+            'foreign_pre_chain': LOG_FOREIGN_PRE_CHAIN,
         },
         'key_value': {
             '()': structlog.stdlib.ProcessorFormatter,
             'processor': structlog.processors.KeyValueRenderer(
                 key_order=['timestamp', 'level', 'event', 'logger']
             ),
+            'foreign_pre_chain': LOG_FOREIGN_PRE_CHAIN,
         },
     },
     'handlers': {
-        'console': {'class': 'logging.StreamHandler', 'formatter': 'plain_console'}
+        'console': {
+            'class': 'logging.StreamHandler',
+            'formatter': 'json_formatter' if JSON_LOG else 'plain_console',
+        }
     }
     if CONSOLE_LOG
     else {},
+    'root': {'handlers': DEFAULT_LOG_HANDLER, 'level': LOG_LEVEL},
     'loggers': {
-        'django_structlog': {'handlers': DEFAULT_LOG_HANDLER, 'level': LOG_LEVEL},
-        'inventree': {'handlers': DEFAULT_LOG_HANDLER, 'level': LOG_LEVEL},
+        'django_structlog': {'level': LOG_LEVEL},
+        'inventree': {'level': LOG_LEVEL},
     },
 }
 
@@ -194,9 +246,17 @@ PLUGINS_MANDATORY = get_setting(
     'INVENTREE_PLUGINS_MANDATORY', 'plugins_mandatory', typecast=list, default_value=[]
 )
 
+if PLUGINS_MANDATORY:
+    logger.info('Mandatory plugins: %s', PLUGINS_MANDATORY)
+
 PLUGINS_INSTALL_DISABLED = get_boolean_setting(
     'INVENTREE_PLUGIN_NOINSTALL', 'plugin_noinstall', False
 )
+
+if not PLUGINS_ENABLED:
+    PLUGINS_INSTALL_DISABLED = (
+        True  # If plugins are disabled, also disable installation
+    )
 
 PLUGIN_FILE = config.get_plugin_file()
 
@@ -212,11 +272,10 @@ PLUGIN_TESTING_SETUP = get_setting(
 PLUGIN_TESTING_EVENTS = False  # Flag if events are tested right now
 PLUGIN_TESTING_EVENTS_ASYNC = False  # Flag if events are tested asynchronously
 PLUGIN_TESTING_RELOAD = False  # Flag if plugin reloading is in testing (check_reload)
+SETUP_INITIALIZING = os.environ.get('SETUP_INITIALIZING', '0') == '1'
 
 # Plugin development settings
-PLUGIN_DEV_SLUG = (
-    get_setting('INVENTREE_PLUGIN_DEV_SLUG', 'plugin_dev.slug') if DEBUG else None
-)
+PLUGIN_DEV_SLUG = get_setting('INVENTREE_PLUGIN_DEV_SLUG', 'plugin_dev.slug')
 
 PLUGIN_DEV_HOST = get_setting(
     'INVENTREE_PLUGIN_DEV_HOST', 'plugin_dev.host', 'http://localhost:5174'
@@ -225,9 +284,6 @@ PLUGIN_DEV_HOST = get_setting(
 PLUGIN_RETRY = get_setting(
     'INVENTREE_PLUGIN_RETRY', 'PLUGIN_RETRY', 3, typecast=int
 )  # How often should plugin loading be tried?
-
-# Hash of the plugin file (will be updated on each change)
-PLUGIN_FILE_HASH = ''
 
 STATICFILES_DIRS = []
 
@@ -250,6 +306,9 @@ if DEBUG and 'collectstatic' not in sys.argv:
 DBBACKUP_DATE_FORMAT = InvenTree.backup.backup_date_format()
 DBBACKUP_FILENAME_TEMPLATE = InvenTree.backup.backup_filename_template()
 DBBACKUP_MEDIA_FILENAME_TEMPLATE = InvenTree.backup.backup_media_filename_template()
+
+# How many backup files to keep
+DBBACKUP_CLEANUP_KEEP = InvenTree.backup.backup_keep_count()
 
 DBBACKUP_GPG_RECIPIENT = InvenTree.backup.backup_gpg_recipient()
 
@@ -296,11 +355,13 @@ INSTALLED_APPS = [
     'order.apps.OrderConfig',
     'part.apps.PartConfig',
     'report.apps.ReportConfig',
+    'scim.apps.ScimConfig',
     'stock.apps.StockConfig',
     'users.apps.UsersConfig',
     'machine.apps.MachineConfig',
     'data_exporter.apps.DataExporterConfig',
     'importer.apps.ImporterConfig',
+    'pricing.apps.PricingConfig',
     'web',
     'generic',
     'InvenTree.apps.InvenTreeConfig',  # InvenTree app runs last
@@ -345,6 +406,10 @@ INSTALLED_APPS = [
     'django_mailbox',  # For email import
     'anymail',  # For email sending/receiving via ESPs
     'storages',
+    'auditlog',  # Audit log / model change history (see 'audit' app)
+    # New InvenTree apps are appended here, so that existing ContentType IDs
+    # match between existing databases and freshly migrated (test) databases
+    'audit.apps.AuditConfig',
 ]
 
 MIDDLEWARE = CONFIG.get(
@@ -357,28 +422,77 @@ MIDDLEWARE = CONFIG.get(
         'django.middleware.locale.LocaleMiddleware',
         'django.middleware.csrf.CsrfViewMiddleware',
         'corsheaders.middleware.CorsMiddleware',
+        'InvenTree.middleware.NullByteMiddleware',  # Reject NUL bytes in the URL path
         'whitenoise.middleware.WhiteNoiseMiddleware',
         'django.middleware.common.CommonMiddleware',
         'django.contrib.auth.middleware.AuthenticationMiddleware',
+        'InvenTree.middleware.InvenTreeCurrentRequestMiddleware',  # Track the current request (and user)
         'InvenTree.middleware.InvenTreeRemoteUserMiddleware',  # Remote / proxy auth
         'allauth.account.middleware.AccountMiddleware',
         'django.contrib.messages.middleware.MessageMiddleware',
         'django.middleware.clickjacking.XFrameOptionsMiddleware',
         'InvenTree.middleware.AuthRequiredMiddleware',
         'InvenTree.middleware.Check2FAMiddleware',  # Check if the user should be forced to use MFA
-        'oauth2_provider.middleware.OAuth2TokenMiddleware',  # oauth2_provider
         'maintenance_mode.middleware.MaintenanceModeMiddleware',
         'InvenTree.middleware.InvenTreeExceptionProcessor',  # Error reporting
         'InvenTree.middleware.InvenTreeRequestCacheMiddleware',  # Request caching
         'InvenTree.middleware.InvenTreeHostSettingsMiddleware',  # Ensuring correct hosting/security settings
         'django_structlog.middlewares.RequestMiddleware',  # Structured logging
+        'audit.middleware.InvenTreeAuditlogMiddleware',  # Audit log context (after maintenance + request ID)
+        'InvenTree.middleware.InvenTreeVersionHeaderMiddleware',
     ],
 )
 
+# The audit log middleware is required for audit entries to record the user (and request context).
+# MIDDLEWARE may be overridden via the config file - ensure that it is always present
+MIDDLEWARE = ensure_middleware(
+    MIDDLEWARE,
+    'audit.middleware.InvenTreeAuditlogMiddleware',
+    after='django_structlog.middlewares.RequestMiddleware',
+)
+
+# The current request middleware is required for plugins to determine the current user
+MIDDLEWARE = ensure_middleware(
+    MIDDLEWARE,
+    'InvenTree.middleware.InvenTreeCurrentRequestMiddleware',
+    after='django.contrib.auth.middleware.AuthenticationMiddleware',
+)
+
+# OAuth2 tokens must only be handled by the API authentication class (which enforces token scopes)
+# The oauth2_provider middleware would turn a token into a full (session) user login - ensure that it is never present
+MIDDLEWARE = ensure_removed(
+    MIDDLEWARE, 'oauth2_provider.middleware.OAuth2TokenMiddleware', 'MIDDLEWARE'
+)
+
+if TESTING:
+    # WhiteNoise scans the entire STATIC_ROOT whenever the middleware chain is loaded,
+    # which happens for every new test client (i.e. every test). No unit test relies on
+    # static files being served via HTTP, so the middleware is not loaded during testing.
+    MIDDLEWARE = [
+        m for m in MIDDLEWARE if m != 'whitenoise.middleware.WhiteNoiseMiddleware'
+    ]
+
+# Audit log configuration (django-auditlog)
+# Ref: https://django-auditlog.readthedocs.io/en/latest/usage.html#settings
+# Note: AUDITLOG_LOGENTRY_MODEL is a swappable model, and must not be changed once migrations have been applied
+AUDITLOG_LOGENTRY_MODEL = 'audit.AuditLogEntry'
+AUDITLOG_STORE_JSON_CHANGES = True  # Store values as JSON types, rather than strings
+AUDITLOG_DISABLE_ON_RAW_SAVE = True  # Do not log fixture loading / raw saves
+AUDITLOG_CID_HEADER = None  # Correlation ID is provided by AUDITLOG_CID_GETTER (below)
+AUDITLOG_CID_GETTER = 'audit.context.get_cid'  # Matches the structlog request ID
+
+# The upstream auditlog migrations only define the (swapped out) LogEntry model,
+# and do not mark it as swappable - so would create an unused 'auditlog_logentry' table.
+# Disable them entirely - the 'audit' app provides the migrations for AuditLogEntry.
+MIGRATION_MODULES = {'auditlog': None}
+
 # In DEBUG mode, add support for django-silk
 # Ref: https://silk.readthedocs.io/en/latest/
-DJANGO_SILK_ENABLED = DEBUG and get_boolean_setting(  # pragma: no cover
-    'INVENTREE_DEBUG_SILK', 'debug_silk', False
+DJANGO_SILK_ENABLED = (
+    get_boolean_setting(  # pragma: no cover
+        'INVENTREE_DEBUG_SILK', 'debug_silk', False
+    )
+    and DEBUG
 )
 
 if DJANGO_SILK_ENABLED:  # pragma: no cover
@@ -392,8 +506,11 @@ if DJANGO_SILK_ENABLED:  # pragma: no cover
 
 # In DEBUG mode, add support for django-querycount
 # Ref: https://github.com/bradmontgomery/django-querycount
-if DEBUG and get_boolean_setting(  # pragma: no cover
-    'INVENTREE_DEBUG_QUERYCOUNT', 'debug_querycount', False
+if (
+    get_boolean_setting(  # pragma: no cover
+        'INVENTREE_DEBUG_QUERYCOUNT', 'debug_querycount', False
+    )
+    and DEBUG
 ):
     MIDDLEWARE.append('querycount.middleware.QueryCountMiddleware')
     logger.debug('Running with debug_querycount middleware enabled')
@@ -413,11 +530,10 @@ QUERYCOUNT = {
 
 
 default_auth_backends = [
-    'oauth2_provider.backends.OAuth2Backend',  # OAuth2 provider
     'django.contrib.auth.backends.RemoteUserBackend',  # proxy login
     'django.contrib.auth.backends.ModelBackend',
     'allauth.account.auth_backends.AuthenticationBackend',  # SSO login via external providers
-    'sesame.backends.ModelBackend',  # Magic link login django-sesame
+    'InvenTree.magic_login.InvenTreeSesameBackend',  # Magic link login django-sesame
 ]
 
 AUTHENTICATION_BACKENDS = (
@@ -426,131 +542,32 @@ AUTHENTICATION_BACKENDS = (
     else default_auth_backends
 )
 
+# The oauth2_provider backend accepts an OAuth2 token for *any* authentication attempt (e.g. a login form) - ensure that it is never present
+AUTHENTICATION_BACKENDS = ensure_removed(
+    AUTHENTICATION_BACKENDS,
+    'oauth2_provider.backends.OAuth2Backend',
+    'AUTHENTICATION_BACKENDS',
+)
+
 # LDAP support
 LDAP_AUTH = get_boolean_setting('INVENTREE_LDAP_ENABLED', 'ldap.enabled', False)
-if LDAP_AUTH:  # pragma: no cover
-    import django_auth_ldap.config  # type: ignore[unresolved-import]
-    import ldap  # type: ignore[unresolved-import]
+LDAP_DEBUG = (
+    get_boolean_setting('INVENTREE_LDAP_DEBUG', 'ldap.debug', False) and LDAP_AUTH
+)
 
+if LDAP_AUTH:  # pragma: no cover
     AUTHENTICATION_BACKENDS.append('django_auth_ldap.backend.LDAPBackend')
 
     # debug mode to troubleshoot configuration
-    LDAP_DEBUG = get_boolean_setting('INVENTREE_LDAP_DEBUG', 'ldap.debug', False)
     if LDAP_DEBUG:
         if 'loggers' not in LOGGING:
             LOGGING['loggers'] = {}
-        LOGGING['loggers']['django_auth_ldap'] = {
-            'level': 'DEBUG',
-            'handlers': DEFAULT_LOG_HANDLER,
-        }
+        LOGGING['loggers']['django_auth_ldap'] = {'level': 'DEBUG'}
 
-    # get global options from dict and use ldap.OPT_* as keys and values
-    global_options_dict = get_setting(
-        'INVENTREE_LDAP_GLOBAL_OPTIONS',
-        'ldap.global_options',
-        default_value=None,
-        typecast=dict,
-    )
-    global_options = {}
-    for k, v in global_options_dict.items():
-        # keys are always ldap.OPT_* constants
-        k_attr = getattr(ldap, k, None)
-        if not k.startswith('OPT_') or k_attr is None:
-            print(f"[LDAP] ldap.global_options, key '{k}' not found, skipping...")
-            continue
+    # Determine LDAP settings
+    ldap_settings = ldap.get_ldap_config(debug=LDAP_DEBUG)
+    globals().update(ldap_settings)
 
-        # values can also be other strings, e.g. paths
-        v_attr = v
-        if v.startswith('OPT_'):
-            v_attr = getattr(ldap, v, None)
-
-        if v_attr is None:
-            print(f"[LDAP] ldap.global_options, value key '{v}' not found, skipping...")
-            continue
-
-        global_options[k_attr] = v_attr
-    AUTH_LDAP_GLOBAL_OPTIONS = global_options
-    if LDAP_DEBUG:
-        print('[LDAP] ldap.global_options =', global_options)
-
-    AUTH_LDAP_SERVER_URI = get_setting('INVENTREE_LDAP_SERVER_URI', 'ldap.server_uri')
-    AUTH_LDAP_START_TLS = get_boolean_setting(
-        'INVENTREE_LDAP_START_TLS', 'ldap.start_tls', False
-    )
-    AUTH_LDAP_BIND_DN = get_setting('INVENTREE_LDAP_BIND_DN', 'ldap.bind_dn')
-    AUTH_LDAP_BIND_PASSWORD = get_setting(
-        'INVENTREE_LDAP_BIND_PASSWORD', 'ldap.bind_password'
-    )
-    AUTH_LDAP_USER_SEARCH = django_auth_ldap.config.LDAPSearch(
-        get_setting('INVENTREE_LDAP_SEARCH_BASE_DN', 'ldap.search_base_dn'),
-        ldap.SCOPE_SUBTREE,  # type: ignore[unresolved-attribute]
-        str(
-            get_setting(
-                'INVENTREE_LDAP_SEARCH_FILTER_STR',
-                'ldap.search_filter_str',
-                '(uid= %(user)s)',
-            )
-        ),
-    )
-    AUTH_LDAP_USER_DN_TEMPLATE = get_setting(
-        'INVENTREE_LDAP_USER_DN_TEMPLATE', 'ldap.user_dn_template'
-    )
-    AUTH_LDAP_USER_ATTR_MAP = get_setting(
-        'INVENTREE_LDAP_USER_ATTR_MAP',
-        'ldap.user_attr_map',
-        {'first_name': 'givenName', 'last_name': 'sn', 'email': 'mail'},
-        dict,
-    )
-    AUTH_LDAP_ALWAYS_UPDATE_USER = get_boolean_setting(
-        'INVENTREE_LDAP_ALWAYS_UPDATE_USER', 'ldap.always_update_user', True
-    )
-    AUTH_LDAP_CACHE_TIMEOUT = get_setting(
-        'INVENTREE_LDAP_CACHE_TIMEOUT', 'ldap.cache_timeout', 3600, int
-    )
-
-    AUTH_LDAP_MIRROR_GROUPS = get_boolean_setting(
-        'INVENTREE_LDAP_MIRROR_GROUPS', 'ldap.mirror_groups', False
-    )
-    AUTH_LDAP_GROUP_OBJECT_CLASS = get_setting(
-        'INVENTREE_LDAP_GROUP_OBJECT_CLASS',
-        'ldap.group_object_class',
-        'groupOfUniqueNames',
-        str,
-    )
-    AUTH_LDAP_GROUP_SEARCH = django_auth_ldap.config.LDAPSearch(
-        get_setting('INVENTREE_LDAP_GROUP_SEARCH', 'ldap.group_search'),
-        ldap.SCOPE_SUBTREE,  # type: ignore[unresolved-attribute]
-        f'(objectClass={AUTH_LDAP_GROUP_OBJECT_CLASS})',
-    )
-    AUTH_LDAP_GROUP_TYPE_CLASS = get_setting(
-        'INVENTREE_LDAP_GROUP_TYPE_CLASS',
-        'ldap.group_type_class',
-        'GroupOfUniqueNamesType',
-        str,
-    )
-    AUTH_LDAP_GROUP_TYPE_CLASS_ARGS = get_setting(
-        'INVENTREE_LDAP_GROUP_TYPE_CLASS_ARGS', 'ldap.group_type_class_args', [], list
-    )
-    AUTH_LDAP_GROUP_TYPE_CLASS_KWARGS = get_setting(
-        'INVENTREE_LDAP_GROUP_TYPE_CLASS_KWARGS',
-        'ldap.group_type_class_kwargs',
-        {'name_attr': 'cn'},
-        dict,
-    )
-    AUTH_LDAP_GROUP_TYPE = getattr(django_auth_ldap.config, AUTH_LDAP_GROUP_TYPE_CLASS)(
-        *AUTH_LDAP_GROUP_TYPE_CLASS_ARGS, **AUTH_LDAP_GROUP_TYPE_CLASS_KWARGS
-    )
-    AUTH_LDAP_REQUIRE_GROUP = get_setting(
-        'INVENTREE_LDAP_REQUIRE_GROUP', 'ldap.require_group'
-    )
-    AUTH_LDAP_DENY_GROUP = get_setting('INVENTREE_LDAP_DENY_GROUP', 'ldap.deny_group')
-    AUTH_LDAP_USER_FLAGS_BY_GROUP = get_setting(
-        'INVENTREE_LDAP_USER_FLAGS_BY_GROUP',
-        'ldap.user_flags_by_group',
-        default_value=None,
-        typecast=dict,
-    )
-    AUTH_LDAP_FIND_GROUP_PERMS = True
 
 # Allow secure http developer server in debug mode
 if DEBUG:
@@ -578,6 +595,7 @@ TEMPLATES = [
                         'plugin.template.PluginTemplateLoader',
                         'django.template.loaders.filesystem.Loader',
                         'django.template.loaders.app_directories.Loader',
+                        'InvenTree.template.InvenTreeStorageTemplateLoader',
                     ],
                 )
             ],
@@ -585,12 +603,32 @@ TEMPLATES = [
     }
 ]
 
+# Controls for authentication methods
+try:
+    AUTH_METHODS = get_auth_methods()
+except ValueError as exc:
+    # Do not fall back to the default values, as this could enable an unwanted method
+    msg = f'Invalid authentication configuration: {exc}. InvenTree server cannot start.'
+    logger.error(msg)
+    print(msg)
+    sys.exit(1)
+
+BASIC_AUTH_ENABLED = AUTH_METHODS.get('basic', True)
+"""Basic (username:password) authentication against the API - enabled by default"""
+if BASIC_AUTH_ENABLED and isInServerThread():
+    logger.warning(
+        'INVE-W18: Basic (username:password) authentication is enabled for the API - this is not recommended'
+    )
+
+MAGIC_LINK_ENABLED = AUTH_METHODS.get('magic_link', False)
+"""Magic link authentication against the API - disabled by default"""
+
 REST_FRAMEWORK = {
     'EXCEPTION_HANDLER': 'InvenTree.exceptions.exception_handler',
     'DATETIME_FORMAT': '%Y-%m-%d %H:%M',
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'users.authentication.ApiTokenAuthentication',
-        'rest_framework.authentication.BasicAuthentication',
+        'users.authentication.InvenTreeBasicAuthentication',
         'rest_framework.authentication.SessionAuthentication',
         'users.authentication.ExtendedOAuth2Authentication',
     ],
@@ -605,6 +643,8 @@ REST_FRAMEWORK = {
     'DEFAULT_METADATA_CLASS': 'InvenTree.metadata.InvenTreeMetadata',
     'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
     'TOKEN_MODEL': 'users.models.ApiToken',
+    'DEFAULT_THROTTLE_CLASSES': [],
+    'DEFAULT_THROTTLE_RATES': {},
 }
 
 if DEBUG:
@@ -620,6 +660,21 @@ if USE_JWT:
     JWT_AUTH_REFRESH_COOKIE = 'inventree-token'
     INSTALLED_APPS.append('rest_framework_simplejwt')
 
+# Throtteling setup
+THROTTLE_ANON = get_setting('INVENTREE_THROTTLE_ANON', 'throttle.anon', '20/minute')
+THROTTLE_USER = get_setting('INVENTREE_THROTTLE_USER', 'throttle.user', '60/second')
+
+if not DEBUG and THROTTLE_ANON and str(THROTTLE_ANON).lower() != 'none':
+    REST_FRAMEWORK['DEFAULT_THROTTLE_RATES']['anon'] = THROTTLE_ANON
+    REST_FRAMEWORK['DEFAULT_THROTTLE_CLASSES'].append(
+        'rest_framework.throttling.AnonRateThrottle'
+    )
+if not DEBUG and THROTTLE_USER and str(THROTTLE_USER).lower() != 'none':
+    REST_FRAMEWORK['DEFAULT_THROTTLE_RATES']['user'] = THROTTLE_USER
+    REST_FRAMEWORK['DEFAULT_THROTTLE_CLASSES'].append(
+        'rest_framework.throttling.UserRateThrottle'
+    )
+
 # WSGI default setting
 WSGI_APPLICATION = 'InvenTree.wsgi.application'
 
@@ -633,207 +688,11 @@ Configure the database backend based on the user-specified values.
 
 logger.debug('Configuring database backend:')
 
-# Extract database configuration from the config.yaml file
-db_config = CONFIG.get('database', None) if CONFIG else None
+# Load database configuration from the config file and environment variables
+database = db_backend.get_db_backend()
+DB_ENGINE = database['ENGINE']
 
-if not db_config:
-    db_config = {}
-
-# Environment variables take preference over config file!
-
-db_keys = ['ENGINE', 'NAME', 'USER', 'PASSWORD', 'HOST', 'PORT']
-
-for key in db_keys:
-    # First, check the environment variables
-    env_key = f'INVENTREE_DB_{key}'
-    env_var = os.environ.get(env_key, None)
-
-    if env_var:
-        # Make use PORT is int
-        if key == 'PORT':
-            try:
-                env_var = int(env_var)
-            except ValueError:
-                logger.exception('Invalid number for %s: %s', env_key, env_var)
-        # Override configuration value
-        db_config[key] = env_var
-
-# Check that required database configuration options are specified
-required_keys = ['ENGINE', 'NAME']
-
-# Ensure all database keys are upper case
-db_config = {key.upper(): value for key, value in db_config.items()}
-
-for key in required_keys:
-    if key not in db_config:  # pragma: no cover
-        error_msg = (
-            f'Missing required database configuration value `INVENTREE_DB_{key}`'
-        )
-        logger.error(error_msg)
-
-        print('Error: ' + error_msg)
-        sys.exit(-1)
-
-"""
-Special considerations for the database 'ENGINE' setting.
-It can be specified in config.yaml (or envvar) as either (for example):
-- sqlite3
-- django.db.backends.sqlite3
-- django.db.backends.postgresql
-"""
-
-DB_ENGINE = db_config['ENGINE'].lower()
-
-# Correct common misspelling
-if DB_ENGINE == 'sqlite':
-    DB_ENGINE = 'sqlite3'  # pragma: no cover
-
-if DB_ENGINE in ['sqlite3', 'postgresql', 'mysql']:
-    # Prepend the required python module string
-    DB_ENGINE = f'django.db.backends.{DB_ENGINE}'
-    db_config['ENGINE'] = DB_ENGINE
-
-db_name = db_config['NAME']
-db_host = db_config.get('HOST', "''")
-
-if 'sqlite' in DB_ENGINE:
-    db_name = str(Path(db_name).resolve())
-    db_config['NAME'] = db_name
-
-logger.info('DB_ENGINE: %s', DB_ENGINE)
-logger.info('DB_NAME: %s', db_name)
-logger.info('DB_HOST: %s', db_host)
-
-"""
-In addition to base-level database configuration, we may wish to specify specific options to the database backend
-Ref: https://docs.djangoproject.com/en/3.2/ref/settings/#std:setting-OPTIONS
-"""
-
-# 'OPTIONS' or 'options' can be specified in config.yaml
-# Set useful sensible timeouts for a transactional webserver to communicate
-# with its database server, that is, if the webserver is having issues
-# connecting to the database server (such as a replica failover) don't sit and
-# wait for possibly an hour or more, just tell the client something went wrong
-# and let the client retry when they want to.
-db_options = db_config.get('OPTIONS', db_config.get('options'))
-
-if db_options is None:
-    db_options = {}
-
-# Specific options for postgres backend
-if 'postgres' in DB_ENGINE:  # pragma: no cover
-    from django.db.backends.postgresql.psycopg_any import (  # type: ignore[unresolved-import]
-        IsolationLevel,
-    )
-
-    # Connection timeout
-    if 'connect_timeout' not in db_options:
-        # The DB server is in the same data center, it should not take very
-        # long to connect to the database server
-        # # seconds, 2 is minimum allowed by libpq
-        db_options['connect_timeout'] = int(
-            get_setting('INVENTREE_DB_TIMEOUT', 'database.timeout', 2)
-        )
-
-    # Setup TCP keepalive
-    # DB server is in the same DC, it should not become unresponsive for
-    # very long. With the defaults below we wait 5 seconds for the network
-    # issue to resolve itself.  It it that doesn't happen whatever happened
-    # is probably fatal and no amount of waiting is going to fix it.
-    # # 0 - TCP Keepalives disabled; 1 - enabled
-    if 'keepalives' not in db_options:
-        db_options['keepalives'] = int(
-            get_setting('INVENTREE_DB_TCP_KEEPALIVES', 'database.tcp_keepalives', 1)
-        )
-
-    # Seconds after connection is idle to send keep alive
-    if 'keepalives_idle' not in db_options:
-        db_options['keepalives_idle'] = int(
-            get_setting(
-                'INVENTREE_DB_TCP_KEEPALIVES_IDLE', 'database.tcp_keepalives_idle', 1
-            )
-        )
-
-    # Seconds after missing ACK to send another keep alive
-    if 'keepalives_interval' not in db_options:
-        db_options['keepalives_interval'] = int(
-            get_setting(
-                'INVENTREE_DB_TCP_KEEPALIVES_INTERVAL',
-                'database.tcp_keepalives_internal',
-                '1',
-            )
-        )
-
-    # Number of missing ACKs before we close the connection
-    if 'keepalives_count' not in db_options:
-        db_options['keepalives_count'] = int(
-            get_setting(
-                'INVENTREE_DB_TCP_KEEPALIVES_COUNT',
-                'database.tcp_keepalives_count',
-                '5',
-            )
-        )
-
-    # # Milliseconds for how long pending data should remain unacked
-    # by the remote server
-    # TODO: Supported starting in PSQL 11
-    # "tcp_user_timeout": int(os.getenv("PGTCP_USER_TIMEOUT", "1000"),
-
-    # Postgres's default isolation level is Read Committed which is
-    # normally fine, but most developers think the database server is
-    # actually going to do Serializable type checks on the queries to
-    # protect against simultaneous changes.
-    # https://www.postgresql.org/docs/devel/transaction-iso.html
-    # https://docs.djangoproject.com/en/3.2/ref/databases/#isolation-level
-    if 'isolation_level' not in db_options:
-        serializable = get_boolean_setting(
-            'INVENTREE_DB_ISOLATION_SERIALIZABLE', 'database.serializable', False
-        )
-        db_options['isolation_level'] = (
-            IsolationLevel.SERIALIZABLE
-            if serializable
-            else IsolationLevel.READ_COMMITTED
-        )
-
-# Specific options for MySql / MariaDB backend
-elif 'mysql' in DB_ENGINE:  # pragma: no cover
-    # TODO TCP time outs and keepalives
-
-    # MariaDB's default isolation level is Repeatable Read which is
-    # normally fine, but most developers think the database server is
-    # actually going to Serializable type checks on the queries to
-    # protect against siumltaneous changes.
-    # https://mariadb.com/kb/en/mariadb-transactions-and-isolation-levels-for-sql-server-users/#changing-the-isolation-level
-    # https://docs.djangoproject.com/en/3.2/ref/databases/#mysql-isolation-level
-    if 'isolation_level' not in db_options:
-        serializable = get_boolean_setting(
-            'INVENTREE_DB_ISOLATION_SERIALIZABLE', 'database.serializable', False
-        )
-        db_options['isolation_level'] = (
-            'serializable' if serializable else 'read committed'
-        )
-
-# Specific options for sqlite backend
-elif 'sqlite' in DB_ENGINE:
-    # TODO: Verify timeouts are not an issue because no network is involved for SQLite
-
-    # SQLite's default isolation level is Serializable due to SQLite's
-    # single writer implementation.  Presumably as a result of this, it is
-    # not possible to implement any lower isolation levels in SQLite.
-    # https://www.sqlite.org/isolation.html
-    pass
-
-# Provide OPTIONS dict back to the database configuration dict
-db_config['OPTIONS'] = db_options
-
-# Set testing options for the database
-db_config['TEST'] = {'CHARSET': 'utf8'}
-
-# Set collation option for mysql test database
-if 'mysql' in DB_ENGINE:
-    db_config['TEST']['COLLATION'] = 'utf8_general_ci'  # pragma: no cover
-
-DATABASES = {'default': db_config}
+DATABASES = {'default': database}
 
 # login settings
 REMOTE_LOGIN = get_boolean_setting(
@@ -863,114 +722,39 @@ SENTRY_SAMPLE_RATE = float(
     get_setting('INVENTREE_SENTRY_SAMPLE_RATE', 'sentry_sample_rate', 0.1)
 )
 
+# Whether to include PII (e.g. user id/email, IP address, request data) in reported events
+SENTRY_SEND_PII = get_boolean_setting(
+    'INVENTREE_SENTRY_SEND_PII', 'sentry_send_pii', False
+)
+
 if SENTRY_ENABLED and SENTRY_DSN and not TESTING:  # pragma: no cover
-    init_sentry(SENTRY_DSN, SENTRY_SAMPLE_RATE, inventree_tags)
+    init_sentry(
+        SENTRY_DSN, SENTRY_SAMPLE_RATE, inventree_tags, send_pii=SENTRY_SEND_PII
+    )
 
 # OpenTelemetry tracing
-TRACING_ENABLED = get_boolean_setting(
-    'INVENTREE_TRACING_ENABLED', 'tracing.enabled', False
+TRACING_ENABLED = (
+    get_boolean_setting('INVENTREE_TRACING_ENABLED', 'tracing.enabled', False)
+    and not isRunningBackup()
 )
-TRACING_DETAILS: Optional[dict] = None
 
-if TRACING_ENABLED and not isRunningBackup():  # pragma: no cover
-    from InvenTree.tracing import setup_instruments, setup_tracing
-
-    _t_endpoint = get_setting('INVENTREE_TRACING_ENDPOINT', 'tracing.endpoint', None)
-    _t_headers = get_setting('INVENTREE_TRACING_HEADERS', 'tracing.headers', None, dict)
-
-    if _t_headers is None:
-        _t_headers = {}
-
-    if _t_endpoint:
-        logger.info('OpenTelemetry tracing enabled')
-
-        TRACING_DETAILS = (
-            TRACING_DETAILS
-            if TRACING_DETAILS
-            else {
-                'endpoint': _t_endpoint,
-                'headers': _t_headers,
-                'resources_input': {
-                    **{'inventree.env.' + k: v for k, v in inventree_tags.items()},
-                    **get_setting(
-                        'INVENTREE_TRACING_RESOURCES',
-                        'tracing.resources',
-                        default_value=None,
-                        typecast=dict,
-                    ),
-                },
-                'console': get_boolean_setting(
-                    'INVENTREE_TRACING_CONSOLE', 'tracing.console', False
-                ),
-                'auth': get_setting(
-                    'INVENTREE_TRACING_AUTH',
-                    'tracing.auth',
-                    default_value=None,
-                    typecast=dict,
-                ),
-                'is_http': get_setting(
-                    'INVENTREE_TRACING_IS_HTTP', 'tracing.is_http', True
-                ),
-                'append_http': get_boolean_setting(
-                    'INVENTREE_TRACING_APPEND_HTTP', 'tracing.append_http', True
-                ),
-            }
-        )
-
-        # Run tracing/logging instrumentation
-        setup_tracing(**TRACING_DETAILS)
-        setup_instruments(DB_ENGINE)
-    else:
-        logger.warning('OpenTelemetry tracing not enabled because endpoint is not set')
-
-# endregion
+TRACING_DETAILS: Optional[dict] = tracing.configure_tracing(
+    DB_ENGINE, TRACING_ENABLED, inventree_tags
+)
+MIDDLEWARE = ensure_otel_middleware(MIDDLEWARE)
 
 # Cache configuration
 GLOBAL_CACHE_ENABLED = is_global_cache_enabled()
 
 CACHES = {'default': get_cache_config(GLOBAL_CACHE_ENABLED)}
 
-_q_worker_timeout = int(
-    get_setting('INVENTREE_BACKGROUND_TIMEOUT', 'background.timeout', 90)
+# Background task processing with django-q
+Q_CLUSTER = worker.get_worker_config(
+    DB_ENGINE,
+    global_cache=GLOBAL_CACHE_ENABLED,
+    sentry_dsn=SENTRY_DSN if SENTRY_ENABLED and SENTRY_DSN else None,
+    debug=DEBUG,
 )
-
-
-# Prevent running multiple background workers if global cache is disabled
-# This is to prevent scheduling conflicts due to the lack of a shared cache
-BACKGROUND_WORKER_COUNT = (
-    int(get_setting('INVENTREE_BACKGROUND_WORKERS', 'background.workers', 4))
-    if GLOBAL_CACHE_ENABLED
-    else 1
-)
-
-# django-q background worker configuration
-Q_CLUSTER = {
-    'name': 'InvenTree',
-    'label': 'Background Tasks',
-    'workers': BACKGROUND_WORKER_COUNT,
-    'timeout': _q_worker_timeout,
-    'retry': max(120, _q_worker_timeout + 30),
-    'max_attempts': int(
-        get_setting('INVENTREE_BACKGROUND_MAX_ATTEMPTS', 'background.max_attempts', 5)
-    ),
-    'queue_limit': 50,
-    'catch_up': False,
-    'bulk': 10,
-    'orm': 'default',
-    'cache': 'default',
-    'sync': False,
-    'poll': 1.5,
-}
-
-# Configure django-q sentry integration
-if SENTRY_ENABLED and SENTRY_DSN:  # pragma: no cover
-    Q_CLUSTER['error_reporter'] = {'sentry': {'dsn': SENTRY_DSN}}
-
-if GLOBAL_CACHE_ENABLED:  # pragma: no cover
-    # If using external redis cache, make the cache the broker for Django Q
-    # as well
-    Q_CLUSTER['django_redis'] = 'worker'
-
 
 SILENCED_SYSTEM_CHECKS = ['templates.E003', 'templates.W003']
 
@@ -1045,15 +829,14 @@ INTERNAL_EMAIL_BACKEND = get_setting(
 )
 
 # SMTP backend
-EMAIL_HOST = get_setting('INVENTREE_EMAIL_HOST', 'email.host', '')
+EMAIL_HOST = get_setting('INVENTREE_EMAIL_HOST', 'email.host')
 EMAIL_PORT = get_setting('INVENTREE_EMAIL_PORT', 'email.port', 25, typecast=int)
-EMAIL_HOST_USER = get_setting('INVENTREE_EMAIL_USERNAME', 'email.username', '')
-EMAIL_HOST_PASSWORD = get_setting('INVENTREE_EMAIL_PASSWORD', 'email.password', '')
+EMAIL_HOST_USER = get_setting('INVENTREE_EMAIL_USERNAME', 'email.username')
+EMAIL_HOST_PASSWORD = get_setting('INVENTREE_EMAIL_PASSWORD', 'email.password')
 EMAIL_USE_TLS = get_boolean_setting('INVENTREE_EMAIL_TLS', 'email.tls', False)
 EMAIL_USE_SSL = get_boolean_setting('INVENTREE_EMAIL_SSL', 'email.ssl', False)
 # Anymail
-if INTERNAL_EMAIL_BACKEND.startswith('anymail.backends.'):
-    ANYMAIL = get_setting('INVENTREE_ANYMAIL', 'email.anymail', None, dict)
+ANYMAIL = get_setting('INVENTREE_ANYMAIL', 'email.anymail', None, dict)
 
 EMAIL_SUBJECT_PREFIX = get_setting(
     'INVENTREE_EMAIL_PREFIX', 'email.prefix', '[InvenTree] '
@@ -1101,7 +884,7 @@ if SITE_URL:
         validator = URLValidator()
         validator(SITE_URL)
     except Exception:
-        msg = f"Invalid SITE_URL value: '{SITE_URL}'. InvenTree server cannot start."
+        msg = f"Invalid SITE_URL value: '{SITE_URL}'. InvenTree server cannot start.{invalid_site_url_hint(SITE_URL)}"
         logger.error(msg)
         print(msg)
         sys.exit(-1)
@@ -1118,15 +901,10 @@ SITE_MULTI = get_boolean_setting('INVENTREE_SITE_MULTI', 'site_multi', False)
 # If a SITE_ID is specified
 SITE_ID = get_setting('INVENTREE_SITE_ID', 'site_id', 1 if SITE_MULTI else None)
 
-# Load the allauth social backends
-SOCIAL_BACKENDS = get_setting(
-    'INVENTREE_SOCIAL_BACKENDS', 'social_backends', [], typecast=list
-)
-
 if not SITE_MULTI:
     INSTALLED_APPS.remove('django.contrib.sites')
 
-# List of allowed hosts (default = allow all)
+# List of allowed hosts (default = host of SITE_URL; all hosts in debug mode)
 # Ref: https://docs.djangoproject.com/en/4.2/ref/settings/#allowed-hosts
 ALLOWED_HOSTS = get_setting(
     'INVENTREE_ALLOWED_HOSTS',
@@ -1161,6 +939,11 @@ for i, host in enumerate(ALLOWED_HOSTS):
     if ':' in host:
         ALLOWED_HOSTS[i] = host = host.split(':')[0]
 
+if '*' in ALLOWED_HOSTS and not DEBUG and isInServerThread():
+    logger.warning(
+        'INVE-W23: ALLOWED_HOSTS is set to allow all hosts. This is not secure, and should not be used in production'
+    )
+
 # List of trusted origins for unsafe requests
 # Ref: https://docs.djangoproject.com/en/4.2/ref/settings/#csrf-trusted-origins
 CSRF_TRUSTED_ORIGINS = get_setting(
@@ -1179,7 +962,9 @@ if DEBUG:
         'http://localhost',
         'http://*.localhost',
         'http://*localhost:8000',
+        'http://localhost:4173',
         'http://*localhost:4173',
+        'http://localhost:5173',
         'http://*localhost:5173',
     ]:
         if origin not in CSRF_TRUSTED_ORIGINS:
@@ -1206,6 +991,7 @@ valid_cookie_modes = ['lax', 'strict', 'none']
 COOKIE_MODE = COOKIE_MODE.capitalize() if COOKIE_MODE in valid_cookie_modes else False
 
 # Additional CSRF settings
+CSRF_FAILURE_VIEW = 'InvenTree.middleware.csrf_failure'
 CSRF_HEADER_NAME = 'HTTP_X_CSRFTOKEN'
 CSRF_COOKIE_NAME = 'csrftoken'
 
@@ -1219,15 +1005,13 @@ LANGUAGE_COOKIE_SAMESITE = COOKIE_MODE
 - Otherwise, use the value specified in the configuration file (or env var)
 """
 COOKIE_SECURE = (
-    False
-    if DEBUG
-    else (
-        SESSION_COOKIE_SAMESITE == 'None'
-        or get_boolean_setting(
-            'INVENTREE_SESSION_COOKIE_SECURE', 'cookie.secure', False
-        )
-    )
+    get_boolean_setting('INVENTREE_SESSION_COOKIE_SECURE', 'cookie.secure', False)
+    or SESSION_COOKIE_SAMESITE == 'None'
 )
+
+# Override COOKIE_SECURE value in DEBUG mode
+if DEBUG:
+    COOKIE_SECURE = False
 
 CSRF_COOKIE_SECURE = COOKIE_SECURE
 SESSION_COOKIE_SECURE = COOKIE_SECURE
@@ -1317,21 +1101,32 @@ else:
 
 # Load settings for the frontend interface
 FRONTEND_SETTINGS = config.get_frontend_settings(debug=DEBUG)
+
+# Let the frontend know whether to attach trace context to its API requests
+# (and report the end of each traced request batch) - pointless otherwise
+FRONTEND_SETTINGS['tracing_enabled'] = TRACING_ENABLED
 FRONTEND_URL_BASE = FRONTEND_SETTINGS['base_url']
 
+# Load the allauth social backends
+SOCIAL_BACKENDS = get_setting(
+    'INVENTREE_SOCIAL_BACKENDS', 'social_backends', [], typecast=list
+)
+
+DEFAULT_SOCIAL = ['saml', 'openid_connect']
+
 # region auth
-for app in SOCIAL_BACKENDS:  # pragma: no cover
-    # Ensure that the app starts with 'allauth.socialaccount.providers'
-    social_prefix = 'allauth.socialaccount.providers.'
+INSTALLED_APPS.extend(config.get_social_backends(DEFAULT_SOCIAL, SOCIAL_BACKENDS))
 
-    if not app.startswith(social_prefix):
-        app = social_prefix + app
+# Fixed record of the internal apps (plugins may add to INSTALLED_APPS at runtime)
+# Note: Any further internal apps must be added to INSTALLED_APPS *before* this point
+INTERNAL_APPS = tuple(INSTALLED_APPS)
 
-    INSTALLED_APPS.append(app)
-
-SOCIALACCOUNT_PROVIDERS = get_setting(
+SOCIALACCOUNT_PROVIDERS = {a: {} for a in DEFAULT_SOCIAL}
+_PROVIDER_SETTINGS = get_setting(
     'INVENTREE_SOCIAL_PROVIDERS', 'social_providers', None, typecast=dict
 )
+if _PROVIDER_SETTINGS and isinstance(_PROVIDER_SETTINGS, dict):
+    SOCIALACCOUNT_PROVIDERS.update(_PROVIDER_SETTINGS)
 
 SOCIALACCOUNT_STORE_TOKENS = True
 
@@ -1351,13 +1146,11 @@ USERSESSIONS_TRACK_ACTIVITY = True
 # allauth rate limiting: https://docs.allauth.org/en/latest/account/rate_limits.html
 # The default login rate limit is "5/m/user,5/m/ip,5/m/key"
 login_attempts = get_setting('INVENTREE_LOGIN_ATTEMPTS', 'login_attempts', 5)
-
 try:
-    login_attempts = int(login_attempts)
-    login_attempts = f'{login_attempts}/m,{login_attempts}/m'
+    # Only the per-account ('key') limit is user-configurable with an int - use a str for more custom limits
+    login_attempts = f'10/m/ip,{int(login_attempts)}/m/key'
 except ValueError:  # pragma: no cover
     pass
-
 ACCOUNT_RATE_LIMITS = {'login_failed': login_attempts}
 
 # Default protocol for login
@@ -1457,6 +1250,21 @@ if len(GLOBAL_SETTINGS_OVERRIDES) > 0:
         # Set the global setting
         logger.debug('- Override value for %s = ********', key)
 
+# Plugin settings overrides
+# If provided, these values will override any plugin settings (and prevent them from being changed)
+# Specified as a nested dict: {plugin_slug: {SETTING_KEY: value}}
+PLUGIN_SETTING_OVERRIDES = get_setting(
+    'INVENTREE_PLUGIN_SETTINGS', 'plugin_settings', typecast=dict
+)
+
+if len(PLUGIN_SETTING_OVERRIDES) > 0:
+    logger.info(
+        'INVE-I1: Plugin settings overrides: %s', list(PLUGIN_SETTING_OVERRIDES.keys())
+    )
+    for slug, overrides in PLUGIN_SETTING_OVERRIDES.items():
+        for key in overrides:
+            logger.debug('- Override value for %s.%s = ********', slug, key)
+
 # User interface customization values
 CUSTOM_LOGO = get_setting('INVENTREE_CUSTOM_LOGO', 'customize.logo', typecast=str)
 
@@ -1481,7 +1289,7 @@ FLAGS = {
     'NEXT_GEN': [
         {'condition': 'parameter', 'value': 'ngen='}
     ],  # Should next-gen features be turned on?
-    'OIDC': [{'condition': 'parameter', 'value': 'oidc='}],
+    'OIDC': [{'condition': 'boolean', 'value': True}],
 }
 
 # Get custom flags from environment/yaml
@@ -1494,7 +1302,12 @@ if CUSTOM_FLAGS:  # pragma: no cover
         FLAGS.update(CUSTOM_FLAGS)
 
 # Magic login django-sesame
-SESAME_MAX_AGE = 300
+SESAME_MAX_AGE = 300  # Links expire after 5 minutes
+
+# If enabled, existing links are invalidated when the user logs in
+SESAME_ONE_TIME = get_boolean_setting(
+    'INVENTREE_MAGIC_LINK_ONE_TIME', 'magic_link_one_time', True
+)
 LOGIN_REDIRECT_URL = '/api/auth/login-redirect/'
 
 # Configuration for API schema generation / oAuth2
@@ -1504,16 +1317,24 @@ SCHEMA_VENDOREXTENSION_LEVEL = get_setting(
 )
 
 OAUTH2_PROVIDER = {
+    'OAUTH2_VALIDATOR_CLASS': 'users.oauth2.InvenTreeOAuth2Validator',
     # default scopes
     'SCOPES': oauth2_scopes,
     # OIDC
     'OIDC_ENABLED': True,
     'OIDC_RSA_PRIVATE_KEY': get_oidc_private_key(),
-    'PKCE_REQUIRED': False,
+    'PKCE_REQUIRED': True,
 }
 OAUTH2_CHECK_EXCLUDED = [  # This setting mutes schema checks for these rule/method combinations
     '/api/email/generate/:post',
     '/api/webhook/{endpoint}/:post',
+    # API token management is not available to OAuth2 tokens
+    '/api/user/token/:get',
+    '/api/user/me/token/:get',
+    '/api/user/tokens/:get',
+    '/api/user/tokens/:post',
+    '/api/user/tokens/{id}/:get',
+    '/api/user/tokens/{id}/:delete',
 ]
 
 if SITE_URL and not TESTING:  # pragma: no cover
@@ -1526,3 +1347,6 @@ if 'dbbackup' not in STORAGES:
 if _media:
     MEDIA_URL = _media
 PRESIGNED_URL_EXPIRATION = 600
+
+# Taggit settings
+TAGGIT_CASE_INSENSITIVE = True

@@ -1,6 +1,6 @@
 """Provides a JSON API for the Part app."""
 
-from django.db.models import Count, F, Q
+from django.db.models import Count, Exists, F, OuterRef, Q
 from django.urls import include, path
 from django.utils.translation import gettext_lazy as _
 
@@ -8,18 +8,23 @@ import django_filters.rest_framework.filters as rest_filters
 from django_filters.rest_framework import DjangoFilterBackend
 from django_filters.rest_framework.filterset import FilterSet
 from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import extend_schema_field
+from drf_spectacular.utils import extend_schema, extend_schema_field
 from rest_framework import serializers
 from rest_framework.response import Response
 
+import common.filters
+import common.serializers
 import part.tasks as part_tasks
 from data_exporter.mixins import DataExportViewMixin
+from generic.search import search_provider
 from InvenTree.api import (
     BulkDeleteMixin,
     BulkUpdateMixin,
     ListCreateDestroyAPIView,
     ParameterListMixin,
+    TreeMixin,
     meta_path,
+    moved_path,
 )
 from InvenTree.fields import InvenTreeOutputOption, OutputConfiguration
 from InvenTree.filters import (
@@ -44,6 +49,7 @@ from InvenTree.mixins import (
     UpdateAPI,
 )
 from InvenTree.tasks import offload_task
+from InvenTree.validators import validate_regex
 from stock.models import StockLocation
 
 from . import serializers as part_serializers
@@ -53,9 +59,7 @@ from .models import (
     Part,
     PartCategory,
     PartCategoryParameterTemplate,
-    PartInternalPriceBreak,
     PartRelated,
-    PartSellPriceBreak,
     PartStocktake,
     PartTestTemplate,
 )
@@ -72,20 +76,6 @@ class CategoryMixin:
         queryset = super().get_queryset(*args, **kwargs)
         queryset = part_serializers.CategorySerializer.annotate_queryset(queryset)
         return queryset
-
-    def get_serializer_context(self):
-        """Add extra context to the serializer for the CategoryDetail endpoint."""
-        ctx = super().get_serializer_context()
-
-        try:
-            ctx['starred_categories'] = [
-                star.category for star in self.request.user.starred_categories.all()
-            ]
-        except AttributeError:
-            # Error is thrown if the view does not have an associated request
-            ctx['starred_categories'] = []
-
-        return ctx
 
 
 class CategoryFilter(FilterSet):
@@ -160,7 +150,7 @@ class CategoryFilter(FilterSet):
 
         Note: If the "parent" filter is provided, we offload the logic to that method.
         """
-        parent = str2bool(self.data.get('parent', None))
+        parent = self.data.get('parent', None)
         top_level = str2bool(self.data.get('top_level', None))
 
         # If the parent is *not* provided, update the results based on the "cascade" value
@@ -230,6 +220,7 @@ class CategoryOutputOption(OutputConfiguration):
     OPTIONS = [InvenTreeOutputOption(flag='path_detail')]
 
 
+@search_provider(ref_names=['partcategory'])
 class CategoryList(
     CategoryMixin,
     BulkUpdateMixin,
@@ -266,21 +257,23 @@ class CategoryDetail(CategoryMixin, OutputOptionsMixin, CustomRetrieveUpdateDest
         """Perform 'update' function and mark this part as 'starred' (or not)."""
         # Clean up input data
         data = self.clean_data(request.data)
+        response = super().update(request, *args, **kwargs)
 
         if 'starred' in data:
             starred = str2bool(data.get('starred', False))
 
             self.get_object().set_starred(request.user, starred, include_parents=False)
 
-        response = super().update(request, *args, **kwargs)
-
         return response
 
     def destroy(self, request, *args, **kwargs):
         """Delete a Part category instance via the API."""
-        delete_parts = str2bool(request.data.get('delete_parts', False))
+        serializer = part_serializers.CategoryDeleteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        delete_parts = str2bool(serializer.validated_data.get('delete_parts', False))
         delete_child_categories = str2bool(
-            request.data.get('delete_child_categories', False)
+            serializer.validated_data.get('delete_child_categories', False)
         )
 
         return super().destroy(
@@ -294,25 +287,38 @@ class CategoryDetail(CategoryMixin, OutputOptionsMixin, CustomRetrieveUpdateDest
         )
 
 
-class CategoryTree(ListAPI):
+class CategoryTreeFilter(FilterSet):
+    """Custom filterset class for the CategoryTree endpoint."""
+
+    class Meta:
+        """Metaclass options for this filterset."""
+
+        model = PartCategory
+        fields = ['parent', 'tree_id', 'level']
+
+    max_level = rest_filters.NumberFilter(
+        label=_('Max Level'),
+        method='filter_max_level',
+        help_text=_('Limit the depth of the category tree'),
+    )
+
+    def filter_max_level(self, queryset, name, value):
+        """Filter by the maximum depth of the category tree."""
+        return queryset.filter(level__lte=value)
+
+
+class CategoryTree(TreeMixin, ListAPI):
     """API endpoint for accessing a list of PartCategory objects ready for rendering a tree."""
 
+    model_class = PartCategory
     queryset = PartCategory.objects.all()
-    serializer_class = part_serializers.CategoryTree
-
-    filter_backends = ORDER_FILTER
-
-    ordering_fields = ['level', 'name', 'subcategories']
-
-    ordering_field_aliases = {'level': ['level', 'name'], 'name': ['name', 'level']}
-
-    # Order by tree level (top levels first) and then name
-    ordering = ['level', 'name']
+    serializer_class = part_serializers.CategoryTreeSerializer
+    filterset_class = CategoryTreeFilter
 
     def get_queryset(self, *args, **kwargs):
         """Return an annotated queryset for the CategoryTree endpoint."""
         queryset = super().get_queryset(*args, **kwargs)
-        queryset = part_serializers.CategoryTree.annotate_queryset(queryset)
+        queryset = part_serializers.CategoryTreeSerializer.annotate_queryset(queryset)
         return queryset
 
 
@@ -362,45 +368,6 @@ class CategoryParameterDetail(RetrieveUpdateDestroyAPI):
 
     queryset = PartCategoryParameterTemplate.objects.all()
     serializer_class = part_serializers.CategoryParameterTemplateSerializer
-
-
-class PartSalePriceDetail(RetrieveUpdateDestroyAPI):
-    """Detail endpoint for PartSellPriceBreak model."""
-
-    queryset = PartSellPriceBreak.objects.all()
-    serializer_class = part_serializers.PartSalePriceSerializer
-
-
-class PartSalePriceList(DataExportViewMixin, ListCreateAPI):
-    """API endpoint for list view of PartSalePriceBreak model."""
-
-    queryset = PartSellPriceBreak.objects.all()
-    serializer_class = part_serializers.PartSalePriceSerializer
-
-    filter_backends = SEARCH_ORDER_FILTER
-    filterset_fields = ['part']
-    ordering_fields = ['quantity', 'price']
-    ordering = 'quantity'
-
-
-class PartInternalPriceDetail(RetrieveUpdateDestroyAPI):
-    """Detail endpoint for PartInternalPriceBreak model."""
-
-    queryset = PartInternalPriceBreak.objects.all()
-    serializer_class = part_serializers.PartInternalPriceSerializer
-
-
-class PartInternalPriceList(DataExportViewMixin, ListCreateAPI):
-    """API endpoint for list view of PartInternalPriceBreak model."""
-
-    queryset = PartInternalPriceBreak.objects.all()
-    serializer_class = part_serializers.PartInternalPriceSerializer
-    permission_required = 'roles.sales_order.show'
-
-    filter_backends = SEARCH_ORDER_FILTER
-    filterset_fields = ['part']
-    ordering_fields = ['quantity', 'price']
-    ordering = 'quantity'
 
 
 class PartTestTemplateFilter(FilterSet):
@@ -491,6 +458,10 @@ class PartThumbs(ListAPI):
     queryset = Part.objects.all()
     serializer_class = part_serializers.PartThumbSerializer
 
+    # PartThumbSerializer is not a ModelSerializer,
+    # so the required role must be specified explicitly
+    role_required = 'part'
+
     def get_queryset(self):
         """Return a queryset which excludes any parts without images."""
         queryset = super().get_queryset()
@@ -564,25 +535,6 @@ class PartRequirements(RetrieveAPI):
     serializer_class = part_serializers.PartRequirementsSerializer
 
 
-class PartPricingDetail(RetrieveUpdateAPI):
-    """API endpoint for viewing part pricing data."""
-
-    serializer_class = part_serializers.PartPricingSerializer
-    queryset = Part.objects.all().select_related('pricing_data')
-
-    def get_object(self):
-        """Return the PartPricing object associated with the linked Part."""
-        part = super().get_object()
-        return part.pricing
-
-    def _get_serializer(self, *args, **kwargs):
-        """Return a part pricing serializer object."""
-        part = self.get_object()
-        kwargs['instance'] = part.pricing
-
-        return self.serializer_class(**kwargs)
-
-
 class PartSerialNumberDetail(RetrieveAPI):
     """API endpoint for returning extra serial number information about a particular part."""
 
@@ -591,10 +543,16 @@ class PartSerialNumberDetail(RetrieveAPI):
 
 
 class PartCopyBOM(CreateAPI):
-    """API endpoint for duplicating a BOM."""
+    """API endpoint for duplicating a BOM.
+
+    Requires the 'bom.add' permission.
+    If existing BOM items are to be removed, 'bom.delete' is also required
+    (this is enforced by the serializer).
+    """
 
     queryset = Part.objects.all()
     serializer_class = part_serializers.PartCopyBOMSerializer
+    role_required = 'bom'
 
     def get_serializer_context(self):
         """Add custom information to the serializer context for this endpoint."""
@@ -613,9 +571,20 @@ class PartValidateBOM(RetrieveUpdateAPI):
 
     queryset = Part.objects.all()
     serializer_class = part_serializers.PartBomValidateSerializer
+    role_required = 'bom'
 
+    @extend_schema(
+        responses={
+            200: common.serializers.TaskDetailSerializer,
+            404: common.serializers.TaskDetailSerializer,
+        }
+    )
     def update(self, request, *args, **kwargs):
-        """Validate the referenced BomItem instance."""
+        """Validate the referenced BomItem instance.
+
+        As this task is offloaded to the background worker,
+        we return information about the background task which is performing the validation.
+        """
         part = self.get_object()
 
         partial = kwargs.pop('partial', False)
@@ -629,7 +598,7 @@ class PartValidateBOM(RetrieveUpdateAPI):
         valid = str2bool(serializer.validated_data.get('valid', False))
 
         # BOM validation may take some time, so we offload it to a background task
-        offload_task(
+        task_id = offload_task(
             part_tasks.validate_bom,
             part.pk,
             valid,
@@ -637,10 +606,8 @@ class PartValidateBOM(RetrieveUpdateAPI):
             group='part',
         )
 
-        # Re-serialize the response
-        serializer = self.get_serializer(part, many=False)
-
-        return Response(serializer.data)
+        response = common.serializers.TaskDetailSerializer.from_task(task_id).data
+        return Response(response, status=response['http_status'])
 
 
 class PartFilter(FilterSet):
@@ -703,7 +670,10 @@ class PartFilter(FilterSet):
 
     # Regex filter for name
     name_regex = rest_filters.CharFilter(
-        label='Filter by name (regex)', field_name='name', lookup_expr='iregex'
+        label='Filter by name (regex)',
+        field_name='name',
+        lookup_expr='iregex',
+        validators=[validate_regex],
     )
 
     # Exact match for IPN
@@ -718,6 +688,7 @@ class PartFilter(FilterSet):
         label='Filter by regex on IPN (internal part number)',
         field_name='IPN',
         lookup_expr='iregex',
+        validators=[validate_regex],
     )
 
     # low_stock filter
@@ -733,6 +704,23 @@ class PartFilter(FilterSet):
             )
         # Filter items which have an 'in_stock' level higher than 'minimum_stock'
         return queryset.filter(Q(total_in_stock__gte=F('minimum_stock')))
+
+    high_stock = rest_filters.BooleanFilter(
+        label='High stock', method='filter_high_stock'
+    )
+
+    def filter_high_stock(self, queryset, name, value):
+        """Filter by "high stock" status."""
+        if str2bool(value):
+            # Ignore any parts which do not have a specified 'maximum_stock' level
+            # Filter items which have an 'in_stock' level higher than 'maximum_stock'
+            return queryset.exclude(maximum_stock=0).filter(
+                Q(total_in_stock__gt=F('maximum_stock'))
+            )
+        # Filter items which have an 'in_stock' level lower than 'maximum_stock'
+        return queryset.filter(
+            Q(total_in_stock__lte=F('maximum_stock')) | Q(maximum_stock=0)
+        ).distinct()
 
     # has_stock filter
     has_stock = rest_filters.BooleanFilter(label='Has stock', method='filter_has_stock')
@@ -753,6 +741,15 @@ class PartFilter(FilterSet):
         if str2bool(value):
             return queryset.filter(Q(unallocated_stock__gt=0))
         return queryset.filter(Q(unallocated_stock__lte=0))
+
+    # on_order filter
+    on_order = rest_filters.BooleanFilter(label='On order', method='filter_on_order')
+
+    def filter_on_order(self, queryset, name, value):
+        """Filter by whether the Part has any stock on order."""
+        if str2bool(value):
+            return queryset.filter(Q(ordering__gt=0))
+        return queryset.filter(Q(ordering__lte=0))
 
     convert_from = rest_filters.ModelChoiceFilter(
         label='Can convert from',
@@ -895,9 +892,9 @@ class PartFilter(FilterSet):
 
     virtual = rest_filters.BooleanFilter()
 
-    tags_name = rest_filters.CharFilter(field_name='tags__name', lookup_expr='iexact')
+    consumable = rest_filters.BooleanFilter()
 
-    tags_slug = rest_filters.CharFilter(field_name='tags__slug', lookup_expr='iexact')
+    tag_name = common.filters.TagsFilter()
 
     # Created date filters
     created_before = InvenTreeDateFilter(
@@ -1027,26 +1024,7 @@ class PartMixin(SerializerContextMixin):
         # Indicate that we can create a new Part via this endpoint
         kwargs['create'] = self.is_create
 
-        # Pass a list of "starred" parts to the current user to the serializer
-        # We do this to reduce the number of database queries required!
-        if (
-            self.starred_parts is None
-            and self.request is not None
-            and hasattr(self.request.user, 'starred_parts')
-        ):
-            self.starred_parts = [
-                star.part for star in self.request.user.starred_parts.all()
-            ]
-        kwargs['starred_parts'] = self.starred_parts
-
         return super().get_serializer(*args, **kwargs)
-
-    def get_serializer_context(self):
-        """Extend serializer context data."""
-        context = super().get_serializer_context()
-        context['request'] = self.request
-
-        return context
 
 
 class PartOutputOptions(OutputConfiguration):
@@ -1064,6 +1042,7 @@ class PartOutputOptions(OutputConfiguration):
     ]
 
 
+@search_provider(ref_names=['part'])
 class PartList(
     PartMixin,
     BulkUpdateMixin,
@@ -1081,9 +1060,11 @@ class PartList(
     filter_backends = SEARCH_ORDER_FILTER
 
     ordering_fields = [
+        'id',
         'name',
         'creation_date',
         'IPN',
+        'ordering',
         'in_stock',
         'total_in_stock',
         'unallocated_stock',
@@ -1132,6 +1113,7 @@ class PartDetail(PartMixin, OutputOptionsMixin, RetrieveUpdateDestroyAPI):
         """
         # Clean input data
         data = self.clean_data(request.data)
+        response = super().update(request, *args, **kwargs)
 
         if 'starred' in data:
             starred = str2bool(data.get('starred', False))
@@ -1139,8 +1121,6 @@ class PartDetail(PartMixin, OutputOptionsMixin, RetrieveUpdateDestroyAPI):
             self.get_object().set_starred(
                 request.user, starred, include_variants=False, include_categories=False
             )
-
-        response = super().update(request, *args, **kwargs)
 
         return response
 
@@ -1225,7 +1205,7 @@ class PartStocktakeList(
 
     filter_backends = ORDER_FILTER
 
-    ordering_fields = ['part', 'item_count', 'quantity', 'date', 'user', 'pk']
+    ordering_fields = ['part', 'item_count', 'quantity', 'date', 'pk']
 
     # Reverse date ordering by default
     ordering = '-pk'
@@ -1243,6 +1223,7 @@ class PartStocktakeGenerate(CreateAPI):
 
     queryset = PartStocktake.objects.all()
     serializer_class = part_serializers.PartStocktakeGenerateSerializer
+    role_required = 'part.add'
 
     def post(self, request, *args, **kwargs):
         """Perform stocktake generation on POST request."""
@@ -1314,6 +1295,10 @@ class BomFilter(FilterSet):
         label=_('Assembly part is testable'), field_name='part__testable'
     )
 
+    part_locked = rest_filters.BooleanFilter(
+        label=_('Assembly part is locked'), field_name='part__locked'
+    )
+
     # Filters for linked 'sub_part'
     sub_part_active = rest_filters.BooleanFilter(
         label=_('Component part is active'), field_name='sub_part__active'
@@ -1369,6 +1354,19 @@ class BomFilter(FilterSet):
             return queryset.exclude(q_a | q_b)
 
         return queryset.filter(q_a | q_b).distinct()
+
+    has_substitutes = rest_filters.BooleanFilter(
+        label=_('Has Substitutes'), method='filter_has_substitutes'
+    )
+
+    def filter_has_substitutes(self, queryset, name, value):
+        """Filter the queryset based on whether the BOM item has any substitute parts."""
+        q = Exists(BomItemSubstitute.objects.filter(bom_item=OuterRef('pk')))
+
+        if str2bool(value):
+            return queryset.filter(q)
+
+        return queryset.exclude(q)
 
     part = rest_filters.ModelChoiceFilter(
         queryset=Part.objects.all(), method='filter_part', label=_('Part')
@@ -1430,7 +1428,11 @@ class BomOutputOptions(OutputConfiguration):
 
 
 class BomList(
-    BomMixin, DataExportViewMixin, OutputOptionsMixin, ListCreateDestroyAPIView
+    BomMixin,
+    BulkUpdateMixin,
+    DataExportViewMixin,
+    OutputOptionsMixin,
+    ListCreateDestroyAPIView,
 ):
     """API endpoint for accessing a list of BomItem objects.
 
@@ -1512,6 +1514,7 @@ class BomItemValidate(UpdateAPI):
 
     queryset = BomItem.objects.all()
     serializer_class = BomItemValidationSerializer
+    role_required = 'bom.change'
 
     def update(self, request, *args, **kwargs):
         """Perform update request."""
@@ -1609,32 +1612,11 @@ part_api_urls = [
             ),
         ]),
     ),
-    # Base URL for part sale pricing
-    path(
-        'sale-price/',
-        include([
-            path(
-                '<int:pk>/',
-                PartSalePriceDetail.as_view(),
-                name='api-part-sale-price-detail',
-            ),
-            path('', PartSalePriceList.as_view(), name='api-part-sale-price-list'),
-        ]),
-    ),
-    # Base URL for part internal pricing
-    path(
-        'internal-price/',
-        include([
-            path(
-                '<int:pk>/',
-                PartInternalPriceDetail.as_view(),
-                name='api-part-internal-price-detail',
-            ),
-            path(
-                '', PartInternalPriceList.as_view(), name='api-part-internal-price-list'
-            ),
-        ]),
-    ),
+    # Legacy URLs for part pricing (moved to the 'pricing' app)
+    moved_path('sale-price/<int:pk>/', 'api-part-sale-price-detail'),
+    moved_path('sale-price/', 'api-part-sale-price-list'),
+    moved_path('internal-price/<int:pk>/', 'api-part-internal-price-detail'),
+    moved_path('internal-price/', 'api-part-internal-price-list'),
     # Base URL for PartRelated API endpoints
     path(
         'related/',
@@ -1700,7 +1682,8 @@ part_api_urls = [
             # Part metadata
             meta_path(Part),
             # Part pricing
-            path('pricing/', PartPricingDetail.as_view(), name='api-part-pricing'),
+            # Legacy URL for part pricing (moved to the 'pricing' app)
+            moved_path('pricing/', 'api-part-pricing'),
             # Part detail endpoint
             path('', PartDetail.as_view(), name='api-part-detail'),
         ]),

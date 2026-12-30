@@ -1,8 +1,8 @@
+import { CopyButton } from '@lib/components/CopyButton';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { Divider, Group, Paper, Stack, Text, TextInput } from '@mantine/core';
 import { QRCode } from '../../../../components/barcodes/QRCode';
-import { CopyButton } from '../../../../components/buttons/CopyButton';
 
 export function QrRegistrationForm({
   url,
@@ -20,6 +20,12 @@ export function QrRegistrationForm({
   return (
     <Stack gap='xs'>
       <Divider />
+      <Text size='sm'>
+        <Trans>
+          Scan this QR code with an authenticator app, or enter the secret below
+          manually.
+        </Trans>
+      </Text>
       <QRCode data={url} />
       <Paper withBorder p='sm' aria-label='otp-secret-container'>
         <Stack gap='xs'>
@@ -37,7 +43,7 @@ export function QrRegistrationForm({
       <TextInput
         required
         aria-label={'text-input-otp-code'}
-        label={t`One-Time Password`}
+        label={t`Authentication Code`}
         description={t`Enter the TOTP code to ensure it registered correctly`}
         value={value}
         onChange={(event) => setValue(event.currentTarget.value)}

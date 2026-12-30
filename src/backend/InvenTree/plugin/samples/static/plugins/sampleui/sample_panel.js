@@ -57,7 +57,22 @@ export function renderPartPanel(target, data) {
     <h4>Part Detail Panel</h4>
     <hr>
     <p>This is a custom panel for a Part detail page</p>
+    <button type="button" id="sample-plugin-edit-part">Edit Part</button>
     `;
+
+    // Launch an API form from the plugin, without rendering the modal within the plugin itself
+    target.querySelector('#sample-plugin-edit-part').onclick = () => {
+        data.forms?.openEdit?.({
+            url: 'part/',
+            pk: data.id,
+            title: 'Edit Part from Plugin',
+            fields: {
+                name: {},
+                description: {},
+            },
+            successMessage: 'Part updated from plugin',
+        });
+    };
 }
 
 
@@ -102,4 +117,44 @@ export function isPanelHidden(context) {
 
     // Only display for active parts
     return context.model != 'part' || !context.instance || !context.instance.active;
+}
+
+
+/**
+ * Render a panel on a Part detail page, which displays part information
+ * in the same "details" format as the built-in pages.
+ *
+ * This function accepts a single argument (the plugin context),
+ * and returns a React node which is rendered within the panel.
+ */
+export function renderPartDetailsPanel(context) {
+
+    // The layout functions are not available on older InvenTree versions
+    if (!context.layout?.renderDetails) {
+        return React.createElement('p', null, 'Details layout is not supported by this version of InvenTree');
+    }
+
+    const part = context.instance ?? {};
+
+    return context.layout.renderDetails({
+        tables: [
+            {
+                item: part,
+                title: 'Plugin Part Details',
+                fields: [
+                    { type: 'string', name: 'name', label: 'Name', copy: true },
+                    { type: 'string', name: 'IPN', label: 'IPN', copy: true },
+                    { type: 'text', name: 'description', label: 'Description' },
+                ],
+            },
+            {
+                item: part,
+                fields: [
+                    { type: 'link', name: 'category', label: 'Category', model: 'partcategory' },
+                    { type: 'number', name: 'in_stock', label: 'In Stock', unit: true },
+                    { type: 'boolean', name: 'active', label: 'Active' },
+                ],
+            },
+        ],
+    });
 }

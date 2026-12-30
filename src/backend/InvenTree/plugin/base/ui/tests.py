@@ -1,5 +1,8 @@
 """Unit tests for base mixins for plugins."""
 
+from unittest import mock
+
+from django.core.exceptions import AppRegistryNotReady
 from django.urls import reverse
 
 from common.models import InvenTreeSetting
@@ -86,6 +89,24 @@ class UserInterfaceMixinTests(InvenTreeAPITestCase):
         response = self.get(url)
         self.assertEqual(len(response.data), 3)
 
+    def test_ui_feature_list_app_registry_not_ready(self):
+        """A mid-reload AppRegistryNotReady should surface as a 503, not a 500.
+
+        Regression test: the plugin registry can force-reload Django's app registry
+        (e.g. when ENABLE_PLUGINS_INTERFACE is toggled - see
+        common.setting.system.reload_plugin_registry) while other requests are still
+        being served, so this endpoint's own settings lookup can race that reload.
+        """
+        url = reverse('api-plugin-ui-feature-list', kwargs={'feature': 'dashboard'})
+
+        with mock.patch(
+            'plugin.base.ui.api.get_global_setting', side_effect=AppRegistryNotReady()
+        ):
+            response = self.get(url, expected_code=503)
+
+        self.assertEqual(response.data['error'], 'AppRegistryNotReady')
+        self.assertEqual(response['Retry-After'], '1')
+
     def test_ui_panels(self):
         """Test that the sample UI plugin provides custom panels."""
         from part.models import Part
@@ -111,8 +132,8 @@ class UserInterfaceMixinTests(InvenTreeAPITestCase):
         # Request custom panel information for a part instance
         response = self.get(url, data=query_data)
 
-        # There should be 3 active panels for the part by default
-        self.assertEqual(3, len(response.data))
+        # There should be 4 active panels for the part by default
+        self.assertEqual(4, len(response.data))
 
         _part.active = False
         _part.save()
@@ -233,3 +254,106 @@ class UserInterfaceMixinTests(InvenTreeAPITestCase):
         self.assertEqual(response.data[0]['plugin_name'], 'sampleui')
         self.assertEqual(response.data[0]['key'], 'sample-nav-item')
         self.assertEqual(response.data[0]['title'], 'Sample Nav Item')
+
+    def test_ui_table_actions(self):
+        """Table actions are returned for matching table context only."""
+        url = reverse('api-plugin-ui-feature-list', kwargs={'feature': 'table_action'})
+        context = {
+            'location': '/web/stock/location/index/',
+            'model_type': 'stockitem',
+            'table_url': '/api/stock/',
+        }
+
+        response = self.get(url, data=context)
+        self.assertEqual(len(response.data), 1)
+
+        action = response.data[0]
+        self.assertEqual(action['plugin_name'], 'sampleui')
+        self.assertEqual(action['feature_type'], 'table_action')
+        self.assertEqual(action['key'], 'sample-stock-table-action')
+        self.assertTrue(action['source'].endswith('/sample_table_action.js'))
+        self.assertEqual(action['options'], {'requires_selection': True})
+
+        response = self.get(url, data={**context, 'model_type': 'part'})
+        self.assertEqual(response.data, [])
+
+        InvenTreeSetting.set_setting(
+            'ENABLE_PLUGINS_INTERFACE', False, change_user=None
+        )
+
+        response = self.get(url, data=context)
+        self.assertEqual(response.data, [])
+
+        InvenTreeSetting.set_setting('ENABLE_PLUGINS_INTERFACE', True, change_user=None)
+
+    def test_ui_file_viewers(self):
+        """File viewers are normalized, and invalid viewers are dropped."""
+        url = reverse('api-plugin-ui-feature-list', kwargs={'feature': 'file_viewer'})
+
+        response = self.get(url)
+
+        # The invalid sample viewer (no file types) is not returned
+        self.assertEqual(len(response.data), 1)
+
+        viewer = response.data[0]
+        self.assertEqual(viewer['plugin_name'], 'sampleui')
+        self.assertEqual(viewer['feature_type'], 'file_viewer')
+        self.assertEqual(viewer['key'], 'sample-csv-viewer')
+        self.assertTrue(viewer['source'].endswith('/sample_file_viewer.js'))
+
+        options = viewer['options']
+        self.assertEqual(options['extensions'], ['csv', 'tsv'])
+        self.assertEqual(
+            options['mime_types'], ['text/csv', 'text/tab-separated-values']
+        )
+        self.assertEqual(options['priority'], 100)
+        self.assertEqual(options['max_size'], 5 * 1024 * 1024)
+
+    def test_ui_primary_actions(self):
+        """Test that the sample UI plugin provides custom primary actions."""
+        response = self.get(
+            reverse('api-plugin-ui-feature-list', kwargs={'feature': 'primary_action'})
+        )
+        self.assertEqual(1, len(response.data))
+        self.assertEqual(response.data[0]['plugin_name'], 'sampleui')
+        self.assertEqual(response.data[0]['key'], 'sample-primary-action')
+        self.assertEqual(response.data[0]['title'], 'Sample Primary Action')
+
+    def test_ui_routes(self):
+        """Test that the sample UI plugin provides custom routes."""
+        response = self.get(
+            reverse('api-plugin-ui-feature-list', kwargs={'feature': 'route'})
+        )
+
+        self.assertEqual(2, len(response.data))
+
+        routes = {route['key']: route for route in response.data}
+
+        self.assertIn('sample-route', routes)
+        self.assertIn('sample-route-arg', routes)
+
+        self.assertEqual(
+            routes['sample-route'],
+            {
+                'plugin_name': 'sampleui',
+                'feature_type': 'route',
+                'key': 'sample-route',
+                'title': 'Sample Route',
+                'options': {'path': 'test'},
+                'context': None,
+                'source': '/static/plugins/sampleui/sample_route.js:getBasicPage',
+            },
+        )
+
+        self.assertEqual(
+            routes['sample-route-arg'],
+            {
+                'plugin_name': 'sampleui',
+                'feature_type': 'route',
+                'key': 'sample-route-arg',
+                'title': 'Sample Route Arg',
+                'options': {'path': 'test/:arg1'},
+                'context': None,
+                'source': '/static/plugins/sampleui/sample_route.js:getArgPage',
+            },
+        )

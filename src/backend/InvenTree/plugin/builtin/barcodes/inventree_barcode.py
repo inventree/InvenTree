@@ -13,11 +13,15 @@ from typing import cast
 
 from django.utils.translation import gettext_lazy as _
 
-import plugin.base.barcodes.helper
+from generic.models.modelmixins import InvenTreeBarcodeMixin
 from InvenTree.helpers import hash_barcode
-from InvenTree.models import InvenTreeBarcodeMixin
 from plugin import InvenTreePlugin
-from plugin.mixins import BarcodeMixin, SettingsMixin
+from plugin.mixins import (
+    BarcodeMixin,
+    SettingsMixin,
+    get_supported_barcode_model_codes_map,
+    get_supported_barcode_models,
+)
 
 
 class InvenTreeInternalBarcodePlugin(SettingsMixin, BarcodeMixin, InvenTreePlugin):
@@ -26,8 +30,12 @@ class InvenTreeInternalBarcodePlugin(SettingsMixin, BarcodeMixin, InvenTreePlugi
     NAME = 'InvenTreeBarcode'
     TITLE = _('InvenTree Barcodes')
     DESCRIPTION = _('Provides native support for barcodes')
-    VERSION = '2.2.0'
+    VERSION = '2.3.0'
     AUTHOR = _('InvenTree contributors')
+
+    # This plugin will by default take priority over other barcode plugins
+    # This is to ensure that an internal barcode should always scan first
+    BARCODE_PRIORITY = 100
 
     SETTINGS = {
         'INTERNAL_BARCODE_FORMAT': {
@@ -48,11 +56,11 @@ class InvenTreeInternalBarcodePlugin(SettingsMixin, BarcodeMixin, InvenTreePlugi
         },
     }
 
-    def format_matched_response(self, label, model, instance):
+    def format_matched_response(self, label, model, instance, user, **kwargs):
         """Format a response for the scanned data."""
-        return {label: instance.format_matched_response()}
+        return {label: instance.format_matched_response(user=user, **kwargs)}
 
-    def scan(self, barcode_data):
+    def scan(self, barcode_data, user, **kwargs):
         """Scan a barcode against this plugin.
 
         Here we are looking for a dict object which contains a reference to a particular InvenTree database object
@@ -67,9 +75,7 @@ class InvenTreeInternalBarcodePlugin(SettingsMixin, BarcodeMixin, InvenTreePlugi
         ):
             model_type_code, pk = m.groups()
 
-            supported_models_map = (
-                plugin.base.barcodes.helper.get_supported_barcode_model_codes_map()
-            )
+            supported_models_map = get_supported_barcode_model_codes_map()
             model = supported_models_map.get(model_type_code, None)
 
             if model is None:
@@ -79,7 +85,7 @@ class InvenTreeInternalBarcodePlugin(SettingsMixin, BarcodeMixin, InvenTreePlugi
 
             try:
                 instance = model.objects.get(pk=int(pk))
-                return self.format_matched_response(label, model, instance)
+                return self.format_matched_response(label, model, instance, user=user)
             except (ValueError, model.DoesNotExist):
                 pass
 
@@ -96,7 +102,7 @@ class InvenTreeInternalBarcodePlugin(SettingsMixin, BarcodeMixin, InvenTreePlugi
             except json.JSONDecodeError:
                 pass
 
-        supported_models = plugin.base.barcodes.helper.get_supported_barcode_models()
+        supported_models = get_supported_barcode_models()
 
         succcess_message = _('Found matching item')
 
@@ -111,7 +117,9 @@ class InvenTreeInternalBarcodePlugin(SettingsMixin, BarcodeMixin, InvenTreePlugi
                         instance = model.objects.get(pk=pk)
 
                         return {
-                            **self.format_matched_response(label, model, instance),
+                            **self.format_matched_response(
+                                label, model, instance, user=user
+                            ),
                             'success': succcess_message,
                         }
                     except (ValueError, model.DoesNotExist):
@@ -129,7 +137,7 @@ class InvenTreeInternalBarcodePlugin(SettingsMixin, BarcodeMixin, InvenTreePlugi
 
             if instance is not None:
                 return {
-                    **self.format_matched_response(label, model, instance),
+                    **self.format_matched_response(label, model, instance, user=user),
                     'success': succcess_message,
                 }
 

@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { Alert, Table, Text } from '@mantine/core';
+import { Alert, Stack, Table, Text } from '@mantine/core';
 import {
   IconAddressBook,
   IconCalendar,
@@ -14,6 +14,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelType } from '@lib/enums/ModelType';
 import RemoveRowButton from '../components/buttons/RemoveRowButton';
+import {
+  ExcludedItemsAlert,
+  FullyAllocatedAlert,
+  LineCompleteLabel,
+  excludeItems,
+  hasZeroQuantity
+} from '../components/forms/SelectedItems';
 import { StandaloneField } from '../components/forms/StandaloneField';
 
 import { ProgressBar } from '@lib/components/ProgressBar';
@@ -24,11 +31,17 @@ import type {
   ApiFormFieldSet,
   ApiFormFieldType
 } from '@lib/types/Forms';
-import type { TableFieldRowProps } from '../components/forms/fields/TableField';
+import dayjs from 'dayjs';
+import {
+  TableFieldQuantityInput,
+  type TableFieldRowProps
+} from '../components/forms/fields/TableField';
+import { RenderPartColumn } from '../components/tables/ColumnRenderers';
+import useBackgroundTask from '../hooks/UseBackgroundTask';
 import { useCreateApiFormModal, useEditApiFormModal } from '../hooks/UseForm';
 import { useGlobalSettingsState } from '../states/SettingsStates';
 import { useUserState } from '../states/UserState';
-import { RenderPartColumn } from '../tables/ColumnRenderers';
+import { ProjectCodeField, TagsField } from './CommonFields';
 
 export function useSalesOrderFields({
   duplicateOrderId
@@ -46,10 +59,15 @@ export function useSalesOrderFields({
         filters: {
           is_customer: true,
           active: true
+        },
+        addCreateFields: {
+          name: {},
+          description: {},
+          is_customer: { value: true, hidden: true }
         }
       },
       customer_reference: {},
-      project_code: {},
+      project_code: ProjectCodeField(),
       order_currency: {},
       start_date: {
         icon: <IconCalendar />
@@ -57,6 +75,7 @@ export function useSalesOrderFields({
       target_date: {
         icon: <IconCalendar />
       },
+      tags: TagsField({}),
       link: {},
       contact: {
         icon: <IconUser />,
@@ -85,12 +104,14 @@ export function useSalesOrderFields({
     if (!!duplicateOrderId) {
       fields.duplicate = {
         children: {
-          order_id: {
+          original: {
             hidden: true,
             value: duplicateOrderId
           },
           copy_lines: {},
-          copy_extra_lines: {}
+          copy_extra_lines: {},
+          copy_parameters: {},
+          copy_notes: {}
         }
       };
     }
@@ -131,7 +152,7 @@ export function useSalesOrderLineItemFields({
       return;
     }
 
-    if (!part || !part.price_breaks || part.price_breaks.length === 0) {
+    if (!part?.price_breaks || part.price_breaks.length === 0) {
       setSalePrice(undefined);
       return;
     }
@@ -166,6 +187,7 @@ export function useSalesOrderLineItemFields({
         },
         onValueChange: (_: any, record?: any) => setPart(record)
       },
+      line: {},
       reference: {},
       quantity: {
         onValueChange: (value) => {
@@ -183,9 +205,8 @@ export function useSalesOrderLineItemFields({
         value: partCurrency,
         onValueChange: setPartCurrency
       },
-      project_code: {
-        description: t`Select project code for this line item`
-      },
+      discount: {},
+      project_code: ProjectCodeField(),
       target_date: {},
       notes: {},
       link: {}
@@ -253,6 +274,45 @@ export function useUncheckShipmentForm({
   });
 }
 
+export function useCompleteShipmentForm({
+  shipment,
+  onSuccess
+}: {
+  shipment: any;
+  onSuccess: () => void;
+}) {
+  const [taskId, setTaskId] = useState<string>('');
+
+  const completeShipmentFields = useSalesOrderShipmentCompleteFields({});
+
+  useBackgroundTask({
+    taskId: taskId,
+    message: t`Completing shipment`,
+    successMessage: t`Shipment completed successfully`,
+    onSuccess: onSuccess
+  });
+
+  return useCreateApiFormModal({
+    url: ApiEndpoints.sales_order_shipment_complete,
+    pk: shipment.pk,
+    title: t`Complete Shipment`,
+    fields: completeShipmentFields,
+    focus: 'tracking_number',
+    initialData: {
+      ...shipment,
+      shipment_date: dayjs().format('YYYY-MM-DD')
+    },
+    successMessage: null,
+    onFormSuccess: (response: any) => {
+      if (response.task_id) {
+        setTaskId(response.task_id);
+      } else {
+        onSuccess();
+      }
+    }
+  });
+}
+
 function SalesOrderAllocateLineRow({
   props,
   record,
@@ -280,50 +340,42 @@ function SalesOrderAllocateLineRow({
       value: props.item.stock_item,
       name: 'stock_item',
       onValueChange: (value: any, instance: any) => {
-        props.changeFn(props.idx, 'stock_item', value);
+        props.changeFn(props.rowId, 'stock_item', value);
 
         // Update the allocated quantity based on the selected stock item
         if (instance) {
           const available = instance.quantity - instance.allocated;
           const required = record.quantity - record.allocated;
 
-          let quantity = props.item?.quantity ?? 0;
+          let q = props.item?.quantity ?? 0;
 
-          quantity = Math.max(quantity, required);
-          quantity = Math.min(quantity, available);
+          q = Math.max(q, required);
+          q = Math.min(q, available);
 
-          if (quantity != props.item.quantity) {
-            props.changeFn(props.idx, 'quantity', quantity);
+          if (q != props.item?.quantity) {
+            props.changeFn(props.rowId, 'quantity', q);
           }
         }
       }
     };
   }, [sourceLocation, record, props]);
 
-  // Statically defined field for selecting the allocation quantity
-  const quantityField: ApiFormFieldType = useMemo(() => {
-    return {
-      field_type: 'number',
-      name: 'quantity',
-      required: true,
-      value: props.item.quantity,
-      onValueChange: (value: any) => {
-        props.changeFn(props.idx, 'quantity', value);
-      }
-    };
-  }, [props]);
-
   return (
-    <Table.Tr key={`table-row-${props.idx}-${record.pk}`}>
+    <Table.Tr key={`table-row-${props.rowId}-${record.pk}`}>
       <Table.Td>
         <RenderPartColumn part={record.part_detail} />
       </Table.Td>
       <Table.Td>
-        <ProgressBar
-          value={record.allocated}
-          maximum={record.quantity}
-          progressLabel
-        />
+        <Stack gap={4}>
+          <ProgressBar
+            value={record.allocated}
+            maximum={record.quantity}
+            progressLabel
+          />
+          {record.allocated >= record.quantity && (
+            <LineCompleteLabel label={t`Fully allocated`} />
+          )}
+        </Stack>
       </Table.Td>
       <Table.Td>
         <StandaloneField
@@ -333,14 +385,17 @@ function SalesOrderAllocateLineRow({
         />
       </Table.Td>
       <Table.Td>
-        <StandaloneField
-          fieldName='quantity'
-          fieldDefinition={quantityField}
+        <TableFieldQuantityInput
+          min={0}
+          value={props.item.quantity ?? ''}
+          onChange={(value) => {
+            props.changeFn(props.rowId, 'quantity', value);
+          }}
           error={props.rowErrors?.quantity?.message}
         />
       </Table.Td>
       <Table.Td>
-        <RemoveRowButton onClick={() => props.removeFn(props.idx)} />
+        <RemoveRowButton onClick={() => props.removeFn(props.rowId)} />
       </Table.Td>
     </Table.Tr>
   );
@@ -357,6 +412,18 @@ export function useAllocateToSalesOrderForm({
   lineItems: any[];
   onFormSuccess: (response: any) => void;
 }) {
+  // Exclude any lines which cannot be allocated
+  const { validItems, excluded } = useMemo(
+    () =>
+      excludeItems(lineItems, [
+        {
+          reason: t`Virtual parts`,
+          exclude: (item) => !!item.part_detail?.virtual
+        }
+      ]),
+    [lineItems]
+  );
+
   const [sourceLocation, setSourceLocation] = useState<number | null>(null);
 
   // Reset source location to known state
@@ -389,13 +456,15 @@ export function useAllocateToSalesOrderForm({
           { title: t`Quantity`, style: { minWidth: '200px' } },
           { title: '', style: { width: '50px' } }
         ],
+        // Do not submit rows which have no quantity to allocate
+        skipRow: hasZeroQuantity,
         modelRenderer: (row: TableFieldRowProps) => {
           const record =
-            lineItems.find((item) => item.pk == row.item.line_item) ?? {};
+            validItems.find((item) => item.pk == row.item.line_item) ?? {};
 
           return (
             <SalesOrderAllocateLineRow
-              key={`table-row-${row.idx}-${record.pk}`}
+              key={row.rowId}
               props={row}
               record={record}
               sourceLocation={sourceLocation}
@@ -404,6 +473,7 @@ export function useAllocateToSalesOrderForm({
         }
       },
       shipment: {
+        autoFill: true,
         filters: {
           shipped: false,
           order_detail: true,
@@ -411,19 +481,29 @@ export function useAllocateToSalesOrderForm({
         }
       }
     };
-  }, [orderId, shipmentId, lineItems, sourceLocation]);
+  }, [orderId, shipmentId, validItems, sourceLocation]);
 
   return useCreateApiFormModal({
     title: t`Allocate Stock`,
     url: ApiEndpoints.sales_order_allocate,
     pk: orderId,
     fields: fields,
+    preFormContent: (
+      <Stack gap='xs'>
+        {validItems.some((item) => item.allocated >= item.quantity) && (
+          <FullyAllocatedAlert />
+        )}
+        <ExcludedItemsAlert excluded={excluded} />
+      </Stack>
+    ),
     onFormSuccess: onFormSuccess,
     successMessage: t`Stock items allocated`,
     size: '80%',
+    keepOpenOption: true,
     initialData: {
-      items: lineItems.map((item) => {
+      items: validItems.map((item) => {
         return {
+          id: item.pk,
           line_item: item.pk,
           quantity: 0,
           stock_item: null
@@ -466,10 +546,26 @@ export function useSalesOrderShipmentFields({
   customerId?: number;
   pending?: boolean;
 }): ApiFormFieldSet {
+  // Customer inferred from the order, if not explicitly provided
+  const [orderCustomerId, setOrderCustomerId] = useState<number | undefined>(
+    undefined
+  );
+
+  const customer = customerId ?? orderCustomerId;
+
   return useMemo(() => {
     return {
       order: {
-        disabled: true
+        disabled: true,
+        onValueChange: (_value: any, record: any) => {
+          // Record may be the fetched shipment, or the selected order instance
+          const orderCustomer =
+            record?.order_detail?.customer ?? record?.customer;
+
+          if (orderCustomer) {
+            setOrderCustomerId(orderCustomer);
+          }
+        }
       },
       reference: {},
       shipment_date: {
@@ -481,15 +577,22 @@ export function useSalesOrderShipmentFields({
       shipment_address: {
         placeholder: t`Leave blank to use the order address`,
         filters: {
-          company: customerId,
+          company: customer,
           ordering: '-primary'
+        }
+      },
+      contact: {
+        icon: <IconUser />,
+        filters: {
+          company: customer
         }
       },
       tracking_number: {},
       invoice_number: {},
+      tags: TagsField({}),
       link: {}
     };
-  }, [customerId, pending]);
+  }, [customer, pending]);
 }
 
 export function useSalesOrderShipmentCompleteFields({
@@ -533,4 +636,29 @@ export function useSalesOrderAllocationFields({
       }
     };
   }, [orderId, shipment]);
+}
+
+export function useSalesOrderAutoAllocateFields({
+  orderId
+}: {
+  orderId: number;
+}): ApiFormFieldSet {
+  return useMemo(() => {
+    return {
+      location: {},
+      exclude_location: {},
+      interchangeable: {},
+      stock_sort_by: {},
+      serialized_stock: {},
+      shipment: {
+        filters: {
+          order: orderId,
+          shipped: false
+        }
+      },
+      line_items: {
+        hidden: true
+      }
+    };
+  }, [orderId]);
 }

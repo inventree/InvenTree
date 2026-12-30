@@ -1,5 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { InvenTreeIconType } from '../types/Icons';
+import type { InstanceRenderInterface } from '../types/Rendering';
 import { ApiEndpoints } from './ApiEndpoints';
 import type { ModelType } from './ModelType';
 
@@ -10,8 +11,11 @@ export interface ModelInformationInterface {
   url_detail?: string;
   api_endpoint: ApiEndpoints;
   admin_url?: string;
-  supports_barcode?: boolean;
+  pk_field?: string;
   icon: keyof InvenTreeIconType;
+  preview?: (props: { instance: any; modelId: number }) => any;
+  render?: (props: Readonly<InstanceRenderInterface>) => any;
+  default_query_params?: Record<string, any>;
 }
 
 export interface TranslatableModelInformationInterface
@@ -24,6 +28,33 @@ export type ModelDict = {
   [key in keyof typeof ModelType]: TranslatableModelInformationInterface;
 };
 
+type ModelPreviewKey = keyof typeof ModelType;
+type ModelPreviewProps = { instance: any; modelId: number };
+type ModelPreview = (props: ModelPreviewProps) => any;
+type ModelRender = (props: Readonly<InstanceRenderInterface>) => any;
+
+export function registerModelPreviews(
+  previews: Partial<Record<ModelPreviewKey, ModelPreview>>
+) {
+  (Object.keys(previews) as ModelPreviewKey[]).forEach((model) => {
+    const preview = previews[model];
+    if (preview) {
+      ModelInformationDict[model].preview = preview;
+    }
+  });
+}
+
+export function registerModelRenderers(
+  renderers: Partial<Record<ModelPreviewKey, ModelRender>>
+) {
+  (Object.keys(renderers) as ModelPreviewKey[]).forEach((model) => {
+    const renderer = renderers[model];
+    if (renderer) {
+      ModelInformationDict[model].render = renderer;
+    }
+  });
+}
+
 export const ModelInformationDict: ModelDict = {
   part: {
     label: () => t`Part`,
@@ -32,7 +63,6 @@ export const ModelInformationDict: ModelDict = {
     url_detail: '/part/:pk/',
     api_endpoint: ApiEndpoints.part_list,
     admin_url: '/part/part/',
-    supports_barcode: true,
     icon: 'part'
   },
   parameter: {
@@ -51,7 +81,6 @@ export const ModelInformationDict: ModelDict = {
   parttesttemplate: {
     label: () => t`Part Test Template`,
     label_multiple: () => t`Part Test Templates`,
-    url_detail: '/parttesttemplate/:pk/',
     api_endpoint: ApiEndpoints.part_test_template_list,
     icon: 'test'
   },
@@ -62,8 +91,12 @@ export const ModelInformationDict: ModelDict = {
     url_detail: '/purchasing/supplier-part/:pk/',
     api_endpoint: ApiEndpoints.supplier_part_list,
     admin_url: '/company/supplierpart/',
-    supports_barcode: true,
-    icon: 'supplier_part'
+    icon: 'supplier_part',
+    default_query_params: {
+      part_detail: true,
+      supplier_detail: true,
+      manufacturer_detail: true
+    }
   },
   manufacturerpart: {
     label: () => t`Manufacturer Part`,
@@ -72,8 +105,8 @@ export const ModelInformationDict: ModelDict = {
     url_detail: '/purchasing/manufacturer-part/:pk/',
     api_endpoint: ApiEndpoints.manufacturer_part_list,
     admin_url: '/company/manufacturerpart/',
-    supports_barcode: true,
-    icon: 'manufacturers'
+    icon: 'manufacturers',
+    default_query_params: { part_detail: true, manufacturer_detail: true }
   },
   partcategory: {
     label: () => t`Part Category`,
@@ -91,8 +124,8 @@ export const ModelInformationDict: ModelDict = {
     url_detail: '/stock/item/:pk/',
     api_endpoint: ApiEndpoints.stock_item_list,
     admin_url: '/stock/stockitem/',
-    supports_barcode: true,
-    icon: 'stock'
+    icon: 'stock',
+    default_query_params: { part_detail: true }
   },
   stocklocation: {
     label: () => t`Stock Location`,
@@ -101,36 +134,36 @@ export const ModelInformationDict: ModelDict = {
     url_detail: '/stock/location/:pk/',
     api_endpoint: ApiEndpoints.stock_location_list,
     admin_url: '/stock/stocklocation/',
-    supports_barcode: true,
     icon: 'location'
   },
   stocklocationtype: {
     label: () => t`Stock Location Type`,
     label_multiple: () => t`Stock Location Types`,
+    url_detail: '/stock/location-type/:pk/',
     api_endpoint: ApiEndpoints.stock_location_type_list,
+    admin_url: '/stock/stocklocationtype/',
     icon: 'location'
   },
   stockhistory: {
     label: () => t`Stock History`,
     label_multiple: () => t`Stock Histories`,
-    api_endpoint: ApiEndpoints.stock_tracking_list,
+    api_endpoint: ApiEndpoints.audit_log_list,
     icon: 'history'
   },
   build: {
-    label: () => t`Build`,
-    label_multiple: () => t`Builds`,
+    label: () => t`Build Order`,
+    label_multiple: () => t`Build Orders`,
     url_overview: '/manufacturing/index/buildorders/',
     url_detail: '/manufacturing/build-order/:pk/',
     api_endpoint: ApiEndpoints.build_order_list,
     admin_url: '/build/build/',
-    supports_barcode: true,
-    icon: 'build_order'
+    icon: 'build_order',
+    default_query_params: { part_detail: true }
   },
   buildline: {
     label: () => t`Build Line`,
     label_multiple: () => t`Build Lines`,
     url_overview: '/build/line',
-    url_detail: '/build/line/:pk/',
     api_endpoint: ApiEndpoints.build_line_list,
     icon: 'build_order'
   },
@@ -151,7 +184,6 @@ export const ModelInformationDict: ModelDict = {
   projectcode: {
     label: () => t`Project Code`,
     label_multiple: () => t`Project Codes`,
-    url_detail: '/project-code/:pk/',
     api_endpoint: ApiEndpoints.project_code_list,
     icon: 'list_details'
   },
@@ -162,8 +194,8 @@ export const ModelInformationDict: ModelDict = {
     url_detail: '/purchasing/purchase-order/:pk/',
     api_endpoint: ApiEndpoints.purchase_order_list,
     admin_url: '/order/purchaseorder/',
-    supports_barcode: true,
-    icon: 'purchase_orders'
+    icon: 'purchase_orders',
+    default_query_params: { supplier_detail: true }
   },
   purchaseorderlineitem: {
     label: () => t`Purchase Order Line`,
@@ -178,17 +210,18 @@ export const ModelInformationDict: ModelDict = {
     url_detail: '/sales/sales-order/:pk/',
     api_endpoint: ApiEndpoints.sales_order_list,
     admin_url: '/order/salesorder/',
-    supports_barcode: true,
-    icon: 'sales_orders'
+    icon: 'sales_orders',
+    default_query_params: { customer_detail: true }
   },
   salesordershipment: {
     label: () => t`Sales Order Shipment`,
     label_multiple: () => t`Sales Order Shipments`,
     url_overview: '/sales/index/shipments',
     url_detail: '/sales/shipment/:pk/',
+    admin_url: '/order/salesordershipment/',
     api_endpoint: ApiEndpoints.sales_order_shipment_list,
-    supports_barcode: true,
-    icon: 'shipment'
+    icon: 'shipment',
+    default_query_params: { order_detail: true }
   },
   returnorder: {
     label: () => t`Return Order`,
@@ -197,8 +230,8 @@ export const ModelInformationDict: ModelDict = {
     url_detail: '/sales/return-order/:pk/',
     api_endpoint: ApiEndpoints.return_order_list,
     admin_url: '/order/returnorder/',
-    supports_barcode: true,
-    icon: 'return_orders'
+    icon: 'return_orders',
+    default_query_params: { customer_detail: true }
   },
   returnorderlineitem: {
     label: () => t`Return Order Line Item`,
@@ -206,24 +239,36 @@ export const ModelInformationDict: ModelDict = {
     api_endpoint: ApiEndpoints.return_order_line_list,
     icon: 'return_orders'
   },
+  transferorder: {
+    label: () => t`Transfer Order`,
+    label_multiple: () => t`Transfer Orders`,
+    url_overview: '/stock/location/index/transfer-orders',
+    url_detail: '/stock/transfer-order/:pk/',
+    api_endpoint: ApiEndpoints.transfer_order_list,
+    admin_url: '/order/transferorder/',
+    icon: 'transfer_orders'
+  },
+  transferorderlineitem: {
+    label: () => t`Transfer Order Line Item`,
+    label_multiple: () => t`Transfer Order Line Items`,
+    api_endpoint: ApiEndpoints.transfer_order_line_list,
+    icon: 'transfer-orders'
+  },
   address: {
     label: () => t`Address`,
     label_multiple: () => t`Addresses`,
-    url_detail: '/address/:pk/',
     api_endpoint: ApiEndpoints.address_list,
     icon: 'address'
   },
   contact: {
     label: () => t`Contact`,
     label_multiple: () => t`Contacts`,
-    url_detail: '/contact/:pk/',
     api_endpoint: ApiEndpoints.contact_list,
     icon: 'group'
   },
   owner: {
     label: () => t`Owner`,
     label_multiple: () => t`Owners`,
-    url_detail: '/owner/:pk/',
     api_endpoint: ApiEndpoints.owner_list,
     icon: 'group'
   },
@@ -246,7 +291,6 @@ export const ModelInformationDict: ModelDict = {
     label: () => t`Import Session`,
     label_multiple: () => t`Import Sessions`,
     url_overview: '/settings/admin/import',
-    url_detail: '/import/:pk/',
     api_endpoint: ApiEndpoints.import_session_list,
     icon: 'import'
   },
@@ -287,6 +331,13 @@ export const ModelInformationDict: ModelDict = {
     api_endpoint: ApiEndpoints.selectionlist_list,
     icon: 'list_details'
   },
+  selectionentry: {
+    label: () => t`Selection Entry`,
+    label_multiple: () => t`Selection Entries`,
+    url_overview: '/settings/admin/part-parameters',
+    api_endpoint: ApiEndpoints.selectionentry_list,
+    icon: 'list_details'
+  },
   error: {
     label: () => t`Error`,
     label_multiple: () => t`Errors`,
@@ -294,5 +345,18 @@ export const ModelInformationDict: ModelDict = {
     url_overview: '/settings/admin/errors',
     url_detail: '/settings/admin/errors/:pk/',
     icon: 'exclamation'
+  },
+  tag: {
+    label: () => t`Tag`,
+    label_multiple: () => t`Tags`,
+    api_endpoint: ApiEndpoints.tag_list,
+    icon: 'tag'
+  },
+  notetemplate: {
+    label: () => t`Note Template`,
+    label_multiple: () => t`Note Templates`,
+    url_overview: '/settings/admin/notes',
+    api_endpoint: ApiEndpoints.note_list,
+    icon: 'notes'
   }
 };

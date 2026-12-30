@@ -1,79 +1,35 @@
 """Main entry point for the documentation build process."""
 
-import json
-import logging
 import os
 import subprocess
+import sys
 import textwrap
+import time
 from pathlib import Path
 from typing import Literal, Optional
 
 import requests
 import yaml
 
-# Debugging output - useful for diagnosing CI build issues
-print('loading ./docs/main.py...')
-
-logging.getLogger('openapidocs').setLevel(logging.ERROR)
-
-# Print out some useful debugging information
-# Ref: https://docs.readthedocs.io/en/stable/reference/environment-variables.html
-for key in [
-    'GITHUB_ACTIONS',
-    'GITHUB_REF',
-    'READTHEDOCS',
-    'READTHEDOCS_GIT_IDENTIFIER',
-    'READTHEDOCS_GIT_CLONE_URL',
-    'READTHEDOCS_GIT_COMMIT_HASH',
-    'READTHEDOCS_PROJECT',
-    'READTHEDOCS_VERSION',
-    'READTHEDOCS_VERSION_NAME',
-    'READTHEDOCS_VERSION_TYPE',
-]:
-    val = os.environ.get(key, None) or '-- MISSING --'
-    print(f' - {key}: {val}')
-
-# Cached settings dict values
-global GLOBAL_SETTINGS
-global USER_SETTINGS
-global TAGS
-global FILTERS
-global REPORT_CONTEXT
-
 # Read in the InvenTree settings file
 here = Path(__file__).parent
 
 gen_base = here.joinpath('generated')
 
-# File where we expect to find the settings definitions
-settings_file = gen_base.joinpath('inventree_settings.json')
+# Generated data is loaded (and cached) by a separate module, as some static site
+# generators (e.g. zensical) re-execute this file for every page.
+if str(here) not in sys.path:
+    sys.path.append(str(here))
 
-# File where we will *store* information on the settings we have observed
-observed_settings_file = gen_base.joinpath('observed_settings.json')
+import docs_data
 
-# Overwrite the observed settings file
-with open(observed_settings_file, 'w', encoding='utf-8') as f:
-    data = {'global': {}, 'user': {}}
-
-    # Write an empty dict to the file
-    # This is used to track which settings we have observed during the build process
-    f.write(json.dumps(data, indent=4))
-
-with open(settings_file, encoding='utf-8') as sf:
-    settings = json.load(sf)
-
-    GLOBAL_SETTINGS = settings['global']
-    USER_SETTINGS = settings['user']
-
-# Tags
-with open(gen_base.joinpath('inventree_tags.yml'), encoding='utf-8') as f:
-    TAGS = yaml.load(f, yaml.BaseLoader)
-# Filters
-with open(gen_base.joinpath('inventree_filters.yml'), encoding='utf-8') as f:
-    FILTERS = yaml.load(f, yaml.BaseLoader)
-# Report context
-with open(gen_base.joinpath('inventree_report_context.json'), encoding='utf-8') as f:
-    REPORT_CONTEXT = json.load(f)
+# Supported installation methods: {method: (title, command prefix)}
+# Note: 'bare_metal' must be last, as 'invoke_tabs' adds extra information to the final tab
+INVOKE_METHODS = {
+    'docker': ('Docker', 'docker compose run --rm inventree-server '),
+    'installer': ('Package Installer', 'sudo inventree run '),
+    'bare_metal': ('Bare Metal', ''),
+}
 
 
 def get_repo_url(raw=False):
@@ -93,9 +49,30 @@ def get_repo_url(raw=False):
 def check_link(url) -> bool:
     """Check that a provided URL is valid.
 
-    We allow a number attempts and a lengthy timeout,
-    as we do not want false negatives.
+    Only a definitive "not found" response from the server is treated as a failure.
+    Transient errors (rate limiting, 5xx responses, network errors) are retried with
+    backoff, and if they persist the link is assumed valid (with a warning), as we do
+    not want flaky upstream servers to break the documentation build.
+
+    The remote check is skipped entirely on ReadTheDocs, where requests to GitHub
+    are frequently throttled. Callers are expected to have already validated the
+    target against the local checkout.
+
+    The remote check can also be skipped for local builds by setting the
+    INVENTREE_DOCS_SKIP_LINK_CHECK environment variable - for example, when
+    documenting files which do not exist on GitHub yet (i.e. on a new branch).
     """
+    if os.environ.get('READTHEDOCS') == 'True':
+        return True
+
+    if os.environ.get('INVENTREE_DOCS_SKIP_LINK_CHECK', '').lower().strip() in [
+        '1',
+        'true',
+        'yes',
+        'on',
+    ]:
+        return True
+
     CACHE_FILE = gen_base.joinpath('url_cache.txt')
 
     # Keep a local cache file of URLs we have already checked
@@ -106,24 +83,41 @@ def check_link(url) -> bool:
         if url in cache:
             return True
 
+    def add_to_cache():
+        with open(CACHE_FILE, 'a', encoding='utf-8') as f:
+            f.write(f'{url}\n')
+
     attempts = 5
+    delay = 2
 
-    while attempts > 0:
-        response = requests.head(url, timeout=5000)
+    for attempt in range(1, attempts + 1):
+        try:
+            response = requests.head(url, timeout=10, allow_redirects=True)
+            status = response.status_code
+        except requests.exceptions.RequestException as exc:
+            status = None
+            print(f'URL check error for {url}: {exc}')
 
-        # Ensure GH is not causing issues
-        if response.status_code in (200, 429):
-            # Update the cache file
-            with open(CACHE_FILE, 'a', encoding='utf-8') as f:
-                f.write(f'{url}\n')
-
+        if status is not None and status < 400:
+            add_to_cache()
             return True
 
-        attempts -= 1
+        if status in (404, 410):
+            print(f'URL check failed for {url}: status code {status}')
+            return False
 
-        print(f'URL check failed with status code {response.status_code}')
+        if status is not None:
+            print(f'URL check for {url} returned status code {status}')
 
-    return False
+        if attempt < attempts:
+            time.sleep(delay)
+            delay *= 2
+
+    # Persistent transient failure - do not fail the build on upstream issues
+    print(
+        f'WARNING: Could not verify URL {url} after {attempts} attempts - assuming valid'
+    )
+    return True
 
 
 def get_build_environment() -> Optional[str]:
@@ -141,9 +135,30 @@ def get_build_environment() -> Optional[str]:
     return 'master'
 
 
+def apply_hook_config(env):
+    """Provide values normally injected by the 'on_config' mkdocs hook.
+
+    Zensical does not support mkdocs hooks, so 'config.releases',
+    'config.assets_dir' etc are never set. Run the hook ourselves and
+    inject the results into the template 'config' variable.
+    """
+    template_config = env.variables.get('config')
+
+    if template_config is None:
+        return
+
+    hook_config = docs_data.hook_config(template_config.get('site_url'))
+
+    for key in ['releases', 'assets_dir', 'readthedocs', 'version_banner']:
+        if key in hook_config:
+            template_config[key] = hook_config[key]
+
+
 def define_env(env):
     """Define custom environment variables for the documentation build process."""
-    config = env.config
+    apply_hook_config(env)
+
+    config = env.variables.get('config') or env.config
     assets_dir = config.get('assets_dir', None)
 
     if assets_dir is None:
@@ -248,6 +263,52 @@ def define_env(env):
         return content
 
     @env.macro
+    def invoke(command: str, method: str = 'bare_metal') -> str:
+        """Render a single invoke command, after checking that it is valid.
+
+        The documentation build fails if the task (or any of the provided options)
+        does not exist in tasks.py.
+
+        Arguments:
+            command: The task to run, with any options (e.g. 'update --skip-backup')
+            method: Installation method ('docker', 'installer' or 'bare_metal'), which
+                determines the prefix. By default, no prefix is added to the command.
+        """
+        if method not in INVOKE_METHODS:
+            raise ValueError(
+                f"Unknown installation method '{method}' - expected one of {list(INVOKE_METHODS)}"
+            )
+
+        docs_data.check_invoke_command(command)
+
+        _title, prefix = INVOKE_METHODS[method]
+
+        return f'{prefix}invoke {command}'
+
+    @env.macro
+    def invoke_tabs(command: str) -> str:
+        """Render a set of tabs, showing an invoke command for each installation method.
+
+        This macro must be placed on its own line - not indented, and not within
+        a code block or inline code.
+
+        Arguments:
+            command: The task to run, with any options (e.g. 'update --skip-backup')
+        """
+        tabs = [
+            f'=== "{title}"\n\n    ```\n    {invoke(command, method)}\n    ```'
+            for method, (title, _prefix) in INVOKE_METHODS.items()
+        ]
+
+        # The 'bare metal' tab is displayed last
+        tabs.append(
+            '    !!! info "Virtual Environment"\n'
+            '        Run this command as the `inventree` user, from the InvenTree source directory, with the Python virtual environment activated.'
+        )
+
+        return '\n\n'.join(tabs)
+
+    @env.macro
     def listimages(subdir):
         """Return a listing of all asset files in the provided subdir."""
         directory = here.joinpath('docs', 'assets', 'images', subdir)
@@ -295,6 +356,30 @@ def define_env(env):
 
         return includefile(fn, f'Template: {base}', fmt='html')
 
+    @env.macro
+    def statuscodes(class_name: str):
+        """Render a markdown table of status codes for the given StatusCode class.
+
+        Arguments:
+            class_name: The name of the `StatusCode` subclass to render (e.g. 'BuildStatus')
+
+        The table is built directly from `docs/generated/inventree_status_codes.json`
+        (produced by the `export_status_codes` management command), so it can never
+        drift out of sync with the status codes actually defined in the source code.
+        """
+        status_class = docs_data.status_codes()[class_name]
+
+        # Record that this status code class has been rendered somewhere in the docs
+        docs_data.observe_status_code(class_name)
+
+        ret_data = '| Status | Value | Description |\n| --- | --- | --- |\n'
+
+        for item in status_class['values']:
+            description = item['description'] or item['label']
+            ret_data += f'| {item["label"]} | {item["key"]} | {description} |\n'
+
+        return ret_data
+
     def observe_setting(key: str, group: str):
         """Record that a particular setting has been observed.
 
@@ -304,18 +389,7 @@ def define_env(env):
             key: The name of the setting to observe
             group: The group of the setting (e.g. 'global', 'user')
         """
-        # Read the observed settings file
-        with open(observed_settings_file, encoding='utf-8') as f:
-            data = json.load(f)
-
-        if group not in data:
-            data[group] = {}
-
-        data[group][key] = True
-
-        # Write the updated data back to the file
-        with open(observed_settings_file, 'w', encoding='utf-8') as f:
-            json.dump(data, f, indent=4)
+        docs_data.observe_setting(key, group)
 
     @env.macro
     def rendersetting(
@@ -351,8 +425,7 @@ def define_env(env):
             short: If True, return a short version of the setting (default: False)
             default: An optional default value to override the setting's default display value.
         """
-        global GLOBAL_SETTINGS
-        setting = GLOBAL_SETTINGS[key]
+        setting = docs_data.settings('global')[key]
 
         # Settings are only 'observed' if they are displayed in full
         if not short:
@@ -368,8 +441,7 @@ def define_env(env):
             key: The name of the user setting to extract information for.
             short: If True, return a short version of the setting (default: False)
         """
-        global USER_SETTINGS
-        setting = USER_SETTINGS[key]
+        setting = docs_data.settings('user')[key]
 
         # Settings are only 'observed' if they are displayed in full
         if not short:
@@ -378,13 +450,37 @@ def define_env(env):
         return rendersetting(key, setting, short=short)
 
     @env.macro
+    def configtable():
+        """Generate a header for the configuration settings table."""
+        return '| Environment Variable | Configuration File | Default | Description |\n| --- | --- | --- | --- |'
+
+    @env.macro
+    def configsetting(key: str, default: Optional[str] = None):
+        """Extract information on a particular configuration setting.
+
+        Arguments:
+            key: The name of the configuration setting to extract information for.
+            default: An optional default value to override the setting's default display value.
+        """
+        setting = docs_data.settings('config')[key]
+
+        observe_setting(key, 'config')
+
+        cfg_key = setting.get('config_key', None)
+        cfg_key = f'`{cfg_key}`' if cfg_key else '-'
+
+        default = default or setting.get('default_value', None)
+
+        if default is None:
+            default = '*Not Specified*'
+
+        return f'| <span title="{key}" style="white-space: nowrap;"><code>{key}</code></span> | {cfg_key} | {default} |'
+
+    @env.macro
     def tags_and_filters():
         """Return a list of all tags and filters."""
-        global TAGS
-        global FILTERS
-
         ret_data = ''
-        for ref in [['Tags', TAGS], ['Filters', FILTERS]]:
+        for ref in [['Tags', docs_data.tags()], ['Filters', docs_data.filters()]]:
             ret_data += f'### {ref[0]}\n\n| Namespace | Name | Description |\n| --- | --- | --- |\n'
             for value in ref[1]:
                 title = (
@@ -400,15 +496,119 @@ def define_env(env):
         return ret_data
 
     @env.macro
+    def roles():
+        """Render a markdown table of the available user permission roles.
+
+        The table is built directly from `docs/generated/inventree_roles.json`
+        (produced by the `export_roles` management command, sourced from
+        `users.ruleset.RULESET_CHOICES`), so it can never drift out of sync with
+        the roles actually defined in the source code.
+        """
+        ret_data = '| Role | Description |\n| --- | --- |\n'
+
+        for role in docs_data.roles():
+            description = role['description'] or role['label']
+            ret_data += f'| **{role["label"]}** | {description} |\n'
+
+        return ret_data
+
+    @env.macro
+    def audited_models():
+        """Render a markdown table of the models which are recorded in the audit log.
+
+        The table is built directly from `docs/generated/inventree_audited_models.json`
+        (produced by the `export_audited_models` management command, sourced from
+        the models which implement `InvenTreeAuditMixin`), so it can never drift out
+        of sync with the models actually audited in the source code.
+        """
+        ret_data = '| Category | Model | Model Type | Parent | Notes |\n'
+        ret_data += '| --- | --- | --- | --- | --- |\n'
+
+        for model in docs_data.audited_models():
+            parent = model['parent']
+            notes = model['parent_note']
+
+            if fields := model['include_fields']:
+                fields = ', '.join(f'`{field}`' for field in fields)
+                notes = f'Only the following fields are recorded: {fields}'
+
+            ret_data += f'| {model["app"]} | {model["name"]} | `{model["model_type"]}` | {parent} | {notes} |\n'
+
+        return ret_data
+
+    @env.macro
     def report_context(type_: Literal['models', 'base'], model: str):
         """Extract information on a particular report context."""
-        global REPORT_CONTEXT
-
-        context = REPORT_CONTEXT.get(type_).get(model)
+        context = docs_data.report_context().get(type_).get(model)
 
         ret_data = '| Variable | Type | Description |\n| --- | --- | --- |\n'
         for k, v in context['context'].items():
             ret_data += f'| {k} | `{v["type"]}` | {v["description"]} |\n'
+
+        return ret_data
+
+    def render_attribute_table(attributes: dict, title: str) -> str:
+        """Render a table of field/property information, in a collapsible (collapsed by default) block.
+
+        Returns an empty string (including no block) if there is nothing to display.
+        """
+        if not attributes:
+            return ''
+
+        table = '| Variable | Type | Description |\n| --- | --- | --- |\n'
+
+        for k, v in sorted(attributes.items()):
+            description = ' '.join(v['description'].split())
+            table += f'| {k} | `{v["type"]}` | {description} |\n'
+
+        ret_data = f'??? note "{title}"\n\n'
+        ret_data += textwrap.indent(table, '    ')
+
+        # Trailing blank line, so consecutive macro calls (e.g. fields followed by
+        # properties) don't run together when the template places them on adjacent lines
+        return ret_data + '\n'
+
+    @env.macro
+    def reportable_model_context():
+        """Render the full 'reportable model types' section.
+
+        One heading plus fields/properties tables per model which templates can be
+        rendered against (e.g. `Part`, `SalesOrder`, `StockItem`). The list of models
+        comes directly from what `export_report_context` discovered via the
+        `InvenTreeReportMixin`, so there is no manually-maintained per-model heading
+        list to keep in sync here.
+        """
+        models = docs_data.report_context().get('models', {})
+
+        ret_data = ''
+
+        for info in sorted(models.values(), key=lambda item: item['name']):
+            ret_data += f'### {info["name"]}\n\n'
+            ret_data += render_attribute_table(info.get('fields', {}), 'Fields')
+            ret_data += render_attribute_table(info.get('properties', {}), 'Properties')
+
+        return ret_data
+
+    @env.macro
+    def related_model_context():
+        """Render the full 'related model types' section.
+
+        A "related" model is one which is not itself reportable, but which is
+        referenced by a field or `@report_attribute` property on a reportable model
+        (e.g. `PartCategory` via `Part.category`, `SupplierPart` via `Part.default_supplier`).
+
+        These are discovered automatically (one hop out from the reportable models) by
+        the `export_report_context` management command, so there is no manually-maintained
+        list of related models to keep in sync here.
+        """
+        related = docs_data.report_context().get('related_models', {})
+
+        ret_data = ''
+
+        for info in sorted(related.values(), key=lambda item: item['name']):
+            ret_data += f'### {info["name"]}\n\n'
+            ret_data += render_attribute_table(info.get('fields', {}), 'Fields')
+            ret_data += render_attribute_table(info.get('properties', {}), 'Properties')
 
         return ret_data
 

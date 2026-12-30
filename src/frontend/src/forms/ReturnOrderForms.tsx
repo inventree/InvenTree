@@ -11,6 +11,10 @@ import { useMemo } from 'react';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelType } from '@lib/enums/ModelType';
 import RemoveRowButton from '../components/buttons/RemoveRowButton';
+import {
+  ExcludedItemsAlert,
+  excludeItems
+} from '../components/forms/SelectedItems';
 import { StandaloneField } from '../components/forms/StandaloneField';
 
 import { apiUrl } from '@lib/functions/Api';
@@ -20,9 +24,10 @@ import type {
 } from '@lib/types/Forms';
 import type { TableFieldRowProps } from '../components/forms/fields/TableField';
 import { Thumbnail } from '../components/images/Thumbnail';
+import { StatusFilterOptions } from '../components/tables/Filter';
 import { useCreateApiFormModal } from '../hooks/UseForm';
 import { useGlobalSettingsState } from '../states/SettingsStates';
-import { StatusFilterOptions } from '../tables/Filter';
+import { ProjectCodeField, TagsField } from './CommonFields';
 
 export function useReturnOrderFields({
   duplicateOrderId
@@ -43,7 +48,7 @@ export function useReturnOrderFields({
         }
       },
       customer_reference: {},
-      project_code: {},
+      project_code: ProjectCodeField(),
       order_currency: {},
       start_date: {
         icon: <IconCalendar />
@@ -52,6 +57,7 @@ export function useReturnOrderFields({
         icon: <IconCalendar />
       },
       link: {},
+      tags: TagsField({}),
       contact: {
         icon: <IconUser />,
         adjustFilters: (value: ApiFormAdjustFilterType) => {
@@ -82,16 +88,13 @@ export function useReturnOrderFields({
     if (!!duplicateOrderId) {
       fields.duplicate = {
         children: {
-          order_id: {
+          original: {
             hidden: true,
             value: duplicateOrderId
           },
-          copy_lines: {
-            // Cannot duplicate lines from a return order!
-            value: false,
-            hidden: true
-          },
-          copy_extra_lines: {}
+          copy_extra_lines: {},
+          copy_parameters: {},
+          copy_notes: {}
         }
       };
     }
@@ -127,16 +130,16 @@ export function useReturnOrderLineItemFields({
           part_detail: true
         }
       },
-      quantity: {},
+      line: {},
       reference: {},
+      quantity: {},
       outcome: {
         hidden: create == true
       },
       price: {},
       price_currency: {},
-      project_code: {
-        description: t`Select project code for this line item`
-      },
+      discount: {},
+      project_code: ProjectCodeField(),
       target_date: {},
       notes: {},
       link: {}
@@ -177,44 +180,54 @@ function ReturnOrderLineItemFormRow({
   }, [record.quantity, record.item_detail]);
 
   return (
-    <>
-      <Table.Tr>
-        <Table.Td>
-          <Flex gap='sm' align='center'>
-            <Thumbnail
-              size={40}
-              src={record.part_detail.thumbnail}
-              align='center'
-            />
-            <div>{record.part_detail.name}</div>
-          </Flex>
-        </Table.Td>
-        <Table.Td>{quantityDisplay}</Table.Td>
-        <Table.Td>
-          <StandaloneField
-            fieldDefinition={{
-              field_type: 'choice',
-              label: t`Status`,
-              choices: statusOptions,
-              onValueChange: (value) => {
-                props.changeFn(props.idx, 'status', value);
-              }
-            }}
-            defaultValue={record.item_detail?.status}
-            error={props.rowErrors?.status?.message}
+    <Table.Tr>
+      <Table.Td>
+        <Flex gap='sm' align='center'>
+          <Thumbnail
+            size={40}
+            src={record.part_detail.thumbnail}
+            align='center'
           />
-        </Table.Td>
-        <Table.Td>
-          <RemoveRowButton onClick={() => props.removeFn(props.idx)} />
-        </Table.Td>
-      </Table.Tr>
-    </>
+          <div>{record.part_detail.name}</div>
+        </Flex>
+      </Table.Td>
+      <Table.Td>{quantityDisplay}</Table.Td>
+      <Table.Td>
+        <StandaloneField
+          fieldDefinition={{
+            field_type: 'choice',
+            label: t`Status`,
+            choices: statusOptions,
+            onValueChange: (value) => {
+              props.changeFn(props.rowId, 'status', value);
+            }
+          }}
+          defaultValue={record.item_detail?.status}
+          error={props.rowErrors?.status?.message}
+        />
+      </Table.Td>
+      <Table.Td>
+        <RemoveRowButton onClick={() => props.removeFn(props.rowId)} />
+      </Table.Td>
+    </Table.Tr>
   );
 }
 
 export function useReceiveReturnOrderLineItems(
   props: ReturnOrderLineItemsProps
 ) {
+  // Line items can only be received once
+  const { validItems, excluded } = useMemo(
+    () =>
+      excludeItems(props.items, [
+        {
+          reason: t`Items which have already been received`,
+          exclude: (item) => !!item.received_date
+        }
+      ]),
+    [props.items]
+  );
+
   const fields: ApiFormFieldSet = {
     id: {
       value: props.orderId,
@@ -222,19 +235,20 @@ export function useReceiveReturnOrderLineItems(
     },
     items: {
       field_type: 'table',
-      value: props.items.map((item: any) => {
+      value: validItems.map((item: any) => {
         return {
+          id: item.pk,
           item: item.pk
         };
       }),
       modelRenderer: (row: TableFieldRowProps) => {
-        const record = props.items.find((item) => item.pk == row?.item?.item);
+        const record = validItems.find((item) => item.pk == row?.item?.item);
 
         return (
           <ReturnOrderLineItemFormRow
             props={row}
             record={record}
-            key={record.pk}
+            key={row.rowId}
           />
         );
       },
@@ -256,6 +270,7 @@ export function useReceiveReturnOrderLineItems(
     url: apiUrl(ApiEndpoints.return_order_receive, props.orderId),
     title: t`Receive Items`,
     fields: fields,
+    preFormContent: <ExcludedItemsAlert excluded={excluded} />,
     initialData: {
       location: null
     },

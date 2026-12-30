@@ -15,6 +15,7 @@ from plugin.base.supplier import helpers as supplier
 from plugin.mixins import SettingsMixin
 
 PartData = TypeVar('PartData')
+NOT_IMPLEMENTED_ERROR = 'This method needs to be overridden.'
 
 
 class SupplierMixin(SettingsMixin, Generic[PartData]):
@@ -49,26 +50,63 @@ class SupplierMixin(SettingsMixin, Generic[PartData]):
 
     # --- Methods to be overridden by plugins ---
     def get_suppliers(self) -> list[supplier.Supplier]:
-        """Return a list of available suppliers."""
-        raise NotImplementedError('This method needs to be overridden.')
+        """Return a list of available suppliers.
+
+        A plugin can connect to multiple suppliers (e.g. using different credentials).
+        Each supplier is identified by its slug, which is passed to the other methods as `supplier_slug`.
+
+        Returns:
+            A list of `Supplier` objects.
+        """
+        raise NotImplementedError(NOT_IMPLEMENTED_ERROR)
 
     def get_search_results(
         self, supplier_slug: str, term: str
     ) -> list[supplier.SearchResult]:
-        """Return a list of search results for the given search term."""
-        raise NotImplementedError('This method needs to be overridden.')
+        """Return a list of search results for the given search term.
+
+        Arguments:
+            supplier_slug: The slug of the supplier to search (as returned by `get_suppliers`)
+            term: The search term entered by the user
+
+        Returns:
+            A list of `SearchResult` objects. The `id` of each result (which defaults to its `sku`)
+            is passed to `get_import_data` if the user selects that result for import.
+        """
+        raise NotImplementedError(NOT_IMPLEMENTED_ERROR)
 
     def get_import_data(self, supplier_slug: str, part_id: str) -> PartData:
-        """Return the import data for the given part ID."""
-        raise NotImplementedError('This method needs to be overridden.')
+        """Return the import data for the given part ID.
+
+        Arguments:
+            supplier_slug: The slug of the supplier (as returned by `get_suppliers`)
+            part_id: The `id` of the selected `SearchResult`
+
+        Returns:
+            Any plugin-specific data object, which is passed to the other import methods.
+
+        Raises:
+            PartNotFoundError: If the part cannot be found
+        """
+        raise NotImplementedError(NOT_IMPLEMENTED_ERROR)
 
     def get_pricing_data(self, data: PartData) -> dict[int, tuple[float, str]]:
-        """Return a dictionary of pricing data for the given part data."""
-        raise NotImplementedError('This method needs to be overridden.')
+        """Return a dictionary of pricing data for the given part data.
+
+        Returns:
+            A dict which maps a quantity (price break) to a tuple of `(price, currency)`,
+            e.g. `{1: (1.50, 'USD'), 100: (1.20, 'USD')}`.
+        """
+        raise NotImplementedError(NOT_IMPLEMENTED_ERROR)
 
     def get_parameters(self, data: PartData) -> list[supplier.ImportParameter]:
-        """Return a list of parameters for the given part data."""
-        raise NotImplementedError('This method needs to be overridden.')
+        """Return a list of parameters for the given part data.
+
+        Returns:
+            A list of `ImportParameter` objects. Each parameter is matched to an existing
+            parameter template by name (case-insensitive), if one exists.
+        """
+        raise NotImplementedError(NOT_IMPLEMENTED_ERROR)
 
     def import_part(
         self,
@@ -86,7 +124,7 @@ class SupplierMixin(SettingsMixin, Generic[PartData]):
           - create related parts
           - add attachments to the part
         """
-        raise NotImplementedError('This method needs to be overridden.')
+        raise NotImplementedError(NOT_IMPLEMENTED_ERROR)
 
     def import_manufacturer_part(
         self, data: PartData, *, part: part_models.Part
@@ -101,7 +139,7 @@ class SupplierMixin(SettingsMixin, Generic[PartData]):
           - Adding parameters to the manufacturer part
           - Adding attachments to the manufacturer part
         """
-        raise NotImplementedError('This method needs to be overridden.')
+        raise NotImplementedError(NOT_IMPLEMENTED_ERROR)
 
     def import_supplier_part(
         self,
@@ -116,7 +154,7 @@ class SupplierMixin(SettingsMixin, Generic[PartData]):
           - Creating a new supplier part
           - Creating supplier price breaks
         """
-        raise NotImplementedError('This method needs to be overridden.')
+        raise NotImplementedError(NOT_IMPLEMENTED_ERROR)
 
     # --- Helper methods for importing parts ---
     def download_image(self, img_url: str):
@@ -161,7 +199,7 @@ class SupplierMixin(SettingsMixin, Generic[PartData]):
 
         # assign parent_part to root_part if root_part has no variant of already
         if root_part and not root_part.is_template and not root_part.variant_of:
-            root_part.variant_of = parent_part  # type: ignore
+            root_part.variant_of = parent_part
             root_part.save()
 
         return parent_part

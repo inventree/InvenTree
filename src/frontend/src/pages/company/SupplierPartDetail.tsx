@@ -1,30 +1,28 @@
 import { t } from '@lingui/core/macro';
-import { Grid, Skeleton, Stack } from '@mantine/core';
+import { Skeleton, Stack } from '@mantine/core';
+import { notifications } from '@mantine/notifications';
 import {
+  IconCloudDownload,
   IconCurrencyDollar,
   IconInfoCircle,
   IconPackages,
   IconShoppingCart
 } from '@tabler/icons-react';
-import { type ReactNode, useMemo } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { type ReactNode, useCallback, useMemo, useState } from 'react';
+import { useNavigate, useParams } from 'react-router';
 
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
+import { ModelFeature } from '@lib/enums/ModelFeature';
 import { ModelType } from '@lib/enums/ModelType';
 import { UserRoles } from '@lib/enums/Roles';
 import { apiUrl } from '@lib/functions/Api';
 import { formatDecimal } from '@lib/functions/Formatting';
 import { getDetailUrl } from '@lib/functions/Navigation';
+import type { PanelType } from '@lib/types/Panel';
 import AdminButton from '../../components/buttons/AdminButton';
-import {
-  type DetailsField,
-  DetailsTable
-} from '../../components/details/Details';
 import DetailsBadge from '../../components/details/DetailsBadge';
-import { DetailsImage } from '../../components/details/DetailsImage';
-import { ItemDetailsGrid } from '../../components/details/ItemDetails';
 import {
-  BarcodeActionDropdown,
   DeleteItemAction,
   DuplicateItemAction,
   EditItemAction,
@@ -32,22 +30,23 @@ import {
 } from '../../components/items/ActionDropdown';
 import InstanceDetail from '../../components/nav/InstanceDetail';
 import { PageDetail } from '../../components/nav/PageDetail';
-import AttachmentPanel from '../../components/panels/AttachmentPanel';
-import NotesPanel from '../../components/panels/NotesPanel';
-import type { PanelType } from '../../components/panels/Panel';
 import { PanelGroup } from '../../components/panels/PanelGroup';
-import ParametersPanel from '../../components/panels/ParametersPanel';
+import { useApi } from '../../contexts/ApiContext';
 import { useSupplierPartFields } from '../../forms/CompanyForms';
+import { showApiErrorMessage } from '../../functions/notifications';
+import useBackgroundTask from '../../hooks/UseBackgroundTask';
 import {
   useCreateApiFormModal,
   useDeleteApiFormModal,
   useEditApiFormModal
 } from '../../hooks/UseForm';
 import { useInstance } from '../../hooks/UseInstance';
+import { useModelFeatureActions } from '../../hooks/UseModelFeatureActions';
 import { useUserState } from '../../states/UserState';
 import { PurchaseOrderTable } from '../../tables/purchasing/PurchaseOrderTable';
 import SupplierPriceBreakTable from '../../tables/purchasing/SupplierPriceBreakTable';
 import { StockItemTable } from '../../tables/stock/StockItemTable';
+import { SupplierPartDetailsPanel } from './SupplierPartDetailsPanel';
 
 export default function SupplierPartDetail() {
   const { id } = useParams();
@@ -67,178 +66,10 @@ export default function SupplierPartDetail() {
     params: {
       part_detail: true,
       supplier_detail: true,
-      manufacturer_detail: true
+      manufacturer_detail: true,
+      tags: true
     }
   });
-
-  const detailsPanel = useMemo(() => {
-    if (instanceQuery.isFetching) {
-      return <Skeleton />;
-    }
-
-    const data = supplierPart ?? {};
-
-    // Access nested data
-    data.manufacturer = data.manufacturer_detail?.pk;
-    data.MPN = data.manufacturer_part_detail?.MPN;
-    data.manufacturer_part = data.manufacturer_part_detail?.pk;
-
-    const tl: DetailsField[] = [
-      {
-        type: 'link',
-        name: 'part',
-        label: t`Internal Part`,
-        model: ModelType.part,
-        hidden: !supplierPart.part
-      },
-      {
-        type: 'string',
-        name: 'part_detail.IPN',
-        label: t`IPN`,
-        copy: true,
-        hidden: !data.part_detail?.IPN,
-        icon: 'serial'
-      },
-      {
-        type: 'string',
-        name: 'part_detail.description',
-        label: t`Part Description`,
-        copy: true,
-        icon: 'info',
-        hidden: !data.part_detail?.description
-      },
-      {
-        type: 'link',
-        external: true,
-        name: 'link',
-        label: t`External Link`,
-        copy: true,
-        hidden: !supplierPart.link
-      },
-      {
-        type: 'string',
-        name: 'note',
-        label: t`Note`,
-        copy: true,
-        hidden: !supplierPart.note
-      }
-    ];
-
-    const bl: DetailsField[] = [
-      {
-        type: 'link',
-        name: 'supplier',
-        label: t`Supplier`,
-        model: ModelType.company,
-        icon: 'suppliers',
-        hidden: !supplierPart.supplier
-      },
-      {
-        type: 'string',
-        name: 'SKU',
-        label: t`SKU`,
-        copy: true,
-        icon: 'reference'
-      },
-      {
-        type: 'string',
-        name: 'description',
-        label: t`Description`,
-        copy: true,
-        hidden: !data.description
-      },
-      {
-        type: 'link',
-        name: 'manufacturer',
-        label: t`Manufacturer`,
-        model: ModelType.company,
-        icon: 'manufacturers',
-        hidden: !data.manufacturer
-      },
-      {
-        type: 'link',
-        name: 'manufacturer_part',
-        model_field: 'MPN',
-        label: t`Manufacturer Part`,
-        model: ModelType.manufacturerpart,
-        icon: 'reference',
-        hidden: !data.manufacturer_part
-      }
-    ];
-
-    const br: DetailsField[] = [
-      {
-        type: 'string',
-        name: 'packaging',
-        label: t`Packaging`,
-        copy: true,
-        hidden: !data.packaging
-      },
-      {
-        type: 'string',
-        name: 'pack_quantity',
-        label: t`Pack Quantity`,
-        copy: true,
-        hidden: !data.pack_quantity,
-        icon: 'packages'
-      }
-    ];
-
-    const tr: DetailsField[] = [
-      {
-        type: 'number',
-        name: 'in_stock',
-        label: t`In Stock`,
-        copy: true,
-        icon: 'stock'
-      },
-      {
-        type: 'number',
-        name: 'on_order',
-        label: t`On Order`,
-        copy: true,
-        icon: 'purchase_orders'
-      },
-      {
-        type: 'number',
-        name: 'available',
-        label: t`Supplier Availability`,
-        hidden: !data.availability_updated,
-        copy: true,
-        icon: 'packages'
-      },
-      {
-        type: 'date',
-        name: 'availability_updated',
-        label: t`Availability Updated`,
-        copy: true,
-        hidden: !data.availability_updated,
-        icon: 'calendar'
-      }
-    ];
-
-    return (
-      <ItemDetailsGrid>
-        <Grid grow>
-          <DetailsImage
-            appRole={UserRoles.part}
-            src={supplierPart?.part_detail?.image}
-            apiPath={apiUrl(
-              ApiEndpoints.part_list,
-              supplierPart?.part_detail?.pk
-            )}
-            pk={supplierPart?.part_detail?.pk}
-          />
-          <Grid.Col span={8}>
-            <DetailsTable title={t`Part Details`} fields={tl} item={data} />
-          </Grid.Col>
-        </Grid>
-        <DetailsTable title={t`Supplier`} fields={bl} item={data} />
-        <DetailsTable title={t`Packaging`} fields={br} item={data} />
-        <DetailsTable title={t`Availability`} fields={tr} item={data} />
-      </ItemDetailsGrid>
-    );
-  }, [supplierPart, instanceQuery.isFetching]);
 
   const panels: PanelType[] = useMemo(() => {
     return [
@@ -246,7 +77,13 @@ export default function SupplierPartDetail() {
         name: 'details',
         label: t`Supplier Part Details`,
         icon: <IconInfoCircle />,
-        content: detailsPanel
+        content: (
+          <SupplierPartDetailsPanel
+            instance={supplierPart}
+            allowImageEdit
+            refreshInstance={refreshInstance}
+          />
+        )
       },
       {
         name: 'stock',
@@ -284,32 +121,98 @@ export default function SupplierPartDetail() {
         ) : (
           <Skeleton />
         )
-      },
-      ParametersPanel({
-        model_type: ModelType.supplierpart,
-        model_id: supplierPart?.pk
-      }),
-      AttachmentPanel({
-        model_type: ModelType.supplierpart,
-        model_id: supplierPart?.pk
-      }),
-      NotesPanel({
-        model_type: ModelType.supplierpart,
-        model_id: supplierPart?.pk,
-        has_note: !!supplierPart?.notes
-      })
+      }
     ];
   }, [supplierPart]);
+
+  const featureActions = useModelFeatureActions({
+    model: ModelType.supplierpart,
+    instance: supplierPart,
+    permission: {
+      [ModelFeature.barcode]: user.hasChangeRole(UserRoles.purchase_order)
+    }
+  });
+
+  const api = useApi();
+
+  const canUpdate = user.hasChangeRole(UserRoles.purchase_order);
+
+  // Does an active plugin support updating this supplier part from its supplier?
+  const updateInfo = useQuery({
+    queryKey: ['supplier-part-update', supplierPart?.pk],
+    enabled: !!supplierPart?.pk && canUpdate,
+    queryFn: () =>
+      api
+        .get(apiUrl(ApiEndpoints.plugin_supplier_part_update, supplierPart.pk))
+        .then((response) => response.data)
+        .catch(() => ({ can_update: false }))
+  });
+
+  const [updating, setUpdating] = useState<boolean>(false);
+  const [updateTaskId, setUpdateTaskId] = useState<string>('');
+
+  // The supplier is queried by the background worker:
+  // monitor that task, and reload the supplier part once it has finished
+  useBackgroundTask({
+    taskId: updateTaskId,
+    message: t`Updating supplier part from supplier`,
+    successMessage: t`Supplier part updated`,
+    failureMessage: t`Supplier part could not be updated`,
+    errorMessage: t`Could not check the update status`,
+    onComplete: () => {
+      setUpdateTaskId('');
+      setUpdating(false);
+      refreshInstance();
+    },
+    onError: () => {
+      setUpdateTaskId('');
+      setUpdating(false);
+    }
+  });
+
+  const updateFromSupplier = useCallback(() => {
+    if (!supplierPart?.pk || updating) return;
+
+    setUpdating(true);
+
+    api
+      .post(apiUrl(ApiEndpoints.plugin_supplier_part_update, supplierPart.pk))
+      .then((response) => {
+        if (response.data?.task_id) {
+          // Offloaded to the background worker
+          setUpdateTaskId(response.data.task_id);
+          return;
+        }
+
+        // No worker running: the update has already run within the request
+        const success = !!response.data?.success;
+
+        notifications.show({
+          title: success
+            ? t`Supplier part updated`
+            : t`Supplier part could not be updated`,
+          message: success
+            ? t`Data was updated from the supplier`
+            : t`Check the server log for details`,
+          color: success ? 'green' : 'red'
+        });
+
+        setUpdating(false);
+        refreshInstance();
+      })
+      .catch((error) => {
+        showApiErrorMessage({
+          error: error,
+          title: t`Update failed`
+        });
+        setUpdating(false);
+      });
+  }, [api, supplierPart?.pk, updating, refreshInstance]);
 
   const supplierPartActions = useMemo(() => {
     return [
       <AdminButton model={ModelType.supplierpart} id={supplierPart.pk} />,
-      <BarcodeActionDropdown
-        model={ModelType.supplierpart}
-        pk={supplierPart.pk}
-        hash={supplierPart.barcode_hash}
-        perm={user.hasChangeRole(UserRoles.purchase_order)}
-      />,
+      ...featureActions,
       <OptionsActionDropdown
         tooltip={t`Supplier Part Actions`}
         actions={[
@@ -321,6 +224,25 @@ export default function SupplierPartDetail() {
             hidden: !user.hasChangeRole(UserRoles.purchase_order),
             onClick: () => editSupplierPart.open()
           }),
+          {
+            name: t`Update Availability`,
+            tooltip: t`Manually record the quantity available from the supplier`,
+            icon: <IconPackages color='blue' />,
+            // Only offered when no plugin can update this supplier part
+            hidden:
+              !canUpdate ||
+              !updateInfo.isSuccess ||
+              !!updateInfo.data?.can_update,
+            onClick: () => editAvailability.open()
+          },
+          {
+            name: t`Update from Supplier`,
+            tooltip: t`Fetch the latest stock and pricing data from the supplier`,
+            icon: <IconCloudDownload color='blue' />,
+            hidden: !canUpdate || !updateInfo.data?.can_update,
+            disabled: updating,
+            onClick: updateFromSupplier
+          },
           DeleteItemAction({
             hidden: !user.hasDeleteRole(UserRoles.purchase_order),
             onClick: () => deleteSupplierPart.open()
@@ -328,15 +250,36 @@ export default function SupplierPartDetail() {
         ]}
       />
     ];
-  }, [user, supplierPart]);
+  }, [
+    featureActions,
+    user,
+    supplierPart,
+    canUpdate,
+    updateInfo.data,
+    updateInfo.isSuccess,
+    updating,
+    updateFromSupplier
+  ]);
 
-  const supplierPartFields = useSupplierPartFields({});
+  const supplierPartFields = useSupplierPartFields({ editing: true });
 
   const editSupplierPart = useEditApiFormModal({
     url: ApiEndpoints.supplier_part_list,
     pk: supplierPart?.pk,
     title: t`Edit Supplier Part`,
     fields: supplierPartFields,
+    onFormSuccess: refreshInstance
+  });
+
+  // Manually record the supplier's availability (also sets the "updated" date)
+  const editAvailability = useEditApiFormModal({
+    url: ApiEndpoints.supplier_part_list,
+    pk: supplierPart?.pk,
+    title: t`Update Availability`,
+    fields: {
+      available: {}
+    },
+    successMessage: t`Availability updated`,
     onFormSuccess: refreshInstance
   });
 
@@ -349,10 +292,14 @@ export default function SupplierPartDetail() {
     }
   });
 
+  const duplicateSupplierPartFields = useSupplierPartFields({
+    duplicateSupplierPartId: supplierPart?.pk
+  });
+
   const duplicateSupplierPart = useCreateApiFormModal({
     url: ApiEndpoints.supplier_part_list,
     title: t`Add Supplier Part`,
-    fields: supplierPartFields,
+    fields: duplicateSupplierPartFields,
     initialData: {
       ...supplierPart
     },
@@ -377,11 +324,13 @@ export default function SupplierPartDetail() {
     return [
       <DetailsBadge
         label={t`Inactive`}
+        tooltip={t`This supplier part is inactive`}
         color='red'
         visible={supplierPart.active == false}
       />,
       <DetailsBadge
         label={`${t`In Stock`}: ${formatDecimal(supplierPart.in_stock)}`}
+        tooltip={t`Quantity of this supplier part in stock`}
         color={'green'}
         visible={
           supplierPart?.active &&
@@ -392,12 +341,14 @@ export default function SupplierPartDetail() {
       />,
       <DetailsBadge
         label={t`No Stock`}
+        tooltip={t`There is no stock available for this supplier part`}
         color={'red'}
         visible={supplierPart.active && supplierPart.in_stock == 0}
         key='no_stock'
       />,
       <DetailsBadge
         label={`${t`On Order`}: ${formatDecimal(supplierPart.on_order)}`}
+        tooltip={t`Quantity on order from outstanding purchase orders`}
         color='blue'
         visible={supplierPart.on_order > 0}
         key='on_order'
@@ -410,14 +361,19 @@ export default function SupplierPartDetail() {
       {deleteSupplierPart.modal}
       {duplicateSupplierPart.modal}
       {editSupplierPart.modal}
+      {editAvailability.modal}
       <InstanceDetail
         query={instanceQuery}
         requiredRole={UserRoles.purchase_order}
       >
         <Stack gap='xs'>
           <PageDetail
+            model={ModelType.supplierpart}
+            id={supplierPart.pk}
             title={t`Supplier Part`}
-            subtitle={`${supplierPart.SKU} - ${supplierPart?.part_detail?.name}`}
+            subtitle={[supplierPart.SKU, supplierPart.part_detail?.name]
+              .filter(Boolean)
+              .join(' - ')}
             breadcrumbs={breadcrumbs}
             lastCrumb={[
               {

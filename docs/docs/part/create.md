@@ -11,7 +11,7 @@ To create or import a part, navigate to the *Parts* view in the user interface, 
 {{ image("part/new_parts_dropdown.png", "Add parts dropdown") }}
 
 !!! info "Permissions"
-    If the user does not have "create" permission for the *Part* permission group, the *Add Parts* menu will not be available.
+    If the user does not have the *add* permission for the *Parts* [role](../concepts/permissions.md#roles), the *Add Parts* menu will not be available.
 
 ## Create Part Form
 
@@ -20,7 +20,7 @@ New parts can be created manually by selecting the *Create Part* option from the
 {{ image("part/part_create_form.png", "New part form") }}
 
 
-Fill out the required part attributes and then press *Submit* to create the new part. If there are any form errors, you must fix these before the form can be successfully submitted.
+Fill out the required attributes and then press *Submit* to create the new part. If there are any form errors, you must fix these before the form can be successfully submitted.
 
 Once the form is completed, the browser window is redirected to the new part detail page.
 
@@ -33,6 +33,9 @@ If this setting is enabled, the following elements are available in the form:
 {{ image("part/part_initial_stock.png", "Initial stock") }}
 
 Checking the *Create Initial Stock* form input then allows the creation of an initial quantity of stock for the new part.
+
+!!! info "Permissions"
+    Creating initial stock requires the *add* permission for the *Stock Items* role. This section is not displayed for users without this permission.
 
 ### Supplier Options
 
@@ -48,7 +51,7 @@ If the *Add Supplier Data* option is checked, then supplier part and manufacture
 
 Parts can be imported from an external file, by selecting the *Import from File* option.
 
-This action opens the [data import wizard](../settings/import.md), which steps the user through the process of importing parts from the selected file.
+This action opens the [data import wizard](../concepts/data_import.md), which steps the user through the process of importing parts from the selected file.
 
 ## Import from Supplier
 
@@ -85,4 +88,4 @@ In addition to the primary methods for creating or importing part data, the foll
 
 - [Via the REST API](../api/index.md)
 - [Using the Python library](../api/python/index.md)
-- [Within the Admin interface](../settings/admin.md)
+- [Within the Database Admin interface](../settings/db_admin.md)

@@ -29,3 +29,9 @@ dist-ssr
 /playwright/.cache/
 /.nyc_output/
 /coverage/
+/flakiness-report/
+/report/
+/blob-report/
+
+# Report generation
+stats.html

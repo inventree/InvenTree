@@ -10,31 +10,13 @@ Certain stock item status codes will restrict the availability of the stock item
 
 Below is the list of available stock status codes and their meaning:
 
-| Status | Description | Available |
-| ----------- | ----------- | --- |
-| <span class='badge inventree success'>OK</span> | Stock item is healthy, nothing wrong to report | <span class='badge inventree success'>Yes</span> |
-| <span class='badge inventree warning'>Attention needed</span> | Stock item hasn't been checked or tested yet | <span class='badge inventree success'>Yes</span> |
-| <span class='badge inventree warning'>Damaged</span> | Stock item is not functional in its present state | <span class='badge inventree success'>Yes</span> |
-| <span class='badge inventree danger'>Destroyed</span> | Stock item has been destroyed | <span class='badge inventree danger'>No</span> |
-| <span class='badge inventree'>Lost</span> | Stock item has been lost | <span class='badge inventree danger'>No</span> |
-| <span class='badge inventree danger'>Rejected</span> | Stock item did not pass the quality control standards | <span class='badge inventree danger'>No</span> |
-| <span class='badge inventree info'>Quarantined</span> | Stock item has been intentionally isolated and it unavailable | <span class='badge inventree danger'>No</span> |
+{{ statuscodes("StockStatus") }}
+
+Of these, only *OK*, *Attention needed*, *Damaged* and *Returned* count as "available" stock - the remainder are excluded from availability calculations.
 
 The *status* of a given stock item is displayed on the stock item detail page:
 
 {{ image("stock/stock_status_label.png", title="Stock status label") }}
-
-**Source Code**
-
-Refer to the source code for the Stock status codes:
-
-::: stock.status_codes.StockStatus
-    options:
-        show_bases: False
-        show_root_heading: False
-        show_root_toc_entry: False
-        show_source: True
-        members: []
 
 ### Custom Status Codes
 
@@ -49,3 +31,18 @@ The default status code for any newly created Stock Item is <span class='badge i
 To update the status code for an individual stock item, open the *Edit Stock Item* dialog and then select the required status code in the *Status* field
 
 {{ image("stock/stock_status_edit.png", title="Edit stock item status") }}
+
+### Update Multiple Items
+
+To update the status of multiple stock items at once, select the stock items in a stock table, and then select *Change Status* from the *Stock Actions* menu above the table. Select the new status (and optionally enter a note):
+
+{{ image("stock/stock_status_edit_multiple.png", title="Change status of multiple stock items") }}
+
+When the form is submitted, the status of each selected stock item is updated. Stock items which already have the selected status are not changed. Each change is recorded in the [stock tracking history](./tracking.md) of the stock item.
+
+### Update Status During Stock Adjustment
+
+The status of a stock item can also be changed as part of a [stock adjustment](./adjust.md#additional-row-options). When counting, adding, removing or transferring stock, each row of the adjustment form provides an option to set a new status for that stock item.
+
+!!! info "Availability"
+    Stock items located in a stock location marked as [Exclude from Stock](./index.md#exclude-from-stock) are not counted as available, regardless of their status.

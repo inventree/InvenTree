@@ -16,6 +16,7 @@ import {
 
 import type { AuthProvider } from '@lib/types/Auth';
 import { t } from '@lingui/core/macro';
+import { useLocation } from 'react-router';
 import { ProviderLogin } from '../../functions/auth';
 
 import type { JSX } from 'react';
@@ -34,7 +35,13 @@ const brandIcons: { [key: string]: JSX.Element } = {
   microsoft: <IconBrandAzure />
 };
 
+function getBrandIcon(provider: AuthProvider) {
+  return brandIcons[provider.id] || <IconLogin />;
+}
+
 export function SsoButton({ provider }: Readonly<{ provider: AuthProvider }>) {
+  const location = useLocation();
+
   return (
     <Tooltip
       label={t`You will be redirected to the provider for further actions.`}
@@ -42,14 +49,10 @@ export function SsoButton({ provider }: Readonly<{ provider: AuthProvider }>) {
       <Button
         leftSection={getBrandIcon(provider)}
         radius='xl'
-        component='a'
-        onClick={() => ProviderLogin(provider)}
+        onClick={() => void ProviderLogin(provider, 'login', location?.state)}
       >
         {provider.name}
       </Button>
     </Tooltip>
   );
-}
-function getBrandIcon(provider: AuthProvider) {
-  return brandIcons[provider.id] || <IconLogin />;
 }

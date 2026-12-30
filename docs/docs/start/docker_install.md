@@ -10,7 +10,7 @@ The following guide provides a streamlined production InvenTree installation, wi
     This guide assumes that you have already installed [Docker](https://www.docker.com/) and [Docker Compose](https://docs.docker.com/compose/). If you have not yet installed Docker, please refer to the [official installation guide](https://docs.docker.com/get-docker/).
 
 !!! info "Starting Point"
-    This setup guide should be considered a *starting point* - your particular production requirements vary from the example shown here.
+    This setup guide should be considered a *starting point* - your particular production requirements may vary from the example shown here.
 
 !!! tip "Docker Theory"
     Refer to the [docker theory section](./docker.md) for more information about how our docker installation works under the hood.
@@ -68,32 +68,26 @@ The first step is to edit the environment variables, located in the `.env` file.
 Perform the initial database setup by running the following command:
 
 ```bash
-docker compose run --rm inventree-server invoke update
+{{ invoke("update", "docker") }}
 ```
 
 This command performs the following steps:
 
-- Ensure required python packages are installed
-- Create a new (empty) database
-- Perform the required schema updates to create the required database tables
-- Update translation files
-- Update required static files
+- Ensures that the required python packages are installed
+- Creates the required database tables
+- Updates the required static files
+
+The (empty) database itself is created automatically, when the database container is started for the first time.
 
 ### Create Administrator Account
 
 If you are creating the initial database, you need to create an admin (superuser) account for the database. Run the command below, and follow the prompts:
 
 ```
-docker compose run inventree-server invoke superuser
+{{ invoke("superuser", "docker") }}
 ```
 
-Alternatively, admin account details can be specified in the `.env` file, removing the need for this manual step:
-
-| Variable | Description |
-| --- | --- |
-| INVENTREE_ADMIN_USER | Admin account username |
-| INVENTREE_ADMIN_PASSWORD | Admin account password |
-| INVENTREE_ADMIN_EMAIL | Admin account email address |
+Alternatively, admin account details can be specified using environment variables, or in the `.env` file, removing the need for this manual step. Refer to the [configuration documentation](./config.md#administrator-account) for more information.
 
 !!! warning "Scrub Account Data"
     Ensure that the admin account credentials are removed from the `.env` file after the first run, for security.
@@ -106,66 +100,17 @@ Now that the database has been created, migrations applied, and you have created
 docker compose up -d
 ```
 
-This command launches the following containers:
-
-- `inventree-db` - [PostgreSQL database](./processes.md#database)
-- `inventree-server` - [InvenTree web server](./processes.md#web-server)
-- `inventree-worker` - [Background worker](./processes.md#background-worker)
-- `inventree-proxy` - [Caddy reverse proxy](./processes.md#proxy-server)
-- `inventree-cache` - [Redis cache](./processes.md#cache-server)
+This command launches each of the [InvenTree containers](./docker.md#containers).
 
 !!! success "Up and Running!"
-    You should now be able to view the InvenTree login screen at [http://inventree.localhost](http://inventree.localhost) (or whatever custom domain you have configured in the `.env` file).
+    You should now be able to view the InvenTree login screen at [http://localhost](http://localhost) (or the `INVENTREE_SITE_URL` address which you have configured in the `.env` file).
 
 !!! tip "External Access"
-    Note that `http://inventree.localhost` will only be available from the machine you are running the code on. To make it accessible externally, change `INVENTREE_SITE_URL` to a host address which can be accessed by other computers on your network.
+    Note that `http://localhost` will only be available from the machine you are running the code on, and InvenTree only responds to the exact address specified by `INVENTREE_SITE_URL`. To make it accessible externally, change `INVENTREE_SITE_URL` to a host address which can be accessed by other computers on your network.
 
 ## Updating InvenTree
 
-To update your InvenTree installation to the latest version, follow these steps:
-
-### Stop Containers
-
-Stop all running containers as below:
-
-```
-docker compose down
-```
-
-### Update Images
-
-Pull down the latest version of the InvenTree docker image
-
-```
-docker compose pull
-```
-
-This ensures that the InvenTree containers will be running the latest version of the InvenTree source code.
-
-!!! tip "Docker Directory"
-    All `docker compose` commands must be performed in the same directory as the [docker-compose.yml file](#required-files)
-
-!!! info "Tagged Version"
-    If you are targeting a particular "tagged" version of InvenTree, you may wish to edit the `INVENTREE_TAG` variable in the `.env` file before issuing the `docker compose pull` command
-
-### Update Database
-
-Run the following command to ensure that the InvenTree database is updated:
-
-```
-docker compose run --rm inventree-server invoke update
-```
-
-!!! info "Skip Backup"
-    By default, the `invoke update` command performs a database backup. To skip this step, add the `--skip-backup` flag
-
-### Start Containers
-
-Now restart the docker containers:
-
-```
-docker compose up -d
-```
+Refer to the [update guide](./update.md) for instructions on updating InvenTree to a newer version.
 
 ## Data Backup
 
@@ -173,67 +118,64 @@ Database and media files are stored external to the container, in the volume loc
 
 Read more about [data backup](./backup.md).
 
-### Exporting Database as JSON
+To export the database to a JSON file instead, refer to [migrating data](./migrate.md#export-data).
 
-To export the database to an agnostic JSON file, perform the following command:
+## Managing InvenTree
 
-```
-docker compose run --rm inventree-server invoke export-records -f /home/inventree/data/data.json
-```
+Refer to [managing InvenTree](./manage.md) for instructions on starting, stopping and restarting the InvenTree containers, and viewing the logs.
 
-This will export database records to the file `data.json` in your mounted volume directory.
+## Container Health Checks
 
-## Viewing Logs
+The production [docker-compose.yml]({{ sourcefile("contrib/container/docker-compose.yml", raw=True) }}) file defines health checks for each service. These checks allow Docker (and external monitoring tools) to detect when a container is running but not functioning correctly — for example, when the background worker process has stalled while the container remains up.
 
-To view the logs for the InvenTree container(s), use the following command:
+Health checks also control service startup order. Dependent services wait until upstream containers report a healthy status before starting.
 
-```bash
-docker compose logs
-```
+### Service Checks
 
-To view the logs for a specific container, use the following command:
+| Container | Health Check | Startup Dependency |
+| --- | --- | --- |
+| `inventree-db` | PostgreSQL `pg_isready` | None |
+| `inventree-cache` | `redis-cli ping` | None |
+| `inventree-server` | `{{ invoke("server-health") }}` against `http://localhost:${INVENTREE_WEB_PORT:-8000}` | Database and cache must be healthy |
+| `inventree-worker` | `{{ invoke("worker-health") }}` | Web server must be healthy |
+| `inventree-proxy` | `wget --spider` to `http://127.0.0.1:9090/api/system/health/` | Web server and worker must be healthy |
 
-```bash
-docker compose logs <container-name>
-```
+!!! info "Health Endpoint"
+    The reverse-proxy health check probes the InvenTree [health endpoint](./manage.md#external-monitoring) through Caddy on port `9090`.
 
-e.g.
+### View Container Health
 
-```bash
-docker compose logs inventree-server
-```
-
-You can also "follow" the logs in real time, using the `-f` flag:
+To inspect the health status of running containers:
 
 ```bash
-docker compose logs -f
+docker compose ps
 ```
+
+Healthy containers display `(healthy)` in the status column. For detailed health check history, inspect the container directly:
+
+```bash
+docker inspect inventree-server
+```
+
+Look for the `Health` section in the output.
+
+### Manual Health Checks
+
+To run the web server and background worker health checks manually, refer to [health checks](./manage.md#health-checks).
 
 ## Further Configuration
 
 ### Check your security posture
 
-It is recommended to check the [threat modelling inputs](../concepts/threat_model.md) to ensure that your InvenTree installation is set up in the way that it is assumed in the software design.
+It is recommended to check the [threat modelling inputs](../project/threat_model.md) to ensure that your InvenTree installation is set up in the way that it is assumed in the software design.
 
-### Custom Domain
+### Domain, HTTPS and Ports
 
-By default, the InvenTree server is accessible at [http://inventree.localhost](http://inventree.localhost). If you wish to use a custom domain, you can edit the `.env` environment file to specify the domain name.
+Refer to the [proxy server](./processes.md#proxy-server) documentation for the following instructions:
 
-Look for the `INVENTREE_SITE_URL` variable, and set it to the desired domain name.
-
-!!! tip "Configuration Options"
-    There are a number of other environment variables which can be set to customize the InvenTree installation. Refer to the [configuration documentation](./config.md) for more information.
-
-### SSL Configuration
-
-The provided `Caddyfile` configuration file is setup to enable [Automatic HTTPS](https://caddyserver.com/docs/automatic-https) "out of the box". All you have to do is specify a `https://` URL in the `INVENTREE_SITE_URL` variable.
-
-
-The [Caddy](./docker.md#ssl-certificates) container will automatically generate SSL certificates for your domain.
-
-#### Persistent Files
-
-Any persistent files generated by the Caddy container (such as certificates, etc) will be stored in the `caddy` directory within the external volume.
+- [Change the site address](./config.md#site-url), to use a custom domain
+- [Enable HTTPS](./processes.md#enable-https)
+- [Change the port](./processes.md#change-the-port) which is used to access InvenTree
 
 ### Web Server Bind Address
 
@@ -241,30 +183,24 @@ By default, the Dockerized InvenTree web server binds to all available network i
 This can be adjusted using the following environment variables:
 
 | Environment Variable | Default |
-| --- | --- | --- | --- |
-| INVENTREE_WEB_ADDR | 0.0.0.0 |
-| INVENTREE_WEB_PORT | 8000 |
+| --- | --- |
+| `INVENTREE_WEB_ADDR` | 0.0.0.0 |
+| `INVENTREE_WEB_PORT` | 8000 |
 
 These variables are combined in the [Dockerfile]({{ sourcefile("contrib/container/Dockerfile") }}) to build the bind string passed to the InvenTree server on startup.
+
+!!! warning "Internal Port Only"
+    `INVENTREE_WEB_PORT` controls the port used *internally* between the `inventree-server` (gunicorn) and `inventree-proxy` (Caddy) containers. It is not the port that other machines on your network connect to, and in most cases should be left at its default value of `8000`. To change the external port, refer to [change the port](./processes.md#change-the-port).
 
 !!! tip "IPv6 Support"
     To enable IPv6/Dual Stack support, set `INVENTREE_WEB_ADDR` to `[::]` when you create/start the container.
 
 ### Demo Dataset
 
-To quickly get started with a [demo dataset](../demo.md), you can run the following command:
+To load the InvenTree demo dataset into a new installation, refer to the [demo dataset](../demo.md#local-setup) documentation.
 
-```
-docker compose run --rm inventree-server invoke dev.setup-test -i
-```
-
-This will install the InvenTree demo dataset into your instance.
-
-To start afresh (and completely remove the existing database), run the following command:
-
-```
-docker compose run --rm inventree-server invoke dev.delete-data
-```
+!!! danger "Data Loss"
+    Loading the demo dataset deletes all existing data.
 
 ## Install custom packages
 
@@ -273,11 +209,9 @@ To install custom packages to your docker image, a custom docker image can be bu
 <details><summary>docker-compose.yml changes</summary>
 
 ```diff
-diff --git a/docker-compose.yml b/docker-compose.yml
-index 8adee63..dc3993c 100644
 --- a/docker-compose.yml
 +++ b/docker-compose.yml
-@@ -69,7 +69,14 @@ services:
+@@ -87,7 +87,14 @@
      # Uses gunicorn as the web server
      inventree-server:
          # If you wish to specify a particular InvenTree version, do so here
@@ -290,19 +224,19 @@ index 8adee63..dc3993c 100644
 +          target: production
 +          args:
 +            INVENTREE_TAG: ${INVENTREE_TAG:-stable}
+         container_name: inventree-server
          # Only change this port if you understand the stack.
-         # If you change this you have to change:
-         # - the proxy settings (on two lines)
-@@ -88,7 +95,8 @@ services:
+         expose:
+@@ -119,7 +126,8 @@
      # Background worker process handles long-running or periodic tasks
      inventree-worker:
          # If you wish to specify a particular InvenTree version, do so here
 -        image: inventree/inventree:${INVENTREE_TAG:-stable}
 +        image: inventree/inventree:${INVENTREE_TAG:-stable}-custom
 +        pull_policy: never
-         command: invoke worker
+         container_name: inventree-worker
+         command: {{ invoke("worker") }}
          depends_on:
-             - inventree-server
 ```
 
 </details>
@@ -316,8 +250,10 @@ ARG INVENTREE_TAG
 
 FROM inventree/inventree:${INVENTREE_TAG} as production
 
-# Install whatever dependency is needed here (e.g. git)
-RUN apk add --no-cache git
+# Install whatever dependency is needed here (e.g. a system package, and a python package)
+RUN apt-get update && apt-get install -y --no-install-recommends cups-client && \
+    rm -rf /var/lib/apt/lists/*
+RUN pip install --user --no-cache-dir django-storages[google]
 ```
 
 </details>
@@ -330,21 +266,28 @@ And if additional, development packages are needed e.g. just for building a whee
 ARG INVENTREE_TAG
 
 # prebuild stage - needs a lot of build dependencies
-# make sure, the alpine and python version matches the version used in the inventree base image
-FROM python:3.11-alpine3.18 as prebuild
+# make sure the debian and python version matches the version used in the inventree base image
+FROM python:3.14-slim-trixie as prebuild
 
-# Install whatever development dependency is needed (e.g. cups-dev, gcc, the musl-dev build tools and the pip pycups package)
-RUN apk add --no-cache cups-dev gcc musl-dev && \
+# Install whatever development dependency is needed (e.g. the cups headers, the build tools and the pip pycups package)
+RUN apt-get update && apt-get install -y --no-install-recommends libcups2-dev build-essential && \
     pip install --user --no-cache-dir pycups
 
 # production image - only install the cups shared library
 FROM inventree/inventree:${INVENTREE_TAG} as production
 
 # Install e.g. shared library later available in the final image
-RUN apk add --no-cache cups-libs
+RUN apt-get update && apt-get install -y --no-install-recommends libcups2 && \
+    rm -rf /var/lib/apt/lists/*
 
 # Copy the pip wheels from the build stage in the production stage
 COPY --from=prebuild /root/.local /root/.local
 ```
 
 </details>
+
+After changing the `Dockerfile`, or before [updating InvenTree](./update.md), build the custom image:
+
+```
+docker compose build --pull
+```

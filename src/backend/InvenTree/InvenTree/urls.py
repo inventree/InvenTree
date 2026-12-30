@@ -16,18 +16,22 @@ from flags.urls import flagged_path
 from oauth2_provider import urls as oauth2_urls
 from sesame.views import LoginView
 
+import audit.api
 import build.api
 import common.api
 import company.api
 import importer.api
+import InvenTree.logging  # noqa: F401 - ensure logging handlers are registered
 import machine.api
 import order.api
 import part.api
 import plugin.api
+import pricing.api
 import report.api
+import scim.api
 import stock.api
 import users.api
-from plugin.urls import get_plugin_urls
+from plugin.urls import get_plugin_urls, get_wellknown_urls
 from web.urls import cui_compatibility_urls
 from web.urls import urlpatterns as platform_urls
 
@@ -39,9 +43,11 @@ from .api import (
     VersionTextView,
     VersionView,
 )
+from .auth_overrides import guard_password_reset_urls
 from .config import get_setting
 from .magic_login import GetSimpleLoginView
-from .views import auth_request
+from .permissions import auth_exempt
+from .views import AccountLoginRedirectView, auth_request
 
 # Set admin header from config or use default
 admin.site.site_header = get_setting(
@@ -52,6 +58,7 @@ admin.site.site_header = get_setting(
 apipatterns = [
     # Global search
     path('admin/', include(common.api.admin_api_urls)),
+    path('audit/', include(audit.api.audit_api_urls)),
     path('bom/', include(part.api.bom_api_urls)),
     path('build/', include(build.api.build_api_urls)),
     path('company/', include(company.api.company_api_urls)),
@@ -60,6 +67,7 @@ apipatterns = [
     path('machine/', include(machine.api.machine_api_urls)),
     path('order/', include(order.api.order_api_urls)),
     path('part/', include(part.api.part_api_urls)),
+    path('pricing/', include(pricing.api.pricing_api_urls)),
     path('report/', include(report.api.report_api_urls)),
     path('search/', APISearchView.as_view(), name='api-search'),
     path('settings/', include(common.api.settings_api_urls)),
@@ -109,7 +117,12 @@ apipatterns = [
             path(
                 '',
                 include(
-                    (build_urlpatterns(Client.BROWSER), 'headless'), namespace='browser'
+                    (
+                        # Password reset views are guarded by the LOGIN_ENABLE_PWD_FORGOT setting
+                        guard_password_reset_urls(build_urlpatterns(Client.BROWSER)),
+                        'headless',
+                    ),
+                    namespace='browser',
                 ),
             ),  # Allauth headless logic (only the browser client is included as we only use sessions based auth there)
         ]),
@@ -127,6 +140,9 @@ apipatterns = [
 
 
 backendpatterns = [
+    # Override the default DRF login view, which does not support MFA
+    # Note: This must be placed *before* the DRF URLs
+    path('auth/login/', auth_exempt(AccountLoginRedirectView.as_view())),
     path(
         'auth/', include('rest_framework.urls', namespace='rest_framework')
     ),  # Used for (DRF) browsable API auth
@@ -136,11 +152,11 @@ backendpatterns = [
     path('accounts/', include('allauth.urls')),
     # OAuth2
     flagged_path('OIDC', 'o/', include(oauth2_urls)),
+    # SCIM 2 provisioning endpoint
+    path('scim/v2/', include(scim.api)),
     path(
-        'accounts/login/',
-        RedirectView.as_view(url=f'/{settings.FRONTEND_URL_BASE}', permanent=False),
-        name='account_login',
-    ),  # Add a redirect for login views
+        'accounts/login/', AccountLoginRedirectView.as_view(), name='account_login'
+    ),  # Redirect for login views; keeps any 'next' parameter through to the SPA
     path('anymail/', include('anymail.urls')),  # Emails
 ]
 
@@ -152,6 +168,9 @@ if settings.INVENTREE_ADMIN_ENABLED:
     urlpatterns += [
         path(f'{admin_url}/error_log/', include('error_report.urls')),
         path(f'{admin_url}/doc/', include('django.contrib.admindocs.urls')),
+        # Override the default admin login view, which does not support MFA
+        # Note: This must be placed *before* the admin site URLs
+        path(f'{admin_url}/login/', auth_exempt(AccountLoginRedirectView.as_view())),
         path(f'{admin_url}/', admin.site.urls, name='inventree-admin'),
     ]
 
@@ -165,6 +184,9 @@ urlpatterns += platform_urls
 # Append custom plugin URLs (if custom plugin support is enabled)
 if settings.PLUGINS_ENABLED:
     urlpatterns.append(get_plugin_urls())
+
+# Append well-known URLs
+urlpatterns.append(get_wellknown_urls())
 
 # Server running in "DEBUG" mode?
 if settings.DEBUG:

@@ -1,19 +1,20 @@
 import { platform, release } from 'node:os';
 import { codecovVitePlugin } from '@codecov/vite-plugin';
+import babel from '@rolldown/plugin-babel';
 import { vanillaExtractPlugin } from '@vanilla-extract/vite-plugin';
 import react from '@vitejs/plugin-react';
 import license from 'rollup-plugin-license';
 import { defineConfig } from 'vite';
 import istanbul from 'vite-plugin-istanbul';
 
-import { __INVENTREE_VERSION_INFO__ } from './version-info';
+import { __INVENTREE_VERSION_INFO__ } from './version-info.ts';
 
 // Detect if the current environment is WSL
 // Required for enabling file system polling
 const IS_IN_WSL = platform().includes('WSL') || release().includes('WSL');
 
 if (IS_IN_WSL) {
-  console.log('WSL detected: using polling for file system events');
+  console.debug('WSL detected: using polling for file system events');
 }
 
 // Output directory for the built files
@@ -26,11 +27,8 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     plugins: [
-      react({
-        babel: {
-          plugins: ['macros']
-        }
-      }),
+      react(),
+      babel({ plugins: ['@lingui/babel-plugin-lingui-macro'] }),
       vanillaExtractPlugin(),
       license({
         sourcemap: true,
@@ -47,7 +45,7 @@ export default defineConfig(({ command, mode }) => {
       }),
       istanbul({
         include: ['src/*', 'lib/*'],
-        exclude: ['node_modules', 'test/'],
+        exclude: ['node_modules/', 'playwright/', 'tests/'],
         extension: ['.js', '.ts', '.tsx'],
         requireEnv: true
       }),
@@ -63,7 +61,30 @@ export default defineConfig(({ command, mode }) => {
     build: {
       manifest: true,
       outDir: OUTPUT_DIR,
-      sourcemap: true
+      sourcemap: true,
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            // Automatic chunking otherwise emits dozens of tiny (<1kB) shared
+            // chunks - e.g. one per icon - and loading even a single page
+            // requires many of them. Over HTTP/1.1 these queue behind the
+            // browser's per-host connection limit, delaying the initial
+            // render. Group the shared vendor modules into fewer chunks.
+            groups: [
+              {
+                name: 'icons',
+                test: /node_modules[\\/]@tabler[\\/]icons-react/,
+                minShareCount: 2
+              },
+              {
+                name: 'mantine',
+                test: /node_modules[\\/]@mantine[\\/](core|hooks)/,
+                minShareCount: 2
+              }
+            ]
+          }
+        }
+      }
     },
     resolve: {
       alias: {
@@ -90,7 +111,8 @@ export default defineConfig(({ command, mode }) => {
       }
     },
     define: {
-      ...__INVENTREE_VERSION_INFO__
+      ...__INVENTREE_VERSION_INFO__,
+      'process.env.NODE_ENV': JSON.stringify(mode)
     }
   };
 });

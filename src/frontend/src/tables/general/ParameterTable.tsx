@@ -1,8 +1,8 @@
+import { RowDeleteAction, RowEditAction } from '@lib/components/RowActions';
+import useTable from '@lib/hooks/UseTable';
 import {
   ApiEndpoints,
   ModelType,
-  RowDeleteAction,
-  RowEditAction,
   YesNoButton,
   apiUrl,
   formatDecimal
@@ -12,8 +12,16 @@ import type { TableColumn } from '@lib/types/Tables';
 import { t } from '@lingui/core/macro';
 import { IconFileUpload, IconPlus } from '@tabler/icons-react';
 import { useCallback, useMemo, useState } from 'react';
-import ImporterDrawer from '../../components/importer/ImporterDrawer';
 import { ActionDropdown } from '../../components/items/ActionDropdown';
+import {
+  DateColumn,
+  DescriptionColumn,
+  NoteColumn,
+  UserColumn
+} from '../../components/tables/ColumnRenderers';
+import { UserFilter } from '../../components/tables/Filter';
+import { InvenTreeTable } from '../../components/tables/InvenTreeTable';
+import { TableHoverCard } from '../../components/tables/TableHoverCard';
 import { useParameterFields } from '../../forms/CommonForms';
 import { dataImporterSessionFields } from '../../forms/ImporterForms';
 import {
@@ -21,17 +29,8 @@ import {
   useDeleteApiFormModal,
   useEditApiFormModal
 } from '../../hooks/UseForm';
-import { useTable } from '../../hooks/UseTable';
+import { useImporterState } from '../../states/ImporterState';
 import { useUserState } from '../../states/UserState';
-import {
-  DateColumn,
-  DescriptionColumn,
-  NoteColumn,
-  UserColumn
-} from '../ColumnRenderers';
-import { UserFilter } from '../Filter';
-import { InvenTreeTable } from '../InvenTreeTable';
-import { TableHoverCard } from '../TableHoverCard';
 
 /**
  * Construct a table listing parameters
@@ -40,13 +39,14 @@ export function ParameterTable({
   modelType,
   modelId,
   allowEdit = true
-}: {
+}: Readonly<{
   modelType: ModelType;
   modelId: number;
   allowEdit?: boolean;
-}) {
+}>) {
   const table = useTable('parameters');
   const user = useUserState();
+  const canDelete = allowEdit && user.hasDeletePermission(modelType);
 
   const tableColumns: TableColumn[] = useMemo(() => {
     return [
@@ -54,7 +54,8 @@ export function ParameterTable({
         accessor: 'template_detail.name',
         switchable: false,
         sortable: true,
-        ordering: 'name'
+        ordering: 'name',
+        filter: 'enabled'
       },
       DescriptionColumn({
         accessor: 'template_detail.description'
@@ -105,6 +106,7 @@ export function ParameterTable({
       UserColumn({
         accessor: 'updated_by_detail',
         ordering: 'updated_by',
+        filter: 'updated_by',
         title: t`Updated By`
       })
     ];
@@ -129,12 +131,7 @@ export function ParameterTable({
   const [selectedParameter, setSelectedParameter] = useState<any | undefined>(
     undefined
   );
-
-  const [importOpened, setImportOpened] = useState<boolean>(false);
-
-  const [selectedSession, setSelectedSession] = useState<number | undefined>(
-    undefined
-  );
+  const openImporter = useImporterState((state) => state.openImporter);
 
   const importSessionFields = useMemo(() => {
     const fields = dataImporterSessionFields({
@@ -154,8 +151,9 @@ export function ParameterTable({
     title: t`Import Parameters`,
     fields: importSessionFields,
     onFormSuccess: (response: any) => {
-      setSelectedSession(response.pk);
-      setImportOpened(true);
+      openImporter(response.pk, {
+        onClose: table.refreshTable
+      });
     }
   });
 
@@ -251,8 +249,8 @@ export function ParameterTable({
         columns={tableColumns}
         props={{
           enableDownload: true,
-          enableBulkDelete: allowEdit != false,
-          enableSelection: allowEdit != false,
+          enableBulkDelete: canDelete,
+          enableSelection: canDelete,
           rowActions: allowEdit == false ? undefined : rowActions,
           tableActions: allowEdit == false ? undefined : tableActions,
           tableFilters: tableFilters,
@@ -260,15 +258,6 @@ export function ParameterTable({
             model_type: modelType,
             model_id: modelId
           }
-        }}
-      />
-      <ImporterDrawer
-        sessionId={selectedSession ?? -1}
-        opened={selectedSession !== undefined && importOpened}
-        onClose={() => {
-          setSelectedSession(undefined);
-          setImportOpened(false);
-          table.refreshTable();
         }}
       />
     </>

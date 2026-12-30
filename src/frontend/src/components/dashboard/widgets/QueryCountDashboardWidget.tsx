@@ -1,19 +1,17 @@
-import { ActionIcon, Anchor, Group, Loader } from '@mantine/core';
+import { ActionIcon, Anchor, Group, RollingNumber } from '@mantine/core';
 import { IconExclamationCircle } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { type ReactNode, useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { type ReactNode, useMemo } from 'react';
+import { Link } from 'react-router';
 
+import { StylishText } from '@lib/components/StylishText';
 import { ModelInformationDict } from '@lib/enums/ModelInformation';
 import type { ModelType } from '@lib/enums/ModelType';
 import { apiUrl } from '@lib/functions/Api';
-import { navigateToLink } from '@lib/functions/Navigation';
 import type { InvenTreeIconType } from '@lib/types/Icons';
-import { useDocumentVisibility } from '@mantine/hooks';
 import { useApi } from '../../../contexts/ApiContext';
 import { InvenTreeIcon } from '../../../functions/icons';
 import { useUserState } from '../../../states/UserState';
-import { StylishText } from '../../items/StylishText';
 import type { DashboardWidgetProps } from '../DashboardWidget';
 
 /**
@@ -32,21 +30,20 @@ function QueryCountWidget({
 }>): ReactNode {
   const api = useApi();
   const user = useUserState();
-  const navigate = useNavigate();
-  const visibility = useDocumentVisibility();
 
   const modelProperties = ModelInformationDict[modelType];
 
   const query = useQuery({
-    queryKey: ['dashboard-query-count', modelType, params, visibility],
-    enabled: user.hasViewPermission(modelType) && visibility === 'visible',
+    queryKey: ['dashboard-query-count', modelType, params],
+    enabled: user.hasViewPermission(modelType),
+    // Do not refetch on window focus, to avoid the count "re-rolling" every time the window is focused
+    // Note: the refetch interval is paused while the window is hidden
+    refetchOnWindowFocus: false,
     refetchOnMount: true,
-    refetchInterval: 10 * 60 * 1000, // 10 minute refetch interval
+    refetchInterval: 10 * 60 * 1000,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 60 * 60 * 1000,
     queryFn: () => {
-      if (visibility !== 'visible') {
-        return null;
-      }
-
       return api
         .get(apiUrl(modelProperties.api_endpoint), {
           params: {
@@ -54,66 +51,69 @@ function QueryCountWidget({
             limit: 1
           }
         })
-        .then((res) => res.data);
+        .then((res) => {
+          return res.data?.count ?? 0;
+        });
     }
   });
 
-  const onFollowLink = useCallback(
-    (event: any) => {
-      if (!query.isFetched) {
-        return;
-      }
+  const url = useMemo(() => {
+    if (!modelProperties.url_overview) {
+      return undefined;
+    }
 
-      if (modelProperties.url_overview) {
-        let url = modelProperties.url_overview;
+    const searchParams = new URLSearchParams();
+    Object.entries(params ?? {}).forEach(([key, value]) => {
+      searchParams.set(key, String(value));
+    });
 
-        if (params) {
-          url += '?';
-          for (const key in params) {
-            url += `${key}=${params[key]}&`;
-          }
-        }
-
-        navigateToLink(url, navigate, event);
-      }
-    },
-    [query.isFetched, modelProperties, params]
-  );
+    const queryString = searchParams.toString();
+    return queryString
+      ? `${modelProperties.url_overview}?${queryString}`
+      : modelProperties.url_overview;
+  }, [modelProperties.url_overview, params]);
 
   const result: ReactNode = useMemo(() => {
-    if (query.isFetching) {
-      return <Loader size='xs' />;
-    } else if (query.isError) {
+    if (query.isError) {
       return (
         <ActionIcon color='red' variant='transparent' size='lg'>
           <IconExclamationCircle />
         </ActionIcon>
       );
     } else {
-      return <StylishText size='xl'>{query.data?.count ?? '-'}</StylishText>;
+      return (
+        // Display the cached count while refetching: the number only rolls when the value changes
+        <RollingNumber value={query.data ?? 0} fz='20px' />
+      );
     }
-  }, [query.isFetching, query.isError, query.data]);
+  }, [query.isError, query.data]);
 
-  return (
-    <Anchor href='#' onClick={onFollowLink} underline='never'>
-      <Group
-        gap='xs'
-        wrap='nowrap'
-        justify='space-between'
-        align='center'
-        style={{ height: '100%' }}
-      >
-        <Group gap='xs'>
-          <InvenTreeIcon icon={icon ?? modelProperties.icon} />
-          <StylishText size='md'>{title}</StylishText>
-        </Group>
-        <Group gap='xs' wrap='nowrap' justify='space-apart'>
-          <Group gap='xs' wrap='nowrap' justify='right'>
-            {result}
-          </Group>
+  const content = (
+    <Group
+      gap='xs'
+      wrap='nowrap'
+      justify='space-between'
+      align='center'
+      style={{ height: '100%' }}
+    >
+      <Group gap='xs'>
+        <InvenTreeIcon icon={icon ?? modelProperties.icon} />
+        <StylishText size='md'>{title}</StylishText>
+      </Group>
+      <Group gap='xs' wrap='nowrap' justify='space-apart'>
+        <Group gap='xs' wrap='nowrap' justify='right'>
+          {result}
         </Group>
       </Group>
+    </Group>
+  );
+
+  return url ? (
+    <Anchor component={Link} to={url} underline='never'>
+      {content}
     </Anchor>
+  ) : (
+    content
   );
 }
 
@@ -125,6 +125,7 @@ export default function QueryCountDashboardWidget({
   title,
   description,
   modelType,
+  icon,
   enabled = true,
   params
 }: {
@@ -132,6 +133,7 @@ export default function QueryCountDashboardWidget({
   title: string;
   description: string;
   modelType: ModelType;
+  icon?: keyof InvenTreeIconType;
   enabled?: boolean;
   params: any;
 }): DashboardWidgetProps {
@@ -143,6 +145,7 @@ export default function QueryCountDashboardWidget({
     modelType: modelType,
     minWidth: 2,
     minHeight: 1,
+    icon: icon,
     render: () => (
       <QueryCountWidget modelType={modelType} title={title} params={params} />
     )

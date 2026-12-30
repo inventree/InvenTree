@@ -9,8 +9,8 @@ from django.utils.translation import gettext_lazy as _
 import structlog
 
 from company.models import Company, ManufacturerPart, SupplierPart
+from generic.models.modelmixins import InvenTreeBarcodeMixin
 from InvenTree.exceptions import log_error
-from InvenTree.models import InvenTreeBarcodeMixin
 from order.models import PurchaseOrder
 from part.models import Part
 from plugin import PluginMixinEnum
@@ -27,6 +27,14 @@ class BarcodeMixin:
 
     ACTION_NAME = ''
 
+    # Order in which barcode plugins are queried when scanning a barcode.
+    # Plugins with a higher priority are queried first, and the first plugin
+    # to return a successful match is used.
+    # Plugins with equal priority are queried in registry order.
+    # Use a negative value for "fallback" plugins which should only be used
+    # when no other plugin can match the barcode.
+    BARCODE_PRIORITY: int = 0
+
     class MixinMeta:
         """Meta options for this mixin."""
 
@@ -42,16 +50,27 @@ class BarcodeMixin:
         """Does this plugin have everything needed to process a barcode."""
         return True
 
-    def scan(self, barcode_data):
+    def scan(self, barcode_data: str, user, **kwargs) -> dict | None:
         """Scan a barcode against this plugin.
 
-        This method is explicitly called from the /scan/ API endpoint,
-        and thus it is expected that any barcode which matches this barcode will return a result.
+        This method is called from the barcode scanning API endpoints
+        (`/api/barcode/`, `/api/barcode/po-allocate/` and `/api/barcode/so-allocate/`).
+        Plugins are queried in order of `BARCODE_PRIORITY`, and the first plugin
+        which returns a successful match is used.
 
-        If this plugin finds a match against the provided barcode, it should return a dict object
-        with the intended result.
+        Arguments:
+            barcode_data: The raw barcode data
+            user (User): The User who scanned the barcode
+            **kwargs (Any): Additional (validated) fields provided to the API endpoint
 
-        Default return value is None
+        Returns:
+            None (or an empty dict) if the barcode does not match.
+                A dict containing an `error` key if the barcode is recognized, but cannot be processed.
+                Otherwise, a dict containing the matched object(s), keyed by model type.
+
+        Raises:
+            PermissionDenied: The error is returned to the client, and no further plugins are queried.
+                Any other exception is logged, and the next plugin is queried.
         """
         return None
 
@@ -60,11 +79,11 @@ class BarcodeMixin:
         """Does this plugin support barcode generation."""
         try:
             # Attempt to call the generate method
-            self.generate(None)  # type: ignore
+            self.generate(None)
         except NotImplementedError:
             # If a NotImplementedError is raised, then barcode generation is not supported
             return False
-        except:
+        except Exception:
             pass
 
         return True
@@ -72,10 +91,19 @@ class BarcodeMixin:
     def generate(self, model_instance: InvenTreeBarcodeMixin) -> str:
         """Generate barcode data for the given model instance.
 
+        This method is only called for the plugin which is selected via the
+        BARCODE_GENERATION_PLUGIN setting.
+
+        A plugin which does not support barcode generation must not override this method
+        (or must raise NotImplementedError). To determine whether a plugin supports barcode
+        generation, this method is called with `model_instance=None` - any exception other
+        than NotImplementedError is taken to mean that generation is supported.
+
         Arguments:
             model_instance: The model instance to generate barcode data for. It is extending the InvenTreeBarcodeMixin.
 
-        Returns: The generated barcode data.
+        Returns:
+            The generated barcode data (str).
         """
         raise NotImplementedError('Generate must be implemented by a plugin')
 
@@ -249,9 +277,11 @@ class SupplierBarcodeMixin(BarcodeMixin):
         """Method to extract barcode fields from barcode data.
 
         This method should return a dict object where the keys are the field names,
-        as per the "standard field names" (defined in the SuppliedBarcodeMixin class).
+        as per the "standard field names" (defined in the SupplierBarcodeMixin class).
 
-        This method *must* be implemented by each plugin
+        This method *must* be implemented by each plugin. It is called for every
+        scanned barcode, so it should return an empty dict (rather than raising an exception)
+        if the barcode data is not in the expected format.
 
         Returns:
             A dict object containing the barcode fields.
@@ -261,7 +291,7 @@ class SupplierBarcodeMixin(BarcodeMixin):
             'extract_barcode_fields must be implemented by each plugin'
         )
 
-    def scan(self, barcode_data: str) -> dict | None:
+    def scan(self, barcode_data: str, user, **kwargs) -> dict | None:
         """Perform a generic 'scan' operation on a supplier barcode.
 
         The supplier barcode may provide sufficient information to match against
@@ -297,7 +327,7 @@ class SupplierBarcodeMixin(BarcodeMixin):
         for k, v in matches.items():
             if v and hasattr(v, 'pk'):
                 has_match = True
-                data[k] = v.format_matched_response()
+                data[k] = v.format_matched_response(user=user)
 
         if not has_match:
             return None
@@ -320,16 +350,16 @@ class SupplierBarcodeMixin(BarcodeMixin):
         location=None,
         auto_allocate: bool = True,
         **kwargs,
-    ) -> dict | None:
+    ) -> dict:
         """Attempt to receive an item against a PurchaseOrder via barcode scanning.
 
         Arguments:
             barcode_data: The raw barcode data
-            user: The User performing the action
-            supplier: The Company object to receive against (or None)
-            purchase_order: The PurchaseOrder object to receive against (or None)
-            line_item: The PurchaseOrderLineItem object to receive against (or None)
-            location: The StockLocation object to receive into (or None)
+            user (User): The User performing the action
+            supplier (Company): The Company object to receive against (or None)
+            purchase_order (PurchaseOrder): The PurchaseOrder object to receive against (or None)
+            line_item (PurchaseOrderLineItem): The PurchaseOrderLineItem object to receive against (or None)
+            location (StockLocation): The StockLocation object to receive into (or None)
             auto_allocate: If True, automatically receive the item (if possible)
 
         Returns:
@@ -344,38 +374,62 @@ class SupplierBarcodeMixin(BarcodeMixin):
         # Extract supplier information
         supplier = supplier or self.get_supplier(cache=True)
 
-        if not supplier:
+        """Construct Debug Response
+        This is returned if a perfect match is not found with the info provided from the barcode
+
+        Response Info:
+            'supplier': get supplier ID
+            'PO': Represented for "Purchase Order", find PO number to supplier
+            'supplier_part': find supplier part info to supplier
+            'no_match': Boolean, did we find a perfect match with info given? False is Yes, True is No
+        """
+        debug_response = {}
+
+        if supplier is None:
             # No supplier information available
-            return None
+            debug_response['supplier'] = None
+        else:
+            debug_response['supplier'] = supplier.name
 
         # Extract purchase order information
         purchase_order = purchase_order or self.get_purchase_order()
 
-        if not purchase_order or purchase_order.supplier != supplier:
+        if purchase_order is None or purchase_order.supplier != supplier:
             # Purchase order does not match supplier
-            return None
+            debug_response['PO'] = None
+        else:
+            debug_response['PO'] = purchase_order.reference
 
         supplier_part = self.get_supplier_part()
 
-        if not supplier_part:
+        if supplier_part is None:
             # No supplier part information available
-            return None
+            debug_response['supplier_part'] = None
+        else:
+            debug_response['supplier_part'] = str(supplier_part.part)
 
         # Attempt to find matching line item
-        if not line_item:
+        if not line_item and purchase_order != None:
             line_items = purchase_order.lines.filter(part=supplier_part)
             if line_items.count() == 1:
                 line_item = line_items.first()
 
-        if not line_item:
-            # No line item information available
-            return None
+        # If Purchase Order or Supplier Part does not exist, throw debug response
+        if debug_response['PO'] is None or debug_response['supplier_part'] is None:
+            debug_response['no_match'] = True
+            return debug_response
+
+        if not line_item or not line_item.part:
+            return {'error': _('No matching line item found'), 'no_match': False}
 
         if line_item.part != supplier_part:
-            return {'error': _('Supplier part does not match line item')}
+            return {
+                'error': _('Supplier part does not match line item'),
+                'no_match': False,
+            }
 
         if line_item.is_completed():
-            return {'error': _('Line item is already completed')}
+            return {'error': _('Line item is already completed'), 'no_match': False}
 
         # Extract location information for the line item
         location = (
@@ -406,7 +460,8 @@ class SupplierBarcodeMixin(BarcodeMixin):
                 'supplier_part': supplier_part.pk,
                 'purchase_order': purchase_order.pk,
                 'location': location.pk if location else None,
-            }
+            },
+            'no_match': False,
         }
 
         if action_required:
@@ -423,7 +478,13 @@ class SupplierBarcodeMixin(BarcodeMixin):
                 response['success'] = _('Received purchase order line item')
             except ValidationError as e:
                 # Pass a ValidationError back to the client
-                response['error'] = e.message
+                # (may be a dict-style error, which has no single 'message' attribute)
+                if hasattr(e, 'messages'):
+                    response['error'] = '; '.join(e.messages)
+                elif hasattr(e, 'message'):
+                    response['error'] = str(e.message)
+                else:
+                    response['error'] = str(e)
             except Exception:
                 # Handle any other exceptions
                 log_error('scan_receive_item', plugin=self.slug)

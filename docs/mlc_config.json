@@ -12,6 +12,9 @@
     ],
     "ignorePatterns": [
         {
+            "pattern": "^\\./schema/[a-z-]+\\.md$"
+        },
+        {
             "pattern": "http://inventree.localhost"
         },
         {
@@ -31,9 +34,6 @@
         },
         {
             "pattern": "https://opensource.org/license/MIT"
-        },
-        {
-            "pattern": "^https://dev.azure.com"
         }
     ]
 }

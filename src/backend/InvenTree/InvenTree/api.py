@@ -6,16 +6,20 @@ from pathlib import Path
 
 from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
-from django.http import JsonResponse
+from django.http import HttpRequest, HttpResponsePermanentRedirect, JsonResponse
 from django.urls import path, reverse
+from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
+from django.views.decorators.csrf import csrf_exempt
 from django.views.generic.base import RedirectView
 
 import structlog
 from django_q.models import OrmQ
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
-from rest_framework import serializers
+from rest_framework import permissions, serializers, viewsets
+from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.generics import GenericAPIView
 from rest_framework.request import clone_request
 from rest_framework.response import Response
@@ -23,19 +27,26 @@ from rest_framework.serializers import ValidationError
 from rest_framework.views import APIView
 
 import InvenTree.config
+import InvenTree.filters
 import InvenTree.permissions
 import InvenTree.version
+from audit.helpers import write_batched
+from common.locales import RegionalLocaleInfo, get_regional_locale_info
 from common.settings import get_global_setting
+from generic.models.modelmixins import InvenTreeMetadataMixin
+from generic.search import get_search_filters, get_search_providers
 from InvenTree import helpers, ready
 from InvenTree.auth_overrides import registration_enabled
 from InvenTree.mixins import ListCreateAPI
+from InvenTree.proof import calculate_proof
+from InvenTree.tasks import batch_offload_tasks
+from plugin.base.event.events import batch_events
 from plugin.serializers import MetadataSerializer
-from users.models import ApiToken
 from users.permissions import check_user_permission, prefetch_rule_sets
 
 from .helpers import plugins_info, str2bool
 from .helpers_email import is_email_configured
-from .mixins import ListAPI, RetrieveUpdateAPI
+from .mixins import ListAPI, RetrieveUpdateAPI, ensure_dict
 from .status import check_system_health, is_worker_running
 from .version import inventreeApiText
 
@@ -226,9 +237,11 @@ class InfoApiSerializer(serializers.Serializer):
     class SettingsSerializer(serializers.Serializer):
         """Serializer for InfoApiSerializer."""
 
+        sso_enabled = serializers.BooleanField()
         sso_registration = serializers.BooleanField()
         registration_enabled = serializers.BooleanField()
         password_forgotten_enabled = serializers.BooleanField()
+        magic_link_enabled = serializers.BooleanField()
 
     class CustomizeSerializer(serializers.Serializer):
         """Serializer for customize field."""
@@ -241,6 +254,9 @@ class InfoApiSerializer(serializers.Serializer):
 
     server = serializers.CharField(read_only=True)
     id = serializers.CharField(read_only=True, allow_null=True)
+    link = serializers.CharField(
+        read_only=True, allow_null=True, help_text='Temporary identity proof'
+    )
     version = serializers.CharField(read_only=True)
     instance = serializers.CharField(read_only=True)
     apiVersion = serializers.IntegerField(read_only=True)  # noqa: N815
@@ -254,6 +270,9 @@ class InfoApiSerializer(serializers.Serializer):
     debug_mode = serializers.BooleanField(read_only=True)
     docker_mode = serializers.BooleanField(read_only=True)
     default_locale = serializers.CharField(read_only=True)
+    default_regional_locale = serializers.CharField(read_only=True)
+    regional_locale_info = serializers.SerializerMethodField()
+
     customize = CustomizeSerializer(read_only=True)
     system_health = serializers.BooleanField(read_only=True)
     database = serializers.CharField(read_only=True)
@@ -262,6 +281,12 @@ class InfoApiSerializer(serializers.Serializer):
     target = serializers.CharField(read_only=True, allow_null=True)
     django_admin = serializers.CharField(read_only=True)
     settings = SettingsSerializer(read_only=True, many=False)
+    """System state details that are mainly for warning purposes and do not require a hard API contract."""
+    system_state = serializers.JSONField(read_only=True)
+
+    def get_regional_locale_info(self, obj) -> RegionalLocaleInfo:
+        """Return calendar conventions for the default regional locale."""
+        return obj['regional_locale_info']
 
 
 class InfoView(APIView):
@@ -277,11 +302,20 @@ class InfoView(APIView):
         return OrmQ.objects.count()
 
     @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                name='link_nonce',
+                type=str,
+                location=OpenApiParameter.QUERY,
+                required=False,
+                description='Nonce for short-term identity proof',
+            )
+        ],
         responses={
             200: OpenApiResponse(
                 response=InfoApiSerializer, description='InvenTree server information'
             )
-        }
+        },
     )
     def get(self, request, *args, **kwargs):
         """Serve current server information."""
@@ -290,6 +324,7 @@ class InfoView(APIView):
             # Might be Token auth - check if so
             is_staff = self.check_auth_header(request)
 
+        locale_info = get_regional_locale_info()
         data = {
             'server': 'InvenTree',
             'id': InvenTree.version.inventree_identifier(),
@@ -297,7 +332,7 @@ class InfoView(APIView):
             'instance': InvenTree.version.inventreeInstanceName(),
             'apiVersion': InvenTree.version.inventreeApiVersion(),
             'worker_running': is_worker_running(),
-            'worker_count': settings.BACKGROUND_WORKER_COUNT,
+            'worker_count': settings.Q_CLUSTER['workers'],
             'worker_pending_tasks': self.worker_pending_tasks(),
             'plugins_enabled': settings.PLUGINS_ENABLED,
             'plugins_install_disabled': settings.PLUGINS_INSTALL_DISABLED,
@@ -305,6 +340,8 @@ class InfoView(APIView):
             'debug_mode': settings.DEBUG,
             'docker_mode': settings.DOCKER,
             'default_locale': settings.LANGUAGE_CODE,
+            'default_regional_locale': locale_info['code'],
+            'regional_locale_info': locale_info,
             'customize': {
                 'logo': helpers.getLogoImage(),
                 'splash': helpers.getSplashScreen(),
@@ -325,29 +362,34 @@ class InfoView(APIView):
             if (is_staff and settings.INVENTREE_ADMIN_ENABLED)
             else None,
             'settings': {
+                'sso_enabled': get_global_setting('LOGIN_ENABLE_SSO'),
                 'sso_registration': registration_enabled('LOGIN_ENABLE_SSO_REG'),
                 'registration_enabled': registration_enabled('LOGIN_ENABLE_REG'),
                 'password_forgotten_enabled': get_global_setting(
                     'LOGIN_ENABLE_PWD_FORGOT'
                 ),
+                'magic_link_enabled': settings.MAGIC_LINK_ENABLED,
+            },
+            'system_state': {
+                'cors_allow_all': settings.CORS_ALLOW_ALL_ORIGINS,
+                'basic_auth_enabled': settings.BASIC_AUTH_ENABLED if is_staff else None,
             },
         }
+        if nonce := request.query_params.get('link_nonce'):
+            data['link'] = calculate_proof(nonce)
 
         return JsonResponse(data)
 
     def check_auth_header(self, request):
         """Check if user is authenticated via a token in the header."""
         from InvenTree.middleware import get_token_from_request
+        from users.authentication import validate_api_token
 
         if token := get_token_from_request(request):
-            # Does the provided token match a valid user?
+            # Check if the token is valid and the user is a staff member
             try:
-                token = ApiToken.objects.get(key=token)
-
-                # Check if the token is active and the user is a staff member
-                if token.active and token.user and token.user.is_staff:
-                    return True
-            except ApiToken.DoesNotExist:
+                return validate_api_token(token).user.is_staff
+            except AuthenticationFailed:
                 pass
 
         return False
@@ -356,7 +398,10 @@ class InfoView(APIView):
 class NotFoundView(APIView):
     """Simple JSON view when accessing an invalid API view."""
 
-    permission_classes = [InvenTree.permissions.AllowAnyOrReadScope]
+    permission_classes = [
+        permissions.IsAuthenticated,
+        InvenTree.permissions.AllowAnyOrReadScope,
+    ]
 
     def not_found(self, request):
         """Return a 404 error."""
@@ -423,23 +468,21 @@ class BulkOperationMixin:
     def get_bulk_queryset(self, request):
         """Return a queryset based on the selection made in the request.
 
-        Selection can be made by providing either:
-
-        - items: A list of primary key values
-        - filters: A dictionary of filter values
+        Selection can be made by providing a list of primary key values,
+        which will be used to filter the queryset.
         """
-        model = self.serializer_class.Meta.model
+        ensure_dict(request.data)
 
         items = request.data.pop('items', None)
-        filters = request.data.pop('filters', None)
         all_filter = request.GET.get('all', None)
 
-        queryset = model.objects.all()
+        # Return the base queryset for this model
+        queryset = self.get_queryset()
 
-        if not items and not filters and all_filter is None:
+        if not items and all_filter is None:
             raise ValidationError({
                 'non_field_errors': _(
-                    'List of items or filters must be provided for bulk operation'
+                    'List of items must be provided for bulk operation'
                 )
             })
 
@@ -455,19 +498,6 @@ class BulkOperationMixin:
             except Exception:
                 raise ValidationError({
                     'non_field_errors': _('Invalid items list provided')
-                })
-
-        if filters:
-            if type(filters) is not dict:
-                raise ValidationError({
-                    'non_field_errors': _('Filters must be provided as a dict')
-                })
-
-            try:
-                queryset = queryset.filter(**filters)
-            except Exception:
-                raise ValidationError({
-                    'non_field_errors': _('Invalid filters provided')
                 })
 
         if all_filter and not helpers.str2bool(all_filter):
@@ -503,11 +533,14 @@ class BulkCreateMixin:
             if len(data) == 0:
                 raise ValidationError({'non_field_errors': _('No data provided')})
 
+            for item in data:
+                ensure_dict(item)
+
             # validate unique together fields
             if unique_create_fields := getattr(self, 'unique_create_fields', None):
                 existing = collections.defaultdict(list)
                 for idx, item in enumerate(data):
-                    key = tuple(item[v] for v in unique_create_fields)
+                    key = tuple(item[v] for v in list(unique_create_fields))
                     existing[key].append(idx)
 
                 unique_errors = [[] for _ in range(len(data))]
@@ -523,7 +556,12 @@ class BulkCreateMixin:
                 if has_unique_errors:
                     raise ValidationError(unique_errors)
 
-            with transaction.atomic():
+            with (
+                transaction.atomic(),
+                batch_events(),
+                batch_offload_tasks(),
+                write_batched(),
+            ):
                 for item in data:
                     serializer = self.get_serializer(data=item)
                     if serializer.is_valid():
@@ -547,7 +585,11 @@ class BulkUpdateMixin(BulkOperationMixin):
 
     Bulk update allows for multiple items to be updated in a single API query,
     rather than using multiple API calls to the various detail endpoints.
+
+    Each instance is validated and saved individually, so that any custom save methods are triggered.
     """
+
+    BULK_ID_FIELD: str = 'pk'
 
     def validate_update(self, queryset, request) -> None:
         """Perform validation right before updating.
@@ -592,19 +634,44 @@ class BulkUpdateMixin(BulkOperationMixin):
         # Perform the update operation
         data = request.data
 
-        n = queryset.count()
+        # Extract the primary key values up-front:
+        # Each instance is re-fetched from the database immediately before it is
+        # updated, as saving one instance may alter database state which other
+        # instances in the queryset depend on (e.g. MPTT tree structure fields).
+        # Saving a stale instance can result in database corruption (and it must
+        # be the *instance* that is fresh - refresh_from_db is not sufficient here,
+        # as MPTT caches original field values when the instance is loaded).
+        pk_values = sorted(queryset.values_list(self.BULK_ID_FIELD, flat=True))
 
-        with transaction.atomic():
+        instance_data = []
+
+        with transaction.atomic(), batch_events(), batch_offload_tasks():
             # Perform object update
             # Note that we do not perform a bulk-update operation here,
             # as we want to trigger any custom post_save methods on the model
-            for instance in queryset:
-                serializer = self.get_serializer(instance, data=data, partial=True)
 
+            # Run validation first
+            for pk in pk_values:
+                try:
+                    instance = queryset.select_for_update(of=('self',)).get(**{
+                        self.BULK_ID_FIELD: pk
+                    })
+                except ObjectDoesNotExist:
+                    raise ValidationError({
+                        'non_field_errors': _(
+                            'Item no longer matches the provided criteria'
+                        )
+                    })
+
+                serializer = self.get_serializer(instance, data=data, partial=True)
                 serializer.is_valid(raise_exception=True)
                 serializer.save()
 
-        return Response({'success': f'Updated {n} items'}, status=200)
+                instance_data.append(serializer.data)
+
+        return Response(
+            {'success': 'Updated multiple items', 'items': instance_data}, status=200
+        )
 
 
 class ParameterListMixin:
@@ -624,23 +691,24 @@ class ParameterListMixin:
         serializer_class = (
             getattr(self, 'serializer_class', None) or self.get_serializer_class()
         )
-
-        model_class = serializer_class.Meta.model
+        model_class = getattr(getattr(serializer_class, 'Meta', None), 'model', None)
 
         # Apply ordering based on query parameter
-        queryset = common.filters.order_by_parameter(
-            queryset, model_class, self.request.query_params.get('ordering', None)
-        )
+        if model_class is not None:
+            ordering = (
+                self.request.query_params.get('ordering', None)
+                if hasattr(self, 'request')
+                else {}
+            )
+            queryset = common.filters.order_by_parameter(
+                queryset, model_class, ordering
+            )
 
         return queryset
 
 
-class BulkDeleteMixin(BulkOperationMixin):
-    """Mixin class for enabling 'bulk delete' operations for various models.
-
-    Bulk delete allows for multiple items to be deleted in a single API query,
-    rather than using multiple API calls to the various detail endpoints.
-    """
+class CommonBulkDeleteMixin(BulkOperationMixin):
+    """Helper for creating bulk delete operation on classic cbv and viewsets."""
 
     def validate_delete(self, queryset, request) -> None:
         """Perform validation right before deletion.
@@ -665,7 +733,7 @@ class BulkDeleteMixin(BulkOperationMixin):
         return queryset
 
     @extend_schema(request=BulkRequestSerializer)
-    def delete(self, request, *args, **kwargs):
+    def _delete(self, request, *args, **kwargs):
         """Perform a DELETE operation against this list endpoint.
 
         Note that the typical DRF list endpoint does not support DELETE,
@@ -679,7 +747,7 @@ class BulkDeleteMixin(BulkOperationMixin):
         # Keep track of how many items we deleted
         n_deleted = queryset.count()
 
-        with transaction.atomic():
+        with transaction.atomic(), batch_events(), batch_offload_tasks():
             # Perform object deletion
             # Note that we do not perform a bulk-delete operation here,
             # as we want to trigger any custom post_delete methods on the model
@@ -687,6 +755,37 @@ class BulkDeleteMixin(BulkOperationMixin):
                 item.delete()
 
         return Response({'success': f'Deleted {n_deleted} items'}, status=200)
+
+
+class BulkDeleteMixin(CommonBulkDeleteMixin):
+    """Mixin class for enabling 'bulk delete' operations for various models.
+
+    Bulk delete allows for multiple items to be deleted in a single API query,
+    rather than using multiple API calls to the various detail endpoints.
+    """
+
+    @extend_schema(request=BulkRequestSerializer)
+    def delete(self, request, *args, **kwargs):
+        """Perform a DELETE operation against this list endpoint.
+
+        Note that the typical DRF list endpoint does not support DELETE,
+        so this method is provided as a custom implementation.
+        """
+        return self._delete(request, *args, **kwargs)
+
+
+class BulkDeleteViewsetMixin(CommonBulkDeleteMixin, viewsets.GenericViewSet):
+    """Mixin class for enabling 'bulk delete' operations for viewsets."""
+
+    @extend_schema(request=BulkRequestSerializer)
+    def bulk_delete(self, request, *args, **kwargs):
+        """Perform a bulk delete operation.
+
+        Provide either a list of ids (via `items`) or a filter (via `filters`) to select the items to be deleted.
+
+        This action is performed attomically, so either all items will be deleted, or none will be deleted.
+        """
+        return self._delete(request, *args, **kwargs)
 
 
 class ListCreateDestroyAPIView(BulkDeleteMixin, ListCreateAPI):
@@ -718,37 +817,11 @@ class APISearchView(GenericAPIView):
 
     def get_result_types(self):
         """Construct a list of search types we can return."""
-        import build.api
-        import company.api
-        import order.api
-        import part.api
-        import stock.api
-
-        return {
-            'build': build.api.BuildList,
-            'company': company.api.CompanyList,
-            'supplier': company.api.CompanyList,
-            'manufacturer': company.api.CompanyList,
-            'customer': company.api.CompanyList,
-            'manufacturerpart': company.api.ManufacturerPartList,
-            'supplierpart': company.api.SupplierPartList,
-            'part': part.api.PartList,
-            'partcategory': part.api.CategoryList,
-            'purchaseorder': order.api.PurchaseOrderList,
-            'returnorder': order.api.ReturnOrderList,
-            'salesorder': order.api.SalesOrderList,
-            'salesordershipment': order.api.SalesOrderShipmentList,
-            'stockitem': stock.api.StockList,
-            'stocklocation': stock.api.StockLocationList,
-        }
+        return get_search_providers()
 
     def get_result_filters(self):
         """Provide extra filtering options for particular search groups."""
-        return {
-            'supplier': {'is_supplier': True},
-            'manufacturer': {'is_manufacturer': True},
-            'customer': {'is_customer': True},
-        }
+        return get_search_filters()
 
     def post(self, request, *args, **kwargs):
         """Perform search query against available models."""
@@ -798,7 +871,10 @@ class APISearchView(GenericAPIView):
                 if type(params) is not dict:
                     continue
 
-                view = cls()
+                is_viewset = issubclass(cls, viewsets.GenericViewSet) or issubclass(
+                    cls, viewsets.ViewSetMixin
+                )
+                view = cls if is_viewset else cls()
 
                 # Override regular query params with specific ones for this search request
                 cloned_request._request.GET = params
@@ -817,7 +893,25 @@ class APISearchView(GenericAPIView):
                     continue
 
                 try:
-                    results[key] = view.list(request, *args, **kwargs).data
+                    if is_viewset:
+                        # use dummy request to call the list method of the viewset
+                        req = HttpRequest()
+                        req.method = 'GET'
+                        req.user = request.user
+                        req.GET = params
+
+                        # Copy META from the original request, so that host/scheme
+                        # information is available (e.g. for pagination links).
+                        # Strip content-length/type, as this is a synthetic GET
+                        # request with no body of its own to parse.
+                        req.META = request.META.copy()
+                        req.META.pop('CONTENT_LENGTH', None)
+                        req.META.pop('CONTENT_TYPE', None)
+
+                        list_method = cls.as_view({'get': 'list'})(req, *args, **kwargs)
+                    else:
+                        list_method = view.list(request, *args, **kwargs)
+                    results[key] = list_method.data
                 except Exception as exc:
                     results[key] = {'error': str(exc)}
 
@@ -831,8 +925,15 @@ class GenericMetadataView(RetrieveUpdateAPI):
     serializer_class = MetadataSerializer
     permission_classes = [InvenTree.permissions.ContentTypePermission]
 
+    # Enforce limited range of lookup fields to prevent arbitrary queryset filtering
+    ALLOWED_LOOKUP_FIELDS = {'pk', 'key'}
+
     def get_permission_model(self):
-        """Return the 'permission' model associated with this view."""
+        """Return the 'permission' model associated with this view.
+
+        Raises:
+            ValidationError: If the model does not exist, or does not support metadata
+        """
         model_name = self.kwargs.get('model', None)
 
         if model_name is None:
@@ -840,18 +941,31 @@ class GenericMetadataView(RetrieveUpdateAPI):
                 "GenericMetadataView called without 'model' URL parameter"
             )  # pragma: no cover
 
-        model = ContentType.objects.filter(model=model_name).first()
+        content_type = ContentType.objects.filter(model=model_name).first()
+
+        # Note: model_class() returns None for a 'stale' content type
+        model = content_type.model_class() if content_type else None
 
         if model is None:
             raise ValidationError(
                 f"GenericMetadataView called with invalid model '{model_name}'"
-            )  # pragma: no cover
+            )
 
-        return model.model_class()
+        if not issubclass(model, InvenTreeMetadataMixin):
+            raise ValidationError(f"Model '{model_name}' does not support metadata")
+
+        return model
 
     def get_queryset(self):
         """Return the queryset for this endpoint."""
         model = self.get_permission_model()
+
+        # An allowed lookup field may still not exist on this particular model
+        if self.lookup_field != 'pk' and not any(
+            field.name == self.lookup_field for field in model._meta.fields
+        ):
+            raise ValidationError(f"Invalid lookup field '{self.lookup_field}'")
+
         return model.objects.all()
 
     def get_serializer(self, *args, **kwargs):
@@ -874,6 +988,17 @@ class GenericMetadataView(RetrieveUpdateAPI):
             'lookup_value' if 'lookup_field' in self.kwargs else 'pk'
         )
         return super().dispatch(request, *args, **kwargs)
+
+    def initial(self, request, *args, **kwargs):
+        """Validate the lookup field before any queryset is touched.
+
+        This runs inside APIView's own exception handling (unlike dispatch(),
+        which runs before it), and *before* permission checks - so an invalid
+        lookup field is rejected without ever executing a query.
+        """
+        if self.lookup_field not in self.ALLOWED_LOOKUP_FIELDS:
+            raise ValidationError(f"Invalid lookup field '{self.lookup_field}'")
+        return super().initial(request, *args, **kwargs)
 
 
 class SimpleGenericMetadataView(GenericMetadataView):
@@ -919,6 +1044,52 @@ class MetadataRedirectView(RedirectView):
         return reverse('api-generic-metadata', args=args, kwargs=_kwargs)
 
 
+class HttpResponsePermanentRedirectPreserveMethod(HttpResponsePermanentRedirect):
+    """Permanent redirect which preserves the request method and body (HTTP 308).
+
+    Unlike a 301 redirect, clients must not change a POST / PUT / PATCH / DELETE
+    request into a GET request when following a 308 redirect.
+    """
+
+    status_code = 308
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class MovedEndpointRedirectView(RedirectView):
+    """Redirect requests for an API endpoint which has moved to a new URL.
+
+    - The redirect target is resolved from the named URL pattern of the new endpoint
+    - The request method and body are preserved (HTTP 308), so that write operations
+      against the old endpoint continue to work
+    - Any query parameters are passed through to the new endpoint
+
+    CSRF protection is not applied here, as this view does not perform any action itself.
+    The target endpoint applies the usual authentication, permission and CSRF checks.
+    """
+
+    query_string = True
+
+    def get(self, request, *args, **kwargs):
+        """Return a method-preserving redirect to the new endpoint."""
+        url = self.get_redirect_url(*args, **kwargs)
+        return HttpResponsePermanentRedirectPreserveMethod(url)
+
+    # All request methods are redirected in the same way
+    post = put = patch = delete = options = head = get
+
+
+def moved_path(route: str, pattern_name: str):
+    """Construct a path which redirects from a legacy API endpoint to its new location.
+
+    Arguments:
+        route: The legacy URL route (relative to the including URL pattern)
+        pattern_name: The name of the URL pattern for the new endpoint
+
+    Note: Any URL kwargs captured by the legacy route are passed to the new URL pattern.
+    """
+    return path(route, MovedEndpointRedirectView.as_view(pattern_name=pattern_name))
+
+
 def meta_path(model, lookup_field: str = 'pk', lookup_field_ref: str = 'pk'):
     """Helper function for constructing metadata path for a given model.
 
@@ -943,3 +1114,43 @@ def meta_path(model, lookup_field: str = 'pk', lookup_field_ref: str = 'pk'):
             lookup_field_ref=lookup_field_ref,
         ),
     )
+
+
+class TreeMixin:
+    """A mixin class for supporting tree-structured data in the API."""
+
+    # Any API view which inherits from this mixin must define a 'model_class' attribute
+    model_class = None
+
+    filter_backends = InvenTree.filters.SEARCH_ORDER_FILTER
+    search_fields = ['name', 'description']
+    ordering_fields = ['level', 'name', 'subcategories']
+    ordering_field_aliases = {'level': ['level', 'name'], 'name': ['name', 'level']}
+    ordering = ['level']
+
+    def filter_queryset(self, queryset):
+        """Filter the queryset, and provide extra support for tree-structured data."""
+        queryset = super().filter_queryset(queryset)
+
+        # If a search term is provided, include all ancestors of matched items in the results
+        if self.request.query_params.get('search', '').strip():
+            ancestors = self.model_class.objects.get_queryset_ancestors(
+                queryset, include_self=True
+            )
+            queryset = queryset | ancestors
+
+        # If a specific ID is provided to "expand_to", include all ancestors and siblings
+        if expand_to := self.request.query_params.get('expand_to'):
+            try:
+                target = self.model_class.objects.get(pk=int(expand_to))
+                target_ancestors = target.get_ancestors(include_self=True)
+                queryset = queryset | target_ancestors
+
+                # We also want to include the "sibling" nodes of the expanded item
+                siblings = target.get_siblings(include_self=True)
+                queryset = queryset | siblings
+
+            except (self.model_class.DoesNotExist, ValueError):
+                pass
+
+        return queryset.distinct()

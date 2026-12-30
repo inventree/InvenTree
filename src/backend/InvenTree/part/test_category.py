@@ -43,8 +43,8 @@ class CategoryTest(TestCase):
         self.assertTrue(self.electronics.has_children)
         self.assertTrue(self.mechanical.has_children)
 
-        self.assertEqual(len(self.electronics.children.all()), 3)
-        self.assertEqual(len(self.mechanical.children.all()), 1)
+        self.assertEqual(self.electronics.children.count(), 3)
+        self.assertEqual(self.mechanical.children.count(), 1)
 
     def test_unique_children(self):
         """Test the 'unique_children' functionality."""
@@ -449,7 +449,15 @@ class CategoryTest(TestCase):
         # All parts should have been deleted
         self.assertEqual(Part.objects.filter(category=C32).count(), 10)
 
-        # Now, delete C32 and delete all parts underneath
+        # Active parts cannot be deleted - so neither can the category (with its parts)
+        with self.assertRaises(ValidationError):
+            C32.delete(delete_parts=True)
+
+        C32.refresh_from_db()
+        self.assertEqual(Part.objects.filter(category=C32).count(), 10)
+
+        # Now, deactivate the parts, delete C32 and delete all parts underneath
+        Part.objects.filter(category=C32).update(active=False)
         C32.delete(delete_parts=True)
 
         # 10 parts should have been deleted from the database

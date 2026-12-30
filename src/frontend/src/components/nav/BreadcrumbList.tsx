@@ -1,17 +1,9 @@
-import {
-  ActionIcon,
-  Anchor,
-  Breadcrumbs,
-  Group,
-  Paper,
-  Text
-} from '@mantine/core';
+import { ActionIcon, Anchor, Breadcrumbs, Group, Text } from '@mantine/core';
 import { IconMenu2 } from '@tabler/icons-react';
 import { useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router';
 
 import { identifierString } from '@lib/functions/Conversion';
-import { getBaseUrl, navigateToLink } from '@lib/functions/Navigation';
 
 export type Breadcrumb = {
   icon?: React.ReactNode;
@@ -29,10 +21,6 @@ export function BreadcrumbList({
   breadcrumbs: Breadcrumb[];
   navCallback?: () => void;
 }>) {
-  const navigate = useNavigate();
-
-  const baseUrl = useMemo(() => getBaseUrl(), []);
-
   const elements = useMemo(() => {
     // Limit to 7 active elements
     if (breadcrumbs.length > 7) {
@@ -47,41 +35,60 @@ export function BreadcrumbList({
   }, [breadcrumbs]);
 
   return (
-    <Paper p='7' radius='xs' shadow='xs'>
-      <Group gap='xs'>
-        {navCallback && (
-          <ActionIcon
-            key='nav-breadcrumb-action'
-            aria-label='nav-breadcrumb-action'
-            onClick={navCallback}
-            variant='transparent'
-          >
-            <IconMenu2 />
-          </ActionIcon>
-        )}
-        <Breadcrumbs key='breadcrumbs' separator='>'>
-          {elements.map((breadcrumb, index) => {
+    <Group
+      gap='xs'
+      wrap='nowrap'
+      align='center'
+      style={{ flex: 1, minWidth: 0 }}
+    >
+      {navCallback && (
+        <ActionIcon
+          key='nav-breadcrumb-action'
+          aria-label='nav-breadcrumb-action'
+          onClick={navCallback}
+          variant='transparent'
+        >
+          <IconMenu2 />
+        </ActionIcon>
+      )}
+      <Breadcrumbs key='breadcrumbs' separator='>'>
+        {elements.map((breadcrumb, index) => {
+          const content = (
+            <Group gap={4} align='center'>
+              {breadcrumb.icon}
+              <Text size='sm'>{breadcrumb.name}</Text>
+            </Group>
+          );
+          const ariaLabel = `breadcrumb-${index}-${identifierString(
+            breadcrumb.name
+          )}`;
+
+          if (breadcrumb.url === '#') {
             return (
-              <Anchor
+              <Group
                 key={`${index}-${breadcrumb.name}`}
-                href={`/${baseUrl}${breadcrumb.url}`}
-                aria-label={`breadcrumb-${index}-${identifierString(
-                  breadcrumb.name
-                )}`}
-                onClick={(event: any) =>
-                  breadcrumb.url &&
-                  navigateToLink(breadcrumb.url, navigate, event)
-                }
+                gap={4}
+                align='center'
+                aria-label={ariaLabel}
               >
-                <Group gap={4}>
-                  {breadcrumb.icon}
-                  <Text size='sm'>{breadcrumb.name}</Text>
-                </Group>
-              </Anchor>
+                {breadcrumb.icon}
+                <Text size='sm'>{breadcrumb.name}</Text>
+              </Group>
             );
-          })}
-        </Breadcrumbs>
-      </Group>
-    </Paper>
+          }
+
+          return (
+            <Anchor
+              key={`${index}-${breadcrumb.name}`}
+              component={Link}
+              to={breadcrumb.url}
+              aria-label={ariaLabel}
+            >
+              {content}
+            </Anchor>
+          );
+        })}
+      </Breadcrumbs>
+    </Group>
   );
 }

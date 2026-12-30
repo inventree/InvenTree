@@ -9,11 +9,10 @@ For complicated plugins it makes sense to add unit tests the code to ensure that
 
 For plugin testing the following environment variables must be set to True:
 
-| Name | Function | Value |
-| ---- | -------- | ----- |
-| INVENTREE_PLUGINS_ENABLED | Enables the use of 3rd party plugins | True |
-| INVENTREE_PLUGIN_TESTING | Enables enables all plugins no matter of their active state in the db or built-in flag | True |
-| INVENTREE_PLUGIN_TESTING_SETUP | Enables the url mixin | True |
+{{ configtable() }}
+{{ configsetting("INVENTREE_PLUGINS_ENABLED") }} Enables the use of 3rd party plugins |
+{{ configsetting("INVENTREE_PLUGIN_TESTING") }} Enables enables all plugins no matter of their active state in the db or built-in flag |
+{{ configsetting("INVENTREE_PLUGIN_TESTING_SETUP") }} Enables the url mixin |
 
 ### Test Program
 
@@ -32,14 +31,14 @@ class TestMyPlugin(InvenTreeTestCase):
 The test can be executed using invoke:
 
 ```
-invoke dev.test -r module.file.class
+{{ invoke("dev.test -r module.file.class") }}
 ```
 
 Plugins are usually installed outside of the InventTree directory, e.g. in .local/lib/...
 I that case module must be omitted.
 
 ```
-invoke dev.test -r plugin_directory.test_plugin_name.TestMyPlugin
+{{ invoke("dev.test -r plugin_directory.test_plugin_name.TestMyPlugin") }}
 ```
 
 ### Simple Example

@@ -15,7 +15,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { apiUrl } from '@lib/functions/Api';
-import type { ApiFormFieldType } from '@lib/types/Forms';
+import type { ApiFormFieldSet, ApiFormFieldType } from '@lib/types/Forms';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useApi } from '../../contexts/ApiContext';
 import type { ImportSessionState } from '../../hooks/UseImportSession';
@@ -77,9 +77,11 @@ function ImporterColumn({
 
 function ImporterDefaultField({
   fieldName,
+  customField,
   session
 }: {
   fieldName: string;
+  customField?: ApiFormFieldType | null;
   session: ImportSessionState;
 }) {
   const api = useApi();
@@ -162,21 +164,79 @@ function ImporterDefaultField({
       };
     }
 
+    if (customField) {
+      def = {
+        ...def,
+        ...customField
+      };
+    }
+
     return def;
-  }, [fieldName, session.availableFields, session.fieldDefaults]);
+  }, [fieldName, session.availableFields, session.fieldDefaults, customField]);
 
   return (
     fieldDef && <StandaloneField fieldDefinition={fieldDef} hideLabels={true} />
   );
 }
 
+function ImporterLookupFieldSelector({
+  column,
+  session
+}: Readonly<{ column: any; session: ImportSessionState }>) {
+  const api = useApi();
+
+  const fieldDef = session.availableFields[column.field];
+  const lookupFields: string[] = fieldDef?.lookup_fields ?? [];
+
+  const [selected, setSelected] = useState<string>(column.lookup_field ?? '');
+
+  useEffect(() => {
+    setSelected(column.lookup_field ?? '');
+  }, [column.lookup_field]);
+
+  if (lookupFields.length === 0) {
+    return null;
+  }
+
+  const options = [
+    { value: '', label: t`Auto` },
+    ...lookupFields.map((f: string) => ({ value: f, label: f }))
+  ];
+
+  const onChange = useCallback(
+    (value: string | null) => {
+      const next = value ?? '';
+      api
+        .patch(
+          apiUrl(ApiEndpoints.import_session_column_mapping_list, column.pk),
+          { lookup_field: next || null }
+        )
+        .then(() => setSelected(next))
+        .catch(() => {});
+    },
+    [column.pk]
+  );
+
+  return (
+    <Select
+      aria-label={`import-lookup-field-${column.field}`}
+      data={options}
+      value={selected}
+      onChange={onChange}
+      size='sm'
+    />
+  );
+}
+
 function ImporterColumnTableRow({
   session,
   column,
+  customField,
   options
 }: Readonly<{
   session: ImportSessionState;
   column: any;
+  customField?: ApiFormFieldType | null;
   options: any;
 }>) {
   return (
@@ -200,26 +260,45 @@ function ImporterColumnTableRow({
         <ImporterColumn column={column} options={options} />
       </Table.Td>
       <Table.Td>
-        <ImporterDefaultField fieldName={column.field} session={session} />
+        <ImporterLookupFieldSelector column={column} session={session} />
+      </Table.Td>
+      <Table.Td>
+        <ImporterDefaultField
+          fieldName={column.field}
+          session={session}
+          customField={customField}
+        />
       </Table.Td>
     </Table.Tr>
   );
 }
 
 export default function ImporterColumnSelector({
-  session
+  session,
+  customFields
 }: Readonly<{
   session: ImportSessionState;
+  customFields?: ApiFormFieldSet | null;
 }>) {
   const api = useApi();
 
   const [errorMessage, setErrorMessage] = useState<string>('');
 
+  // Prevent the mapping from being submitted multiple times
+  const [submitting, setSubmitting] = useState<boolean>(false);
+
   const acceptMapping = useCallback(() => {
+    if (submitting) {
+      return;
+    }
+
     const url = apiUrl(
       ApiEndpoints.import_session_accept_fields,
       session.sessionId
     );
+
+    setSubmitting(true);
+    setErrorMessage('');
 
     api
       .post(url)
@@ -228,8 +307,11 @@ export default function ImporterColumnSelector({
       })
       .catch((error) => {
         setErrorMessage(error.response?.data?.error ?? t`An error occurred`);
+      })
+      .finally(() => {
+        setSubmitting(false);
       });
-  }, [session.sessionId]);
+  }, [session.sessionId, submitting]);
 
   const columnOptions: any[] = useMemo(() => {
     return [
@@ -249,7 +331,13 @@ export default function ImporterColumnSelector({
         <Group grow justify='apart'>
           <Text size='lg'>{t`Mapping data columns to database fields`}</Text>
           <Space />
-          <Button color='green' variant='filled' onClick={acceptMapping}>
+          <Button
+            color='green'
+            variant='filled'
+            onClick={acceptMapping}
+            loading={submitting}
+            disabled={submitting}
+          >
             <Group>
               <IconCheck />
               {t`Accept Column Mapping`}
@@ -268,6 +356,7 @@ export default function ImporterColumnSelector({
             <Table.Th>{t`Database Field`}</Table.Th>
             <Table.Th>{t`Field Description`}</Table.Th>
             <Table.Th>{t`Imported Column`}</Table.Th>
+            <Table.Th>{t`Lookup Field`}</Table.Th>
             <Table.Th>{t`Default Value`}</Table.Th>
           </Table.Tr>
         </Table.Thead>
@@ -279,6 +368,7 @@ export default function ImporterColumnSelector({
                 session={session}
                 column={column}
                 options={columnOptions}
+                customField={customFields?.[column.field] || null}
               />
             );
           })}

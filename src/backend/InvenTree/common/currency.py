@@ -12,6 +12,7 @@ from moneyed import CURRENCIES
 
 import InvenTree.helpers
 import InvenTree.ready
+from common.signals import post_currency_change
 
 logger = structlog.get_logger('inventree')
 
@@ -99,24 +100,14 @@ def after_change_currency(setting) -> None:
     - Update exchange rates
     - Recalculate prices for all parts
     """
-    import InvenTree.ready
-    import InvenTree.tasks
-
     if InvenTree.ready.isImportingData():
         return
 
     if not InvenTree.ready.canAppAccessDatabase():
         return
 
-    from part import tasks as part_tasks
-
-    # Immediately update exchange rates
-    InvenTree.tasks.update_exchange_rates(force=True)
-
-    # Offload update of part prices to a background task
-    InvenTree.tasks.offload_task(
-        part_tasks.check_missing_pricing, force_async=True, group='pricing'
-    )
+    # trigger signal
+    post_currency_change.send(setting)
 
 
 def validate_currency_codes(value):
@@ -162,12 +153,20 @@ def currency_exchange_plugins() -> Optional[list]:
 def get_price(
     instance,
     quantity,
-    moq=True,
-    multiples=True,
-    currency=None,
+    moq: bool = True,
+    multiples: bool = True,
+    currency: Optional[str] = None,
     break_name: str = 'price_breaks',
 ):
     """Calculate the price based on quantity price breaks.
+
+    Arguments:
+        instance: The model instance which contains the price break information
+        quantity: The quantity to calculate the price for
+        moq: If True, then minimum order quantity will be observed (CURRENTLY NOT IMPLEMENTED)
+        multiples: If True, then order multiples will be observed
+        currency: The currency code to use for the calculation (default is None)
+        break_name: The name of the price break field on the instance (default is 'price_breaks')
 
     - Don't forget to add in flat-fee cost (base_cost field)
     - If MOQ (minimum order quantity) is required, bump quantity
@@ -185,7 +184,7 @@ def get_price(
         return None
 
     # Check if quantity is fraction and disable multiples
-    multiples = quantity % 1 == 0
+    multiples = multiples and (quantity % 1 == 0)
 
     # Order multiples
     if multiples:
@@ -230,6 +229,6 @@ def get_price(
     quantity = decimal.Decimal(f'{quantity}')
 
     if pb_found:
-        cost = pb_cost * quantity
+        cost = decimal.Decimal(pb_cost) * quantity
         return InvenTree.helpers.normalize(cost + instance.base_cost)
     return None

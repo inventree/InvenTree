@@ -10,16 +10,16 @@ import {
   Tooltip,
   useMantineColorScheme
 } from '@mantine/core';
-import { IconEdit } from '@tabler/icons-react';
+import { IconEdit, IconInfoCircle } from '@tabler/icons-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { Boundary } from '@lib/components/Boundary';
 import { ModelInformationDict } from '@lib/enums/ModelInformation';
 import { ModelType } from '@lib/enums/ModelType';
 import { apiUrl } from '@lib/functions/Api';
-import type { Setting } from '@lib/types/Settings';
+import { type Setting, SettingFlag } from '@lib/types/Settings';
 import { api } from '../../App';
 import { vars } from '../../theme';
-import { Boundary } from '../Boundary';
 import { RenderInstance } from '../render/Instance';
 
 type ConfirmResult = {
@@ -159,16 +159,29 @@ function SettingValue({
       );
     default:
       return valueText ? (
-        <Group gap='xs' justify='right'>
+        <Group gap='xs' justify='right' wrap='nowrap' miw={0}>
           <Space />
-          <Button
-            aria-label={`edit-setting-${setting.key}`}
-            variant='subtle'
-            disabled={setting.read_only}
-            onClick={editSetting}
+          <Tooltip
+            label={valueText}
+            multiline
+            maw={400}
+            openDelay={500}
+            position='top-end'
+            style={{ overflowWrap: 'anywhere' }}
           >
-            {valueText}
-          </Button>
+            <Button
+              aria-label={`edit-setting-${setting.key}`}
+              variant='subtle'
+              disabled={setting.read_only}
+              onClick={editSetting}
+              maw='100%'
+              styles={{ label: { minWidth: 0 } }}
+            >
+              <Text component='span' inherit truncate='end' lh='normal'>
+                {valueText}
+              </Text>
+            </Button>
+          </Tooltip>
         </Group>
       ) : (
         <Button
@@ -205,10 +218,27 @@ export function SettingItem({
       colorScheme === 'light' ? vars.colors.gray[1] : vars.colors.gray[9];
   }
 
+  const [flagText, flagColor] = useMemo(() => {
+    if (!setting.flags || setting.flags.length === 0) {
+      return ['', ''];
+    }
+
+    if (setting.flags.includes(SettingFlag.SECURITY)) {
+      return [t`Security relevant setting`, vars.colors.red[7]];
+    }
+    if (setting.flags.includes(SettingFlag.TOGGLE)) {
+      return [
+        t`Function Toggle - effects system behavior and/or feature visibility`,
+        vars.colors.blue[7]
+      ];
+    }
+    return ['', ''];
+  }, [setting.flags]);
+
   return (
     <Paper style={style}>
-      <Group justify='space-between' p='3'>
-        <Stack gap='2' p='4px'>
+      <Group justify='space-between' p='3' wrap='nowrap'>
+        <Stack gap='2' p='4px' style={{ flex: 1, minWidth: 0 }}>
           <Text>
             {setting.name}
             {setting.required ? ' *' : ''}
@@ -216,10 +246,22 @@ export function SettingItem({
           <Text size='xs'>{setting.description}</Text>
         </Stack>
         <Boundary label={`setting-value-${setting.key}`}>
-          <Group gap='xs' justify='right'>
+          <Group
+            gap='xs'
+            justify='right'
+            wrap='nowrap'
+            miw={0}
+            maw='50%'
+            style={{ flexShrink: 0 }}
+          >
             {setting.confirm && (
               <Tooltip label={t`This setting requires confirmation`}>
                 <IconEdit color={vars.colors.yellow[7]} size={16} />
+              </Tooltip>
+            )}
+            {flagText && (
+              <Tooltip label={flagText}>
+                <IconInfoCircle color={flagColor} size={16} />
               </Tooltip>
             )}
             <SettingValue

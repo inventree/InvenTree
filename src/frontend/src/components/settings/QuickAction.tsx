@@ -10,6 +10,7 @@ import {
 } from '@tabler/icons-react';
 
 import { ApiEndpoints } from '@lib/index';
+import { docLinks } from '../../defaults/links';
 import {
   projectCodeFields,
   useCustomStateFields
@@ -27,7 +28,7 @@ interface ActionItem {
   action: () => void;
 }
 
-function ActionGrid({ items }: { items: ActionItem[] }) {
+function ActionGrid({ items }: Readonly<{ items: ActionItem[] }>) {
   const slides = items.map((image) => (
     <Paper shadow='xs' p='sm' withBorder>
       <Group justify='space-between' wrap='nowrap'>
@@ -86,11 +87,7 @@ export const QuickAction = () => {
       description: t`Report a bug or request a feature on GitHub`,
       icon: <IconBrandGithub />,
       buttonText: t`Open Issue`,
-      action: () =>
-        window.open(
-          'https://github.com/inventree/inventree/issues/new',
-          '_blank'
-        )
+      action: () => window.open(`${docLinks.bug}/new`, '_blank')
     },
     {
       id: '1',

@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { type NavigateFunction, useNavigate } from 'react-router';
 
 import { ActionButton } from '@lib/components/ActionButton';
 import { AddItemButton } from '@lib/components/AddItemButton';
@@ -9,56 +9,73 @@ import { ModelType } from '@lib/enums/ModelType';
 import { UserRoles } from '@lib/enums/Roles';
 import { apiUrl } from '@lib/functions/Api';
 import { getDetailUrl } from '@lib/functions/Navigation';
+import useTable from '@lib/hooks/UseTable';
 import type { TableFilter } from '@lib/types/Filters';
 import type { StockOperationProps } from '@lib/types/Forms';
 import type { TableColumn } from '@lib/types/Tables';
+import { RenderInlineModel } from '../../components/render/Instance';
+import {
+  DateColumn,
+  DescriptionColumn,
+  EffectiveOwnerColumn,
+  IPNColumn,
+  LocationColumn,
+  PartColumn,
+  ProjectCodeColumn,
+  StatusColumn,
+  StockColumn
+} from '../../components/tables/ColumnRenderers';
+import {
+  BatchFilter,
+  CreatedAfterFilter,
+  CreatedBeforeFilter,
+  HasBatchCodeFilter,
+  HasProjectCodeFilter,
+  InStockFilter,
+  IncludeVariantsFilter,
+  IsSerializedFilter,
+  ManufacturerFilter,
+  OwnedByMeFilter,
+  ProjectCodeFilter,
+  SerialFilter,
+  SerialGTEFilter,
+  SerialLTEFilter,
+  StatusFilterOptions,
+  StockOwnerFilter,
+  SupplierFilter,
+  TagsFilter,
+  UpdatedAfterFilter,
+  UpdatedBeforeFilter
+} from '../../components/tables/Filter';
+import { InvenTreeTable } from '../../components/tables/InvenTreeTable';
 import OrderPartsWizard from '../../components/wizards/OrderPartsWizard';
 import { formatCurrency, formatPriceRange } from '../../defaults/formatters';
 import { useStockFields } from '../../forms/StockForms';
 import { InvenTreeIcon } from '../../functions/icons';
 import { useCreateApiFormModal } from '../../hooks/UseForm';
 import { useStockAdjustActions } from '../../hooks/UseStockAdjustActions';
-import { useTable } from '../../hooks/UseTable';
 import { useGlobalSettingsState } from '../../states/SettingsStates';
 import { useUserState } from '../../states/UserState';
-import {
-  DateColumn,
-  DescriptionColumn,
-  IPNColumn,
-  LocationColumn,
-  PartColumn,
-  StatusColumn,
-  StockColumn
-} from '../ColumnRenderers';
-import {
-  BatchFilter,
-  HasBatchCodeFilter,
-  InStockFilter,
-  IncludeVariantsFilter,
-  IsSerializedFilter,
-  ManufacturerFilter,
-  SerialFilter,
-  SerialGTEFilter,
-  SerialLTEFilter,
-  StatusFilterOptions,
-  SupplierFilter
-} from '../Filter';
-import { InvenTreeTable } from '../InvenTreeTable';
 
 /**
  * Construct a list of columns for the stock item table
  */
 function stockItemTableColumns({
   showLocation,
-  showPricing
+  showPricing,
+  showConsumedBy,
+  navigate
 }: {
   showLocation: boolean;
   showPricing: boolean;
+  showConsumedBy: boolean;
+  navigate: NavigateFunction;
 }): TableColumn[] {
   return [
     PartColumn({
       accessor: 'part',
-      part: 'part_detail'
+      part: 'part_detail',
+      filter: ['active']
     }),
     IPNColumn({}),
     {
@@ -74,17 +91,47 @@ function stockItemTableColumns({
       accessor: '',
       title: t`Stock`,
       sortable: true,
-      ordering: 'stock'
+      ordering: 'stock',
+      filter: [
+        'available',
+        'allocated',
+        'consumed',
+        'installed',
+        'in_stock',
+        'sent_to_customer'
+      ]
     }),
     StatusColumn({ model: ModelType.stockitem }),
     {
+      accessor: 'consumed_by_detail.reference',
+      title: t`Consumed By`,
+      sortable: false,
+      hidden: !showConsumedBy,
+      render: (record: any) =>
+        record.consumed_by_detail ? (
+          <RenderInlineModel
+            primary={record.consumed_by_detail.reference}
+            url={getDetailUrl(ModelType.build, record.consumed_by_detail.pk)}
+            navigate={navigate}
+          />
+        ) : null
+    },
+    {
       accessor: 'batch',
       sortable: true,
-      copyable: true
+      copyable: true,
+      filter: ['has_batch_code', 'batch']
     },
     LocationColumn({
       hidden: !showLocation,
       accessor: 'location_detail'
+    }),
+    EffectiveOwnerColumn({
+      inheritedLabel: t`Inherited from location`,
+      defaultVisible: false
+    }),
+    ProjectCodeColumn({
+      defaultVisible: false
     }),
     {
       accessor: 'purchase_order',
@@ -143,21 +190,29 @@ function stockItemTableColumns({
       sortable: true,
       defaultVisible: false
     },
-
+    DateColumn({
+      title: t`Created`,
+      accessor: 'creation_date',
+      sortable: true,
+      filter: ['created_before', 'created_after']
+    }),
+    DateColumn({
+      title: t`Last Updated`,
+      accessor: 'updated',
+      filter: ['updated_before', 'updated_after']
+    }),
     DateColumn({
       title: t`Expiry Date`,
       accessor: 'expiry_date',
       hidden: !useGlobalSettingsState.getState().isSet('STOCK_ENABLE_EXPIRY'),
-      defaultVisible: false
-    }),
-    DateColumn({
-      title: t`Last Updated`,
-      accessor: 'updated'
+      defaultVisible: false,
+      filter: ['stale', 'expiry_before', 'expiry_after']
     }),
     DateColumn({
       accessor: 'stocktake_date',
       title: t`Stocktake Date`,
-      sortable: true
+      sortable: true,
+      filter: ['has_stocktake', 'stocktake_before', 'stocktake_after']
     })
   ];
 }
@@ -273,18 +328,10 @@ function stockItemTableFilters({
       type: 'date',
       active: enableExpiry
     },
-    {
-      name: 'updated_before',
-      label: t`Updated Before`,
-      description: t`Show items updated before this date`,
-      type: 'date'
-    },
-    {
-      name: 'updated_after',
-      label: t`Updated After`,
-      description: t`Show items updated after this date`,
-      type: 'date'
-    },
+    UpdatedBeforeFilter(),
+    UpdatedAfterFilter(),
+    CreatedBeforeFilter(),
+    CreatedAfterFilter(),
     {
       name: 'stocktake_before',
       label: t`Stocktake Before`,
@@ -298,10 +345,27 @@ function stockItemTableFilters({
       type: 'date'
     },
     {
+      name: 'has_stocktake',
+      label: t`Has Stocktake Date`,
+      description: t`Show items which have a stocktake date`
+    },
+    {
       name: 'external',
       label: t`External Location`,
       description: t`Show items in an external location`
-    }
+    },
+    {
+      name: 'exclude_from_stock',
+      label: t`Exclude from Stock`,
+      description: t`Show items in a location excluded from stock calculations`
+    },
+    StockOwnerFilter(),
+    OwnedByMeFilter(),
+    HasProjectCodeFilter({
+      description: t`Show stock items with an assigned project code`
+    }),
+    ProjectCodeFilter(),
+    TagsFilter({ modelType: ModelType.stockitem })
   ];
 }
 
@@ -313,6 +377,7 @@ export function StockItemTable({
   allowAdd = false,
   showLocation = true,
   showPricing = true,
+  showConsumedBy = false,
   allowReturn = false,
   initialFilters,
   defaultInStock = true,
@@ -322,6 +387,7 @@ export function StockItemTable({
   allowAdd?: boolean;
   showLocation?: boolean;
   showPricing?: boolean;
+  showConsumedBy?: boolean;
   allowReturn?: boolean;
   defaultInStock?: boolean | null;
   initialFilters?: TableFilter[];
@@ -352,6 +418,7 @@ export function StockItemTable({
   });
 
   const user = useUserState();
+  const navigate = useNavigate();
 
   const settings = useGlobalSettingsState();
 
@@ -360,15 +427,15 @@ export function StockItemTable({
     [settings]
   );
 
-  const navigate = useNavigate();
-
   const tableColumns = useMemo(
     () =>
       stockItemTableColumns({
         showLocation: showLocation ?? true,
-        showPricing: showPricing ?? true
+        showPricing: showPricing ?? true,
+        showConsumedBy,
+        navigate
       }),
-    [showLocation, showPricing]
+    [showLocation, showPricing, showConsumedBy, navigate, settings]
   );
 
   const tableFilters: TableFilter[] = useMemo(
@@ -376,13 +443,12 @@ export function StockItemTable({
       stockItemTableFilters({
         enableExpiry: stockExpiryEnabled
       }),
-    [stockExpiryEnabled]
+    [stockExpiryEnabled, settings]
   );
 
   const stockOperationProps: StockOperationProps = useMemo(() => {
     return {
       items: table.selectedRecords,
-      model: ModelType.stockitem,
       refresh: () => {
         table.clearSelectedRecords();
         table.refreshTable();
@@ -396,6 +462,7 @@ export function StockItemTable({
   const newStockItemFields = useStockFields({
     create: true,
     partId: params.part,
+    locationId: params.location,
     supplierPartId: params.supplier_part,
     pricing: params.pricing,
     modalId: 'add-stock-item'
@@ -407,17 +474,13 @@ export function StockItemTable({
     modalId: 'add-stock-item',
     fields: newStockItemFields,
     initialData: {
-      part: params.part,
-      location: params.location
+      part: params.part
     },
     follow: params.openNewStockItem ?? true,
     table: table,
-    onFormSuccess: (response: any) => {
-      // Returns a list that may contain multiple serialized stock items
-      // Navigate to the first result
-      navigate(getDetailUrl(ModelType.stockitem, response[0].pk));
-    },
-    successMessage: t`Stock item serialized`
+    modelType: ModelType.stockitem,
+    successMessage: t`Stock item created`,
+    keepOpenOption: true
   });
 
   const [partsToOrder, setPartsToOrder] = useState<any[]>([]);
@@ -428,7 +491,8 @@ export function StockItemTable({
 
   const stockAdjustActions = useStockAdjustActions({
     formProps: stockOperationProps,
-    return: allowReturn
+    return: allowReturn,
+    changeBatch: true
   });
 
   const tableActions = useMemo(() => {
@@ -481,6 +545,7 @@ export function StockItemTable({
           modelType: ModelType.stockitem,
           params: {
             ...params,
+            ...(showConsumedBy ? { consumed_by_detail: true } : {}),
             part_detail: true,
             location_detail: true,
             supplier_part_detail: true

@@ -27,7 +27,7 @@ Barcodes can be linked with the following data model types:
 
 - [Part](../part/index.md#part)
 - [Stock Item](../stock/index.md#stock-item)
-- [Stock Location](../stock/index.md#stock-location)
+- [Stock Location](../stock/index.md#stock-locations)
 - [Supplier Part](../purchasing/supplier.md#supplier-parts)
 - [Purchase Order](../purchasing/purchase_order.md#purchase-orders)
 - [Sales Order](../sales/sales_order.md#sales-orders)
@@ -69,6 +69,12 @@ To access this page, select *Scan Barcode* from the main navigation menu:
 {{ image("barcode/barcode_nav_menu.png", "Barcode menu item") }}
 {{ image("barcode/barcode_scan_page.png", "Barcode scan page") }}
 
+#### Stock Actions
+
+If all of the selected items are [stock items](../stock/index.md), the *Stock Actions* menu provides access to the [stock adjustment](../stock/adjust.md) actions (such as counting, adding, removing or transferring stock). These actions are only available to users with the *change* permission for stock items.
+
+Stock items cannot be deleted from the scan page. Other model types do not currently support any actions on the scan page.
+
 ## Barcodes in Forms
 
 The InvenTree user interface supports direct scanning of barcodes within certain forms in the web UI. This means that any form field which points to a model which supports barcodes can accept barcode input. If barcode scanning is supported for a particular field, a barcode icon will be displayed next to the input field:
@@ -101,7 +107,7 @@ If enabled, InvenTree can retain logs of the most recent barcode scans. This can
 
 Refer to the [barcode settings](../settings/global.md#barcodes) to enable barcode history logging.
 
-The barcode history can be viewed via the admin panel in the web interface.
+The barcode history can be viewed in the [Admin Center](../settings/admin.md#admin-center) in the web interface.
 
 ## Barcode Settings
 

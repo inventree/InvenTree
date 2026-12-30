@@ -1,6 +1,21 @@
+import type { Page } from '@playwright/test';
 import { createApi } from './api.js';
-import { expect, test } from './baseFixtures.js';
-import { getRowFromCell, loadTab, navigate } from './helpers.js';
+import { expect, generateUUID, test } from './baseFixtures.js';
+import {
+  adminuser,
+  allaccessuser,
+  readeruser,
+  stevenuser
+} from './defaults.js';
+import {
+  clearTableSearch,
+  clickOnRowMenu,
+  getRowFromCell,
+  loadTab,
+  navigate,
+  submitForm,
+  tableSearch
+} from './helpers.js';
 import { doCachedLogin } from './login.js';
 import { setPluginState, setSettingState } from './settings.js';
 
@@ -34,8 +49,7 @@ import { setPluginState, setSettingState } from './settings.js';
 
 test('Settings - User theme', async ({ browser }) => {
   const page = await doCachedLogin(browser, {
-    username: 'allaccess',
-    password: 'nolimits'
+    user: allaccessuser
   });
 
   await page.waitForLoadState('networkidle');
@@ -44,9 +58,9 @@ test('Settings - User theme', async ({ browser }) => {
   await page.getByRole('menuitem', { name: 'User settings' }).click();
 
   // loader
-  await page.getByRole('textbox', { name: 'Loader Type Selector' }).click();
+  await page.getByRole('combobox', { name: 'Loader Type Selector' }).click();
   await page.getByRole('option', { name: 'Oval' }).click();
-  await page.getByRole('textbox', { name: 'Loader Type Selector' }).click();
+  await page.getByRole('combobox', { name: 'Loader Type Selector' }).click();
   await page.getByRole('option', { name: 'Bars' }).click();
 
   // dark / light mode
@@ -82,8 +96,7 @@ test('Settings - User theme', async ({ browser }) => {
 
 test('Settings - User', async ({ browser }) => {
   const page = await doCachedLogin(browser, {
-    username: 'allaccess',
-    password: 'nolimits',
+    user: allaccessuser,
     url: 'settings/user/'
   });
 
@@ -92,7 +105,7 @@ test('Settings - User', async ({ browser }) => {
   await page.getByText('Profile Details').waitFor();
 
   // Language selection
-  await page.getByRole('textbox', { name: 'Select language' }).click();
+  await page.getByRole('combobox', { name: 'Select language' }).click();
   await page.getByRole('option', { name: 'العربية' }).waitFor();
   await page.getByRole('option', { name: 'Deutsch' }).waitFor();
   await page.getByRole('option', { name: 'English' }).waitFor();
@@ -100,8 +113,12 @@ test('Settings - User', async ({ browser }) => {
   await page.getByRole('option', { name: '日本語' }).waitFor();
 
   await loadTab(page, 'Security');
-  await page.getByRole('button', { name: 'Single Sign On' }).waitFor();
-  await page.getByRole('button', { name: 'Access Tokens' }).waitFor();
+  await page
+    .getByRole('button', { name: 'Single Sign-On', exact: true })
+    .waitFor();
+  await page
+    .getByRole('button', { name: 'Access Tokens', exact: true })
+    .waitFor();
 
   await loadTab(page, 'Display Options');
   await page
@@ -113,20 +130,22 @@ test('Settings - User', async ({ browser }) => {
   await page.getByText('Whole Word Search').waitFor();
   await page.getByText('Hide Unavailable Stock Items').waitFor();
 
+  // Toggle boolean setting (twice, to restore the original value)
+  for (let ii = 0; ii < 2; ii++) {
+    await page
+      .getByLabel('setting-SEARCH_WHOLE-wrapper')
+      .locator('span')
+      .nth(1)
+      .click();
+  }
+
   await loadTab(page, 'Notifications');
   await page
     .getByRole('button', { name: 'InvenTree Email Notifications' })
     .waitFor();
 
   await loadTab(page, 'Reporting');
-  await page.getByText('Inline report display').waitFor();
-
-  // Toggle boolean setting
-  await page
-    .getByLabel('setting-LABEL_INLINE-wrapper')
-    .locator('span')
-    .nth(1)
-    .click();
+  await page.getByText('Default label printer').waitFor();
 
   await loadTab(page, 'Plugin Settings');
   await page
@@ -136,8 +155,7 @@ test('Settings - User', async ({ browser }) => {
 
 test('Settings - Global', async ({ browser }) => {
   const page = await doCachedLogin(browser, {
-    username: 'steven',
-    password: 'wizardstaff',
+    user: stevenuser,
     url: 'settings/system/'
   });
 
@@ -179,7 +197,6 @@ test('Settings - Global', async ({ browser }) => {
   await loadTab(page, 'Pricing');
   await loadTab(page, 'Parts');
   await loadTab(page, 'Stock', true);
-  await loadTab(page, 'Stock History');
 
   await loadTab(page, 'Notifications');
   await page
@@ -196,7 +213,7 @@ test('Settings - Global', async ({ browser }) => {
     .getByText('URL that is used to send messages to a slack channel')
     .waitFor();
 
-  await loadTab(page, 'Plugin Settings');
+  await loadTab(page, 'Plugins');
   await page
     .getByText('The settings below are specific to each available plugin')
     .waitFor();
@@ -214,8 +231,7 @@ test('Settings - Global', async ({ browser }) => {
 test('Settings - Admin', async ({ browser }) => {
   // Note here we login with admin access
   const page = await doCachedLogin(browser, {
-    username: 'admin',
-    password: 'inventree'
+    user: adminuser
   });
 
   // User settings
@@ -229,7 +245,7 @@ test('Settings - Admin', async ({ browser }) => {
   await page.getByText('Regex Search').waitFor();
   await loadTab(page, 'Notifications');
   await loadTab(page, 'Reporting');
-  await page.getByText('Inline report display').waitFor();
+  await page.getByText('Default label printer').waitFor();
 
   // System Settings
   await page.locator('label').filter({ hasText: 'System Settings' }).click();
@@ -238,13 +254,12 @@ test('Settings - Admin', async ({ browser }) => {
   await loadTab(page, 'Barcodes');
   await loadTab(page, 'Notifications');
   await loadTab(page, 'Pricing');
-  await loadTab(page, 'Labels');
   await loadTab(page, 'Reporting');
-
-  await loadTab(page, 'Build Orders');
-  await loadTab(page, 'Purchase Orders');
-  await loadTab(page, 'Sales Orders');
-  await loadTab(page, 'Return Orders');
+  await loadTab(page, 'Parts');
+  await loadTab(page, 'Stock');
+  await loadTab(page, 'Manufacturing');
+  await loadTab(page, 'Purchasing');
+  await loadTab(page, 'Sales');
 
   // Admin Center
   await page.getByRole('button', { name: 'admin' }).click();
@@ -258,6 +273,37 @@ test('Settings - Admin', async ({ browser }) => {
   await loadTab(page, 'Category Parameters');
   await loadTab(page, 'Label Templates');
   await loadTab(page, 'Report Templates');
+
+  // Check the "report snippets" panel
+  await loadTab(page, 'Report Snippets');
+  await page
+    .getByText(
+      'Snippets are reusable pieces of HTML content that can be inserted into reports and labels.'
+    )
+    .waitFor();
+
+  // Launch the dialog to upload a new snippet
+  await page.getByLabel('action-button-add-snippet').click();
+  await page.getByText('Add Snippet', { exact: true }).waitFor();
+  await page.locator('input[type="file"]').waitFor({ state: 'attached' });
+  await page.getByLabel('text-field-description').waitFor();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+
+  // Check the "report assets" panel
+  await loadTab(page, 'Report Assets');
+  await page
+    .getByText(
+      'Assets are files (such as images) which can be used when rendering reports and labels.'
+    )
+    .waitFor();
+
+  // Launch the dialog to upload a new asset
+  await page.getByLabel('action-button-add-asset').click();
+  await page.getByText('Add Asset', { exact: true }).waitFor();
+  await page.locator('input[type="file"]').waitFor({ state: 'attached' });
+  await page.getByLabel('text-field-description').waitFor();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+
   await loadTab(page, 'Plugins');
 
   // Adjust some "location type" items
@@ -317,17 +363,116 @@ test('Settings - Admin', async ({ browser }) => {
   await page.getByRole('button', { name: 'Submit' }).click();
 });
 
-test('Settings - Admin - Barcode History', async ({ browser }) => {
-  // Login with admin credentials
+test('Settings - Admin - System Status', async ({ browser }) => {
   const page = await doCachedLogin(browser, {
-    username: 'admin',
-    password: 'inventree'
+    user: adminuser,
+    url: 'settings/admin/home'
   });
 
-  // Ensure that the "save scans" setting is enabled
+  // Messages are loaded from the server (/api/system/messages/ endpoint)
+  await page.getByText('System Status').waitFor();
+  await page.getByLabel('admin-message-classifier-selector').waitFor();
+  const messages = page.getByLabel('admin-message-list').getByRole('alert');
+
+  await messages.filter({ hasText: 'Basic Authentication' }).waitFor();
+
+  const classifiers = ['error', 'warning', 'info', 'success'];
+
+  // Each classifier chip displays its message count as a badge
+  for (const c of classifiers) {
+    await expect(page.getByLabel(`admin-message-count-${c}`)).toHaveText(
+      /^\d+$/
+    );
+  }
+  // Toggle a classifier chip (the native checkbox input is visually hidden)
+  const toggle = async (c: string, checked: boolean) => {
+    const chip = page.getByLabel(`admin-message-classifier-${c}`);
+    await chip.dispatchEvent('click');
+    if (checked) await expect(chip).toBeChecked();
+    else await expect(chip).not.toBeChecked();
+  };
+
+  const count = async (c: string) =>
+    Number(await page.getByLabel(`admin-message-count-${c}`).textContent());
+
+  // Success messages are hidden by default
+  await expect(
+    page.getByLabel('admin-message-classifier-success')
+  ).not.toBeChecked();
+  await expect(messages.filter({ hasText: 'No issues detected' })).toHaveCount(
+    0
+  );
+
+  const actionable = await messages.count();
+  const successCount = await count('success');
+  const total = actionable + successCount;
+  expect(total).toBeGreaterThanOrEqual(7);
+
+  // Show success messages
+  await toggle('success', true);
+  await expect(messages).toHaveCount(total);
+
+  // Hide all classifiers
+  for (const c of classifiers) {
+    await toggle(c, false);
+  }
+  await page.getByText('No messages to display').waitFor();
+  await expect(messages).toHaveCount(0);
+
+  // Restore the default selection
+  for (const c of ['error', 'warning', 'info']) {
+    await toggle(c, true);
+  }
+  await expect(messages).toHaveCount(actionable);
+});
+
+test('Settings - Admin - Alerts View All', async ({ browser }) => {
+  const page = await doCachedLogin(browser, { user: adminuser });
+
+  // Navbar alerts dropdown links through to the admin center
+  await page.getByLabel('open-alerts').click();
+
+  const viewAll = page.getByLabel('alerts-view-all');
+  await expect(viewAll).toHaveAttribute('href', /\/settings\/admin\/home$/);
+  await viewAll.click();
+
+  await page.waitForURL('**/settings/admin/home**');
+  await page.getByLabel('admin-message-classifier-selector').waitFor();
+});
+
+test('Settings - Admin - Background Tasks', async ({ browser }) => {
+  const page = await doCachedLogin(browser, {
+    user: adminuser,
+    url: 'settings/admin/background'
+  });
+
+  // Background worker should be running, and idle
+  await page.getByText('Background worker running').waitFor();
+  await page.getByText(/Failed Tasks\d+/).waitFor();
+  await page.getByText(/Pending Tasks\d+/).waitFor();
+
+  // Expand the "scheduled tasks" view
+  await page.getByRole('button', { name: 'Scheduled Tasks' }).click();
+
+  // Check for some expected values
+  await page
+    .getByRole('cell', { name: 'InvenTree.tasks.delete_successful_tasks' })
+    .waitFor();
+  await page
+    .getByRole('cell', { name: 'InvenTree.tasks.check_for_migrations' })
+    .waitFor();
+});
+
+test('Settings - Admin - Barcode History', async ({ browser }) => {
+  // Ensure that the "save scans" setting is enabled; done before first load of test to reduce flakiness
   await setSettingState({
     setting: 'BARCODE_STORE_RESULTS',
     value: true
+  });
+
+  // Login with admin credentials
+  const page = await doCachedLogin(browser, {
+    user: adminuser
   });
 
   // Scan some barcodes (via API calls)
@@ -367,124 +512,178 @@ test('Settings - Admin - Barcode History', async ({ browser }) => {
 
   await page.waitForTimeout(500);
 
-  // Barcode history is displayed in table
-  barcodes.forEach(async (barcode) => {
+  const checkBarcode = async (barcode: string) => {
+    await clearTableSearch(page);
+    await tableSearch(page, barcode);
+    await page.waitForLoadState('networkidle');
     await page.getByText(barcode).first().waitFor();
-  });
+  };
+
+  for (const barcode of barcodes) {
+    await checkBarcode(barcode);
+  }
 });
 
 test('Settings - Admin - Parameter', async ({ browser }) => {
   const page = await doCachedLogin(browser, {
-    username: 'admin',
-    password: 'inventree'
+    user: adminuser
   });
   await page.getByRole('button', { name: 'admin' }).click();
   await page.getByRole('menuitem', { name: 'Admin Center' }).click();
 
-  await loadTab(page, 'Parameters', true);
-
-  await page.waitForTimeout(1000);
-  await page.waitForLoadState('networkidle');
-
-  // Clean old template data if exists
-  await page
-    .getByRole('cell', { name: 'my custom parameter' })
-    .waitFor({ timeout: 500 })
-    .then(async (cell) => {
-      await page
-        .getByRole('cell', { name: 'my custom parameter' })
-        .locator('..')
-        .getByLabel('row-action-menu-')
-        .click();
-      await page.getByRole('menuitem', { name: 'Delete' }).click();
-      await page.getByRole('button', { name: 'Delete' }).click();
-    })
-    .catch(() => {});
-
-  await page.getByRole('button', { name: 'Selection Lists' }).click();
   // Allow time for the table to load
-  await page.waitForTimeout(1000);
+  await loadTab(page, 'Selection Lists');
+
+  // Check for expected entry
+  await tableSearch(page, 'Animals');
+  await page.getByRole('cell', { name: 'Animals', exact: true }).waitFor();
+  await page.getByText('Various animals and descriptions thereof').waitFor();
+
   await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(250);
 
-  // Clean old list data if exists
-  await page
-    .getByRole('cell', { name: 'some list' })
-    .waitFor({ timeout: 500 })
-    .then(async (cell) => {
-      await page
-        .getByRole('cell', { name: 'some list' })
-        .locator('..')
-        .getByLabel('row-action-menu-')
-        .click();
-      await page.getByRole('menuitem', { name: 'Delete' }).click();
-      await page.getByRole('button', { name: 'Delete' }).click();
-    })
-    .catch(() => {});
+  // Use unique names, so that data left over from a previous (failed) run
+  // cannot interfere with this test
+  const suffix = generateUUID().slice(0, 8);
+  const listName = `some list ${suffix}`;
+  const templateName = `my custom parameter ${suffix}`;
 
-  // Add selection list
-  await page.getByLabel('action-button-add-selection-').waitFor();
-  await page.getByLabel('action-button-add-selection-').click();
-  await page.getByLabel('text-field-name').fill('some list');
-  await page.getByLabel('text-field-description').fill('Listdescription');
-  await page.getByRole('button', { name: 'Submit' }).click();
-  await page.getByRole('cell', { name: 'some list' }).waitFor();
+  try {
+    // Add selection list
+    await page.getByLabel('action-button-add-selection-').waitFor();
+    await page.getByLabel('action-button-add-selection-').click();
+    await page.getByLabel('text-field-name').fill(listName);
+    await page.getByLabel('text-field-description').fill('Listdescription');
+    await submitForm(page);
 
-  await page.getByLabel('action-button-add-parameter').waitFor();
-  await page.getByLabel('action-button-add-parameter').click();
-  await page.getByLabel('text-field-name').fill('my custom parameter');
-  await page.getByLabel('text-field-description').fill('description');
-  await page
-    .locator('div')
-    .filter({ hasText: /^Search\.\.\.$/ })
-    .nth(2)
-    .click();
-  await page
-    .getByRole('option', { name: 'some list' })
-    .locator('div')
-    .first()
-    .click();
-  await page.getByRole('button', { name: 'Submit' }).click();
-  await page.getByRole('cell', { name: 'my custom parameter' }).click();
+    // Select the new list to edit entries
+    await tableSearch(page, suffix);
+    await page.getByRole('cell', { name: listName, exact: true }).click();
+    await page
+      .getByRole('button', { name: 'Selection List Entries' })
+      .waitFor();
+    await page.getByRole('button', { name: 'Selection List Details' }).click();
 
-  // Fill parameter
-  await navigate(page, 'part/104/parameters/');
-  await page.getByLabel('Parameters').getByText('Parameters').waitFor();
-  await page.waitForLoadState('networkidle');
-  await page
-    .getByRole('button', { name: 'action-menu-add-parameters' })
-    .click();
+    // Add an entry to the selection list
+    await page.getByRole('button', { name: 'action-button-add-entry' }).click();
+    await page.getByRole('textbox', { name: 'text-field-value' }).fill('HW');
+    await page
+      .getByRole('textbox', { name: 'text-field-label' })
+      .fill('Hardwood');
+    await page
+      .getByRole('textbox', { name: 'text-field-description' })
+      .fill('Hardwood materials');
+    await submitForm(page);
 
-  await page
-    .getByRole('menuitem', {
-      name: 'action-menu-add-parameters-create-parameter'
-    })
-    .click();
+    await page.getByRole('cell', { name: 'HW' }).waitFor();
 
-  await page.waitForTimeout(500);
+    // Next, navigate to the "Parameters" tab
+    await navigate(page, 'settings/admin/parameters/');
+    await loadTab(page, 'Parameters', true);
 
-  await page.getByText('Add Parameter').waitFor();
-  await page
-    .getByText('Template *Parameter')
-    .locator('div')
-    .filter({ hasText: /^Search\.\.\.$/ })
-    .first()
-    .click();
-  await page
-    .getByText('Template *Parameter')
-    .locator('div')
-    .filter({ hasText: /^Search\.\.\.$/ })
-    .locator('input')
-    .fill('my custom parameter');
-  await page.getByRole('option', { name: 'my custom parameter' }).click();
-  await page.getByLabel('choice-field-data').fill('2');
-  await page.getByRole('button', { name: 'Submit' }).click();
+    // Wait for the parameter template table to load
+    await page
+      .getByRole('button', { name: 'action-button-add-parameter-' })
+      .waitFor();
+    await page.waitForLoadState('networkidle');
+
+    // Create a new parameter template, linked to the new selection list
+    await page
+      .getByRole('button', { name: 'action-button-add-parameter-' })
+      .click();
+    await page
+      .getByRole('textbox', { name: 'text-field-name' })
+      .fill(templateName);
+    await page
+      .getByRole('combobox', { name: 'related-field-selectionlist' })
+      .fill(suffix);
+    await page
+      .getByRole('option', { name: new RegExp(listName) })
+      .first()
+      .click();
+    await submitForm(page);
+
+    // Confirm that the template is now listed in the table
+    await tableSearch(page, suffix);
+    await page.getByRole('cell', { name: templateName, exact: true }).waitFor();
+
+    // Fill parameter
+    await navigate(page, 'part/104/parameters/');
+    await page.getByLabel('Parameters').getByText('Parameters').waitFor();
+    await page.waitForLoadState('networkidle');
+    await page
+      .getByRole('button', { name: 'action-menu-add-parameters' })
+      .click();
+
+    await page
+      .getByRole('menuitem', {
+        name: 'action-menu-add-parameters-create-parameter'
+      })
+      .click();
+
+    await page.getByRole('banner').getByText('Add Parameter').first().waitFor();
+
+    // Select the new template
+    const templateField = page.getByRole('combobox', {
+      name: 'related-field-template'
+    });
+    await templateField.waitFor();
+    await templateField.click();
+    await templateField.fill(suffix);
+    await page
+      .getByRole('option', { name: new RegExp(templateName) })
+      .first()
+      .click();
+
+    // Finally, select value from the SelectionList data
+    await page
+      .getByRole('combobox', { name: 'related-field-data' })
+      .fill('wood');
+    await page
+      .getByRole('option', { name: 'Hardwood Hardwood materials' })
+      .click();
+    await submitForm(page);
+
+    // Check for the expected value
+    await page.getByRole('cell', { name: 'HW', exact: true }).waitFor();
+  } finally {
+    // Remove the created template (and any parameters which use it) and list
+    const api = await createApi({});
+
+    const templates = await api.get('parameter/template/', {
+      params: { search: suffix }
+    });
+
+    if (templates.ok()) {
+      const data = await templates.json();
+      for (const template of data.results ?? data) {
+        if (template.name === templateName) {
+          await api.delete(`parameter/template/${template.pk}/`);
+        }
+      }
+    }
+
+    const lists = await api.get('selection/', {
+      params: { search: suffix }
+    });
+
+    if (lists.ok()) {
+      const data = await lists.json();
+      for (const list of data.results ?? data) {
+        if (list.name === listName) {
+          await api.delete(`selection/${list.pk}/`);
+        }
+      }
+    }
+
+    await api.dispose();
+  }
 });
 
 test('Settings - Admin - Unauthorized', async ({ browser }) => {
   // Try to access "admin" page with a non-staff user
   const page = await doCachedLogin(browser, {
-    username: 'allaccess',
-    password: 'nolimits',
+    user: allaccessuser,
     url: 'settings/admin/'
   });
 
@@ -516,8 +715,7 @@ test('Settings - Admin - Unauthorized', async ({ browser }) => {
 // Test for user auth configuration
 test('Settings - Auth - Email', async ({ browser }) => {
   const page = await doCachedLogin(browser, {
-    username: 'allaccess',
-    password: 'nolimits',
+    user: allaccessuser,
     url: 'settings/user/'
   });
 
@@ -536,10 +734,94 @@ test('Settings - Auth - Email', async ({ browser }) => {
   await page.getByText('Currently no email addresses are registered').waitFor();
 });
 
-async function testColorPicker(page, ref: string) {
+async function testColorPicker(page: Page, ref: string) {
   const element = page.getByLabel(ref);
   await element.click();
   const box = (await element.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height + 25);
   await page.getByText('Color Mode').click();
 }
+
+test('Settings - Auth - Tokens', async ({ browser }) => {
+  const page = await doCachedLogin(browser, {
+    user: allaccessuser,
+    url: 'settings/user/'
+  });
+
+  const tokenName = `testtoken-${Date.now()}`;
+
+  await page.getByRole('tab', { name: 'Security' }).click();
+  await page
+    .getByRole('button', { name: 'Access Tokens', exact: true })
+    .click();
+  await page
+    .getByRole('button', { name: 'action-button-generate-token' })
+    .click();
+  await page.getByRole('textbox', { name: 'text-field-name' }).fill(tokenName);
+  await page.getByRole('button', { name: 'Submit', exact: true }).click();
+  await page.getByText('Tokens are only shown once').waitFor();
+  await page
+    .getByTestId('generated-api-token')
+    .locator('.mantine-CloseButton-root')
+    .click();
+  await page.getByRole('cell', { name: tokenName }).waitFor();
+});
+
+// Regression test for https://github.com/inventree/InvenTree/issues/13299
+// A non-staff user (without API token model permissions) must be able to mint their own tokens
+test('Settings - Auth - Tokens - Non-staff user', async ({ browser }) => {
+  const page = await doCachedLogin(browser, {
+    user: readeruser,
+    url: 'settings/user/'
+  });
+
+  const tokenName = `reader-token-${Date.now()}`;
+
+  await page.getByRole('tab', { name: 'Security' }).click();
+  await page
+    .getByRole('button', { name: 'Access Tokens', exact: true })
+    .click();
+  await page
+    .getByRole('button', { name: 'action-button-generate-token' })
+    .click();
+  await page.getByRole('textbox', { name: 'text-field-name' }).fill(tokenName);
+  await page.getByRole('button', { name: 'Submit', exact: true }).click();
+  await page.getByText('Tokens are only shown once').waitFor();
+
+  // The generated token is displayed to the user
+  await expect(
+    page.getByTestId('generated-api-token').getByText(/^inv-/)
+  ).toBeVisible();
+
+  await page
+    .getByTestId('generated-api-token')
+    .locator('.mantine-CloseButton-root')
+    .click();
+
+  await page.getByText('Token generated').waitFor();
+
+  const tokenCell = page.getByRole('cell', { name: tokenName });
+  await tokenCell.waitFor();
+
+  // The user can also revoke the newly minted token
+  const revocationReason = `revoked-${tokenName}`;
+
+  await clickOnRowMenu(tokenCell);
+  await page.getByRole('menuitem', { name: 'Revoke' }).click();
+
+  const revokeDialog = page.getByRole('dialog', { name: 'Revoke Token' });
+  await revokeDialog
+    .getByRole('textbox', { name: 'Revocation Reason' })
+    .fill(revocationReason);
+  await revokeDialog.getByRole('button', { name: 'Revoke' }).click();
+  await revokeDialog.waitFor({ state: 'hidden' });
+
+  await page.getByText('The token has been successfully revoked').waitFor();
+
+  // The table refreshes to show the token as revoked
+  const tokenRow = await getRowFromCell(tokenCell);
+  await tokenRow.getByRole('cell', { name: revocationReason }).waitFor();
+
+  // A revoked token cannot be revoked again (no row actions are available)
+  await expect(tokenRow.getByLabel(/row-action-menu-/i)).toHaveCount(0);
+});

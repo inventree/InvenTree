@@ -4,21 +4,22 @@ import '@mantine/core/styles.css';
 import '@mantine/dates/styles.css';
 import '@mantine/notifications/styles.css';
 import '@mantine/spotlight/styles.css';
-import * as Sentry from '@sentry/react';
 import 'mantine-contextmenu/styles.css';
 import 'mantine-datatable/styles.css';
 import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
-import * as MantineCore from '@mantine/core';
-import * as MantineNotifications from '@mantine/notifications';
-import * as React from 'react';
-import * as ReactDOM from 'react-dom';
-import * as ReactDOMClient from 'react-dom/client';
-import './styles/overrides.css';
 
-// Lingui imports (required for plugin translation)
-import * as LinguiCore from '@lingui/core';
-import * as LinguiReact from '@lingui/react';
+import type * as LinguiCore from '@lingui/core';
+import type * as LinguiReact from '@lingui/react';
+// Global types to be exported for use in plugins (see functions/pluginGlobalsSetup)
+import type * as MantineCore from '@mantine/core';
+import type * as MantineNotifications from '@mantine/notifications';
+import { StrictMode } from 'react';
+import type * as React from 'react';
+import type * as ReactDOM from 'react-dom';
+import * as ReactDOMClient from 'react-dom/client';
+
+import './styles/overrides.css';
 
 import { getBaseUrl } from '@lib/functions/Navigation';
 import type { HostList } from '@lib/types/Server';
@@ -34,6 +35,7 @@ declare global {
       base_url?: string;
       api_host?: string;
       sentry_dsn?: string;
+      tracing_enabled?: boolean;
       environment?: string;
       mobile_mode?: 'default' | 'allow-ignore' | 'allow-always';
     };
@@ -43,6 +45,8 @@ declare global {
     ReactDOMClient: typeof ReactDOMClient;
     MantineCore: typeof MantineCore;
     MantineNotifications: typeof MantineNotifications;
+    LinguiCore: typeof LinguiCore;
+    LinguiReact: typeof LinguiReact;
   }
 }
 
@@ -98,33 +102,57 @@ window.INVENTREE_SETTINGS = {
   ...loaded_vals
 };
 
+// Sentry SDK, once loaded (only if a DSN is configured)
+let sentry: typeof import('@sentry/react') | undefined;
+
 if (window.INVENTREE_SETTINGS.sentry_dsn) {
   console.log('Sentry enabled');
-  Sentry.init({
-    dsn: window.INVENTREE_SETTINGS.sentry_dsn,
-    tracesSampleRate: 1.0,
-    environment: window.INVENTREE_SETTINGS.environment || 'default'
-  });
+  // Loaded on demand to keep Sentry out of the initial bundle
+  import('@sentry/react')
+    .then((Sentry) => {
+      Sentry.init({
+        dsn: window.INVENTREE_SETTINGS.sentry_dsn,
+        tracesSampleRate: 1.0,
+        environment: window.INVENTREE_SETTINGS.environment || 'default'
+      });
+      sentry = Sentry;
+    })
+    .catch((err) => {
+      console.error('Failed to load Sentry:', err);
+    });
 }
 
-// Expose global objects for the plugin system
-(window as any).React = React;
-(window as any).ReactDOM = ReactDOM;
-(window as any).ReactDOMClient = ReactDOMClient;
-(window as any).MantineCore = MantineCore;
-(window as any).MantineNotifications = MantineNotifications;
-(window as any).LinguiCore = LinguiCore;
-(window as any).LinguiReact = LinguiReact;
+/**
+ * Report a React rendering error to Sentry (if enabled).
+ *
+ * Installed as the React root's error handler, so errors caught by *any*
+ * error boundary (including plugin-provided ones) are reported - rather than
+ * each boundary needing to import the Sentry SDK itself.
+ */
+function reportReactError(
+  error: unknown,
+  errorInfo: { componentStack?: string },
+  caught: boolean
+) {
+  // Supplying these handlers replaces React's own console logging
+  console.error(error);
+
+  sentry?.captureReactException(error, errorInfo, {
+    mechanism: { handled: caught }
+  });
+}
 
 // Redirect to base url if on /
 if (window.location.pathname === '/') {
   window.location.replace(`/${getBaseUrl()}`);
 }
 
-ReactDOMClient.createRoot(
-  document.getElementById('root') as HTMLElement
-).render(
-  <React.StrictMode>
+ReactDOMClient.createRoot(document.getElementById('root') as HTMLElement, {
+  onCaughtError: (error, errorInfo) => reportReactError(error, errorInfo, true),
+  onUncaughtError: (error, errorInfo) =>
+    reportReactError(error, errorInfo, false)
+}).render(
+  <StrictMode>
     <MainView />
-  </React.StrictMode>
+  </StrictMode>
 );
