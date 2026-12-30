@@ -8,6 +8,8 @@ The `SupplierDataMixin` class enables plugins to update existing [supplier parts
 
 A user triggers an update from the supplier part detail page (see [update from supplier](../../purchasing/supplier.md#update-from-supplier)). The request to the supplier runs in the [background worker](../../start/processes.md#background-worker), so a slow supplier API does not hold up the user interface.
 
+InvenTree does not update supplier parts automatically. A plugin which needs regular updates can run them itself (see [plugin-driven updates](#plugin-driven-updates)).
+
 !!! info "Supplier Mixin"
     The `SupplierDataMixin` is separate from the [SupplierMixin](./supplier.md), which searches for and imports *new* parts from a supplier. A plugin can use either mixin, or both.
 
@@ -91,6 +93,16 @@ The background task is recorded as failed if:
 The user is told only that the update failed. Exception details are written to the [error log](../../settings/logs.md), and are not stored with the task, as they may contain information such as API credentials.
 
 The task is not retried automatically, so that a failure does not cause repeated requests to the supplier. The user can trigger the update again.
+
+### Rate Limits
+
+Every update sends at least one request to the supplier, and any user with permission to change supplier parts can start an update. The `SupplierDataMixin` does not limit how often updates run.
+
+A plugin which contacts a supplier API should make its requests with the [APICallMixin](./api.md), and declare the supplier's limits in [API_RATE_LIMITS](./api.md#rate-limits). A request over a limit raises an `ApiThrottledError` without contacting the supplier, so the update fails and the supplier's quota is not exceeded. The limits apply to all requests from the plugin, whether the update was started by a user or by the plugin itself.
+
+### Plugin-Driven Updates
+
+A plugin can update supplier parts itself, for example on a schedule using the [ScheduleMixin](./schedule.md).
 
 ### API
 
