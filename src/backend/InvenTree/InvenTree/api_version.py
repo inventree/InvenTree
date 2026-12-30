@@ -1,10 +1,14 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 615
+INVENTREE_API_VERSION = 616
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v616 -> 2026-12-29 : https://github.com/inventree/InvenTree/pull/13666
+    - Adds "require_serial" field to the Part API
+    - Stock items cannot be created or received without serial numbers, if the (trackable) part has "require_serial" enabled
 
 v615 -> 2026-12-29 : https://github.com/inventree/InvenTree/pull/13718
     - Adds "throttled" status to the /api/admin/api-calls/ endpoint, for calls refused by a plugin's rate limit

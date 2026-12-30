@@ -126,6 +126,9 @@ export function usePartFields({
       trackable: {
         default: globalSettings.isSet('PART_TRACKABLE')
       },
+      require_serial: {
+        default: false
+      },
       purchaseable: {
         value: purchaseable,
         default: globalSettings.isSet('PART_PURCHASEABLE'),

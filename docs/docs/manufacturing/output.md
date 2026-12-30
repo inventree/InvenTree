@@ -45,7 +45,7 @@ Refer to the [serial number generation guide](../stock/traceability.md#generatin
 
 ### Creating Outputs Without Serial Numbers
 
-Serial numbers are not required when creating a build output, even if the part being built is marked as [trackable](../part/trackable.md). This allows a batch quantity to be produced up-front - for example, a quantity of PCBs which will not be individually serialized until later in the manufacturing process, or units received into an [external build order](./external.md) which are not yet serialized.
+Serial numbers are not required when creating a build output, even if the part being built is marked as [trackable](../part/trackable.md) (unless the part is configured to [require serial numbers](../part/trackable.md#require-serial-numbers)). This allows a batch quantity to be produced up-front - for example, a quantity of PCBs which will not be individually serialized until later in the manufacturing process, or units received into an [external build order](./external.md) which are not yet serialized.
 
 If the *Serial Numbers* field is left blank, a single build output is created with the specified *Quantity*, rather than one output per unit. This output remains a single (non-serialized) [stock item](../stock/index.md), which can be serialized at a later stage - for example, by splitting it into individual units and assigning serial numbers - before it is [completed](#complete-build-output).
 
