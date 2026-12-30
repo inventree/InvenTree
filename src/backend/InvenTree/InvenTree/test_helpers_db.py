@@ -198,6 +198,28 @@ class BulkCreateAndFetchTest(TestCase):
         # Perform a very large bulk-create - this will be batched
         self._create_and_count_queries(2000)
 
+    def test_metadata_does_not_generate_defaults(self):
+        """Provided metadata is retained, without evaluating field defaults for each item.
+
+        The default StockItem batch code calls into any validation plugins,
+        so must not be generated again when restoring the metadata.
+        """
+        part = Part.objects.create(name='Metadata Part', description='Test part')
+
+        items = [
+            StockItem(part=part, quantity=1, batch=f'B{idx}', metadata={'idx': idx})
+            for idx in range(20)
+        ]
+
+        with mock.patch('plugin.registry.with_mixin', return_value=[]) as with_mixin:
+            result = list(bulk_create_and_fetch(StockItem, items))
+
+        with_mixin.assert_not_called()
+
+        for idx, item in enumerate(result):
+            self.assertEqual(item.metadata, {'idx': idx})
+            self.assertEqual(item.batch, f'B{idx}')
+
 
 class BulkCreateAndFetchFallbackTest(BulkCreateAndFetchTest):
     """Run all bulk_create_and_fetch tests against the fallback (metadata lookup) code path.
