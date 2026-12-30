@@ -21,14 +21,14 @@ export default function SupplierPricingPanel({
   const table = useTable('pricingsupplier');
 
   const columns: TableColumn[] = useMemo(() => {
-    return SupplierPriceBreakColumns();
-  }, []);
+    return SupplierPriceBreakColumns({ units: part?.units });
+  }, [part?.units]);
 
   const currency: string = useMemo(() => {
     if (table.records.length === 0) {
       return '';
     }
-    return table.records[0].currency;
+    return table.records[0].price_currency;
   }, [table.records]);
 
   const supplierPricingData = useMemo(() => {

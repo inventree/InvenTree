@@ -1,6 +1,6 @@
 """Provides a JSON API for the Part app."""
 
-from django.db.models import Count, F, Q
+from django.db.models import Count, Exists, F, OuterRef, Q
 from django.urls import include, path
 from django.utils.translation import gettext_lazy as _
 
@@ -16,6 +16,7 @@ import common.filters
 import common.serializers
 import part.tasks as part_tasks
 from data_exporter.mixins import DataExportViewMixin
+from generic.search import search_provider
 from InvenTree.api import (
     BulkDeleteMixin,
     BulkUpdateMixin,
@@ -23,6 +24,7 @@ from InvenTree.api import (
     ParameterListMixin,
     TreeMixin,
     meta_path,
+    moved_path,
 )
 from InvenTree.fields import InvenTreeOutputOption, OutputConfiguration
 from InvenTree.filters import (
@@ -47,6 +49,7 @@ from InvenTree.mixins import (
     UpdateAPI,
 )
 from InvenTree.tasks import offload_task
+from InvenTree.validators import validate_regex
 from stock.models import StockLocation
 
 from . import serializers as part_serializers
@@ -56,9 +59,7 @@ from .models import (
     Part,
     PartCategory,
     PartCategoryParameterTemplate,
-    PartInternalPriceBreak,
     PartRelated,
-    PartSellPriceBreak,
     PartStocktake,
     PartTest,
     PartTestTemplate,
@@ -220,6 +221,7 @@ class CategoryOutputOption(OutputConfiguration):
     OPTIONS = [InvenTreeOutputOption(flag='path_detail')]
 
 
+@search_provider(ref_names=['partcategory'])
 class CategoryList(
     CategoryMixin,
     BulkUpdateMixin,
@@ -367,45 +369,6 @@ class CategoryParameterDetail(RetrieveUpdateDestroyAPI):
 
     queryset = PartCategoryParameterTemplate.objects.all()
     serializer_class = part_serializers.CategoryParameterTemplateSerializer
-
-
-class PartSalePriceDetail(RetrieveUpdateDestroyAPI):
-    """Detail endpoint for PartSellPriceBreak model."""
-
-    queryset = PartSellPriceBreak.objects.all()
-    serializer_class = part_serializers.PartSalePriceSerializer
-
-
-class PartSalePriceList(DataExportViewMixin, ListCreateAPI):
-    """API endpoint for list view of PartSalePriceBreak model."""
-
-    queryset = PartSellPriceBreak.objects.all()
-    serializer_class = part_serializers.PartSalePriceSerializer
-
-    filter_backends = SEARCH_ORDER_FILTER
-    filterset_fields = ['part']
-    ordering_fields = ['quantity', 'price']
-    ordering = 'quantity'
-
-
-class PartInternalPriceDetail(RetrieveUpdateDestroyAPI):
-    """Detail endpoint for PartInternalPriceBreak model."""
-
-    queryset = PartInternalPriceBreak.objects.all()
-    serializer_class = part_serializers.PartInternalPriceSerializer
-
-
-class PartInternalPriceList(DataExportViewMixin, ListCreateAPI):
-    """API endpoint for list view of PartInternalPriceBreak model."""
-
-    queryset = PartInternalPriceBreak.objects.all()
-    serializer_class = part_serializers.PartInternalPriceSerializer
-    permission_required = 'roles.sales_order.show'
-
-    filter_backends = SEARCH_ORDER_FILTER
-    filterset_fields = ['part']
-    ordering_fields = ['quantity', 'price']
-    ordering = 'quantity'
 
 
 class PartTestTemplateFilter(FilterSet):
@@ -576,6 +539,10 @@ class PartThumbs(ListAPI):
     queryset = Part.objects.all()
     serializer_class = part_serializers.PartThumbSerializer
 
+    # PartThumbSerializer is not a ModelSerializer,
+    # so the required role must be specified explicitly
+    role_required = 'part'
+
     def get_queryset(self):
         """Return a queryset which excludes any parts without images."""
         queryset = super().get_queryset()
@@ -649,25 +616,6 @@ class PartRequirements(RetrieveAPI):
     serializer_class = part_serializers.PartRequirementsSerializer
 
 
-class PartPricingDetail(RetrieveUpdateAPI):
-    """API endpoint for viewing part pricing data."""
-
-    serializer_class = part_serializers.PartPricingSerializer
-    queryset = Part.objects.all().select_related('pricing_data')
-
-    def get_object(self):
-        """Return the PartPricing object associated with the linked Part."""
-        part = super().get_object()
-        return part.pricing
-
-    def _get_serializer(self, *args, **kwargs):
-        """Return a part pricing serializer object."""
-        part = self.get_object()
-        kwargs['instance'] = part.pricing
-
-        return self.serializer_class(**kwargs)
-
-
 class PartSerialNumberDetail(RetrieveAPI):
     """API endpoint for returning extra serial number information about a particular part."""
 
@@ -676,10 +624,16 @@ class PartSerialNumberDetail(RetrieveAPI):
 
 
 class PartCopyBOM(CreateAPI):
-    """API endpoint for duplicating a BOM."""
+    """API endpoint for duplicating a BOM.
+
+    Requires the 'bom.add' permission.
+    If existing BOM items are to be removed, 'bom.delete' is also required
+    (this is enforced by the serializer).
+    """
 
     queryset = Part.objects.all()
     serializer_class = part_serializers.PartCopyBOMSerializer
+    role_required = 'bom'
 
     def get_serializer_context(self):
         """Add custom information to the serializer context for this endpoint."""
@@ -797,7 +751,10 @@ class PartFilter(FilterSet):
 
     # Regex filter for name
     name_regex = rest_filters.CharFilter(
-        label='Filter by name (regex)', field_name='name', lookup_expr='iregex'
+        label='Filter by name (regex)',
+        field_name='name',
+        lookup_expr='iregex',
+        validators=[validate_regex],
     )
 
     # Exact match for IPN
@@ -812,6 +769,7 @@ class PartFilter(FilterSet):
         label='Filter by regex on IPN (internal part number)',
         field_name='IPN',
         lookup_expr='iregex',
+        validators=[validate_regex],
     )
 
     # low_stock filter
@@ -1165,6 +1123,7 @@ class PartOutputOptions(OutputConfiguration):
     ]
 
 
+@search_provider(ref_names=['part'])
 class PartList(
     PartMixin,
     BulkUpdateMixin,
@@ -1327,7 +1286,7 @@ class PartStocktakeList(
 
     filter_backends = ORDER_FILTER
 
-    ordering_fields = ['part', 'item_count', 'quantity', 'date', 'user', 'pk']
+    ordering_fields = ['part', 'item_count', 'quantity', 'date', 'pk']
 
     # Reverse date ordering by default
     ordering = '-pk'
@@ -1345,6 +1304,7 @@ class PartStocktakeGenerate(CreateAPI):
 
     queryset = PartStocktake.objects.all()
     serializer_class = part_serializers.PartStocktakeGenerateSerializer
+    role_required = 'part.add'
 
     def post(self, request, *args, **kwargs):
         """Perform stocktake generation on POST request."""
@@ -1475,6 +1435,19 @@ class BomFilter(FilterSet):
             return queryset.exclude(q_a | q_b)
 
         return queryset.filter(q_a | q_b).distinct()
+
+    has_substitutes = rest_filters.BooleanFilter(
+        label=_('Has Substitutes'), method='filter_has_substitutes'
+    )
+
+    def filter_has_substitutes(self, queryset, name, value):
+        """Filter the queryset based on whether the BOM item has any substitute parts."""
+        q = Exists(BomItemSubstitute.objects.filter(bom_item=OuterRef('pk')))
+
+        if str2bool(value):
+            return queryset.filter(q)
+
+        return queryset.exclude(q)
 
     part = rest_filters.ModelChoiceFilter(
         queryset=Part.objects.all(), method='filter_part', label=_('Part')
@@ -1622,6 +1595,7 @@ class BomItemValidate(UpdateAPI):
 
     queryset = BomItem.objects.all()
     serializer_class = BomItemValidationSerializer
+    role_required = 'bom.change'
 
     def update(self, request, *args, **kwargs):
         """Perform update request."""
@@ -1731,32 +1705,11 @@ part_api_urls = [
             path('', PartTestList.as_view(), name='api-part-test-list'),
         ]),
     ),
-    # Base URL for part sale pricing
-    path(
-        'sale-price/',
-        include([
-            path(
-                '<int:pk>/',
-                PartSalePriceDetail.as_view(),
-                name='api-part-sale-price-detail',
-            ),
-            path('', PartSalePriceList.as_view(), name='api-part-sale-price-list'),
-        ]),
-    ),
-    # Base URL for part internal pricing
-    path(
-        'internal-price/',
-        include([
-            path(
-                '<int:pk>/',
-                PartInternalPriceDetail.as_view(),
-                name='api-part-internal-price-detail',
-            ),
-            path(
-                '', PartInternalPriceList.as_view(), name='api-part-internal-price-list'
-            ),
-        ]),
-    ),
+    # Legacy URLs for part pricing (moved to the 'pricing' app)
+    moved_path('sale-price/<int:pk>/', 'api-part-sale-price-detail'),
+    moved_path('sale-price/', 'api-part-sale-price-list'),
+    moved_path('internal-price/<int:pk>/', 'api-part-internal-price-detail'),
+    moved_path('internal-price/', 'api-part-internal-price-list'),
     # Base URL for PartRelated API endpoints
     path(
         'related/',
@@ -1822,7 +1775,8 @@ part_api_urls = [
             # Part metadata
             meta_path(Part),
             # Part pricing
-            path('pricing/', PartPricingDetail.as_view(), name='api-part-pricing'),
+            # Legacy URL for part pricing (moved to the 'pricing' app)
+            moved_path('pricing/', 'api-part-pricing'),
             # Part detail endpoint
             path('', PartDetail.as_view(), name='api-part-detail'),
         ]),

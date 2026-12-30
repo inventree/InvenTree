@@ -57,7 +57,7 @@ jobs:
       - name: Build frontend
         run: cd src/frontend && npm run compile && npm run build
       - name: Create SBOM for frontend
-        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           artifact-name: frontend-build.spdx
           path: src/frontend
@@ -85,7 +85,7 @@ jobs:
           REF: ${{ github.ref_name }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Upload frontend to artifacts
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: frontend-build
           path: src/backend/InvenTree/web/static/frontend-build.zip
@@ -129,7 +129,7 @@ jobs:
           pip install --require-hashes --only-binary :all: -r docs/requirements.txt
       - name: Build documentation
         run: |
-          invoke build-docs --mkdocs
+          invoke build-docs --build
       - name: Zip build docs
         run: |
           cd docs/site
@@ -161,7 +161,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Get frontend artifact
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: frontend-build
       - name: Setup
@@ -222,7 +222,7 @@ jobs:
           # remove the whole docs dir - we are not doing anything with them
           rm -rf docs
       - name: Package - current release channel
-        uses: pkgr/action/package@c5666febcd31750da6428042193fc5b2fb765435 # v1.0.2
+        uses: pkgr/action/package@6920e31910ddb146cbb7196826b080bdc491c15f # v2.0.1
         id: package
         with:
           name: inventree
@@ -241,7 +241,7 @@ jobs:
             INVENTREE_CONFIG_FILE=/opt/inventree/config.yaml
             APP_REPO=inventree/InvenTree
       - name: Publish to go.packager.io - current release channel
-        uses: pkgr/action/publish@c5666febcd31750da6428042193fc5b2fb765435 # v1.0.2
+        uses: pkgr/action/publish@6920e31910ddb146cbb7196826b080bdc491c15f # v2.0.1
         with:
           target: ${{ matrix.target }}
           token: ${{ secrets.PACKAGER_RELEASE_TOKEN }}
@@ -256,7 +256,7 @@ jobs:
           PACKAGE_NAME: ${{ matrix.target }}-${{ steps.setup.outputs.version }}.tar.gz
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Package - stable release channel
-        uses: pkgr/action/package@c5666febcd31750da6428042193fc5b2fb765435 # v1.0.2
+        uses: pkgr/action/package@6920e31910ddb146cbb7196826b080bdc491c15f # v2.0.1
         id: package-stable
         with:
           name: inventree
@@ -275,7 +275,7 @@ jobs:
             INVENTREE_CONFIG_FILE=/opt/inventree/config.yaml
             APP_REPO=inventree/InvenTree
       - name: Publish to go.packager.io - stable release channel
-        uses: pkgr/action/publish@c5666febcd31750da6428042193fc5b2fb765435 # v1.0.2
+        uses: pkgr/action/publish@6920e31910ddb146cbb7196826b080bdc491c15f # v2.0.1
         with:
           target: ${{ matrix.target }}
           token: ${{ secrets.PACKAGER_RELEASE_TOKEN }}

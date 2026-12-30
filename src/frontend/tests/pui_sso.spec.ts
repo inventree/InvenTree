@@ -135,6 +135,35 @@ test('SSO - Complete Registration', async ({ page }) => {
     .waitFor();
 });
 
+test('SSO - Deep Link Redirect Target', async ({ page }) => {
+  // A CUI deep link visited while logged out must return the user to the
+  // requested page after logging in via SSO
+  await setSettingState({ setting: 'LOGIN_ENABLE_SSO', value: true });
+  await setSettingState({ setting: 'LOGIN_ENABLE_SSO_REG', value: true });
+  await setSettingState({ setting: 'LOGIN_SIGNUP_SSO_AUTO', value: true });
+
+  await navigate(page, logoutUrl, { waitUntil: 'load' });
+  await page.waitForURL('**/web/login');
+
+  // Wait for the login page to finish loading before navigating away.
+  // Navigating while the logout / login requests are still in flight aborts
+  // them, which logs a console error (in Firefox) and fails the test.
+  await page.getByRole('button', { name: 'Mock SSO' }).waitFor();
+  await page.waitForLoadState('networkidle');
+
+  // The CUI compatibility redirect only exists on the backend
+  const backendUrl = new URL('/', apiUrl).toString();
+
+  await page.goto(`${backendUrl}part/3/`, { waitUntil: 'load' });
+  await page.waitForURL('**/web/login');
+
+  await page.getByRole('button', { name: 'Mock SSO' }).click();
+
+  // Back on the originally requested part
+  await page.waitForURL(/\/web\/part\/3(\/|$)/);
+  await page.getByRole('button', { name: 'navigation-menu' }).waitFor();
+});
+
 test('SSO - Registration Disabled', async ({ page }) => {
   // Allow SSO login, but disable self-registration - a brand-new SSO
   // identity has no matching local account, and nothing should silently
@@ -173,6 +202,9 @@ test('SSO - Disabled', async ({ page }) => {
   await navigate(page, logoutUrl, { waitUntil: 'load' });
   await page.waitForURL('**/web/login');
 
+  // Wait for the login page to load - it clears any existing CSRF cookie when
+  // it does so, which must not happen after the cookie is fetched below
+  await page.getByLabel('login-username').waitFor();
   await expect(page.getByRole('button', { name: 'Mock SSO' })).toBeHidden();
 
   await page.evaluate(async (apiBase) => {
@@ -394,7 +426,9 @@ test('SSO - Connect Provider To Existing Account', async ({ page }) => {
     await navigate(page, 'settings/user/security', {
       waitUntil: 'networkidle'
     });
-    await page.getByText('Single Sign On').click();
+    await page
+      .getByRole('button', { name: 'Single Sign-On', exact: true })
+      .click();
     await page.getByRole('button', { name: 'Mock SSO' }).click();
 
     // Real redirect out to the mock IdP and back - lands on the dashboard,
@@ -407,7 +441,9 @@ test('SSO - Connect Provider To Existing Account', async ({ page }) => {
     await navigate(page, 'settings/user/security', {
       waitUntil: 'networkidle'
     });
-    await page.getByText('Single Sign On').click();
+    await page
+      .getByRole('button', { name: 'Single Sign-On', exact: true })
+      .click();
     await page.getByText(`Mock SSO: ${mockSsoUser.email}`).waitFor();
   } finally {
     // Deleting the user cascades away the SocialAccount link too, so the

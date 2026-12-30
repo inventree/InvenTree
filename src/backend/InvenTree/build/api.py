@@ -2,8 +2,19 @@
 
 from __future__ import annotations
 
+from typing import Optional
+
 from django.contrib.auth.models import User
-from django.db.models import DecimalField, F, OuterRef, Q, Subquery, Sum
+from django.db.models import (
+    DecimalField,
+    Exists,
+    ExpressionWrapper,
+    F,
+    OuterRef,
+    Q,
+    Subquery,
+    Sum,
+)
 from django.db.models.functions import Coalesce
 from django.urls import include, path
 from django.utils.translation import gettext_lazy as _
@@ -24,8 +35,13 @@ import part.models as part_models
 import stock.models as stock_models
 import stock.serializers
 from build.models import Build, BuildItem, BuildLine
+from build.serializers import (
+    BuildAllocationOptionsSerializer,
+    BuildOutputAllocationOptionsSerializer,
+)
 from build.status_codes import BuildStatus, BuildStatusGroups
 from data_exporter.mixins import DataExportViewMixin
+from generic.search import search_provider
 from generic.states.api import StatusView
 from InvenTree.api import BulkDeleteMixin, ParameterListMixin, meta_path
 from InvenTree.fields import InvenTreeOutputOption, OutputConfiguration
@@ -36,6 +52,7 @@ from InvenTree.filters import (
 )
 from InvenTree.helpers import str2bool
 from InvenTree.mixins import (
+    ActionLockMixin,
     CreateAPI,
     ListCreateAPI,
     OutputOptionsMixin,
@@ -333,6 +350,7 @@ class BuildListOutputOptions(OutputConfiguration):
     OPTIONS = [InvenTreeOutputOption('part_detail', default=True)]
 
 
+@search_provider(ref_names=['build'])
 class BuildList(
     DataExportViewMixin,
     BuildMixin,
@@ -418,32 +436,6 @@ class BuildDetail(BuildMixin, RetrieveUpdateDestroyAPI):
             })
 
         return super().destroy(request, *args, **kwargs)
-
-
-class BuildUnallocate(CreateAPI):
-    """API endpoint for unallocating stock items from a build order.
-
-    - The BuildOrder object is specified by the URL
-    - "output" (StockItem) can optionally be specified
-    - "bom_item" can optionally be specified
-    """
-
-    queryset = Build.objects.none()
-
-    serializer_class = build.serializers.BuildUnallocationSerializer
-
-    def get_serializer_context(self):
-        """Add extra context information to the endpoint serializer."""
-        ctx = super().get_serializer_context()
-
-        try:
-            ctx['build'] = Build.objects.get(pk=self.kwargs.get('pk', None))
-        except Exception:
-            pass
-
-        ctx['request'] = self.request
-
-        return ctx
 
 
 class BuildLineFilter(FilterSet):
@@ -577,6 +569,21 @@ class BuildLineFilter(FilterSet):
 
         return queryset.filter(quantity__gt=available)
 
+    has_substitutes = rest_filters.BooleanFilter(
+        label=_('Has Substitutes'), method='filter_has_substitutes'
+    )
+
+    def filter_has_substitutes(self, queryset, name, value):
+        """Filter by whether the BOM item for each BuildLine has any substitute parts."""
+        q = Exists(
+            part_models.BomItemSubstitute.objects.filter(bom_item=OuterRef('bom_item'))
+        )
+
+        if str2bool(value):
+            return queryset.filter(q)
+
+        return queryset.exclude(q)
+
     on_order = rest_filters.BooleanFilter(label=_('On Order'), method='filter_on_order')
 
     def filter_on_order(self, queryset, name, value):
@@ -614,8 +621,16 @@ class BuildLineMixin(SerializerContextMixin):
 
         source_build = self.source_build
 
-        return build.serializers.BuildLineSerializer.annotate_queryset(
+        queryset = build.serializers.BuildLineSerializer.annotate_queryset(
             queryset, build=source_build
+        )
+
+        # Quantity required per assembly (used for ordering)
+        return queryset.alias(
+            unit_quantity=ExpressionWrapper(
+                F('bom_item__quantity') * F('bom_item__piece_count'),
+                output_field=DecimalField(),
+            )
         )
 
 
@@ -646,6 +661,11 @@ class BuildLineOutputOptions(OutputConfiguration):
         InvenTreeOutputOption(
             'allocations',
             description='Include allocation details showing which stock items are allocated to this build line.',
+            default=False,
+        ),
+        InvenTreeOutputOption(
+            'substitutes',
+            description='Include substitute parts for the BOM item linked to this build line.',
             default=False,
         ),
     ]
@@ -682,7 +702,6 @@ class BuildLineList(
         'part': 'bom_item__sub_part__name',
         'IPN': 'bom_item__sub_part__IPN',
         'reference': 'bom_item__reference',
-        'unit_quantity': 'bom_item__quantity',
         'category': 'bom_item__sub_part__category__name',
         'consumable': 'bom_item__consumable',
         'optional': 'bom_item__optional',
@@ -722,8 +741,17 @@ class BuildLineDetail(BuildLineMixin, OutputOptionsMixin, RetrieveUpdateDestroyA
         return None
 
 
-class BuildOrderContextMixin:
-    """Mixin class which adds build order as serializer context variable."""
+class BuildOrderContextMixin(ActionLockMixin):
+    """Mixin class which adds build order as serializer context variable.
+
+    The build order row is locked for the duration of the action (see ActionLockMixin),
+    so the action operates on (and saves) up-to-date build order data.
+    """
+
+    lock_model = Build
+
+    # Action endpoints use plain serializers, so the required role must be explicit
+    role_required = 'build.change'
 
     def get_build(self):
         """Return the Build object associated with this API endpoint."""
@@ -762,11 +790,24 @@ class BuildOrderContextMixin:
         return super().create(request, *args, **kwargs)
 
 
+class BuildUnallocate(BuildOrderContextMixin, CreateAPI):
+    """API endpoint for unallocating stock items from a build order.
+
+    - The BuildOrder object is specified by the URL
+    - "output" (StockItem) can optionally be specified
+    - "bom_item" can optionally be specified
+    """
+
+    queryset = Build.objects.none()
+    serializer_class = build.serializers.BuildUnallocationSerializer
+
+
 @extend_schema(responses={201: stock.serializers.StockItemSerializer(many=True)})
 class BuildOutputCreate(BuildOrderContextMixin, CreateAPI):
     """API endpoint for creating new build output(s)."""
 
     queryset = Build.objects.none()
+    role_required = 'build.add'
 
     serializer_class = build.serializers.BuildOutputCreateSerializer
     pagination_class = None
@@ -780,7 +821,9 @@ class BuildOutputCreate(BuildOrderContextMixin, CreateAPI):
         outputs = serializer.save()
 
         queryset = stock.serializers.StockItemSerializer.annotate_queryset(outputs)
-        response = stock.serializers.StockItemSerializer(queryset, many=True)
+        response = stock.serializers.StockItemSerializer(
+            queryset, many=True, permission_user=request.user
+        )
 
         # Return the created outputs
         return Response(response.data, status=status.HTTP_201_CREATED)
@@ -867,11 +910,24 @@ class BuildOutputComplete(BuildOrderContextMixin, CreateAPI):
             status=data.get('status_custom_key'),
             notes=data.get('notes', ''),
             user_id=self.request.user.pk,
+            auto_allocate=self.get_auto_allocate_options(data),
             group='build',
         )
 
         response = common.serializers.TaskDetailSerializer.from_task(task_id).data
         return Response(response, status=response['http_status'])
+
+    def get_auto_allocate_options(self, data: dict) -> Optional[dict]:
+        """Return the stock auto-allocation options for the completion task.
+
+        Returns None if stock is not to be auto-allocated.
+        """
+        if not data.get('auto_allocate_stock'):
+            return None
+
+        return BuildOutputAllocationOptionsSerializer.allocation_kwargs(
+            data.get('allocation_options') or {}
+        )
 
 
 class BuildOutputDelete(BuildOrderContextMixin, CreateAPI):
@@ -884,6 +940,7 @@ class BuildOutputDelete(BuildOrderContextMixin, CreateAPI):
         return ctx
 
     queryset = Build.objects.none()
+    role_required = 'build.delete'
     serializer_class = build.serializers.BuildOutputDeleteSerializer
 
     @extend_schema(responses={200: common.serializers.TaskDetailSerializer})
@@ -955,14 +1012,12 @@ class BuildAutoAllocate(BuildOrderContextMixin, CreateAPI):
         task_id = offload_task(
             auto_allocate_build,
             build.pk,
-            location=data.get('location', None),
-            exclude_location=data.get('exclude_location', None),
-            interchangeable=data['interchangeable'],
-            substitutes=data['substitutes'],
-            optional_items=data['optional_items'],
+            **BuildAllocationOptionsSerializer.allocation_kwargs(data),
             item_type=data.get('item_type', 'untracked'),
-            stock_sort_by=data['stock_sort_by'],
             line_ids=[line.pk for line in build_lines] if build_lines else None,
+            quantity=float(data['quantity'])
+            if data.get('quantity') is not None
+            else None,
             group='build',
         )
 

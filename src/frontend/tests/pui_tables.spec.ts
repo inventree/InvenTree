@@ -18,27 +18,15 @@ test('Tables - Quick Filters', async ({ browser }) => {
 
   await clearTableFilters(page);
 
-  await page
-    .getByRole('button', { name: 'Part Not sorted' })
-    .getByRole('button')
-    .first()
-    .click();
+  await page.getByRole('button', { name: 'Filter Part', exact: true }).click();
   await page.getByRole('combobox', { name: 'choice-filter-active' }).click();
   await page.getByRole('option', { name: 'Yes' }).click();
 
-  await page
-    .getByRole('button', { name: 'Part Not sorted' })
-    .getByRole('button')
-    .first()
-    .click();
+  await page.getByRole('button', { name: 'Filter Part', exact: true }).click();
   await page.getByRole('combobox', { name: 'choice-filter-locked' }).click();
   await page.getByRole('option', { name: 'No' }).click();
 
-  await page
-    .getByRole('button', { name: 'IPN Not sorted' })
-    .getByRole('button')
-    .first()
-    .click();
+  await page.getByRole('button', { name: 'Filter IPN', exact: true }).click();
   await page.getByRole('combobox', { name: 'choice-filter-has_ipn' }).click();
   await page.getByRole('option', { name: 'Yes' }).click();
 
@@ -131,7 +119,7 @@ test('Tables - Pagination', async ({ browser }) => {
   await page.getByText(/11 - 20 \/ \d+/).waitFor();
 
   // Set page size back to 25
-  await page.getByRole('button', { name: '10' }).click();
+  await page.getByRole('button', { name: '10' }).first().click();
   await page.getByRole('menuitem', { name: '25', exact: true }).click();
 
   await page.getByText(/1 - 25 \/ \d+/).waitFor();
@@ -152,14 +140,15 @@ test('Tables - Navigation query parameters', async ({ browser }) => {
     _nf: 'pk'
   });
 
-  const waitForPartList = () =>
+  const waitForPartList = (search?: string) =>
     page.waitForResponse((response) => {
       const url = new URL(response.url());
 
       return (
         response.request().method() === 'GET' &&
         url.pathname === '/api/part/' &&
-        url.searchParams.has('limit')
+        url.searchParams.has('limit') &&
+        (search === undefined || url.searchParams.get('search') === search)
       );
     });
 
@@ -195,7 +184,7 @@ test('Tables - Navigation query parameters', async ({ browser }) => {
   const searchParams = new URLSearchParams(navigationParams);
   searchParams.set('search', '530470');
 
-  const searchRequest = waitForPartList();
+  const searchRequest = waitForPartList('530470');
   await navigate(page, `part/category/index/parts/?${searchParams.toString()}`);
 
   const searchRequestUrl = new URL((await searchRequest).url());
@@ -337,4 +326,65 @@ test('Tables - Sorting', async ({ browser }) => {
   await toggleColumnSorting(page, 'Supplier');
   await toggleColumnSorting(page, 'Order Status');
   await toggleColumnSorting(page, 'Line Items');
+});
+
+test('Tables - Search Fields', async ({ browser }) => {
+  const page = await doCachedLogin(browser, {
+    url: 'part/category/index/parts'
+  });
+
+  await clearTableFilters(page);
+
+  // Search across all fields (default): matches on the description too
+  await page.getByLabel('table-search-input').fill('paint');
+  await page.getByRole('cell', { name: 'Blue Square Table' }).waitFor();
+
+  // Limit the search to the part name
+  await page.getByLabel('table-select-search-fields').click();
+
+  // Fields are displayed with human readable labels
+  for (const [name, label] of [
+    ['name', 'Name'],
+    ['description', 'Description'],
+    ['category__name', 'Category / Name']
+  ]) {
+    await expect(
+      page.getByRole('menuitem').filter({
+        has: page.getByLabel(`search-field-${name}`, { exact: true })
+      })
+    ).toHaveText(label);
+  }
+
+  await page.getByLabel('search-field-name', { exact: true }).click();
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('cell', { name: 'Blue Paint' }).first().waitFor();
+  await expect(
+    page.getByRole('cell', { name: 'Blue Square Table' })
+  ).toHaveCount(0);
+
+  // Search all fields again
+  await page.getByLabel('table-select-search-fields').click();
+  await page.getByLabel('search-field-all').click();
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('cell', { name: 'Blue Square Table' }).waitFor();
+
+  // A distant related field (spanning multiple models) in the BOM table
+  await navigate(page, 'part/87/bom');
+  await page.getByLabel('table-select-search-fields').click();
+
+  await expect(
+    page.getByRole('menuitem').filter({
+      has: page.getByLabel('search-field-sub_part__category__name', {
+        exact: true
+      })
+    })
+  ).toHaveText('Sub part / Category / Name');
+
+  // The menu is hidden for a table with only a single searchable field
+  await navigate(page, 'core/index/groups');
+  await page.getByRole('cell', { name: 'all access' }).waitFor();
+  await page.getByLabel('table-search-input').waitFor();
+  await expect(page.getByLabel('table-select-search-fields')).toHaveCount(0);
 });

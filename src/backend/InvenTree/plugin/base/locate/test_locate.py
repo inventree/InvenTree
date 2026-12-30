@@ -11,11 +11,10 @@ from stock.models import StockItem, StockLocation
 class LocatePluginTests(InvenTreeAPITestCase):
     """Tests for LocateMixin."""
 
-    def setUp(self):
-        """Set up the test case."""
-        super().setUp()
-
-        # Activate plugin
+    @classmethod
+    def setUpTestData(cls):
+        """Activate the plugin once for the whole class."""
+        super().setUpTestData()
         registry.set_plugin_state('samplelocate', True)
 
     fixtures = ['category', 'part', 'location', 'stock']
@@ -92,6 +91,7 @@ class LocatePluginTests(InvenTreeAPITestCase):
 
         # The plugin must not have been triggered
         item.refresh_from_db()
+        assert item.metadata is not None
         self.assertFalse(item.metadata['located'])
 
         # Item permission does not grant location access (and vice versa)
@@ -126,6 +126,7 @@ class LocatePluginTests(InvenTreeAPITestCase):
         item.refresh_from_db()
 
         # Item metadata should have been altered!
+        assert item.metadata is not None
         self.assertTrue(item.metadata['located'])
 
     def test_locate_location(self):

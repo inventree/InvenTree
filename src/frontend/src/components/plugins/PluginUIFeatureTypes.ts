@@ -1,4 +1,4 @@
-import type { ModelType } from '@lib/enums/ModelType';
+import type { ModelType, PluginPanelKey } from '@lib/enums/ModelType';
 import type { InvenTreeIconType } from '@lib/types/Icons';
 import type { InvenTreePluginContext } from '@lib/types/Plugins';
 import type { TemplateI } from '../../tables/settings/TemplateTable';
@@ -85,9 +85,35 @@ export type NavigationUIFeature = {
   featureReturnType: undefined;
 };
 
+export type TableActionUIFeature = {
+  featureType: 'table_action';
+  requestContext: {
+    location: string;
+    model_type?: ModelType;
+    table_url?: string;
+    table_id?: string;
+  };
+  responseOptions: Omit<PluginUIFeature, 'options'> & {
+    options?: { color?: string; requires_selection?: boolean };
+  };
+  featureContext: {
+    selectedIds: (number | string)[];
+    modelType?: ModelType;
+    tableId?: string;
+    tableUrl?: string;
+    refreshTable: () => void;
+    clearSelectedRecords: () => void;
+  };
+  featureReturnType: void | Promise<void>;
+};
+
 export type PrimaryActionUIFeature = {
   featureType: 'primary_action';
-  requestContext: {};
+  requestContext: {
+    location: string;
+    target_model?: ModelType | PluginPanelKey;
+    target_id?: number | string | null;
+  };
   responseOptions: PluginUIFeature;
   featureContext: {};
   featureReturnType: undefined;
@@ -101,4 +127,37 @@ export type RouteUIFeature = BaseUIFeature & {
   };
   featureContext: {};
   featureReturnType: any;
+};
+
+export type FileViewerFile = {
+  url: string; // Absolute URL
+  filename: string;
+  extension: string;
+  mimeType?: string;
+  size?: number; // in bytes, if possible to know
+  modelType?: ModelType;
+  modelId?: number;
+};
+
+export type FileViewerUIFeature = {
+  featureType: 'file_viewer';
+  requestContext: {};
+  responseOptions: PluginUIFeature & {
+    options: {
+      extensions: string[];
+      mime_types: string[];
+      priority: number;
+      max_size?: number;
+    };
+  };
+  featureContext: {
+    ref: HTMLDivElement;
+    file: FileViewerFile;
+    getBlob: () => Promise<Blob>;
+    signal: AbortSignal;
+  };
+  featureReturnType:
+    | undefined
+    | (() => void)
+    | Promise<undefined | (() => void)>;
 };

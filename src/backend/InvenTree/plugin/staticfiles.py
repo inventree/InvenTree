@@ -20,8 +20,9 @@ from django.contrib.staticfiles.storage import staticfiles_storage
 
 import structlog
 
-from plugin.lease import acquire_lease_blocking, release_lease
-from plugin.registry import registry
+from InvenTree.exceptions import log_error
+from plugin import registry
+from plugin._internal.lease import acquire_lease_blocking, release_lease
 
 logger = structlog.get_logger('inventree')
 
@@ -145,7 +146,13 @@ def _copy_plugin_static_files(slug: str):
                 continue
 
             relative_path = item.relative_to(source_path).as_posix()
-            target = staging_path / relative_path
+            target = staging_path.joinpath(relative_path)
+            try:
+                target.relative_to(staging_path, walk_up=False)
+            except ValueError:
+                raise ValueError(
+                    f"Target path '{target}' is not within staging path '{staging_path}'"
+                )
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(item.read_bytes())
 
@@ -203,7 +210,11 @@ def collect_plugins_static_files():
         logger.info('Collecting static files for all installed plugins.')
 
         for slug in registry.plugins:
-            _copy_plugin_static_files(slug)
+            # A failure for one plugin must not prevent collection for the others
+            try:
+                _copy_plugin_static_files(slug)
+            except Exception:
+                log_error('collect_plugins_static_files', plugin=slug)
     finally:
         release_lease(PLUGIN_STATIC_FILES_LEASE)
 

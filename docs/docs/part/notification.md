@@ -12,15 +12,15 @@ Users can select to receive notifications when certain events occur.
 !!! warning "Valid Email Address"
     Each user must have a valid email address associated with their account to receive email notifications
 
-Notifications are also shown in the user interface. New notifications are announced in the header.
+Notifications are also shown in the user interface. The number of unread notifications is displayed against the notification icon in the header.
 
 {{ image("part/notification_header.png", "Notification header") }}
 
-They can be viewed in a flyout.
+Click on the notification icon to view unread notifications in a flyout.
 
 {{ image("part/notification_flyout.png", "Notification flyout") }}
 
-All current notifications are listed in the inbox.
+All unread notifications are listed in the *Notifications* panel of the notifications page.
 
 {{ image("part/notification_inbox.png", "Notification inbox") }}
 
@@ -53,11 +53,11 @@ When subscribed to a *Part*, a user will receive notifications when events occur
 - That particular part
 - Any parts which are variants of that part
 
-If a user is subscribed to a particular part, it will be indicated as shown below:
+If a user is subscribed to a particular part, the notification icon is highlighted in green, as shown below:
 
 {{ image("part/part_subscribe_on.png", "Part subscribed") }}
 
-If the user is not subscribed, the subscription icon is greyed out, as shown here:
+If the user is not subscribed, the notification icon is shown as an outline only, as shown here:
 
 {{ image("part/part_subscribe_off.png", "Part not subscribed") }}
 

@@ -21,7 +21,6 @@ import {
   IconExclamationCircle,
   IconInfoCircle,
   IconLayersLinked,
-  IconListDetails,
   IconListTree,
   IconLock,
   IconLockOpen,
@@ -38,7 +37,7 @@ import {
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router';
 import Select from 'react-select';
 
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
@@ -49,13 +48,11 @@ import { getDetailUrl } from '@lib/functions/Navigation';
 import type { StockOperationProps } from '@lib/types/Forms';
 import type { PanelType } from '@lib/types/Panel';
 import AdminButton from '../../components/buttons/AdminButton';
-import { PrintingActions } from '../../components/buttons/PrintingActions';
 import StarredToggleButton from '../../components/buttons/StarredToggleButton';
 import DetailsBadge from '../../components/details/DetailsBadge';
 import { Thumbnail } from '../../components/images/Thumbnail';
 import {
   ActionDropdown,
-  BarcodeActionDropdown,
   DeleteItemAction,
   DuplicateItemAction,
   EditItemAction,
@@ -64,8 +61,6 @@ import {
 import InstanceDetail from '../../components/nav/InstanceDetail';
 import NavigationTree from '../../components/nav/NavigationTree';
 import { PageDetail } from '../../components/nav/PageDetail';
-import AttachmentPanel from '../../components/panels/AttachmentPanel';
-import NotesPanel from '../../components/panels/NotesPanel';
 import { PanelGroup } from '../../components/panels/PanelGroup';
 import { RenderPart } from '../../components/render/Part';
 import OrderPartsWizard from '../../components/wizards/OrderPartsWizard';
@@ -80,6 +75,7 @@ import {
 } from '../../hooks/UseForm';
 import { useInstance } from '../../hooks/UseInstance';
 import { useInstanceInfo } from '../../hooks/UseInstanceInfo';
+import { useModelFeatureActions } from '../../hooks/UseModelFeatureActions';
 import { useStockAdjustActions } from '../../hooks/UseStockAdjustActions';
 import {
   useGlobalSettingsState,
@@ -89,7 +85,6 @@ import { useUserState } from '../../states/UserState';
 import { BomTable } from '../../tables/bom/BomTable';
 import { UsedInTable } from '../../tables/bom/UsedInTable';
 import { BuildOrderTable } from '../../tables/build/BuildOrderTable';
-import { ParameterTable } from '../../tables/general/ParameterTable';
 import PartPurchaseOrdersTable from '../../tables/part/PartPurchaseOrdersTable';
 import PartSalesOrdersTable from '../../tables/part/PartSalesOrdersTable';
 import PartTestResultTable from '../../tables/part/PartTestResultTable';
@@ -112,10 +107,10 @@ import { BomActions } from './bom/BomActions';
 function RevisionSelector({
   part,
   options
-}: {
+}: Readonly<{
   part: any;
   options: any[];
-}) {
+}>) {
   const navigate = useNavigate();
 
   return (
@@ -158,6 +153,7 @@ export default function PartDetail() {
   const user = useUserState();
 
   const [treeOpen, setTreeOpen] = useState(false);
+  const [lockUpdating, setLockUpdating] = useState<boolean>(false);
 
   const globalSettings = useGlobalSettingsState();
   const userSettings = useUserSettingsState();
@@ -173,6 +169,7 @@ export default function PartDetail() {
   const {
     instance: part,
     refreshInstance,
+    refreshInstancePromise,
     instanceQuery
   } = useInstance({
     endpoint: ApiEndpoints.part_list,
@@ -184,7 +181,7 @@ export default function PartDetail() {
     refetchOnMount: true
   });
 
-  const { instanceInfo } = useInstanceInfo({
+  const { instanceInfo, instanceInfoQuery } = useInstanceInfo({
     modelType: ModelType.part,
     modelId: part?.pk
   });
@@ -225,7 +222,7 @@ export default function PartDetail() {
         .then(async (response) => {
           let data = response.data;
 
-          // If the part is also a revision, fetch upstream revision information too
+          // If the part is a revision, fetch its siblings and parent
           if (!!part.revision_of) {
             await api
               .get(apiUrl(ApiEndpoints.part_list), {
@@ -236,6 +233,13 @@ export default function PartDetail() {
               .then((response) => {
                 data = [...data, ...response.data];
               });
+
+            const parent = await api.get(
+              apiUrl(ApiEndpoints.part_list, part.revision_of)
+            );
+            data = [...data, parent.data];
+          } else {
+            data = [...data, part];
           }
           return data;
         })
@@ -353,10 +357,7 @@ export default function PartDetail() {
                   <Text>{t`The Bill of Materials for this assembly has not been validated.`}</Text>
                 </Alert>
               )}
-            <BomTable
-              partId={part.pk ?? -1}
-              partLocked={part?.locked == true}
-            />
+            <BomTable partId={part.pk ?? -1} partLocked={instanceInfo.locked} />
           </Stack>
         ) : (
           <Skeleton />
@@ -373,6 +374,7 @@ export default function PartDetail() {
         name: 'pricing',
         label: t`Part Pricing`,
         icon: <IconCurrencyDollar />,
+        hidden: !user.hasViewRole(UserRoles.pricing),
         content: part ? <PartPricingPanel part={part} /> : <Skeleton />
       },
       {
@@ -475,12 +477,7 @@ export default function PartDetail() {
           </HoverCard>
         ),
         content: part?.pk ? (
-          <PartTestTable
-            partId={part?.pk}
-            partLocked={
-              globalSettings.isSet('PART_ENABLE_LOCKING') && part?.locked
-            }
-          />
+          <PartTestTable partId={part?.pk} partLocked={instanceInfo.locked} />
         ) : (
           <Skeleton />
         )
@@ -501,42 +498,7 @@ export default function PartDetail() {
         label: t`Related Parts`,
         icon: <IconLayersLinked />,
         content: <RelatedPartTable partId={part.pk} />
-      },
-      {
-        name: 'parameters',
-        label: t`Parameters`,
-        icon: <IconListDetails />,
-        notification_dot: instanceInfo.parameter_count ? 'info' : null,
-        content: (
-          <>
-            {lockingEnabled && part.locked && (
-              <Alert
-                title={t`Part is Locked`}
-                color='orange'
-                icon={<IconLock />}
-                p='xs'
-              >
-                <Text>{t`Part parameters cannot be edited, as the part is locked`}</Text>
-              </Alert>
-            )}
-            <ParameterTable
-              modelType={ModelType.part}
-              modelId={part?.pk}
-              allowEdit={!lockingEnabled || part?.locked != true}
-            />
-          </>
-        )
-      },
-      AttachmentPanel({
-        model_type: ModelType.part,
-        model_id: part?.pk,
-        attachment_count: instanceInfo.attachment_count
-      }),
-      NotesPanel({
-        model_type: ModelType.part,
-        model_id: part?.pk,
-        note_count: instanceInfo.note_count
-      })
+      }
     ];
   }, [
     id,
@@ -589,12 +551,14 @@ export default function PartDetail() {
     return [
       <DetailsBadge
         label={`${t`In Stock`}: ${formatDecimal(partRequirements.total_stock)}`}
+        tooltip={t`Total quantity of this part in stock`}
         color={stockColor}
         visible={!part.virtual && partRequirements.total_stock > 0}
         key='in_stock'
       />,
       <DetailsBadge
         label={`${t`Available`}: ${formatDecimal(partRequirements.unallocated_stock)}`}
+        tooltip={t`Quantity of stock which is not allocated to orders`}
         color='yellow'
         key='available_stock'
         visible={
@@ -604,54 +568,63 @@ export default function PartDetail() {
       />,
       <DetailsBadge
         label={t`No Stock`}
+        tooltip={t`There is no stock available for this part`}
         color='orange'
         visible={!part.virtual && partRequirements.total_stock == 0}
         key='no_stock'
       />,
       <DetailsBadge
         label={`${t`Allocated`}: ${formatDecimal(allocated)}`}
+        tooltip={t`Quantity of stock allocated to orders`}
         color='blue'
         visible={allocated > 0}
         key='allocated'
       />,
       <DetailsBadge
         label={`${t`Required`}: ${formatDecimal(required)}`}
+        tooltip={t`Quantity required for outstanding orders`}
         color='grape'
         visible={required > 0}
         key='required'
       />,
       <DetailsBadge
         label={`${t`On Order`}: ${formatDecimal(partRequirements.ordering)}`}
+        tooltip={t`Quantity on order from outstanding purchase orders`}
         color='blue'
         visible={partRequirements.ordering > 0}
         key='on_order'
       />,
       <DetailsBadge
         label={`${t`In Production`}: ${formatDecimal(partRequirements.scheduled_to_build)}`}
+        tooltip={t`Quantity scheduled to be built by outstanding build orders`}
         color='blue'
         visible={partRequirements.scheduled_to_build > 0}
         key='in_production'
       />,
       <DetailsBadge
         label={`${t`Deficit`}: ${formatDecimal(shortfall)}`}
+        tooltip={t`Shortfall between total stock and required quantity`}
         color='red'
         visible={shortfall > 0}
         key='deficit'
       />,
       <DetailsBadge
         label={t`Inactive`}
+        tooltip={t`This part is inactive`}
         color='red'
         visible={!part.active}
         key='inactive'
       />,
       <DetailsBadge
         label={t`Virtual`}
+        tooltip={t`This is a virtual part, which is not tracked in stock`}
         color='cyan.4'
         visible={part.virtual}
         key='virtual'
       />,
       <DetailsBadge
         label={t`Consumable`}
+        tooltip={t`This is a consumable part`}
         color='cyan.4'
         visible={part.consumable}
         key='consumable'
@@ -669,7 +642,6 @@ export default function PartDetail() {
     pk: part.pk,
     title: t`Edit Part`,
     fields: partFields,
-    queryParams: new URLSearchParams({ tags: 'true' }),
     onFormSuccess: refreshInstance
   });
 
@@ -734,6 +706,11 @@ export default function PartDetail() {
 
   const findBySerialNumber = useFindSerialNumberForm({ partId: part.pk });
 
+  const featureActions = useModelFeatureActions({
+    model: ModelType.part,
+    instance: part
+  });
+
   const partActions = useMemo(() => {
     return [
       <AdminButton model={ModelType.part} id={part.pk} />,
@@ -745,19 +722,7 @@ export default function PartDetail() {
           refreshInstance();
         }}
       />,
-      <BarcodeActionDropdown
-        model={ModelType.part}
-        pk={part.pk}
-        hash={part?.barcode_hash}
-        perm={user.hasChangeRole(UserRoles.part)}
-        key='action_dropdown'
-      />,
-      <PrintingActions
-        modelType={ModelType.part}
-        items={[part.pk]}
-        enableReports
-        enableLabels
-      />,
+      ...featureActions,
       <ActionDropdown
         tooltip={t`Stock Actions`}
         icon={<IconPackages />}
@@ -804,7 +769,7 @@ export default function PartDetail() {
         ]}
       />
     ];
-  }, [id, part, user, stockAdjustActions.menuActions]);
+  }, [featureActions, id, part, user, stockAdjustActions.menuActions]);
 
   return (
     <>
@@ -830,14 +795,22 @@ export default function PartDetail() {
           >
             <Stack gap='xs'>
               <PageDetail
+                model={ModelType.part}
+                id={part.pk}
                 title={`${t`Part`}: ${part.full_name}`}
                 icon={
                   lockingEnabled ? (
                     <ActionIcon
                       aria-label='part-lock-icon'
                       variant='transparent'
-                      disabled={!user.hasChangeRole(UserRoles.part)}
+                      disabled={
+                        lockUpdating || !user.hasChangeRole(UserRoles.part)
+                      }
                       onClick={() => {
+                        if (lockUpdating) {
+                          return;
+                        }
+                        setLockUpdating(true);
                         const locking = !part.locked;
                         api
                           .patch(apiUrl(ApiEndpoints.part_list, part.pk), {
@@ -857,7 +830,12 @@ export default function PartDetail() {
                                 <IconLockOpen size='1rem' />
                               )
                             });
-                            refreshInstance();
+                            instanceInfoQuery.refetch();
+                            // Keep the button disabled until the part data reflects the new state
+                            return refreshInstancePromise();
+                          })
+                          .finally(() => {
+                            setLockUpdating(false);
                           });
                       }}
                     >

@@ -2,6 +2,9 @@
 
 import copy
 import decimal
+from collections.abc import Iterable
+from contextlib import ExitStack, nullcontext
+from dataclasses import dataclass
 from typing import Optional, TypedDict
 
 from django.contrib.auth.models import User
@@ -17,6 +20,7 @@ from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
 import structlog
+from auditlog.context import disable_auditlog, set_actor
 from mptt.models import TreeForeignKey
 from rest_framework import serializers
 
@@ -24,13 +28,19 @@ import generic.states
 import InvenTree.fields
 import InvenTree.helpers
 import InvenTree.helpers_model
-import InvenTree.models
 import InvenTree.ready
 import InvenTree.tasks
 import part.models
 import report.mixins
 import stock.models
 import users.models
+from audit.helpers import (
+    audit_event,
+    audited_bulk_update,
+    copy_related_cache,
+    record_created,
+    write_batched,
+)
 from build.events import BuildEvents
 from build.filters import annotate_allocated_quantity, annotate_required_quantity
 from build.status_codes import BuildStatus, BuildStatusGroups
@@ -41,6 +51,19 @@ from build.validators import (
 from common.models import ProjectCode
 from common.settings import get_global_setting
 from generic.enums import StringEnum
+from generic.modelfeatures import ModelFeatureToggleMixin
+from generic.models.base import InvenTreeMetadataModel, InvenTreeModel, InvenTreeTree
+from generic.models.modelmixins import (
+    InvenTreeAttachmentMixin,
+    InvenTreeAuditMixin,
+    InvenTreeBarcodeMixin,
+    InvenTreeMetadataMixin,
+    InvenTreeNoteMixin,
+    InvenTreeParameterMixin,
+    InvenTreePluginValidationMixin,
+    InvenTreeReferenceIndexingMixin,
+    InvenTreeTagsMixin,
+)
 from generic.states import (
     DEFERRABLE,
     Deprecations,
@@ -53,10 +76,39 @@ from generic.states import (
 from InvenTree.helpers_db import bulk_create_and_fetch
 from plugin.base.integration.AllocateMixin import apply_allocate_mixin
 from plugin.events import bulk_trigger_event, trigger_event
+from stock.allocations import record_allocations_created, record_allocations_edited
 from stock.events import StockEvents
 from stock.status_codes import StockHistoryCode, StockStatus
+from users.ruleset import RuleSetEnum
 
 logger = structlog.get_logger('inventree')
+
+
+@dataclass
+class BuildOutputCompletionInfo:
+    """Facts about a build output, used to determine whether it can be completed.
+
+    Gathered for multiple outputs at once by Build.get_output_completion_info(),
+    so that validating a large number of outputs does not cost a query per output.
+
+    Attributes:
+        has_allocations: Stock is allocated to (to be installed into) this output
+        has_foreign_allocations: Stock allocated to this output belongs to a different build
+        has_allocations_in_production: Stock allocated to this output is itself still "in production"
+        passed_required_tests: The output has passed all required tests (or the test check is disabled)
+    """
+
+    has_allocations: bool = False
+    has_foreign_allocations: bool = False
+    has_allocations_in_production: bool = False
+    passed_required_tests: bool = True
+
+
+class BuildFeatureMixin(ModelFeatureToggleMixin):
+    """Feature toggle for Build models."""
+
+    FEATURE_ROLE = RuleSetEnum.BUILD
+    FEATURE_SETTING = 'BUILDORDER_ENABLED'
 
 
 class BuildReportContext(report.mixins.BaseReportContext, TypedDict):
@@ -84,18 +136,20 @@ class BuildReportContext(report.mixins.BaseReportContext, TypedDict):
 
 
 class Build(
-    InvenTree.models.PluginValidationMixin,
+    BuildFeatureMixin,
+    InvenTreeAuditMixin,
+    InvenTreePluginValidationMixin,
     report.mixins.InvenTreeReportMixin,
-    InvenTree.models.InvenTreeParameterMixin,
-    InvenTree.models.InvenTreeAttachmentMixin,
-    InvenTree.models.InvenTreeBarcodeMixin,
-    InvenTree.models.InvenTreeNoteMixin,
-    InvenTree.models.InvenTreeTagsMixin,
-    InvenTree.models.ReferenceIndexingMixin,
+    InvenTreeParameterMixin,
+    InvenTreeAttachmentMixin,
+    InvenTreeBarcodeMixin,
+    InvenTreeNoteMixin,
+    InvenTreeTagsMixin,
+    InvenTreeReferenceIndexingMixin,
     StateTransitionMixin,
     StatusCodeMixin,
-    InvenTree.models.MetadataMixin,
-    InvenTree.models.InvenTreeTree,
+    InvenTreeMetadataMixin,
+    InvenTreeTree,
 ):
     """A Build object organizes the creation of new StockItem objects from other existing StockItem objects.
 
@@ -222,6 +276,17 @@ class Build(
                 'external': _(
                     'Build orders can only be externally fulfilled for purchaseable parts'
                 )
+            })
+
+        # A build order can only be marked as external if the feature is enabled.
+        # Existing external build orders remain valid if the feature is later disabled.
+        if (
+            self.external
+            and (self.pk is None or self.has_field_changed('external'))
+            and not get_global_setting('BUILDORDER_EXTERNAL_BUILDS', cache=False)
+        ):
+            raise ValidationError({
+                'external': _('External build orders are not enabled')
             })
 
         if get_global_setting('BUILDORDER_REQUIRE_RESPONSIBLE'):
@@ -686,7 +751,7 @@ class Build(
 
         Notes:
             This unrolls what would otherwise be a per-BuildItem call, so that the underlying StockItem,
-            StockItemTracking, BuildLine and BuildItem writes can be batched into
+            audit log, BuildLine and BuildItem writes can be batched into
             a handful of bulk queries instead of several per build item.
         """
         import part.tasks
@@ -703,7 +768,15 @@ class Build(
         # Preselect related fields to avoid per-row database queries below
         build_items = list(
             build_items.select_related(
-                'build_line', 'stock_item', 'stock_item__part', 'install_into'
+                'build_line',
+                'stock_item',
+                'stock_item__part',
+                'stock_item__location',
+                'stock_item__purchase_order__supplier',
+                'install_into',
+                'install_into__part',
+                'install_into__location',
+                'install_into__purchase_order__supplier',
             )
         )
 
@@ -842,8 +915,10 @@ class Build(
         # which the tracking entries and (for installed items) BuildItem records need below
         new_stock_item_data = [new_item for _, new_item, _ in split_items]
 
-        new_stock_items = bulk_create_and_fetch(
-            stock.models.StockItem, new_stock_item_data
+        # Evaluate the queryset immediately (into a list) - otherwise, indexing into it
+        # below would re-query the database once per split item
+        new_stock_items = list(
+            bulk_create_and_fetch(stock.models.StockItem, new_stock_item_data)
         )
 
         # Back-populate the resolved primary keys onto the original 'new_item' objects
@@ -852,96 +927,84 @@ class Build(
         # resolved pk too. On backends that can't return pks from bulk_create (MySQL),
         # 'new_stock_items' are freshly-fetched, distinct objects, so a plain list
         # replacement here would leave those other references with pk=None.
-        for i, (_stock_item, new_item, _quantity) in enumerate(split_items):
+        for i, (source_item, new_item, _quantity) in enumerate(split_items):
             new_item.pk = new_stock_items[i].pk
+            new_item._state.adding = False
 
-        tracking_entries = []
+            # Retain the cached related objects (avoid per-item lookups)
+            copy_related_cache(source_item, new_item)
+            copy_related_cache(source_item, new_stock_items[i])
+
+        user_id = user.pk if user else None
+
         split_events = []
         install_events = []
 
         # Split stock items for "split_items"
-        for source_item, new_item, quantity in split_items:
-            tracking_entries.append(
-                stock.models.StockItemTracking(
-                    item_id=new_item.pk,
-                    part_id=new_item.part_id,
-                    tracking_type=StockHistoryCode.SPLIT_FROM_PARENT.value,
-                    user=user,
-                    notes=notes,
-                    deltas={'stockitem': source_item.pk, 'quantity': float(quantity)},
-                )
-            )
-            tracking_entries.append(
-                stock.models.StockItemTracking(
-                    item_id=source_item.pk,
-                    part_id=source_item.part_id,
-                    tracking_type=StockHistoryCode.SPLIT_CHILD_ITEM.value,
-                    user=user,
-                    notes=notes,
-                    deltas={
-                        'removed': float(quantity),
-                        'quantity': float(source_item.quantity),
-                    },
-                )
-            )
-
-            split_events.append(((), {'id': new_item.pk, 'parent': source_item.pk}))
+        for source_item, new_item, _quantity in split_items:
+            split_events.append((
+                (),
+                {'id': new_item.pk, 'parent': source_item.pk, 'user_id': user_id},
+            ))
 
         # Install stock items for "install_items"
-        for build_item, target_item, output, quantity in install_items:
-            tracking_entries.append(
-                stock.models.StockItemTracking(
-                    item_id=target_item.pk,
-                    part_id=target_item.part_id,
-                    tracking_type=StockHistoryCode.INSTALLED_INTO_ASSEMBLY.value,
-                    user=user,
-                    notes=notes,
-                    deltas={
-                        'stockitem': output.pk,
-                        'quantity': float(quantity),
-                        'buildorder': self.pk,
-                    },
-                )
-            )
-            tracking_entries.append(
-                stock.models.StockItemTracking(
-                    item_id=output.pk,
-                    part_id=output.part_id,
-                    tracking_type=StockHistoryCode.INSTALLED_CHILD_ITEM.value,
-                    user=user,
-                    notes=notes,
-                    deltas={'stockitem': target_item.pk, 'quantity': float(quantity)},
-                )
-            )
-
+        for build_item, target_item, output, _quantity in install_items:
             install_events.append((
                 (),
-                {'id': target_item.pk, 'assembly_id': output.pk},
+                {'id': target_item.pk, 'assembly_id': output.pk, 'user_id': user_id},
             ))
 
             # Ensure the build item points to the (possibly newly split) stock item
             build_item.stock_item = target_item
 
-        # Consume stock items for "consume_items"
-        for target_item, quantity in consume_items:
-            tracking_entries.append(
-                stock.models.StockItemTracking(
-                    item_id=target_item.pk,
-                    part_id=target_item.part_id,
-                    tracking_type=StockHistoryCode.BUILD_CONSUMED.value,
-                    user=user,
-                    notes=notes,
-                    deltas={'buildorder': self.pk, 'quantity': float(quantity)},
+        # Record the operation in the audit log - a single entry for each stock item
+        with write_batched(), ExitStack() as events:
+
+            def audit(item, code, deltas):
+                """Record a named event against the provided stock item."""
+                events.enter_context(
+                    audit_event(item, code, notes=notes, deltas=deltas, actor=user)
                 )
+
+            for source_item, new_item, quantity in split_items:
+                audit(
+                    source_item,
+                    StockHistoryCode.SPLIT_CHILD_ITEM,
+                    {
+                        'stockitem': new_item,
+                        'removed': quantity,
+                        'quantity': source_item.quantity,
+                    },
+                )
+
+            for _build_item, target_item, output, quantity in install_items:
+                audit(
+                    target_item,
+                    StockHistoryCode.INSTALLED_INTO_ASSEMBLY,
+                    {'stockitem': output, 'quantity': quantity, 'buildorder': self},
+                )
+                audit(
+                    output,
+                    StockHistoryCode.INSTALLED_CHILD_ITEM,
+                    {'stockitem': target_item, 'quantity': quantity},
+                )
+
+            for target_item, quantity in consume_items:
+                audit(
+                    target_item,
+                    StockHistoryCode.BUILD_CONSUMED,
+                    {'buildorder': self, 'quantity': quantity},
+                )
+
+            # Newly split items are recorded as created (with the consume / install event)
+            record_created(stock.models.StockItem, new_stock_items)
+
+            # Flush all StockItem field changes (quantity reductions, consumption, installs)
+            audited_bulk_update(
+                stock.models.StockItem,
+                list(seen_stock_items.values()),
+                ['quantity', 'consumed_by', 'location', 'belongs_to'],
             )
-
-        # Flush all StockItem field changes (quantity reductions, consumption, installs)
-        stock.models.StockItem.objects.bulk_update(
-            seen_stock_items.values(),
-            ['quantity', 'consumed_by', 'location', 'belongs_to'],
-        )
-
-        stock.models.StockItemTracking.objects.bulk_create(tracking_entries)
 
         # Update build lines for "seen_build_lines"
         BuildLine.objects.bulk_update(seen_build_lines.values(), ['consumed'])
@@ -955,7 +1018,9 @@ class Build(
         BuildItem.objects.bulk_update(build_items_to_update, ['quantity', 'stock_item'])
 
         # Remove build items in "build_items_to_remove"
-        BuildItem.objects.filter(pk__in=build_items_to_remove).delete()
+        # Suppress deallocation audit events: these items were consumed above
+        with disable_auditlog():
+            BuildItem.objects.filter(pk__in=build_items_to_remove).delete()
 
         # Queue the ITEM_SPLIT / ITEM_INSTALLED_INTO_ASSEMBLY plugin events in bulk,
         # rather than one offload_task() call (and one OrmQ insert) per item
@@ -1128,12 +1193,21 @@ class Build(
             build_line: Specify a particular BuildLine instance to un-allocate stock against
             output: Specify a particular StockItem (output) to un-allocate stock against
         """
-        allocations = self.allocated_stock.filter(install_into=output)
+        allocations = self.allocated_stock.filter(install_into=output).select_related(
+            'build_line__build',
+            'stock_item__part',
+            'stock_item__location',
+            'stock_item__purchase_order__supplier',
+            'install_into__part',
+            'install_into__location',
+            'install_into__purchase_order__supplier',
+        )
 
         if build_line:
             allocations = allocations.filter(build_line=build_line)
 
-        allocations.delete()
+        with write_batched():
+            allocations.delete()
 
     @transaction.atomic
     def create_build_output(self, quantity, **kwargs) -> QuerySet:
@@ -1165,6 +1239,7 @@ class Build(
         location = kwargs.get('location')
         serials = kwargs.get('serials')
         auto_allocate = kwargs.get('auto_allocate', False)
+        project_code = kwargs.get('project_code', self.project_code)
 
         if location is None:
             location = self.destination or self.part.get_default_location()
@@ -1180,35 +1255,31 @@ class Build(
         if serials:
             """Create multiple build outputs with a single quantity of 1."""
 
-            # Create tracking entries for each item
-            tracking = []
             allocations = []
 
+            # Record a tracking event for each new output
             outputs = stock.models.StockItem._create_serial_numbers(
                 serials,
+                tracking=lambda output: {
+                    'entry_type': StockHistoryCode.BUILD_OUTPUT_CREATED,
+                    'user': user,
+                    'deltas': {
+                        'quantity': 1,
+                        'buildorder': self,
+                        'batch': output.batch,
+                        'serial': output.serial,
+                        'location': location,
+                    },
+                },
                 part=self.part,
                 build=self,
                 batch=batch,
                 location=location,
+                project_code=project_code,
                 is_building=True,
             )
 
             for output in outputs:
-                # Generate a new historical tracking entry
-                if entry := output.add_tracking_entry(
-                    StockHistoryCode.BUILD_OUTPUT_CREATED,
-                    user,
-                    deltas={
-                        'quantity': 1,
-                        'buildorder': self.pk,
-                        'batch': output.batch,
-                        'serial': output.serial,
-                        'location': location.pk if location else None,
-                    },
-                    commit=False,
-                ):
-                    tracking.append(entry)
-
                 # Auto-allocate stock based on serial number
                 if auto_allocate:
                     if new_allocations := self.auto_allocate_tracked_output(
@@ -1216,34 +1287,36 @@ class Build(
                     ):
                         allocations.extend(new_allocations)
 
-            # Bulk create tracking entries
-            stock.models.StockItemTracking.objects.bulk_create(tracking, batch_size=250)
+            allocations = self.limit_allocations_to_available_stock(allocations)
 
             # Generate stock allocations
             BuildItem.objects.bulk_create(allocations, batch_size=250)
+            record_allocations_created(allocations, actor=user)
 
         else:
             """Create a single build output of the given quantity."""
 
-            output = stock.models.StockItem.objects.create(
+            output = stock.models.StockItem(
                 quantity=quantity,
                 location=location,
                 part=self.part,
                 build=self,
                 batch=batch,
+                project_code=project_code,
                 is_building=True,
             )
 
-            output.add_tracking_entry(
+            with output.tracking_event(
                 StockHistoryCode.BUILD_OUTPUT_CREATED,
                 user,
                 deltas={
                     'quantity': float(quantity),
-                    'buildorder': self.pk,
+                    'buildorder': self,
                     'batch': batch,
-                    'location': location.pk if location else None,
+                    'location': location,
                 },
-            )
+            ):
+                output.save()
 
             # Ensure we return a QuerySet object here, too
             outputs = stock.models.StockItem.objects.filter(pk=output.pk)
@@ -1285,6 +1358,7 @@ class Build(
         # Only need to worry about untracked stock here
 
         items_to_save = []
+        items_with_previous = []
         items_to_delete = []
 
         lines = self.untracked_line_items.all()
@@ -1317,6 +1391,7 @@ class Build(
 
                 # Easy case - this item can just be reduced.
                 if item.quantity > reduce_by:
+                    items_with_previous.append((item, item.quantity))
                     item.quantity -= reduce_by
                     items_to_save.append(item)
                     break
@@ -1329,8 +1404,13 @@ class Build(
         # Save the updated BuildItem objects
         BuildItem.objects.bulk_update(items_to_save, ['quantity'])
 
-        # Delete the remaining BuildItem objects
-        BuildItem.objects.filter(pk__in=[item.pk for item in items_to_delete]).delete()
+        with write_batched():
+            record_allocations_edited(items_with_previous)
+
+            # Delete the remaining BuildItem objects
+            BuildItem.objects.filter(
+                pk__in=[item.pk for item in items_to_delete]
+            ).delete()
 
     @property
     def allocated_stock(self) -> QuerySet:
@@ -1360,6 +1440,8 @@ class Build(
         if output.build != self:
             raise ValidationError(_('Build output does not match Build Order'))
 
+        self.check_output_allocations(output)
+
         # If quantity is not specified, assume the entire output quantity
         if quantity is None:
             quantity = output.quantity
@@ -1383,45 +1465,131 @@ class Build(
             )
             output.build = self
 
-        # Update build output item
-        output.is_building = False
-        output.status = StockStatus.REJECTED.value
-        output.location = location
-        output.save(add_note=False)
-
-        allocated_items = output.items_to_install.all()
-
-        # Complete or discard allocations
-        if not discard_allocations:
-            self.complete_allocations(build_items=allocated_items, user=user)
-
-        # Delete allocations
-        allocated_items.all().delete()
-
-        output.add_tracking_entry(
+        with output.tracking_event(
             StockHistoryCode.BUILD_OUTPUT_REJECTED,
             user,
             notes=notes,
             deltas={
                 'quantity': float(quantity),
-                'location': location.pk,
+                'location': location,
                 'status': StockStatus.REJECTED.value,
-                'buildorder': self.pk,
+                'buildorder': self,
             },
+        ):
+            # Update build output item
+            output.is_building = False
+            output.status = StockStatus.REJECTED.value
+            output.location = location
+            output.save(add_note=False)
+
+            allocated_items = output.items_to_install.all()
+
+            # Complete or discard allocations
+            if not discard_allocations:
+                self.complete_allocations(build_items=allocated_items, user=user)
+
+            # Delete allocations
+            with set_actor(user) if user else nullcontext(), write_batched():
+                allocated_items.all().delete()
+
+    def check_output_allocations(self, output: stock.models.StockItem) -> None:
+        """Ensure that all stock allocated to a build output belongs to this build.
+
+        Arguments:
+            output: The StockItem instance (build output) to check
+
+        Raises:
+            ValidationError: If any allocation belongs to a different build
+        """
+        if output.items_to_install.exclude(build_line__build=self).exists():
+            raise ValidationError(
+                _('Build output has stock allocated from a different build order')
+            )
+
+    def get_output_completion_info(
+        self, outputs: Iterable[stock.models.StockItem], required_tests=None
+    ) -> dict[int, BuildOutputCompletionInfo]:
+        """Gather the information required to check whether each build output can be completed.
+
+        This runs a fixed number of queries, regardless of the number of outputs,
+        so that validating a large batch of outputs remains fast.
+
+        Arguments:
+            outputs: The StockItem instances (build outputs) to check
+            required_tests: Optional list of required tests to check against (defaults to the part's required tests)
+
+        Returns:
+            A dict mapping each output pk to a BuildOutputCompletionInfo instance
+        """
+        info = {output.pk: BuildOutputCompletionInfo() for output in outputs}
+
+        if not info:
+            return info
+
+        output_ids = list(info.keys())
+
+        # Examine all stock allocated against these outputs, in a single query
+        allocations = BuildItem.objects.filter(install_into__in=output_ids).values_list(
+            'install_into_id', 'build_line__build_id', 'stock_item__is_building'
         )
+
+        for output_id, build_id, in_production in allocations:
+            data = info[output_id]
+            data.has_allocations = True
+
+            if build_id != self.pk:
+                data.has_foreign_allocations = True
+
+            if in_production:
+                data.has_allocations_in_production = True
+
+        if get_global_setting('PREVENT_BUILD_COMPLETION_HAVING_INCOMPLETED_TESTS'):
+            if required_tests is None:
+                required_tests = self.part.getRequiredTests()
+
+            required_keys = [
+                InvenTree.helpers.generateTestKey(test.test_name)
+                for test in required_tests
+            ]
+
+            # Determine the *most recent* result for each test, for each output
+            # (matching the behavior of StockItem.testResultMap)
+            latest_results = {}
+
+            if required_keys:
+                results = (
+                    stock.models.StockItemTestResult.objects
+                    .filter(stock_item__in=output_ids, template__key__in=required_keys)
+                    .order_by('date', 'pk')
+                    .values_list('stock_item_id', 'template__test_name', 'result')
+                )
+
+                for output_id, test_name, result in results:
+                    key = InvenTree.helpers.generateTestKey(test_name)
+                    latest_results[output_id, key] = result
+
+            for output_id, data in info.items():
+                data.passed_required_tests = all(
+                    latest_results.get((output_id, key), False) for key in required_keys
+                )
+
+        return info
 
     def can_complete_output(
         self,
         output: stock.models.StockItem,
         quantity: Optional[decimal.Decimal] = None,
         required_tests=None,
-    ) -> bool:
+        completion_info: Optional[BuildOutputCompletionInfo] = None,
+    ) -> None:
         """Determine if the given build output can be completed.
 
         Arguments:
             output: The StockItem instance (build output) to check
             quantity: The quantity to complete (defaults to entire output quantity)
             required_tests: Optional list of required tests to check against (defaults to the part's required tests)
+            completion_info: Optional pre-calculated completion info for this output
+                (see get_output_completion_info). If not provided, it is calculated here.
 
         Returns:
             True if the build output can be completed, False otherwise
@@ -1435,29 +1603,29 @@ class Build(
         if not output.is_building:
             raise ValidationError(_('Build output has already been completed'))
 
-        if output.build != self:
+        if output.build_id != self.pk:
             raise ValidationError(_('Build output does not match Build Order'))
 
-        prevent_incomplete = get_global_setting(
-            'PREVENT_BUILD_COMPLETION_HAVING_INCOMPLETED_TESTS'
-        )
+        if completion_info is None:
+            completion_info = self.get_output_completion_info(
+                [output], required_tests=required_tests
+            )[output.pk]
 
-        if prevent_incomplete and not output.passedAllRequiredTests(
-            required_tests=required_tests
-        ):
+        if completion_info.has_foreign_allocations:
+            raise ValidationError(
+                _('Build output has stock allocated from a different build order')
+            )
+
+        if not completion_info.passed_required_tests:
             raise ValidationError(_('Build output has not passed all required tests'))
 
         # Ensure that none of the allocated items are themselves still "in production"
-        allocated_items = output.items_to_install.all().filter(
-            stock_item__is_building=True
-        )
-
-        if allocated_items.exists():
+        if completion_info.has_allocations_in_production:
             raise ValidationError(_('Allocated stock items are still in production'))
 
         if quantity is not None and quantity != output.quantity:
             # Cannot split a build output with allocated items
-            if output.items_to_install.exists():
+            if completion_info.has_allocations:
                 raise ValidationError({
                     'quantity': _(
                         'Cannot partially complete a build output with allocated items'
@@ -1526,22 +1694,26 @@ class Build(
         # Assign the stock status
         output.set_status(status)
 
-        output.save(add_note=False)
-
         deltas = {
             'status': status,
-            'buildorder': self.pk,
+            'buildorder': self,
             'quantity': float(output.quantity),
         }
 
         if location:
-            deltas['location'] = location.pk
+            deltas['location'] = location
 
-        output.add_tracking_entry(
+        with output.tracking_event(
             StockHistoryCode.BUILD_OUTPUT_COMPLETED, user, notes=notes, deltas=deltas
-        )
+        ):
+            output.save(add_note=False)
 
-        trigger_event(BuildEvents.OUTPUT_COMPLETED, id=output.pk, build_id=self.pk)
+        trigger_event(
+            BuildEvents.OUTPUT_COMPLETED,
+            id=output.pk,
+            build_id=self.pk,
+            user_id=user.pk if user else None,
+        )
 
         # Increase the completed quantity for this build
         # Increment at the database level to prevent lost updates
@@ -1565,6 +1737,7 @@ class Build(
         """
         to_create = {}
         to_update = {}
+        previous_quantities = {}
 
         # Lock this build's database row: allocation requests are serialized
         # against each other (and against consume / complete operations),
@@ -1581,7 +1754,15 @@ class Build(
                 existing.stock_item_id,
                 existing.install_into_id,
             ): existing
-            for existing in BuildItem.objects.filter(
+            for existing in BuildItem.objects.select_related(
+                'build_line__build',
+                'stock_item__part',
+                'stock_item__location',
+                'stock_item__purchase_order__supplier',
+                'install_into__part',
+                'install_into__location',
+                'install_into__purchase_order__supplier',
+            ).filter(
                 build_line__in={item['build_line'] for item in items},
                 stock_item__in={item['stock_item'] for item in items},
             )
@@ -1612,6 +1793,7 @@ class Build(
 
             # If a BuildItem already exists for this allocation, update it
             if build_item := existing_items.get(key):
+                previous_quantities.setdefault(build_item.pk, build_item.quantity)
                 build_item.quantity += quantity
                 to_update[build_item.pk] = build_item
             elif build_item := to_create.get(key):
@@ -1667,6 +1849,12 @@ class Build(
         BuildItem.objects.bulk_create(to_create.values(), batch_size=250)
         BuildItem.objects.bulk_update(to_update.values(), ['quantity'], batch_size=250)
 
+        with write_batched():
+            record_allocations_created(to_create.values())
+            record_allocations_edited([
+                (item, previous_quantities[item.pk]) for item in to_update.values()
+            ])
+
     @transaction.atomic
     def auto_allocate_stock(
         self, item_type: str = BuildItemTypes.UNTRACKED, **kwargs
@@ -1676,6 +1864,11 @@ class Build(
         Arguments:
             item_type: The type of BuildItem to allocate (default = untracked)
         """
+        # Lock this build's database row, so that auto-allocation runs against this build
+        # are serialized against each other (and against manual allocation requests,
+        # which lock the same row) - line allocated quantities read below are current
+        Build.objects.select_for_update().get(pk=self.pk)
+
         if item_type in [self.BuildItemTypes.UNTRACKED, self.BuildItemTypes.ALL]:
             self.auto_allocate_untracked_stock(**kwargs)
 
@@ -1689,6 +1882,11 @@ class Build(
         """
         location = kwargs.get('location')
         exclude_location = kwargs.get('exclude_location')
+
+        # Exclude expired stock (unless it may be used for building)
+        expiry_filter = stock.models.StockItem.allowed_expiry_filter(
+            'STOCK_ALLOW_EXPIRED_BUILD'
+        )
         substitutes = kwargs.get('substitutes', True)
         optional_items = kwargs.get('optional_items', False)
 
@@ -1731,12 +1929,19 @@ class Build(
             )
 
             # Find stock items which match the output serial number
-            available_stock = stock.models.StockItem.objects.filter(
-                part__in=list(available_parts),
-                part__active=True,
-                part__virtual=False,
-                serial=output.serial,
-            ).exclude(Q(serial=None) | Q(serial=''))
+            available_stock = (
+                stock.models.StockItem.objects
+                .select_related('part', 'location', 'purchase_order__supplier')
+                .filter(
+                    part__in=list(available_parts),
+                    part__active=True,
+                    part__virtual=False,
+                    serial=output.serial,
+                )
+                .exclude(Q(serial=None) | Q(serial=''))
+            )
+
+            available_stock = available_stock.filter(expiry_filter)
 
             if location:
                 # Filter only stock items located "below" the specified location
@@ -1778,6 +1983,38 @@ class Build(
 
         return allocations
 
+    @staticmethod
+    def limit_allocations_to_available_stock(allocations: list) -> list:
+        """Restrict a list of (unsaved) BuildItem objects to the stock actually available.
+
+        The referenced StockItem rows are locked, and each allocation is reduced
+        (or dropped) so that no stock item is allocated beyond its unallocated quantity,
+        taking into account both existing allocations and earlier items in the list.
+
+        Note: Must be called from within a database transaction.
+        """
+        if not allocations:
+            return allocations
+
+        available_by_pk = stock.models.StockItem.lock_for_allocation([
+            item.stock_item for item in allocations
+        ])
+
+        result = []
+
+        for item in allocations:
+            available = available_by_pk.get(item.stock_item.pk, 0)
+            quantity = min(item.quantity, available)
+
+            if quantity <= 0:
+                continue
+
+            available_by_pk[item.stock_item.pk] = available - quantity
+            item.quantity = quantity
+            result.append(item)
+
+        return result
+
     def auto_allocate_tracked_stock(self, **kwargs):
         """Automatically allocate tracked stock items against serialized build outputs.
 
@@ -1794,8 +2031,11 @@ class Build(
         for output in self.incomplete_outputs.all():
             new_items.extend(self.auto_allocate_tracked_output(output, **kwargs))
 
+        new_items = self.limit_allocations_to_available_stock(new_items)
+
         # Bulk-create the new BuildItem objects
         BuildItem.objects.bulk_create(new_items, batch_size=250)
+        record_allocations_created(new_items)
 
     def auto_allocate_untracked_stock(self, **kwargs):
         """Automatically allocate untracked stock items against this build order.
@@ -1811,6 +2051,10 @@ class Build(
         - If a single stock item is found, we can allocate that and move on!
         - If multiple stock items are found, we *may* be able to allocate:
             - If the calling function has specified that items are interchangeable
+        - If a build quantity is specified, only allocate enough stock for that
+          number of additional build outputs (setup quantity is ignored)
+            - Allocation is limited to the outstanding requirement for each line,
+              unless 'allow_over_allocation' is specified
         """
         location = kwargs.get('location')
         exclude_location = kwargs.get('exclude_location')
@@ -1819,6 +2063,24 @@ class Build(
         optional_items = kwargs.get('optional_items', False)
         stock_sort_by = kwargs.get('stock_sort_by', stock.models.STOCK_SORT_DEFAULT)
         line_ids = kwargs.get('line_ids')
+
+        # Optional number of (additional) build outputs to allocate stock for
+        build_quantity = kwargs.get('quantity')
+
+        # Allow the specified build quantity to exceed the outstanding requirement
+        # Note: only applies if a build quantity is specified
+        allow_over_allocation = kwargs.get('allow_over_allocation', False)
+
+        if build_quantity is not None:
+            build_quantity = decimal.Decimal(str(build_quantity))
+
+            if build_quantity <= 0:
+                return
+
+        # Exclude expired stock (unless it may be used for building)
+        expiry_filter = stock.models.StockItem.allowed_expiry_filter(
+            'STOCK_ALLOW_EXPIRED_BUILD'
+        )
 
         def stock_sort(item, bom_item, variant_parts):
             if item.part == bom_item.sub_part:
@@ -1865,6 +2127,19 @@ class Build(
 
             unallocated_quantity = max(line_item.required - line_item.allocated, 0)
 
+            if build_quantity is not None:
+                # Allocate the requirement for the specified build quantity
+                quantity_required = bom_item.get_required_quantity(
+                    build_quantity, include_setup=False
+                )
+
+                if allow_over_allocation:
+                    # Ignore the outstanding requirement for the line item
+                    unallocated_quantity = quantity_required
+                else:
+                    # Limit allocation to the outstanding requirement for the line item
+                    unallocated_quantity = min(unallocated_quantity, quantity_required)
+
             if unallocated_quantity <= 0:
                 # This BomItem is fully allocated, we can continue
                 continue
@@ -1884,11 +2159,10 @@ class Build(
             )
 
             # Look for available stock items
-            # select_related('part') avoids a per-item query in the stock_sort() key
-            # function below, which inspects item.part for every candidate.
+            # select_related(...) avoids per-item queries in stock_sort() and StockItem.__str__()
             available_stock = stock.models.StockItem.objects.select_related(
-                'part'
-            ).filter(stock.models.StockItem.IN_STOCK_FILTER)
+                'part', 'location', 'purchase_order__supplier'
+            ).filter(stock.models.StockItem.IN_STOCK_FILTER, expiry_filter)
 
             # Filter by list of available parts
             available_stock = available_stock.filter(part__in=list(available_parts))
@@ -1954,9 +2228,11 @@ class Build(
 
             line_data.append((line_item, unallocated_quantity, available_stock))
 
-        # Bulk-resolve the outstanding allocated quantity for every candidate stock item
-        # identified above, in a fixed number of queries rather than 3 queries per item.
-        allocated_by_pk = stock.models.StockItem.bulk_allocation_count(
+        # Lock every candidate stock item, and resolve the quantity of each which is
+        # (still) available, in a fixed number of queries rather than 3 queries per item.
+        # Locking serializes against any concurrent allocation request (against this or
+        # another order) touching the same stock items.
+        available_by_pk = stock.models.StockItem.lock_for_allocation(
             candidate_stock.values()
         )
 
@@ -1967,12 +2243,14 @@ class Build(
             # "interchangeable" and we don't care where we take stock from
             for stock_item in available_stock:
                 # How much of the stock item is "available" for allocation?
-                stock_unallocated = max(
-                    stock_item.quantity - allocated_by_pk.get(stock_item.pk, 0), 0
-                )
+                stock_unallocated = available_by_pk.get(stock_item.pk, 0)
                 quantity = min(unallocated_quantity, stock_unallocated)
 
                 if quantity > 0:
+                    # Deduct from the available quantity, so that lines sharing
+                    # a stock item cannot both claim the same quantity
+                    available_by_pk[stock_item.pk] = stock_unallocated - quantity
+
                     try:
                         new_items.append(
                             BuildItem(
@@ -1997,6 +2275,7 @@ class Build(
 
         # Bulk-create the new BuildItem objects
         BuildItem.objects.bulk_create(new_items, batch_size=250)
+        record_allocations_created(new_items)
 
     def unallocated_lines(self, tracked: Optional[bool] = None) -> QuerySet:
         """Returns a list of BuildLine objects which have not been fully allocated."""
@@ -2041,26 +2320,64 @@ class Build(
         To determine if the output has been fully allocated,
         we need to test all "trackable" BuildLine objects
         """
+        output_id = output.pk if output is not None else None
+
+        return output_id in self.get_fully_allocated_outputs([output_id])
+
+    def get_fully_allocated_outputs(self, output_ids: Iterable[Optional[int]]) -> set:
+        """Determine which of the specified build outputs have been fully allocated.
+
+        This runs a fixed number of queries, regardless of the number of outputs.
+
+        Arguments:
+            output_ids: Primary keys of the build outputs to test.
+                A value of None tests the allocations which are not assigned to any output.
+
+        Returns:
+            The set of provided output_ids which are fully allocated
+        """
+        output_ids = set(output_ids)
+
+        if not output_ids:
+            return set()
+
         lines = self.build_lines.filter(bom_item__sub_part__trackable=True)
         lines = lines.exclude(
             part.models.BomItem.consumable_filter(prefix='bom_item__')
         )
+        lines = list(lines.select_related('bom_item'))
 
-        # Find any lines which have not been fully allocated
-        for line in lines:
-            # Grab all BuildItem objects which point to this output
-            allocations = BuildItem.objects.filter(build_line=line, install_into=output)
+        if not lines:
+            # No tracked lines - every output is "fully allocated"
+            return output_ids
 
-            allocated = allocations.aggregate(
-                q=Coalesce(Sum('quantity'), 0, output_field=models.DecimalField())
+        # Total quantity allocated against each (line, output) pair, in a single query
+        output_filter = Q(install_into__in=[pk for pk in output_ids if pk is not None])
+
+        if None in output_ids:
+            output_filter |= Q(install_into__isnull=True)
+
+        allocations = (
+            BuildItem.objects
+            .filter(output_filter, build_line__in=lines)
+            .values('build_line', 'install_into')
+            .annotate(q=Sum('quantity'))
+        )
+
+        allocated = {
+            (row['build_line'], row['install_into']): row['q'] for row in allocations
+        }
+
+        # The amount allocated against an output must at least equal the BOM quantity, for every line
+        return {
+            output_id
+            for output_id in output_ids
+            if all(
+                (allocated.get((line.pk, output_id)) or 0)
+                >= line.bom_item.unit_quantity
+                for line in lines
             )
-
-            # The amount allocated against an output must at least equal the BOM quantity
-            if allocated['q'] < line.bom_item.quantity:
-                return False
-
-        # At this stage, we can assume that the output is fully allocated
-        return True
+        }
 
     def is_overallocated(self) -> bool:
         """Test if the BuildOrder has been over-allocated.
@@ -2197,7 +2514,7 @@ class BuildLineReportContext(report.mixins.BaseReportContext, TypedDict):
     quantity: decimal.Decimal
 
 
-class BuildLine(report.mixins.InvenTreeReportMixin, InvenTree.models.InvenTreeModel):
+class BuildLine(BuildFeatureMixin, report.mixins.InvenTreeReportMixin, InvenTreeModel):
     """A BuildLine object links a BOMItem to a Build.
 
     When a new Build is created, the BuildLine objects are created automatically.
@@ -2317,7 +2634,7 @@ class BuildLine(report.mixins.InvenTreeReportMixin, InvenTree.models.InvenTreeMo
         return self.consumed >= self.quantity
 
 
-class BuildItem(InvenTree.models.InvenTreeMetadataModel):
+class BuildItem(BuildFeatureMixin, InvenTreeMetadataModel):
     """A BuildItem links multiple StockItem objects to a Build.
 
     These are used to allocate part stock to a build. Once the Build is completed, the parts are removed from stock and the BuildItemAllocation objects are removed.
@@ -2369,6 +2686,23 @@ class BuildItem(InvenTree.models.InvenTreeMetadataModel):
                     )
                 )
 
+            # The build output must belong to the same build as the build line
+            if (
+                self.install_into
+                and self.build_line
+                and self.install_into.build_id != self.build_line.build_id
+            ):
+                raise ValidationError({
+                    'install_into': _('Build output does not match the parent build')
+                })
+
+            # Expired stock may only be newly allocated if permitted
+            # (existing allocations of since-expired stock remain editable)
+            if self._state.adding:
+                self.stock_item.check_expired_allowed(
+                    'STOCK_ALLOW_EXPIRED_BUILD', field='stock_item'
+                )
+
             self.check_allocated_quantity(raise_error=raise_error)
 
         except stock.models.StockItem.DoesNotExist:
@@ -2396,14 +2730,12 @@ class BuildItem(InvenTree.models.InvenTreeMetadataModel):
                 iii) The Part referenced by the StockItem is a valid substitute for the BomItem
             """
 
-            if self.build.part == self.bom_item.part:
+            if self.build.part == self.bom_item.part or (
+                self.bom_item.inherited
+                and self.build.part
+                in self.bom_item.part.get_descendants(include_self=False)
+            ):
                 valid = self.bom_item.is_stock_item_valid(self.stock_item)
-
-            elif self.bom_item.inherited:
-                if self.build.part in self.bom_item.part.get_descendants(
-                    include_self=False
-                ):
-                    valid = self.bom_item.is_stock_item_valid(self.stock_item)
 
         # If the existing BomItem is *not* valid, try to find a match
         if not valid and self.build and self.stock_item:
@@ -2444,6 +2776,10 @@ class BuildItem(InvenTree.models.InvenTreeMetadataModel):
         """
         error = None
 
+        # Editing an existing allocation to zero is permitted (it will be deleted)
+        if not self._state.adding and self.quantity == 0:
+            return
+
         # Allocated quantity must be positive
         if self.quantity <= 0:
             self.quantity = 0
@@ -2476,8 +2812,16 @@ class BuildItem(InvenTree.models.InvenTreeMetadataModel):
         sales_allocation_count = decimal.Decimal(
             self.stock_item.sales_order_allocation_count()
         )
+        transfer_allocation_count = decimal.Decimal(
+            self.stock_item.transfer_order_allocation_count()
+        )
 
-        total_allocation = build_allocation_count + sales_allocation_count + quantity
+        total_allocation = (
+            build_allocation_count
+            + sales_allocation_count
+            + transfer_allocation_count
+            + quantity
+        )
 
         if total_allocation > available:
             error = {'quantity': _('Stock item is over-allocated')}

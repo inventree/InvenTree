@@ -2,6 +2,7 @@
 
 import socket
 import threading
+from contextlib import contextmanager
 from typing import Any
 
 from django.db.utils import OperationalError, ProgrammingError
@@ -69,7 +70,7 @@ def is_global_cache_enabled() -> bool:
         return False
 
     # Test if the cache is configured
-    if not cache_host():
+    if not host:
         logger.warning('Global cache is enabled, but no cache host is configured!')
         return False
 
@@ -154,6 +155,26 @@ def delete_session_cache() -> None:
 
     if hasattr(thread_data, 'request_cache'):
         del thread_data.request_cache
+
+
+@contextmanager
+def temporary_session_cache():
+    """Provide a session cache outside of a request (e.g. in a background task).
+
+    Values cached with set_session_cache() are kept until the context exits.
+    If a session cache is already active (e.g. the code is running within a
+    request), it is used as-is, and left in place on exit.
+    """
+    if hasattr(thread_data, 'request'):
+        yield
+        return
+
+    create_session_cache(None)
+
+    try:
+        yield
+    finally:
+        delete_session_cache()
 
 
 def get_session_cache(key: str) -> Any:

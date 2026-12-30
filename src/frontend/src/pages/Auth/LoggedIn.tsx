@@ -1,9 +1,10 @@
 import { t } from '@lingui/core/macro';
 import { useEffect } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { checkLoginState } from '../../functions/auth';
 import { showLoginNotification } from '../../functions/notifications';
+import { preloadRoute } from '../../router';
 import { Wrapper } from './Layout';
 
 // Maps the 'error' query param allauth appends to this callback URL when an
@@ -27,6 +28,15 @@ function ssoErrorMessage(error: string): string {
   }
 }
 
+// Recovers the redirect target from the 'next' query param ProviderLogin
+// appends to the SSO callback URL - router state does not survive the full
+// page load back from the identity provider.
+function redirectFromNextParam(next: string | null) {
+  return next?.startsWith('/') && !next.startsWith('//')
+    ? { redirectUrl: next }
+    : undefined;
+}
+
 export default function Logged_In() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -34,6 +44,8 @@ export default function Logged_In() {
 
   useEffect(() => {
     const error = searchParams.get('error');
+    const redirect =
+      location?.state ?? redirectFromNextParam(searchParams.get('next'));
 
     if (error) {
       showLoginNotification({
@@ -41,11 +53,15 @@ export default function Logged_In() {
         message: ssoErrorMessage(error),
         success: false
       });
-      navigate('/login', { state: location?.state });
+      navigate('/login', { state: redirect });
       return;
     }
 
-    checkLoginState(navigate, location?.state);
+    // Once the session is known to be valid, start fetching the target
+    // page's chunk(s) while the rest of the login checks complete
+    void checkLoginState(navigate, redirect, false, () =>
+      preloadRoute(redirect?.redirectUrl ?? '/home')
+    );
   }, [navigate]);
 
   return (

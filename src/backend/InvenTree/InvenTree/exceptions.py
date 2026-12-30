@@ -12,11 +12,47 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils.translation import gettext_lazy as _
 
 import structlog
-from rest_framework import serializers
+from rest_framework import serializers, status
+from rest_framework.exceptions import APIException, ParseError
 from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.response import Response
 
 logger = structlog.get_logger('inventree')
+
+
+class ResourceLockedError(APIException):
+    """The requested object is locked by another operation, and cannot be modified right now.
+
+    Returned (as HTTP 409) when a database row could not be locked within a reasonable
+    time, e.g. because a background task is updating the same object.
+    The request has not been applied, and can safely be retried.
+    """
+
+    status_code = status.HTTP_409_CONFLICT
+    default_detail = _(
+        'INVE-E21: This item is currently being updated by another process - please try again'
+    )
+    default_code = 'resource_locked'
+
+
+def field_validation_error(
+    exc: DjangoValidationError, field: str
+) -> DjangoValidationError:
+    """Return a ValidationError which reports all messages of the provided error against a single field.
+
+    A validator (e.g. a validation plugin) may raise a ValidationError with a single message,
+    a list of messages, or a dict of field errors. Reading 'exc.message' only works for
+    the first form (and does not substitute message parameters), so use this function
+    to re-raise such an error against a particular model field.
+
+    Arguments:
+        exc: The ValidationError which was raised
+        field: The name of the field to report the error(s) against
+
+    Returns:
+        A ValidationError of the form {field: [messages]}
+    """
+    return DjangoValidationError({field: exc.messages})
 
 
 def log_error(
@@ -88,14 +124,20 @@ def log_error(
         # If a scope is specified, prepend it to the path
         path = f'{scope}:{path}'
 
-    # Ensure the error information does not exceed field size limits
-    path = path[:200]
-    kind = kind[:128]
-
     try:
+        # Escape NUL bytes, which cannot be stored in a PostgreSQL text field
+        path, kind, info, data = (
+            str(value or '').replace('\x00', '\\x00')
+            for value in (path, kind, info, data)
+        )
+
+        # Ensure the error information does not exceed field size limits
+        path = path[:200]
+        kind = kind[:128]
+
         from error_report.models import Error
 
-        Error.objects.create(kind=kind, info=info or '', data=data or '', path=path)
+        Error.objects.create(kind=kind, info=info, data=data, path=path)
     except Exception:
         # Not much we can do if logging the error throws a db exception
         logger.exception('Failed to log exception to database')
@@ -136,6 +178,11 @@ def exception_handler(exc, context):
     # Catch any django validation error, and re-throw a DRF validation error
     elif isinstance(exc, DjangoValidationError):
         exc = DRFValidationError(detail=serializers.as_serializer_error(exc))
+
+    # Malformed request data (e.g. invalid JSON) is a client error, not a server error.
+    # The message is kept under the 'detail' key, so the response format is unchanged
+    elif isinstance(exc, ParseError):
+        exc = DRFValidationError(detail={'detail': exc.detail})
 
     else:
         # Pass any other (unhandled) exception to sentry.io handler

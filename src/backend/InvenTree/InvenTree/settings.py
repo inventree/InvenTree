@@ -25,9 +25,17 @@ from corsheaders.defaults import default_headers as default_cors_headers
 
 import InvenTree.backup
 from InvenTree.cache import get_cache_config, is_global_cache_enabled
-from InvenTree.config import get_boolean_setting, get_oidc_private_key, get_setting
-from InvenTree.ready import isInMainThread, isRunningBackup
+from InvenTree.config import (
+    ensure_middleware,
+    ensure_removed,
+    get_auth_methods,
+    get_boolean_setting,
+    get_oidc_private_key,
+    get_setting,
+)
+from InvenTree.ready import isInMainThread, isInServerThread, isRunningBackup
 from InvenTree.sentry import default_sentry_dsn, init_sentry
+from InvenTree.tracing import ensure_otel_middleware
 from InvenTree.validators import invalid_site_url_hint
 from InvenTree.version import checkMinPythonVersion, inventreeCommitHash
 from users.oauth2_scopes import oauth2_scopes
@@ -102,7 +110,29 @@ JSON_LOG = get_boolean_setting('INVENTREE_JSON_LOG', 'json_log', False)
 WRITE_LOG = get_boolean_setting('INVENTREE_WRITE_LOG', 'write_log', False)
 CONSOLE_LOG = get_boolean_setting('INVENTREE_CONSOLE_LOG', 'console_log', True)
 
-logging.basicConfig(level=LOG_LEVEL, format='%(asctime)s %(levelname)s %(message)s')
+# Ensure all log records have the same shape
+LOG_FOREIGN_PRE_CHAIN = [
+    structlog.processors.TimeStamper(fmt='iso'),
+    structlog.stdlib.add_logger_name,
+    structlog.stdlib.add_log_level,
+]
+LOG_JSON_PROCESSORS = [
+    structlog.stdlib.ProcessorFormatter.remove_processors_meta,
+    structlog.processors.format_exc_info,
+    structlog.processors.JSONRenderer(),
+]
+
+if JSON_LOG:
+    # startup logging
+    _early_log_handler = logging.StreamHandler()
+    _early_log_handler.setFormatter(
+        structlog.stdlib.ProcessorFormatter(
+            processors=LOG_JSON_PROCESSORS, foreign_pre_chain=LOG_FOREIGN_PRE_CHAIN
+        )
+    )
+    logging.basicConfig(level=LOG_LEVEL, handlers=[_early_log_handler])
+else:
+    logging.basicConfig(level=LOG_LEVEL, format='%(asctime)s %(levelname)s %(message)s')
 
 if LOG_LEVEL not in ['DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL']:
     LOG_LEVEL = 'WARNING'  # pragma: no cover
@@ -118,27 +148,34 @@ LOGGING = {
     'formatters': {
         'json_formatter': {
             '()': structlog.stdlib.ProcessorFormatter,
-            'processor': structlog.processors.JSONRenderer(),
+            'processors': LOG_JSON_PROCESSORS,
+            'foreign_pre_chain': LOG_FOREIGN_PRE_CHAIN,
         },
         'plain_console': {
             '()': structlog.stdlib.ProcessorFormatter,
             'processor': structlog.dev.ConsoleRenderer(),
+            'foreign_pre_chain': LOG_FOREIGN_PRE_CHAIN,
         },
         'key_value': {
             '()': structlog.stdlib.ProcessorFormatter,
             'processor': structlog.processors.KeyValueRenderer(
                 key_order=['timestamp', 'level', 'event', 'logger']
             ),
+            'foreign_pre_chain': LOG_FOREIGN_PRE_CHAIN,
         },
     },
     'handlers': {
-        'console': {'class': 'logging.StreamHandler', 'formatter': 'plain_console'}
+        'console': {
+            'class': 'logging.StreamHandler',
+            'formatter': 'json_formatter' if JSON_LOG else 'plain_console',
+        }
     }
     if CONSOLE_LOG
     else {},
+    'root': {'handlers': DEFAULT_LOG_HANDLER, 'level': LOG_LEVEL},
     'loggers': {
-        'django_structlog': {'handlers': DEFAULT_LOG_HANDLER, 'level': LOG_LEVEL},
-        'inventree': {'handlers': DEFAULT_LOG_HANDLER, 'level': LOG_LEVEL},
+        'django_structlog': {'level': LOG_LEVEL},
+        'inventree': {'level': LOG_LEVEL},
     },
 }
 
@@ -270,6 +307,9 @@ DBBACKUP_DATE_FORMAT = InvenTree.backup.backup_date_format()
 DBBACKUP_FILENAME_TEMPLATE = InvenTree.backup.backup_filename_template()
 DBBACKUP_MEDIA_FILENAME_TEMPLATE = InvenTree.backup.backup_media_filename_template()
 
+# How many backup files to keep
+DBBACKUP_CLEANUP_KEEP = InvenTree.backup.backup_keep_count()
+
 DBBACKUP_GPG_RECIPIENT = InvenTree.backup.backup_gpg_recipient()
 
 DBBACKUP_SEND_EMAIL = InvenTree.backup.backup_email_on_error()
@@ -321,6 +361,7 @@ INSTALLED_APPS = [
     'machine.apps.MachineConfig',
     'data_exporter.apps.DataExporterConfig',
     'importer.apps.ImporterConfig',
+    'pricing.apps.PricingConfig',
     'web',
     'generic',
     'InvenTree.apps.InvenTreeConfig',  # InvenTree app runs last
@@ -365,6 +406,10 @@ INSTALLED_APPS = [
     'django_mailbox',  # For email import
     'anymail',  # For email sending/receiving via ESPs
     'storages',
+    'auditlog',  # Audit log / model change history (see 'audit' app)
+    # New InvenTree apps are appended here, so that existing ContentType IDs
+    # match between existing databases and freshly migrated (test) databases
+    'audit.apps.AuditConfig',
 ]
 
 MIDDLEWARE = CONFIG.get(
@@ -377,24 +422,69 @@ MIDDLEWARE = CONFIG.get(
         'django.middleware.locale.LocaleMiddleware',
         'django.middleware.csrf.CsrfViewMiddleware',
         'corsheaders.middleware.CorsMiddleware',
+        'InvenTree.middleware.NullByteMiddleware',  # Reject NUL bytes in the URL path
         'whitenoise.middleware.WhiteNoiseMiddleware',
         'django.middleware.common.CommonMiddleware',
         'django.contrib.auth.middleware.AuthenticationMiddleware',
+        'InvenTree.middleware.InvenTreeCurrentRequestMiddleware',  # Track the current request (and user)
         'InvenTree.middleware.InvenTreeRemoteUserMiddleware',  # Remote / proxy auth
         'allauth.account.middleware.AccountMiddleware',
         'django.contrib.messages.middleware.MessageMiddleware',
         'django.middleware.clickjacking.XFrameOptionsMiddleware',
         'InvenTree.middleware.AuthRequiredMiddleware',
         'InvenTree.middleware.Check2FAMiddleware',  # Check if the user should be forced to use MFA
-        'oauth2_provider.middleware.OAuth2TokenMiddleware',  # oauth2_provider
         'maintenance_mode.middleware.MaintenanceModeMiddleware',
         'InvenTree.middleware.InvenTreeExceptionProcessor',  # Error reporting
         'InvenTree.middleware.InvenTreeRequestCacheMiddleware',  # Request caching
         'InvenTree.middleware.InvenTreeHostSettingsMiddleware',  # Ensuring correct hosting/security settings
         'django_structlog.middlewares.RequestMiddleware',  # Structured logging
+        'audit.middleware.InvenTreeAuditlogMiddleware',  # Audit log context (after maintenance + request ID)
         'InvenTree.middleware.InvenTreeVersionHeaderMiddleware',
     ],
 )
+
+# The audit log middleware is required for audit entries to record the user (and request context).
+# MIDDLEWARE may be overridden via the config file - ensure that it is always present
+MIDDLEWARE = ensure_middleware(
+    MIDDLEWARE,
+    'audit.middleware.InvenTreeAuditlogMiddleware',
+    after='django_structlog.middlewares.RequestMiddleware',
+)
+
+# The current request middleware is required for plugins to determine the current user
+MIDDLEWARE = ensure_middleware(
+    MIDDLEWARE,
+    'InvenTree.middleware.InvenTreeCurrentRequestMiddleware',
+    after='django.contrib.auth.middleware.AuthenticationMiddleware',
+)
+
+# OAuth2 tokens must only be handled by the API authentication class (which enforces token scopes)
+# The oauth2_provider middleware would turn a token into a full (session) user login - ensure that it is never present
+MIDDLEWARE = ensure_removed(
+    MIDDLEWARE, 'oauth2_provider.middleware.OAuth2TokenMiddleware', 'MIDDLEWARE'
+)
+
+if TESTING:
+    # WhiteNoise scans the entire STATIC_ROOT whenever the middleware chain is loaded,
+    # which happens for every new test client (i.e. every test). No unit test relies on
+    # static files being served via HTTP, so the middleware is not loaded during testing.
+    MIDDLEWARE = [
+        m for m in MIDDLEWARE if m != 'whitenoise.middleware.WhiteNoiseMiddleware'
+    ]
+
+# Audit log configuration (django-auditlog)
+# Ref: https://django-auditlog.readthedocs.io/en/latest/usage.html#settings
+# Note: AUDITLOG_LOGENTRY_MODEL is a swappable model, and must not be changed once migrations have been applied
+AUDITLOG_LOGENTRY_MODEL = 'audit.AuditLogEntry'
+AUDITLOG_STORE_JSON_CHANGES = True  # Store values as JSON types, rather than strings
+AUDITLOG_DISABLE_ON_RAW_SAVE = True  # Do not log fixture loading / raw saves
+AUDITLOG_CID_HEADER = None  # Correlation ID is provided by AUDITLOG_CID_GETTER (below)
+AUDITLOG_CID_GETTER = 'audit.context.get_cid'  # Matches the structlog request ID
+
+# The upstream auditlog migrations only define the (swapped out) LogEntry model,
+# and do not mark it as swappable - so would create an unused 'auditlog_logentry' table.
+# Disable them entirely - the 'audit' app provides the migrations for AuditLogEntry.
+MIGRATION_MODULES = {'auditlog': None}
 
 # In DEBUG mode, add support for django-silk
 # Ref: https://silk.readthedocs.io/en/latest/
@@ -440,17 +530,23 @@ QUERYCOUNT = {
 
 
 default_auth_backends = [
-    'oauth2_provider.backends.OAuth2Backend',  # OAuth2 provider
     'django.contrib.auth.backends.RemoteUserBackend',  # proxy login
     'django.contrib.auth.backends.ModelBackend',
     'allauth.account.auth_backends.AuthenticationBackend',  # SSO login via external providers
-    'sesame.backends.ModelBackend',  # Magic link login django-sesame
+    'InvenTree.magic_login.InvenTreeSesameBackend',  # Magic link login django-sesame
 ]
 
 AUTHENTICATION_BACKENDS = (
     CONFIG.get('authentication_backends', default_auth_backends)
     if CONFIG
     else default_auth_backends
+)
+
+# The oauth2_provider backend accepts an OAuth2 token for *any* authentication attempt (e.g. a login form) - ensure that it is never present
+AUTHENTICATION_BACKENDS = ensure_removed(
+    AUTHENTICATION_BACKENDS,
+    'oauth2_provider.backends.OAuth2Backend',
+    'AUTHENTICATION_BACKENDS',
 )
 
 # LDAP support
@@ -466,10 +562,7 @@ if LDAP_AUTH:  # pragma: no cover
     if LDAP_DEBUG:
         if 'loggers' not in LOGGING:
             LOGGING['loggers'] = {}
-        LOGGING['loggers']['django_auth_ldap'] = {
-            'level': 'DEBUG',
-            'handlers': DEFAULT_LOG_HANDLER,
-        }
+        LOGGING['loggers']['django_auth_ldap'] = {'level': 'DEBUG'}
 
     # Determine LDAP settings
     ldap_settings = ldap.get_ldap_config(debug=LDAP_DEBUG)
@@ -510,12 +603,32 @@ TEMPLATES = [
     }
 ]
 
+# Controls for authentication methods
+try:
+    AUTH_METHODS = get_auth_methods()
+except ValueError as exc:
+    # Do not fall back to the default values, as this could enable an unwanted method
+    msg = f'Invalid authentication configuration: {exc}. InvenTree server cannot start.'
+    logger.error(msg)
+    print(msg)
+    sys.exit(1)
+
+BASIC_AUTH_ENABLED = AUTH_METHODS.get('basic', True)
+"""Basic (username:password) authentication against the API - enabled by default"""
+if BASIC_AUTH_ENABLED and isInServerThread():
+    logger.warning(
+        'INVE-W18: Basic (username:password) authentication is enabled for the API - this is not recommended'
+    )
+
+MAGIC_LINK_ENABLED = AUTH_METHODS.get('magic_link', False)
+"""Magic link authentication against the API - disabled by default"""
+
 REST_FRAMEWORK = {
     'EXCEPTION_HANDLER': 'InvenTree.exceptions.exception_handler',
     'DATETIME_FORMAT': '%Y-%m-%d %H:%M',
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'users.authentication.ApiTokenAuthentication',
-        'rest_framework.authentication.BasicAuthentication',
+        'users.authentication.InvenTreeBasicAuthentication',
         'rest_framework.authentication.SessionAuthentication',
         'users.authentication.ExtendedOAuth2Authentication',
     ],
@@ -628,6 +741,7 @@ TRACING_ENABLED = (
 TRACING_DETAILS: Optional[dict] = tracing.configure_tracing(
     DB_ENGINE, TRACING_ENABLED, inventree_tags
 )
+MIDDLEWARE = ensure_otel_middleware(MIDDLEWARE)
 
 # Cache configuration
 GLOBAL_CACHE_ENABLED = is_global_cache_enabled()
@@ -722,8 +836,7 @@ EMAIL_HOST_PASSWORD = get_setting('INVENTREE_EMAIL_PASSWORD', 'email.password')
 EMAIL_USE_TLS = get_boolean_setting('INVENTREE_EMAIL_TLS', 'email.tls', False)
 EMAIL_USE_SSL = get_boolean_setting('INVENTREE_EMAIL_SSL', 'email.ssl', False)
 # Anymail
-if INTERNAL_EMAIL_BACKEND.startswith('anymail.backends.'):
-    ANYMAIL = get_setting('INVENTREE_ANYMAIL', 'email.anymail', None, dict)
+ANYMAIL = get_setting('INVENTREE_ANYMAIL', 'email.anymail', None, dict)
 
 EMAIL_SUBJECT_PREFIX = get_setting(
     'INVENTREE_EMAIL_PREFIX', 'email.prefix', '[InvenTree] '
@@ -791,7 +904,7 @@ SITE_ID = get_setting('INVENTREE_SITE_ID', 'site_id', 1 if SITE_MULTI else None)
 if not SITE_MULTI:
     INSTALLED_APPS.remove('django.contrib.sites')
 
-# List of allowed hosts (default = allow all)
+# List of allowed hosts (default = host of SITE_URL; all hosts in debug mode)
 # Ref: https://docs.djangoproject.com/en/4.2/ref/settings/#allowed-hosts
 ALLOWED_HOSTS = get_setting(
     'INVENTREE_ALLOWED_HOSTS',
@@ -825,6 +938,11 @@ for i, host in enumerate(ALLOWED_HOSTS):
 
     if ':' in host:
         ALLOWED_HOSTS[i] = host = host.split(':')[0]
+
+if '*' in ALLOWED_HOSTS and not DEBUG and isInServerThread():
+    logger.warning(
+        'INVE-W23: ALLOWED_HOSTS is set to allow all hosts. This is not secure, and should not be used in production'
+    )
 
 # List of trusted origins for unsafe requests
 # Ref: https://docs.djangoproject.com/en/4.2/ref/settings/#csrf-trusted-origins
@@ -983,6 +1101,10 @@ else:
 
 # Load settings for the frontend interface
 FRONTEND_SETTINGS = config.get_frontend_settings(debug=DEBUG)
+
+# Let the frontend know whether to attach trace context to its API requests
+# (and report the end of each traced request batch) - pointless otherwise
+FRONTEND_SETTINGS['tracing_enabled'] = TRACING_ENABLED
 FRONTEND_URL_BASE = FRONTEND_SETTINGS['base_url']
 
 # Load the allauth social backends
@@ -991,17 +1113,13 @@ SOCIAL_BACKENDS = get_setting(
 )
 
 DEFAULT_SOCIAL = ['saml', 'openid_connect']
-_SOCIAL_BACKENDS = list(dict.fromkeys([*DEFAULT_SOCIAL, *SOCIAL_BACKENDS]))
 
 # region auth
-for app in _SOCIAL_BACKENDS:  # pragma: no cover
-    # Ensure that the app starts with 'allauth.socialaccount.providers'
-    social_prefix = 'allauth.socialaccount.providers.'
+INSTALLED_APPS.extend(config.get_social_backends(DEFAULT_SOCIAL, SOCIAL_BACKENDS))
 
-    if not app.startswith(social_prefix):
-        app = social_prefix + app
-
-    INSTALLED_APPS.append(app)
+# Fixed record of the internal apps (plugins may add to INSTALLED_APPS at runtime)
+# Note: Any further internal apps must be added to INSTALLED_APPS *before* this point
+INTERNAL_APPS = tuple(INSTALLED_APPS)
 
 SOCIALACCOUNT_PROVIDERS = {a: {} for a in DEFAULT_SOCIAL}
 _PROVIDER_SETTINGS = get_setting(
@@ -1184,7 +1302,12 @@ if CUSTOM_FLAGS:  # pragma: no cover
         FLAGS.update(CUSTOM_FLAGS)
 
 # Magic login django-sesame
-SESAME_MAX_AGE = 300
+SESAME_MAX_AGE = 300  # Links expire after 5 minutes
+
+# If enabled, existing links are invalidated when the user logs in
+SESAME_ONE_TIME = get_boolean_setting(
+    'INVENTREE_MAGIC_LINK_ONE_TIME', 'magic_link_one_time', True
+)
 LOGIN_REDIRECT_URL = '/api/auth/login-redirect/'
 
 # Configuration for API schema generation / oAuth2
@@ -1194,6 +1317,7 @@ SCHEMA_VENDOREXTENSION_LEVEL = get_setting(
 )
 
 OAUTH2_PROVIDER = {
+    'OAUTH2_VALIDATOR_CLASS': 'users.oauth2.InvenTreeOAuth2Validator',
     # default scopes
     'SCOPES': oauth2_scopes,
     # OIDC
@@ -1204,6 +1328,13 @@ OAUTH2_PROVIDER = {
 OAUTH2_CHECK_EXCLUDED = [  # This setting mutes schema checks for these rule/method combinations
     '/api/email/generate/:post',
     '/api/webhook/{endpoint}/:post',
+    # API token management is not available to OAuth2 tokens
+    '/api/user/token/:get',
+    '/api/user/me/token/:get',
+    '/api/user/tokens/:get',
+    '/api/user/tokens/:post',
+    '/api/user/tokens/{id}/:get',
+    '/api/user/tokens/{id}/:delete',
 ]
 
 if SITE_URL and not TESTING:  # pragma: no cover

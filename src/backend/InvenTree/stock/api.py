@@ -16,20 +16,20 @@ from drf_spectacular.utils import extend_schema, extend_schema_field
 from rest_framework import status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.generics import GenericAPIView
+from rest_framework.permissions import SAFE_METHODS
 from rest_framework.response import Response
 from rest_framework.serializers import ValidationError
 
 import common.filters
 import common.models
-import common.settings
 import InvenTree.helpers
 import InvenTree.permissions
+import stock.filters
 import stock.serializers as StockSerializers
 from build.models import Build
-from build.serializers import BuildSerializer
 from company.models import Company, ManufacturerPart, SupplierPart
-from company.serializers import CompanySerializer
 from data_exporter.mixins import DataExportViewMixin
+from generic.search import search_provider
 from generic.states.api import StatusView
 from InvenTree.api import (
     BulkCreateMixin,
@@ -46,6 +46,7 @@ from InvenTree.filters import (
 )
 from InvenTree.helpers import extract_serial_numbers, generateTestKey, str2bool
 from InvenTree.mixins import (
+    ActionLockMixin,
     CreateAPI,
     CustomRetrieveUpdateDestroyAPI,
     ListAPI,
@@ -56,24 +57,18 @@ from InvenTree.mixins import (
     SerializerContextMixin,
 )
 from InvenTree.serializers import apply_duplicate_copy_options
-from order.models import PurchaseOrder, ReturnOrder, SalesOrder, TransferOrder
-from order.serializers import (
-    PurchaseOrderSerializer,
-    ReturnOrderSerializer,
-    SalesOrderSerializer,
-    TransferOrderSerializer,
-)
+from InvenTree.validators import validate_regex
 from part.models import BomItem, Part, PartCategory
-from part.serializers import PartBriefSerializer
 from stock.generators import generate_batch_code, generate_serial_number
 from stock.models import (
     StockItem,
     StockItemTestResult,
-    StockItemTracking,
     StockLocation,
     StockLocationType,
 )
 from stock.status_codes import StockHistoryCode, StockStatus
+from stock.system_settings import stock_expiry_enabled
+from users.models import Owner
 from users.permissions import check_user_permission
 
 
@@ -120,10 +115,15 @@ class GenerateSerialNumber(GenericAPIView):
         return Response(data, status=status.HTTP_201_CREATED)
 
 
-class StockItemContextMixin:
-    """Mixin class for adding StockItem object to serializer context."""
+class StockItemContextMixin(ActionLockMixin):
+    """Mixin class for adding StockItem object to serializer context.
+
+    The stock item row is locked for the duration of the action (see ActionLockMixin).
+    """
 
     role_required = 'stock.change'
+
+    lock_model = StockItem
 
     queryset = StockItem.objects.none()
 
@@ -238,6 +238,9 @@ class StockAdjustView(CreateAPI):
 
     queryset = StockItem.objects.none()
 
+    # Action endpoints use plain serializers, so the required role must be explicit
+    role_required = 'stock.change'
+
     def get_serializer_context(self):
         """Extend serializer context."""
         context = super().get_serializer_context()
@@ -292,6 +295,7 @@ class StockAssign(CreateAPI):
 
     queryset = StockItem.objects.all()
     serializer_class = StockSerializers.StockAssignmentSerializer
+    role_required = 'stock.change'
 
     def get_serializer_context(self):
         """Extend serializer context."""
@@ -306,12 +310,51 @@ class StockMerge(CreateAPI):
 
     queryset = StockItem.objects.none()
     serializer_class = StockSerializers.StockMergeSerializer
+    role_required = 'stock.change'
 
     def get_serializer_context(self):
         """Extend serializer context."""
         ctx = super().get_serializer_context()
         ctx['request'] = self.request
         return ctx
+
+
+def annotate_effective_owner(queryset):
+    """Ensure that a StockItem or StockLocation queryset has the 'effective_owner' annotation.
+
+    The annotation is usually provided by the serializer annotate_queryset() method,
+    but is added here if it is missing.
+    """
+    if 'effective_owner' in queryset.query.annotations:
+        return queryset
+
+    if queryset.model is StockLocation:
+        annotation = stock.filters.annotate_location_owner()
+    else:
+        annotation = stock.filters.annotate_item_owner()
+
+    return queryset.annotate(effective_owner=annotation)
+
+
+def filter_owned_by_user(queryset, user, value: bool):
+    """Filter a StockItem or StockLocation queryset by "effective" owners matching a user.
+
+    Arguments:
+        queryset: The queryset to filter
+        user: The user to match (directly, or via any of their groups)
+        value: If True, include matching items; if False, exclude them
+    """
+    owners = [owner.pk for owner in Owner.get_owners_matching_user(user)]
+    queryset = annotate_effective_owner(queryset)
+
+    if value:
+        return queryset.filter(effective_owner__in=owners)
+
+    # Items with no effective owner must be included explicitly,
+    # as SQL NULL never matches the negated IN clause
+    return queryset.filter(
+        Q(effective_owner__isnull=True) | ~Q(effective_owner__in=owners)
+    ).distinct()
 
 
 class StockLocationFilter(FilterSet):
@@ -321,11 +364,34 @@ class StockLocationFilter(FilterSet):
         """Meta class options for this filterset."""
 
         model = StockLocation
-        fields = ['name', 'structural', 'external']
+        fields = ['name', 'structural', 'external', 'exclude_from_stock']
 
     location_type = rest_filters.ModelChoiceFilter(
         queryset=StockLocationType.objects.all(), field_name='location_type'
     )
+
+    owner = rest_filters.ModelChoiceFilter(
+        queryset=Owner.objects.all(),
+        label=_('Owner'),
+        method='filter_owner',
+        help_text=_(
+            'Filter by owner (including owners inherited from parent locations)'
+        ),
+    )
+
+    def filter_owner(self, queryset, name, owner):
+        """Filter by the "effective" owner of the location."""
+        return annotate_effective_owner(queryset).filter(effective_owner=owner.pk)
+
+    owned_by_me = rest_filters.BooleanFilter(
+        label=_('Owned by me'),
+        method='filter_owned_by_me',
+        help_text=_('Filter by locations owned by the current user (or their groups)'),
+    )
+
+    def filter_owned_by_me(self, queryset, name, value):
+        """Filter by locations owned by the current user, or one of their groups."""
+        return filter_owned_by_user(queryset, self.request.user, str2bool(value))
 
     has_location_type = rest_filters.BooleanFilter(
         label='has_location_type', method='filter_has_location_type'
@@ -453,6 +519,7 @@ class StockLocationOutputOptions(OutputConfiguration):
     ]
 
 
+@search_provider(ref_names=['stocklocation'])
 class StockLocationList(
     DataExportViewMixin,
     BulkUpdateMixin,
@@ -535,6 +602,7 @@ class StockLocationTree(TreeMixin, ListAPI):
     queryset = StockLocation.objects.all()
     serializer_class = StockSerializers.LocationTreeSerializer
     filterset_class = LocationTreeFilter
+    ordering_fields = ['level', 'name', 'sublocations']
 
     def get_queryset(self, *args, **kwargs):
         """Return annotated queryset for the StockLocationTree endpoint."""
@@ -543,35 +611,54 @@ class StockLocationTree(TreeMixin, ListAPI):
         return queryset
 
 
-class StockLocationTypeList(ListCreateAPI):
+class StockLocationTypeOutputOptions(OutputConfiguration):
+    """Output options for the stock location type endpoints."""
+
+    OPTIONS = [
+        InvenTreeOutputOption(
+            flag='parameters', description='Include parameters for each location type'
+        )
+    ]
+
+
+class StockLocationTypeMixin:
+    """Shared configuration for the stock location type endpoints."""
+
+    queryset = StockLocationType.objects.all()
+    serializer_class = StockSerializers.StockLocationTypeSerializer
+
+    def get_serializer_class(self):
+        """Include optional parameter data only on read requests."""
+        request = getattr(self, 'request', None)
+        if request is not None and request.method not in SAFE_METHODS:
+            return StockSerializers.StockLocationTypeBriefSerializer
+        return super().get_serializer_class()
+
+    def get_queryset(self):
+        """Include the number of locations assigned to each type."""
+        return self.serializer_class.annotate_queryset(super().get_queryset())
+
+
+class StockLocationTypeList(StockLocationTypeMixin, OutputOptionsMixin, ListCreateAPI):
     """API endpoint for a list of StockLocationType objects.
 
     - GET: Return a list of all StockLocationType objects
     - POST: Create a StockLocationType
     """
 
-    queryset = StockLocationType.objects.all()
-    serializer_class = StockSerializers.StockLocationTypeSerializer
-
     filter_backends = SEARCH_ORDER_FILTER
+    output_options = StockLocationTypeOutputOptions
 
     ordering_fields = ['name', 'location_count', 'icon']
 
     ordering = ['-location_count']
 
-    search_fields = ['name']
-
-    def get_queryset(self):
-        """Override the queryset method to include location count."""
-        queryset = super().get_queryset()
-        queryset = StockSerializers.StockLocationTypeSerializer.annotate_queryset(
-            queryset
-        )
-
-        return queryset
+    search_fields = ['name', 'description']
 
 
-class StockLocationTypeDetail(RetrieveUpdateDestroyAPI):
+class StockLocationTypeDetail(
+    StockLocationTypeMixin, OutputOptionsMixin, RetrieveUpdateDestroyAPI
+):
     """API detail endpoint for a StockLocationType object.
 
     - GET: return a single StockLocationType
@@ -580,17 +667,7 @@ class StockLocationTypeDetail(RetrieveUpdateDestroyAPI):
     - DELETE: delete a StockLocationType
     """
 
-    queryset = StockLocationType.objects.all()
-    serializer_class = StockSerializers.StockLocationTypeSerializer
-
-    def get_queryset(self):
-        """Override the queryset method to include location count."""
-        queryset = super().get_queryset()
-        queryset = StockSerializers.StockLocationTypeSerializer.annotate_queryset(
-            queryset
-        )
-
-        return queryset
+    output_options = StockLocationTypeOutputOptions
 
 
 class StockFilter(FilterSet):
@@ -616,6 +693,32 @@ class StockFilter(FilterSet):
         ]
 
     # Relationship filters
+    owner = rest_filters.ModelChoiceFilter(
+        queryset=Owner.objects.all(),
+        label=_('Owner'),
+        method='filter_owner',
+        help_text=_('Filter by owner (including owners inherited from the location)'),
+    )
+
+    def filter_owner(self, queryset, name, owner):
+        """Filter by the "effective" owner of the stock item.
+
+        Matches items where:
+        - The item owner matches; or
+        - The item has no owner, and the effective owner of its location matches
+        """
+        return annotate_effective_owner(queryset).filter(effective_owner=owner.pk)
+
+    owned_by_me = rest_filters.BooleanFilter(
+        label=_('Owned by me'),
+        method='filter_owned_by_me',
+        help_text=_('Filter by stock owned by the current user (or their groups)'),
+    )
+
+    def filter_owned_by_me(self, queryset, name, value):
+        """Filter by stock owned by the current user, or one of their groups."""
+        return filter_owned_by_user(queryset, self.request.user, str2bool(value))
+
     manufacturer = rest_filters.ModelChoiceFilter(
         label='Manufacturer',
         queryset=Company.objects.all(),
@@ -641,6 +744,22 @@ class StockFilter(FilterSet):
         queryset=Company.objects.filter(is_supplier=True),
         field_name='supplier_part__supplier',
     )
+
+    project_code = rest_filters.ModelChoiceFilter(
+        queryset=common.models.ProjectCode.objects.all(),
+        field_name='project_code',
+        label=_('Project Code'),
+    )
+
+    has_project_code = rest_filters.BooleanFilter(
+        label=_('Has Project Code'), method='filter_has_project_code'
+    )
+
+    def filter_has_project_code(self, queryset, name, value):
+        """Filter by whether or not the stock item has a project code."""
+        if str2bool(value):
+            return queryset.exclude(project_code=None)
+        return queryset.filter(project_code=None)
 
     include_variants = rest_filters.BooleanFilter(
         label=_('Include Variants'), method='filter_include_variants'
@@ -687,7 +806,10 @@ class StockFilter(FilterSet):
     )
 
     name_regex = rest_filters.CharFilter(
-        label=_('Part name (regex)'), field_name='part__name', lookup_expr='iregex'
+        label=_('Part name (regex)'),
+        field_name='part__name',
+        lookup_expr='iregex',
+        validators=[validate_regex],
     )
 
     # Part IPN filters
@@ -704,7 +826,10 @@ class StockFilter(FilterSet):
     )
 
     IPN_regex = rest_filters.CharFilter(
-        label=_('Part IPN (regex)'), field_name='part__IPN', lookup_expr='iregex'
+        label=_('Part IPN (regex)'),
+        field_name='part__IPN',
+        lookup_expr='iregex',
+        validators=[validate_regex],
     )
 
     # Part attribute filters
@@ -759,7 +884,7 @@ class StockFilter(FilterSet):
 
     def filter_expired(self, queryset, name, value):
         """Filter by whether or not the stock item has expired."""
-        if not common.settings.stock_expiry_enabled():
+        if not stock_expiry_enabled():
             return queryset
 
         if str2bool(value):
@@ -775,6 +900,16 @@ class StockFilter(FilterSet):
         if str2bool(value):
             return queryset.filter(location__external=True)
         return queryset.exclude(location__external=True)
+
+    exclude_from_stock = rest_filters.BooleanFilter(
+        label=_('Exclude from Stock'), method='filter_exclude_from_stock'
+    )
+
+    def filter_exclude_from_stock(self, queryset, name, value):
+        """Filter by whether or not the stock item is located in an exclude_from_stock location."""
+        if str2bool(value):
+            return queryset.filter(location__exclude_from_stock=True)
+        return queryset.exclude(location__exclude_from_stock=True)
 
     in_stock = rest_filters.BooleanFilter(label='In Stock', method='filter_in_stock')
 
@@ -805,7 +940,10 @@ class StockFilter(FilterSet):
     )
 
     batch_regex = rest_filters.CharFilter(
-        label='Batch code filter (regex)', field_name='batch', lookup_expr='iregex'
+        label='Batch code filter (regex)',
+        field_name='batch',
+        lookup_expr='iregex',
+        validators=[validate_regex],
     )
 
     is_building = rest_filters.BooleanFilter(label='In production')
@@ -1023,18 +1161,11 @@ class StockFilter(FilterSet):
 
     def filter_stale(self, queryset, name, value):
         """Filter by stale stock items."""
-        stale_days = common.models.InvenTreeSetting.get_setting('STOCK_STALE_DAYS')
+        stale_filter = StockItem.get_stale_filter()
 
-        if stale_days <= 0:
-            # No filtering, does not make sense
-            return queryset
-
-        stale_date = InvenTree.helpers.current_date() + timedelta(days=stale_days)
-        stale_filter = (
-            StockItem.IN_STOCK_FILTER
-            & ~Q(expiry_date=None)
-            & Q(expiry_date__lt=stale_date)
-        )
+        if stale_filter is None:
+            # Stale stock detection is disabled: no items are stale
+            return queryset.none() if str2bool(value) else queryset
 
         if str2bool(value):
             return queryset.filter(stale_filter)
@@ -1113,10 +1244,13 @@ class StockOutputOptions(OutputConfiguration):
         InvenTreeOutputOption('path_detail'),
         InvenTreeOutputOption('supplier_part_detail'),
         InvenTreeOutputOption('location_detail'),
+        InvenTreeOutputOption('project_code_detail', default=True),
         InvenTreeOutputOption('tests'),
+        InvenTreeOutputOption('consumed_by_detail'),
     ]
 
 
+@search_provider(ref_names=['stockitem'])
 class StockList(
     DataExportViewMixin,
     BulkUpdateMixin,
@@ -1167,7 +1301,8 @@ class StockList(
         expiry_date = data.get('expiry_date', None)
 
         # An expiry date was *not* specified - try to infer it!
-        if expiry_date is None and part.default_expiry > 0:
+        # The default expiry is only applied if the stock expiry feature is enabled
+        if expiry_date is None and part.default_expiry > 0 and stock_expiry_enabled():
             data['expiry_date'] = InvenTree.helpers.current_date() + timedelta(
                 days=part.default_expiry
             )
@@ -1225,6 +1360,8 @@ class StockList(
         status_custom = data.pop('status_custom_key', None)
         status_value = status_custom or status_raw
 
+        part.validate_serial_required(serial_numbers, field='serial_numbers')
+
         # Assign serial numbers for a trackable part
         if serial_numbers:
             if not part.trackable:
@@ -1248,7 +1385,10 @@ class StockList(
                 try:
                     invalid = part.find_conflicting_serial_numbers(serials)
                 except DjangoValidationError as exc:
-                    errors.append(exc.message)
+                    if hasattr(exc, 'messages'):
+                        errors.extend(exc.messages)
+                    elif hasattr(exc, 'message'):
+                        errors.append(exc.message)
 
                 if len(invalid) > 0:
                     msg = _('The following serial numbers already exist or are invalid')
@@ -1270,6 +1410,10 @@ class StockList(
             """If the stock item is going to be serialized, set the quantity to 1."""
             data['quantity'] = 1
 
+            if part.is_serial_required:
+                # The provided data must include a serial number to be considered valid
+                data['serial'] = serials[0]
+
         # De-serialize the provided data
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
@@ -1287,45 +1431,42 @@ class StockList(
 
             original = duplicate['original']
 
-            # copy_history/copy_tests don't follow the copy_<x>_from() naming
-            # convention (copyHistoryFrom/copyTestResultsFrom), so still need
+            # copy_tests doesn't follow the copy_<x>_from() naming
+            # convention (copyTestResultsFrom), so still needs
             # handling here - only copy_notes can go through the shared helper
             apply_duplicate_copy_options(item, duplicate, original, copy_notes=True)
-
-            if duplicate.get('copy_history', False):
-                item.copyHistoryFrom(original)
 
             if duplicate.get('copy_tests', False):
                 item.copyTestResultsFrom(original)
 
         with transaction.atomic():
             if serials:
+                create_data = {**serializer.validated_data}
+
+                if status_value:
+                    # Resolve the (possibly custom) status before the items are created,
+                    # so that each item is created with the correct status
+                    status_item = StockItem()
+
+                    if status_item.set_status(status_value):
+                        create_data['status'] = status_item.status
+                        create_data['status_custom_key'] = status_item.status_custom_key
+
                 # Create multiple serialized StockItem objects
+                # (recording a tracking event for each new item)
                 items = StockItem._create_serial_numbers(
-                    serials, **serializer.validated_data
+                    serials,
+                    tracking=lambda item: {
+                        'entry_type': StockHistoryCode.CREATED,
+                        'user': user,
+                        'deltas': {'status': status_value},
+                        'quantity': float(item.quantity),
+                    },
+                    **create_data,
                 )
 
-                # Next, bulk-create stock tracking entries for the newly created items
-                tracking = []
-
                 for item in items:
-                    if status_value and not item.compare_status(status_value):
-                        item.set_status(status_value)
-                        item.save()
-
                     apply_duplicate_options(item)
-
-                    if entry := item.add_tracking_entry(
-                        StockHistoryCode.CREATED,
-                        user,
-                        deltas={'status': status_value},
-                        location=location,
-                        quantity=float(item.quantity),
-                        commit=False,
-                    ):
-                        tracking.append(entry)
-
-                StockItemTracking.objects.bulk_create(tracking, batch_size=250)
 
                 # Annotate the stock items with part information
                 queryset = StockSerializers.StockItemSerializer.annotate_queryset(items)
@@ -1341,7 +1482,7 @@ class StockList(
                 # Note: This automatically creates a tracking entry
                 item = StockItem(**serializer.validated_data)
 
-                if status_value and not item.compare_status(status_value):
+                if status_value and not item.compare_status(status_value, exact=True):
                     item.set_status(status_value)
 
                 item.save(user=user)
@@ -1370,6 +1511,7 @@ class StockList(
         'SKU': 'supplier_part__SKU',
         'MPN': 'supplier_part__manufacturer_part__MPN',
         'stock': ['quantity', 'serial_int', 'serial'],
+        'project_code': ['project_code__code'],
     }
 
     ordering_fields = [
@@ -1378,6 +1520,7 @@ class StockList(
         'part',
         'part__name',
         'part__IPN',
+        'project_code',
         'updated',
         'purchase_price',
         'creation_date',
@@ -1401,6 +1544,7 @@ class StockList(
         'part__name',
         'part__IPN',
         'part__description',
+        'project_code__code',
         'supplier_part__SKU',
         'supplier_part__supplier__name',
         'supplier_part__manufacturer_part__MPN',
@@ -1600,161 +1744,6 @@ class StockItemTestResultList(
         serializer.save(user=self.request.user)
 
 
-class StockTrackingDetail(RetrieveAPI):
-    """Detail API endpoint for StockItemTracking model."""
-
-    queryset = StockItemTracking.objects.all()
-    serializer_class = StockSerializers.StockTrackingSerializer
-
-
-class StockTrackingOutputOptions(OutputConfiguration):
-    """Output options for StockItemTracking endpoint."""
-
-    OPTIONS = [
-        InvenTreeOutputOption(flag='item_detail'),
-        InvenTreeOutputOption(flag='user_detail'),
-    ]
-
-
-class StockTrackingFilter(FilterSet):
-    """API filter options for the StockTrackingList endpoint."""
-
-    class Meta:
-        """Metaclass options."""
-
-        model = StockItemTracking
-        fields = ['item', 'user']
-
-    include_variants = rest_filters.BooleanFilter(
-        label=_('Include Part Variants'), method='filter_include_variants'
-    )
-
-    def filter_include_variants(self, queryset, name, value):
-        """Filter by whether or not to include part variants.
-
-        Note:
-        - This filter does nothing by itself, and is only used to modify the behavior of the 'part' filter.
-        - Refer to the 'filter_part' method for more information on how this works.
-        """
-        return queryset
-
-    part = rest_filters.ModelChoiceFilter(
-        label=_('Part'), queryset=Part.objects.all(), method='filter_part'
-    )
-
-    def filter_part(self, queryset, name, part):
-        """Filter StockTracking entries by the linked part.
-
-        Note:
-        - This filter behavior also takes into account the 'include_variants' filter, which determines whether or not to include part variants in the results.
-        """
-        include_variants = str2bool(self.data.get('include_variants', False))
-
-        if include_variants:
-            return queryset.filter(part__in=part.get_descendants(include_self=True))
-        else:
-            return queryset.filter(part=part)
-
-    min_date = InvenTreeDateFilter(
-        label=_('Date after'), field_name='date', lookup_expr='gt'
-    )
-
-    max_date = InvenTreeDateFilter(
-        label=_('Date before'), field_name='date', lookup_expr='lt'
-    )
-
-
-class StockTrackingList(
-    SerializerContextMixin, DataExportViewMixin, OutputOptionsMixin, ListAPI
-):
-    """API endpoint for list view of StockItemTracking objects.
-
-    StockItemTracking objects are read-only
-    (they are created by internal model functionality)
-
-    - GET: Return list of StockItemTracking objects
-    """
-
-    queryset = StockItemTracking.objects.all().prefetch_related('item', 'part')
-    serializer_class = StockSerializers.StockTrackingSerializer
-    filterset_class = StockTrackingFilter
-    output_options = StockTrackingOutputOptions
-
-    def get_delta_model_map(self) -> dict:
-        """Return a mapping of delta models to their respective models and serializers.
-
-        This is used to generate additional context information for the historical data,
-        with some attempt at caching so that we can reduce the number of database hits.
-        """
-        return {
-            'part': (Part, PartBriefSerializer),
-            'location': (StockLocation, StockSerializers.LocationSerializer),
-            'customer': (Company, CompanySerializer),
-            'purchaseorder': (PurchaseOrder, PurchaseOrderSerializer),
-            'salesorder': (SalesOrder, SalesOrderSerializer),
-            'returnorder': (ReturnOrder, ReturnOrderSerializer),
-            'transferorder': (TransferOrder, TransferOrderSerializer),
-            'buildorder': (Build, BuildSerializer),
-            'item': (StockItem, StockSerializers.StockItemSerializer),
-            'stockitem': (StockItem, StockSerializers.StockItemSerializer),
-        }
-
-    def list(self, request, *args, **kwargs):
-        """List all stock tracking entries."""
-        queryset = self.filter_queryset(self.get_queryset())
-
-        page = self.paginate_queryset(queryset)
-
-        if page is not None:
-            serializer = self.get_serializer(page, many=True)
-        else:
-            serializer = self.get_serializer(queryset, many=True)
-
-        data = serializer.data
-
-        delta_models = self.get_delta_model_map()
-
-        # Construct a set of related models we need to lookup for later
-        related_model_lookups = {key: set() for key in delta_models}
-
-        # Run a first pass through the data to determine which related models we need to lookup
-        for item in data:
-            deltas = item['deltas'] or {}
-
-            for key in delta_models:
-                if key in deltas:
-                    related_model_lookups[key].add(deltas[key])
-
-        for key in delta_models:
-            model, serializer = delta_models[key]
-
-            # Fetch all related models in one go
-            related_models = model.objects.filter(pk__in=related_model_lookups[key])
-
-            # Construct a mapping of pk -> serialized data
-            related_data = {obj.pk: serializer(obj).data for obj in related_models}
-
-            # Now, update the data with the serialized data
-            for item in data:
-                deltas = item['deltas'] or {}
-
-                if key in deltas:
-                    item['deltas'][f'{key}_detail'] = related_data.get(deltas[key])
-
-        if page is not None:
-            return self.get_paginated_response(data)
-
-        return Response(data)
-
-    filter_backends = SEARCH_ORDER_FILTER
-
-    ordering = '-date'
-
-    ordering_fields = ['date']
-
-    search_fields = ['notes']
-
-
 stock_api_urls = [
     path(
         'location/',
@@ -1816,25 +1805,6 @@ stock_api_urls = [
             path(
                 '', StockItemTestResultList.as_view(), name='api-stock-test-result-list'
             ),
-        ]),
-    ),
-    # StockItemTracking API endpoints
-    path(
-        'track/',
-        include([
-            path(
-                '<int:pk>/',
-                StockTrackingDetail.as_view(),
-                name='api-stock-tracking-detail',
-            ),
-            # Stock tracking status code information
-            path(
-                'status/',
-                StatusView.as_view(),
-                {StatusView.MODEL_REF: StockHistoryCode},
-                name='api-stock-tracking-status-codes',
-            ),
-            path('', StockTrackingList.as_view(), name='api-stock-tracking-list'),
         ]),
     ),
     # Detail views for a single stock item

@@ -122,6 +122,16 @@ def backup_date_format() -> str:
     )
 
 
+def backup_keep_count() -> int:
+    """Return the number of backup files to keep."""
+    return InvenTree.config.get_setting(
+        'INVENTREE_BACKUP_KEEP_COUNT',
+        'backup_keep_count',
+        default_value=10,
+        typecast=int,
+    )
+
+
 def backup_filename_template() -> str:
     """Return the filename template for database backups."""
     return InvenTree.config.get_setting(
@@ -142,13 +152,41 @@ def backup_media_filename_template() -> str:
     )
 
 
+def cleanup_database_backups(
+    compressed: bool | None = None,
+    encrypted: bool | None = None,
+    keep_number: int | None = None,
+) -> None:
+    """Remove old database backup files, keeping the most recent ones.
+
+    The '--clean' flag of the django-dbbackup 'dbbackup' command filters the
+    files by the database connection key (e.g. 'default'), which does not
+    appear in InvenTree's backup filenames. That means it never removes any
+    database backup. This function runs the same cleanup without the
+    database filter.
+
+    Arguments:
+        compressed: Only consider compressed (True) or uncompressed (False) files (None = all)
+        encrypted: Only consider encrypted (True) or unencrypted (False) files (None = all)
+        keep_number: Number of files to keep (defaults to DBBACKUP_CLEANUP_KEEP)
+    """
+    from dbbackup.storage import get_storage
+
+    get_storage().clean_old_backups(
+        compressed=compressed,
+        encrypted=encrypted,
+        content_type='db',
+        keep_number=keep_number,
+    )
+
+
 # schema for backup metadata
 InvenTreeBackupMetadata = dict[str, str | int | bool | None]
 
 
 def _gather_environment_metadata() -> InvenTreeBackupMetadata:
     """Gather metadata about the current environment to be stored with the backup."""
-    import plugin.installer
+    from plugin._internal.installer import plugins_file_hash
 
     new_data: InvenTreeBackupMetadata = {}
 
@@ -156,7 +194,7 @@ def _gather_environment_metadata() -> InvenTreeBackupMetadata:
     new_data['ivt_1_version'] = InvenTree.version.inventreeVersion()
     new_data['ivt_1_version_api'] = InvenTree.version.inventreeApiVersion()
     new_data['ivt_1_plugins_enabled'] = settings.PLUGINS_ENABLED
-    new_data['ivt_1_plugins_file_hash'] = plugin.installer.plugins_file_hash()
+    new_data['ivt_1_plugins_file_hash'] = plugins_file_hash()
     new_data['ivt_1_installer'] = InvenTree.config.inventreeInstaller()
     new_data['ivt_1_backup_time'] = datetime.now().isoformat()
 

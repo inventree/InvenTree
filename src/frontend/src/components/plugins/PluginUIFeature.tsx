@@ -32,7 +32,9 @@ export enum PluginUIFeatureType {
   template_preview = 'template_preview',
   navigation = 'navigation',
   primary_action = 'primary_action',
-  route = 'route'
+  route = 'route',
+  table_action = 'table_action',
+  file_viewer = 'file_viewer'
 }
 
 /**
@@ -143,7 +145,19 @@ export const getPluginTemplatePreview = (
     );
 
     useImperativeHandle(ref, () => ({
-      updatePreview: (...args) => updatePreviewRef.current?.(...args)
+      updatePreview: (...args) => {
+        const updatePreview = updatePreviewRef.current;
+
+        if (!updatePreview) {
+          // The plugin has not registered its handler (yet):
+          // fail, so that the editor does not assume the template was saved
+          return Promise.reject(
+            new Error(t`The template preview is not ready yet.`)
+          );
+        }
+
+        return updatePreview(...args);
+      }
     }));
 
     useEffect(() => {

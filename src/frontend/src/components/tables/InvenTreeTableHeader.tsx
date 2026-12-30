@@ -1,3 +1,16 @@
+import { ActionButton } from '@lib/components/ActionButton';
+import { Boundary } from '@lib/components/Boundary';
+import { ButtonMenu } from '@lib/components/ButtonMenu';
+import { SearchInput } from '@lib/components/SearchInput';
+import { StylishText } from '@lib/components/StylishText';
+import { TableColumnSelect } from '@lib/components/TableColumnSelect';
+import { resolveItem } from '@lib/functions/Conversion';
+import type { TableFilter } from '@lib/types/Filters';
+import type {
+  InvenTreeTableProps,
+  TableSearchField,
+  TableState
+} from '@lib/types/Tables';
 import { t } from '@lingui/core/macro';
 import {
   ActionIcon,
@@ -12,8 +25,10 @@ import {
   Text,
   Tooltip
 } from '@mantine/core';
+import { showNotification } from '@mantine/notifications';
 import {
   IconBarcode,
+  IconBolt,
   IconDownload,
   IconExclamationCircle,
   IconFilter,
@@ -21,23 +36,16 @@ import {
   IconTrash
 } from '@tabler/icons-react';
 import { useMemo, useState } from 'react';
+import { useLocation } from 'react-router';
 import { Fragment } from 'react/jsx-runtime';
-
-import { ActionButton } from '@lib/components/ActionButton';
-import { Boundary } from '@lib/components/Boundary';
-import { ButtonMenu } from '@lib/components/ButtonMenu';
-import { SearchInput } from '@lib/components/SearchInput';
-import { StylishText } from '@lib/components/StylishText';
-import { TableColumnSelect } from '@lib/components/TableColumnSelect';
-import { resolveItem } from '@lib/functions/Conversion';
-import type { TableFilter } from '@lib/types/Filters';
-import type { TableState } from '@lib/types/Tables';
-import type { InvenTreeTableProps } from '@lib/types/Tables';
-import { showNotification } from '@mantine/notifications';
 import useDataExport from '../../hooks/UseDataExport';
 import { useDeleteApiFormModal } from '../../hooks/UseForm';
+import { usePluginUIFeature } from '../../hooks/UsePluginUIFeature';
 import { PrintingActions } from '../buttons/PrintingActions';
+import { ApiIcon } from '../items/ApiIcon';
+import type { TableActionUIFeature } from '../plugins/PluginUIFeatureTypes';
 import { FilterPreview, FilterSelectDrawer } from './FilterSelectDrawer';
+import { TableSearchFieldSelect } from './TableSearchFieldSelect';
 
 /**
  * Render a composite header for an InvenTree table
@@ -51,7 +59,10 @@ export default function InvenTreeTableHeader({
   filters,
   queryFilters,
   clearQueryFilters,
-  toggleColumn
+  toggleColumn,
+  searchFieldOptions,
+  searchFields,
+  setSearchFields
 }: Readonly<{
   tableUrl?: string;
   tableState: TableState;
@@ -62,7 +73,24 @@ export default function InvenTreeTableHeader({
   queryFilters?: URLSearchParams;
   clearQueryFilters: () => void;
   toggleColumn: (column: string) => void;
+  searchFieldOptions: TableSearchField[];
+  searchFields: string[];
+  setSearchFields: (fields: string[]) => void;
 }>) {
+  const location = useLocation();
+  const pluginActions = usePluginUIFeature<TableActionUIFeature>({
+    featureType: 'table_action',
+    enabled:
+      !!(tableProps.enableSelection || tableProps.enableBulkDelete) &&
+      !!(tableProps.modelType || tableProps.pluginTableId),
+    context: {
+      location: location.pathname,
+      model_type: tableProps.modelType,
+      table_url: tableUrl,
+      table_id: tableProps.pluginTableId
+    }
+  });
+
   // Filter list visibility
   const [filtersVisible, setFiltersVisible] = useState<boolean>(false);
 
@@ -93,8 +121,19 @@ export default function InvenTreeTableHeader({
       }
     }
 
+    // Limit the search to the selected fields (if any)
+    if (tableState.searchTerm && searchFields.length > 0) {
+      filters.search_fields = searchFields.join(',');
+    }
+
     return filters;
-  }, [tableProps.params, tableState.filterSet, queryFilters]);
+  }, [
+    tableProps.params,
+    tableState.filterSet,
+    tableState.searchTerm,
+    queryFilters,
+    searchFields
+  ]);
 
   const exportModal = useDataExport({
     url: tableUrl ?? '',
@@ -259,8 +298,48 @@ export default function InvenTreeTableHeader({
               }}
             />
           )}
+          {pluginActions
+            .filter(({ options: action }) => !!action.source)
+            .map(({ options: action, func }) => (
+              <ActionButton
+                key={`${action.plugin_name}-${action.key}`}
+                tooltip={action.title}
+                tooltipAlignment='bottom'
+                icon={
+                  action.icon ? <ApiIcon name={action.icon} /> : <IconBolt />
+                }
+                color={action.options?.color}
+                disabled={
+                  (action.options?.requires_selection ?? true) &&
+                  !tableState.hasSelectedRecords
+                }
+                onClick={() => {
+                  const selectedIds = [...tableState.selectedIds];
+                  void Promise.resolve()
+                    .then(() =>
+                      func({
+                        selectedIds,
+                        modelType: tableProps.modelType,
+                        tableId: tableProps.pluginTableId,
+                        tableUrl,
+                        refreshTable: tableState.refreshTable,
+                        clearSelectedRecords: tableState.clearSelectedRecords
+                      })
+                    )
+                    .catch((error) => {
+                      console.error('Plugin table action failed:', error);
+                      showNotification({
+                        title: t`Plugin action failed`,
+                        message: action.title,
+                        color: 'red'
+                      });
+                    });
+                }}
+              />
+            ))}
           {tableProps.tableActions?.map((group, idx) => (
-            <Fragment key={idx}>{group}</Fragment>
+            // biome-ignore lint/suspicious/noArrayIndexKey: no stable key
+            <Fragment key={`table-action-${idx}`}>{group}</Fragment>
           ))}
         </Group>
         {!tableProps.tableActionsFullWidth && <Space />}
@@ -269,6 +348,14 @@ export default function InvenTreeTableHeader({
             <SearchInput
               disabled={hasCustomSearch}
               searchCallback={(term: string) => tableState.setSearchTerm(term)}
+            />
+          )}
+          {tableProps.enableSearch && (
+            <TableSearchFieldSelect
+              fields={searchFieldOptions}
+              disabled={hasCustomSearch}
+              selectedFields={searchFields}
+              onChange={setSearchFields}
             />
           )}
           {tableProps.enableRefresh && (

@@ -165,9 +165,8 @@ class CommandTestCase(TestCase):
         """bulk_create() must not overwrite fixture values for auto_now_add fields.
 
         Covers both an auto_now_add DateTimeField (BarcodeScanResult.timestamp,
-        StockItem.creation_date, StockItemTracking.date) and an auto_now_add
-        DateField (Part.creation_date) - StockItem/StockItemTracking are also
-        the models the bug was originally reported against.
+        StockItem.creation_date) and an auto_now_add DateField (Part.creation_date)
+        - StockItem is also the model the bug was originally reported against.
         """
         import datetime
 
@@ -176,8 +175,7 @@ class CommandTestCase(TestCase):
 
         from common.models import BarcodeScanResult
         from part.models import Part
-        from stock.models import StockItem, StockItemTracking
-        from stock.status_codes import StockHistoryCode
+        from stock.models import StockItem
 
         # JSON fixtures only round-trip datetimes to millisecond precision
         # (DjangoJSONEncoder truncates microseconds) - use a value already at
@@ -207,27 +205,13 @@ class CommandTestCase(TestCase):
         item.refresh_from_db()
         self.assertEqual(item.creation_date, original_timestamp)
 
-        tracking = StockItemTracking.objects.create(
-            item=item, tracking_type=StockHistoryCode.CREATED
-        )
-        tracking.date = original_timestamp
-        tracking.save()
-        tracking.refresh_from_db()
-        self.assertEqual(tracking.date, original_timestamp)
-
-        pks = {
-            'barcode': entry.pk,
-            'part': part.pk,
-            'item': item.pk,
-            'tracking': tracking.pk,
-        }
+        pks = {'barcode': entry.pk, 'part': part.pk, 'item': item.pk}
 
         # Serialize parent-before-child, so bulkloaddata's per-model
         # bulk_create() calls happen in an order that satisfies FK constraints.
-        data = serializers.serialize('json', [entry, part, item, tracking])
+        data = serializers.serialize('json', [entry, part, item])
 
         # Use queryset deletes - Part.delete() refuses to delete an active part
-        StockItemTracking.objects.filter(pk=tracking.pk).delete()
         StockItem.objects.filter(pk=item.pk).delete()
         Part.objects.filter(pk=part.pk).delete()
         BarcodeScanResult.objects.filter(pk=entry.pk).delete()
@@ -247,10 +231,7 @@ class CommandTestCase(TestCase):
             reloaded_item = StockItem.objects.get(pk=pks['item'])
             self.assertEqual(reloaded_item.creation_date, original_timestamp)
 
-            reloaded_tracking = StockItemTracking.objects.get(pk=pks['tracking'])
-            self.assertEqual(reloaded_tracking.date, original_timestamp)
         finally:
-            StockItemTracking.objects.filter(pk=pks['tracking']).delete()
             StockItem.objects.filter(pk=pks['item']).delete()
             Part.objects.filter(pk=pks['part']).delete()
             BarcodeScanResult.objects.filter(pk=pks['barcode']).delete()
@@ -423,6 +404,58 @@ class CommandTestCase(TestCase):
         self.assertIn(
             'INVE-W13: Backup being restored is over 120 days old', str(cm[1])
         )
+
+    def test_cleanup_database_backups(self):
+        """Old database backups are removed, and other files are left alone.
+
+        'dbbackup --clean' filters by database key ('default'), which is not
+        part of InvenTree's backup filenames, so it never removed anything.
+        """
+        import tempfile
+        from unittest import mock
+
+        import dbbackup.settings
+
+        with tempfile.TemporaryDirectory() as tmp:
+            backup_dir = Path(tmp)
+
+            db_files = [
+                f'InvenTree-db-2026-01-{day:02d}-020000.sqlite3.gz'
+                for day in range(1, 16)
+            ]
+            media_files = [
+                f'InvenTree-media-2026-01-{day:02d}-020000.tar.gz'
+                for day in range(1, 16)
+            ]
+            # Uncompressed and encrypted backups are not matched by the filter
+            other_files = [
+                'InvenTree-db-2025-01-01-020000.sqlite3',
+                'InvenTree-db-2025-01-02-020000.sqlite3.gz.gpg',
+            ]
+
+            for name in [*db_files, *media_files, *other_files]:
+                backup_dir.joinpath(name).write_text('x')
+                backup_dir.joinpath(f'{name}.metadata').write_text('{}')
+
+            with (
+                mock.patch.object(
+                    dbbackup.settings, 'STORAGE_OPTIONS', {'location': tmp}
+                ),
+                mock.patch.object(dbbackup.settings, 'CLEANUP_KEEP', 10),
+            ):
+                call_command('cleanbackups', compress=True)
+
+            remaining = {p.name for p in backup_dir.iterdir()}
+
+            # Newest 10 compressed DB backups kept, oldest 5 removed
+            for name in db_files[5:]:
+                self.assertIn(name, remaining)
+            for name in db_files[:5]:
+                self.assertNotIn(name, remaining)
+
+            # Media and non-matching DB backups are untouched
+            for name in [*media_files, *other_files]:
+                self.assertIn(name, remaining)
 
     def test_backup_command_e2e(self):
         """Test the backup command."""

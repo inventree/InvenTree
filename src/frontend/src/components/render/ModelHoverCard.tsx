@@ -8,7 +8,7 @@ import {
   Text
 } from '@mantine/core';
 import type { ReactNode } from 'react';
-import type { NavigateFunction } from 'react-router-dom';
+import type { NavigateFunction } from 'react-router';
 
 import { ModelInformationDict } from '@lib/enums/ModelInformation';
 import type { ModelType } from '@lib/enums/ModelType';
@@ -25,12 +25,12 @@ export function ModelHoverCard({
   model,
   pk,
   navigate
-}: {
+}: Readonly<{
   children: ReactNode;
   model: ModelType | undefined;
   pk: number | null | undefined;
   navigate?: NavigateFunction | null;
-}) {
+}>) {
   const modelInfo = model ? ModelInformationDict[model] : undefined;
 
   if (!modelInfo || !pk) {

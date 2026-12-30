@@ -14,6 +14,7 @@ import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelType } from '@lib/enums/ModelType';
 import { UserRoles } from '@lib/enums/Roles';
 import { apiUrl } from '@lib/functions/Api';
+import { formatDecimal } from '@lib/functions/Formatting';
 import useTable from '@lib/hooks/UseTable';
 import type { TableFilter } from '@lib/types/Filters';
 import type { TableColumn } from '@lib/types/Tables';
@@ -143,7 +144,15 @@ export function SupplierPartTable({
       }),
       DecimalColumn({
         accessor: 'in_stock',
-        sortable: true
+        sortable: true,
+        filter: ['has_stock']
+      }),
+      DecimalColumn({
+        accessor: 'on_order',
+        title: t`On Order`,
+        sortable: true,
+        defaultVisible: false,
+        filter: ['on_order']
       }),
       {
         accessor: 'packaging',
@@ -184,17 +193,37 @@ export function SupplierPartTable({
         filter: 'has_stock',
         render: (record: any) => {
           const extra = [];
+          let availability: number | string = '-';
 
-          if (record.availablility_updated) {
+          if (
+            record.availability === null ||
+            record.availability === undefined
+          ) {
+            availability = '-';
+          } else {
+            availability = formatDecimal(record.availability) || '-';
+          }
+
+          if (record.availability_updated) {
             extra.push(
               <Text>
-                {t`Updated`} : {record.availablility_updated}
+                {t`Updated`} : {record.availability_updated}
               </Text>
             );
           }
 
-          return <TableHoverCard value={record.available} extra={extra} />;
+          return <TableHoverCard value={availability} extra={extra} />;
         }
+      },
+      {
+        accessor: 'lead_time_days',
+        title: t`Lead Time`,
+        sortable: true,
+        defaultVisible: false,
+        render: (record: any) =>
+          record.lead_time_days === null || record.lead_time_days === undefined
+            ? '-'
+            : t`${record.lead_time_days} days`
       }
     ];
   }, [partId]);
@@ -273,11 +302,16 @@ export function SupplierPartTable({
         name: 'has_stock',
         label: t`In Stock`,
         description: t`Show supplier parts with stock`
+      },
+      {
+        name: 'on_order',
+        label: t`On Order`,
+        description: t`Show supplier parts on order`
       }
     ];
   }, []);
 
-  const editSupplierPartFields = useSupplierPartFields({});
+  const editSupplierPartFields = useSupplierPartFields({ editing: true });
 
   const [selectedSupplierPart, setSelectedSupplierPart] =
     useState<any>(undefined);

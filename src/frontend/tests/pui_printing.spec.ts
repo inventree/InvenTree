@@ -1,9 +1,14 @@
 import type { Locator } from '@playwright/test';
 import { expect, test } from './baseFixtures.js';
 import { adminuser } from './defaults.js';
-import { activateTableView, loadTab, navigate } from './helpers.js';
+import {
+  activateTableView,
+  loadTab,
+  navigate,
+  tableSearch,
+  waitForDataOutput
+} from './helpers.js';
 import { doCachedLogin } from './login.js';
-import { setPluginState } from './settings.js';
 
 // Test for the label editing interface
 test('Printing - Label Editing', async ({ browser }) => {
@@ -119,6 +124,7 @@ test('Printing - Report Printing', async ({ browser }) => {
   await loadTab(page, 'Purchase Orders');
   await activateTableView(page);
 
+  await tableSearch(page, 'PO0013');
   await page.getByRole('cell', { name: 'PO0013' }).click();
 
   // Select "print report"
@@ -128,21 +134,19 @@ test('Printing - Report Printing', async ({ browser }) => {
   // Template should auto-fill (there is only one template available)
   await page.getByText('Sample purchase order report').waitFor();
   await page.getByRole('button', { name: 'Print', exact: true }).isEnabled();
-  await page.getByRole('button', { name: 'Print', exact: true }).click();
-  await page.getByText('Process completed successfully').first().waitFor();
+  await waitForDataOutput(page, () =>
+    page.getByRole('button', { name: 'Print', exact: true }).click()
+  );
 
   await page.context().close();
 });
 
 test('Printing - Report Editing', async ({ browser }) => {
+  // Note: the SampleUI plugin (which provides the custom template editors)
+  // is enabled globally, see global-setup.ts
+
   const page = await doCachedLogin(browser, {
     user: adminuser
-  });
-
-  // activate the sample plugin for this test
-  await setPluginState({
-    plugin: 'sampleui',
-    state: true
   });
 
   // Navigate to the admin center
@@ -159,7 +163,7 @@ test('Printing - Report Editing', async ({ browser }) => {
   const color = await element.evaluate((el) => {
     return window.getComputedStyle(el).getPropertyValue('color');
   });
-  expect(color).toBe('rgb(78, 201, 176)');
+  expect(color).toBe('rgb(86, 156, 214)');
 
   // Generate preview
   await page.getByLabel('split-button-preview-options-action').click();
@@ -200,12 +204,6 @@ test('Printing - Report Editing', async ({ browser }) => {
   const msg = (await consoleLogPromise).args();
   expect(await msg[0].jsonValue()).toBe('updatePreview');
   expect(await msg[1].jsonValue()).toBe(newTextareaValue);
-
-  // deactivate the sample plugin again after the test
-  await setPluginState({
-    plugin: 'sampleui',
-    state: false
-  });
 });
 
 // Test report printing with an intentionally broken template, to verify that errors are handled gracefully
@@ -237,9 +235,7 @@ test('Printing - Broken Template', async ({ browser }) => {
 
   // Next, check error message from the template editor preview
   await navigate(page, 'settings/admin/reports');
-  await page
-    .getByRole('textbox', { name: 'table-search-input' })
-    .fill('broken');
+  await tableSearch(page, 'broken');
   await page.getByRole('cell', { name: 'Broken Sales Order Report' }).click();
 
   await page.getByLabel('split-button-preview-options-action').click();

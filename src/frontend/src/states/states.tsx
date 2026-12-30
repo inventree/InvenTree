@@ -1,7 +1,9 @@
 import type { PluginProps } from '@lib/types/Plugins';
+import type { RegionalLocaleInfo } from '@lib/types/User';
 import { removeTraceId, setApiDefaults, setTraceId } from '../App';
 import { useGlobalStatusState } from './GlobalStatusState';
 import { useIconState } from './IconState';
+import { useModelFeatureState } from './ModelFeatureState';
 import { useServerApiState } from './ServerApiState';
 import { useGlobalSettingsState, useUserSettingsState } from './SettingsStates';
 import { useUserState } from './UserState';
@@ -26,12 +28,15 @@ export interface ServerAPIProps {
   installer: null | string;
   target: null | string;
   default_locale: null | string;
+  default_regional_locale: null | string;
+  regional_locale_info: RegionalLocaleInfo | null;
   django_admin: null | string;
   settings: {
     sso_enabled: null | boolean;
     sso_registration: null | boolean;
     registration_enabled: null | boolean;
     password_forgotten_enabled: null | boolean;
+    magic_link_enabled: null | boolean;
   } | null;
   customize: null | {
     logo: string;
@@ -42,6 +47,7 @@ export interface ServerAPIProps {
   };
   system_state: {
     cors_allow_all: null | boolean;
+    basic_auth_enabled: null | boolean;
   } | null;
 }
 
@@ -83,7 +89,8 @@ export async function fetchGlobalStates(force = false) {
       useUserSettingsState.getState().fetchSettings(),
       useGlobalSettingsState.getState().fetchSettings(),
       useGlobalStatusState.getState().fetchStatus(),
-      useIconState.getState().fetchIcons()
+      useIconState.getState().fetchIcons(),
+      useModelFeatureState.getState().fetchFeatures()
     ]);
     removeTraceId(traceId);
     globalStatesFetched = true;

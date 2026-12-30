@@ -11,6 +11,10 @@ import { useMemo } from 'react';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelType } from '@lib/enums/ModelType';
 import RemoveRowButton from '../components/buttons/RemoveRowButton';
+import {
+  ExcludedItemsAlert,
+  excludeItems
+} from '../components/forms/SelectedItems';
 import { StandaloneField } from '../components/forms/StandaloneField';
 
 import { apiUrl } from '@lib/functions/Api';
@@ -176,44 +180,54 @@ function ReturnOrderLineItemFormRow({
   }, [record.quantity, record.item_detail]);
 
   return (
-    <>
-      <Table.Tr>
-        <Table.Td>
-          <Flex gap='sm' align='center'>
-            <Thumbnail
-              size={40}
-              src={record.part_detail.thumbnail}
-              align='center'
-            />
-            <div>{record.part_detail.name}</div>
-          </Flex>
-        </Table.Td>
-        <Table.Td>{quantityDisplay}</Table.Td>
-        <Table.Td>
-          <StandaloneField
-            fieldDefinition={{
-              field_type: 'choice',
-              label: t`Status`,
-              choices: statusOptions,
-              onValueChange: (value) => {
-                props.changeFn(props.rowId, 'status', value);
-              }
-            }}
-            defaultValue={record.item_detail?.status}
-            error={props.rowErrors?.status?.message}
+    <Table.Tr>
+      <Table.Td>
+        <Flex gap='sm' align='center'>
+          <Thumbnail
+            size={40}
+            src={record.part_detail.thumbnail}
+            align='center'
           />
-        </Table.Td>
-        <Table.Td>
-          <RemoveRowButton onClick={() => props.removeFn(props.rowId)} />
-        </Table.Td>
-      </Table.Tr>
-    </>
+          <div>{record.part_detail.name}</div>
+        </Flex>
+      </Table.Td>
+      <Table.Td>{quantityDisplay}</Table.Td>
+      <Table.Td>
+        <StandaloneField
+          fieldDefinition={{
+            field_type: 'choice',
+            label: t`Status`,
+            choices: statusOptions,
+            onValueChange: (value) => {
+              props.changeFn(props.rowId, 'status', value);
+            }
+          }}
+          defaultValue={record.item_detail?.status}
+          error={props.rowErrors?.status?.message}
+        />
+      </Table.Td>
+      <Table.Td>
+        <RemoveRowButton onClick={() => props.removeFn(props.rowId)} />
+      </Table.Td>
+    </Table.Tr>
   );
 }
 
 export function useReceiveReturnOrderLineItems(
   props: ReturnOrderLineItemsProps
 ) {
+  // Line items can only be received once
+  const { validItems, excluded } = useMemo(
+    () =>
+      excludeItems(props.items, [
+        {
+          reason: t`Items which have already been received`,
+          exclude: (item) => !!item.received_date
+        }
+      ]),
+    [props.items]
+  );
+
   const fields: ApiFormFieldSet = {
     id: {
       value: props.orderId,
@@ -221,14 +235,14 @@ export function useReceiveReturnOrderLineItems(
     },
     items: {
       field_type: 'table',
-      value: props.items.map((item: any) => {
+      value: validItems.map((item: any) => {
         return {
           id: item.pk,
           item: item.pk
         };
       }),
       modelRenderer: (row: TableFieldRowProps) => {
-        const record = props.items.find((item) => item.pk == row?.item?.item);
+        const record = validItems.find((item) => item.pk == row?.item?.item);
 
         return (
           <ReturnOrderLineItemFormRow
@@ -256,6 +270,7 @@ export function useReceiveReturnOrderLineItems(
     url: apiUrl(ApiEndpoints.return_order_receive, props.orderId),
     title: t`Receive Items`,
     fields: fields,
+    preFormContent: <ExcludedItemsAlert excluded={excluded} />,
     initialData: {
       location: null
     },

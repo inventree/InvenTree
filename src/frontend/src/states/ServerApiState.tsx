@@ -11,6 +11,7 @@ import type { ServerAPIProps } from './states';
 interface ServerApiStateProps {
   server: ServerAPIProps;
   setServer: (newServer: ServerAPIProps) => void;
+  fetchServerInfo: (force?: boolean) => Promise<void>;
   fetchServerApiState: (force?: boolean) => Promise<void>;
   auth_config?: AuthConfig;
   auth_context?: AuthContext;
@@ -22,6 +23,10 @@ interface ServerApiStateProps {
   registration_enabled: () => boolean;
   sso_registration_enabled: () => boolean;
   password_forgotten_enabled: () => boolean;
+  magic_link_enabled: () => boolean;
+  // ftu
+  ftuShown: boolean;
+  setFtuShown: (value: boolean) => void;
 }
 
 function get_server_setting(val: any) {
@@ -31,6 +36,9 @@ function get_server_setting(val: any) {
   return val;
 }
 
+let pendingServerInfoFetch: Promise<void> | null = null;
+let serverInfoFetched = false;
+
 let pendingServerApiFetch: Promise<void> | null = null;
 let serverApiFetched = false;
 
@@ -39,6 +47,39 @@ export const useServerApiState = create<ServerApiStateProps>()(
     (set, get) => ({
       server: emptyServerAPI,
       setServer: (newServer: ServerAPIProps) => set({ server: newServer }),
+      /*
+       * Fetch the server information only (which includes the available login options).
+       *
+       * Unlike the auth config endpoint (see fetchServerApiState), this never sets
+       * a CSRF cookie - so it is safe to call while the user is logging in or out.
+       */
+      fetchServerInfo: async (force = false) => {
+        if (pendingServerInfoFetch && !force) {
+          return pendingServerInfoFetch;
+        }
+
+        if (serverInfoFetched && !force) {
+          return;
+        }
+
+        const request = api
+          .get(apiUrl(ApiEndpoints.api_server_info))
+          .then((response) => {
+            set({ server: response.data });
+            serverInfoFetched = true;
+          })
+          .catch(() => {
+            console.error('ERR: Error fetching server info');
+          })
+          .finally(() => {
+            if (pendingServerInfoFetch === request) {
+              pendingServerInfoFetch = null;
+            }
+          });
+
+        pendingServerInfoFetch = request;
+        return request;
+      },
       fetchServerApiState: async (force = false) => {
         if (pendingServerApiFetch && !force) {
           return pendingServerApiFetch;
@@ -50,14 +91,7 @@ export const useServerApiState = create<ServerApiStateProps>()(
 
         pendingServerApiFetch = Promise.all([
           // Fetch server data
-          api
-            .get(apiUrl(ApiEndpoints.api_server_info))
-            .then((response) => {
-              set({ server: response.data });
-            })
-            .catch(() => {
-              console.error('ERR: Error fetching server info');
-            }),
+          get().fetchServerInfo(force),
 
           // Fetch login/SSO behaviour
           api
@@ -105,6 +139,13 @@ export const useServerApiState = create<ServerApiStateProps>()(
         return get_server_setting(
           get().server?.settings?.password_forgotten_enabled
         );
+      },
+      magic_link_enabled: () => {
+        return get_server_setting(get().server?.settings?.magic_link_enabled);
+      },
+      ftuShown: false,
+      setFtuShown: (value) => {
+        set({ ftuShown: value });
       }
     }),
     {

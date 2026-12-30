@@ -34,6 +34,11 @@ import { useInstance } from '../../hooks/UseInstance';
 import useWizard from '../../hooks/UseWizard';
 import { useGlobalSettingsState } from '../../states/SettingsStates';
 import RemoveRowButton from '../buttons/RemoveRowButton';
+import {
+  type ExcludedItems,
+  ExcludedItemsAlert,
+  excludeItems
+} from '../forms/SelectedItems';
 import { StandaloneField } from '../forms/StandaloneField';
 import Expand from '../items/Expand';
 import { RenderPartColumn } from '../tables/ColumnRenderers';
@@ -45,10 +50,10 @@ import { RenderPartColumn } from '../tables/ColumnRenderers';
 function PartRequirementsInfo({
   partId,
   onQuantityChange
-}: {
+}: Readonly<{
   partId: number | string;
   onQuantityChange?: (quantity: number) => void;
-}) {
+}>) {
   const [requiredQuantity, setRequiredQuantity] = useState<number>(0);
 
   // Notify parent component of quantity change
@@ -186,13 +191,13 @@ function SelectPartsStep({
   onSelectQuantity,
   onSelectSupplierPart,
   onSelectPurchaseOrder
-}: {
+}: Readonly<{
   records: PartOrderRecord[];
   onRemovePart: (part: any) => void;
   onSelectQuantity: (partId: number, quantity: number) => void;
   onSelectSupplierPart: (partId: number, supplierPart: any) => void;
   onSelectPurchaseOrder: (partId: number, purchaseOrder: any) => void;
-}) {
+}>) {
   const [selectedRecord, setSelectedRecord] = useState<PartOrderRecord | null>(
     null
   );
@@ -465,11 +470,14 @@ function SelectPartsStep({
 
 export default function OrderPartsWizard({
   parts
-}: {
+}: Readonly<{
   parts: any[];
-}) {
+}>) {
   // Track a list of selected parts
   const [selectedParts, setSelectedParts] = useState<PartOrderRecord[]>([]);
+
+  // Track any parts which cannot be ordered
+  const [excluded, setExcluded] = useState<ExcludedItems[]>([]);
 
   // Remove a part from the selected parts list
   const removePart = useCallback(
@@ -564,17 +572,21 @@ export default function OrderPartsWizard({
   const renderStep = useCallback(
     (step: number) => {
       return (
-        <SelectPartsStep
-          records={selectedParts}
-          onRemovePart={removePart}
-          onSelectQuantity={selectQuantity}
-          onSelectSupplierPart={selectSupplierPart}
-          onSelectPurchaseOrder={selectPurchaseOrder}
-        />
+        <>
+          <ExcludedItemsAlert excluded={excluded} />
+          <SelectPartsStep
+            records={selectedParts}
+            onRemovePart={removePart}
+            onSelectQuantity={selectQuantity}
+            onSelectSupplierPart={selectSupplierPart}
+            onSelectPurchaseOrder={selectPurchaseOrder}
+          />
+        </>
       );
     },
     [
       selectedParts,
+      excluded,
       removePart,
       selectQuantity,
       selectSupplierPart,
@@ -638,43 +650,52 @@ export default function OrderPartsWizard({
     const records: PartOrderRecord[] = [];
 
     if (wizard.opened) {
-      parts
-        .filter((part) => part.purchaseable && part.active)
-        .forEach((part) => {
-          // Prevent duplicate entries based on pk
-          if (
-            !records.find(
-              (record: PartOrderRecord) => record.part?.pk === part.pk
-            )
-          ) {
-            // TODO: Make this calculation generic and reusable
-            // Calculate the "to order" quantity
-            const required =
-              (part.minimum_stock ?? 0) +
-              (part.required_for_build_orders ?? 0) +
-              (part.required_for_sales_orders ?? 0);
-            const on_hand = part.total_in_stock ?? 0;
-            const on_order = part.ordering ?? 0;
-            const in_production = part.building ?? 0;
+      // Multiple selected items may refer to the same part, so only count each part once
+      const uniqueParts = [
+        ...new Map(
+          parts.filter((part) => !!part).map((part) => [part.pk, part])
+        ).values()
+      ];
 
-            const to_order = Math.max(
-              0,
-              required - on_hand - on_order - in_production
-            );
+      const { validItems, excluded } = excludeItems(uniqueParts, [
+        { reason: t`Inactive parts`, exclude: (part) => !part.active },
+        {
+          reason: t`Parts which are not purchaseable`,
+          exclude: (part) => !part.purchaseable
+        }
+      ]);
 
-            records.push({
-              part: part,
-              supplier_part: undefined,
-              purchase_order: undefined,
-              quantity: to_order,
-              quantity_raw: undefined,
-              errors: {}
-            });
-          }
+      setExcluded(excluded);
+
+      validItems.forEach((part) => {
+        // TODO: Make this calculation generic and reusable
+        // Calculate the "to order" quantity
+        const required =
+          (part.minimum_stock ?? 0) +
+          (part.required_for_build_orders ?? 0) +
+          (part.required_for_sales_orders ?? 0);
+        const on_hand = part.total_in_stock ?? 0;
+        const on_order = part.ordering ?? 0;
+        const in_production = part.building ?? 0;
+
+        const to_order = Math.max(
+          0,
+          required - on_hand - on_order - in_production
+        );
+
+        records.push({
+          part: part,
+          supplier_part: undefined,
+          purchase_order: undefined,
+          quantity: to_order,
+          quantity_raw: undefined,
+          errors: {}
         });
+      });
 
       setSelectedParts(records);
     } else {
+      setExcluded([]);
       setSelectedParts([]);
     }
   }, [wizard.opened]);

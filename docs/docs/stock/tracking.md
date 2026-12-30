@@ -4,47 +4,57 @@ title: Stock Tracking
 
 ## Stock Tracking
 
-Stock tracking entries record the history of stock item adjustments, including the user who performed the action, the date of the action, and the quantity change. This allows users to maintain a complete history of stock item movements and adjustments over time.
+Stock tracking records the history of stock item adjustments, including the user who performed the action, the date of the action, and the changes made to the stock item (e.g. quantity or location). This allows users to maintain a complete history of stock item movements and adjustments over time.
+
+Stock tracking history is recorded in the [audit log](../concepts/audit.md) - each stock operation is recorded as a named [event](../concepts/audit.md#events) against each affected stock item.
 
 ### Tracking Events
 
-Stock tracking entries are created automatically whenever a stock item is adjusted, either through manual adjustments or through automated processes such as order fulfillment or build completion.
+Stock tracking events are recorded automatically whenever a stock item is adjusted, either through manual adjustments or through automated processes such as order fulfillment or build completion.
 
-Some examples of events that may trigger stock tracking entries include:
+Some examples of operations that record stock tracking events include:
 
 - Manual stock adjustments (e.g. correcting inventory counts)
 - Creation of new stock items (e.g. receiving new inventory)
-- Allocation of stock items to orders (e.g. shipping items against sales orders)
+- Allocating stock items to an order (i.e. a build order, sales order or transfer order), including when an allocation is edited or removed
+- Shipping stock items against orders (e.g. shipping items against a sales order)
 - Consumption of stock items during build processes (e.g. using items to complete a build order)
 
-### Tracking Entry Types
+### Tracking Event Types
 
-Each stock tracking entry records a specific *type*, indicating which event triggered it:
+Each stock tracking event records a specific *type*, indicating which operation triggered it:
 
 {{ statuscodes("StockHistoryCode") }}
 
+!!! info "Legacy Event Types"
+    The *Legacy stock tracking entry*, *Edited stock item* and *Assigned serial number* event types are only present in stock history recorded by older versions of InvenTree. Edits to a stock item (e.g. changing the status) are now recorded as regular updates in the audit log, and serial numbers are recorded as part of the creation of the stock item.
+
 ## Viewing Stock Tracking History
 
-There are multiple ways to view the stock tracking history for a particular stock item or part via the user interface.
+Stock tracking events are recorded in the [audit log](../concepts/audit.md), along with any other changes made to a stock item. Each event records the user who performed the action, any notes provided, and additional information about the event (such as the quantity added or removed, or the order which the item was received against).
 
-### Stock Item Tracking History
+!!! warning "Audit Log Required"
+    Stock tracking history is recorded in the audit log. If the audit log is disabled (via the `Enable Audit Log` system setting), **no stock tracking history is recorded**. Refer to the [audit log documentation](../concepts/audit.md#settings) for more information.
 
-The stock tracking history for a particular stock item can be viewed on the *Stock Item Detail* page, under the *Stock Tracking* tab:
+!!! info "Show Change History"
+    The *History* panel for stock items and parts is only displayed if the {{ usersetting("DISPLAY_HISTORY_TAB", short=True) }} user setting is enabled. This setting is **disabled by default**, and must be enabled by each user who wants to view the history. Refer to the [audit log documentation](../concepts/audit.md#viewing-change-history) for more information.
 
-{{ image("stock/stock_item_tracking_history.png", title="Stock tracking tab") }}
+### Stock Item History
 
-This view displays all tracking entries associated with the particular stock item.
+The stock tracking history for a particular stock item is displayed in the *History* panel of the *Stock Item Detail* page:
 
-### Part Tracking History
+{{ image("stock/stock_item_history.png", "Stock item history") }}
 
-Additionally, the stock tracking history for a particular part can be viewed on the *Part Detail* page, under the *Stock History* tab:
+Each entry displays the type of event, along with any changes made to the stock item, and any additional information recorded against the event (such as notes, quantities, or links to related orders and stock items).
 
-{{ image("stock/part_tracking_history.png", title="Part stock tracking history") }}
+### Part History
 
-This view displays all tracking entries associated with any stock item linked to the particular part.
+The history of all stock items for a particular part is displayed in the *History* panel of the *Part Detail* page, along with any changes made to the part itself:
+
+{{ image("stock/part_stock_history.png", "Part stock history") }}
 
 !!! info "Deleted Stock Items"
-    Even if a stock item is deleted from the system, the associated stock tracking entries are retained for historical reference. They will be visible in the part tracking history, but not in the stock item tracking history (as the stock item itself has been deleted).
+    Even if a stock item is deleted from the system, the associated history is retained for historical reference. It is visible in the history of the part, but not in the history of the stock item (as the stock item itself has been deleted).
 
 ## Installed Stock Items
 
@@ -63,7 +73,7 @@ There are two ways that a stock item can become installed inside another:
 
 Any stock items installed within a particular stock item are displayed on the *Installed Items* tab of the *Stock Item Detail* page.
 
-By default, installed stock items are hidden from general stock item tables (as they are not directly available for use) - this can be changed using the {{ globalsetting("STOCK_SHOW_INSTALLED_ITEMS", short=True) }} setting.
+Installed stock items are not *in stock*, so they are hidden from stock item tables which only display in-stock items (the default). To display installed items in a stock table, remove the *In Stock* filter, or use the *Installed* filter.
 
 ### Removing Installed Items
 
@@ -73,9 +83,10 @@ Additionally, installed items are automatically uninstalled when the parent item
 
 ## Stock Tracking Settings
 
-There are a number of configuration options available for controlling the behavior of stock tracking functionality in the [system settings view](../settings/global.md):
+Stock tracking history is recorded in the audit log, and is subject to the [audit log settings](../concepts/audit.md#settings). For example, old stock tracking history can be automatically removed using the {{ globalsetting("AUDIT_LOG_DELETE_OLD_ENTRIES", short=True) }} setting.
 
-| Name | Description | Default | Units |
-| ---- | ----------- | ------- | ----- |
-{{ globalsetting("STOCK_TRACKING_DELETE_OLD_ENTRIES") }}
-{{ globalsetting("STOCK_TRACKING_DELETE_DAYS") }}
+!!! info "Audit Log Retention"
+    The *Delete Old Stock Tracking Entries* and *Stock Tracking Deletion Interval* settings have been removed. The retention of stock tracking history is now controlled by the audit log settings.
+
+!!! warning "Intermediate Events Are Deleted"
+    If {{ globalsetting("AUDIT_LOG_DELETE_OLD_ENTRIES", short=True) }} is enabled (it is disabled by default), audit log entries older than {{ globalsetting("AUDIT_LOG_DELETE_DAYS", short=True) }} are deleted - including stock tracking events. When the {{ globalsetting("AUDIT_LOG_DELETE_KEEP_SUMMARY", short=True) }} setting is also enabled (the default), the *creation* entry and the *most recent* entry for each stock item are always kept, but any older events in between are deleted. This means that the detailed history of a stock item (for example, each individual transfer or adjustment) is lost once it is older than the configured number of days.

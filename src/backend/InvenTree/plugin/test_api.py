@@ -7,7 +7,8 @@ from rest_framework.exceptions import NotFound
 
 from InvenTree.unit_test import InvenTreeAPITestCase, PluginMixin
 from plugin.api import check_plugin
-from plugin.models import PluginConfig, PluginSetting
+from plugin.models import PluginConfig, PluginSetting, PluginUserSetting
+from plugin.serializers import PluginUserSettingSerializer
 
 
 class PluginDetailAPITest(PluginMixin, InvenTreeAPITestCase):
@@ -253,6 +254,10 @@ class PluginDetailAPITest(PluginMixin, InvenTreeAPITestCase):
     )
     def test_admin_action(self):
         """Test the PluginConfig action commands."""
+        # Requires superuser permissions
+        self.user.is_superuser = True
+        self.user.save()
+
         url = reverse('admin:plugin_pluginconfig_changelist')
 
         test_plg = self.plugin_confs.first()
@@ -307,6 +312,78 @@ class PluginDetailAPITest(PluginMixin, InvenTreeAPITestCase):
         self.assertContains(
             response, '(not active) | Change Plugin Configuration | Django site admin'
         )
+
+    @override_settings(
+        SITE_URL='http://testserver', CSRF_TRUSTED_ORIGINS=['http://testserver']
+    )
+    def test_admin_requires_superuser(self):
+        """Test that staff users cannot (de)activate or delete plugins via the admin interface."""
+        # The user is staff, with *all* 'admin' role permissions - but not a superuser
+        self.user.is_staff = True
+        self.user.is_superuser = False
+        self.user.save()
+
+        for permission in ['view', 'add', 'change', 'delete']:
+            self.assertTrue(self.user.has_perm(f'plugin.{permission}_pluginconfig'))
+
+        plg = PluginConfig.objects.get(key='samplelocate')
+        queryset = PluginConfig.objects.filter(pk=plg.pk)
+
+        list_url = reverse('admin:plugin_pluginconfig_changelist')
+        edit_url = reverse('admin:plugin_pluginconfig_change', args=(plg.pk,))
+        delete_url = reverse('admin:plugin_pluginconfig_delete', args=(plg.pk,))
+
+        form_data = {
+            '_save': 'Save',
+            'settings-TOTAL_FORMS': 0,
+            'settings-INITIAL_FORMS': 0,
+            'user_settings-TOTAL_FORMS': 0,
+            'user_settings-INITIAL_FORMS': 0,
+        }
+
+        def run_action(active: bool):
+            """Attempt to set the plugin state via the bulk admin action."""
+            self.client.post(
+                list_url,
+                {
+                    'action': 'plugin_activate' if active else 'plugin_deactivate',
+                    'index': 0,
+                    '_selected_action': [plg.pk],
+                },
+            )
+
+        def submit_form(active: bool):
+            """Attempt to set the plugin state via the admin edit form."""
+            data = {**form_data, 'active': 'on'} if active else form_data
+            response = self.client.post(edit_url, data)
+            # A redirect means that the form was accepted
+            self.assertEqual(response.status_code, 302)
+
+        for func in [run_action, submit_form]:
+            for active in [True, False]:
+                with self.subTest(func=func.__name__, active=active):
+                    queryset.update(active=not active)
+                    func(active)
+                    self.assertEqual(queryset.get().active, not active)
+
+        # Deletion is also blocked
+        queryset.update(active=False)
+        response = self.client.post(delete_url, {'post': 'yes'})
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(queryset.exists())
+
+        # The same operations are allowed for a superuser
+        self.user.is_superuser = True
+        self.user.save()
+
+        for func in [run_action, submit_form]:
+            for active in [True, False]:
+                with self.subTest(func=func.__name__, active=active, superuser=True):
+                    queryset.update(active=not active)
+                    func(active)
+                    self.assertEqual(queryset.get().active, active)
+
+        self.assertEqual(self.client.get(delete_url).status_code, 200)
 
     def test_model(self):
         """Test the PluginConfig model."""
@@ -368,6 +445,7 @@ class PluginDetailAPITest(PluginMixin, InvenTreeAPITestCase):
 
         # Activate the 'sample' plugin via the API
         cfg = PluginConfig.objects.filter(key='sample').first()
+        assert cfg is not None
         self.assertIsNotNone(cfg)
 
         url = reverse('api-plugin-detail-activate', kwargs={'plugin': cfg.key})
@@ -492,13 +570,14 @@ class PluginDetailAPITest(PluginMixin, InvenTreeAPITestCase):
         self.user.save()
 
         cfg = PluginConfig.objects.filter(key='sample').first()
+        assert cfg is not None
         self.assertIsNotNone(cfg)
 
         self.get(f'/api/plugins/{cfg.key}/metadata/', expected_code=200, follow=True)
 
     def test_settings(self):
         """Test settings endpoint for plugin."""
-        from plugin.registry import registry
+        from plugin import registry
 
         registry.set_plugin_state('sample', True)
         url = reverse('api-plugin-settings', kwargs={'plugin': 'sample'})
@@ -519,8 +598,7 @@ class PluginDetailAPITest(PluginMixin, InvenTreeAPITestCase):
 
     def test_plugin_filter_by_mixin(self):
         """Test filtering plugins by mixin."""
-        from plugin import PluginMixinEnum
-        from plugin.registry import registry
+        from plugin import PluginMixinEnum, registry
 
         # Ensure we have some plugins loaded
         registry.reload_plugins(full_reload=True, collect=True)
@@ -529,7 +607,7 @@ class PluginDetailAPITest(PluginMixin, InvenTreeAPITestCase):
 
         # Filter by 'mixin' parameter
         mixin_results = {
-            PluginMixinEnum.BARCODE: 5,
+            PluginMixinEnum.BARCODE: 6,
             PluginMixinEnum.EXPORTER: 4,
             PluginMixinEnum.ICON_PACK: 1,
             PluginMixinEnum.MAIL: 1,
@@ -548,8 +626,8 @@ class PluginDetailAPITest(PluginMixin, InvenTreeAPITestCase):
 
     def test_plugin_filters(self):
         """Unit testing for plugin API filters."""
+        from plugin import registry
         from plugin.models import PluginConfig
-        from plugin.registry import registry
 
         PluginConfig.objects.all().delete()
         registry.reload_plugins(full_reload=True, collect=True)
@@ -705,13 +783,18 @@ class PluginLockedSettingsTest(PluginMixin, InvenTreeAPITestCase):
 
     UNLOCKED_KEY = 'CHOICE_SETTING'
 
+    @classmethod
+    def setUpTestData(cls):
+        """Activate the sample plugin once for the whole class."""
+        super().setUpTestData()
+
+        from plugin import registry
+
+        registry.set_plugin_state(cls.PLUGIN_SLUG, True)
+
     def setUp(self):
-        """Activate the sample plugin and confirm it is ready."""
+        """Confirm the sample plugin is ready."""
         super().setUp()
-
-        from plugin.registry import registry
-
-        registry.set_plugin_state(self.PLUGIN_SLUG, True)
 
         self.cfg = PluginConfig.objects.filter(key=self.PLUGIN_SLUG).first()
         self.assertIsNotNone(self.cfg)
@@ -747,8 +830,15 @@ class PluginLockedSettingsTest(PluginMixin, InvenTreeAPITestCase):
     def test_locked_setting_returns_override_value(self):
         """GET on a locked setting must return the configured override value."""
         with self.settings(PLUGIN_SETTING_OVERRIDES=self._overrides()):
+            response = self.get(
+                self._setting_url(self.LOCKED_NUMERIC_KEY), expected_code=200
+            )
+            self.assertEqual(response.data['value'], self.LOCKED_NUMERIC_VALUE)
+
+            # The value of a protected setting is masked, even if it is overridden
             response = self.get(self._setting_url(self.LOCKED_KEY), expected_code=200)
-            self.assertEqual(response.data['value'], self.LOCKED_VALUE)
+            self.assertTrue(response.data['protected'])
+            self.assertEqual(response.data['value'], '***')
 
     def test_locked_setting_model_get(self):
         """PluginSetting.get_setting() must return the override value directly."""
@@ -769,12 +859,12 @@ class PluginLockedSettingsTest(PluginMixin, InvenTreeAPITestCase):
                 {'value': 'attacker-supplied-value'},
                 expected_code=200,
             )
-            # The response value must reflect the override, not the submitted value
-            self.assertEqual(response.data['value'], self.LOCKED_VALUE)
+            # The value is protected, so it is not returned by the API
+            self.assertEqual(response.data['value'], '***')
 
-            # Confirm persistence: a subsequent GET also returns the locked value
-            response = self.get(self._setting_url(self.LOCKED_KEY), expected_code=200)
-            self.assertEqual(response.data['value'], self.LOCKED_VALUE)
+            # The stored value must reflect the override, not the submitted value
+            setting = PluginSetting.objects.get(plugin=self.cfg, key=self.LOCKED_KEY)
+            self.assertEqual(setting.value, self.LOCKED_VALUE)
 
     def test_locked_numeric_setting_patch_ignored(self):
         """PATCH to a locked numeric setting must not change the value."""
@@ -841,12 +931,17 @@ class PluginUnauthenticatedAccessTest(PluginMixin, InvenTreeAPITestCase):
     PLUGIN_SLUG = 'sample'
     SETTING_KEY = 'API_KEY'
 
-    def setUp(self):
-        """Activate sample plugin, then log out to simulate an anonymous client."""
-        super().setUp()
-        from plugin.registry import registry
+    @classmethod
+    def setUpTestData(cls):
+        """Activate the sample plugin once for the whole class."""
+        super().setUpTestData()
+        from plugin import registry
 
-        registry.set_plugin_state(self.PLUGIN_SLUG, True)
+        registry.set_plugin_state(cls.PLUGIN_SLUG, True)
+
+    def setUp(self):
+        """Log out to simulate an anonymous client."""
+        super().setUp()
         self.client.logout()
 
     def test_plugin_detail_unauthenticated(self):
@@ -870,3 +965,84 @@ class PluginUnauthenticatedAccessTest(PluginMixin, InvenTreeAPITestCase):
             kwargs={'plugin': self.PLUGIN_SLUG, 'key': self.SETTING_KEY},
         )
         self.get(url, expected_code=401)
+
+
+class PluginProtectedSettingsTest(PluginMixin, InvenTreeAPITestCase):
+    """Ensure that protected plugin settings are masked when the plugin is not loaded.
+
+    Setting definitions are only registered for active plugins, but the stored values
+    persist when a plugin is deactivated (or is no longer installed).
+    """
+
+    # The settings list is available to any authenticated user
+    superuser = False
+    is_staff = False
+    roles = []
+
+    PLUGIN_SLUG = 'sample'
+    SECRET = 'my-secret-value'
+
+    def get_setting_values(self, plugin_key: str) -> dict:
+        """Return the settings for the given plugin, via the 'list' API endpoint."""
+        response = self.get(
+            reverse('api-plugin-setting-list'), {'plugin__key': plugin_key}
+        )
+        self.assertNotContains(response, self.SECRET)
+
+        return {item['key']: item['value'] for item in response.data}
+
+    # PLUGIN_TESTING=True would keep the plugin loaded, even when it is inactive
+    @override_settings(PLUGIN_TESTING=False)
+    def test_inactive_plugin(self):
+        """Protected values must remain masked when the plugin is deactivated."""
+        from plugin import registry
+
+        self.addCleanup(registry.reload_plugins, full_reload=True, collect=True)
+
+        registry.set_plugin_state(self.PLUGIN_SLUG, True)
+        cfg = PluginConfig.objects.get(key=self.PLUGIN_SLUG)
+
+        PluginSetting.set_setting('PROTECTED_SETTING', self.SECRET, None, plugin=cfg)
+        PluginSetting.set_setting('NUMERICAL_SETTING', 456, None, plugin=cfg)
+
+        values = self.get_setting_values(self.PLUGIN_SLUG)
+        self.assertEqual(values['PROTECTED_SETTING'], '***')
+        self.assertEqual(values['NUMERICAL_SETTING'], 456)
+
+        registry.set_plugin_state(self.PLUGIN_SLUG, False)
+        self.assertNotIn(self.PLUGIN_SLUG, registry.mixins_settings)
+
+        # Without a definition, we cannot tell which values are sensitive
+        values = self.get_setting_values(self.PLUGIN_SLUG)
+        self.assertEqual(values['PROTECTED_SETTING'], '***')
+        self.assertEqual(values['NUMERICAL_SETTING'], '***')
+
+        # The stored values are retained, and available again on activation
+        registry.set_plugin_state(self.PLUGIN_SLUG, True)
+
+        values = self.get_setting_values(self.PLUGIN_SLUG)
+        self.assertEqual(values['PROTECTED_SETTING'], '***')
+        self.assertEqual(values['NUMERICAL_SETTING'], 456)
+
+        cfg = PluginConfig.objects.get(key=self.PLUGIN_SLUG)
+        self.assertEqual(
+            PluginSetting.get_setting('PROTECTED_SETTING', plugin=cfg), self.SECRET
+        )
+
+    def test_missing_plugin(self):
+        """Values must be masked if the plugin is no longer installed."""
+        cfg = PluginConfig.objects.create(key='missing-plugin', name='Missing')
+        PluginSetting.objects.create(plugin=cfg, key='API_KEY', value=self.SECRET)
+
+        values = self.get_setting_values('missing-plugin')
+        self.assertEqual(values, {'API_KEY': '***'})
+
+    def test_missing_plugin_user_setting(self):
+        """User settings without a definition must also be masked."""
+        cfg = PluginConfig.objects.create(key='missing-plugin', name='Missing')
+        setting = PluginUserSetting.objects.create(
+            plugin=cfg, user=self.user, key='API_KEY', value=self.SECRET
+        )
+
+        self.assertTrue(setting.protected)
+        self.assertEqual(PluginUserSettingSerializer(setting).data['value'], '***')

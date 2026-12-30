@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { Group, Loader, Stack, Table, Text } from '@mantine/core';
 import { useCallback, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router';
 
 import { CopyButton } from '@lib/components/CopyButton';
 import { type RowAction, RowDeleteAction } from '@lib/components/RowActions';
@@ -74,8 +74,9 @@ function ErrorDetail({ errorId }: Readonly<{ errorId?: number }>) {
           <Table.Tr>
             <Table.Td colSpan={2}>
               <Stack gap={3}>
-                {error.data?.split('\n').map((line: string, index: number) => (
-                  <Text size='xs' key={`error-line-${index}`}>
+                {error.data?.split('\n').map((line: string, idx: number) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: no unique key
+                  <Text size='xs' key={`error-line-${idx}`}>
                     {line}
                   </Text>
                 ))}

@@ -241,6 +241,48 @@ def create_part_test(part, test_name: str, enabled=True, required=True, **kwargs
     return template
 
 
+def stock_history(item, **filters):
+    """Return the audit log entries (stock history) for a StockItem, oldest first.
+
+    Arguments:
+        item: The StockItem instance (or primary key) - the item may have since been deleted
+        **filters: Additional filters to apply to the queryset (e.g. event_type=...)
+    """
+    from django.contrib.contenttypes.models import ContentType
+
+    from audit.models import AuditLogEntry
+    from stock.models import StockItem
+
+    pk = getattr(item, 'pk', item)
+
+    return AuditLogEntry.objects.filter(
+        content_type=ContentType.objects.get_for_model(StockItem),
+        object_pk=str(pk),
+        **filters,
+    ).order_by('pk')
+
+
+def stock_history_count(**filters) -> int:
+    """Return the total number of audit log entries recorded for all StockItems.
+
+    Arguments:
+        **filters: Additional filters to apply (e.g. event_type=...)
+    """
+    from django.contrib.contenttypes.models import ContentType
+
+    from audit.models import AuditLogEntry
+    from stock.models import StockItem
+
+    return AuditLogEntry.objects.filter(
+        content_type=ContentType.objects.get_for_model(StockItem), **filters
+    ).count()
+
+
+def stock_events(item, **filters):
+    """Return the named stock tracking events recorded for a StockItem, oldest first."""
+    return stock_history(item, event_type__isnull=False, **filters)
+
+
 class UserMixin:
     """Mixin to setup a user and login for tests.
 
@@ -344,11 +386,11 @@ class UserMixin:
             if assign_all or ruleset.name == rule:
                 if assign_all or perm == 'view':
                     ruleset.can_view = True
-                elif assign_all or perm == 'change':
+                if assign_all or perm == 'change':
                     ruleset.can_change = True
-                elif assign_all or perm == 'delete':
+                if assign_all or perm == 'delete':
                     ruleset.can_delete = True
-                elif assign_all or perm == 'add':
+                if assign_all or perm == 'add':
                     ruleset.can_add = True
 
                 ruleset.save()
@@ -462,7 +504,7 @@ class PluginRegistryMixin:
         from time import sleep
 
         from common.models import InvenTreeSetting
-        from plugin.registry import registry
+        from plugin import registry
 
         while not registry.is_ready:
             print('Waiting for plugin registry to be ready...')

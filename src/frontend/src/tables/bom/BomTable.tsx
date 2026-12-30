@@ -8,10 +8,11 @@ import {
   IconFileUpload,
   IconLock,
   IconPlus,
+  IconShoppingCart,
   IconSwitch3
 } from '@tabler/icons-react';
 import { type ReactNode, useCallback, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 
 import { ActionButton } from '@lib/components/ActionButton';
 import {
@@ -48,20 +49,19 @@ import {
   isNestedRecord
 } from '../../components/tables/InvenTreeTable';
 import { TableHoverCard } from '../../components/tables/TableHoverCard';
+import OrderPartsWizard from '../../components/wizards/OrderPartsWizard';
 import { useApi } from '../../contexts/ApiContext';
 import { formatDecimal, formatPriceRange } from '../../defaults/formatters';
 import { bomItemFields, useEditBomSubstitutesForm } from '../../forms/BomForms';
 import { dataImporterSessionFields } from '../../forms/ImporterForms';
+import { InvenTreeIcon } from '../../functions/icons';
 import {
   useCreateApiFormModal,
   useDeleteApiFormModal,
   useEditApiFormModal
 } from '../../hooks/UseForm';
 import { useImporterState } from '../../states/ImporterState';
-import {
-  useGlobalSettingsState,
-  useUserSettingsState
-} from '../../states/SettingsStates';
+import { useUserSettingsState } from '../../states/SettingsStates';
 import { useUserState } from '../../states/UserState';
 
 // Calculate the total stock quantity available for a given BomItem
@@ -83,6 +83,11 @@ function availableStockQuantity(record: any): number {
 // Chain of quantities from a BomItem up to the top-level assembly (innermost first)
 function quantityChain(record: any): number[] {
   return record.quantity_chain ?? [Number(record.quantity)];
+}
+
+// Quantity of a BomItem required for a single parent assembly (quantity x piece_count)
+function unitQuantity(record: any): number {
+  return Number(record.quantity) * Number(record.piece_count ?? 1);
 }
 
 // Quantity of a BomItem required for a single unit of the top-level assembly
@@ -120,12 +125,7 @@ export function BomTable({
 
   const [isEditing, setIsEditing] = useState<boolean>(false);
 
-  const globalSettings = useGlobalSettingsState();
-
-  const isLocked = useMemo(
-    () => globalSettings.isSet('PART_ENABLE_LOCKING') && (partLocked ?? false),
-    [globalSettings, partLocked]
-  );
+  const isLocked = partLocked ?? false;
 
   const userSettings = useUserSettingsState();
 
@@ -190,6 +190,12 @@ export function BomTable({
       IPNColumn({
         accessor: 'sub_part_detail.IPN'
       }),
+      {
+        accessor: 'sub_part_detail.revision',
+        title: t`Revision`,
+        switchable: true,
+        defaultVisible: false
+      },
       CategoryColumn({
         accessor: 'category_detail',
         defaultVisible: false,
@@ -275,7 +281,7 @@ export function BomTable({
         sortable: false,
         render: (record: any) => {
           const units = record.sub_part_detail?.units;
-          const multiple: number | null = record.round_up_multiple;
+          const multiple: number | null = record.rounding_multiple;
 
           if (multiple == null) {
             return '-';
@@ -305,6 +311,7 @@ export function BomTable({
       {
         accessor: 'substitutes',
         defaultVisible: false,
+        filter: ['has_substitutes'],
         render: (row: any) => {
           const substitutes = row.substitutes ?? [];
 
@@ -313,7 +320,12 @@ export function BomTable({
               value={<Text>{substitutes.length}</Text>}
               title={t`Substitutes`}
               extra={substitutes.map((sub: any) => (
-                <RenderPart instance={sub.part_detail} />
+                <RenderPart
+                  key={sub.pk ?? sub.part}
+                  instance={sub.part_detail}
+                  link
+                  navigate={navigate}
+                />
               ))}
             />
           ) : (
@@ -619,6 +631,11 @@ export function BomTable({
         label: t`Has Pricing`,
         description: t`Show items with pricing`
       },
+      {
+        name: 'has_substitutes',
+        label: t`Has Substitutes`,
+        description: t`Show items which have substitute parts`
+      },
       PartCategoryFilter()
     ];
   }, [partId, params]);
@@ -707,6 +724,13 @@ export function BomTable({
       });
   }, []);
 
+  // Parts ordering wizard
+  const [partsToOrder, setPartsToOrder] = useState<any[]>([]);
+
+  const orderPartsWizard = OrderPartsWizard({
+    parts: partsToOrder
+  });
+
   const rowActions = useCallback(
     (record: any): RowAction[] => {
       // If this BOM item is defined for a *different* parent, then it cannot be edited
@@ -727,14 +751,17 @@ export function BomTable({
           title: t`Validate BOM Line`,
           color: 'green',
           hidden:
-            isLocked || record.validated || !user.hasChangeRole(UserRoles.bom),
+            !isEditing ||
+            isLocked ||
+            record.validated ||
+            !user.hasChangeRole(UserRoles.bom),
           icon: <IconCircleCheck />,
           onClick: () => {
             validateBomItem(record);
           }
         },
         RowEditAction({
-          hidden: isLocked || !user.hasChangeRole(UserRoles.bom),
+          hidden: !isEditing || isLocked || !user.hasChangeRole(UserRoles.bom),
           onClick: () => {
             setSelectedBomItem(record);
             editBomItem.open();
@@ -743,7 +770,7 @@ export function BomTable({
         {
           title: t`Edit Substitutes`,
           color: 'blue',
-          hidden: isLocked || !user.hasAddRole(UserRoles.bom),
+          hidden: !isEditing || isLocked || !user.hasAddRole(UserRoles.bom),
           icon: <IconSwitch3 />,
           onClick: () => {
             setSelectedBomItem(record);
@@ -751,12 +778,24 @@ export function BomTable({
           }
         },
         RowDeleteAction({
-          hidden: isLocked || !user.hasDeleteRole(UserRoles.bom),
+          hidden: !isEditing || isLocked || !user.hasDeleteRole(UserRoles.bom),
           onClick: () => {
             setSelectedBomItem(record);
             deleteBomItem.open();
           }
-        })
+        }),
+        {
+          icon: <IconShoppingCart />,
+          title: t`Order Stock`,
+          hidden:
+            !user.hasAddRole(UserRoles.purchase_order) ||
+            record.sub_part_detail?.purchaseable !== true,
+          color: 'blue',
+          onClick: () => {
+            setPartsToOrder([record.sub_part_detail]);
+            orderPartsWizard.openWizard();
+          }
+        }
       ];
     },
     [isEditing, partId, isLocked, user]
@@ -764,6 +803,29 @@ export function BomTable({
 
   const tableActions = useMemo(() => {
     return [
+      <ActionDropdown
+        tooltip={t`Part Actions`}
+        icon={<InvenTreeIcon icon='part' />}
+        disabled={!table.hasSelectedRecords || isEditing}
+        hidden={isEditing}
+        position='bottom-start'
+        actions={[
+          {
+            name: t`Order Stock`,
+            icon: <IconShoppingCart color='blue' />,
+            tooltip: t`Order selected parts`,
+            disabled: isEditing,
+            hidden: !user.hasAddRole(UserRoles.purchase_order),
+            onClick: () => {
+              const purchaseableParts = table.selectedRecords
+                .filter((record: any) => record.sub_part_detail?.purchaseable)
+                .map((record) => record.sub_part_detail);
+              setPartsToOrder(purchaseableParts);
+              orderPartsWizard.openWizard();
+            }
+          }
+        ]}
+      />,
       <ActionDropdown
         key='add-bom-actions'
         tooltip={t`Add BOM Items`}
@@ -806,7 +868,7 @@ export function BomTable({
         }}
       />
     ];
-  }, [isEditing, isLocked, user]);
+  }, [isEditing, isLocked, user, table.selectedRecords]);
 
   // Nested rows (for displaying subassemblies) - not available while editing
   const nestedRows: InvenTreeTableNestedRowProps | undefined = useMemo(() => {
@@ -821,7 +883,11 @@ export function BomTable({
       // Multiply quantities through each level of the BOM
       transformChild: (child: any, parent: any) => ({
         ...child,
-        quantity_chain: [Number(child.quantity), ...quantityChain(parent)]
+        quantity_chain: [
+          Number(child.quantity),
+          unitQuantity(parent),
+          ...quantityChain(parent).slice(1)
+        ]
       })
     };
   }, [isEditing, showSubassemblies]);
@@ -833,6 +899,7 @@ export function BomTable({
       {editBomItem.modal}
       {deleteBomItem.modal}
       {editSubstitutes.modal}
+      {orderPartsWizard.wizard}
       <Stack gap='xs'>
         {isLocked && (
           <Alert
@@ -863,9 +930,10 @@ export function BomTable({
             tableFilters: tableFilters,
             modelType: ModelType.part,
             modelField: 'sub_part',
-            onCellClick: () => {},
-            rowActions: isEditing ? rowActions : undefined,
-            enableSelection: isEditing && !isLocked,
+            // Navigate to the sub-part when a row is clicked (except while editing)
+            onCellClick: isEditing ? () => {} : undefined,
+            rowActions: rowActions,
+            enableSelection: true,
             enableBulkDelete:
               isEditing && !isLocked && user.hasDeleteRole(UserRoles.bom),
             bulkDeleteFilter: (record: any) => {

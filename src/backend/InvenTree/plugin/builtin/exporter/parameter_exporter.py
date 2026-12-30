@@ -43,7 +43,7 @@ class ParameterExporter(DataExportMixin, InvenTreePlugin):
         **kwargs,
     ) -> bool:
         """Supported if the base model implements the InvenTreeParameterMixin."""
-        from InvenTree.models import InvenTreeParameterMixin
+        from generic.models.modelmixins import InvenTreeParameterMixin
 
         return issubclass(model_class, InvenTreeParameterMixin)
 
@@ -57,13 +57,20 @@ class ParameterExporter(DataExportMixin, InvenTreePlugin):
 
     def prefetch_queryset(self, queryset):
         """Ensure that the associated parameters are prefetched."""
-        from InvenTree.models import InvenTreeParameterMixin
+        from generic.models.modelmixins import InvenTreeParameterMixin
 
         queryset = InvenTreeParameterMixin.annotate_parameters(queryset)
         return queryset
 
     def export_data(
-        self, queryset, serializer_class, headers, context, output, **kwargs
+        self,
+        queryset,
+        serializer_class,
+        headers,
+        context,
+        output,
+        serializer_context=None,
+        **kwargs,
     ):
         """Export parameter data."""
         # Extract custom serializer options and cache
@@ -76,8 +83,14 @@ class ParameterExporter(DataExportMixin, InvenTreePlugin):
         self.parameters = {}
 
         # Serialize the queryset using DRF first
+        # Note: The serializer context must be forwarded,
+        # so that optional fields are filtered by the user permissions
         rows = self.serializer_class(
-            queryset, parameters=True, exporting=True, many=True
+            queryset,
+            parameters=True,
+            exporting=True,
+            many=True,
+            context=serializer_context or {},
         ).data
 
         for row in rows:

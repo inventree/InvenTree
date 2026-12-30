@@ -64,7 +64,7 @@ Next, the creator tool will prompt you to select the features you wish to includ
 
 #### Select Mixins
 
-Select the [plugin mixins](./index.md/#plugin-mixins) you wish to use in your plugin:
+Select the [plugin mixins](./develop.md#plugin-mixins) you wish to use in your plugin:
 
 {{ image("plugin/plugin-creator-mixins.png", "Plugin Mixins") }}
 
@@ -145,7 +145,7 @@ pip show inventree-my-custom-plugin
 Now that the plugin has been installed, you can activate it in your InvenTree instance. If the InvenTree server is not already running, start it with:
 
 ```bash
-invoke dev.server
+{{ invoke("dev.server") }}
 ```
 
 Then, navigate to the [plugin management page](http://localhost:8000/web/settings/admin/plugin) in your InvenTree instance. You can activate the plugin by clicking the "Activate" button next to your plugin in the list.

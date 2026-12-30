@@ -2,7 +2,7 @@ import { CopyButton } from '@lib/components/CopyButton';
 import { StylishText } from '@lib/components/StylishText';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { apiUrl } from '@lib/functions/Api';
-import { FlowEnum } from '@lib/types/Auth';
+import type { FlowEnum } from '@lib/types/Auth';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import {
@@ -13,12 +13,10 @@ import {
   Loader,
   Modal,
   Paper,
-  PasswordInput,
   SimpleGrid,
   Stack,
   Table,
-  Text,
-  Tooltip
+  Text
 } from '@mantine/core';
 import { showNotification } from '@mantine/notifications';
 import {
@@ -29,201 +27,20 @@ import {
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
-import { api, queryClient } from '../../../../App';
+import { api } from '../../../../App';
+import {
+  extractErrorMessage,
+  getReauthFlow,
+  useReauthenticate
+} from '../../../../components/modals/ReauthenticateModal';
 import { authApi, doLogout } from '../../../../functions/auth';
 import { showApiErrorMessage } from '../../../../functions/notifications';
 import { useServerApiState } from '../../../../states/ServerApiState';
 import { useGlobalSettingsState } from '../../../../states/SettingsStates';
 import { QrRegistrationForm } from './QrRegistrationForm';
 import { parseDate } from './SecurityContent';
-
-/**
- * Extract the required re-authentication flow from an error response
- */
-function getReauthFlow(err: any): FlowEnum | null {
-  const flows: any = err.response?.data?.data?.flows ?? [];
-
-  if (flows.find((flow: any) => flow.id == FlowEnum.MfaReauthenticate)) {
-    return FlowEnum.MfaReauthenticate;
-  } else if (flows.find((flow: any) => flow.id == FlowEnum.Reauthenticate)) {
-    return FlowEnum.Reauthenticate;
-  } else {
-    // No match found
-    return null;
-  }
-}
-
-/**
- * Extract an error message from an allauth error response.
- *
- * The allauth flows have a particular response structure,
- * which this function handles.
- */
-function extractErrorMessage(err: any, defaultMsg: string): string {
-  const backupMsg = `${defaultMsg}: ${err.status}`;
-
-  if (err.response?.data?.errors && err.response?.data?.errors.length > 0) {
-    return err.response?.data?.errors[0]?.message ?? backupMsg;
-  }
-
-  return backupMsg;
-}
-
-type ReauthInputProps = {
-  label: string;
-  name: string;
-  description: string;
-  url: string;
-};
-
-/**
- * Internal modal component for re-authentication
- */
-function ReauthenticateModalComponent({
-  inputProps,
-  setOpen
-}: {
-  inputProps: ReauthInputProps;
-  setOpen: (open: boolean) => void;
-}) {
-  const { setAuthContext } = useServerApiState.getState();
-
-  const [value, setValue] = useState<string>('');
-  const [error, setError] = useState<string>('');
-
-  const onSubmit = useCallback(
-    (value: string) => {
-      api
-        .post(inputProps.url, {
-          [inputProps.name]: value
-        })
-        .then((response) => {
-          setAuthContext(response.data?.data);
-          showNotification({
-            title: t`Reauthentication Succeeded`,
-            message: t`You have been reauthenticated successfully.`,
-            color: 'green',
-            icon: <IconCircleCheck />
-          });
-          setOpen(false);
-        })
-        .catch((error) => {
-          setError(
-            extractErrorMessage(error, t`Error during reauthentication`)
-          );
-          showNotification({
-            title: t`Reauthentication Failed`,
-            message: `${t`Failed to reauthenticate`}: ${error.status}`,
-            color: 'red',
-            icon: <IconExclamationCircle />
-          });
-        });
-    },
-    [inputProps]
-  );
-
-  return (
-    <Stack>
-      <Divider />
-      <Alert
-        color='yellow'
-        icon={<IconExclamationCircle />}
-        title={t`Reauthenticate`}
-      >
-        {t`Reauthentiction is required to continue.`}
-      </Alert>
-      <PasswordInput
-        required
-        label={inputProps.label}
-        name={inputProps.name}
-        description={inputProps.description}
-        value={value}
-        error={error}
-        onChange={(event) => setValue(event.target.value)}
-      />
-      <Group justify='right'>
-        <Button onClick={() => setOpen(false)} color='red'>
-          <Trans>Cancel</Trans>
-        </Button>
-        <Button onClick={() => onSubmit(value)} color='green'>
-          <Trans>Submit</Trans>
-        </Button>
-      </Group>
-    </Stack>
-  );
-}
-
-function ReauthenticateModal({
-  inputProps,
-  opened,
-  setOpen
-}: {
-  inputProps: ReauthInputProps;
-  opened: boolean;
-  setOpen: (open: boolean) => void;
-}) {
-  return (
-    <Modal
-      opened={opened}
-      zIndex={9999}
-      size='lg'
-      onClose={() => setOpen(false)}
-      title={<StylishText size='lg'>{t`Reauthenticate`}</StylishText>}
-    >
-      <ReauthenticateModalComponent inputProps={inputProps} setOpen={setOpen} />
-    </Modal>
-  );
-}
-
-/**
- * Modal for re-authenticating with password
- */
-function ReauthenticatePasswordModal({
-  opened,
-  setOpen
-}: {
-  opened: boolean;
-  setOpen: (open: boolean) => void;
-}) {
-  return (
-    <ReauthenticateModal
-      opened={opened}
-      setOpen={setOpen}
-      inputProps={{
-        label: t`Password`,
-        name: 'password',
-        description: t`Enter your password`,
-        url: apiUrl(ApiEndpoints.auth_reauthenticate)
-      }}
-    />
-  );
-}
-
-/**
- * Modal for re-authenticating with TOTP code
- */
-function ReauthenticateTOTPModal({
-  opened,
-  setOpen
-}: {
-  opened: boolean;
-  setOpen: (open: boolean) => void;
-}) {
-  return (
-    <ReauthenticateModal
-      opened={opened}
-      setOpen={setOpen}
-      inputProps={{
-        label: t`TOTP Code`,
-        name: 'code',
-        description: t`Enter one of your TOTP codes`,
-        url: apiUrl(ApiEndpoints.auth_mfa_reauthenticate)
-      }}
-    />
-  );
-}
 
 /**
  * Modal for removing a registered WebAuthn credential:
@@ -236,13 +53,13 @@ function RemoveWebauthnModal({
   setOpen,
   onReauthFlow,
   onSuccess
-}: {
+}: Readonly<{
   opened: boolean;
   tokenId: number | null;
   setOpen: (open: boolean) => void;
   onReauthFlow: (flow: FlowEnum) => void;
   onSuccess: () => void;
-}) {
+}>) {
   const [processing, setProcessing] = useState<boolean>(false);
   const [error, setError] = useState<string>('');
 
@@ -341,12 +158,12 @@ function RemoveTOTPModal({
   setOpen,
   onReauthFlow,
   onSuccess
-}: {
+}: Readonly<{
   opened: boolean;
   setOpen: (open: boolean) => void;
   onReauthFlow: (flow: FlowEnum) => void;
   onSuccess: () => void;
-}) {
+}>) {
   const [processing, setProcessing] = useState<boolean>(false);
   const [error, setError] = useState<string>('');
 
@@ -393,7 +210,7 @@ function RemoveTOTPModal({
     <Modal
       opened={opened}
       onClose={() => setOpen(false)}
-      title={<StylishText size='lg'>{t`Remove TOTP Token`}</StylishText>}
+      title={<StylishText size='lg'>{t`Remove Authenticator App`}</StylishText>}
     >
       <Stack>
         <Divider />
@@ -402,7 +219,10 @@ function RemoveTOTPModal({
           icon={<IconAlertCircle />}
           title={t`Confirm Removal`}
         >
-          <Trans>Confirm removal of TOTP code</Trans>
+          <Trans>
+            Remove the authenticator app from this account? Codes generated by
+            the app will no longer be accepted.
+          </Trans>
         </Alert>
         {error && (
           <Alert color='red' icon={<IconExclamationCircle />} title={t`Error`}>
@@ -435,12 +255,12 @@ function RegisterTOTPModal({
   setOpen,
   onReauthFlow,
   onSuccess
-}: {
+}: Readonly<{
   opened: boolean;
   setOpen: (open: boolean) => void;
   onReauthFlow: (flow: FlowEnum) => void;
   onSuccess: () => void;
-}) {
+}>) {
   const [url, setUrl] = useState<string>('');
   const [secret, setSecret] = useState<string>('');
   const [value, setValue] = useState<string>('');
@@ -462,8 +282,8 @@ function RegisterTOTPModal({
           // Close the modal and show an error
           setOpen(false);
           showNotification({
-            title: t`TOTP Already Registered`,
-            message: t`A TOTP token is already registered for this account.`,
+            title: t`Authenticator App Already Registered`,
+            message: t`An authenticator app is already registered for this account.`,
             color: 'green'
           });
           return {};
@@ -478,7 +298,7 @@ function RegisterTOTPModal({
             default:
               showApiErrorMessage({
                 error: error,
-                title: t`Error Fetching TOTP Registration`
+                title: t`Error Fetching Authenticator App Registration`
               });
 
               throw error;
@@ -520,8 +340,8 @@ function RegisterTOTPModal({
       )
       .then((response) => {
         showNotification({
-          title: t`TOTP Registered`,
-          message: t`TOTP token registered successfully.`,
+          title: t`Authenticator App Registered`,
+          message: t`Authenticator app registered successfully.`,
           color: 'green',
           icon: <IconCircleCheck />
         });
@@ -530,7 +350,9 @@ function RegisterTOTPModal({
       })
       .catch((error) => {
         // Set error message
-        setError(extractErrorMessage(error, t`Error registering TOTP token`));
+        setError(
+          extractErrorMessage(error, t`Error registering authenticator app`)
+        );
 
         // A 401 error indicates that re-authentication is required
         if (error.status === 401) {
@@ -549,7 +371,9 @@ function RegisterTOTPModal({
     <Modal
       opened={opened}
       onClose={() => setOpen(false)}
-      title={<StylishText size='lg'>{t`Register TOTP Token`}</StylishText>}
+      title={
+        <StylishText size='lg'>{t`Register Authenticator App`}</StylishText>
+      }
     >
       <Stack>
         <QrRegistrationForm
@@ -573,56 +397,103 @@ function RegisterTOTPModal({
   );
 }
 
+/**
+ * Modal for viewing (and optionally replacing) the user's recovery codes.
+ *
+ * Opening the modal only reads the existing codes (GET).
+ * Generating a new set (POST) invalidates any previously issued codes,
+ * so it requires explicit confirmation when codes already exist.
+ */
 function RecoveryCodesModal({
   opened,
   setOpen,
-  onReauthFlow
-}: {
+  onReauthFlow,
+  onSuccess
+}: Readonly<{
   opened: boolean;
   setOpen: (open: boolean) => void;
   onReauthFlow: (flow: FlowEnum) => void;
-}) {
+  onSuccess: () => void;
+}>) {
   const [error, setError] = useState<string>('');
+  const [loading, setLoading] = useState<boolean>(false);
+  const [processing, setProcessing] = useState<boolean>(false);
+  const [confirmReplace, setConfirmReplace] = useState<boolean>(false);
 
-  const recoveryCodesQuery = useQuery({
-    enabled: false,
-    queryKey: ['mfa-recovery-codes'],
-    queryFn: async () => {
-      return api
-        .post(apiUrl(ApiEndpoints.auth_recovery), undefined, {
-          timeout: 30 * 1000
-        })
-        .catch((error) => {
-          setError(
-            extractErrorMessage(error, t`Error fetching recovery codes`)
-          );
+  // Whether a set of recovery codes exists for this account
+  const [codesExist, setCodesExist] = useState<boolean>(false);
+  const [unusedCodes, setUnusedCodes] = useState<string[]>([]);
 
-          // A 401 error indicates that re-authentication is required
-          if (error.status === 401) {
-            const flow = getReauthFlow(error);
-            if (flow !== null) {
-              setOpen(false);
-              onReauthFlow(flow);
-            }
-          } else {
-            queryClient.cancelQueries({ queryKey: ['mfa-recovery-codes'] });
-          }
+  const handleError = useCallback(
+    (error: any, fallback: string) => {
+      setError(extractErrorMessage(error, fallback));
 
-          throw error;
+      // A 401 error indicates that re-authentication is required
+      if (error.status === 401) {
+        const flow = getReauthFlow(error);
+        if (flow !== null) {
+          setOpen(false);
+          onReauthFlow(flow);
+        }
+      }
+    },
+    [setOpen, onReauthFlow]
+  );
+
+  // Read the existing codes, without modifying them
+  const fetchCodes = useCallback(() => {
+    setLoading(true);
+    api
+      .get(apiUrl(ApiEndpoints.auth_recovery), { timeout: 30 * 1000 })
+      .then((response) => {
+        setCodesExist(true);
+        setUnusedCodes(response.data?.data?.unused_codes ?? []);
+      })
+      .catch((error) => {
+        setUnusedCodes([]);
+        if (error.status === 404) {
+          // No recovery codes have been generated yet
+          setCodesExist(false);
+        } else {
+          handleError(error, t`Error fetching recovery codes`);
+        }
+      })
+      .finally(() => setLoading(false));
+  }, [handleError]);
+
+  // Generate a new set of codes (replacing any existing codes)
+  const generateCodes = useCallback(() => {
+    setProcessing(true);
+    setError('');
+    api
+      .post(apiUrl(ApiEndpoints.auth_recovery), undefined, {
+        timeout: 30 * 1000
+      })
+      .then((response) => {
+        setCodesExist(true);
+        setConfirmReplace(false);
+        setUnusedCodes(response.data?.data?.unused_codes ?? []);
+        showNotification({
+          title: t`Recovery Codes Generated`,
+          message: t`Save your new recovery codes somewhere safe.`,
+          color: 'green',
+          icon: <IconCircleCheck />
         });
-    }
-  });
-
-  const unusedCodes = useMemo(() => {
-    return recoveryCodesQuery.data?.data?.data?.unused_codes ?? [];
-  }, [recoveryCodesQuery.data]);
+        onSuccess();
+      })
+      .catch((error) => {
+        handleError(error, t`Error generating recovery codes`);
+      })
+      .finally(() => setProcessing(false));
+  }, [handleError, onSuccess]);
 
   useEffect(() => {
     setError('');
+    setConfirmReplace(false);
 
     // Re-fetch codes on opened
     if (opened) {
-      recoveryCodesQuery.refetch();
+      fetchCodes();
     }
   }, [opened]);
 
@@ -639,7 +510,7 @@ function RecoveryCodesModal({
             {error}
           </Alert>
         )}
-        {recoveryCodesQuery.isFetching || recoveryCodesQuery.isLoading ? (
+        {loading ? (
           <Loader />
         ) : unusedCodes.length > 0 ? (
           <Stack gap='xs'>
@@ -649,7 +520,8 @@ function RecoveryCodesModal({
               title={t`Recovery Codes`}
             >
               <Trans>
-                The following one time recovery codes are available for use
+                Each recovery code can be used once, in place of your
+                authenticator app or security key. Store them somewhere safe.
               </Trans>
             </Alert>
             <Paper p='sm' withBorder>
@@ -671,17 +543,81 @@ function RecoveryCodesModal({
               </Stack>
             </Paper>
           </Stack>
-        ) : (
+        ) : codesExist ? (
           <Alert
             color='yellow'
             icon={<IconAlertCircle />}
             title={t`No Unused Codes`}
           >
-            <Trans>There are no available recovery codes</Trans>
+            <Trans>
+              All of your recovery codes have been used. Generate a new set to
+              keep a backup login method.
+            </Trans>
+          </Alert>
+        ) : (
+          <Alert
+            color='blue'
+            icon={<IconInfoCircle />}
+            title={t`No Recovery Codes`}
+          >
+            <Trans>
+              No recovery codes have been generated for this account yet.
+            </Trans>
+          </Alert>
+        )}
+        {confirmReplace && (
+          <Alert
+            color='red'
+            icon={<IconAlertCircle />}
+            title={t`Replace Recovery Codes`}
+          >
+            <Trans>
+              Generating new codes replaces your current recovery codes. Any
+              codes you have saved will stop working.
+            </Trans>
           </Alert>
         )}
         <Divider />
-        <Group justify='right'>
+        <Group justify='space-between'>
+          {confirmReplace ? (
+            <Group gap='xs'>
+              <Button
+                variant='outline'
+                onClick={() => setConfirmReplace(false)}
+              >
+                <Trans>Cancel</Trans>
+              </Button>
+              <Button
+                color='red'
+                aria-label='confirm-generate-recovery-codes'
+                onClick={generateCodes}
+                loading={processing}
+              >
+                <Trans>Replace Codes</Trans>
+              </Button>
+            </Group>
+          ) : (
+            <Button
+              variant='outline'
+              color={codesExist ? 'orange' : undefined}
+              aria-label='generate-recovery-codes'
+              disabled={loading}
+              loading={processing}
+              onClick={() => {
+                if (codesExist) {
+                  setConfirmReplace(true);
+                } else {
+                  generateCodes();
+                }
+              }}
+            >
+              {codesExist ? (
+                <Trans>Generate New Codes</Trans>
+              ) : (
+                <Trans>Generate Codes</Trans>
+              )}
+            </Button>
+          )}
           <Button onClick={() => setOpen(false)}>
             <Trans>Close</Trans>
           </Button>
@@ -730,8 +666,6 @@ export default function MFASettings() {
   const [webauthnToken, setWebauthnToken] = useState<number | null>(null);
 
   const [recoveryCodesOpen, setRecoveryCodesOpen] = useState<boolean>(false);
-  const [reauthPassOpen, setReauthPassModalOpen] = useState<boolean>(false);
-  const [reauthTOTPOpen, setReauthTOTPModalOpen] = useState<boolean>(false);
   const [registerTOTPModalOpen, setRegisterTOTPModalOpen] =
     useState<boolean>(false);
   const [removeTOTPModalOpen, setRemoveTOTPModalOpen] =
@@ -739,20 +673,8 @@ export default function MFASettings() {
   const [removeWebauthnModalOpen, setRemoveWebauthnModalOpen] =
     useState<boolean>(false);
 
-  // Callback function used to re-authenticate the user
-  const reauthenticate = useCallback((flow: FlowEnum) => {
-    switch (flow) {
-      case FlowEnum.Reauthenticate:
-        setReauthPassModalOpen(true);
-        break;
-      case FlowEnum.MfaReauthenticate:
-        setReauthTOTPModalOpen(true);
-        break;
-      default:
-        // Un-handled reauthentication flow
-        break;
-    }
-  }, []);
+  // Re-authentication modals and callback
+  const { reauthenticate, modals: reauthModals } = useReauthenticate();
 
   const registerRecoveryCodes = useCallback(() => {
     setRecoveryCodesOpen(true);
@@ -780,8 +702,8 @@ export default function MFASettings() {
           )
           .then((response) => {
             showNotification({
-              title: t`WebAuthn Registered`,
-              message: t`WebAuthn credential registered successfully`,
+              title: t`Security Key or Passkey Registered`,
+              message: t`Security key or passkey registered successfully`,
               color: 'green',
               icon: <IconCircleCheck />
             });
@@ -790,11 +712,11 @@ export default function MFASettings() {
           .catch((error) => {
             const errorMsg = extractErrorMessage(
               error,
-              t`Error registering WebAuthn credential`
+              t`Error registering security key or passkey`
             );
             showNotification({
-              title: t`WebAuthn Registration Failed`,
-              message: `${t`Failed to register WebAuthn credential`}: ${errorMsg}`,
+              title: t`Security Key or Passkey Registration Failed`,
+              message: `${t`Failed to register security key or passkey`}: ${errorMsg}`,
               color: 'red',
               icon: <IconExclamationCircle />
             });
@@ -817,7 +739,7 @@ export default function MFASettings() {
       .catch((error) => {
         const errorMsg: string = extractErrorMessage(
           error,
-          t`Error fetching WebAuthn registration`
+          t`Error fetching security key or passkey registration`
         );
 
         // A 401 error indicates that re-authentication is required
@@ -852,27 +774,37 @@ export default function MFASettings() {
     setRemoveWebauthnModalOpen(true);
   }, []);
 
+  // Human readable names for each authenticator type
+  const factorNames: Record<string, string> = useMemo(
+    () => ({
+      totp: t`Authenticator App`,
+      recovery_codes: t`Recovery Codes`,
+      webauthn: t`Security Key or Passkey`
+    }),
+    []
+  );
+
   // Memoize the list of possible MFA factors that can be registered
   const possibleFactors = useMemo(() => {
     return [
       {
         type: 'totp',
-        name: t`TOTP`,
-        description: t`Time-based One-Time Password`,
+        name: t`Authenticator App`,
+        description: t`Enter a six-digit code from an authenticator app (TOTP)`,
         function: () => setRegisterTOTPModalOpen(true),
         used: usedFactors?.includes('totp')
       },
       {
         type: 'recovery_codes',
         name: t`Recovery Codes`,
-        description: t`One-Time pre-generated recovery codes`,
+        description: t`Single-use backup codes for when your other methods are unavailable.`,
         function: registerRecoveryCodes,
         used: usedFactors?.includes('recovery_codes')
       },
       {
         type: 'webauthn',
-        name: t`WebAuthn`,
-        description: t`Web Authentication (WebAuthn) is a web standard for secure authentication`,
+        name: t`Security Key or Passkey`,
+        description: t`Use a hardware security key, your device's fingerprint or face unlock, or a passkey (WebAuthn)`,
         function: requestWebauthn,
         used: usedFactors?.includes('webauthn')
       }
@@ -885,7 +817,7 @@ export default function MFASettings() {
     return (
       data?.map((token: any) => (
         <Table.Tr key={`${token.created_at}-${token.type}`}>
-          <Table.Td>{token.type}</Table.Td>
+          <Table.Td>{factorNames[token.type] ?? token.type}</Table.Td>
           <Table.Td>{parseDate(token.last_used_at)}</Table.Td>
           <Table.Td>{parseDate(token.created_at)}</Table.Td>
           <Table.Td>
@@ -923,7 +855,7 @@ export default function MFASettings() {
         </Table.Tr>
       )) ?? []
     );
-  }, [data]);
+  }, [data, factorNames]);
 
   return (
     <>
@@ -931,6 +863,7 @@ export default function MFASettings() {
         opened={recoveryCodesOpen}
         setOpen={setRecoveryCodesOpen}
         onReauthFlow={reauthenticate}
+        onSuccess={refetch}
       />
       <RemoveTOTPModal
         opened={removeTOTPModalOpen}
@@ -951,21 +884,14 @@ export default function MFASettings() {
         onReauthFlow={reauthenticate}
         onSuccess={refetch}
       />
-      <ReauthenticatePasswordModal
-        opened={reauthPassOpen}
-        setOpen={setReauthPassModalOpen}
-      />
-      <ReauthenticateTOTPModal
-        opened={reauthTOTPOpen}
-        setOpen={setReauthTOTPModalOpen}
-      />
+      {reauthModals}
       <SimpleGrid cols={{ xs: 1, md: 2 }} spacing='sm'>
         {mfaRows.length > 0 ? (
           <Table stickyHeader striped highlightOnHover withTableBorder>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>
-                  <Trans>Type</Trans>
+                  <Trans>Method</Trans>
                 </Table.Th>
                 <Table.Th>
                   <Trans>Last used at</Trans>
@@ -981,19 +907,24 @@ export default function MFASettings() {
             <Table.Tbody>{mfaRows}</Table.Tbody>
           </Table>
         ) : (
-          <Alert
-            title={t`Not Configured`}
-            icon={<IconAlertCircle size='1rem' />}
-            color='yellow'
-          >
-            <Trans>No multi-factor tokens configured for this account</Trans>
-          </Alert>
+          <Stack>
+            <Alert
+              title={t`Not Configured`}
+              icon={<IconAlertCircle size='1rem' />}
+              color='yellow'
+            >
+              <Trans>
+                No multi-factor authentication methods are registered for this
+                account
+              </Trans>
+            </Alert>
+          </Stack>
         )}
         {possibleFactors.length > 0 ? (
           <Stack>
             <StylishText size='md'>{t`Register Authentication Method`}</StylishText>
             {possibleFactors.map((factor) => (
-              <Tooltip label={factor.description} key={factor.type}>
+              <Stack gap={2} key={factor.type}>
                 <Button
                   onClick={factor.function}
                   disabled={factor.used}
@@ -1002,7 +933,10 @@ export default function MFASettings() {
                 >
                   {factor.name}
                 </Button>
-              </Tooltip>
+                <Text size='xs' c='dimmed'>
+                  {factor.description}
+                </Text>
+              </Stack>
             ))}
           </Stack>
         ) : (

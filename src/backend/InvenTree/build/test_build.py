@@ -20,6 +20,7 @@ from django_q.models import OrmQ
 
 import build.tasks
 import common.models
+import common.notifications
 import company.models
 from build.models import Build, BuildItem, BuildLine, generate_next_build_reference
 from build.status_codes import BuildStatus
@@ -31,15 +32,17 @@ from InvenTree.unit_test import (
     create_part_test,
     findOffloadedEvent,
     findOffloadedTask,
+    stock_history_count,
 )
-from order.models import PurchaseOrder, PurchaseOrderLineItem
+from order.models import (
+    PurchaseOrder,
+    PurchaseOrderLineItem,
+    TransferOrder,
+    TransferOrderAllocation,
+    TransferOrderLineItem,
+)
 from part.models import BomItem, BomItemSubstitute, Part
-from stock.models import (
-    StockItem,
-    StockItemTestResult,
-    StockItemTracking,
-    StockLocation,
-)
+from stock.models import StockItem, StockItemTestResult, StockLocation
 from stock.status_codes import StockStatus
 from users.models import Owner
 
@@ -356,6 +359,21 @@ class BuildTest(BuildTestBase):
         with self.assertRaises(ValidationError):
             b.clean()
 
+        # Stock which is fully allocated to a transfer order is not available
+        item = StockItem.objects.create(part=self.sub_part_1, quantity=10)
+        to = TransferOrder.objects.create(reference='TO-9999')
+        to_line = TransferOrderLineItem.objects.create(
+            order=to, part=self.sub_part_1, quantity=10
+        )
+        TransferOrderAllocation.objects.create(line=to_line, item=item, quantity=10)
+
+        b = BuildItem(stock_item=item, build_line=self.line_1, quantity=10)
+
+        with self.assertRaises(ValidationError) as err:
+            b.clean()
+
+        self.assertIn('Stock item is over-allocated', str(err.exception))
+
         # Ok, what about we make one that does *not* fail?
         b = BuildItem(
             stock_item=self.stock_1_2,
@@ -442,6 +460,45 @@ class BuildTest(BuildTestBase):
         self.allocate_stock(None, {self.stock_1_2: 50, self.stock_2_1: 50})
 
         self.assertTrue(self.build.is_fully_allocated(tracked=False))
+
+    def test_output_allocation_piece_count(self):
+        """Tracked output allocation must account for the BOM piece_count."""
+        # 2 x 3 = 6 units of sub_part_3 required per output
+        self.bom_item_3.piece_count = 3
+        self.bom_item_3.save()
+
+        # Allocating the bare BOM quantity is not sufficient
+        self.allocate_stock(self.output_1, {self.stock_3_1: 2})
+        self.assertFalse(self.build.is_output_fully_allocated(self.output_1))
+
+        BuildItem.objects.filter(install_into=self.output_1).delete()
+
+        self.allocate_stock(self.output_1, {self.stock_3_1: 6})
+        self.assertTrue(self.build.is_output_fully_allocated(self.output_1))
+
+    def test_check_build_stock_piece_count(self):
+        """The 'stock required' notification must account for the BOM piece_count."""
+
+        def required_lines():
+            with mock.patch.object(
+                common.notifications, 'trigger_notification'
+            ) as notify:
+                build.tasks.check_build_stock(self.build)
+
+            if not notify.called:
+                return {}
+
+            context = notify.call_args.kwargs['context']
+            return {line['part'].pk: line['required'] for line in context['lines']}
+
+        # 5 x 10 = 50 required, 103 available
+        self.assertNotIn(self.sub_part_1.pk, required_lines())
+
+        # 5 x 3 x 10 = 150 required, 103 available
+        self.bom_item_1.piece_count = 3
+        self.bom_item_1.save()
+
+        self.assertEqual(required_lines()[self.sub_part_1.pk], 150)
 
     def test_overallocation_and_trim(self):
         """Test overallocation of stock and trim function."""
@@ -1055,6 +1112,7 @@ class BuildTest(BuildTestBase):
 
         for model in [Build, BuildItem]:
             p = model.objects.first()
+            assert p is not None
             self.assertEqual(len(p.metadata.keys()), 0)
 
             self.assertIsNone(p.get_metadata('test'))
@@ -1275,6 +1333,68 @@ class ExternalBuildTest(InvenTreeAPITestCase):
             'Build orders can only be externally fulfilled for purchaseable parts',
             str(err.exception.messages),
         )
+
+    def test_external_setting(self):
+        """External build orders can only be created when the feature is enabled."""
+        part = Part.objects.create(
+            name='Test part',
+            description='A test part',
+            assembly=True,
+            purchaseable=True,
+        )
+
+        set_global_setting('BUILDORDER_EXTERNAL_BUILDS', False)
+
+        # Cannot create a new external build order
+        build = Build(part=part, title='Test build order', quantity=10, external=True)
+
+        with self.assertRaises(ValidationError) as err:
+            build.clean()
+
+        self.assertIn('External build orders are not enabled', str(err.exception))
+
+        # ... including via the API
+        url = reverse('api-build-list')
+        data = {
+            'part': part.pk,
+            'quantity': 10,
+            'title': 'API build order',
+            'reference': 'BO-9901',
+            'external': True,
+        }
+
+        self.assignRole('build.add')
+        response = self.post(url, data, expected_code=400)
+        self.assertIn('External build orders are not enabled', str(response.data))
+
+        # Cannot convert an existing (internal) build order to external
+        build = Build.objects.create(
+            part=part, title='Internal build order', quantity=10, external=False
+        )
+
+        build.external = True
+        with self.assertRaises(ValidationError):
+            build.clean()
+
+        # Enable the feature - now external build orders can be created
+        set_global_setting('BUILDORDER_EXTERNAL_BUILDS', True)
+
+        build.clean()
+        build.save()
+
+        self.post(url, data, expected_code=201)
+
+        # Disable the feature again - existing external builds can still be edited
+        set_global_setting('BUILDORDER_EXTERNAL_BUILDS', False)
+
+        build.refresh_from_db()
+        self.assertTrue(build.external)
+        build.title = 'Updated title'
+        build.clean()
+
+        # ... and can be converted back to internal builds
+        build.external = False
+        build.clean()
 
     def test_build_requirement(self):
         """Test the global 'BUILDORDER_EXTERNAL_REQUIRED' setting."""
@@ -1501,7 +1621,7 @@ class BuildTaskTests(BuildTestBase):
         self.assertEqual(self.build.status, BuildStatus.COMPLETE)
 
         n_consumed = StockItem.objects.filter(consumed_by=self.build).count()
-        n_tracking = StockItemTracking.objects.count()
+        n_tracking = stock_history_count()
 
         # A redelivered task run must skip based on the (locked) database state
         with mock.patch('build.tasks.trigger_event') as trigger:
@@ -1511,7 +1631,7 @@ class BuildTaskTests(BuildTestBase):
         self.assertEqual(
             StockItem.objects.filter(consumed_by=self.build).count(), n_consumed
         )
-        self.assertEqual(StockItemTracking.objects.count(), n_tracking)
+        self.assertEqual(stock_history_count(), n_tracking)
 
     def test_allocate_stock_merges_quantities(self):
         """Repeated allocations against the same (line, stock item) accumulate.
@@ -1576,7 +1696,7 @@ class BuildTaskTests(BuildTestBase):
         self.assertEqual(self.build.completed, 10)
         self.assertFalse(self.output_1.is_building)
 
-        n_tracking = StockItemTracking.objects.count()
+        n_tracking = stock_history_count()
 
         # Run the task again (simulating a duplicated / redelivered task)
         build.tasks.complete_build_outputs(
@@ -1591,7 +1711,7 @@ class BuildTaskTests(BuildTestBase):
         # and no additional stock history has been generated
         self.build.refresh_from_db()
         self.assertEqual(self.build.completed, 10)
-        self.assertEqual(StockItemTracking.objects.count(), n_tracking)
+        self.assertEqual(stock_history_count(), n_tracking)
 
     def test_complete_output_twice_rejected(self):
         """Completing or scrapping an already-completed output must be rejected.
@@ -2344,3 +2464,160 @@ class BuildCancelAsyncOffloadTest(BuildTestBase):
             parent=self.stock_1_2, consumed_by=self.build
         )
         self.assertEqual(split_child.quantity, 40)
+
+
+@skipUnlessDBFeature('has_select_for_update')
+class BuildAutoAllocateConcurrencyTest(TransactionTestCase):
+    """Regression tests for over-allocation via Build.auto_allocate_stock().
+
+    Auto-allocation read stock availability from unlocked snapshots, and wrote
+    allocations via bulk_create(). Concurrent runs against *different* builds
+    could each claim the same stock, over-allocating a shared StockItem.
+    Candidate stock items are now locked (StockItem.lock_for_allocation) before
+    their availability is read.
+    """
+
+    fixtures = ['users']
+
+    def setUp(self):
+        """Create two builds which both require the same shared StockItem."""
+        super().setUp()
+
+        self.user = get_user_model().objects.get(pk=1)
+
+        self.assembly = Part.objects.create(
+            name='Auto-allocate assembly',
+            description='Assembly for auto-allocation concurrency test',
+            assembly=True,
+        )
+        self.sub_part = Part.objects.create(
+            name='Auto-allocate component',
+            description='Component for auto-allocation concurrency test',
+            component=True,
+        )
+
+        BomItem.objects.create(part=self.assembly, sub_part=self.sub_part, quantity=5)
+
+        self.build_a = self.create_build()
+        self.build_b = self.create_build()
+
+        # Only enough stock for *one* of the two builds
+        self.stock_item = StockItem.objects.create(part=self.sub_part, quantity=5)
+
+        # Resolve (and thereby create) any settings read during allocation up front,
+        # so that the threads below do not contend on inserting the same setting row
+        StockItem.allowed_expiry_filter('STOCK_ALLOW_EXPIRED_BUILD')
+
+    def create_build(self):
+        """Create a build order for a single assembly."""
+        return Build.objects.create(
+            reference=generate_next_build_reference(),
+            part=self.assembly,
+            quantity=1,
+            issued_by=self.user,
+        )
+
+    def total_allocated(self, stock_item=None):
+        """Return the total quantity allocated against a StockItem."""
+        return (
+            BuildItem.objects.filter(
+                stock_item=stock_item or self.stock_item
+            ).aggregate(q=Sum('quantity'))['q']
+            or 0
+        )
+
+    def test_concurrent_auto_allocate_does_not_over_allocate(self):
+        """Concurrent auto-allocation against two builds must not over-allocate stock."""
+        barrier = threading.Barrier(2, timeout=5)
+        errors = []
+
+        # Hold both threads at the plugin hook (after candidate stock has been
+        # queried, before availability is resolved) until both have reached it,
+        # so that their transactions genuinely overlap.
+        def synced_apply_allocate_mixin(method, line_item, stock_items, **kwargs):
+            barrier.wait()
+            return stock_items
+
+        def auto_allocate(build):
+            try:
+                Build.objects.get(pk=build.pk).auto_allocate_stock(interchangeable=True)
+            except Exception as exc:  # pragma: no cover - surfaced via errors list
+                errors.append(exc)
+            finally:
+                connection.close()
+
+        threads = [
+            threading.Thread(target=auto_allocate, args=(build,))
+            for build in (self.build_a, self.build_b)
+        ]
+
+        with mock.patch(
+            'build.models.apply_allocate_mixin', synced_apply_allocate_mixin
+        ):
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=10)
+
+        for thread in threads:
+            self.assertFalse(thread.is_alive())
+
+        self.assertEqual(errors, [])
+
+        # Exactly one build receives the stock
+        self.assertEqual(self.total_allocated(), 5)
+
+        allocated_builds = {
+            item.build_line.build.pk
+            for item in BuildItem.objects.filter(stock_item=self.stock_item)
+        }
+        self.assertEqual(len(allocated_builds), 1)
+
+    def test_auto_allocate_shared_stock_across_lines(self):
+        """Lines in a single run which share a stock item must not both claim it."""
+        assembly = Part.objects.create(
+            name='Shared stock assembly', description='Assembly', assembly=True
+        )
+        other_part = Part.objects.create(
+            name='Other component', description='Component', component=True
+        )
+
+        BomItem.objects.create(part=assembly, sub_part=self.sub_part, quantity=5)
+        bom_item = BomItem.objects.create(
+            part=assembly, sub_part=other_part, quantity=5
+        )
+
+        # The shared stock item may be used (as a substitute) for both lines
+        BomItemSubstitute.objects.create(bom_item=bom_item, part=self.sub_part)
+
+        build = Build.objects.create(
+            reference=generate_next_build_reference(),
+            part=assembly,
+            quantity=1,
+            issued_by=self.user,
+        )
+
+        build.auto_allocate_stock(substitutes=True)
+
+        self.assertEqual(self.total_allocated(), 5)
+
+    def test_limit_allocations_to_available_stock(self):
+        """Pending allocations are limited to the unallocated stock quantity."""
+        line_a = BuildLine.objects.get(build=self.build_a)
+        line_b = BuildLine.objects.get(build=self.build_b)
+
+        # 2 of the 5 are already allocated
+        BuildItem.objects.create(
+            build_line=line_a, stock_item=self.stock_item, quantity=2
+        )
+
+        pending = [
+            BuildItem(build_line=line_a, stock_item=self.stock_item, quantity=2),
+            BuildItem(build_line=line_b, stock_item=self.stock_item, quantity=2),
+            BuildItem(build_line=line_b, stock_item=self.stock_item, quantity=2),
+        ]
+
+        with transaction.atomic():
+            result = Build.limit_allocations_to_available_stock(pending)
+
+        self.assertEqual([item.quantity for item in result], [2, 1])

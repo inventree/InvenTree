@@ -2,6 +2,98 @@
 
 This file contains historical changelog information for the InvenTree UI components library.
 
+### 1.8.0 - Unreleased
+
+#### Breaking Changes
+
+Changes to `ApiEndpoints`:
+- Removed `part_scheduling` and `sales_order_ship` ([#13522](https://github.com/inventree/InvenTree/pull/13522))
+- Renamed URL parameters, which must be updated wherever they are passed to `apiUrl` ([#13522](https://github.com/inventree/InvenTree/pull/13522)):
+  - `plugin_activate`, `plugin_uninstall` and `plugin_admin` now use `:plugin` (previously `:key`)
+  - `plugin_ui_features_list` now uses `:feature` (previously `:feature_type`)
+  - `machine_restart` and `machine_setting_list` now use `:id` (previously `:machine`)
+
+Changes to `ModelInformationDict`:
+- Removed the `supports_barcode` field ([#13343](https://github.com/inventree/InvenTree/pull/13343))
+
+Removed exports:
+- Removed `roleToViewSettingMap` ([#13511](https://github.com/inventree/InvenTree/pull/13511))
+
+Changes to dependencies:
+- Updated Lingui from version 5 to version 6 ([#13491](https://github.com/inventree/InvenTree/pull/13491))
+- Replaced `react-router-dom` with `react-router`, now at version 8 ([#13491](https://github.com/inventree/InvenTree/pull/13491), [#13513](https://github.com/inventree/InvenTree/pull/13513))
+
+#### New Features
+
+- Adds `renderLink` helper function, which renders a validated external URL (`http` / `https` only) as an `<Anchor>` element with a link icon
+- Adds `sanitizeLinkUrl` helper function, which validates a URL for use as an external link
+- Adds `DetailsField` and `DetailsTableProps` types, which define the fields displayed in a standard details table
+- Custom plugin routes now receive their route parameters as `context.context.pathParams` (see the `PluginRouteContext` type)
+- Adds `useInstance` to the `InvenTreePluginContext` type (it was already provided at runtime)
+- `useInstanceProps.endpoint` now also accepts a plain URL string (e.g. a plugin-provided API endpoint), in addition to `ApiEndpoints`
+- Adds `layout.renderDetails` to the plugin context, allowing plugins to render item details in the standard "details" format (see the `InvenTreeLayoutContext` and `DetailsRenderProps` types)
+- Adds `skipRow` to the `ApiFormFieldType` type, allowing table fields to omit particular rows when the form is submitted
+- Adds `TableSearchField` type, and caches the searchable fields for each table in `useStoredTableState` ([#13346](https://github.com/inventree/InvenTree/pull/13346))
+- Adds optional `onComplete` and `onFailure` callbacks to `useMonitorDataOutput` (see the `MonitorDataOutputProps` type)
+- Exports the `FallbackRender` type, for providing a custom render function as the `fallback` of a `Boundary`
+- Adds the `file_viewer` plugin UI type for defining custom renderers
+
+#### Other Changes
+
+- `Boundary` no longer depends on `@sentry/react`, so plugins using it no longer bundle the Sentry SDK. Errors caught by any boundary are still reported to Sentry (when configured) by the InvenTree application itself
+
+### 1.7.0 - November 2026
+
+Updated UI components library to match 1.7.0 InvenTree release.
+
+#### Breaking Changes
+
+Changes to `ApiEndpoints`:
+- Pricing endpoints have moved to a dedicated `pricing/` API ([#13034](https://github.com/inventree/InvenTree/pull/13034)):
+  - `part_pricing` is now `pricing/part/:id/`
+  - `part_pricing_internal` is now `pricing/internal-price/`
+  - `part_pricing_sale` is now `pricing/sale-price/`
+- Removed `stock_tracking_list` - stock history is now provided by the audit log (`audit_log_list`) ([#13101](https://github.com/inventree/InvenTree/pull/13101))
+- Removed `notes_image_upload` - replaced by `notes_image_list` (`note/image/`) ([#11971](https://github.com/inventree/InvenTree/pull/11971))
+
+Changes to `ModelInformationDict`:
+- The `stockhistory` model now uses the `audit_log_list` API endpoint
+- The `url_detail` entry has been removed for the following models, which do not have a dedicated detail page: `parttesttemplate`, `buildline`, `projectcode`, `address`, `contact`, `owner`, `importsession`
+
+Changes to type definitions:
+- `AuthContext`: The `status`, `data` and `meta` fields have been removed, and replaced with an optional top-level `flows` field
+- `Flow`: The `is_pending` field is now a `boolean` (previously `boolean[]`), and an optional `provider` field has been added
+- `Setting`: Adds a required `flags` field (see `SettingFlag`)
+
+#### New Features
+
+- Modal forms can be launched dynamically from anywhere in the interface (including from the spotlight) - [#13174](https://github.com/inventree/InvenTree/pull/13174)
+- Tables support nested (child) rows via the new `nestedRows` table property ([#12952](https://github.com/inventree/InvenTree/pull/12952))
+- Adds the `tableActionsFullWidth` table property, allowing custom table actions to use the available header width ([#12799](https://github.com/inventree/InvenTree/pull/12799))
+- Adds the `json` form field type ([#12799](https://github.com/inventree/InvenTree/pull/12799))
+- `SearchInput` now has a minimum width of 150px ([#12810](https://github.com/inventree/InvenTree/pull/12810))
+
+New user state functions and data, available via the `user` plugin context:
+- `hasViewVisible` - check if a user has view permission for a role, *and* the associated interface is enabled ([#12842](https://github.com/inventree/InvenTree/pull/12842))
+- `tips`, `done_tips` and `setTips` - first time user guide tips ([#12978](https://github.com/inventree/InvenTree/pull/12978))
+
+New enum values:
+- `ModelType.notetemplate` (and associated `ModelInformationDict` entry) ([#11971](https://github.com/inventree/InvenTree/pull/11971))
+- `UserRoles.pricing` ([#13034](https://github.com/inventree/InvenTree/pull/13034))
+- New `ApiEndpoints` values: `user_me_tips`, `auth_provider_signup`, `audit_log_list`, `instance_info`, `note_list`, `notes_image_list`, `admin_oauth`, `admin_oauth_regenerate`, `scim_config`, `scim_generate`, `scim_disable`, `sso_list`
+
+#### New Exports
+
+Exposes the following additional definitions from the library:
+- `InvenTreeTableNestedRowProps` - type definition for nested table rows
+- `SettingFlag` - enumeration of setting flags
+- `roleToViewSettingMap` - mapping between user roles and the global settings which enable the associated interface
+- `UserTips` - type definition for user tips
+
+### notYetImplemented
+
+Removes the `notYetImplemented` notification function, which is no longer used by the InvenTree user interface. Plugins which import this function must be updated.
+
 ### 1.5.0 - August 2026
 
 Updated UI components library to match 1.5.0 InvenTree release.

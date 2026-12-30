@@ -26,6 +26,7 @@ A BOM for a particular assembly is comprised of a number (zero or more) of BOM "
 | Rounding Multiple | A value which indicates that the required quantity should be rounded up to the nearest multiple of this value. |
 | Consumable | A boolean field which indicates whether this BOM Line Item is *consumable* |
 | Inherited | A boolean field which indicates whether this BOM Line Item will be "inherited" by BOMs for parts which are a variant (or sub-variant) of the part for which this BOM is defined. |
+| Allow Variants | A boolean field which indicates whether stock items for [variants](../part/template.md) of the specified part can be allocated against this BOM Line Item. |
 | Optional | A boolean field which indicates if this BOM Line Item is "optional" |
 | Note | Optional note field for additional information
 
@@ -77,6 +78,9 @@ An assembly requires 4 pieces of tubing, each 500mm long, with 5% attrition:
 !!! note "Default Behavior"
     When `piece_count` is left at its default value of 1, the BOM line item behaves exactly as it did before this feature was introduced. Existing BOMs are unaffected.
 
+!!! info "Where Piece Count Applies"
+    The total material per assembly (`quantity x piece_count`) is used wherever InvenTree calculates component requirements for an assembly, including the [required build quantity](./required.md), the *Can Build* quantity, [BOM pricing](../part/pricing.md#bom-pricing), and the *Total Quantity* column of the [BOM Exporter](../plugins/builtin/bom_exporter.md).
+
 !!! tip "When to Use Piece Count"
     Use `piece_count` when you are cutting or dividing a material into multiple identical pieces. If each piece has a different length, create separate BOM line items instead.
 
@@ -104,6 +108,20 @@ Where alternative parts can be used when building an assembly, these parts are a
 
 !!! tip "Available Quantity"
     When calculating the *available quantity* of a particular line item in a BOM, stock quantities associated with substitute parts are included in the calculation.
+
+### Allow Variants
+
+If a BOM line item is marked as *Allow Variants*, then stock items for any [variant](../part/template.md) of the specified part (including nested variants) may be allocated against this line item when building the assembly. If substitute parts are also specified for the line item, stock for variants of those substitute parts may also be allocated.
+
+For example, if a BOM line item specifies the template part *Widget*, and *Allow Variants* is enabled, stock for *Widget-Blue* or *Widget-Red* can be allocated to a build order to fulfil this line item.
+
+If *Allow Variants* is disabled (the default), only stock for the exact part specified (or any substitute parts) can be allocated.
+
+!!! info "Trackable Parts"
+    A variant (or substitute) part can only be allocated if its *trackable* status matches that of the part specified in the BOM line item.
+
+!!! warning "Revisions"
+    Part [revisions](../part/revision.md) are not variants. Enabling *Allow Variants* does not allow stock for a different revision of the specified part to be allocated. To allow this, add the other revision as a [substitute](#substitute-bom-line-items) part.
 
 ### Inherited BOM Line Items
 
@@ -216,7 +234,7 @@ In the example above, the *Doohickey* sub-assembly is required three times for e
 Other columns (such as *Available Stock*) display the same values as they would in the BOM for the sub-assembly itself.
 
 !!! info "Setup Quantity and Attrition"
-    The calculated quantity values are based on the line item quantities only. The [setup quantity](#bom-line-items) and [attrition](#bom-line-items) of any upstream sub-assemblies are not included in the calculation.
+    The calculated quantity values are based on the line item quantities only. The quantity of each upstream sub-assembly includes its [piece count](#piece-count-cut-to-length-parts) (`quantity x piece_count`). The [setup quantity](#bom-line-items) and [attrition](#bom-line-items) of any upstream sub-assemblies are not included in the calculation.
 
 #### Behavior
 

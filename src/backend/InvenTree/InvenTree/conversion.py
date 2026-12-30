@@ -9,6 +9,7 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
 import pint
+import pint.pint_eval
 import structlog
 
 from common.settings import get_global_setting, set_global_setting
@@ -18,6 +19,9 @@ _UNIT_REG_CACHE_KEY = 'unit_registry_hash'
 _unit_registry = None
 _unit_registry_hash: str = ''
 
+# Registry of built-in units only (never modified after construction)
+_base_unit_registry = None
+
 # Relative tolerance used when comparing converted (floating point) numeric values
 NUMERIC_RELATIVE_TOLERANCE = 1e-9
 
@@ -25,6 +29,42 @@ logger = structlog.get_logger('inventree')
 
 # Disable log output for Pint library
 logging.getLogger('pint').setLevel(logging.ERROR)
+
+
+# Limits for the power operator in a unit expression (see safe_power)
+MAX_UNIT_EXPONENT = 1000
+MAX_POWER_BASE = 1e300
+
+_pint_power = pint.pint_eval._BINARY_OPERATOR_MAP['**']
+
+
+def safe_power(left, right):
+    """Power operator for pint expressions, which rejects excessively large operands.
+
+    Pint evaluates integer powers exactly, so a short user-provided string
+    (e.g. '9**9**9') could otherwise block the server process indefinitely.
+    """
+    exponent = right
+
+    if isinstance(right, pint.Quantity):
+        exponent = right.to_base_units().magnitude
+
+    # Pint may provide a plain number, a Quantity, or a ParserHelper (which has a 'scale')
+    base = getattr(left, 'magnitude', getattr(left, 'scale', left))
+    units = getattr(left, '_units', left if hasattr(left, 'scale') else {})
+
+    if isinstance(exponent, (int, float)):
+        # Existing unit exponents are multiplied by the new exponent
+        largest = max([1, *(abs(value) for value in units.values())])
+
+        if abs(exponent) * largest > MAX_UNIT_EXPONENT or abs(base) > MAX_POWER_BASE:
+            raise pint.DefinitionSyntaxError('Exponent is too large')
+
+    return _pint_power(left, right)
+
+
+# The operator map is shared by every pint registry, and by the unit definition parser
+pint.pint_eval._BINARY_OPERATOR_MAP['**'] = safe_power
 
 
 def can_cache_registry() -> bool:
@@ -117,6 +157,27 @@ def new_base_registry() -> pint.UnitRegistry:
     reg.define('thousand = 1000')
 
     return reg
+
+
+def is_base_unit_name(name: str) -> bool:
+    """Return True if the provided name resolves to a built-in (non-custom) unit.
+
+    This includes prefixed and plural forms (e.g. 'kpound', 'meters'),
+    as pint would resolve these to the existing unit definition.
+    """
+    global _base_unit_registry
+
+    if not name:
+        return False
+
+    if _base_unit_registry is None:
+        _base_unit_registry = new_base_registry()
+
+    # Note: 'name in registry' cannot be used here, as it evaluates expressions (e.g. 'm/A')
+    try:
+        return len(_base_unit_registry.parse_unit_name(name)) > 0
+    except Exception:
+        return False
 
 
 def reload_unit_registry():

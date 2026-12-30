@@ -59,7 +59,6 @@ import InvenTree.conversion
 import InvenTree.exceptions
 import InvenTree.fields
 import InvenTree.helpers
-import InvenTree.models
 import InvenTree.ready
 import InvenTree.tasks
 import InvenTree.validators
@@ -67,6 +66,14 @@ import users.models
 from common.setting.type import InvenTreeSettingsKeyType, SettingsKeyType
 from common.settings import get_global_setting, global_setting_overrides
 from generic.enums import StringEnum
+from generic.models.base import InvenTreeMetadataModel, InvenTreeModel
+from generic.models.modelmixins import (
+    InvenTreeAttachmentMixin,
+    InvenTreeAuditMixin,
+    InvenTreeNoteMixin,
+    InvenTreeParameterMixin,
+    InvenTreeTagsMixin,
+)
 from generic.states import ColorEnum
 from generic.states.custom import state_color_mappings
 from InvenTree.cache import get_session_cache, set_session_cache
@@ -151,10 +158,13 @@ class UpdatedUserMixin(models.Model):
     )
 
 
-class ProjectCode(InvenTree.models.InvenTreeMetadataModel):
+class ProjectCode(InvenTreeAuditMixin, InvenTreeMetadataModel):
     """A ProjectCode is a unique identifier for a project."""
 
     IMPORT_ID_FIELDS = ['code']
+
+    # API write access is restricted to staff users
+    IMPORT_REQUIRES_STAFF = True
 
     class Meta:
         """Class options for the ProjectCode model."""
@@ -219,11 +229,15 @@ class BaseInvenTreeSetting(UpdatedUserMixin, models.Model):
     Attributes:
         SETTINGS: definition of all available settings
         extra_unique_fields: List of extra fields used to be unique, e.g. for PluginConfig -> plugin
+        PROTECT_UNDEFINED: If True, mask the value of any setting which has no definition
     """
 
     SETTINGS: dict[str, SettingsKeyType] = {}
 
     CHECK_SETTING_KEY = False
+
+    # Treat the value as protected if the setting has no definition
+    PROTECT_UNDEFINED = False
 
     objects = SettingsManager()
 
@@ -246,7 +260,18 @@ class BaseInvenTreeSetting(UpdatedUserMixin, models.Model):
         # Execute before_save action
         self._call_settings_function('before_save', args, kwargs)
 
-        super().save()
+        # Values are stored as strings - convert the (cleaned) value for the database write,
+        # so that the audit log compares like with like (e.g. 'True' vs True).
+        # The cleaned (native) value is restored afterwards, as callers may rely on it
+        value = self.value
+
+        if value is not None and not isinstance(value, str):
+            self.value = str(value)
+
+        try:
+            super().save()
+        finally:
+            self.value = value
 
         # Update this setting in the cache after it was saved so a pk exists
         if do_cache:
@@ -279,6 +304,8 @@ class BaseInvenTreeSetting(UpdatedUserMixin, models.Model):
                         if not key.startswith('_')
                     ],
                     batch_size=250,
+                    # Concurrent requests may race to create the same keys
+                    ignore_conflicts=True,
                 )
         except Exception as exc:
             logger.exception(
@@ -651,6 +678,9 @@ class BaseInvenTreeSetting(UpdatedUserMixin, models.Model):
                     extra_fields[field] = kwargs[field]
 
             setting = cls(key=key, value=default_value, **extra_fields)
+
+            # Creating a setting with its default value is not a user change
+            setting.audit_skip = True
 
             try:
                 # Wrap this statement in "atomic", so it can be rolled back if it fails
@@ -1235,8 +1265,15 @@ class BaseInvenTreeSetting(UpdatedUserMixin, models.Model):
 
     @classmethod
     def is_protected(cls, key, **kwargs):
-        """Check if the setting value is protected."""
+        """Check if the setting value is protected.
+
+        If the setting has no definition, we cannot know whether the value is sensitive,
+        so the result is determined by the PROTECT_UNDEFINED class attribute.
+        """
         setting = cls.get_setting_definition(key, **cls.get_filters(**kwargs))
+
+        if not setting:
+            return cls.PROTECT_UNDEFINED
 
         return setting.get('protected', False)
 
@@ -1258,12 +1295,43 @@ class BaseInvenTreeSetting(UpdatedUserMixin, models.Model):
         return self.__class__.is_required(self.key, **self.get_filters_for_instance())
 
 
-class InvenTreeSetting(BaseInvenTreeSetting):
+class InvenTreeSetting(InvenTreeAuditMixin, BaseInvenTreeSetting):
     """An InvenTreeSetting object is a key:value pair used for storing single values (e.g. one-off settings values).
 
     The class provides a way of retrieving the value for a particular key,
     even if that key does not exist.
     """
+
+    # Only the setting key and value are recorded in the audit log
+    # (e.g. 'updated_by' is redundant with the audit entry actor)
+    AUDIT_INCLUDE_FIELDS = ('key', 'value')
+
+    # Settings which are written automatically by the system (not by users)
+    AUDIT_IGNORE_KEYS = ('SERVER_RESTART_REQUIRED',)
+
+    def __str__(self):
+        """Return the setting key."""
+        return str(self.key)
+
+    def should_audit(self) -> bool:
+        """Do not record changes to settings which are written by the system.
+
+        - Internal settings (prefixed with '_') are written automatically,
+          e.g. by every scheduled task run
+        - Settings which are created automatically (with the default value) when first accessed
+        """
+        if getattr(self, 'audit_skip', False):
+            return False
+
+        return not (str(self.key).startswith('_') or self.key in self.AUDIT_IGNORE_KEYS)
+
+    def audit_always(self) -> bool:
+        """Changes to the audit log settings are always recorded (e.g. disabling the audit log)."""
+        return str(self.key).startswith('AUDIT_LOG_')
+
+    def is_audit_masked(self) -> bool:
+        """Protected setting values are never recorded."""
+        return self.protected
 
     from common.setting.system import SYSTEM_SETTINGS
 
@@ -1416,6 +1484,10 @@ class PriceBreak(MetaMixin):
         verbose_name=_('Price'),
         help_text=_('Unit price at specified quantity'),
     )
+
+    def __str__(self):
+        """Return a string representation of this price break (e.g. 'R_10K - $1.50 @ 10')."""
+        return f'{self.part} - {self.price} @ {InvenTree.helpers.decimal2string(self.quantity)}'
 
     def convert_to(self, currency_code: str, raise_error: bool = False):
         """Convert the unit-price at this price break to the specified currency code.
@@ -1815,7 +1887,7 @@ class NewsFeedEntry(models.Model):
     )
 
 
-class CustomUnit(models.Model):
+class CustomUnit(InvenTreeAuditMixin, models.Model):
     """Model for storing custom physical unit definitions.
 
     Model Attributes:
@@ -1827,10 +1899,17 @@ class CustomUnit(models.Model):
     https://pint.readthedocs.io/en/stable/advanced/defining.html
     """
 
+    # API write access is restricted to staff users
+    IMPORT_REQUIRES_STAFF = True
+
     class Meta:
         """Class meta options."""
 
         verbose_name = _('Custom Unit')
+
+    def __str__(self):
+        """Return a string representation of this CustomUnit."""
+        return self.name
 
     def fmt_string(self):
         """Construct a unit definition string e.g. 'dog_year = 52 * day = dy'."""
@@ -1857,6 +1936,7 @@ class CustomUnit(models.Model):
         from InvenTree.conversion import (
             build_candidate_unit_registry,
             get_unit_registry,
+            is_base_unit_name,
         )
 
         registry = get_unit_registry()
@@ -1867,6 +1947,19 @@ class CustomUnit(models.Model):
         # Cannot be zero length
         if not self.name.isidentifier():
             raise ValidationError({'name': _('Unit name must be a valid identifier')})
+
+        # Custom units cannot override built-in unit definitions
+        if is_base_unit_name(self.name):
+            raise ValidationError({
+                'name': _('Unit name conflicts with an existing built-in unit')
+            })
+
+        self.symbol = self.symbol.strip()
+
+        if is_base_unit_name(self.symbol):
+            raise ValidationError({
+                'symbol': _('Unit symbol conflicts with an existing built-in unit')
+            })
 
         self.definition = self.definition.strip()
 
@@ -1955,11 +2048,7 @@ def rename_attachment(instance, filename: str):
     )
 
 
-class Attachment(
-    InvenTree.models.MetadataMixin,
-    InvenTree.models.InvenTreeTagsMixin,
-    InvenTree.models.InvenTreeModel,
-):
+class Attachment(InvenTreeAuditMixin, InvenTreeTagsMixin, InvenTreeMetadataModel):
     """Class which represents an uploaded file attachment.
 
     An attachment can be either an uploaded file, or an external URL.
@@ -1980,6 +2069,12 @@ class Attachment(
     """
 
     THUMBNAIL_SIZE = 256
+
+    # Derived values, updated automatically after upload (and by the thumbnail task)
+    AUDIT_EXCLUDE_FIELDS = ('thumbnail', 'is_image', 'file_size')
+
+    # Access to an attachment is determined by the object it is linked to
+    AUDIT_REQUIRE_PARENT_PERMISSION = True
 
     class Meta:
         """Metaclass options."""
@@ -2059,6 +2154,23 @@ class Attachment(
             InvenTree.tasks.offload_task(
                 common.tasks.rebuild_attachment, self.pk, group='attachments'
             )
+
+    def get_audit_parent_reference(self):
+        """Audit entries for an attachment are included in the history of the linked object.
+
+        The linked object is identified without being fetched, so that the reference
+        is still recorded when the attachment is deleted along with its object.
+        """
+        from django.contrib.contenttypes.models import ContentType
+
+        try:
+            model_class = common.validators.attachment_model_class_from_label(
+                self.model_type
+            )
+        except ValidationError:
+            return None
+
+        return ContentType.objects.get_for_model(model_class), str(self.model_id)
 
     def clean_svg(self, field):
         """Sanitize SVG file before saving."""
@@ -2140,7 +2252,7 @@ class Attachment(
     attachment = models.FileField(
         upload_to=rename_attachment,
         verbose_name=_('Attachment'),
-        validators=[common.validators.validate_attachment_file],
+        validators=[common.validators.validate_uploaded_file],
         help_text=_('Select file to attach'),
         blank=True,
         null=True,
@@ -2221,8 +2333,6 @@ class Attachment(
 
     def check_permission(self, permission, user):
         """Check if the user has the required permission for this attachment."""
-        from InvenTree.models import InvenTreeAttachmentMixin
-
         model_class = common.validators.attachment_model_class_from_label(
             self.model_type
         )
@@ -2312,6 +2422,9 @@ class InvenTreeCustomUserStateModel(models.Model):
         color: Color that will be displayed in the frontend
 
     """
+
+    # API write access is restricted to staff users
+    IMPORT_REQUIRES_STAFF = True
 
     class Meta:
         """Metaclass options for this mixin."""
@@ -2440,7 +2553,7 @@ class InvenTreeCustomUserStateModel(models.Model):
                 return cls
 
 
-class SelectionList(InvenTree.models.MetadataMixin, InvenTree.models.InvenTreeModel):
+class SelectionList(InvenTreeMetadataModel):
     """Class which represents a list of selectable items for parameters.
 
     A lists selection options can be either manually defined, or sourced from a plugin.
@@ -2462,6 +2575,14 @@ class SelectionList(InvenTree.models.MetadataMixin, InvenTree.models.InvenTreeMo
 
         verbose_name = _('Selection List')
         verbose_name_plural = _('Selection Lists')
+
+    def check_permission(self, permission, user):
+        """Check if the user has the required permission for this selection list.
+
+        SelectionList has no RuleSet permissions of its own (it is ignore-listed),
+        so mirror the IsStaffOrReadOnlyScope restriction of its own API endpoint.
+        """
+        return permission == 'view' or user.is_staff
 
     name = models.CharField(
         max_length=100,
@@ -2631,9 +2752,7 @@ class SelectionListEntry(models.Model):
         return self.label
 
 
-class ParameterTemplate(
-    InvenTree.models.MetadataMixin, InvenTree.models.InvenTreeModel
-):
+class ParameterTemplate(InvenTreeAuditMixin, InvenTreeMetadataModel):
     """A ParameterTemplate provides a template for defining parameter values against various models.
 
     This allow for assigning arbitrary data fields against existing models,
@@ -2649,6 +2768,9 @@ class ParameterTemplate(
         selectionlist: Optional link to a SelectionList for this template
         enabled: Is this template enabled?
     """
+
+    # API write access is restricted to staff users
+    IMPORT_REQUIRES_STAFF = True
 
     IMPORT_ID_FIELDS = ['name']
 
@@ -2680,6 +2802,14 @@ class ParameterTemplate(
         NONE = 0, _('No uniqueness required')
         MODEL_TYPE = 1, _('Unique for model type')
         GLOBAL = 2, _('Globally unique')
+
+    def check_permission(self, permission, user):
+        """Check if the user has the required permission for this parameter template.
+
+        ParameterTemplate has no RuleSet permissions of its own (it is ignore-listed),
+        so mirror the IsStaffOrReadOnlyScope restriction of its own API endpoint.
+        """
+        return permission == 'view' or user.is_staff
 
     @staticmethod
     def get_api_url() -> str:
@@ -2852,9 +2982,7 @@ def post_save_parameter_template(sender, instance, created, **kwargs):
             )
 
 
-class Parameter(
-    UpdatedUserMixin, InvenTree.models.MetadataMixin, InvenTree.models.InvenTreeModel
-):
+class Parameter(InvenTreeAuditMixin, UpdatedUserMixin, InvenTreeMetadataModel):
     """Class which represents a parameter value assigned to a particular model instance.
 
     Attributes:
@@ -2867,6 +2995,16 @@ class Parameter(
         updated: Date/time that this parameter was last updated
         updated_by: User who last updated this parameter
     """
+
+    AUDIT_EXCLUDE_FIELDS = (
+        # Derived from 'data'
+        'data_numeric',
+        # Redundant with the audit entry actor
+        'updated_by',
+    )
+
+    # Access to a parameter is determined by the object it is linked to
+    AUDIT_REQUIRE_PARENT_PERMISSION = True
 
     class Meta:
         """Meta options for Parameter model."""
@@ -2890,6 +3028,22 @@ class Parameter(
     def get_api_url() -> str:
         """Return the API URL associated with the Parameter model."""
         return reverse('api-parameter-list')
+
+    def __str__(self):
+        """Return a string representation of this Parameter (e.g. 'Length: 10 mm')."""
+        value = f'{self.template.name}: {self.data}'
+
+        if self.template.units:
+            value += f' {self.template.units}'
+
+        return value
+
+    def get_audit_parent_reference(self):
+        """Audit entries for a parameter are included in the history of the linked object."""
+        if self.model_type_id is None:
+            return None
+
+        return ContentType.objects.get_for_id(self.model_type_id), str(self.model_id)
 
     def save(self, *args, **kwargs):
         """Custom save method for Parameter model.
@@ -2957,7 +3111,7 @@ class Parameter(
                         break
             except ValidationError as exc:
                 # Re-throw the ValidationError against the 'data' field
-                raise ValidationError({'data': exc.message})
+                raise InvenTree.exceptions.field_validation_error(exc, 'data')
             except Exception:
                 InvenTree.exceptions.log_error('validate_parameter', plugin=plugin.slug)
 
@@ -3029,8 +3183,6 @@ class Parameter(
 
     def check_permission(self, permission, user):
         """Check if the user has the required permission for this parameter."""
-        from InvenTree.models import InvenTreeParameterMixin
-
         model_class = self.model_type.model_class()
 
         if not issubclass(model_class, InvenTreeParameterMixin):
@@ -3044,8 +3196,6 @@ class Parameter(
         The linked content_object can implement custom checks by overriding
         the 'check_parameter_edit' method.
         """
-        from InvenTree.models import InvenTreeParameterMixin
-
         # content_object is None (rather than raising) if the target row is
         # missing - GenericForeignKey.__get__ catches ObjectDoesNotExist
         # internally, it never propagates it.
@@ -3056,8 +3206,6 @@ class Parameter(
 
     def check_delete(self):
         """Check if this parameter can be deleted."""
-        from InvenTree.models import InvenTreeParameterMixin
-
         instance = self.content_object
 
         if instance and isinstance(instance, InvenTreeParameterMixin):
@@ -3112,9 +3260,7 @@ class Parameter(
         return self.template.description
 
 
-class Note(
-    UpdatedUserMixin, InvenTree.models.MetadataMixin, InvenTree.models.InvenTreeModel
-):
+class Note(UpdatedUserMixin, InvenTreeMetadataModel):
     """Class which represents a note assigned to a particular model instance.
 
     Attributes:
@@ -3321,8 +3467,6 @@ class Note(
 
     def check_save(self):
         """Check if this note can be saved."""
-        from InvenTree.models import InvenTreeNoteMixin
-
         if self.template or not self.model_type:
             return
 
@@ -3336,8 +3480,6 @@ class Note(
 
     def check_delete(self):
         """Check if this note can be deleted."""
-        from InvenTree.models import InvenTreeNoteMixin
-
         if self.template or not self.model_type:
             return
 
@@ -3353,8 +3495,6 @@ class Note(
 
     def check_permission(self, permission, user):
         """Check if the user has the required permission for this note."""
-        from InvenTree.models import InvenTreeNoteMixin
-
         if self.template:
             return user.is_staff
 
@@ -3432,7 +3572,10 @@ class NotesImage(models.Model):
     """
 
     image = models.ImageField(
-        upload_to=rename_notes_image, verbose_name=_('Image'), help_text=_('Image file')
+        upload_to=rename_notes_image,
+        verbose_name=_('Image'),
+        help_text=_('Image file'),
+        validators=[common.validators.validate_uploaded_file],
     )
 
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
@@ -3461,7 +3604,7 @@ def after_notesimage_deleted(sender, instance, **kwargs):
         )
 
 
-class BarcodeScanResult(InvenTree.models.InvenTreeModel):
+class BarcodeScanResult(InvenTreeModel):
     """Model for storing barcode scans results."""
 
     BARCODE_SCAN_MAX_LEN = 250
@@ -3525,6 +3668,20 @@ class BarcodeScanResult(InvenTree.models.InvenTreeModel):
     )
 
 
+DATA_OUTPUT_DIR = 'data_output'
+
+
+def rename_data_output(instance, filename: str) -> str:
+    """Return the storage path for a DataOutput file.
+
+    Each output file is stored in its own randomly named subdirectory,
+    so that the requested filename is preserved exactly,
+    the resulting URL cannot be guessed by other users,
+    and the file is not overwritten on S3.
+    """
+    return os.path.join(DATA_OUTPUT_DIR, uuid.uuid4().hex, os.path.basename(filename))
+
+
 class DataOutput(models.Model):
     """Model for storing generated data output from various processes.
 
@@ -3550,6 +3707,8 @@ class DataOutput(models.Model):
         LABEL = 'label'
         REPORT = 'report'
         EXPORT = 'export'
+        IMPORT = 'import'
+        PLUGIN = 'plugin'
 
     created = models.DateField(auto_now_add=True, editable=False)
 
@@ -3569,7 +3728,9 @@ class DataOutput(models.Model):
 
     plugin = models.CharField(max_length=100, blank=True, null=True)
 
-    output = models.FileField(upload_to='data_output', blank=True, null=True)
+    output = models.FileField(
+        upload_to=rename_data_output, max_length=255, blank=True, null=True
+    )
 
     errors = models.JSONField(blank=True, null=True)
 
@@ -3794,7 +3955,7 @@ class EmailMessage(models.Model):
         return super().delete(*args, **kwargs)
 
 
-class EmailThread(InvenTree.models.InvenTreeMetadataModel):
+class EmailThread(InvenTreeMetadataModel):
     """Model for storing email threads."""
 
     class Meta:
@@ -3911,7 +4072,7 @@ def log_email_messages(email_messages) -> list[EmailMessage]:
             msg.extra_headers['X-InvenTree-ThreadId-1'] = str(new_obj.thread.global_id)
             msg.extra_headers['X-InvenTree-Instance-1'] = str(instance_id)
         except Exception as exc:  # pragma: no cover
-            logger.error(f' INVE-W10: Failed to log email message: {exc}')
+            logger.error(f' INVE-W24: Failed to log email message: {exc}')
     return msg_ids
 
 
@@ -3973,11 +4134,163 @@ def handle_event(sender, event, esp_name, **kwargs):
     except EmailMessage.DoesNotExist:
         return False
     except Exception as exc:  # pragma: no cover
-        logger.error(f' INVE-W10: Failed to handle tracking event: {exc}')
+        logger.error(f' INVE-W24: Failed to handle tracking event: {exc}')
         return False
 
 
 # endregion Email
+
+# region API calls
+
+
+def api_call_status_choices():
+    """Return the choices for ApiCallRecord.status.
+
+    A callable is used so that migrations store a reference to this
+    function, rather than the list of values: adding a new status does
+    not require a new migration.
+    """
+    return ApiCallRecord.Status.choices
+
+
+class ApiCallRecord(models.Model):
+    """A record of an outgoing API call, made by a plugin with the APICallMixin.
+
+    Records are written by common.api_calls.record_call(), and deleted after
+    API_CALL_RETENTION_DAYS by a scheduled task.
+    Secrets (auth headers, query parameters, body fields) are masked before a record is stored.
+
+    Attributes:
+        id: Unique identifier for this record
+        plugin: Slug of the plugin which made the call
+        key: Label for the call, provided by the plugin (e.g. 'pricing')
+        method: HTTP method
+        url: Request URL (secrets masked)
+        request_headers: Request headers (secrets masked)
+        request_body: Request body (truncated, secrets masked; only stored per API_CALL_BODY_LOGGING)
+        status_code: HTTP status code of the response (if any)
+        response_headers: Response headers (secrets masked)
+        response_body: Response body (truncated, secrets masked; only stored per API_CALL_BODY_LOGGING)
+        content_type: Content type of the response
+        status: Outcome of the call
+        error: Error message (empty on success)
+        duration_ms: Time taken for the call, in milliseconds
+        attempts: Number of requests sent
+        user: User whose request triggered the call (if any)
+        created: Date and time the call was made
+    """
+
+    class Status(models.TextChoices):
+        """Outcome of an API call (matches plugin.base.integration.api.ApiCallStatus)."""
+
+        SUCCESS = 'success', _('Success')
+        HTTP_ERROR = 'http_error', _('HTTP Error')
+        API_ERROR = 'api_error', _('API Error')
+        DECODE_ERROR = 'decode_error', _('Decode Error')
+        TIMEOUT = 'timeout', _('Timeout')
+        CONNECTION_ERROR = 'connection_error', _('Connection Error')
+        BLOCKED = 'blocked', _('Blocked')
+        THROTTLED = 'throttled', _('Rate Limited')
+        CONFIG_ERROR = 'config_error', _('Configuration Error')
+        EXCEPTION = 'exception', _('Exception')
+
+    class Meta:
+        """Metaclass options for ApiCallRecord."""
+
+        verbose_name = _('API Call')
+        verbose_name_plural = _('API Calls')
+        ordering = ['-created']
+        indexes = [models.Index(fields=['plugin', 'key', 'created'])]
+
+    id = InvenTree.fields.InvenTreeUUIDField(
+        primary_key=True, default=uuid.uuid4, editable=False, verbose_name=_('ID')
+    )
+
+    plugin = models.CharField(
+        max_length=255,
+        db_index=True,
+        verbose_name=_('Plugin'),
+        help_text=_('Plugin which made this call'),
+    )
+
+    key = models.CharField(
+        max_length=100,
+        blank=True,
+        verbose_name=_('Key'),
+        help_text=_('Label for this call, provided by the plugin'),
+    )
+
+    method = models.CharField(max_length=10, verbose_name=_('Method'))
+
+    url = models.TextField(verbose_name=_('URL'), help_text=_('Request URL'))
+
+    request_headers = models.JSONField(
+        default=dict, blank=True, verbose_name=_('Request Headers')
+    )
+
+    request_body = models.TextField(blank=True, verbose_name=_('Request Body'))
+
+    status_code = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        verbose_name=_('Status Code'),
+        help_text=_('HTTP status code of the response'),
+    )
+
+    response_headers = models.JSONField(
+        default=dict, blank=True, verbose_name=_('Response Headers')
+    )
+
+    response_body = models.TextField(blank=True, verbose_name=_('Response Body'))
+
+    content_type = models.CharField(
+        max_length=255, blank=True, verbose_name=_('Content Type')
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=api_call_status_choices,
+        default=Status.SUCCESS,
+        db_index=True,
+        verbose_name=_('Status'),
+        help_text=_('Outcome of this call'),
+    )
+
+    error = models.TextField(blank=True, verbose_name=_('Error'))
+
+    duration_ms = models.PositiveIntegerField(
+        default=0, verbose_name=_('Duration'), help_text=_('Duration in milliseconds')
+    )
+
+    attempts = models.PositiveSmallIntegerField(
+        default=1, verbose_name=_('Attempts'), help_text=_('Number of requests sent')
+    )
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name='+',
+        verbose_name=_('User'),
+        help_text=_('User whose request triggered this call'),
+    )
+
+    created = models.DateTimeField(
+        default=now, db_index=True, verbose_name=_('Created')
+    )
+
+    def __str__(self) -> str:
+        """String representation of the record."""
+        return f'{self.plugin} {self.method} {self.url} ({self.status})'
+
+    @property
+    def ok(self) -> bool:
+        """Return True if the call succeeded."""
+        return self.status == self.Status.SUCCESS
+
+
+# endregion API calls
 
 # region tracing for django q
 if TRACE_PROC:  # pragma: no cover

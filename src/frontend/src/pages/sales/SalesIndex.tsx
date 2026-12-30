@@ -205,13 +205,18 @@ export default function SalesIndex() {
     ];
   }, [user, customersView, salesOrderView, returnOrderView]);
 
-  if (!user.isLoggedIn() || !user.hasViewRole(UserRoles.sales_order)) {
+  // The page is available if the user can view either sales orders or return orders
+  if (
+    !user.isLoggedIn() ||
+    (!user.hasViewVisible(UserRoles.sales_order) &&
+      !user.hasViewVisible(UserRoles.return_order))
+  ) {
     return <PermissionDenied />;
   }
 
   return (
     <Stack>
-      <PageDetail title={t`Sales`} />
+      <PageDetail model={PluginPanelKey.sales} title={t`Sales`} />
       <PanelGroup
         pageKey='sales-index'
         panels={panels}

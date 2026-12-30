@@ -22,6 +22,7 @@ from error_report.models import Error
 
 import InvenTree.tasks
 from common.models import InvenTreeSetting, InvenTreeUserSetting
+from InvenTree import migration_manifest
 from InvenTree.unit_test import PluginRegistryMixin
 
 threshold = timezone.now() - timedelta(days=30)
@@ -416,6 +417,56 @@ class InvenTreeTaskTests(PluginRegistryMixin, TestCase):
         self.assertEqual(fourth_id, third_id)
         self.assertEqual(OrmQ.objects.count(), 3)
 
+    def test_duplicate_check_ignore_kwargs(self):
+        """Keyword arguments named in ignore_duplicate_kwargs are excluded from the duplicate check."""
+        OrmQ.objects.all().delete()
+
+        first_id = InvenTree.tasks.offload_task(
+            'dummy_module.dummy_function', force_async=True, id=1, timestamp='a'
+        )
+
+        # Without ignore_duplicate_kwargs, a different value is not a duplicate
+        second_id = InvenTree.tasks.offload_task(
+            'dummy_module.dummy_function', force_async=True, id=1, timestamp='b'
+        )
+        self.assertNotEqual(first_id, second_id)
+        self.assertEqual(OrmQ.objects.count(), 2)
+
+        OrmQ.objects.all().delete()
+
+        first_id = InvenTree.tasks.offload_task(
+            'dummy_module.dummy_function',
+            force_async=True,
+            ignore_duplicate_kwargs=['timestamp'],
+            id=1,
+            timestamp='a',
+        )
+
+        # Differing only in an ignored kwarg - treated as a duplicate
+        second_id = InvenTree.tasks.offload_task(
+            'dummy_module.dummy_function',
+            force_async=True,
+            ignore_duplicate_kwargs=['timestamp'],
+            id=1,
+            timestamp='b',
+        )
+        self.assertEqual(first_id, second_id)
+        self.assertEqual(OrmQ.objects.count(), 1)
+
+        # The existing task (and its value for the ignored kwarg) is kept
+        self.assertEqual(OrmQ.objects.get().kwargs(), {'id': 1, 'timestamp': 'a'})
+
+        # A difference in a non-ignored kwarg is still not a duplicate
+        third_id = InvenTree.tasks.offload_task(
+            'dummy_module.dummy_function',
+            force_async=True,
+            ignore_duplicate_kwargs=['timestamp'],
+            id=2,
+            timestamp='b',
+        )
+        self.assertNotEqual(third_id, first_id)
+        self.assertEqual(OrmQ.objects.count(), 2)
+
     def run_one_broker_cycle(self, broker):
         """Drive a single dequeue/execute/save-or-acknowledge pass through django-q2.
 
@@ -684,8 +735,12 @@ class InvenTreeTaskTests(PluginRegistryMixin, TestCase):
         self.assertEqual(len(InvenTree.tasks.get_migration_plan()), 1)
 
         # Run with migrations - catch no foreigner error
+        # The new migration file is not in the migration manifest - skip that check (INVE-E22)
         try:
-            InvenTree.tasks.check_for_migrations()
+            with patch.object(
+                migration_manifest, 'check_migration_files', return_value=([], [])
+            ):
+                InvenTree.tasks.check_for_migrations()
         except NotSupportedError as e:  # pragma: no cover
             if settings.DATABASES['default']['ENGINE'] != 'django.db.backends.sqlite3':
                 raise e
@@ -760,6 +815,7 @@ class InvenTreeTaskTests(PluginRegistryMixin, TestCase):
         self.assertEqual(NotificationMessage.objects.count(), n_messages + 1)
 
         msg = NotificationMessage.objects.last()
+        assert msg is not None
 
         self.assertEqual(msg.name, 'Server Error')
         self.assertEqual(msg.message, 'An error has been logged by the server.')

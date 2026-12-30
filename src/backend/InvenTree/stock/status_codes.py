@@ -90,6 +90,10 @@ class StockHistoryCode(StatusCode):
 
         SENT_TO_CUSTOMER: Stock item was sent to a customer
         RETURNED_FROM_CUSTOMER: Stock item was returned from a customer
+
+        STOCK_ALLOCATED: Stock item was allocated to an order
+        STOCK_ALLOCATION_EDITED: Stock allocation was edited
+        STOCK_DEALLOCATED: Stock item was deallocated from an order
     """
 
     LEGACY = 0, _('Legacy stock tracking entry')
@@ -151,3 +155,8 @@ class StockHistoryCode(StatusCode):
     # Customer actions
     SENT_TO_CUSTOMER = 100, _('Sent to customer')
     RETURNED_FROM_CUSTOMER = 105, _('Returned from customer')
+
+    # Stock allocation operations
+    STOCK_ALLOCATED = 110, _('Stock allocated')
+    STOCK_ALLOCATION_EDITED = 111, _('Stock allocation edited')
+    STOCK_DEALLOCATED = 112, _('Stock deallocated')

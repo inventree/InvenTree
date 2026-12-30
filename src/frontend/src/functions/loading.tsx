@@ -3,6 +3,7 @@ import {
   type ComponentType,
   type JSX,
   Suspense,
+  lazy,
   useEffect,
   useState
 } from 'react';
@@ -12,7 +13,7 @@ import { theme } from '../theme';
 
 function LoadingFallback({
   fullHeight = false
-}: { fullHeight: boolean }): JSX.Element {
+}: Readonly<{ fullHeight: boolean }>): JSX.Element {
   return (
     <MantineProvider theme={theme} colorSchemeManager={colorSchema}>
       <Stack h={fullHeight ? '100vh' : undefined}>
@@ -40,9 +41,54 @@ export function Loadable(
   );
 }
 
-export function LoadingItem({ item }: Readonly<{ item: any }>): JSX.Element {
-  const Itm = Loadable(item);
-  return <Itm />;
+/**
+ * Like Loadable(lazy(importFn)), but the returned component also exposes a
+ * `.preload()` which starts fetching the chunk ahead of the first render
+ * (e.g. while the initial login check is still in flight).
+ *
+ * A plain React.lazy component suspends on its first render even when its
+ * chunk has already been fetched, and React's Suspense throttling can then
+ * hold the reveal back by several hundred ms - which would throw away most
+ * of the benefit of preloading. So an instance which mounts after the
+ * module has resolved renders it directly instead.
+ */
+export function PreloadableLoadable(
+  importFn: () => Promise<{ default: ComponentType<any> }>,
+  noFallback = false,
+  fullHeight = false
+): ComponentType<any> & { preload: () => Promise<ComponentType<any>> } {
+  let resolved: ComponentType<any> | null = null;
+  let componentPromise: Promise<ComponentType<any>> | null = null;
+
+  function preload() {
+    componentPromise ??= importFn().then(
+      (m) => {
+        resolved = m.default;
+        return m.default;
+      },
+      (error) => {
+        // Allow a later render (or preload) to retry a failed fetch
+        componentPromise = null;
+        throw error;
+      }
+    );
+    return componentPromise;
+  }
+
+  const LazyComponent = lazy(() =>
+    preload().then((component) => ({ default: component }))
+  );
+
+  function PreloadableInner(props: Readonly<JSX.IntrinsicAttributes>) {
+    const [Component] = useState<ComponentType<any>>(
+      () => resolved ?? LazyComponent
+    );
+    return <Component {...props} />;
+  }
+
+  const Preloadable = Loadable(PreloadableInner, noFallback, fullHeight);
+  Preloadable.preload = preload;
+  return Preloadable;
 }
 
 /**
@@ -74,7 +120,7 @@ export function EagerLoadable(
     return componentPromise;
   }
 
-  function EagerLoaded(props: JSX.IntrinsicAttributes) {
+  function EagerLoaded(props: Readonly<JSX.IntrinsicAttributes>) {
     const [Component, setComponent] = useState<ComponentType<any> | null>(null);
 
     useEffect(() => {

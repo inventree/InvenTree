@@ -2,8 +2,12 @@
 
 import json
 import os
+import tempfile
 from pathlib import Path
 from unittest import mock
+
+from django.conf import settings
+from django.template.loader import render_to_string
 
 from InvenTree.config import get_frontend_settings
 from InvenTree.unit_test import InvenTreeTestCase
@@ -23,33 +27,55 @@ class TemplateTagTest(InvenTreeTestCase):
 
     def test_spa_bundle(self):
         """Test the 'spa_bundle' template tag."""
-        resp = spa_helper.spa_bundle()
-        if resp == 'NOT_FOUND':
-            # No Vite, no test
-            return  # pragma: no cover
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = Path(tmp) / 'manifest.json'
+            manifest.write_text(
+                json.dumps({
+                    'index.html': {
+                        'file': 'assets/index.js',
+                        'dynamicImports': ['dyn.js'],
+                    },
+                    'dyn.js': {'file': 'assets/dyn.js'},
+                })
+            )
 
-        shipped_js = resp.split('<script type="module" src="')[1:]
-        self.assertGreater(len(shipped_js), 0)
-        self.assertGreater(len(shipped_js), 2)
+            # Valid manifest: entrypoint plus dynamic imports
+            resp = spa_helper.spa_bundle(manifest)
+            shipped_js = resp.split('<script type="module" src="')[1:]
+            self.assertEqual(len(shipped_js), 2)
+            self.assertIn('web/assets/index.js', shipped_js[0])
+            self.assertIn('web/assets/dyn.js', shipped_js[1])
+            # Missing manifest file (also no fallback manifest)
+            with mock.patch.object(Path, 'exists', return_value=False):
+                self.assertEqual(spa_helper.spa_bundle(manifest), 'NOT_FOUND')
 
-        manifest_file = Path(__file__).parent.joinpath('static/web/.vite/manifest.json')
-        # Try with removed manifest file
-        new_name = manifest_file.rename(
-            manifest_file.with_suffix('.json.bak')
-        )  # Rename
-        resp = spa_helper.spa_bundle()
-        self.assertEqual(resp, 'NOT_FOUND')
+            # Broken manifest file
+            manifest.write_text('broken')
+            self.assertEqual(spa_helper.spa_bundle(manifest), '')
 
-        # Try with differing name
-        resp = spa_helper.spa_bundle(new_name)
-        self.assertIsNotNone(resp)
+    def test_load_warnings(self):
+        """Test the messages shown if the user interface cannot be loaded."""
+        # Bundle exists, but the browser may not be able to load the static files
+        with (
+            mock.patch.object(
+                spa_helper.json,
+                'load',
+                return_value={'index.html': {'file': 'index.js'}},
+            ),
+            mock.patch.object(Path, 'exists', return_value=True),
+            mock.patch.object(Path, 'open'),
+        ):
+            html = render_to_string('web/index.html')
 
-        # Broken manifest file
-        manifest_file.write_text('broken')
-        resp = spa_helper.spa_bundle(manifest_file)
-        self.assertEqual(resp, '')
+        self.assertIn('INVE-E23', html)
+        self.assertNotIn('INVE-E1 ', html)
 
-        new_name.rename(manifest_file.with_suffix('.json'))  # Name back
+        # Bundle does not exist
+        with mock.patch.object(Path, 'exists', return_value=False):
+            html = render_to_string('web/index.html')
+
+        self.assertIn('INVE-E1 ', html)
+        self.assertNotIn('INVE-E23', html)
 
     def test_spa_settings(self):
         """Test the 'spa_settings' template tag."""
@@ -60,6 +86,10 @@ class TemplateTagTest(InvenTreeTestCase):
         ).replace('</script>', '')
         settings_data = json.loads(settings_data_string)
         self.assertSettings(settings_data)
+
+        # The frontend relies on this to skip trace reporting when disabled
+        self.assertIn('tracing_enabled', settings_data)
+        self.assertEqual(settings_data['tracing_enabled'], settings.TRACING_ENABLED)
 
     def test_get_frontend_settings(self):
         """Test frontend settings retrieval."""

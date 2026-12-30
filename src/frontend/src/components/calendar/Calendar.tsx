@@ -44,13 +44,8 @@ import {
   useRef,
   useState
 } from 'react';
-import { useShallow } from 'zustand/react/shallow';
-import {
-  defaultLocale,
-  getPriorityLocale
-} from '../../contexts/LanguageContext';
+import { useRegionalLocale } from '../../contexts/RegionalLocaleContext';
 import type { CalendarState } from '../../hooks/UseCalendar';
-import { useLocalState } from '../../states/LocalState';
 import { useGlobalSettingsState } from '../../states/SettingsStates';
 import { FilterSelectDrawer } from '../tables/FilterSelectDrawer';
 
@@ -94,22 +89,8 @@ export default function Calendar({
 
   const [filtersVisible, setFiltersVisible] = useState<boolean>(false);
 
-  const [locale] = useLocalState(useShallow((s) => [s.language]));
-
-  // Ensure underscore is replaced with dash
-  const calendarLocale = useMemo(() => {
-    let _locale: string | null = locale;
-
-    if (!_locale) {
-      _locale = getPriorityLocale();
-    }
-
-    _locale = _locale || defaultLocale;
-
-    _locale = _locale.replace('_', '-');
-
-    return _locale;
-  }, [locale]);
+  const regionalLocale = useRegionalLocale();
+  const calendarLocale = regionalLocale.code;
 
   const selectMonth = useCallback(
     (date: DateValue) => {
@@ -367,10 +348,14 @@ export default function Calendar({
             })}
             locales={allLocales}
             locale={calendarLocale}
-            firstDay={Number.parseInt(
-              globalSettings.getSetting('WEEK_STARTS_ON') ?? '1',
-              10
-            )}
+            firstDay={
+              globalSettings.getSetting('WEEK_STARTS_ON') === 'locale'
+                ? regionalLocale.first_day
+                : Number.parseInt(
+                    globalSettings.getSetting('WEEK_STARTS_ON') || '1',
+                    10
+                  )
+            }
             headerToolbar={false}
             footerToolbar={false}
             {...calendarProps}

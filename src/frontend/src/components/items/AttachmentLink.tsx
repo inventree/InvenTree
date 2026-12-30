@@ -1,4 +1,5 @@
-import { Anchor, Group } from '@mantine/core';
+import { eventModified } from '@lib/functions/Navigation';
+import { Anchor, Box, Group } from '@mantine/core';
 import {
   IconFile,
   IconFileTypeCsv,
@@ -62,11 +63,13 @@ export function attachmentIcon(attachment: string): ReactNode {
 export function AttachmentLink({
   attachment,
   thumbnail,
-  external
+  external,
+  onView
 }: Readonly<{
   attachment: string;
   thumbnail?: string;
   external?: boolean;
+  onView?: () => void;
 }>): ReactNode {
   const url = useMemo(() => {
     if (external) {
@@ -85,16 +88,31 @@ export function AttachmentLink({
   }, [attachment, external]);
 
   return (
-    <Group justify='left' gap='sm' wrap='nowrap'>
-      {thumbnail ? (
-        <Thumbnail src={thumbnail} hover size={16} />
-      ) : external ? (
-        <IconLink />
-      ) : (
-        attachmentIcon(attachment)
-      )}
+    <Group justify='left' gap='sm' wrap='nowrap' miw={0} maw='100%'>
+      <Box display='flex' style={{ flexShrink: 0 }}>
+        {thumbnail ? (
+          <Thumbnail src={thumbnail} hover size={16} />
+        ) : external ? (
+          <IconLink />
+        ) : (
+          attachmentIcon(attachment)
+        )}
+      </Box>
       {!!attachment ? (
-        <Anchor href={url} target='_blank' rel='noopener noreferrer'>
+        <Anchor
+          href={url}
+          target='_blank'
+          rel='noopener noreferrer'
+          onClick={(event: any) => {
+            if (onView && !eventModified(event)) {
+              event.preventDefault();
+              onView();
+            }
+          }}
+          title={text}
+          truncate='end'
+          miw={0}
+        >
           {text}
         </Anchor>
       ) : (

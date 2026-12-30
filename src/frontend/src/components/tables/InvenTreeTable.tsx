@@ -5,17 +5,22 @@ import { ModelInformationDict } from '@lib/enums/ModelInformation';
 import { resolveItem } from '@lib/functions/Conversion';
 import { cancelEvent } from '@lib/functions/Events';
 import { mapFields } from '@lib/functions/Forms';
-import { eventModified, getDetailUrl } from '@lib/functions/Navigation';
-import { navigateToLink } from '@lib/functions/Navigation';
+import {
+  eventModified,
+  getDetailUrl,
+  navigateToLink
+} from '@lib/functions/Navigation';
 import { useStoredTableState } from '@lib/states/StoredTableState';
 import type { TableFilter } from '@lib/types/Filters';
 import type { ApiFormFieldSet } from '@lib/types/Forms';
+import type { RowAction } from '@lib/types/Tables';
 import type {
   InvenTreeTableProps,
   InvenTreeTableRenderProps,
+  TableColumn,
+  TableSearchField,
   TableState
 } from '@lib/types/Tables';
-import type { TableColumn } from '@lib/types/Tables';
 import { t } from '@lingui/core/macro';
 import { ActionIcon, Box, Stack } from '@mantine/core';
 import { IconArrowRight, IconClick } from '@tabler/icons-react';
@@ -31,8 +36,17 @@ import {
   useDataTableColumns
 } from 'mantine-datatable';
 import type React from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  createContext,
+  memo,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
 import { useApi } from '../../contexts/ApiContext';
 import {
   buildDetailNavigationUrl,
@@ -74,6 +88,59 @@ type NestedRowState<T> = {
   loading: boolean;
   children?: T[];
 };
+
+/*
+ * Context which indicates whether any table rows are currently selected.
+ *
+ * This is provided via context (rather than being captured by the column
+ * render functions) so that the column definitions do not need to be rebuilt,
+ * and every row re-rendered, each time the selection changes.
+ */
+const TableSelectionContext = createContext<boolean>(false);
+
+/*
+ * Cell which renders the row actions for a single table row.
+ *
+ * Memoized, so that it is only re-rendered when the record (or the available
+ * actions) change, or when the table selection becomes empty / non-empty.
+ */
+const RowActionsCell = memo(function RowActionsCell({
+  record,
+  index,
+  rowActions
+}: Readonly<{
+  record: any;
+  index?: number;
+  rowActions: (record: any) => RowAction[];
+}>) {
+  const hasSelection = useContext(TableSelectionContext);
+
+  return (
+    <RowActions
+      actions={rowActions(record) ?? []}
+      disabled={hasSelection}
+      index={index}
+    />
+  );
+});
+
+/*
+ * Memoized wrapper for the contents of a single table cell.
+ *
+ * The cell is only re-rendered when the record, row index or render function
+ * change - e.g. not when the row selection changes, which re-renders every row.
+ */
+const TableCell = memo(function TableCell({
+  record,
+  index,
+  render
+}: Readonly<{
+  record: any;
+  index?: number;
+  render: (record: any, index?: number) => React.ReactNode;
+}>) {
+  return <>{render(record, index)}</>;
+});
 
 /**
  * Default table properties (used if not specified)
@@ -128,11 +195,26 @@ export function InvenTreeTableInternal<T extends Record<string, any>>({
     setHiddenColumns,
     getTableColumnNames,
     setTableColumnNames,
+    getTableSearchFields,
+    setTableSearchFields,
     getTableSorting,
     setTableSorting
   } = useStoredTableState();
 
   const [fieldNames, setFieldNames] = useState<Record<string, string>>({});
+
+  // Fields which can be searched (as provided by the server)
+  const [searchFieldOptions, setSearchFieldOptions] = useState<
+    TableSearchField[]
+  >([]);
+
+  // Subset of fields to search in (an empty list means "search all fields")
+  const [searchFields, setSearchFields] = useState<string[]>([]);
+
+  // The search fields only affect the query while a search term is active
+  const activeSearchFields: string = useMemo(() => {
+    return tableState.searchTerm ? searchFields.join(',') : '';
+  }, [tableState.searchTerm, searchFields]);
 
   const userSettings = useUserSettingsState();
 
@@ -228,8 +310,12 @@ export function InvenTreeTableInternal<T extends Record<string, any>>({
         return null;
       }
 
-      // If we already have field names, no need to fetch them again
-      if (fieldNames && Object.keys(fieldNames).length > 0) {
+      // If we already have field names (and search fields), no need to fetch them again
+      if (
+        fieldNames &&
+        Object.keys(fieldNames).length > 0 &&
+        getTableSearchFields(cacheKey) != null
+      ) {
         return null;
       }
 
@@ -255,6 +341,13 @@ export function InvenTreeTableInternal<T extends Record<string, any>>({
 
             setFieldNames(names);
             setTableColumnNames(cacheKey)(names);
+
+            // Extract the fields which can be searched
+            const searchFields: TableSearchField[] =
+              response.data?.search_fields ?? [];
+
+            setSearchFieldOptions(searchFields);
+            setTableSearchFields(cacheKey)(searchFields);
           }
 
           return null;
@@ -270,6 +363,12 @@ export function InvenTreeTableInternal<T extends Record<string, any>>({
 
     // First check the local cache
     const cachedNames = getTableColumnNames(cacheKey);
+
+    const cachedSearchFields = getTableSearchFields(cacheKey);
+
+    if (cachedSearchFields != null) {
+      setSearchFieldOptions(cachedSearchFields);
+    }
 
     if (cachedNames != null) {
       // Cached names are available - use them!
@@ -457,7 +556,11 @@ export function InvenTreeTableInternal<T extends Record<string, any>>({
         hidden: hidden,
         resizable: col.resizable ?? true,
         title: col.title ?? fieldNames[col.accessor] ?? `${col.accessor}`,
-        render: wrappedRender,
+        render: wrappedRender
+          ? (record: any, index?: number) => (
+              <TableCell record={record} index={index} render={wrappedRender} />
+            )
+          : undefined,
         filter: resolvedFilter,
         filtering: namedFilters.length > 0 ? namedFiltersActive : col.filtering,
         propHidden: propHidden,
@@ -489,13 +592,14 @@ export function InvenTreeTableInternal<T extends Record<string, any>>({
         resizable: false,
         switchable: false,
         width: 50,
-        render: (record: any, index?: number | undefined) => (
-          <RowActions
-            actions={tableProps.rowActions?.(record) ?? []}
-            disabled={tableState.selectedRecords.length > 0}
-            index={index}
-          />
-        )
+        render: (record: any, index?: number | undefined) =>
+          tableProps.rowActions && (
+            <RowActionsCell
+              record={record}
+              index={index}
+              rowActions={tableProps.rowActions}
+            />
+          )
       });
     }
 
@@ -510,9 +614,11 @@ export function InvenTreeTableInternal<T extends Record<string, any>>({
     getRowKey,
     tableProps.rowActions,
     tableState.hiddenColumns,
-    tableState.selectedRecords,
     tableState.filterSet.activeFilters
   ]);
+
+  // Whether any rows are currently selected (provided to the row actions via context)
+  const hasSelection: boolean = tableState.selectedRecords.length > 0;
 
   // Callback when column visibility is toggled
   const toggleColumn = useCallback(
@@ -567,6 +673,7 @@ export function InvenTreeTableInternal<T extends Record<string, any>>({
     tableState.clearSelectedRecords();
   }, [
     tableState.searchTerm,
+    activeSearchFields,
     tableState.filterSet.activeFilters,
     tableSearchParams
   ]);
@@ -618,6 +725,11 @@ export function InvenTreeTableInternal<T extends Record<string, any>>({
       // Add custom search term
       if (tableState.searchTerm) {
         queryParams.search = tableState.searchTerm;
+
+        // Limit the search to the selected fields (if any)
+        if (activeSearchFields) {
+          queryParams.search_fields = activeSearchFields;
+        }
       }
 
       // Pagination
@@ -646,6 +758,7 @@ export function InvenTreeTableInternal<T extends Record<string, any>>({
       tableState.filterSet.activeFilters,
       tableSearchParams,
       tableState.searchTerm,
+      activeSearchFields,
       getOrderingTerm
     ]
   );
@@ -810,7 +923,8 @@ export function InvenTreeTableInternal<T extends Record<string, any>>({
       sortStatus.direction,
       tableState.tableKey,
       tableState.filterSet.activeFilters,
-      tableState.searchTerm
+      tableState.searchTerm,
+      activeSearchFields
     ],
     retry: 5,
     retryDelay: (attempt: number) => (1 + attempt) * 250,
@@ -884,6 +998,7 @@ export function InvenTreeTableInternal<T extends Record<string, any>>({
     sortStatus,
     tableState.page,
     tableState.searchTerm,
+    activeSearchFields,
     tableState.tableKey,
     tableState.filterSet.activeFilters,
     tableSearchParams
@@ -1288,25 +1403,28 @@ export function InvenTreeTableInternal<T extends Record<string, any>>({
   }, [displayRecords]);
 
   return (
-    <>
-      <Stack gap='xs'>
-        {!tableProps.noHeader && (
-          <Boundary label={`InvenTreeTableHeader-${cacheKey}`}>
-            <InvenTreeTableHeader
-              tableUrl={url}
-              tableState={tableState}
-              tableProps={tableProps}
-              hasSwitchableColumns={hasSwitchableColumns}
-              columns={dataColumns}
-              filters={filters}
-              queryFilters={tableSearchParams}
-              clearQueryFilters={clearTableSearchParams}
-              toggleColumn={toggleColumn}
-            />
-          </Boundary>
-        )}
-        <Boundary label={`InvenTreeTable-${cacheKey}`}>
-          <Box pos='relative'>
+    <Stack gap='xs'>
+      {!tableProps.noHeader && (
+        <Boundary label={`InvenTreeTableHeader-${cacheKey}`}>
+          <InvenTreeTableHeader
+            tableUrl={url}
+            searchFieldOptions={searchFieldOptions}
+            searchFields={searchFields}
+            setSearchFields={setSearchFields}
+            tableState={tableState}
+            tableProps={tableProps}
+            hasSwitchableColumns={hasSwitchableColumns}
+            columns={dataColumns}
+            filters={filters}
+            queryFilters={tableSearchParams}
+            clearQueryFilters={clearTableSearchParams}
+            toggleColumn={toggleColumn}
+          />
+        </Boundary>
+      )}
+      <Boundary label={`InvenTreeTable-${cacheKey}`}>
+        <Box pos='relative'>
+          <TableSelectionContext.Provider value={hasSelection}>
             <DataTable
               className={
                 rotateTableHeaders ? 'rotate-table-headers' : undefined
@@ -1352,10 +1470,10 @@ export function InvenTreeTableInternal<T extends Record<string, any>>({
               }
               {...optionalParams}
             />
-          </Box>
-        </Boundary>
-      </Stack>
-    </>
+          </TableSelectionContext.Provider>
+        </Box>
+      </Boundary>
+    </Stack>
   );
 }
 

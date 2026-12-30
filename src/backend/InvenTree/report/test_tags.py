@@ -60,6 +60,42 @@ class RaiseErrorTagTest(SimpleTestCase):
 class ReportTagTest(PartImageTestMixin, InvenTreeTestCase):
     """Unit tests for the report template tags."""
 
+    def test_regional_formatting(self):
+        """User preferences apply to modern and legacy tags without changing data."""
+        from datetime import datetime
+        from types import SimpleNamespace
+
+        from common.locales import regional_locale_context
+        from InvenTree.templatetags import inventree_extras
+
+        dt = datetime(2026, 6, 19, 15, 30, tzinfo=ZoneInfo('UTC'))
+        set_global_setting('REGIONAL_LOCALE', '')
+        self.assertEqual(inventree_extras.render_date(dt), '2026-06-19')
+        self.assertEqual(inventree_extras.decimal('1234.50'), '1234.5')
+
+        set_global_setting('REGIONAL_LOCALE', 'en-NL')
+        user = SimpleNamespace(profile=SimpleNamespace(regional_locale='de-DE'))
+        with regional_locale_context(user):
+            self.assertEqual(
+                report_tags.format_number('1234.5', separator=True), '1.234,5'
+            )
+            self.assertEqual(report_tags.format_date(dt), '19.06.2026')
+            self.assertEqual(
+                report_tags.format_datetime(dt, timezone='UTC'), '19.06.2026, 15:30:00'
+            )
+            self.assertEqual(inventree_extras.decimal('1234.50'), '1234,5')
+            self.assertEqual(inventree_extras.render_date(dt), '19.06.2026')
+            self.assertEqual(
+                report_tags.format_number(1234.5, locale='en-US'), '1234.5'
+            )
+            self.assertEqual(report_tags.format_date(dt, fmt='%Y-%m-%d'), '2026-06-19')
+            self.assertIn(
+                '1.234,50',
+                report_tags.render_currency(1234.5, currency='EUR', decimal_places=2),
+            )
+
+        self.assertEqual(report_tags.format_date(dt), '19 Jun 2026')
+
     def debug_mode(self, value: bool):
         """Enable or disable debug mode for reports."""
         InvenTreeSetting.set_setting('REPORT_DEBUG_MODE', value, change_user=None)
@@ -189,6 +225,7 @@ class ReportTagTest(PartImageTestMixin, InvenTreeTestCase):
 
         self.debug_mode(False)
         asset = report_tags.asset('test.txt')
+        assert asset is not None
         # Non-debug mode returns a base64 data: URI (no file:// URLs)
         self.assertIsNotNone(asset)
         self.assertTrue(asset.startswith('data:text/plain;base64,'))
@@ -1247,7 +1284,9 @@ class BarcodeTagTest(TestCase):
         self.assertEqual(root.attrib['shape-rendering'], 'crispEdges')
 
         background = root.find(f'{namespace}rect')
+        assert background is not None
         path = root.find(f'{namespace}path')
+        assert path is not None
         self.assertIsNotNone(background)
         self.assertIsNotNone(path)
         self.assertEqual(background.attrib['fill'], '#0000ff')
@@ -1275,7 +1314,9 @@ class BarcodeTagTest(TestCase):
         self.assertNotEqual(width, height)
 
         background = root.find(f'{namespace}rect')
+        assert background is not None
         path = root.find(f'{namespace}path')
+        assert path is not None
         self.assertIsNotNone(background)
         self.assertIsNotNone(path)
         self.assertEqual(background.attrib['fill'], '#ffffff')
@@ -1304,14 +1345,18 @@ class BarcodeTagTest(TestCase):
                     fmt='SVG',
                 )
                 root = ElementTree.fromstring(base64.b64decode(data.split(',', 1)[1]))
+                assert root is not None
                 self.assertEqual(root.attrib['viewBox'], f'0 0 {width} {height}')
                 self.assertEqual(root.attrib['width'], str(int(width * scale)))
                 self.assertEqual(root.attrib['height'], str(int(height * scale)))
                 background = root.find(f'{namespace}rect')
+                assert background is not None
                 self.assertEqual(background.attrib['width'], str(width))
                 self.assertEqual(background.attrib['height'], str(height))
 
-                path = root.find(f'{namespace}path').attrib['d']
+                path_element = root.find(f'{namespace}path')
+                assert path_element is not None
+                path = path_element.attrib['d']
                 modules = re.findall(r'M(\d+) (\d+)h1v1h-1z', path)
                 self.assertEqual(len(modules), sum(map(sum, matrix)))
                 self.assertEqual(
@@ -1356,6 +1401,7 @@ class BarcodeTagTest(TestCase):
         reader = PdfReader(io.BytesIO(pdf))
         self.assertEqual(len(reader.pages), 1)
         page = reader.pages[0]
+        assert page is not None
         self.assertEqual(len(page.images), 0)
 
         # Count closed module outlines painted in the selected foreground color.
@@ -1363,7 +1409,9 @@ class BarcodeTagTest(TestCase):
         color = None
         closed_paths = 0
         painted_modules = 0
-        for operands, operator in page.get_contents().operations:
+        content_stream = page.get_contents()
+        assert content_stream is not None
+        for operands, operator in content_stream.operations:
             if operator == b'rg':
                 color = tuple(operands)
             elif operator == b'h':

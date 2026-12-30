@@ -1,6 +1,7 @@
 """Custom field validators for InvenTree."""
 
 import ipaddress
+import re
 import tokenize
 from urllib.parse import urlsplit
 
@@ -17,6 +18,42 @@ import InvenTree.exceptions
 from common.settings import get_global_setting
 
 
+def validate_json_null_characters(value):
+    """Ensure that a (decoded) JSON value does not contain any NUL characters.
+
+    PostgreSQL cannot store a NUL character in a JSON field.
+    All nested values are checked, including list items and object keys.
+    """
+    stack = [value]
+
+    while stack:
+        item = stack.pop()
+
+        if isinstance(item, str):
+            if '\x00' in item:
+                raise ValidationError(
+                    _('Null characters are not allowed.'),
+                    code='null_characters_not_allowed',
+                )
+        elif isinstance(item, dict):
+            stack.extend(item.keys())
+            stack.extend(item.values())
+        elif isinstance(item, (list, tuple)):
+            stack.extend(item)
+
+
+def validate_regex(pattern: str):
+    """Ensure that the provided pattern is a valid (python) regular expression.
+
+    Note: The database may support a slightly different regex syntax to python,
+    but this check is sufficient to reject malformed patterns.
+    """
+    try:
+        re.compile(pattern)
+    except (re.error, OverflowError, RecursionError):
+        raise ValidationError(_('Invalid regular expression'))
+
+
 def validate_physical_units(unit):
     """Ensure that a given unit is a valid physical unit."""
     unit = unit.strip()
@@ -30,9 +67,10 @@ def validate_physical_units(unit):
     try:
         ureg(unit)
     except (
+        ArithmeticError,
         AssertionError,
         AttributeError,
-        pint.errors.UndefinedUnitError,
+        pint.errors.PintError,
         tokenize.TokenError,
     ):
         raise ValidationError(_('Invalid physical unit'))
@@ -115,28 +153,12 @@ def invalid_site_url_hint(site_url: str) -> str:
 
     if '.' not in hostname:
         return (
-            f"INVE-E17: Top Level Domain Required.\ni'{hostname}' has no top-level domain. InvenTree requires a fully "
+            f"INVE-E18: Top Level Domain Required.\n'{hostname}' has no top-level domain. InvenTree requires a fully "
             "qualified hostname (e.g. 'warehouse.local'), an IP address, or "
             "'localhost' - a bare hostname is rejected by Django's URL validator."
         )
 
     return ''
-
-
-def validate_purchase_order_reference(value):
-    """Validate the 'reference' field of a PurchaseOrder."""
-    from order.models import PurchaseOrder
-
-    # If we get to here, run the "default" validation routine
-    PurchaseOrder.validate_reference_field(value)
-
-
-def validate_sales_order_reference(value):
-    """Validate the 'reference' field of a SalesOrder."""
-    from order.models import SalesOrder
-
-    # If we get to here, run the "default" validation routine
-    SalesOrder.validate_reference_field(value)
 
 
 def validate_tree_name(value):

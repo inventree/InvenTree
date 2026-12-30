@@ -14,6 +14,7 @@ from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.files.storage import Storage, default_storage
+from django.db import OperationalError
 from django.template import Context, TemplateDoesNotExist, engines
 from django.template.loader import render_to_string
 from django.test import TestCase
@@ -32,10 +33,88 @@ from InvenTree.template import InvenTreeStorageTemplateLoader
 from InvenTree.unit_test import AdminTestCase, InvenTreeAPITestCase
 from order.models import PurchaseOrder, ReturnOrder, SalesOrder
 from part.models import Part
-from plugin.registry import registry
+from plugin import registry
 from report.models import LabelTemplate, ReportTemplate
 from report.tasks import print_labels
 from stock.models import StockItem, StockLocation
+
+
+class RegionalRenderingTest(InvenTreeAPITestCase):
+    """Exercise the shared rendering context used by reports and labels."""
+
+    def test_worker_rendering(self):
+        """Render with a freshly loaded user or no user, including filenames."""
+        from django.utils import translation
+
+        from common.locales import get_locale
+
+        set_global_setting('REGIONAL_LOCALE', 'en-US')
+        self.user.profile.regional_locale = 'de-DE'
+        self.user.profile.language = 'en'
+        self.user.profile.save()
+        user = type(self.user).objects.get(pk=self.user.pk)
+        content = '{% load report i18n %}{% get_current_language as language %}{{ language }}:{% format_number 1234.5 separator=True %}'
+
+        for model in [ReportTemplate, LabelTemplate]:
+            template = model.objects.create(
+                name='Regional worker rendering',
+                model_type='stockitem',
+                template=ContentFile(content.encode(), name=f'{model.__name__}.html'),
+                filename_pattern='{% load report %}{% format_number 1234.5 %}.pdf',
+            )
+            with translation.override('fr'):
+                self.assertEqual(
+                    template.render_as_string(None, context={'user': user}),
+                    'en:1.234,5',
+                )
+                self.assertEqual(
+                    template.generate_filename({'user': user}), '1234,5.pdf'
+                )
+                self.assertEqual(translation.get_language(), 'fr')
+                self.assertEqual(str(get_locale()), 'en_US')
+
+            self.assertIn('1,234.5', template.render_as_string(None, context={}))
+
+
+class TemplateModelTypeFilterTest(InvenTreeAPITestCase):
+    """Tests for the shared report and label model type filter."""
+
+    superuser = True
+
+    def test_model_type_filter_recovers(self):
+        """Test that valid model types are available again after a database error."""
+        report_config = apps.get_app_config('report')
+        report_config.create_default_reports()
+        report_config.create_default_labels()
+
+        for endpoint, template_model, model_type in [
+            ('api-report-template-list', ReportTemplate, 'purchaseorder'),
+            ('api-label-template-list', LabelTemplate, 'part'),
+        ]:
+            with self.subTest(endpoint=endpoint):
+                url = reverse(endpoint)
+                params = {'model_type': model_type}
+
+                with patch.object(
+                    ContentType.objects, 'all', side_effect=OperationalError
+                ):
+                    response = self.get(url, params, expected_code=400)
+                    self.assertIn('model_type', response.data)
+
+                response = self.get(url, params)
+                expected = template_model.objects.filter(model_type=model_type)
+                self.assertTrue(expected.exists())
+                self.assertCountEqual(
+                    [item['pk'] for item in response.data],
+                    expected.values_list('pk', flat=True),
+                )
+
+                response = self.get(url, {'model_type': 'invalid'}, expected_code=400)
+                self.assertIn('model_type', response.data)
+
+                response = self.options(url, expected_code=200)
+                choices = response.data['filters']['model_type']['choices']
+                self.assertIn(model_type, [choice['value'] for choice in choices])
 
 
 class ReportTest(InvenTreeAPITestCase):
@@ -72,6 +151,7 @@ class ReportTest(InvenTreeAPITestCase):
         from company.models import Company
 
         template = ReportTemplate.objects.first()
+        assert template is not None
         self.assertIsNone(template.base_context()['internal_company'])
 
         company = Company.objects.create(
@@ -121,18 +201,7 @@ class ReportTest(InvenTreeAPITestCase):
         report = ReportTemplate.objects.filter(model_type='part').first()
         assert report
 
-        try:
-            response = self.get(
-                url, {'model_type': 'part', 'items': part_pk}, expected_code=400
-            )
-            self.assertIn('model_type', response.data)
-            self.assertIn(
-                'Select a valid choice. part is not one of the available choices.',
-                str(response.data),
-            )
-            return  # pragma: no cover
-        except AssertionError:
-            response = self.get(url, {'model_type': 'part', 'items': part_pk})
+        response = self.get(url, {'model_type': 'part', 'items': part_pk})
 
         self.assertEqual(len(response.data), 1)
         self.assertEqual(response.data[0]['pk'], report.pk)
@@ -246,6 +315,7 @@ class ReportTest(InvenTreeAPITestCase):
     def test_metadata(self):
         """Unit tests for the metadata field."""
         p = ReportTemplate.objects.first()
+        assert p is not None
 
         self.assertEqual(p.metadata, {})
 
@@ -323,16 +393,21 @@ class ReportTest(InvenTreeAPITestCase):
         template = ReportTemplate.objects.filter(
             enabled=True, model_type='stockitem'
         ).first()
+        assert template is not None
 
         # Gather some items
         items = StockItem.objects.all()[0:5]
 
         output = template.print(items)
+        assert output is not None
 
         self.assertTrue(output.complete)
         self.assertEqual(output.total, 5)
         self.assertIsNotNone(output.output)
-        self.assertTrue(output.output.name.endswith('.pdf'))
+        assert output.output is not None
+        output_name = output.output.name
+        assert output_name is not None
+        self.assertTrue(output_name.endswith('.pdf'))
 
     def test_print_build_order(self):
         """Test that the built-in Build Order report renders correctly.
@@ -357,10 +432,14 @@ class ReportTest(InvenTreeAPITestCase):
         )
 
         output = template.print([build])
+        assert output is not None
 
         self.assertTrue(output.complete)
         self.assertIsNotNone(output.output)
-        self.assertTrue(output.output.name.endswith('.pdf'))
+        assert output.output is not None
+        output_name = output.output.name
+        assert output_name is not None
+        self.assertTrue(output_name.endswith('.pdf'))
 
     def test_print_stock_location(self):
         """Test that the built-in Stock Location report renders each item's note.
@@ -404,7 +483,14 @@ class ReportTest(InvenTreeAPITestCase):
 
     def test_print_custom_template(self):
         """Create a new template, print it, and check the output."""
+        self.user.profile.regional_locale = 'de-DE'
+        self.user.profile.language = 'en'
+        self.user.profile.save()
         template_string = """
+        {% load report %}
+        Regional number: {% format_number 1234.5 separator=True %}
+        {% load inventree_extras %}
+        Legacy number: {% decimal 1234.5 %}
         Hello {{ user.username }}
         Your user ID is {{ user.pk }}.
         Template name: {{ template.name }}
@@ -434,8 +520,11 @@ class ReportTest(InvenTreeAPITestCase):
         )
 
         item = StockItem.objects.first()
+        assert item is not None
 
         test_strings = [
+            'Regional number: 1.234,5',
+            'Legacy number: 1234,5',
             f'Hello {self.user.username}',
             f'Your user ID is {self.user.pk}.',
             f'Template name: {template.name}',
@@ -522,6 +611,7 @@ class LabelTest(InvenTreeAPITestCase):
         """Test manual printing of label templates."""
         # Find a suitable label template
         template = LabelTemplate.objects.filter(enabled=True, model_type='part').first()
+        assert template is not None
 
         # Gather some items
         parts = Part.objects.all()[0:10]
@@ -533,20 +623,29 @@ class LabelTest(InvenTreeAPITestCase):
         self.assertIsNotNone(plugin)
 
         output = template.print(items=parts, plugin=plugin)
+        assert output is not None
 
         self.assertTrue(output.complete)
         self.assertEqual(output.total, 10)
         self.assertIsNotNone(output.output)
+        assert output.output is not None
         self.assertEqual(output.plugin, 'inventreelabel')
-        self.assertTrue(output.output.name.endswith('.pdf'))
+        output_name = output.output.name
+        assert output_name is not None
+        self.assertTrue(output_name.endswith('.pdf'))
 
         # Filename patterns without an extension must still produce PDF filenames.
         template.filename_pattern = 'unit_test_label'
+        assert template is not None
         template.save()
 
         output = template.print(items=parts[:1], plugin=plugin)
+        assert output is not None
 
-        self.assertTrue(output.output.name.endswith('.pdf'))
+        assert output.output is not None
+        output_name = output.output.name
+        assert output_name is not None
+        self.assertTrue(output_name.endswith('.pdf'))
 
     def test_generated_file_filename(self):
         """PDF filenames retain existing suffixes and default when empty."""
@@ -576,7 +675,9 @@ class LabelTest(InvenTreeAPITestCase):
         OrmQ.objects.all().delete()
 
         template = LabelTemplate.objects.filter(enabled=True, model_type='part').first()
+        assert template is not None
         part = Part.objects.first()
+        assert part is not None
 
         with patch('InvenTree.status.is_worker_running', return_value=True):
             response = self.post(
@@ -604,6 +705,7 @@ class LabelTest(InvenTreeAPITestCase):
     def test_print_failure(self):
         """Printing failures retain their details and propagate to the caller."""
         template = LabelTemplate.objects.filter(enabled=True, model_type='part').first()
+        assert template is not None
         parts = list(Part.objects.all()[:1])
 
         for worker in [False, True]:
@@ -643,6 +745,7 @@ class LabelTest(InvenTreeAPITestCase):
 
                     if isinstance(error, ValidationError):
                         self.assertIs(raised.exception, error)
+                        assert output.errors is not None
                         self.assertEqual(
                             output.errors['error'], ', '.join(error.messages)
                         )
@@ -651,6 +754,7 @@ class LabelTest(InvenTreeAPITestCase):
                             raised.exception.messages,
                             ['Error printing labels', 'printer unavailable'],
                         )
+                        assert output.errors is not None
                         self.assertEqual(
                             output.errors['error'],
                             'Error printing labels: printer unavailable',
@@ -659,11 +763,13 @@ class LabelTest(InvenTreeAPITestCase):
     def test_print_unavailable_plugin(self):
         """An unavailable worker plugin records a failure instead of hanging."""
         template = LabelTemplate.objects.filter(enabled=True, model_type='part').first()
+        assert template is not None
         output = report_models.DataOutput.objects.create(
             output_type=report_models.DataOutput.DataOutputTypes.LABEL,
             template_name=template.name,
             plugin='unavailable-label',
         )
+        assert output is not None
 
         with (
             patch.object(registry, 'get_plugin', return_value=None) as get_plugin,
@@ -686,6 +792,7 @@ class LabelTest(InvenTreeAPITestCase):
     def test_print_task_duplicate(self):
         """Duplicate tasks skip completed or deleted outputs before plugin lookup."""
         template = LabelTemplate.objects.filter(enabled=True, model_type='part').first()
+        assert template is not None
 
         for deleted in [False, True]:
             with self.subTest(deleted=deleted):
@@ -729,7 +836,14 @@ class LabelTest(InvenTreeAPITestCase):
 
     def test_print_custom_template(self):
         """Test printing against a custom template file."""
+        self.user.profile.regional_locale = 'de-DE'
+        self.user.profile.language = 'en'
+        self.user.profile.save()
         template_string = """
+        {% load report %}
+        Regional number: {% format_number 1234.5 separator=True %}
+        {% load inventree_extras %}
+        Legacy number: {% decimal 1234.5 %}
         Hello {{ user.username }} - your user ID is {{ user.pk }}.
         Template name: {{ template.name }}
         Barcode: {{ qr_data }}
@@ -749,7 +863,9 @@ class LabelTest(InvenTreeAPITestCase):
             filename_pattern='unit_test_label.pdf',
         )
 
-        location = StockItem.objects.exclude(location=None).first().location
+        stock_item = StockItem.objects.exclude(location=None).first()
+        assert stock_item is not None
+        location = stock_item.location
 
         url = reverse('api-label-print')
         post_data = {'template': template.pk, 'items': [location.pk]}
@@ -757,6 +873,8 @@ class LabelTest(InvenTreeAPITestCase):
         plugin = registry.get_plugin('inventreelabel')
 
         test_strings = [
+            'Regional number: 1.234,5',
+            'Legacy number: 1234,5',
             f'Hello {self.user.username} - your user ID is {self.user.pk}.',
             f'Template name: {template.name}',
             f'Location ID: {location.pk}',
@@ -817,10 +935,12 @@ class LabelTest(InvenTreeAPITestCase):
         for f in invalid:
             with self.assertRaises(ValidationError):
                 template.filters = f
+                assert template is not None
                 template.clean()
 
         for f in valid:
             template.filters = f
+            assert template is not None
             template.clean()
 
         # Test a specific example
@@ -1039,6 +1159,7 @@ class TestReportTest(PrintTestMixins, ReportTest):
 
         # Now print with a valid StockItem
         item = StockItem.objects.first()
+        assert item is not None
 
         n = item.attachments.count()
 
@@ -1058,6 +1179,7 @@ class TestReportTest(PrintTestMixins, ReportTest):
 
         # Now try again, but attach the generated PDF to the StockItem
         template.attach_to_model = True
+        assert template is not None
         template.save()
 
         response = self.post(
@@ -1078,6 +1200,7 @@ class TestReportTest(PrintTestMixins, ReportTest):
         template_merge = ReportTemplate.objects.filter(
             enabled=True, model_type='stockitem', merge=True
         ).first()
+        assert template_merge is not None
 
         # Grab the first 3 stock items
         items = StockItem.objects.all()[:3]
@@ -1143,6 +1266,7 @@ class ReportPrintPermissionTest(InvenTreeAPITestCase):
         template = ReportTemplate.objects.filter(
             enabled=True, model_type='purchaseorder'
         ).first()
+        assert template is not None
         self.assertIsNotNone(template)
 
         items = PurchaseOrder.objects.all()[:2]
@@ -1169,6 +1293,7 @@ class ReportPrintPermissionTest(InvenTreeAPITestCase):
         template = ReportTemplate.objects.filter(
             enabled=True, model_type='purchaseorder'
         ).first()
+        assert template is not None
         self.assertIsNotNone(template)
 
         items = PurchaseOrder.objects.all()[:2]
@@ -1182,6 +1307,7 @@ class ReportPrintPermissionTest(InvenTreeAPITestCase):
 
         # Disable the template and retry: should be rejected
         template.enabled = False
+        assert template is not None
         template.save()
 
         self.post(url, data=post_data, expected_code=400)
@@ -1204,6 +1330,7 @@ class LabelPrintPermissionTest(InvenTreeAPITestCase):
     def test_label_print_model_permission(self):
         """A user without VIEW permission on the model type must receive 403; granting the role allows printing."""
         template = LabelTemplate.objects.filter(enabled=True, model_type='part').first()
+        assert template is not None
         self.assertIsNotNone(template)
         self.assertGreater(template.width, 0)
         self.assertGreater(template.height, 0)
@@ -1230,6 +1357,7 @@ class LabelPrintPermissionTest(InvenTreeAPITestCase):
         cache.clear()
 
         template = LabelTemplate.objects.filter(enabled=True, model_type='part').first()
+        assert template is not None
         self.assertIsNotNone(template)
         self.assertGreater(template.width, 0)
         self.assertGreater(template.height, 0)
@@ -1245,6 +1373,7 @@ class LabelPrintPermissionTest(InvenTreeAPITestCase):
 
         # Disable the template and retry: should be rejected
         template.enabled = False
+        assert template is not None
         template.save()
 
         self.post(url, data=post_data, expected_code=400)
@@ -1294,6 +1423,7 @@ class URLFetcherE2ETest(ReportTest):
         template_pk = response.data['pk']
 
         item = StockItem.objects.first()
+        assert item is not None
         self.assertIsNotNone(item)
 
         # Render the template.  WeasyPrint catches the ValueError from our fetcher and
@@ -1346,6 +1476,7 @@ class URLFetcherE2ETest(ReportTest):
         template_pk = response.data['pk']
 
         item = StockItem.objects.first()
+        assert item is not None
         self.assertIsNotNone(item)
 
         # Render the template.  WeasyPrint catches the ValueError from our fetcher and
@@ -1402,6 +1533,7 @@ class URLFetcherE2ETest(ReportTest):
         template_pk = response.data['pk']
 
         item = StockItem.objects.first()
+        assert item is not None
         self.assertIsNotNone(item)
 
         set_global_setting('REPORT_FETCH_URLS', False, change_user=None)
@@ -1710,3 +1842,142 @@ class S3ReportTemplateTest(TestCase):
                 'report/custom_snippet.html', {'username': 'testuser'}
             )
             self.assertEqual(result, '<span>User: testuser</span>')
+
+
+class ReportSecurityTest(InvenTreeAPITestCase):
+    """Tests for restricted database access while rendering templates."""
+
+    fixtures = ['category', 'part', 'location']
+
+    def render(self, source):
+        """Render a template string."""
+        from django.template import Context, Template
+
+        from report.security import restricted_db_access
+
+        with restricted_db_access():
+            return Template('{% load report %}' + source).render(Context({}))
+
+    def test_blocked_models(self):
+        """Blocked models cannot be queried via the template tag."""
+        from django.core.exceptions import PermissionDenied
+
+        for label in ['sessions.session', 'common.emailmessage', 'users.apitoken']:
+            with self.assertRaises(PermissionDenied):
+                self.render(f"{{% filter_db_model '{label}' as q %}}{{{{ q|length }}}}")
+
+    def test_traversal_blocked(self):
+        """Raw queries on blocked tables are rejected, even without the tag."""
+        from django.contrib.sessions.models import Session
+        from django.core.exceptions import PermissionDenied
+
+        from report.security import restricted_db_access
+
+        with restricted_db_access(), self.assertRaises(PermissionDenied):
+            list(Session.objects.all())
+
+    def test_otp_models_blocked(self):
+        """django-otp tables are blocked, both via the tag and via raw queries."""
+        from django.core.exceptions import PermissionDenied
+
+        from django_otp.plugins.otp_static.models import StaticDevice, StaticToken
+        from django_otp.plugins.otp_totp.models import TOTPDevice
+
+        from report.security import restricted_db_access
+
+        for label in [
+            'otp_totp.totpdevice',
+            'otp_static.staticdevice',
+            'otp_static.statictoken',
+        ]:
+            with self.assertRaises(PermissionDenied):
+                self.render(f"{{% filter_db_model '{label}' as q %}}{{{{ q|length }}}}")
+
+        for model in [TOTPDevice, StaticDevice, StaticToken]:
+            with restricted_db_access(), self.assertRaises(PermissionDenied):
+                list(model.objects.all())
+
+    def test_otp_traversal_blocked(self):
+        """OTP devices cannot be reached by traversing from a user."""
+        from django.core.exceptions import PermissionDenied
+
+        from django_otp.plugins.otp_totp.models import TOTPDevice
+
+        from report.security import restricted_db_access
+
+        TOTPDevice.objects.create(user=self.user, name='device', confirmed=True)
+
+        with restricted_db_access(), self.assertRaises(PermissionDenied):
+            list(self.user.totpdevice_set.all())
+
+    def test_filter_blocked_models(self):
+        """User and settings models cannot be queried via the template tag."""
+        from django.core.exceptions import PermissionDenied
+
+        for label in [
+            'auth.user',
+            'common.inventreesetting',
+            'common.inventreeusersetting',
+            'plugin.pluginsetting',
+            'plugin.pluginusersetting',
+        ]:
+            with self.assertRaises(PermissionDenied):
+                self.render(f"{{% filter_db_model '{label}' as q %}}{{{{ q|length }}}}")
+
+    def test_filter_blocked_tables_still_readable(self):
+        """Tag-only blocked tables remain readable during rendering (e.g. user names)."""
+        from django.contrib.auth.models import User
+
+        from common.settings import get_global_setting
+        from report.security import restricted_db_access
+
+        with restricted_db_access():
+            self.assertTrue(User.objects.filter(pk=self.user.pk).exists())
+            get_global_setting('INVENTREE_COMPANY_NAME', cache=False)
+
+    def test_normal_access(self):
+        """Regular models still work."""
+        out = self.render("{% filter_db_model 'part.part' as q %}{{ q|length }}")
+        self.assertGreater(int(out), 0)
+
+
+class ReportTraversalSecurityTest(InvenTreeAPITestCase):
+    """Restricted models cannot be reached by dot-notation traversal."""
+
+    fixtures = ['category', 'part', 'location', 'stock', 'build']
+
+    def test_traversal_to_api_tokens(self):
+        """Traversing build.issued_by.api_tokens must be denied."""
+        from django.core.exceptions import PermissionDenied
+        from django.template import Context, Template
+
+        from build.models import Build
+        from users.models import ApiToken
+
+        build = Build.objects.first()
+        build.issued_by = self.user
+        build.save()
+
+        ApiToken.objects.create(user=self.user, name='secret-token')
+
+        source = (
+            '{% for token in build.issued_by.api_tokens.all %}'
+            '{{ token.key }}|{{ token.name }}{% endfor %}'
+        )
+        context = {'build': build}
+
+        # Without the guard the token is readable (sanity check)
+        out = Template(source).render(Context(context))
+        self.assertIn('secret-token', out)
+
+        # Rendering through the report machinery is denied
+        template = ReportTemplate.objects.create(
+            name='traversal',
+            description='traversal test',
+            model_type='build',
+            template=ContentFile(source, 'traversal.html'),
+            enabled=True,
+        )
+
+        with self.assertRaises(PermissionDenied):
+            template.render_as_string(build, context=context)

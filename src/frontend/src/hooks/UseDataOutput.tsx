@@ -7,10 +7,14 @@ import { useLocalState } from '../states/LocalState';
  */
 export default function useDataOutput({
   title,
-  id
+  id,
+  onComplete,
+  onFailure
 }: {
   title: string;
   id?: number;
+  onComplete?: (data: any) => void;
+  onFailure?: (data: any) => void;
 }) {
   const api = useApi();
   const { getHost } = useLocalState.getState();
@@ -19,6 +23,8 @@ export default function useDataOutput({
     api: api,
     title: title,
     id: id,
-    hostname: getHost()
+    hostname: getHost(),
+    onComplete: onComplete,
+    onFailure: onFailure
   });
 }

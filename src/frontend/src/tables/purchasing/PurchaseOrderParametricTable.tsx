@@ -14,9 +14,9 @@ import PurchaseOrderFilters from './PurchaseOrderFilters';
 
 export default function PurchaseOrderParametricTable({
   queryParams
-}: {
+}: Readonly<{
   queryParams?: Record<string, any>;
-}): ReactNode {
+}>): ReactNode {
   const customColumns: TableColumn[] = useMemo(() => {
     return [
       ReferenceColumn({

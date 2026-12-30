@@ -9,7 +9,6 @@ from typing import Optional
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.core.files.storage import default_storage
 from django.db import models
 from django.db.models import QuerySet
 from django.utils.translation import gettext_lazy as _
@@ -28,8 +27,12 @@ from taggit.serializers import TaggitSerializer
 
 import InvenTree.ready
 from common.currency import currency_code_default, currency_code_mappings
-from InvenTree.fields import InvenTreeRestURLField, InvenTreeURLField
-from InvenTree.helpers import str2bool
+from InvenTree.fields import (
+    InvenTreeRestJSONField,
+    InvenTreeRestURLField,
+    InvenTreeURLField,
+)
+from InvenTree.helpers import get_media_url, str2bool
 from InvenTree.helpers_model import getModelsWithMixin
 
 
@@ -55,6 +58,11 @@ class OptionalField:
     explicitly provided. This prevents a user from seeing embedded data (e.g. a Part,
     via a BuildOrder's `part_detail`) that they do not have direct permission to view.
 
+    A nested, read-only, single-object serializer (one which supports
+    `MemoizedRepresentationMixin`, as every `InvenTreeModelSerializer` does) is memoized
+    by default: within a list response, each related object is serialized only once.
+    Set `memoize=False` for a field whose nested output depends on the parent row.
+
     Example:
     class MySerializer(FilterableSerializerMixin, serializers.ModelSerializer):
         my_optional_field = OptionalField(
@@ -77,6 +85,7 @@ class OptionalField:
     filter_by_query: bool = True
     prefetch_fields: Optional[list[str]] = None
     model: Optional[type] = None
+    memoize: bool = True
 
 
 class FilterableSerializerMixin:
@@ -86,13 +95,22 @@ class FilterableSerializerMixin:
     This introduces overhead during initialization, so only use this mixin when necessary.
     """
 
-    optional_filters: dict = None
-    fields_to_remove: set = None
-    optional_fields: set = None
+    optional_filters: Optional[dict[str, bool]] = None
+    fields_to_remove: Optional[set[str]] = None
+    optional_fields: Optional[set[str]] = None
     filter_on_query: bool = True
+
+    # Keyword argument used to pass the requesting user to nested serializers
+    PERMISSION_USER_KWARG = 'permission_user'
 
     def __init__(self, *args, **kwargs):
         """Initialization routine for the serializer. This gathers and applies filters through kwargs."""
+        # The requesting user, as provided by a parent serializer (if this serializer is nested)
+        # Note: This is used *only* for permission checks against optional fields.
+        # A nested serializer does not receive the request itself,
+        # so that query parameters are only applied to the top-level serializer.
+        self.permission_user = kwargs.pop(self.PERMISSION_USER_KWARG, None)
+
         # Extract some useful context information for later use
         context = kwargs.get('context', {})
         self.request = context.get('request', None) or getattr(self, 'request', None)
@@ -100,17 +118,37 @@ class FilterableSerializerMixin:
             dict(getattr(self.request, 'query_params', {})) if self.request else {}
         )
 
+        # Record whether optional field permissions can be checked at construction time.
+        # If not (e.g. a nested serializer declared directly as a field),
+        # they are checked again once the serializer is bound (see `enforce_field_permissions`)
+        self._permission_user_known_at_init = self.get_permission_user() is not None
+
         self.gather_optional_fields(kwargs)
 
         super().__init__(*args, **kwargs)
 
         # Ensure any fields we are *not* using are removed
-        for field_name in self.fields_to_remove:
-            self.fields.pop(field_name, None)
+        if _fields := self.fields_to_remove:
+            for field_name in _fields:
+                self.fields.pop(field_name, None)
 
     def is_exporting(self) -> bool:
         """Determine if we are exporting data."""
         return getattr(self, '_exporting_data', False)
+
+    def is_importing(self, kwargs: dict) -> bool:
+        """Determine if the serializer is being constructed for data import.
+
+        This is the case if the 'importing' flag is provided either as a keyword argument
+        (when determining the importable fields) or via the serializer context
+        (when validating imported data).
+        """
+        if getattr(self, '_is_importing', False):
+            return True
+
+        context = kwargs.get('context') or {}
+
+        return bool(kwargs.get('importing') or context.get('importing'))
 
     def is_field_included(
         self, field_name: str, field: OptionalField, kwargs: dict
@@ -144,8 +182,11 @@ class FilterableSerializerMixin:
         # This allows multiple optional fields to share the same filter value
         # Note: fields sharing a filter_ref may still embed different models, so the
         # permission gate is re-applied per-field even when the raw value is cached
-        cached_value = self.optional_filters.get(field_ref, None)
-
+        cached_value = (
+            self.optional_filters.get(field_ref, None)
+            if self.optional_filters is not None
+            else None
+        )
         if cached_value is not None:
             return self.check_field_permission(field, cached_value)
 
@@ -157,11 +198,15 @@ class FilterableSerializerMixin:
         if InvenTree.ready.isGeneratingSchema():
             return True
 
-        if value is not None:
+        if value is not None and self.optional_filters is not None:
             # Cache the value for future reference
             self.optional_filters[field_ref] = value
 
         field_kwargs = field.serializer_kwargs or {}
+
+        # When importing data, any writable optional fields (e.g. 'tags') are available
+        if self.is_importing(kwargs) and not field_kwargs.get('read_only', False):
+            return self.check_field_permission(field, True)
 
         # Skip filtering for a write request
         # All fields should be present for data creation,
@@ -237,7 +282,7 @@ class FilterableSerializerMixin:
         if model in (get_user_model(), Group, Owner, RuleSet):
             return included
 
-        user = getattr(self.request, 'user', None)
+        user = self.get_permission_user()
 
         if user is None:
             return included
@@ -308,38 +353,148 @@ class FilterableSerializerMixin:
         field_names = list(super().get_field_names(declared_fields, info))
 
         # Add any optional fields which are included
-        for field_name in self.optional_fields:
-            if field_name not in field_names:
-                field_names.append(field_name)
+        if _fields := self.optional_fields:
+            for field_name in _fields:
+                if field_name not in field_names:
+                    field_names.append(field_name)
 
         # Remove any fields which are marked for removal
-        for field_name in self.fields_to_remove:
-            if field_name in field_names:
-                field_names.remove(field_name)
+        if _fields := self.fields_to_remove:
+            for field_name in _fields:
+                if field_name in field_names:
+                    field_names.remove(field_name)
 
         return field_names
+
+    def get_permission_user(self):
+        """Return the user against which optional field permissions are checked.
+
+        This is, in order of preference:
+
+        - The user associated with the request (for a top-level serializer)
+        - The user provided by the parent serializer (for a nested OptionalField serializer)
+        - The user associated with the request of the *root* serializer, once this
+          serializer has been bound to a parent. This covers nested serializers which are
+          declared directly as fields (e.g. `next = StockItemSerializer(read_only=True)`):
+          DRF deep-copies these by re-running __init__ with the original arguments, so
+          they never receive the request or the permission user at construction time.
+        """
+        if user := getattr(self.request, 'user', None):
+            return user
+
+        if self.permission_user is not None:
+            return self.permission_user
+
+        # Note: 'parent' is only set once the serializer is bound to a parent field
+        if getattr(self, 'parent', None) is not None:
+            context = getattr(self.root, '_context', None) or {}
+            return getattr(context.get('request', None), 'user', None)
+
+        return None
+
+    def enforce_field_permissions(self):
+        """Re-apply the permission gate to included optional fields, prior to rendering.
+
+        If the requesting user was not known when this serializer was constructed
+        (see `get_permission_user`), any OptionalField which embeds another model was
+        included without a permission check. By the time the serializer is rendered it
+        is bound into the serializer tree, so the user can be resolved from the root
+        context: remove any such field which the user is not permitted to view.
+
+        This runs once per serializer instance.
+        """
+        if self.__dict__.get('_field_permissions_enforced', False):
+            return
+
+        # Permissions were already applied at construction time
+        if self.__dict__.get('_permission_user_known_at_init', False):
+            return
+
+        if not self.optional_fields:
+            return
+
+        if self.get_permission_user() is None:
+            # No user can be determined (yet), e.g. internal use of a serializer without a request.
+            # Note: Not marked as enforced, so that the check is retried if rendered again
+            return
+
+        self._field_permissions_enforced = True
+
+        definitions = self.find_optional_fields()
+
+        for field_name in list(self.optional_fields):
+            definition = definitions.get(field_name)
+
+            if definition is None or self.check_field_permission(definition, True):
+                continue
+
+            self.optional_fields.discard(field_name)
+            self.fields_to_remove.add(field_name)
+            self.fields.pop(field_name, None)
+
+    def to_representation(self, instance):
+        """Ensure that field permissions are enforced before rendering data."""
+        self.enforce_field_permissions()
+        return super().to_representation(instance)
 
     def build_optional_field(self, field_name: str):
         """Build an optional field, based on the provided field name."""
         field = getattr(self, field_name, None)
 
         if field and isinstance(field, OptionalField):
-            serializer_kwargs = {**field.serializer_kwargs} or {}
+            serializer_kwargs = {**(field.serializer_kwargs or {})}
+
+            # Pass the requesting user through to any nested filterable serializer,
+            # so that it can check permissions for its own optional fields
+            if isinstance(field.serializer_class, type) and issubclass(
+                field.serializer_class, FilterableSerializerMixin
+            ):
+                serializer_kwargs[self.PERMISSION_USER_KWARG] = (
+                    self.get_permission_user()
+                )
+
+            # Pass an explicit memoization decision to any serializer which supports it,
+            # so that an OptionalField opt-out (memoize=False) overrides the default
+            if isinstance(field.serializer_class, type) and issubclass(
+                field.serializer_class, MemoizedRepresentationMixin
+            ):
+                serializer_kwargs.setdefault(
+                    MemoizedRepresentationMixin.MEMOIZE_KWARG,
+                    self.should_memoize(field, serializer_kwargs),
+                )
+
             return field.serializer_class, serializer_kwargs
+
+    @staticmethod
+    def should_memoize(field: OptionalField, serializer_kwargs: dict) -> bool:
+        """Determine whether a nested OptionalField serializer should be memoized.
+
+        Only read-only, single-object nested serializers which support memoization
+        qualify, and the OptionalField itself can opt out with `memoize=False`.
+        """
+        return bool(
+            field.memoize
+            and isinstance(field.serializer_class, type)
+            and issubclass(field.serializer_class, MemoizedRepresentationMixin)
+            and serializer_kwargs.get('read_only')
+            and not serializer_kwargs.get('many')
+        )
 
     def build_relational_field(self, field_name, relation_info):
         """Handle a special case where an OptionalField shadows a model relation."""
-        if field_name in self.optional_fields:
-            if field := self.build_optional_field(field_name):
-                return field
+        if _fields := self.optional_fields:
+            if field_name in _fields:
+                if field := self.build_optional_field(field_name):
+                    return field
 
         return super().build_relational_field(field_name, relation_info)
 
     def build_property_field(self, field_name, model_class):
         """Handle a special case where an OptionalField shadows a model property."""
-        if field_name in self.optional_fields:
-            if field := self.build_optional_field(field_name):
-                return field
+        if _fields := self.optional_fields:
+            if field_name in _fields:
+                if field := self.build_optional_field(field_name):
+                    return field
 
         return super().build_property_field(field_name, model_class)
 
@@ -375,6 +530,66 @@ class FilterableSerializerMixin:
             queryset = queryset.prefetch_related(*list(self.prefetch_list))
 
         return queryset
+
+
+class MemoizedRepresentationMixin:
+    """Serialize each related object once per list response, rather than once per row.
+
+    A nested "detail" serializer (e.g. `part_detail` on a StockItem list) is evaluated
+    once for every row of the parent list, even though many rows typically reference
+    the same related object. With memoization enabled, the representation of each
+    related object is computed once and reused for every other row which references it.
+
+    By default, memoization is enabled for any read-only serializer which is nested
+    directly as a field of another serializer (i.e. not `many=True`). This covers both
+    declared fields (e.g. `created_by = UserSerializer(read_only=True)`) and
+    `OptionalField` serializers. Pass `memoize=True` or `memoize=False` to override this
+    (for an `OptionalField`, set `OptionalField.memoize`).
+
+    Memoization is only correct where the nested output depends on nothing but the
+    related instance (and request-level state such as the requesting user) - never on
+    the parent row. Opt out with `memoize=False` where that does not hold.
+
+    The cache lives in the root serializer's context, so it is discarded at the end of
+    the request. It is keyed by the nested field instance and the related object's
+    model and pk, so the same serializer class nested twice with different options
+    never shares entries. Memoization applies only below a list (`many=True`) root
+    serializer.
+    """
+
+    MEMOIZE_KWARG = 'memoize'
+    MEMOIZE_CONTEXT_KEY = '_memoized_representations'
+
+    def __init__(self, *args, **kwargs):
+        """Extract the 'memoize' flag before the serializer is initialized.
+
+        None (the default) means that the decision is made when the serializer is bound.
+        """
+        self.memoize = kwargs.pop(self.MEMOIZE_KWARG, None)
+        super().__init__(*args, **kwargs)
+
+    def bind(self, field_name, parent):
+        """Enable memoization by default for a read-only, single-object nested field."""
+        super().bind(field_name, parent)
+
+        if self.memoize is None:
+            self.memoize = self.read_only and isinstance(parent, serializers.Serializer)
+
+    def to_representation(self, instance):
+        """Return the cached representation for this instance, if available."""
+        pk = getattr(instance, 'pk', None) if self.memoize else None
+
+        if pk is None or not isinstance(self.root, serializers.ListSerializer):
+            return super().to_representation(instance)
+
+        cache = self.context.setdefault(self.MEMOIZE_CONTEXT_KEY, {})
+        key = (id(self), type(instance), pk)
+
+        if (data := cache.get(key)) is None:
+            data = cache[key] = super().to_representation(instance)
+
+        # Shallow copy, so that one row's output can be modified without affecting others
+        return dict(data)
 
 
 @dataclass
@@ -706,12 +921,15 @@ class DependentField(serializers.Field):
         return None
 
 
-class InvenTreeModelSerializer(serializers.ModelSerializer):
+class InvenTreeModelSerializer(
+    MemoizedRepresentationMixin, serializers.ModelSerializer
+):
     """Inherits the standard Django ModelSerializer class, but also ensures that the underlying model class data are checked on validation."""
 
     # Switch out URLField mapping
     serializer_field_mapping = {
         **serializers.ModelSerializer.serializer_field_mapping,
+        models.JSONField: InvenTreeRestJSONField,
         models.URLField: InvenTreeRestURLField,
         InvenTreeURLField: InvenTreeRestURLField,
     }
@@ -911,7 +1129,27 @@ class InvenTreeAttachmentSerializerField(serializers.FileField):
         if not value:
             return None
 
-        return default_storage.url(str(value))
+        return get_media_url(str(value))
+
+
+class InvenTreeThumbnailField(serializers.CharField):
+    """Read-only field which renders the thumbnail URL for a model instance.
+
+    The instance must implement get_thumbnail_url() (e.g. InvenTreeImageMixin).
+
+    Note: This is more efficient than CharField(source='get_thumbnail_url'),
+    as DRF inspects the signature of a callable source for every serialized row.
+    """
+
+    def __init__(self, **kwargs):
+        """Initialize the field as read-only, sourced from the instance itself."""
+        kwargs['source'] = '*'
+        kwargs['read_only'] = True
+        super().__init__(**kwargs)
+
+    def to_representation(self, value):
+        """Return the thumbnail URL for the provided instance."""
+        return value.get_thumbnail_url()
 
 
 class InvenTreeImageSerializerField(serializers.ImageField):
@@ -925,7 +1163,7 @@ class InvenTreeImageSerializerField(serializers.ImageField):
         if not value:
             return None
 
-        return default_storage.url(str(value))
+        return get_media_url(str(value))
 
 
 class InvenTreeDecimalField(serializers.FloatField):
@@ -1202,7 +1440,7 @@ def apply_duplicate_copy_options(
     at each call site rather than a new copy-pasted `if duplicate.get(...): instance.copy_..._
     from(...)` block. Any duplicate flag whose target method doesn't follow the
     copy_<x>_from() naming convention (e.g. Part's copy_bom/copy_image/copy_tests, or
-    StockItem's copy_history/copy_tests) must still be handled separately by the caller.
+    StockItem's copy_tests) must still be handled separately by the caller.
 
     Arguments:
         instance: The newly created instance to copy data onto

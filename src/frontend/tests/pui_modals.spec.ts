@@ -1,7 +1,6 @@
 import { systemKey, test } from './baseFixtures.js';
 import { adminuser } from './defaults.js';
 import { doCachedLogin } from './login.js';
-import { setPluginState } from './settings.js';
 
 test('Modals - Admin', async ({ browser }) => {
   const page = await doCachedLogin(browser, {
@@ -27,7 +26,8 @@ test('Modals - Admin', async ({ browser }) => {
     .click();
   await page.getByText('License Information').first().waitFor();
   await page.getByRole('tab', { name: 'backend Packages' }).click();
-  await page.getByRole('button', { name: 'Babel BSD License' }).click();
+  // Package metadata changed in babel 2.19 ("Babel BSD License" -> "babel BSD-3-Clause")
+  await page.getByRole('button', { name: /^babel BSD/i }).click();
   await page
     .getByText('by the Babel Team, see AUTHORS for more information')
     .waitFor();
@@ -54,8 +54,7 @@ test('Modals - Admin', async ({ browser }) => {
 });
 
 test('Spotlight - Check Actions', async ({ browser }) => {
-  // Enable the UI sample plugin
-  await setPluginState({ plugin: 'sampleui', state: true });
+  // Note: the SampleUI plugin is enabled globally, see global-setup.ts
 
   const page = await doCachedLogin(browser);
 
@@ -109,9 +108,9 @@ test('Spotlight - No Keys', async ({ browser }) => {
   await page.getByText('About').first().waitFor();
 
   await page
-    .getByRole('button', { name: 'Notifications', exact: true })
+    .getByRole('link', { name: 'Notifications', exact: true })
     .waitFor();
-  await page.getByRole('button', { name: 'Dashboard', exact: true }).waitFor();
+  await page.getByRole('link', { name: 'Dashboard', exact: true }).waitFor();
 
   // close the nav
   await page.keyboard.press('Escape');

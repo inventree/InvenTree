@@ -18,23 +18,26 @@ from django.template.exceptions import TemplateDoesNotExist, TemplateSyntaxError
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import override
 
 import structlog
 from pypdf import PdfWriter
 
+import common.validators
 import InvenTree.exceptions
 import InvenTree.helpers
-import InvenTree.models
 import InvenTree.ready
 import report.helpers
 import report.validators
+from common.locales import regional_locale_context
 from common.models import DataOutput, RenderChoices, UpdatedUserMixin
+from common.notifications import get_user_language
 from common.settings import get_global_setting
 from company.models import Company
+from generic.models.base import InvenTreeMetadataModel
 from InvenTree.helpers_model import get_base_url
-from InvenTree.models import MetadataMixin
-from plugin import InvenTreePlugin, PluginMixinEnum
-from plugin.registry import registry
+from plugin import InvenTreePlugin, PluginMixinEnum, registry
+from report.security import restricted_db_access
 
 try:
     from weasyprint import HTML
@@ -203,9 +206,7 @@ class ReportContextExtension(TypedDict):
     merge: bool
 
 
-class ReportTemplateBase(
-    MetadataMixin, UpdatedUserMixin, InvenTree.models.InvenTreeModel
-):
+class ReportTemplateBase(UpdatedUserMixin, InvenTreeMetadataModel):
     """Base class for reports, labels."""
 
     class ModelChoices(RenderChoices):
@@ -258,7 +259,14 @@ class ReportTemplateBase(
     def generate_filename(self, context, **kwargs) -> str:
         """Generate a filename for this report."""
         template_string = Template(self.filename_pattern)
-        return template_string.render(Context(context))
+
+        user = context.get('user')
+        with (
+            regional_locale_context(user),
+            override(get_user_language(user)),
+            restricted_db_access(),
+        ):
+            return template_string.render(Context(context))
 
     def get_template_content(self) -> str:
         """Load template file content directly from storage backend.
@@ -339,15 +347,21 @@ class ReportTemplateBase(
         if context is None:
             context = self.get_context(instance, **kwargs)
 
-        try:
-            return render_to_string(self.template_name, context)
-        except TemplateDoesNotExist:
-            content = self.get_template_content()
-            from django.template import engines
+        user = kwargs.get('user') or context.get('user')
+        with (
+            regional_locale_context(user),
+            override(get_user_language(user)),
+            restricted_db_access(),
+        ):
+            try:
+                return render_to_string(self.template_name, context)
+            except TemplateDoesNotExist:
+                content = self.get_template_content()
+                from django.template import engines
 
-            engine = engines['django']
-            template = engine.from_string(content)
-            return template.render(context)
+                engine = engines['django']
+                template = engine.from_string(content)
+                return template.render(context)
 
     def render(
         self, instance: models.Model, context: Optional[dict] = None, **kwargs
@@ -477,7 +491,10 @@ class ReportTemplate(TemplateUploadMixin, ReportTemplateBase):
         upload_to=rename_template,
         verbose_name=_('Template'),
         help_text=_('Template file'),
-        validators=[FileExtensionValidator(allowed_extensions=['html', 'htm'])],
+        validators=[
+            FileExtensionValidator(allowed_extensions=['html', 'htm']),
+            common.validators.validate_uploaded_file,
+        ],
     )
 
     page_size = models.CharField(
@@ -811,7 +828,10 @@ class LabelTemplate(TemplateUploadMixin, ReportTemplateBase):
         upload_to=rename_template,
         verbose_name=_('Template'),
         help_text=_('Template file'),
-        validators=[FileExtensionValidator(allowed_extensions=['html', 'htm'])],
+        validators=[
+            FileExtensionValidator(allowed_extensions=['html', 'htm']),
+            common.validators.validate_uploaded_file,
+        ],
     )
 
     width = models.FloatField(
@@ -959,7 +979,10 @@ class ReportSnippet(TemplateUploadMixin, models.Model):
         upload_to=rename_template,
         verbose_name=_('Snippet'),
         help_text=_('Report snippet file'),
-        validators=[FileExtensionValidator(allowed_extensions=['html', 'htm'])],
+        validators=[
+            FileExtensionValidator(allowed_extensions=['html', 'htm']),
+            common.validators.validate_uploaded_file,
+        ],
     )
 
     description = models.CharField(
@@ -985,6 +1008,7 @@ class ReportAsset(TemplateUploadMixin, models.Model):
         upload_to=rename_template,
         verbose_name=_('Asset'),
         help_text=_('Report asset file'),
+        validators=[common.validators.validate_uploaded_file],
     )
 
     # Asset description (user facing string, not used internally)

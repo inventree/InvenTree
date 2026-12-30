@@ -1,3 +1,4 @@
+import { ModelFeature } from '@lib/enums/ModelFeature';
 import { t } from '@lingui/core/macro';
 import {
   Group,
@@ -33,9 +34,10 @@ import {
 import { apiUrl } from '@lib/functions/Api';
 import type { ApiFormFieldType } from '@lib/types/Forms';
 import { IconPlus } from '@tabler/icons-react';
-import type { NavigateFunction } from 'react-router-dom';
+import type { NavigateFunction } from 'react-router';
 import { useApi } from '../../../contexts/ApiContext';
 import { useCreateApiFormModal } from '../../../hooks/UseForm';
+import { useModelFeatures } from '../../../states/ModelFeatureState';
 import {
   useGlobalSettingsState,
   useUserSettingsState
@@ -77,9 +79,11 @@ function RelatedModelFieldComponent({
     fetchSingleField(pk);
   }
 
-  // Handle condition where the form is rebuilt dynamically
+  // Handle condition where the form is rebuilt dynamically.
+  // Only restore when the value has been lost (undefined) -
+  // an explicit null means the field was intentionally cleared.
   useEffect(() => {
-    const value = field.value || pk;
+    const value = field.value === undefined ? pk : field.value;
     if (value && value != form.getValues()[fieldName]) {
       form.setValue(fieldName, value);
     }
@@ -173,9 +177,11 @@ function RelatedModelFieldComponent({
     return false;
   }, [definition.addCreateFields, modelInfo]);
 
+  const modelFeatures = useModelFeatures(definition.model);
+
   // Determine whether a barcode field should be added
   const addBarcodeField: boolean = useMemo(() => {
-    if (!modelInfo || !modelInfo.supports_barcode) {
+    if (!modelInfo || !modelFeatures.includes(ModelFeature.barcode)) {
       return false;
     }
 
@@ -188,7 +194,7 @@ function RelatedModelFieldComponent({
     }
 
     return true;
-  }, [globalSettings, userSettings, modelInfo]);
+  }, [modelFeatures, globalSettings, userSettings, modelInfo]);
 
   // Callback function to handle barcode scan results
   const onBarcodeScan = useCallback(
@@ -297,6 +303,13 @@ function RelatedModelFieldComponent({
   useEffect(() => {
     // If the value is unchanged, do nothing
     if (field.value === pk) return;
+
+    // Field value has been explicitly cleared (e.g. via form.setValue)
+    if (field.value === null || field.value === '') {
+      requestedIdRef.current = null;
+      setPk(null);
+      return;
+    }
 
     const id = pk || field.value;
 
@@ -589,12 +602,12 @@ function InlineCreateButton({
   modelInfo,
   form,
   setValue
-}: {
+}: Readonly<{
   definition: ApiFormFieldType;
   modelInfo: TranslatableModelInformationInterface;
   form: UseFormReturn<FieldValues, any, FieldValues>;
   setValue: (value: number) => void;
-}): ReactNode {
+}>): ReactNode {
   const relatedInitialData = useMemo(
     () => calculateModalData(definition, form),
     [definition.filters, definition.addCreateFields, form]

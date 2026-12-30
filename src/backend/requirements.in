@@ -4,12 +4,13 @@ blessed                                 # CLI for Q Monitor
 cryptography                            # Core cryptographic functionality
 django-anymail[amazon_ses,postal]       # Email backend for various providers
 django-allauth[mfa,socialaccount,saml,openid,headless]   # SSO for external providers via OpenID
+django-auditlog>=3.4.2,<4               # Model change history / audit log
 django-cleanup                          # Automated deletion of old / unused uploaded files
 django-cors-headers                     # CORS headers extension for DRF
 django-dbbackup                         # Backup / restore of database and media files
 django-error-report-2                   # Error report viewer for the admin interface
 django-filter                           # Extended filtering options
-django-fsm-2                            # Finite state machine for Django models
+django-fsm-2<4.3.0                      # Finite state machine for Django models
 django-flags                            # Feature flags
 django-ical                             # iCal export for calendar views
 django-maintenance-mode                 # Shut down application while reloading etc.
@@ -42,7 +43,7 @@ nh3                                     # HTML sanitization (replaces bleach)
 pdf2image                               # PDF to image conversion
 pillow                                  # Image manipulation
 pint                                    # Unit conversion
-pip-licenses                            # License information for installed packages
+pip-licenses<6.0                        # License information for installed packages
 ppf.datamatrix                          # Data Matrix barcode generator
 pypdf                                   # PDF manipulation tools
 python-barcode[images]                  # Barcode generator
@@ -51,7 +52,7 @@ pyyaml                                  # YAML parsing
 qrcode[pil]                             # QR code generator
 rapidfuzz                               # Fuzzy string matching
 scim2-models                            # SCIM 2.0 schema / protocol models, used for the SCIM provisioning endpoint
-sentry-sdk                              # Error reporting (optional)
+sentry-sdk<3.0                          # Error reporting (optional)
 setuptools                              # Standard dependency
 tablib[xls,xlsx,yaml]                   # Support for XLS and XLSX formats
 tqdm                                    # Progress bars for CLI

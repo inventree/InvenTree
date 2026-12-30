@@ -16,16 +16,23 @@ from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
 from taggit.models import Tag
 
+import common.admin_messages
 import common.filters
 import common.models as common_models
 import common.validators
 import generic.states.custom
+from generic.modelfeatures import get_model_feature_toggle, get_model_features
+from generic.models.modelmixins import (
+    InvenTreeAttachmentMixin,
+    InvenTreeLockableMixin,
+    InvenTreeNoteMixin,
+    InvenTreeParameterMixin,
+)
 from importer.registry import register_importer
 from InvenTree.apps import DEFAULT_OIDC_APP_ID
 from InvenTree.helpers import get_objectreference
 from InvenTree.helpers_model import construct_absolute_url
 from InvenTree.mixins import DataImportExportSerializerMixin
-from InvenTree.models import InvenTreeNoteMixin, InvenTreeParameterMixin
 from InvenTree.serializers import (
     ContentTypeField,
     FilterableSerializerMixin,
@@ -125,6 +132,10 @@ class SettingsSerializer(InvenTreeModelSerializer):
 
     typ = serializers.CharField(read_only=True)
 
+    protected = serializers.BooleanField(
+        read_only=True, help_text=_('Indicates if the value of this setting is hidden')
+    )
+
     confirm = serializers.BooleanField(
         read_only=True,
         help_text=_('Indicates if changing this setting requires confirmation'),
@@ -183,6 +194,7 @@ class GlobalSettingsSerializer(SettingsSerializer):
             'api_url',
             'typ',
             'read_only',
+            'protected',
             'confirm',
             'confirm_text',
             'flags',
@@ -230,6 +242,7 @@ class UserSettingsSerializer(SettingsSerializer):
             'model_filters',
             'api_url',
             'typ',
+            'protected',
             'confirm',
             'confirm_text',
             'flags',
@@ -281,6 +294,7 @@ class GenericReferencedSettingSerializer(SettingsSerializer):
                 'typ',
                 'units',
                 'required',
+                'protected',
                 'confirm',
                 'confirm_text',
                 'flags',
@@ -506,6 +520,31 @@ class CustomStateSerializer(DataImportExportSerializerMixin, InvenTreeModelSeria
     )
 
 
+class AdminMessageSerializer(serializers.Serializer):
+    """Serializer for a (read-only) staff-facing system message.
+
+    Instances are common.admin_messages.AdminMessage dataclass objects.
+    """
+
+    key = serializers.CharField(read_only=True)
+    title = serializers.CharField(read_only=True)
+    message = serializers.CharField(read_only=True)
+    classifier = serializers.ChoiceField(
+        read_only=True,
+        choices=[
+            (c.value, c.value) for c in common.admin_messages.AdminMessageClassifier
+        ],
+    )
+    code = serializers.CharField(read_only=True, allow_null=True)
+    plugin = serializers.CharField(read_only=True, allow_null=True)
+
+
+class AdminMessageListSerializer(serializers.Serializer):
+    """Serializer for the staff-only system messages endpoint."""
+
+    messages = AdminMessageSerializer(many=True, read_only=True)
+
+
 class FlagSerializer(serializers.Serializer):
     """Serializer for feature flags."""
 
@@ -528,7 +567,7 @@ class FlagSerializer(serializers.Serializer):
         return data
 
 
-class ContentTypeSerializer(serializers.Serializer):
+class ContentTypeSerializer(FilterableSerializerMixin, serializers.ModelSerializer):
     """Serializer for ContentType models."""
 
     pk = serializers.IntegerField(read_only=True)
@@ -537,15 +576,57 @@ class ContentTypeSerializer(serializers.Serializer):
     app_labeled_name = serializers.CharField(read_only=True)
     is_plugin = serializers.SerializerMethodField('get_is_plugin', read_only=True)
 
+    features = OptionalField(
+        serializer_class=serializers.SerializerMethodField,
+        serializer_kwargs={'read_only': True},
+        default_include=False,
+        filter_name='features',
+    )
+
+    role = OptionalField(
+        serializer_class=serializers.SerializerMethodField,
+        serializer_kwargs={'read_only': True},
+        default_include=False,
+        filter_name='features',
+    )
+
+    feature_setting = OptionalField(
+        serializer_class=serializers.SerializerMethodField,
+        serializer_kwargs={'read_only': True},
+        default_include=False,
+        filter_name='features',
+    )
+
     class Meta:
         """Meta options for ContentTypeSerializer."""
 
         model = ContentType
-        fields = ['pk', 'app_label', 'model', 'app_labeled_name', 'is_plugin']
+        fields = [
+            'pk',
+            'app_label',
+            'model',
+            'app_labeled_name',
+            'is_plugin',
+            'features',
+            'role',
+            'feature_setting',
+        ]
 
     def get_is_plugin(self, obj) -> bool:
         """Return True if the model is a plugin model."""
         return obj.app_label in plugin_registry.installed_apps
+
+    def get_features(self, obj) -> list[str]:
+        """Return the list of generic features supported by this model type."""
+        return get_model_features(obj.model_class())
+
+    def get_role(self, obj) -> str | None:
+        """Return the feature-toggled role which owns this model, if any."""
+        return get_model_feature_toggle(obj.model_class())[0]
+
+    def get_feature_setting(self, obj) -> str | None:
+        """Return the global setting which switches this model's module on/off."""
+        return get_model_feature_toggle(obj.model_class())[1]
 
 
 @register_importer()
@@ -777,8 +858,41 @@ class FailedTaskSerializer(InvenTreeModelSerializer):
     result = serializers.CharField()
 
 
+class ImmutableOwnerMixin:
+    """Serializer mixin which makes the "owner" fields of a generic relation read-only on update.
+
+    Attachment, Note and Parameter instances are linked to an "owner" model instance
+    via (model_type, model_id). These fields may be set when the instance is created,
+    but cannot be changed afterwards. Allowing them to change would allow a user to
+    edit and relocate an object away from an owner which they do not have permission
+    to modify (only the destination owner would be checked).
+
+    On update, any values provided for these fields are ignored.
+    """
+
+    # Fields which are writable on create, but read-only on update
+    IMMUTABLE_FIELDS: tuple[str, ...] = ('model_type', 'model_id')
+
+    def get_fields(self):
+        """Mark the immutable fields as read-only when updating an existing instance."""
+        fields = super().get_fields()
+
+        if self.instance is not None:
+            for name in self.IMMUTABLE_FIELDS:
+                if field := fields.get(name):
+                    field.read_only = True
+                    field.required = False
+                    # A read-only field with a default would still be "written" on update
+                    field.default = serializers.empty
+
+        return fields
+
+
 class AttachmentSerializer(
-    FilterableSerializerMixin, InvenTreeTaggitSerializer, InvenTreeModelSerializer
+    ImmutableOwnerMixin,
+    FilterableSerializerMixin,
+    InvenTreeTaggitSerializer,
+    InvenTreeModelSerializer,
 ):
     """Serializer class for the Attachment model."""
 
@@ -847,8 +961,6 @@ class AttachmentSerializer(
 
     def save(self, **kwargs):
         """Override the save method to handle the model_type field."""
-        from InvenTree.models import InvenTreeAttachmentMixin
-
         model_type = self.validated_data.get('model_type', None)
 
         if model_type is None and self.instance:
@@ -900,7 +1012,7 @@ def check_model_change_permission(
         raise PermissionDenied(permission_error_msg)
 
 
-def check_note_change_permission(user, *, template, model_type):
+def check_note_change_permission(user, *, template, model_type, model_id=None):
     """Check whether a user is permitted to create, edit or delete a note.
 
     Shared between NoteSerializer.save() (create/update) and NoteDetail's
@@ -926,9 +1038,21 @@ def check_note_change_permission(user, *, template, model_type):
         _('User does not have permission to create or edit notes for this model'),
     )
 
+    if issubclass(target_model_class, InvenTreeLockableMixin) and (
+        target_model_class.check_pk_locked(model_id)
+    ):
+        raise PermissionDenied(
+            _('Notes cannot be changed, as the linked item is locked')
+        )
 
-class NoteSerializer(FilterableSerializerMixin, InvenTreeModelSerializer):
+
+class NoteSerializer(
+    ImmutableOwnerMixin, FilterableSerializerMixin, InvenTreeModelSerializer
+):
     """Serializer for the Note model."""
+
+    # A note cannot be converted to (or from) a template after creation
+    IMMUTABLE_FIELDS = ('model_type', 'model_id', 'template')
 
     class Meta:
         """Meta options for NoteSerializer."""
@@ -986,7 +1110,12 @@ class NoteSerializer(FilterableSerializerMixin, InvenTreeModelSerializer):
             self.instance and self.instance.model_type
         )
 
-        check_note_change_permission(user, template=is_template, model_type=model_type)
+        model_id = self.validated_data.get(
+            'model_id', getattr(self.instance, 'model_id', None)
+        )
+        check_note_change_permission(
+            user, template=is_template, model_type=model_type, model_id=model_id
+        )
 
         return super().save(updated_by=user, **kwargs)
 
@@ -1053,7 +1182,10 @@ class ParameterTemplateSerializer(
 
 @register_importer()
 class ParameterSerializer(
-    FilterableSerializerMixin, DataImportExportSerializerMixin, InvenTreeModelSerializer
+    ImmutableOwnerMixin,
+    FilterableSerializerMixin,
+    DataImportExportSerializerMixin,
+    InvenTreeModelSerializer,
 ):
     """Serializer for the Parameter model."""
 
@@ -1109,7 +1241,7 @@ class ParameterSerializer(
         mixin_class=InvenTreeParameterMixin,
         choices=common.validators.parameter_model_options,
         label=_('Model Type'),
-        default='',
+        required=True,
         allow_null=False,
     )
 
@@ -1312,6 +1444,10 @@ class InstanceInfoSerializer(serializers.Serializer):
         read_only=True,
     )
 
+    locked = serializers.BooleanField(
+        label=_('Locked'), read_only=True, allow_null=True
+    )
+
 
 class OAuth2ApplicationSerializer(serializers.ModelSerializer):
     """Serializer for OAuth2 application records."""
@@ -1364,3 +1500,68 @@ class OAuth2ApplicationSerializer(serializers.ModelSerializer):
         else:
             data.pop('client_secret', None)
         return data
+
+
+class ApiCallRecordSerializer(InvenTreeModelSerializer):
+    """Serializer for a recorded API call (list view - without headers and content)."""
+
+    class Meta:
+        """Metaclass options for ApiCallRecordSerializer."""
+
+        model = common_models.ApiCallRecord
+
+        fields = [
+            'pk',
+            'plugin',
+            'key',
+            'method',
+            'url',
+            'status',
+            'status_code',
+            'error',
+            'duration_ms',
+            'attempts',
+            'user',
+            'username',
+            'created',
+        ]
+
+        read_only_fields = fields
+
+    username = serializers.CharField(
+        source='user.username', read_only=True, allow_null=True, default=None
+    )
+
+
+class ApiCallRecordDetailSerializer(ApiCallRecordSerializer):
+    """Serializer for a recorded API call (detail view - including headers and content)."""
+
+    class Meta(ApiCallRecordSerializer.Meta):
+        """Metaclass options for ApiCallRecordDetailSerializer."""
+
+        fields = [
+            *ApiCallRecordSerializer.Meta.fields,
+            'request_headers',
+            'request_body',
+            'response_headers',
+            'response_body',
+            'content_type',
+        ]
+
+        read_only_fields = fields
+
+
+class ApiCallSummarySerializer(serializers.Serializer):
+    """Summary of recorded API calls (e.g. for a single plugin)."""
+
+    total = serializers.IntegerField(read_only=True)
+    failed = serializers.IntegerField(read_only=True)
+    recent_total = serializers.IntegerField(
+        read_only=True, help_text=_('Calls in the last 24 hours')
+    )
+    recent_failed = serializers.IntegerField(
+        read_only=True, help_text=_('Failed calls in the last 24 hours')
+    )
+    last_call = serializers.DateTimeField(read_only=True, allow_null=True)
+    last_success = serializers.DateTimeField(read_only=True, allow_null=True)
+    last_failure = serializers.DateTimeField(read_only=True, allow_null=True)

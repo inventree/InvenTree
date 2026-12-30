@@ -18,19 +18,37 @@ The *In Stock* quantity represents the total number of items physically present 
 
 For example, if a stock item has a quantity of 100, it means there are 100 units of that part physically present in the specified location.
 
+#### Stock Which Is Not "In Stock"
+
+Not every stock item counts towards the *In Stock* quantity. A stock item is **not** considered to be *in stock* if any of the following apply:
+
+- Its [status](./status.md) is not one of the *available* status codes (for example, *Destroyed*, *Lost* or *Quarantined*)
+- Its quantity is zero
+- It has been assigned to a customer, or shipped against a sales order
+- It is [installed](./tracking.md#installed-stock-items) inside another stock item
+- It has been consumed by a build order
+- It is a build output which is still in production
+- It is located in a stock location which is marked as [Exclude from Stock](./index.md#exclude-from-stock)
+
+Stock items which are not *in stock* are not counted towards the stock levels of the part, and cannot be allocated to orders.
+
+When calculating the total stock for a [template part](../part/template.md), stock for all of its variant parts is included.
+
 ### Allocated
 
 The *Allocated* quantity indicates the number of stock items that have been reserved for specific orders, builds, or other commitments. This number is specified against each stock item when it is allocated.
 
-Note that the *Allocated* quantity is always less than or equal to the *In Stock* quantity.
+For example, if a stock item has an *In Stock* quantity of 100, and 30 units have been allocated to fulfill orders, then the *Allocated* quantity is 30. In this case the *In Stock* quantity remains 100, until the allocated quantity is actually consumed.
 
-For example, if a stock item has an *In Stock* quantity of 100, and 30 units have been allocated to fulfill orders, then the *Allocated* quantity is 30. In this case the *In Stock* quantity remains 100, until the alloacted quantity is actually consumed.
+The *Allocated* quantity is normally less than or equal to the *In Stock* quantity. However, it is possible for a stock item to become *over-allocated* - for example, if the stock quantity is reduced by a [stock count](./adjust.md#count-stock) after the stock has been allocated. In this case, the *Allocated* quantity is greater than the *In Stock* quantity.
 
 ### Available
 
 The *Available* quantity for a given stock item is the difference between the *In Stock* quantity and the *Allocated* quantity.
 
 For example, if a stock item has an *In Stock* quantity of 100, and 30 units have been allocated, then the *Available* quantity is 70.
+
+The *Available* quantity is never less than zero. If a stock item is over-allocated, the *Available* quantity is zero.
 
 ## Consumed or Depleted Stock
 
@@ -39,6 +57,18 @@ Once allocated stock quantities are consumed (e.g. when fulfilling an order or c
 ### Delete on Deplete
 
 Stock items can be designated with the `Delete on Deplete` flag. When this flag is set, if the stock quantity of the item reaches zero, the stock item will be automatically deleted from the system.
+
+The default value of this flag for new stock items is set by the {{ globalsetting("STOCK_DELETE_DEPLETED_DEFAULT", short=True) }} setting.
+
+A depleted stock item is **not** deleted (even if the flag is set) if:
+
+- The stock item is serialized (serialized stock items are never deleted on depletion)
+- Other stock items are installed inside it
+- It has been assigned to a sales order
+- It is allocated to a build order, or has active allocations against a sales order or transfer order
+- It is referenced by a return order line item
+
+In these cases, the stock item is retained with a quantity of zero.
 
 ## Part Stock Levels
 

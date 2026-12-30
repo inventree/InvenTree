@@ -25,7 +25,8 @@ import {
 } from '@tabler/icons-react';
 import type { DataTableRowExpansionProps } from 'mantine-datatable';
 import { useCallback, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
+import { RenderPart } from '../../components/render/Part';
 import {
   BooleanColumn,
   CategoryColumn,
@@ -45,6 +46,7 @@ import RowExpansionIcon from '../../components/tables/RowExpansionIcon';
 import { TableHoverCard } from '../../components/tables/TableHoverCard';
 import OrderPartsWizard from '../../components/wizards/OrderPartsWizard';
 import {
+  isLineConsumable,
   useAllocateStockToBuildForm,
   useBuildAutoAllocateFields,
   useBuildOrderFields,
@@ -60,13 +62,11 @@ import useStatusCodes from '../../hooks/UseStatusCodes';
 import { useUserState } from '../../states/UserState';
 
 /**
- * Return true if the given build line record is "effectively consumable" -
- * i.e. either the BOM line itself, or the underlying part, is marked as consumable.
+ * Return the quantity of a BOM item required for a single assembly,
+ * accounting for the piece count (total material = quantity x piece_count).
  */
-function isLineConsumable(record: any): boolean {
-  return (
-    !!record?.bom_item_detail?.consumable || !!record?.part_detail?.consumable
-  );
+export function bomUnitQuantity(bom_item: any): number {
+  return Number(bom_item?.quantity ?? 0) * Number(bom_item?.piece_count ?? 1);
 }
 
 function allocationPartDiffers(allocation: any, bomPartId: number): boolean {
@@ -281,6 +281,11 @@ export default function BuildLineTable({
         description: t`Show tracked lines`
       },
       {
+        name: 'has_substitutes',
+        label: t`Has Substitutes`,
+        description: t`Show items which have substitute parts`
+      },
+      {
         name: 'on_order',
         label: t`On Order`,
         description: t`Show items with stock on order`
@@ -442,6 +447,28 @@ export default function BuildLineTable({
         hidden: hasOutput,
         defaultVisible: false
       }),
+      {
+        accessor: 'substitutes',
+        title: t`Substitutes`,
+        hidden: hasOutput,
+        defaultVisible: false,
+        filter: ['has_substitutes'],
+        render: (record: any) => {
+          const substitutes = record.substitutes ?? [];
+
+          return substitutes.length > 0 ? (
+            <TableHoverCard
+              value={<Text>{substitutes.length}</Text>}
+              title={t`Substitutes`}
+              extra={substitutes.map((sub: any) => (
+                <RenderPart key={sub.pk} instance={sub.part_detail} />
+              ))}
+            />
+          ) : (
+            <YesNoButton value={false} />
+          );
+        }
+      },
       BooleanColumn({
         accessor: 'bom_item_detail.inherited',
         ordering: 'inherited',
@@ -465,7 +492,9 @@ export default function BuildLineTable({
         render: (record: any) => {
           return (
             <Group justify='space-between' wrap='nowrap'>
-              <Text>{record.bom_item_detail?.quantity}</Text>
+              <Text>
+                {formatDecimal(bomUnitQuantity(record.bom_item_detail))}
+              </Text>
               {record?.part_detail?.units && (
                 <Text size='xs'>[{record.part_detail.units}]</Text>
               )}
@@ -581,7 +610,7 @@ export default function BuildLineTable({
 
           if (output?.pk) {
             // If an output is specified, we show the allocated quantity for that output
-            required = record.bom_item_detail?.quantity;
+            required = bomUnitQuantity(record.bom_item_detail);
           }
 
           if (allocated <= 0 && required <= 0) {
@@ -960,13 +989,7 @@ export default function BuildLineTable({
         color='blue'
         tooltip={t`Order Parts`}
         onClick={() => {
-          setPartsToOrder(
-            table.selectedRecords
-              .filter(
-                (r) => r.part_detail?.purchaseable && r.part_detail?.active
-              )
-              .map((r) => r.part_detail)
-          );
+          setPartsToOrder(table.selectedRecords.map((r) => r.part_detail));
           orderPartsWizard.openWizard();
         }}
       />,
@@ -978,17 +1001,7 @@ export default function BuildLineTable({
         disabled={!table.hasSelectedRecords}
         color='green'
         onClick={() => {
-          let rows = table.selectedRecords
-            .filter((r) => r.allocatedQuantity < r.requiredQuantity)
-            .filter((r) => !isLineConsumable(r));
-
-          if (hasOutput) {
-            rows = rows.filter((r) => r.trackable);
-          } else {
-            rows = rows.filter((r) => !r.trackable);
-          }
-
-          setSelectedRows(rows);
+          setSelectedRows(table.selectedRecords);
           allocateStock.open();
         }}
       />,
@@ -1115,7 +1128,8 @@ export default function BuildLineTable({
             bom_item_detail: true,
             category_detail: true,
             part_detail: true,
-            allocations: true
+            allocations: true,
+            substitutes: true
           },
           tableActions: tableActions,
           tableFilters: tableFilters,

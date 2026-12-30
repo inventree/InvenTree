@@ -11,7 +11,7 @@ import {
   IconTrash
 } from '@tabler/icons-react';
 import { useCallback, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 
 import { ActionButton } from '@lib/components/ActionButton';
 import type { RowAction } from '@lib/components/RowActions';
@@ -270,7 +270,7 @@ export default function PluginListTable() {
   const activatePluginModal = useEditApiFormModal({
     title: activate ? t`Activate Plugin` : t`Deactivate Plugin`,
     url: ApiEndpoints.plugin_activate,
-    pathParams: { key: selectedPluginKey },
+    pathParams: { plugin: selectedPluginKey },
     preFormContent: activateModalContent,
     fetchInitialData: false,
     method: 'PATCH',
@@ -310,7 +310,7 @@ export default function PluginListTable() {
   const uninstallPluginModal = useEditApiFormModal({
     title: t`Uninstall Plugin`,
     url: ApiEndpoints.plugin_uninstall,
-    pathParams: { key: selectedPluginKey },
+    pathParams: { plugin: selectedPluginKey },
     fetchInitialData: false,
     timeout: 30000,
     fields: {

@@ -12,13 +12,10 @@ from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
 
 import structlog
-from djmoney.contrib.exchange.exceptions import MissingRate
-from djmoney.contrib.exchange.models import convert_money
-from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
+from rest_framework.exceptions import PermissionDenied
 from sql_util.utils import SubqueryCount
 
-import common.currency
 import common.filters
 import common.serializers
 import company.models
@@ -29,11 +26,15 @@ import part.filters as part_filters
 import part.helpers as part_helpers
 import stock.models
 import users.models
+import users.permissions
+from common.settings import get_global_setting
 from data_exporter.mixins import DataExportSerializerMixin
 from importer.registry import register_importer
 from InvenTree.mixins import DataImportExportSerializerMixin
 from InvenTree.ready import isGeneratingSchema
 from InvenTree.serializers import OptionalField, TreePathSerializer
+from pricing.models import PartPricing
+from pricing.serializers import PartSalePriceSerializer
 from users.serializers import UserSerializer
 
 from .models import (
@@ -42,10 +43,7 @@ from .models import (
     Part,
     PartCategory,
     PartCategoryParameterTemplate,
-    PartInternalPriceBreak,
-    PartPricing,
     PartRelated,
-    PartSellPriceBreak,
     PartStar,
     PartStocktake,
     PartTest,
@@ -202,6 +200,8 @@ class CategoryTreeSerializer(InvenTree.serializers.InvenTreeModelSerializer):
             'subcategories',
         ]
 
+        read_only_fields = ['pathstring']
+
     subcategories = serializers.IntegerField(label=_('Subcategories'), read_only=True)
 
     icon = serializers.CharField(
@@ -248,52 +248,6 @@ class PartTestTemplateSerializer(
     def annotate_queryset(queryset):
         """Custom query annotations for the PartTestTemplate serializer."""
         return queryset.annotate(results=SubqueryCount('test_results'))
-
-
-@register_importer()
-class PartSalePriceSerializer(
-    InvenTree.serializers.FilterableSerializerMixin,
-    DataImportExportSerializerMixin,
-    InvenTree.serializers.InvenTreeModelSerializer,
-):
-    """Serializer for sale prices for Part model."""
-
-    no_filters = True
-
-    class Meta:
-        """Metaclass defining serializer fields."""
-
-        model = PartSellPriceBreak
-        fields = ['pk', 'part', 'quantity', 'price', 'price_currency']
-
-    quantity = InvenTree.serializers.InvenTreeDecimalField()
-
-    price = InvenTree.serializers.InvenTreeMoneySerializer(allow_null=True)
-
-    price_currency = InvenTree.serializers.InvenTreeCurrencySerializer(
-        help_text=_('Purchase currency of this stock item')
-    )
-
-
-@register_importer()
-class PartInternalPriceSerializer(
-    DataImportExportSerializerMixin, InvenTree.serializers.InvenTreeModelSerializer
-):
-    """Serializer for internal prices for Part model."""
-
-    class Meta:
-        """Metaclass defining serializer fields."""
-
-        model = PartInternalPriceBreak
-        fields = ['pk', 'part', 'quantity', 'price', 'price_currency']
-
-    quantity = InvenTree.serializers.InvenTreeDecimalField()
-
-    price = InvenTree.serializers.InvenTreeMoneySerializer(allow_null=True)
-
-    price_currency = InvenTree.serializers.InvenTreeCurrencySerializer(
-        help_text=_('Purchase currency of this stock item')
-    )
 
 
 class PartThumbSerializer(serializers.Serializer):
@@ -358,6 +312,7 @@ class PartBriefSerializer(
             'salable',
             'testable',
             'trackable',
+            'require_serial',
             'virtual',
             'consumable',
             'units',
@@ -373,7 +328,7 @@ class PartBriefSerializer(
     image = InvenTree.serializers.InvenTreeImageSerializerField(
         read_only=True, allow_null=True
     )
-    thumbnail = serializers.CharField(source='get_thumbnail_url', read_only=True)
+    thumbnail = InvenTree.serializers.InvenTreeThumbnailField()
 
     IPN = serializers.CharField(
         required=False,
@@ -396,6 +351,7 @@ class PartBriefSerializer(
         },
         default_include=True,
         filter_name='pricing',
+        model=PartPricing,
     )
 
     pricing_max = OptionalField(
@@ -407,6 +363,7 @@ class PartBriefSerializer(
         },
         default_include=True,
         filter_name='pricing',
+        model=PartPricing,
     )
 
 
@@ -528,6 +485,7 @@ class DefaultLocationSerializer(InvenTree.serializers.InvenTreeModelSerializer):
 
         model = stock_models.StockLocation
         fields = ['pk', 'name', 'pathstring']
+        read_only_fields = ['pathstring']
 
 
 @register_importer()
@@ -586,6 +544,7 @@ class PartSerializer(
             'thumbnail',
             'testable',
             'trackable',
+            'require_serial',
             'units',
             'variant_of',
             'virtual',
@@ -888,7 +847,7 @@ class PartSerializer(
     image = InvenTree.serializers.InvenTreeImageSerializerField(
         required=False, allow_null=True
     )
-    thumbnail = serializers.CharField(source='get_thumbnail_url', read_only=True)
+    thumbnail = InvenTree.serializers.InvenTreeThumbnailField()
     starred = serializers.SerializerMethodField()
 
     # PrimaryKeyRelated fields (Note: enforcing field type here results in much faster queries, somehow...)
@@ -906,6 +865,7 @@ class PartSerializer(
         },
         default_include=True,
         filter_name='pricing',
+        model=PartPricing,
     )
 
     pricing_max = OptionalField(
@@ -917,6 +877,7 @@ class PartSerializer(
         },
         default_include=True,
         filter_name='pricing',
+        model=PartPricing,
     )
 
     pricing_updated = OptionalField(
@@ -928,6 +889,7 @@ class PartSerializer(
         },
         default_include=True,
         filter_name='pricing',
+        model=PartPricing,
     )
 
     parameters = common.filters.enable_parameters_filter()
@@ -1012,6 +974,56 @@ class PartSerializer(
         allow_blank=False,
     )
 
+    def validate_IPN(self, value):
+        """Ensure that the IPN of an existing part can only be changed if permitted."""
+        part = self.instance
+
+        if isinstance(part, Part) and part.pk:
+            if (value or '') != (part.IPN or '') and not get_global_setting(
+                'PART_ALLOW_EDIT_IPN', True, cache=False
+            ):
+                raise serializers.ValidationError(
+                    _('The IPN of an existing part cannot be changed')
+                )
+
+        return value
+
+    def validate_duplicate(self, duplicate):
+        """Ensure the user has permission to copy the BOM, if requested.
+
+        Copying the BOM creates new BomItem (and substitute) records,
+        which requires the 'bom' role in addition to the 'part' role.
+        """
+        if duplicate and duplicate.get('copy_bom', False):
+            request = self.context.get('request')
+            user = getattr(request, 'user', None)
+
+            if not users.permissions.check_user_role(user, 'bom', 'add'):
+                raise PermissionDenied(
+                    _('You do not have permission to copy the bill of materials')
+                )
+
+        return duplicate
+
+    def validate_initial_stock(self, initial_stock):
+        """Ensure the user has permission to create stock, if requested.
+
+        Creating initial stock generates a new StockItem record,
+        which requires the 'stock' role in addition to the 'part' role.
+
+        Note: No stock is created if the quantity is zero, so no permission is required.
+        """
+        if initial_stock and initial_stock['quantity'] > 0:
+            request = self.context.get('request')
+            user = getattr(request, 'user', None)
+
+            if not users.permissions.check_user_role(user, 'stock', 'add'):
+                raise PermissionDenied(
+                    _('You do not have permission to create initial stock')
+                )
+
+        return initial_stock
+
     def validate_existing_image(self, img):
         """Validate the selected image file."""
         if not img:
@@ -1072,6 +1084,9 @@ class PartSerializer(
             location = initial_stock.get('location', None) or instance.default_location
 
             if quantity > 0:
+                # Initial stock is created without a serial number
+                instance.validate_serial_required(None, field='initial_stock')
+
                 stockitem = stock.models.StockItem(
                     part=instance, quantity=quantity, location=location
                 )
@@ -1308,7 +1323,10 @@ class PartStocktakeSerializer(
             'part_detail',
         ]
 
-        read_only_fields = ['date', 'user']
+        read_only_fields = ['date']
+
+    # Cost fields, which are only available to users with the 'pricing' role
+    PRICING_FIELDS = ('cost_min', 'cost_min_currency', 'cost_max', 'cost_max_currency')
 
     def __init__(self, *args, **kwargs):
         """Custom initialization for PartStocktakeSerializer."""
@@ -1318,6 +1336,32 @@ class PartStocktakeSerializer(
 
         if exclude_pk:
             self.fields.pop('pk', None)
+
+        if not self.can_view_pricing():
+            for field_name in self.PRICING_FIELDS:
+                self.fields.pop(field_name, None)
+
+    def can_view_pricing(self) -> bool:
+        """Determine whether stocktake cost data can be shown to the requesting user.
+
+        Stocktake costs are pricing data, and so are subject to the 'pricing' role
+        (rather than the 'part' role which governs access to stocktake entries).
+
+        If no user can be determined (internal use without a request), the cost
+        fields are retained - any user-facing caller must provide a user.
+        """
+        if isGeneratingSchema():
+            return True
+
+        user = self.get_permission_user()
+
+        if user is None:
+            return True
+
+        from pricing.models import PartPricing
+        from users.permissions import check_user_permission
+
+        return check_user_permission(user, PartPricing, 'view')
 
     quantity = InvenTree.serializers.InvenTreeDecimalField()
 
@@ -1353,15 +1397,6 @@ class PartStocktakeSerializer(
         },
         default_include=False,
     )
-
-    def save(self):
-        """Called when this serializer is saved."""
-        data = self.validated_data
-
-        # Add in user information automatically
-        request = self.context.get('request')
-        data['user'] = request.user if request else None
-        return super().save()
 
 
 class PartStocktakeGenerateSerializer(serializers.Serializer):
@@ -1428,204 +1463,6 @@ class PartStocktakeGenerateSerializer(serializers.Serializer):
     output = common.serializers.DataOutputSerializer(
         read_only=True, many=False, label=_('Output')
     )
-
-
-@extend_schema_field(
-    serializers.CharField(
-        help_text=_('Select currency from available options')
-        + '\n\n'
-        + '\n'.join(
-            f'* `{value}` - {label}'
-            for value, label in common.currency.currency_code_mappings()
-        )
-        + "\n\nOther valid currencies may be found in the 'CURRENCY_CODES' global setting."
-    )
-)
-class PartPricingCurrencySerializer(serializers.ChoiceField):
-    """Serializer to allow annotating the schema to use String on currency fields."""
-
-
-class PartPricingSerializer(InvenTree.serializers.InvenTreeModelSerializer):
-    """Serializer for Part pricing information."""
-
-    class Meta:
-        """Metaclass defining serializer fields."""
-
-        model = PartPricing
-        fields = [
-            'currency',
-            'updated',
-            'scheduled_for_update',
-            'bom_cost_min',
-            'bom_cost_max',
-            'purchase_cost_min',
-            'purchase_cost_max',
-            'internal_cost_min',
-            'internal_cost_max',
-            'supplier_price_min',
-            'supplier_price_max',
-            'variant_cost_min',
-            'variant_cost_max',
-            'override_min',
-            'override_min_currency',
-            'override_max',
-            'override_max_currency',
-            'overall_min',
-            'overall_max',
-            'sale_price_min',
-            'sale_price_max',
-            'sale_history_min',
-            'sale_history_max',
-            'update',
-        ]
-
-    currency = InvenTree.serializers.InvenTreeCurrencySerializer(
-        allow_null=True, read_only=True
-    )
-
-    updated = serializers.DateTimeField(allow_null=True, read_only=True)
-
-    scheduled_for_update = serializers.BooleanField(read_only=True)
-
-    # Custom serializers
-    bom_cost_min = InvenTree.serializers.InvenTreeMoneySerializer(
-        allow_null=True, read_only=True
-    )
-    bom_cost_max = InvenTree.serializers.InvenTreeMoneySerializer(
-        allow_null=True, read_only=True
-    )
-
-    purchase_cost_min = InvenTree.serializers.InvenTreeMoneySerializer(
-        allow_null=True, read_only=True
-    )
-    purchase_cost_max = InvenTree.serializers.InvenTreeMoneySerializer(
-        allow_null=True, read_only=True
-    )
-
-    internal_cost_min = InvenTree.serializers.InvenTreeMoneySerializer(
-        allow_null=True, read_only=True
-    )
-    internal_cost_max = InvenTree.serializers.InvenTreeMoneySerializer(
-        allow_null=True, read_only=True
-    )
-
-    supplier_price_min = InvenTree.serializers.InvenTreeMoneySerializer(
-        allow_null=True, read_only=True
-    )
-    supplier_price_max = InvenTree.serializers.InvenTreeMoneySerializer(
-        allow_null=True, read_only=True
-    )
-
-    variant_cost_min = InvenTree.serializers.InvenTreeMoneySerializer(
-        allow_null=True, read_only=True
-    )
-    variant_cost_max = InvenTree.serializers.InvenTreeMoneySerializer(
-        allow_null=True, read_only=True
-    )
-
-    override_min = InvenTree.serializers.InvenTreeMoneySerializer(
-        label=_('Minimum Price'),
-        help_text=_('Override calculated value for minimum price'),
-        allow_null=True,
-        read_only=False,
-        required=False,
-    )
-
-    override_min_currency = PartPricingCurrencySerializer(
-        label=_('Minimum price currency'),
-        read_only=False,
-        required=False,
-        choices=common.currency.currency_code_mappings(),
-    )
-
-    override_max = InvenTree.serializers.InvenTreeMoneySerializer(
-        label=_('Maximum Price'),
-        help_text=_('Override calculated value for maximum price'),
-        allow_null=True,
-        read_only=False,
-        required=False,
-    )
-
-    override_max_currency = PartPricingCurrencySerializer(
-        label=_('Maximum price currency'),
-        read_only=False,
-        required=False,
-        choices=common.currency.currency_code_mappings(),
-    )
-
-    overall_min = InvenTree.serializers.InvenTreeMoneySerializer(
-        allow_null=True, read_only=True
-    )
-    overall_max = InvenTree.serializers.InvenTreeMoneySerializer(
-        allow_null=True, read_only=True
-    )
-
-    sale_price_min = InvenTree.serializers.InvenTreeMoneySerializer(
-        allow_null=True, read_only=True
-    )
-    sale_price_max = InvenTree.serializers.InvenTreeMoneySerializer(
-        allow_null=True, read_only=True
-    )
-
-    sale_history_min = InvenTree.serializers.InvenTreeMoneySerializer(
-        allow_null=True, read_only=True
-    )
-    sale_history_max = InvenTree.serializers.InvenTreeMoneySerializer(
-        allow_null=True, read_only=True
-    )
-
-    update = serializers.BooleanField(
-        write_only=True,
-        label=_('Update'),
-        help_text=_('Update pricing for this part'),
-        default=False,
-        required=False,
-        allow_null=True,
-    )
-
-    def validate(self, data):
-        """Validate supplied pricing data."""
-        super().validate(data)
-
-        # Check that override_min is not greater than override_max
-        override_min = data.get('override_min', None)
-        override_max = data.get('override_max', None)
-
-        default_currency = common.currency.currency_code_default()
-
-        if override_min is not None and override_max is not None:
-            try:
-                override_min = convert_money(override_min, default_currency)
-                override_max = convert_money(override_max, default_currency)
-            except MissingRate:
-                raise ValidationError(
-                    _(
-                        f'Could not convert from provided currencies to {default_currency}'
-                    )
-                )
-
-            if override_min > override_max:
-                raise ValidationError({
-                    'override_min': _(
-                        'Minimum price must not be greater than maximum price'
-                    ),
-                    'override_max': _(
-                        'Maximum price must not be less than minimum price'
-                    ),
-                })
-
-        return data
-
-    def save(self):
-        """Called when the serializer is saved."""
-        super().save()
-
-        data = self.validated_data
-
-        if data.get('update', False):
-            # Update part pricing
-            pricing = self.instance
-            pricing.update_pricing()
 
 
 class PartSerialNumberSerializer(InvenTree.serializers.InvenTreeModelSerializer):
@@ -1791,7 +1628,6 @@ class BomItemSerializer(
         prefetch_fields=[
             'substitutes',
             'substitutes__part',
-            'substitutes__part__stock_items',
             'substitutes__part__pricing_data',
         ],
     )
@@ -1865,6 +1701,7 @@ class BomItemSerializer(
         },
         default_include=True,
         filter_name='pricing',
+        model=PartPricing,
     )
 
     pricing_max = OptionalField(
@@ -1876,6 +1713,7 @@ class BomItemSerializer(
         },
         default_include=True,
         filter_name='pricing',
+        model=PartPricing,
     )
 
     pricing_min_total = OptionalField(
@@ -1883,6 +1721,7 @@ class BomItemSerializer(
         serializer_kwargs={'allow_null': True, 'read_only': True},
         default_include=True,
         filter_name='pricing',
+        model=PartPricing,
     )
 
     pricing_max_total = OptionalField(
@@ -1890,6 +1729,7 @@ class BomItemSerializer(
         serializer_kwargs={'allow_null': True, 'read_only': True},
         default_include=True,
         filter_name='pricing',
+        model=PartPricing,
     )
 
     pricing_updated = OptionalField(
@@ -1901,6 +1741,7 @@ class BomItemSerializer(
         },
         default_include=True,
         filter_name='pricing',
+        model=PartPricing,
     )
 
     # Annotated fields for available stock
@@ -1947,28 +1788,28 @@ class BomItemSerializer(
         """
 
         # Prefetch related fields
+        # Note: Stock and allocation quantities are provided by annotations below,
+        # so there is no need to prefetch (potentially very large) related stock data
         queryset = queryset.prefetch_related(
             'part',
             'part__category',
-            'part__stock_items',
             'sub_part',
-            'sub_part__builds',
             'sub_part__category',
             'sub_part__pricing_data',
-            'sub_part__stock_items',
-            'sub_part__stock_items__allocations',
-            'sub_part__stock_items__sales_order_allocations',
-            'sub_part__stock_items__transfer_order_allocations',
         )
 
         # Annotate with the 'total pricing' information based on unit pricing and quantity
         queryset = queryset.annotate(
             pricing_min_total=ExpressionWrapper(
-                F('quantity') * F('sub_part__pricing_data__overall_min'),
+                F('quantity')
+                * F('piece_count')
+                * F('sub_part__pricing_data__overall_min'),
                 output_field=models.DecimalField(),
             ),
             pricing_max_total=ExpressionWrapper(
-                F('quantity') * F('sub_part__pricing_data__overall_max'),
+                F('quantity')
+                * F('piece_count')
+                * F('sub_part__pricing_data__overall_max'),
                 output_field=models.DecimalField(),
             ),
         )
@@ -2089,6 +1930,21 @@ class PartCopyBOMSerializer(serializers.Serializer):
         help_text=_('Copy substitute parts when duplicate BOM items'),
         default=True,
     )
+
+    def validate(self, data):
+        """Ensure the user has permission to remove existing BOM items, if requested."""
+        data = super().validate(data)
+
+        if data.get('remove_existing', True):
+            request = self.context.get('request')
+            user = getattr(request, 'user', None)
+
+            if not users.permissions.check_user_role(user, 'bom', 'delete'):
+                raise PermissionDenied(
+                    _('You do not have permission to remove existing BOM items')
+                )
+
+        return data
 
     def save(self):
         """Actually duplicate the BOM."""

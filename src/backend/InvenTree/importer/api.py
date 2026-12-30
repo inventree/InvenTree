@@ -4,11 +4,12 @@ from django.shortcuts import get_object_or_404
 from django.urls import include, path
 
 from drf_spectacular.utils import extend_schema
-from rest_framework import serializers
+from rest_framework import serializers, status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+import common.serializers
 import importer.models
 import importer.registry
 import importer.serializers
@@ -22,7 +23,6 @@ from InvenTree.mixins import (
     RetrieveUpdateAPI,
     RetrieveUpdateDestroyAPI,
 )
-from users.permissions import check_user_permission
 
 
 class DataImporterPermissionMixin:
@@ -120,9 +120,8 @@ class DataImportSessionAcceptFields(APIView):
             raise PermissionDenied()
 
         # Check that the user has permission to accept the field mapping
-        if model_class := session.model_class:
-            if not check_user_permission(request.user, model_class, 'change'):
-                raise PermissionDenied()
+        if not session.check_import_permission(request.user):
+            raise PermissionDenied()
 
         # Attempt to accept the mapping (may raise an exception if the mapping is invalid)
         session.accept_mapping()
@@ -131,10 +130,29 @@ class DataImportSessionAcceptFields(APIView):
 
 
 class DataImportSessionAcceptRows(DataImporterPermissionMixin, CreateAPI):
-    """API endpoint to accept the rows for a DataImportSession."""
+    """API endpoint to accept the rows for a DataImportSession.
+
+    The provided rows are validated, and then imported by the background worker.
+    The response is a DataOutput object, which can be used to monitor the
+    progress of the import task.
+    """
 
     queryset = importer.models.DataImportSession.objects.all()
     serializer_class = importer.serializers.DataImportAcceptRowSerializer
+
+    @extend_schema(responses={201: common.serializers.DataOutputSerializer})
+    def create(self, request, *args, **kwargs):
+        """Validate the selected rows, and offload the data import."""
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        output = serializer.save()
+
+        return Response(
+            common.serializers.DataOutputSerializer(
+                output, context=self.get_serializer_context()
+            ).data,
+            status=status.HTTP_201_CREATED,
+        )
 
     def get_serializer_context(self):
         """Add the import session object to the serializer context."""
@@ -150,6 +168,8 @@ class DataImportSessionAcceptRows(DataImporterPermissionMixin, CreateAPI):
         if session:
             user = self.request.user
             if not user.is_staff and session.user != user:
+                raise PermissionDenied()
+            if not session.check_import_permission(user):
                 raise PermissionDenied()
             ctx['session'] = session
 
@@ -188,6 +208,10 @@ class DataImportColumnMappingList(DataImportSessionChildMixin, ListAPI):
     filter_backends = SEARCH_ORDER_FILTER
 
     filterset_fields = ['session']
+
+    ordering_fields = ['column', 'field', 'session']
+
+    search_fields = ['column', 'field']
 
 
 class DataImportColumnMappingDetail(DataImportSessionChildMixin, RetrieveUpdateAPI):

@@ -11,7 +11,7 @@ import {
   IconTestPipe
 } from '@tabler/icons-react';
 import { useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router';
 
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelType } from '@lib/enums/ModelType';
@@ -32,7 +32,6 @@ import InstanceDetail from '../../components/nav/InstanceDetail';
 import NavigationTree from '../../components/nav/NavigationTree';
 import { PageDetail } from '../../components/nav/PageDetail';
 import { PanelGroup } from '../../components/panels/PanelGroup';
-import ParametersPanel from '../../components/panels/ParametersPanel';
 import SegmentedControlPanel from '../../components/panels/SegmentedControlPanel';
 import { partCategoryFields } from '../../forms/PartForms';
 import {
@@ -40,7 +39,6 @@ import {
   useEditApiFormModal
 } from '../../hooks/UseForm';
 import { useInstance } from '../../hooks/UseInstance';
-import { useInstanceInfo } from '../../hooks/UseInstanceInfo';
 import { useStockAdjustActions } from '../../hooks/UseStockAdjustActions';
 import { useUserSettingsState } from '../../states/SettingsStates';
 import { useUserState } from '../../states/UserState';
@@ -81,11 +79,6 @@ export default function CategoryDetail() {
     params: {
       path_detail: true
     }
-  });
-
-  const { instanceInfo } = useInstanceInfo({
-    modelType: ModelType.partcategory,
-    modelId: category?.pk
   });
 
   const stockOperationProps: StockOperationProps = useMemo(() => {
@@ -259,12 +252,6 @@ export default function CategoryDetail() {
           />
         )
       },
-      ParametersPanel({
-        model_type: ModelType.partcategory,
-        model_id: category?.pk,
-        hidden: !id || !category.pk,
-        parameter_count: instanceInfo.parameter_count
-      }),
       {
         name: 'category_parameters',
         label: t`Parameter Templates`,
@@ -281,7 +268,7 @@ export default function CategoryDetail() {
         content: <PartTestTable categoryId={category?.pk} />
       }
     ],
-    [category, id, partsView, instanceInfo, user]
+    [category, id, partsView, user]
   );
 
   const breadcrumbs = useMemo(
@@ -331,6 +318,8 @@ export default function CategoryDetail() {
           >
             <Stack gap='xs'>
               <PageDetail
+                model={ModelType.partcategory}
+                id={category.pk ?? null}
                 title={(category?.name ?? id) ? t`Part Category` : t`Parts`}
                 subtitle={category?.description}
                 icon={category?.icon && <ApiIcon name={category?.icon} />}

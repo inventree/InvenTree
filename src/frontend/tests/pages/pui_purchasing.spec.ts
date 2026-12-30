@@ -1,23 +1,36 @@
 import { expect } from '@playwright/test';
 import { createApi } from '../api.ts';
-import { test } from '../baseFixtures.ts';
-import { readeruser, stevenuser } from '../defaults.ts';
+import { generateUUID, test } from '../baseFixtures.ts';
+import { adminuser, readeruser, stevenuser } from '../defaults.ts';
 import {
   activateCalendarView,
   activateTableView,
   clearTableFilters,
   clickButtonIfVisible,
   clickOnRowMenu,
+  getDetailsItem,
+  getDetailsValue,
+  getFormErrorAlert,
+  getFormErrors,
   loadTab,
   navigate,
   openDetailAction,
   openFilterDrawer,
+  selectTreeFieldOption,
   setTableChoiceFilter,
   showCalendarView,
   showParametricView,
-  showTableView
+  showTableView,
+  submitForm,
+  tableSearch,
+  waitForDataOutput
 } from '../helpers.ts';
 import { doCachedLogin } from '../login.ts';
+import {
+  overrideGlobalSetting,
+  setPluginState,
+  setSettingState
+} from '../settings.ts';
 
 test('Purchasing - Index', async ({ browser }) => {
   const page = await doCachedLogin(browser, { url: 'purchasing/index/' });
@@ -52,9 +65,7 @@ test('Purchasing - Index', async ({ browser }) => {
 
   // Check for expected values
   await clearTableFilters(page);
-  await page
-    .getByRole('textbox', { name: 'table-search-input' })
-    .fill('R_100K_0402');
+  await tableSearch(page, 'R_100K_0402');
   await page.getByText('R_100K_0402_1%').first().waitFor();
   await page.getByRole('cell', { name: 'RR05P100KDTR-ND' }).first().waitFor();
 
@@ -86,7 +97,7 @@ test('Purchasing - Index', async ({ browser }) => {
 
 test('Purchasing - Parameters', async ({ browser }) => {
   const page = await doCachedLogin(browser, {
-    url: 'purchasing/purchase-order/11/parameters',
+    url: 'purchasing/purchase-order/12/parameters',
     user: stevenuser
   });
 
@@ -154,9 +165,7 @@ test('Purchasing - Manufacturer Parts', async ({ browser }) => {
     url: 'purchasing/index/manufacturer-parts'
   });
 
-  await page
-    .getByRole('textbox', { name: 'table-search-input' })
-    .fill('CPF0402B100KE1');
+  await tableSearch(page, 'CPF0402B100KE1');
   await page.getByText('R_100K_0402_1%').first().waitFor();
   await page.getByRole('cell', { name: 'CPF0402B100KE1' }).waitFor();
 
@@ -166,8 +175,9 @@ test('Purchasing - Manufacturer Parts', async ({ browser }) => {
   await page
     .getByRole('combobox', { name: 'choice-field-export_plugin' })
     .fill('CSV');
-  await page.getByRole('button', { name: 'Export', exact: true }).click();
-  await page.getByText('Process completed successfully').waitFor();
+  await waitForDataOutput(page, () =>
+    page.getByRole('button', { name: 'Export', exact: true }).click()
+  );
 
   await loadTab(page, 'Manufacturers');
   await page.getByText('Murata Electronics').waitFor();
@@ -179,6 +189,7 @@ test('Purchase Orders - General', async ({ browser }) => {
   await page.getByRole('tab', { name: 'Purchasing' }).click();
   await page.waitForURL('**/purchasing/index/**');
 
+  await tableSearch(page, 'PO0012');
   await page.getByRole('cell', { name: 'PO0012' }).click();
   await page.waitForLoadState('networkidle');
 
@@ -230,6 +241,78 @@ test('Purchase Orders - General', async ({ browser }) => {
   await page.getByRole('tab', { name: 'Details' }).waitFor();
 });
 
+test('Purchase Orders - Line Items Total', async ({ browser }) => {
+  const api = await createApi({});
+  let orderId: number | undefined;
+
+  try {
+    const supplierParts = await api.get('company/part/', {
+      params: { SKU: 'FUT-43861-DDU' }
+    });
+    expect(supplierParts.ok()).toBeTruthy();
+    const [supplierPart] = await supplierParts.json();
+    expect(supplierPart).toBeDefined();
+
+    const order = await api.post('order/po/', {
+      data: {
+        supplier: supplierPart.supplier,
+        order_currency: 'USD',
+        description: 'Line items total test'
+      }
+    });
+    expect(order.status(), await order.text()).toBe(201);
+    orderId = (await order.json()).pk;
+
+    const line = await api.post('order/po-line/', {
+      data: {
+        order: orderId,
+        part: supplierPart.pk,
+        quantity: 2,
+        purchase_price: 10,
+        purchase_price_currency: 'USD',
+        auto_pricing: false
+      }
+    });
+    expect(line.status(), await line.text()).toBe(201);
+
+    const charge = await api.post('order/po-extra-line/', {
+      data: {
+        order: orderId,
+        description: 'Shipping charge',
+        quantity: 1,
+        price: 5,
+        price_currency: 'USD'
+      }
+    });
+    expect(charge.status(), await charge.text()).toBe(201);
+
+    const page = await doCachedLogin(browser, {
+      url: `purchasing/purchase-order/${orderId}/line-items`
+    });
+    const total = page.getByRole('status', { name: 'Total Cost' });
+    await expect(total).toHaveText(/^\$25(?:\.0+)?$/);
+
+    const extraItems = page.getByRole('region', { name: 'Extra Line Items' });
+    await clickOnRowMenu(
+      extraItems.getByRole('cell', { name: 'Shipping charge' })
+    );
+    await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
+    await page.getByLabel('number-field-price', { exact: true }).fill('8');
+    await page.getByRole('button', { name: 'Submit', exact: true }).click();
+
+    await expect(total).toHaveText(/^\$28(?:\.0+)?$/);
+  } finally {
+    try {
+      if (orderId !== undefined) {
+        const response = await api.delete(`order/po/${orderId}/`);
+        expect(response.status(), await response.text()).toBe(204);
+      }
+    } finally {
+      await api.dispose();
+    }
+  }
+});
+
 test('Purchase Orders - Table', async ({ browser }) => {
   const page = await doCachedLogin(browser);
 
@@ -242,14 +325,24 @@ test('Purchase Orders - Table', async ({ browser }) => {
   await clearTableFilters(page);
 
   // Check for expected values
-  await page.getByRole('cell', { name: 'PO0014' }).waitFor();
-  await page.getByText('Wire-E-Coyote').waitFor();
-  await page.getByText('Cancelled').first().waitFor();
-  await page.getByText('Pending').first().waitFor();
-  await page.getByText('On Hold').first().waitFor();
+  // (search for specific orders, as the table is paginated)
+  const expectedValues: [string, string][] = [
+    ['PO0014', 'PCBWOY'],
+    ['PO0011', 'Wire-E-Coyote'],
+    ['PO0004', 'Cancelled'],
+    ['PO0012', 'Pending'],
+    ['PO0001', 'On Hold']
+  ];
+
+  for (const [reference, text] of expectedValues) {
+    await tableSearch(page, reference);
+    await page.getByRole('cell', { name: reference }).waitFor();
+    await page.getByText(text).first().waitFor();
+  }
 
   // Filter by 'has start date'
   await setTableChoiceFilter(page, 'Has Start Date', 'Yes');
+  await tableSearch(page, 'PO0015');
   await page.getByRole('cell', { name: 'Scheduled purchase order' }).waitFor();
 
   // Click through to a particular purchase order
@@ -261,9 +354,7 @@ test('Purchase Orders - Table', async ({ browser }) => {
   await page.getByText('2025-07-17').waitFor(); // Target Date
 
   // Creator of the order should be displayed
-  await expect(page.getByRole('row', { name: 'Created By' })).toContainText(
-    'steven'
-  );
+  await expect(getDetailsItem(page, 'Created By')).toContainText('steven');
 });
 
 test('Purchase Orders - Calendar', async ({ browser }) => {
@@ -300,7 +391,14 @@ test('Purchase Orders - Barcodes', async ({ browser }) => {
 
   // Display QR code
   await openDetailAction(page, 'barcode', 'view');
-  await page.getByRole('img', { name: 'QR Code' }).waitFor();
+  const qrCode = page.getByRole('img', { name: 'QR Code' });
+  await expect(qrCode.locator('path')).toHaveCount(1);
+  const qrBounds = await qrCode.evaluate((element) => {
+    const { width, height } = element.getBoundingClientRect();
+    return { width, height };
+  });
+  expect(qrBounds.width).toBeGreaterThan(0);
+  expect(qrBounds.height).toBeCloseTo(qrBounds.width, 0);
   await page.getByRole('banner').getByRole('button').click();
 
   // Un-link barcode if a link exists
@@ -507,6 +605,7 @@ test('Purchase Orders - Receive Items', async ({ browser }) => {
   await page.getByRole('tab', { name: 'Purchasing' }).click();
   await page.waitForURL('**/purchasing/index/**');
 
+  await tableSearch(page, 'PO0014');
   await page.getByRole('cell', { name: 'PO0014' }).click();
 
   await loadTab(page, 'Order Details');
@@ -567,16 +666,14 @@ test('Purchase Orders - Receive Items', async ({ browser }) => {
   const quantity = Number.parseInt(await quantityInput.inputValue());
   await quantityInput.fill((quantity + 100).toString());
 
-  await page.getByRole('button', { name: 'Submit' }).click();
-  await page.getByText('Item Updated').waitFor();
+  await submitForm(page, 'Item Updated');
 
   // Now, receive the items
   await clickOnRowMenu(cell);
   await page.getByRole('menuitem', { name: 'Receive line item' }).click();
 
   // Select destination location
-  await page.getByLabel('tree-field-location').fill('factory');
-  await page.getByText('Factory', { exact: true }).click();
+  await selectTreeFieldOption(page, 'location', 'factory', 'Factory');
 
   // Receive only a *single* item
   await page.getByLabel('number-field-quantity').fill('1');
@@ -607,13 +704,13 @@ test('Purchase Orders - Receive Items', async ({ browser }) => {
   await loadTab(page, 'Received Stock');
   await clearTableFilters(page);
 
-  await page
-    .getByRole('textbox', { name: 'table-search-input' })
-    .fill('my-batch-code');
+  await tableSearch(page, 'my-batch-code');
   await page.getByRole('cell', { name: 'my-batch-code' }).first().waitFor();
 });
 
 test('Purchase Orders - Custom Location', async ({ browser }) => {
+  // Unique batch code, so that retries do not match items from earlier attempts
+  const batchCode = `po-custom-location-${generateUUID().slice(0, 8)}`;
   const page = await doCachedLogin(browser);
 
   await navigate(page, 'purchasing/purchase-order/14/line-items');
@@ -637,16 +734,27 @@ test('Purchase Orders - Custom Location', async ({ browser }) => {
   const quantity = Number.parseInt(await quantityInput.inputValue());
   await quantityInput.fill((quantity + 100).toString());
 
-  await page.getByRole('button', { name: 'Submit' }).click();
-  await page.getByText('Item Updated').waitFor();
+  await submitForm(page, 'Item Updated');
 
   // Now, receive a single unit into a location *different* from the
   // order's default destination ("Mechanical Lab")
   await row.getByLabel(/row-action-menu-/i).click();
   await page.getByRole('menuitem', { name: 'Receive line item' }).click();
 
-  await page.getByLabel('tree-field-location').fill('storage room a');
-  await page.getByText('Storage Room A (purple door)').click();
+  // Wait for the form to apply its initial data (the order's destination),
+  // otherwise it can overwrite the location selected below
+  const locationField = page.getByLabel('tree-field-location');
+  await expect(locationField).toHaveValue(/Mechanical Lab/);
+
+  await expect(async () => {
+    await locationField.fill('storage room a');
+    await page
+      .getByText('Storage Room A (purple door)')
+      .click({ timeout: 5000 });
+    await expect(locationField).toHaveValue(/Storage Room A/, {
+      timeout: 2000
+    });
+  }).toPass({ timeout: 30000 });
 
   await page.getByLabel('number-field-quantity').fill('1');
   await page.waitForTimeout(500);
@@ -654,10 +762,13 @@ test('Purchase Orders - Custom Location', async ({ browser }) => {
   await page.getByLabel('action-button-assign-batch-').click();
   await page
     .getByLabel('text-field-line_batch_code', { exact: true })
-    .fill('po-custom-location-test');
+    .fill(batchCode);
 
   // Short timeout to allow for debouncing
   await page.waitForTimeout(200);
+
+  // Ensure the selected location has not been reset
+  await expect(locationField).toHaveValue(/Storage Room A/);
 
   await page.getByRole('button', { name: 'Submit' }).click();
   await page.getByText('Items received').waitFor();
@@ -667,13 +778,11 @@ test('Purchase Orders - Custom Location', async ({ browser }) => {
   await loadTab(page, 'Received Stock');
   await clearTableFilters(page);
 
-  await page
-    .getByRole('textbox', { name: 'table-search-input' })
-    .fill('po-custom-location-test');
+  await tableSearch(page, batchCode);
 
   const receivedRow = page
     .getByRole('row')
-    .filter({ hasText: 'po-custom-location-test' })
+    .filter({ hasText: batchCode })
     .first();
 
   await expect(receivedRow).toContainText('Storage Room A');
@@ -692,7 +801,7 @@ test('Purchase Orders - Custom Location', async ({ browser }) => {
   expect(targetLocation).toBeTruthy();
 
   const items = await api
-    .get('stock/', { params: { batch: 'po-custom-location-test' } })
+    .get('stock/', { params: { batch: batchCode } })
     .then((res) => res.json());
   expect(items.length).toBeGreaterThan(0);
 
@@ -733,8 +842,7 @@ test('Purchase Orders - Receive Virtual Items', async ({ browser }) => {
     .getByRole('button', { name: 'action-button-receive-items' })
     .click();
 
-  await page.getByLabel('tree-field-location').fill('factory');
-  await page.getByText('Factory', { exact: true }).click();
+  await selectTreeFieldOption(page, 'location', 'factory', 'Factory');
 
   await page.getByRole('button', { name: 'Submit' }).click();
 
@@ -755,10 +863,321 @@ test('Purchase Orders - Duplicate', async ({ browser }) => {
   ).not.toBeEmpty();
 
   // Submit the duplicate request and ensure it completes
-  await page.getByRole('button', { name: 'Submit' }).isEnabled();
+  await expect(page.getByRole('button', { name: 'Submit' })).toBeEnabled();
   await page.getByRole('button', { name: 'Submit' }).click();
-  await page.getByRole('tab', { name: 'Order Details' }).waitFor();
+
+  // Wait for the modal to close and navigation to the *new* order
+  // (the "Order Details" tab is already present for the original order)
+  await expect(page.getByRole('button', { name: 'Submit' })).toBeHidden();
+  await expect(page).toHaveURL(/purchase-order\/(?!13\/)\d+\//);
   await page.getByRole('tab', { name: 'Order Details' }).click();
 
   await page.getByText('Pending').first().waitFor();
+});
+
+test('Purchase Orders - Receive Project Code', async ({ browser }) => {
+  const api = await createApi({ user: adminuser });
+  const suffix = Date.now();
+  let pcPoId: number | undefined;
+  let pcLineId: number | undefined;
+  let poId: number | undefined;
+  const createdStockIds: number[] = [];
+
+  try {
+    await setSettingState({
+      setting: 'PROJECT_CODES_ENABLED',
+      value: true,
+      type: 'global'
+    });
+
+    // Create two project codes (one for PO, one for a specific line item)
+    const pcPoResp = await api.post('project-code/', {
+      data: {
+        code: `PO-PRJ-${suffix}`,
+        description: 'PO receive test project code'
+      }
+    });
+    await expect(pcPoResp).toBeOK();
+    pcPoId = (await pcPoResp.json()).pk;
+
+    const pcLineResp = await api.post('project-code/', {
+      data: {
+        code: `LINE-PRJ-${suffix}`,
+        description: 'Line receive test project code'
+      }
+    });
+    await expect(pcLineResp).toBeOK();
+    pcLineId = (await pcLineResp.json()).pk;
+
+    // Find a supplier with at least two supplier parts for non-virtual parts
+    const spResp = await api.get('company/part/?limit=50&part_detail=true');
+    await expect(spResp).toBeOK();
+    const spData = await spResp.json();
+    const spList = spData.results ?? spData;
+
+    const bySupplier = new Map<number, any[]>();
+    for (const sp of spList) {
+      if (sp.part_detail?.virtual || sp.part_detail?.trackable) continue;
+      const list = bySupplier.get(sp.supplier) ?? [];
+      list.push(sp);
+      bySupplier.set(sp.supplier, list);
+    }
+
+    let supplierId: number | undefined;
+    let sp1: any;
+    let sp2: any;
+    for (const [sid, list] of bySupplier.entries()) {
+      if (list.length >= 2) {
+        supplierId = sid;
+        sp1 = list[0];
+        sp2 = list[1];
+        break;
+      }
+    }
+    expect(supplierId).toBeDefined();
+
+    // Create a PO with pcPoId and destination location 1
+    const poResp = await api.post('order/po/', {
+      data: {
+        supplier: supplierId,
+        project_code: pcPoId,
+        destination: 1,
+        description: `Receive project code test ${suffix}`
+      }
+    });
+    await expect(poResp).toBeOK();
+    poId = (await poResp.json()).pk;
+
+    // Line 1: no line project code (should inherit PO's project code)
+    const line1Resp = await api.post('order/po-line/', {
+      data: {
+        order: poId,
+        part: sp1.pk,
+        quantity: 2
+      }
+    });
+    await expect(line1Resp).toBeOK();
+
+    // Line 2: explicit line project code (should take precedence over PO's project code)
+    const line2Resp = await api.post('order/po-line/', {
+      data: {
+        order: poId,
+        part: sp2.pk,
+        quantity: 3,
+        project_code: pcLineId
+      }
+    });
+    await expect(line2Resp).toBeOK();
+
+    // Issue the PO
+    const issueResp = await api.post(`order/po/${poId}/issue/`);
+    await expect(issueResp).toBeOK();
+
+    // First verify that with PROJECT_CODES_ENABLED=false, project code fields are hidden
+    // Note: override client-side, as changing the global setting in the database
+    // would interfere with tests running concurrently in other workers
+    const page = await doCachedLogin(browser, { user: adminuser });
+    const restoreSetting = await overrideGlobalSetting(
+      page,
+      'PROJECT_CODES_ENABLED',
+      false
+    );
+
+    // Select both line items, and open the "receive items" form
+    const openReceiveForm = async () => {
+      const lineItems = page.getByRole('region', {
+        name: 'Line Items',
+        exact: true
+      });
+
+      // Wait for both line items to load before selecting all records -
+      // otherwise "select all" may be clicked while the table is still loading
+      await lineItems
+        .getByRole('checkbox', { name: 'Select record 2' })
+        .waitFor();
+      await lineItems.getByLabel('Select all records').click();
+
+      const receiveButton = page.getByRole('button', {
+        name: 'action-button-receive-items'
+      });
+      await expect(receiveButton).toBeEnabled();
+      await receiveButton.click();
+    };
+
+    await navigate(page, `purchasing/purchase-order/${poId}/line-items`);
+
+    await openReceiveForm();
+
+    await page.getByLabel('text-field-batch_code').waitFor();
+    await expect(page.getByLabel('related-field-project_code')).toBeHidden();
+    await expect(
+      page.getByRole('button', { name: 'action-button-assign-project-code' })
+    ).toHaveCount(0);
+    await page.getByRole('button', { name: 'Cancel' }).click();
+
+    // Remove the override and reload to test propagation and line-level toggle
+    await restoreSetting();
+    await navigate(page, `purchasing/purchase-order/${poId}/line-items`);
+
+    await openReceiveForm();
+
+    // Top-level project_code field should be visible and pre-populated with PO project code
+    await page.getByLabel('related-field-project_code').waitFor();
+    await page.getByText(`PO-PRJ-${suffix}`).first().waitFor();
+
+    // Line 2's project_code extra row should auto-open with the line item project code
+    await page.getByText(`LINE-PRJ-${suffix}`).first().waitFor();
+
+    // Toggle Line 1's Assign Project Code button open and then closed again
+    const assignPcButtons = page.getByRole('button', {
+      name: 'action-button-assign-project-code'
+    });
+    await expect(
+      page.getByLabel('related-field-line_project_code')
+    ).toHaveCount(1);
+    await assignPcButtons.first().click();
+    await expect(
+      page.getByLabel('related-field-line_project_code')
+    ).toHaveCount(2);
+    await assignPcButtons.first().click();
+    await expect(
+      page.getByLabel('related-field-line_project_code')
+    ).toHaveCount(1);
+
+    // Submit the receive form
+    await page.getByRole('button', { name: 'Submit' }).click();
+    await page.getByText('Items received').first().waitFor();
+
+    // Verify received stock items got the expected project codes
+    const stockResp = await api.get(`stock/?purchase_order=${poId}`);
+    await expect(stockResp).toBeOK();
+    const stockData = await stockResp.json();
+    const receivedItems = stockData.results ?? stockData;
+    expect(receivedItems.length).toBe(2);
+
+    for (const item of receivedItems) {
+      createdStockIds.push(item.pk);
+      if (item.supplier_part === sp1.pk) {
+        expect(item.project_code).toBe(pcPoId);
+      } else if (item.supplier_part === sp2.pk) {
+        expect(item.project_code).toBe(pcLineId);
+      }
+    }
+  } finally {
+    for (const pk of createdStockIds) {
+      await expect.soft(await api.delete(`stock/${pk}/`)).toBeOK();
+    }
+    if (poId) {
+      await api.post(`order/po/${poId}/cancel/`);
+      await expect.soft(await api.delete(`order/po/${poId}/`)).toBeOK();
+    }
+    if (pcLineId) {
+      await expect.soft(await api.delete(`project-code/${pcLineId}/`)).toBeOK();
+    }
+    if (pcPoId) {
+      await expect.soft(await api.delete(`project-code/${pcPoId}/`)).toBeOK();
+    }
+    await api.dispose();
+  }
+});
+
+test('Purchase Orders - Receive Plugin Validation', async ({ browser }) => {
+  // The SampleValidatorPlugin (when its RECEIVE_REQUIRE_BATCH_CODE setting is enabled)
+  // rejects receipt of trackable parts without a batch code.
+  // PO0016 has a single line item for "Widget Board (assembled)" (a trackable part).
+  // Note: the plugin is enabled server-wide, so it is only active for the
+  // minimum required time.
+  const api = await createApi({});
+  const partName = 'Widget Board (assembled)';
+
+  // Record the received quantity before the test
+  const lineResp = await api.get('order/po-line/', {
+    params: { order: 16 }
+  });
+  await expect(lineResp).toBeOK();
+  const lineData = await lineResp.json();
+  const lines = lineData.results ?? lineData;
+  expect(lines.length).toBe(1);
+  const received = lines[0].received;
+
+  try {
+    // Enable the sample validation plugin, and the "require batch code" rule
+    await setPluginState({ plugin: 'validator', state: true });
+    await setSettingState({
+      plugin: 'validator',
+      setting: 'RECEIVE_REQUIRE_BATCH_CODE',
+      value: true,
+      type: 'plugin'
+    });
+
+    const page = await doCachedLogin(browser, {
+      url: 'purchasing/purchase-order/16/line-items'
+    });
+
+    // Open the "receive items" form for the line item
+    const lineItems = page.getByRole('region', {
+      name: 'Line Items',
+      exact: true
+    });
+    await lineItems.getByRole('cell', { name: partName }).first().waitFor();
+    await lineItems.getByLabel('Select all records').click();
+    await page
+      .getByRole('button', { name: 'action-button-receive-items' })
+      .click();
+
+    // PO0016 has no destination, so a location must be selected
+    await selectTreeFieldOption(page, 'location', 'factory', 'Factory');
+
+    // Submit without a batch code - the plugin should reject the line item
+    await page.getByRole('button', { name: 'Submit' }).click();
+
+    // Fail fast (with the reported errors) if the form reports any other error
+    await getFormErrorAlert(page).waitFor();
+    const batchError = page
+      .getByText(`A batch code is required to receive '${partName}'`)
+      .first();
+
+    await expect(batchError)
+      .toBeVisible({ timeout: 5000 })
+      .catch(async () => {
+        throw new Error(
+          `Expected batch code error, but the form reported: ${(await getFormErrors(page)).join('; ')}`
+        );
+      });
+
+    // The form remains open, and nothing has been received
+    await expect(page.getByRole('button', { name: 'Submit' })).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+
+    const afterResp = await api.get(`order/po-line/${lines[0].pk}/`);
+    await expect(afterResp).toBeOK();
+    expect((await afterResp.json()).received).toBe(received);
+  } finally {
+    await setSettingState({
+      plugin: 'validator',
+      setting: 'RECEIVE_REQUIRE_BATCH_CODE',
+      value: false,
+      type: 'plugin'
+    });
+    await setPluginState({ plugin: 'validator', state: false });
+    await api.dispose();
+  }
+});
+
+test('Purchasing - Supplier Part Lead Time', async ({ browser }) => {
+  // The demo dataset may not include lead times, so set one via the API
+  const api = await createApi({});
+  const response = await api.patch('company/part/26/', {
+    data: { lead_time_days: 84 }
+  });
+  expect(response.status()).toBe(200);
+  await api.dispose();
+
+  const page = await doCachedLogin(browser, {
+    url: 'purchasing/supplier-part/26/details'
+  });
+
+  await page.getByText('RG16N100KWTR-ND').first().waitFor();
+  await page.getByText('Lead Time', { exact: true }).waitFor();
+  await getDetailsValue(page, '84 days').waitFor();
 });

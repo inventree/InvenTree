@@ -3,57 +3,33 @@ title: Contribution Guide
 ---
 
 
+## Contribution Guide
+
 Please read the contribution guidelines below, before submitting your first pull request to the InvenTree codebase.
 
-## Quickstart
-
-The following commands will get you quickly configure and run a development server, complete with a demo dataset to work with:
+## Development Environment
 
 ### Devcontainer
 
-The recommended method for getting up and running with an InvenTree development environment is to use our [devcontainer](https://code.visualstudio.com/docs/devcontainers/containers) setup in [vscode](https://code.visualstudio.com/).
+InvenTree development is supported using our [devcontainer](https://code.visualstudio.com/docs/devcontainers/containers) setup in [vscode](https://code.visualstudio.com/).
 
 !!! success "Devcontainer Guide"
-    Refer to the [devcontainer guide](./devcontainer.md) for more information!
-
-### Docker
-
-To setup a development environment using [docker](../start/docker.md), run the following instructions:
-
-```bash
-git clone https://github.com/inventree/InvenTree.git && cd InvenTree
-docker compose --project-directory . -f contrib/container/dev-docker-compose.yml run --rm inventree-dev-server invoke install
-docker compose --project-directory . -f contrib/container/dev-docker-compose.yml run --rm inventree-dev-server invoke dev.setup-test --dev
-docker compose --project-directory . -f contrib/container/dev-docker-compose.yml up -d
-```
-
-### Bare Metal
-
-A "bare metal" development setup can be installed as follows:
-
-```bash
-git clone https://github.com/inventree/InvenTree.git && cd InvenTree
-python3 -m venv env && source env/bin/activate
-pip install --upgrade --ignore-installed invoke
-invoke install
-invoke update
-invoke dev.setup-dev --tests
-```
-
-Read the [InvenTree setup documentation](../start/index.md) for a complete installation reference guide.
-
-!!! note "Required Packages"
-    Depending on your system, you may need to install additional software packages as required.
+    Refer to the [devcontainer guide](./devcontainer.md) for instructions on setting up a development environment, complete with a demo dataset to work with.
 
 ### Setup Devtools
 
 Run the following command to set up the tools required for development.
 
 ```bash
-invoke dev.setup-dev
+{{ invoke("dev.setup-dev") }}
 ```
 
-*We recommend you run this command before starting to contribute. This will install and set up `pre-commit` to run some checks before each commit and help reduce errors.*
+We recommend you run this command before starting to contribute. It installs the Python development dependencies (including [prek](https://prek.j178.dev/)) and installs a git hook, so code style checks run automatically every time you commit.
+
+!!! info "pre-commit using prek"
+    InvenTree uses [prek](https://prek.j178.dev/) to run its git hooks. prek is a faster, drop-in replacement for [pre-commit](https://pre-commit.com/), and reads the same `.pre-commit-config.yaml` file. You do not need to install `pre-commit` itself. If you previously ran `pre-commit install` in your checkout, run `prek install` to replace the old hook.
+
+Refer to the [code style](#code-style) section below for more information on the checks which are run, and how to run them manually.
 
 ## Branches and Versioning
 
@@ -143,7 +119,7 @@ The [API version]({{ sourcefile("src/backend/InvenTree/InvenTree/api_version.py"
 
 While the default Open API schema generation provides a good overview of the API endpoints, it does not provide insights into the shape of the underlying API (serializer) code.
 
-The default schema generation cli command `invoke dev.schema` / endpoint `/api/schema/` can be enhanced by setting the schema generation level in the config file or via the [debugging environment variable or config value](../start/config.md#debugging-and-logging-options) `INVENTREE_SCHEMA_LEVEL`.
+The default schema generation cli command `{{ invoke("dev.schema") }}` / endpoint `/api/schema/` can be enhanced by setting the schema generation level in the config file or via the [debugging environment variable or config value](../start/config.md#debugging-and-logging-options) `INVENTREE_SCHEMA_LEVEL`.
 
 At level 1 only simple attributes describing the underlying Django Rest Framework API view of a endpoint are added under the `x-inventree-meta` key.
 
@@ -164,7 +140,7 @@ The core software modules are targeting the following versions:
 | Python | {{ config.extra.min_python_version }} | Minimum required version |
 | Invoke | {{ config.extra.min_invoke_version }} | Minimum required version |
 | Django | {{ config.extra.django_version }} | Pinned version |
-| Node | 24 | Only needed for frontend development |
+| Node | {{ config.extra.node_version }} | Only needed for frontend development |
 
 Any other software dependencies are handled by the project package config.
 
@@ -184,9 +160,13 @@ django-upgrade --target-version {{ config.extra.django_version }} `find . -name 
 
 ## Migration Files
 
-Any required migration files **must** be included in the commit, or the pull-request will be rejected. If you change the underlying database schema, make sure you run `invoke migrate --detect` and commit the migration files before submitting the PR.
+Any required migration files **must** be included in the commit, or the pull-request will be rejected. If you change the underlying database schema, make sure you run `{{ invoke("migrate --detect") }}` and commit the migration files before submitting the PR.
 
-*Note: A github action checks for unstaged migration files and will reject the PR if it finds any!*
+`{{ invoke("migrate --detect") }}` also updates the migration manifest (`src/backend/InvenTree/InvenTree/migration_manifest.json`), which lists the migration files that ship with InvenTree. InvenTree uses this manifest to detect unexpected migration files on an installation, and refuses to run migrations if the files do not match (see [INVE-E22](../settings/error_codes.md#inve-e22)). The updated manifest must be committed along with the migration files. If you create, rename or remove migration files in any other way (e.g. with `manage.py makemigrations`, or when renumbering migrations to resolve a conflict with the master branch), run `{{ invoke("migrate --detect") }}` afterwards to update the manifest.
+
+Conflicting migrations must be resolved by renumbering your migration files, not by adding a merge migration.
+
+*Note: A github action checks for unstaged migration files, and for an out-of-date migration manifest, and will reject the PR if it finds either!*
 
 ## Unit Testing
 
@@ -206,18 +186,18 @@ The various github actions can be found in the `.github/workflows` directory
 To run test locally, use:
 
 ```
-invoke dev.test
+{{ invoke("dev.test") }}
 ```
 
 To run only partial tests, for example for a module use:
 ```
-invoke dev.test --runtest order
+{{ invoke("dev.test --runtest order") }}
 ```
 
 To see all the available options:
 
 ```
-invoke dev.test --help
+{{ invoke("dev.test --help") }}
 ```
 
 ```
@@ -263,7 +243,35 @@ A developer can use this to profile a specific code block, and the number of que
 
 ## Code Style
 
-Code style is automatically checked as part of the project's CI pipeline on GitHub. This means that any pull requests which do not conform to the style guidelines will fail CI checks.
+Code formatting and linting is handled by [prek](https://prek.j178.dev/), which runs a set of checks defined in the `.pre-commit-config.yaml` file at the root of the repository. The same checks are run as part of the project's CI pipeline on GitHub (the *Style [prek]* job), so any pull request which does not conform to the style guidelines will fail CI checks.
+
+### Installing the Git Hook
+
+If you have followed the [setup devtools](#setup-devtools) procedure, the prek git hook is already installed. Otherwise, you can install it manually (from within your development environment):
+
+```bash
+{{ invoke("dev.setup-dev") }}
+```
+
+Once installed, the checks run automatically against your staged files whenever you run `git commit`. If any check fails, or a formatter changes a file, the commit is aborted. Review the changes, stage them with `git add`, and commit again.
+
+!!! warning "Do not skip the checks"
+    Avoid bypassing the hook with `git commit --no-verify`. Any style errors will still be caught by CI, and your pull request will not be merged until they are fixed.
+
+### Running Checks Manually
+
+You can also run the checks at any time without committing:
+
+```bash
+# Run all checks against all files in the repository
+prek run --all-files
+
+# Run all checks against the currently staged files only
+prek run
+
+# Run a single check (e.g. the ruff linter) against all files
+prek run ruff-check --all-files
+```
 
 ### Backend Code
 
@@ -271,17 +279,13 @@ Backend code (Python) is checked against the [PEP style guidelines](https://peps
 
 ### Frontend Code
 
-Frontend code (Javascript) is checked using [eslint](https://eslint.org/). While docstrings are not enforced for front-end code, good code documentation is encouraged!
-
-### Running Checks Locally
-
-If you have followed the setup devtools procedure, then code style checking is performed automatically whenever you commit changes to the code.
+Frontend code (TypeScript / JavaScript) is checked using [biome](https://biomejs.dev/). While docstrings are not enforced for front-end code, good code documentation is encouraged!
 
 ### Django templates
 
-Django are checked by [djlint](https://github.com/Riverside-Healthcare/djlint) through pre-commit.
+Django templates are checked by [djlint](https://github.com/Riverside-Healthcare/djlint) through prek.
 
-The following rules out of the [default set](https://djlint.com/docs/linter/) are not applied:
+The following rules out of the default set of djlint rules are not applied:
 ```bash
 D018: (Django) Internal links should use the { % url ... % } pattern
 H006: Img tag should have height and width attributes
@@ -325,14 +329,17 @@ from django.utils.translation import gettext_lazy as _
 user_facing_string = _('This string will be exposed to the translation engine!')
 ```
 
-### Templated Strings
+### User Interface Code
 
-HTML and javascript files are passed through the django templating engine. Translatable strings are implemented as follows:
+The [user interface](./react-frontend.md) uses [Lingui](https://lingui.dev/) for translations. For strings exposed via the frontend code, use the `t` macro (for strings) or the `Trans` component (for JSX content):
 
-```html
-{ % load i18n % }
+```tsx
+import { t } from '@lingui/core/macro';
+import { Trans } from '@lingui/react/macro';
 
-<span>{ % trans "This string will be translated" % } - this string will not!</span>
+const label = t`This string will be translated`;
+
+const element = <Trans>This text will be translated</Trans>;
 ```
 
 ## Github use

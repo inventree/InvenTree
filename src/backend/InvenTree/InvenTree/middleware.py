@@ -15,17 +15,18 @@ from django.utils.translation import gettext_lazy as _
 
 import structlog
 from error_report.middleware import ExceptionProcessor
+from rest_framework.exceptions import AuthenticationFailed
 
 import InvenTree.helpers
-from common.settings import get_global_setting
 from InvenTree.cache import create_session_cache, delete_session_cache
 from InvenTree.config import CONFIG_LOOKUPS, inventreeInstaller
+from InvenTree.context import current_request
 from InvenTree.version import (
     inventreeApiVersion,
     inventreePythonVersion,
     inventreeVersion,
 )
-from users.models import ApiToken
+from users.authentication import mfa_enforced, validate_api_token
 
 logger = structlog.get_logger('inventree')
 
@@ -37,14 +38,41 @@ def get_token_from_request(request):
 
     for k in auth_keys:
         if auth_header := request.headers.get(k, None):
-            auth_header = auth_header.strip().lower().split()
+            # Only the scheme is case-insensitive - the token value must be preserved
+            auth_header = auth_header.split()
 
             if len(auth_header) > 1:
-                if auth_header[0].strip().lower().replace(':', '') in token_keys:
+                if auth_header[0].lower().replace(':', '') in token_keys:
                     token = auth_header[1]
                     return token
 
     return None
+
+
+def get_api_token(request):
+    """Return the validated ApiToken provided in the request headers, if any.
+
+    A valid token is cached on the request as 'request.token'.
+    This attribute is *only* set once the token has been fully validated.
+    """
+    if token := getattr(request, 'token', None):
+        return token
+
+    if not (raw_token := get_token_from_request(request)):
+        return None
+
+    try:
+        token = validate_api_token(raw_token)
+    except AuthenticationFailed as exc:
+        logger.warning(
+            'Access denied for token %s: %s',
+            InvenTree.helpers.sanitize_token(str(raw_token)),
+            exc.detail,
+        )
+        return None
+
+    request.token = token
+    return token
 
 
 def ensure_slashes(path: str):
@@ -94,7 +122,6 @@ pages_mfa_bypass = [
     'api-user-me',
     'api-user-roles',
     'api-inventree-info',
-    'api-token',
     # web platform urls
     'password_reset_confirm',
     'index',
@@ -137,6 +164,27 @@ def csrf_failure(request, reason=''):
     return django_default(request, reason=reason)
 
 
+class NullByteMiddleware:
+    """Reject any request which contains a NUL byte in the URL path.
+
+    A NUL byte (e.g. '%00') is never valid in an InvenTree URL. If passed through to a view,
+    it can reach a database query, which PostgreSQL rejects - resulting in a server error.
+    """
+
+    def __init__(self, get_response):
+        """Save response object."""
+        self.get_response = get_response
+
+    def __call__(self, request):
+        """Return a 400 error if the (decoded) request path contains a NUL byte."""
+        if '\x00' in request.path:
+            return JsonResponse(
+                {'detail': _('Null characters are not allowed in the URL')}, status=400
+            )
+
+        return self.get_response(request)
+
+
 class AuthRequiredMiddleware:
     """Check for user to be authenticated."""
 
@@ -146,21 +194,10 @@ class AuthRequiredMiddleware:
 
     def check_token(self, request) -> bool:
         """Check if the user is authenticated via token."""
-        if token := get_token_from_request(request):
-            request.token = token
-            # Does the provided token match a valid user?
-            try:
-                token = ApiToken.get_from_string(token)
-
-                if token and token.active and token.user:
-                    # Provide the user information to the request
-                    request.user = token.user
-                    return True
-            except ApiToken.DoesNotExist:  # pragma: no cover
-                logger.warning(
-                    'Access denied for unknown token %s',
-                    InvenTree.helpers.sanitize_token(str(token)),
-                )  # pragma: no cover
+        if token := get_api_token(request):
+            # Provide the user information to the request
+            request.user = token.user
+            return True
 
         return False
 
@@ -241,16 +278,28 @@ class Check2FAMiddleware(MiddlewareMixin):
         )
 
     def is_multifactor_logged_in(self, request: HttpRequest) -> bool:
-        """Check if the user is logged in with multifactor authentication."""
+        """Check if the user is logged in with multifactor authentication.
+
+        A login from a browser the user previously marked as trusted
+        ("remember this device") skips the MFA stage in allauth, so no 'mfa'
+        authentication record is written to the session. allauth treats a valid
+        trust cookie as equivalent to completing MFA - the cookie is signed,
+        expires, and is bound to the user's current authenticator configuration.
+        """
         from allauth.account.authentication import get_authentication_records
+        from allauth.mfa.internal.flows.trust import is_trusted_browser
         from allauth.mfa.utils import is_mfa_enabled
         from allauth.mfa.webauthn.internal.flows import did_use_passwordless_login
 
-        authns = get_authentication_records(request)
+        if not is_mfa_enabled(request.user):
+            return False
 
-        return is_mfa_enabled(request.user) and (
-            did_use_passwordless_login(request)
+        authns = get_authentication_records(request, request.user)
+
+        return (
+            did_use_passwordless_login(request, request.user)
             or any(record.get('method') == 'mfa' for record in authns)
+            or is_trusted_browser(request, request.user)
         )
 
     def process_view(
@@ -267,22 +316,21 @@ class Check2FAMiddleware(MiddlewareMixin):
             return None
         if self.is_allowed_page(request):
             return None
+        # Nothing to enforce - avoid the (database backed) MFA checks below
+        if not self.enforce_2fa(request):
+            return None
         if self.is_multifactor_logged_in(request):
             return None
-        if getattr(
-            request, 'token', get_token_from_request(request)
-        ):  # Token based login can not do MFA
+        # Token based login can not do MFA - but the token must be valid,
+        # and belong to the same user (otherwise a junk header bypasses MFA)
+        if (token := get_api_token(request)) and token.user_id == request.user.pk:
             return None
 
-        if self.enforce_2fa(request):
-            return self.on_require_2fa(request)
-        return None
+        return self.on_require_2fa(request)
 
     def enforce_2fa(self, request):
         """Use setting to check if MFA should be enforced."""
-        return get_global_setting(
-            'LOGIN_ENFORCE_MFA', None, 'INVENTREE_LOGIN_ENFORCE_MFA'
-        )
+        return mfa_enforced()
 
 
 class InvenTreeRemoteUserMiddleware(PersistentRemoteUserMiddleware):
@@ -327,6 +375,22 @@ class InvenTreeExceptionProcessor(ExceptionProcessor):
         from InvenTree.exceptions import log_error
 
         log_error(path)
+
+
+class InvenTreeCurrentRequestMiddleware:
+    """Track the current request, so that the current user can be determined without access to the request object.
+
+    Refer to InvenTree.context.get_current_user
+    """
+
+    def __init__(self, get_response):
+        """Initialize the middleware."""
+        self.get_response = get_response
+
+    def __call__(self, request):
+        """Process the request within the current request context."""
+        with current_request(request):
+            return self.get_response(request)
 
 
 class InvenTreeRequestCacheMiddleware(MiddlewareMixin):

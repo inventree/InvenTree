@@ -4,7 +4,8 @@ import {
   clearTableFilters,
   clickOnRowMenu,
   loadTab,
-  navigate
+  navigate,
+  submitForm
 } from '../helpers.js';
 import { doCachedLogin } from '../login.js';
 
@@ -82,11 +83,10 @@ test('Transfer Order - Reference', async ({ browser }) => {
     .fill('creating from playwrigh!');
 
   // create the transfer order
-  await page.getByRole('button', { name: 'Submit' }).click();
-  await page.getByText('Item Created').waitFor();
+  await submitForm(page, 'Item Created');
 
   // go back to stock page
-  await page.getByRole('link', { name: 'Stock', exact: true }).click();
+  await page.getByRole('tab', { name: 'Stock', exact: true }).click();
   await page
     .getByRole('button', { name: 'action-button-add-transfer-' })
     .click();
@@ -163,8 +163,7 @@ test('Transfer Order - Allocate and Transfer', async ({ browser }) => {
 
   // Submit the duplicate request and ensure it completes
   await page.getByRole('button', { name: 'Submit' }).isEnabled();
-  await page.getByRole('button', { name: 'Submit' }).click();
-  await page.getByText('Item Created').waitFor();
+  await submitForm(page, 'Item Created');
 
   // Issue the order
   await page.getByRole('button', { name: 'Issue Order' }).click();

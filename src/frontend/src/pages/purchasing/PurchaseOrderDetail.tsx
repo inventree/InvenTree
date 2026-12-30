@@ -2,7 +2,7 @@ import { t } from '@lingui/core/macro';
 import { Accordion, Stack } from '@mantine/core';
 import { IconInfoCircle, IconList, IconPackages } from '@tabler/icons-react';
 import { type ReactNode, useMemo } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams } from 'react-router';
 
 import { StylishText } from '@lib/components/StylishText';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
@@ -12,21 +12,17 @@ import { apiUrl } from '@lib/functions/Api';
 import type { PanelType } from '@lib/types/Panel';
 import AdminButton from '../../components/buttons/AdminButton';
 import PrimaryActionButton from '../../components/buttons/PrimaryActionButton';
-import { PrintingActions } from '../../components/buttons/PrintingActions';
 import {
-  BarcodeActionDropdown,
   CancelItemAction,
   DuplicateItemAction,
   EditItemAction,
   HoldItemAction,
   OptionsActionDropdown
 } from '../../components/items/ActionDropdown';
+import { OrderTotal } from '../../components/items/OrderTotal';
 import InstanceDetail from '../../components/nav/InstanceDetail';
 import { PageDetail } from '../../components/nav/PageDetail';
-import AttachmentPanel from '../../components/panels/AttachmentPanel';
-import NotesPanel from '../../components/panels/NotesPanel';
 import { PanelGroup } from '../../components/panels/PanelGroup';
-import ParametersPanel from '../../components/panels/ParametersPanel';
 import { StatusRenderer } from '../../components/render/StatusRenderer';
 import { usePurchaseOrderFields } from '../../forms/PurchaseOrderForms';
 import {
@@ -34,7 +30,7 @@ import {
   useEditApiFormModal
 } from '../../hooks/UseForm';
 import { useInstance } from '../../hooks/UseInstance';
-import { useInstanceInfo } from '../../hooks/UseInstanceInfo';
+import { useModelFeatureActions } from '../../hooks/UseModelFeatureActions';
 import useStatusCodes from '../../hooks/UseStatusCodes';
 import { useGlobalSettingsState } from '../../states/SettingsStates';
 import { useUserState } from '../../states/UserState';
@@ -66,11 +62,6 @@ export default function PurchaseOrderDetail() {
     refetchOnMount: true
   });
 
-  const { instanceInfo } = useInstanceInfo({
-    modelType: ModelType.purchaseorder,
-    modelId: order?.pk
-  });
-
   const orderCurrency = useMemo(
     () =>
       order.order_currency ||
@@ -91,7 +82,6 @@ export default function PurchaseOrderDetail() {
     pk: id,
     title: t`Edit Purchase Order`,
     fields: purchaseOrderFields,
-    queryParams: new URLSearchParams({ tags: 'true' }),
     onFormSuccess: () => {
       refreshInstance();
     }
@@ -151,6 +141,9 @@ export default function PurchaseOrderDetail() {
         name: 'line-items',
         label: t`Line Items`,
         icon: <IconList />,
+        controls: (
+          <OrderTotal total={order.total_price} currency={orderCurrency} />
+        ),
         content: (
           <Accordion
             multiple={true}
@@ -202,30 +195,9 @@ export default function PurchaseOrderDetail() {
             }}
           />
         )
-      },
-      ParametersPanel({
-        model_type: ModelType.purchaseorder,
-        model_id: order.pk,
-        parameter_count: instanceInfo.parameter_count
-      }),
-      AttachmentPanel({
-        model_type: ModelType.purchaseorder,
-        model_id: order.pk,
-        attachment_count: instanceInfo.attachment_count
-      }),
-      NotesPanel({
-        model_type: ModelType.purchaseorder,
-        model_id: order.pk,
-        note_count: instanceInfo.note_count,
-        // TODO @matmair - change API to include a "locked" attribute that we can check here
-        editable:
-          order.status == poStatus.COMPLETE &&
-          !globalSettings.isSet('PURCHASEORDER_EDIT_COMPLETED_ORDERS')
-            ? false
-            : undefined
-      })
+      }
     ];
-  }, [order, id, user, instanceInfo]);
+  }, [order, id, orderCurrency, lineItemsEditable, refreshInstance]);
 
   const issueOrder = useCreateApiFormModal({
     url: apiUrl(ApiEndpoints.purchase_order_issue, order.pk),
@@ -263,6 +235,11 @@ export default function PurchaseOrderDetail() {
     preFormWarning: t`Mark this order as complete`
   });
 
+  const featureActions = useModelFeatureActions({
+    model: ModelType.purchaseorder,
+    instance: order
+  });
+
   const poActions = useMemo(() => {
     const canEdit: boolean = user.hasChangeRole(UserRoles.purchase_order);
 
@@ -297,17 +274,7 @@ export default function PurchaseOrderDetail() {
         onClick={completeOrder.open}
       />,
       <AdminButton model={ModelType.purchaseorder} id={order.pk} />,
-      <BarcodeActionDropdown
-        model={ModelType.purchaseorder}
-        pk={order.pk}
-        hash={order?.barcode_hash}
-      />,
-      <PrintingActions
-        modelType={ModelType.purchaseorder}
-        items={[order.pk]}
-        enableLabels
-        enableReports
-      />,
+      ...featureActions,
       <OptionsActionDropdown
         tooltip={t`Order Actions`}
         actions={[
@@ -336,7 +303,7 @@ export default function PurchaseOrderDetail() {
         ]}
       />
     ];
-  }, [id, order, user, poStatus]);
+  }, [featureActions, id, order, user, poStatus]);
 
   const orderBadges: ReactNode[] = useMemo(() => {
     return instanceQuery.isLoading
@@ -374,6 +341,8 @@ export default function PurchaseOrderDetail() {
       >
         <Stack gap='xs'>
           <PageDetail
+            model={ModelType.purchaseorder}
+            id={order.pk}
             title={`${t`Purchase Order`}: ${order.reference}`}
             subtitle={subtitle}
             imageUrl={order.supplier_detail?.image}

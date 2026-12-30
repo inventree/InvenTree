@@ -19,7 +19,7 @@ import { formatDecimal } from '@lib/functions/Formatting';
 import useTable from '@lib/hooks/UseTable';
 import type { TableFilter } from '@lib/types/Filters';
 import type { TableColumn } from '@lib/types/Tables';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { RenderInstance } from '../../components/render/Instance';
 import {
   CurrencyColumn,
@@ -112,7 +112,10 @@ export function PurchaseOrderLineItemTable({
     fields: importSessionFields,
     onFormSuccess: (response: any) => {
       openImporter(response.pk, {
-        onClose: table.refreshTable
+        onClose: () => {
+          table.refreshTable();
+          orderDetailRefresh();
+        }
       });
     }
   });
@@ -138,6 +141,7 @@ export function PurchaseOrderLineItemTable({
     items: receiveItems,
     orderPk: orderId,
     destinationPk: order.destination,
+    projectCodePk: order.project_code,
     formProps: {
       onClose: onReceiveItemsClose
     }
@@ -317,6 +321,7 @@ export function PurchaseOrderLineItemTable({
       purchase_price_currency: currency,
       ...initialData
     },
+    keepOpenOption: true,
     onFormSuccess: orderDetailRefresh,
     table: table
   });
@@ -362,7 +367,10 @@ export function PurchaseOrderLineItemTable({
 
       return [
         {
-          hidden: received || !orderPlaced,
+          hidden:
+            received ||
+            !orderPlaced ||
+            !user.hasAddRole(UserRoles.purchase_order),
           title: t`Receive line item`,
           icon: <IconSquareArrowRight />,
           color: 'green',

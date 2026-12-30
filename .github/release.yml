@@ -5,7 +5,6 @@ changelog:
     labels:
       - translation
       - translations
-      - documentation
   categories:
     - title: Breaking Changes
       labels:

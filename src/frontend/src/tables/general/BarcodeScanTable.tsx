@@ -5,12 +5,13 @@ import type { TableColumn } from '@lib/types/Tables';
 import { t } from '@lingui/core/macro';
 import { IconTrash } from '@tabler/icons-react';
 import { useCallback, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import type { BarcodeScanItem } from '../../components/barcodes/BarcodeScanItem';
 import { RenderInstance } from '../../components/render/Instance';
 import { InvenTreeTable } from '../../components/tables/InvenTreeTable';
 
 import { AppRowViewAction } from '../../components/tables/AppRowActions';
+import { getRegionalLocale } from '../../contexts/RegionalLocaleContext';
 import { useUserState } from '../../states/UserState';
 
 /**
@@ -20,11 +21,11 @@ export default function BarcodeScanTable({
   records,
   onItemsSelected,
   onItemsDeleted
-}: {
+}: Readonly<{
   records: BarcodeScanItem[];
   onItemsSelected: (items: string[]) => void;
   onItemsDeleted: (items: string[]) => void;
-}) {
+}>) {
   const navigate = useNavigate();
   const user = useUserState();
 
@@ -62,7 +63,7 @@ export default function BarcodeScanTable({
         title: t`Timestamp`,
         sortable: false,
         render: (record) => {
-          return record.timestamp?.toLocaleString();
+          return record.timestamp?.toLocaleString(getRegionalLocale());
         }
       }
     ];
@@ -106,21 +107,19 @@ export default function BarcodeScanTable({
   }, [table.selectedIds]);
 
   return (
-    <>
-      <InvenTreeTable
-        tableState={table}
-        tableData={records}
-        columns={tableColumns}
-        props={{
-          enableFilters: false,
-          enableSelection: true,
-          enablePagination: false,
-          enableSearch: false,
-          enableRefresh: false,
-          rowActions: rowActions,
-          tableActions: tableActions
-        }}
-      />
-    </>
+    <InvenTreeTable
+      tableState={table}
+      tableData={records}
+      columns={tableColumns}
+      props={{
+        enableFilters: false,
+        enableSelection: true,
+        enablePagination: false,
+        enableSearch: false,
+        enableRefresh: false,
+        rowActions: rowActions,
+        tableActions: tableActions
+      }}
+    />
   );
 }

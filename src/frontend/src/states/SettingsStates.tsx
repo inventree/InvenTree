@@ -197,7 +197,9 @@ export const createMachineSettingsState = ({
       let success = true;
 
       await api
-        .get(apiUrl(ApiEndpoints.machine_setting_list, undefined, { machine }))
+        .get(
+          apiUrl(ApiEndpoints.machine_setting_list, undefined, { id: machine })
+        )
         .then((response) => {
           const settings = response.data.filter(
             (s: any) => s.config_type === configType

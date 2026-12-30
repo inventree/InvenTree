@@ -11,6 +11,7 @@ from django.contrib import admin
 import structlog
 
 from InvenTree.config import get_plugin_dir
+from InvenTree.exceptions import log_error
 from plugin import PluginMixinEnum
 
 logger = structlog.get_logger('inventree')
@@ -59,12 +60,16 @@ class AppMixin:
 
             # add them to the INSTALLED_APPS
             for _key, plugin in plugins:
-                if plugin.mixin_enabled(PluginMixinEnum.APP):
-                    plugin_path = cls._get_plugin_path(plugin)
-                    if plugin_path not in settings.INSTALLED_APPS:
-                        settings.INSTALLED_APPS += [plugin_path]
-                        registry.installed_apps += [plugin_path]
-                        apps_changed = True
+                # A single broken plugin must not prevent activation of the others
+                try:
+                    if plugin.mixin_enabled(PluginMixinEnum.APP):
+                        plugin_path = cls._get_plugin_path(plugin)
+                        if plugin_path not in settings.INSTALLED_APPS:
+                            settings.INSTALLED_APPS += [plugin_path]
+                            registry.installed_apps += [plugin_path]
+                            apps_changed = True
+                except Exception:
+                    log_error('activate_app', plugin=_key)
 
             # if apps were changed or force loading base apps -> reload
             # Ignore reloading if we are in testing mode and apps are unchanged so that tests run faster

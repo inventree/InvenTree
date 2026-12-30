@@ -4,7 +4,7 @@ title: Error Logs
 
 ## Error Logs
 
-Any critical server error logs are recorded to the database, and can be viewed by staff users in the [Admin Center](./admin.md#admin-center), under the *Error Reports* section:
+Any critical server error logs are recorded to the database, and can be viewed by staff users in the [Admin Center](./admin.md#admin-center), under *Logs* > *Error Reports*:
 
 {{ image("admin/admin_errors_link.png", "Error Reports in the Admin Center") }}
 
@@ -17,6 +17,9 @@ A list of error logs is presented. Select an entry to view the full error detail
 
 !!! info "Deleting Logs"
     Error logs should be deleted periodically
+
+!!! info "Server Logs"
+    To view the log messages written by the server processes, refer to the [server logs](../start/manage.md#server-logs) documentation
 
 ## Reporting Errors
 
