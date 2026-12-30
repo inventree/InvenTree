@@ -2463,3 +2463,160 @@ class BuildCancelAsyncOffloadTest(BuildTestBase):
             parent=self.stock_1_2, consumed_by=self.build
         )
         self.assertEqual(split_child.quantity, 40)
+
+
+@skipUnlessDBFeature('has_select_for_update')
+class BuildAutoAllocateConcurrencyTest(TransactionTestCase):
+    """Regression tests for over-allocation via Build.auto_allocate_stock().
+
+    Auto-allocation read stock availability from unlocked snapshots, and wrote
+    allocations via bulk_create(). Concurrent runs against *different* builds
+    could each claim the same stock, over-allocating a shared StockItem.
+    Candidate stock items are now locked (StockItem.lock_for_allocation) before
+    their availability is read.
+    """
+
+    fixtures = ['users']
+
+    def setUp(self):
+        """Create two builds which both require the same shared StockItem."""
+        super().setUp()
+
+        self.user = get_user_model().objects.get(pk=1)
+
+        self.assembly = Part.objects.create(
+            name='Auto-allocate assembly',
+            description='Assembly for auto-allocation concurrency test',
+            assembly=True,
+        )
+        self.sub_part = Part.objects.create(
+            name='Auto-allocate component',
+            description='Component for auto-allocation concurrency test',
+            component=True,
+        )
+
+        BomItem.objects.create(part=self.assembly, sub_part=self.sub_part, quantity=5)
+
+        self.build_a = self.create_build()
+        self.build_b = self.create_build()
+
+        # Only enough stock for *one* of the two builds
+        self.stock_item = StockItem.objects.create(part=self.sub_part, quantity=5)
+
+        # Resolve (and thereby create) any settings read during allocation up front,
+        # so that the threads below do not contend on inserting the same setting row
+        StockItem.allowed_expiry_filter('STOCK_ALLOW_EXPIRED_BUILD')
+
+    def create_build(self):
+        """Create a build order for a single assembly."""
+        return Build.objects.create(
+            reference=generate_next_build_reference(),
+            part=self.assembly,
+            quantity=1,
+            issued_by=self.user,
+        )
+
+    def total_allocated(self, stock_item=None):
+        """Return the total quantity allocated against a StockItem."""
+        return (
+            BuildItem.objects.filter(
+                stock_item=stock_item or self.stock_item
+            ).aggregate(q=Sum('quantity'))['q']
+            or 0
+        )
+
+    def test_concurrent_auto_allocate_does_not_over_allocate(self):
+        """Concurrent auto-allocation against two builds must not over-allocate stock."""
+        barrier = threading.Barrier(2, timeout=5)
+        errors = []
+
+        # Hold both threads at the plugin hook (after candidate stock has been
+        # queried, before availability is resolved) until both have reached it,
+        # so that their transactions genuinely overlap.
+        def synced_apply_allocate_mixin(method, line_item, stock_items, **kwargs):
+            barrier.wait()
+            return stock_items
+
+        def auto_allocate(build):
+            try:
+                Build.objects.get(pk=build.pk).auto_allocate_stock(interchangeable=True)
+            except Exception as exc:  # pragma: no cover - surfaced via errors list
+                errors.append(exc)
+            finally:
+                connection.close()
+
+        threads = [
+            threading.Thread(target=auto_allocate, args=(build,))
+            for build in (self.build_a, self.build_b)
+        ]
+
+        with mock.patch(
+            'build.models.apply_allocate_mixin', synced_apply_allocate_mixin
+        ):
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=10)
+
+        for thread in threads:
+            self.assertFalse(thread.is_alive())
+
+        self.assertEqual(errors, [])
+
+        # Exactly one build receives the stock
+        self.assertEqual(self.total_allocated(), 5)
+
+        allocated_builds = {
+            item.build_line.build.pk
+            for item in BuildItem.objects.filter(stock_item=self.stock_item)
+        }
+        self.assertEqual(len(allocated_builds), 1)
+
+    def test_auto_allocate_shared_stock_across_lines(self):
+        """Lines in a single run which share a stock item must not both claim it."""
+        assembly = Part.objects.create(
+            name='Shared stock assembly', description='Assembly', assembly=True
+        )
+        other_part = Part.objects.create(
+            name='Other component', description='Component', component=True
+        )
+
+        BomItem.objects.create(part=assembly, sub_part=self.sub_part, quantity=5)
+        bom_item = BomItem.objects.create(
+            part=assembly, sub_part=other_part, quantity=5
+        )
+
+        # The shared stock item may be used (as a substitute) for both lines
+        BomItemSubstitute.objects.create(bom_item=bom_item, part=self.sub_part)
+
+        build = Build.objects.create(
+            reference=generate_next_build_reference(),
+            part=assembly,
+            quantity=1,
+            issued_by=self.user,
+        )
+
+        build.auto_allocate_stock(substitutes=True)
+
+        self.assertEqual(self.total_allocated(), 5)
+
+    def test_limit_allocations_to_available_stock(self):
+        """Pending allocations are limited to the unallocated stock quantity."""
+        line_a = BuildLine.objects.get(build=self.build_a)
+        line_b = BuildLine.objects.get(build=self.build_b)
+
+        # 2 of the 5 are already allocated
+        BuildItem.objects.create(
+            build_line=line_a, stock_item=self.stock_item, quantity=2
+        )
+
+        pending = [
+            BuildItem(build_line=line_a, stock_item=self.stock_item, quantity=2),
+            BuildItem(build_line=line_b, stock_item=self.stock_item, quantity=2),
+            BuildItem(build_line=line_b, stock_item=self.stock_item, quantity=2),
+        ]
+
+        with transaction.atomic():
+            result = Build.limit_allocations_to_available_stock(pending)
+
+        self.assertEqual([item.quantity for item in result], [2, 1])
