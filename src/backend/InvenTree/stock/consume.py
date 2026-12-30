@@ -193,7 +193,7 @@ def consume_stock(
     checked: set[int] = set()
 
     # Items whose fields are modified (and must be written back)
-    touched: dict[int, StockItem] = {}
+    touched: dict[int, Any] = {}
 
     split_items = []  # (source, new_item, quantity)
     results: list[ConsumeResult] = []
@@ -427,7 +427,8 @@ def release_stock(
             'location': _('Cannot assign stock to structural location')
         })
 
-    target = item
+    # Typed as Any: StockItem.save() accepts arguments which Model.save() does not
+    target: Any = item
 
     if quantity is not None and not item.serialized:
         quantity = to_decimal(quantity)
