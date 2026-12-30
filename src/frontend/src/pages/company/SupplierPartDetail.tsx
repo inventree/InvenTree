@@ -1,18 +1,22 @@
 import { t } from '@lingui/core/macro';
 import { Skeleton, Stack } from '@mantine/core';
+import { notifications } from '@mantine/notifications';
 import {
+  IconCloudDownload,
   IconCurrencyDollar,
   IconInfoCircle,
   IconPackages,
   IconShoppingCart
 } from '@tabler/icons-react';
-import { type ReactNode, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelFeature } from '@lib/enums/ModelFeature';
 import { ModelType } from '@lib/enums/ModelType';
 import { UserRoles } from '@lib/enums/Roles';
+import { apiUrl } from '@lib/functions/Api';
 import { formatDecimal } from '@lib/functions/Formatting';
 import { getDetailUrl } from '@lib/functions/Navigation';
 import type { PanelType } from '@lib/types/Panel';
@@ -27,7 +31,10 @@ import {
 import InstanceDetail from '../../components/nav/InstanceDetail';
 import { PageDetail } from '../../components/nav/PageDetail';
 import { PanelGroup } from '../../components/panels/PanelGroup';
+import { useApi } from '../../contexts/ApiContext';
 import { useSupplierPartFields } from '../../forms/CompanyForms';
+import { showApiErrorMessage } from '../../functions/notifications';
+import useBackgroundTask from '../../hooks/UseBackgroundTask';
 import {
   useCreateApiFormModal,
   useDeleteApiFormModal,
@@ -126,6 +133,82 @@ export default function SupplierPartDetail() {
     }
   });
 
+  const api = useApi();
+
+  const canUpdate = user.hasChangeRole(UserRoles.purchase_order);
+
+  // Does an active plugin support updating this supplier part from its supplier?
+  const updateInfo = useQuery({
+    queryKey: ['supplier-part-update', supplierPart?.pk],
+    enabled: !!supplierPart?.pk && canUpdate,
+    queryFn: () =>
+      api
+        .get(apiUrl(ApiEndpoints.plugin_supplier_part_update, supplierPart.pk))
+        .then((response) => response.data)
+        .catch(() => ({ can_update: false }))
+  });
+
+  const [updating, setUpdating] = useState<boolean>(false);
+  const [updateTaskId, setUpdateTaskId] = useState<string>('');
+
+  // The supplier is queried by the background worker:
+  // monitor that task, and reload the supplier part once it has finished
+  useBackgroundTask({
+    taskId: updateTaskId,
+    message: t`Updating supplier part from supplier`,
+    successMessage: t`Supplier part updated`,
+    failureMessage: t`Supplier part could not be updated`,
+    errorMessage: t`Could not check the update status`,
+    onComplete: () => {
+      setUpdateTaskId('');
+      setUpdating(false);
+      refreshInstance();
+    },
+    onError: () => {
+      setUpdateTaskId('');
+      setUpdating(false);
+    }
+  });
+
+  const updateFromSupplier = useCallback(() => {
+    if (!supplierPart?.pk || updating) return;
+
+    setUpdating(true);
+
+    api
+      .post(apiUrl(ApiEndpoints.plugin_supplier_part_update, supplierPart.pk))
+      .then((response) => {
+        if (response.data?.task_id) {
+          // Offloaded to the background worker
+          setUpdateTaskId(response.data.task_id);
+          return;
+        }
+
+        // No worker running: the update has already run within the request
+        const success = !!response.data?.success;
+
+        notifications.show({
+          title: success
+            ? t`Supplier part updated`
+            : t`Supplier part could not be updated`,
+          message: success
+            ? t`Data was updated from the supplier`
+            : t`Check the server log for details`,
+          color: success ? 'green' : 'red'
+        });
+
+        setUpdating(false);
+        refreshInstance();
+      })
+      .catch((error) => {
+        showApiErrorMessage({
+          error: error,
+          title: t`Update failed`
+        });
+        setUpdating(false);
+      });
+  }, [api, supplierPart?.pk, updating, refreshInstance]);
+
   const supplierPartActions = useMemo(() => {
     return [
       <AdminButton model={ModelType.supplierpart} id={supplierPart.pk} />,
@@ -141,6 +224,25 @@ export default function SupplierPartDetail() {
             hidden: !user.hasChangeRole(UserRoles.purchase_order),
             onClick: () => editSupplierPart.open()
           }),
+          {
+            name: t`Update Availability`,
+            tooltip: t`Manually record the quantity available from the supplier`,
+            icon: <IconPackages color='blue' />,
+            // Only offered when no plugin can update this supplier part
+            hidden:
+              !canUpdate ||
+              !updateInfo.isSuccess ||
+              !!updateInfo.data?.can_update,
+            onClick: () => editAvailability.open()
+          },
+          {
+            name: t`Update from Supplier`,
+            tooltip: t`Fetch the latest stock and pricing data from the supplier`,
+            icon: <IconCloudDownload color='blue' />,
+            hidden: !canUpdate || !updateInfo.data?.can_update,
+            disabled: updating,
+            onClick: updateFromSupplier
+          },
           DeleteItemAction({
             hidden: !user.hasDeleteRole(UserRoles.purchase_order),
             onClick: () => deleteSupplierPart.open()
@@ -148,7 +250,16 @@ export default function SupplierPartDetail() {
         ]}
       />
     ];
-  }, [featureActions, user, supplierPart]);
+  }, [
+    featureActions,
+    user,
+    supplierPart,
+    canUpdate,
+    updateInfo.data,
+    updateInfo.isSuccess,
+    updating,
+    updateFromSupplier
+  ]);
 
   const supplierPartFields = useSupplierPartFields({ editing: true });
 
@@ -157,6 +268,18 @@ export default function SupplierPartDetail() {
     pk: supplierPart?.pk,
     title: t`Edit Supplier Part`,
     fields: supplierPartFields,
+    onFormSuccess: refreshInstance
+  });
+
+  // Manually record the supplier's availability (also sets the "updated" date)
+  const editAvailability = useEditApiFormModal({
+    url: ApiEndpoints.supplier_part_list,
+    pk: supplierPart?.pk,
+    title: t`Update Availability`,
+    fields: {
+      available: {}
+    },
+    successMessage: t`Availability updated`,
     onFormSuccess: refreshInstance
   });
 
@@ -238,6 +361,7 @@ export default function SupplierPartDetail() {
       {deleteSupplierPart.modal}
       {duplicateSupplierPart.modal}
       {editSupplierPart.modal}
+      {editAvailability.modal}
       <InstanceDetail
         query={instanceQuery}
         requiredRole={UserRoles.purchase_order}

@@ -239,6 +239,7 @@ export enum ApiEndpoints {
   plugin_supplier_list = 'supplier/list/',
   plugin_supplier_search = 'supplier/search/',
   plugin_supplier_import = 'supplier/import/',
+  plugin_supplier_part_update = 'supplier/update/:id/',
 
   // Machine API endpoints
   machine_types_list = 'machine/types/',
