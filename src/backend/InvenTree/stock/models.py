@@ -1946,6 +1946,47 @@ class StockItem(
 
         return totals
 
+    @staticmethod
+    def lock_for_allocation(stock_items) -> dict:
+        """Lock a set of StockItem rows, and return the quantity of each available for allocation.
+
+        The rows are locked (SELECT ... FOR UPDATE) in primary key order, so that concurrent
+        allocation requests touching an overlapping set of items cannot deadlock. Allocated
+        quantities are only read *after* the locks are held, so that any allocation committed
+        by a competing transaction (which held the same locks) is taken into account.
+
+        Note: Must be called from within a database transaction,
+        and the locks are held until that transaction completes.
+
+        Arguments:
+            stock_items: An iterable of StockItem objects
+
+        Returns:
+            A {stock_item.pk: unallocated_quantity} dict. Items which no longer exist
+            in the database are omitted (callers should treat them as unavailable).
+        """
+        items = {item.pk: item for item in stock_items if item.pk}
+
+        if not items:
+            return {}
+
+        # Note: A pk-only query is used for the lock, as PostgreSQL does not permit
+        # FOR UPDATE against the nullable side of an outer join (select_related)
+        quantities = dict(
+            StockItem.objects
+            .select_for_update()
+            .filter(pk__in=sorted(items.keys()))
+            .order_by('pk')
+            .values_list('pk', 'quantity')
+        )
+
+        allocated = StockItem.bulk_allocation_count(items.values())
+
+        return {
+            pk: max(quantity - allocated.get(pk, Decimal(0)), Decimal(0))
+            for pk, quantity in quantities.items()
+        }
+
     def can_delete(self):
         """Can this stock item be deleted?
 
