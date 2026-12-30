@@ -1207,11 +1207,14 @@ class BomValidationPerformanceTest(TestCase):
         assembly = self.make_assembly('Assembly', self.components[:5])
         assembly.validate_bom(None)
 
+        # Note: Table name quoting differs between database backends (e.g. MySQL uses backticks)
+        update_prefix = f'UPDATE {connection.ops.quote_name(BomItem._meta.db_table)}'
+
         def bom_item_updates(ctx):
             return [
                 q['sql']
                 for q in ctx.captured_queries
-                if q['sql'].startswith('UPDATE "part_bomitem"')
+                if q['sql'].lstrip().upper().startswith(update_prefix.upper())
             ]
 
         # Validate again - no BOM lines need updating
