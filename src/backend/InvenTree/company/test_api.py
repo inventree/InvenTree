@@ -904,6 +904,7 @@ class SupplierPartTest(InvenTreeAPITestCase):
         # Editing the available quantity again moves the update date forward,
         # even if the value does not change
         previous = sp.availability_updated
+        assert previous is not None
         SupplierPart.objects.filter(pk=sp.pk).update(
             availability_updated=previous - timedelta(days=7)
         )
