@@ -28,7 +28,10 @@ Use one of the following methods:
 
 ### Permissions
 
-A "staff" account does not necessarily provide access to all administration options, depending on the roles assigned to the user.
+A "staff" account does not necessarily provide access to all administration options, depending on the [roles](../concepts/permissions.md#roles) assigned to the user.
+
+!!! warning "Group Permissions"
+    Do not use the Database Admin interface to assign permissions directly to a group. These permissions are [generated from the group roles](../concepts/permissions.md#django-permissions), and manual changes may be overwritten. Edit the [group roles](../concepts/permissions.md#group-roles) in the Admin Center instead.
 
 ### View Database Objects
 

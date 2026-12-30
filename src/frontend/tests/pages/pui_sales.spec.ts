@@ -1,8 +1,11 @@
 import { expect } from '@playwright/test';
+import { createApi } from '../api.ts';
 import { test } from '../baseFixtures.ts';
 import {
   clearTableFilters,
   clickOnRowMenu,
+  getDetailsItem,
+  getDetailsValue,
   globalSearch,
   loadTab,
   navigate,
@@ -71,9 +74,7 @@ test('Sales Orders - Tabs', async ({ browser }) => {
     .waitFor();
 
   // Creator of the order should be displayed
-  await expect(page.getByRole('row', { name: 'Created By' })).toContainText(
-    'admin'
-  );
+  await expect(getDetailsItem(page, 'Created By')).toContainText('admin');
 
   await loadTab(page, 'Line Items');
   await loadTab(page, 'Shipments');
@@ -91,9 +92,7 @@ test('Sales Orders - Tabs', async ({ browser }) => {
   await page.getByText('RMA-0001', { exact: true }).waitFor();
 
   // Creator of the order should be displayed
-  await expect(page.getByRole('row', { name: 'Created By' })).toContainText(
-    'admin'
-  );
+  await expect(getDetailsItem(page, 'Created By')).toContainText('admin');
 
   await loadTab(page, 'Line Items');
   await loadTab(page, 'Attachments');
@@ -139,6 +138,67 @@ test('Sales Orders - Basic Tests', async ({ browser }) => {
 
   await page.getByText('On Hold').first().waitFor();
   await page.getByRole('button', { name: 'Issue Order' }).waitFor();
+});
+
+test('Sales Orders - Line Items Total', async ({ browser }) => {
+  const api = await createApi({});
+  let orderId: number | undefined;
+
+  try {
+    const order = await api.post('order/so/', {
+      data: {
+        customer: 30, // Customer A
+        order_currency: 'USD',
+        description: 'Line items total test'
+      }
+    });
+    expect(order.status(), await order.text()).toBe(201);
+    orderId = (await order.json()).pk;
+
+    const line = await api.post('order/so-line/', {
+      data: {
+        order: orderId,
+        part: 913, // Software License
+        reference: 'Licenses',
+        quantity: 2,
+        sale_price: 10,
+        sale_price_currency: 'USD'
+      }
+    });
+    expect(line.status(), await line.text()).toBe(201);
+
+    const extra = await api.post('order/so-extra-line/', {
+      data: {
+        order: orderId,
+        description: 'Setup fee',
+        quantity: 1,
+        price: 5,
+        price_currency: 'USD'
+      }
+    });
+    expect(extra.status(), await extra.text()).toBe(201);
+
+    const page = await doCachedLogin(browser, {
+      url: `sales/sales-order/${orderId}/line-items`
+    });
+    const total = page.getByRole('status', { name: 'Total Cost' });
+    await expect(total).toHaveText(/^\$25(?:\.0+)?$/);
+
+    await clickOnRowMenu(page.getByRole('cell', { name: 'Licenses' }));
+    await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
+    await page.getByLabel('number-field-quantity', { exact: true }).fill('3');
+    await page.getByRole('button', { name: 'Submit', exact: true }).click();
+    await expect(total).toHaveText(/^\$35(?:\.0+)?$/);
+  } finally {
+    try {
+      if (orderId !== undefined) {
+        const response = await api.delete(`order/so/${orderId}/`);
+        expect(response.status(), await response.text()).toBe(204);
+      }
+    } finally {
+      await api.dispose();
+    }
+  }
 });
 
 test('Sales Orders - Auto Allocate', async ({ browser }) => {
@@ -188,6 +248,7 @@ test('Sales Orders - Shipments', async ({ browser }) => {
   await clearTableFilters(page);
 
   // Click through to a particular sales order
+  await tableSearch(page, 'SO0006');
   await page.getByRole('cell', { name: 'SO0006' }).first().click();
   await loadTab(page, 'Shipments');
   await clearTableFilters(page);
@@ -394,7 +455,7 @@ test('Sales Orders - Complete Shipment', async ({ browser }) => {
   await page.waitForLoadState('networkidle');
   await page.getByText('Unavailable').first().waitFor();
   await page.getByRole('link', { name: 'SO0007' }).waitFor();
-  await page.getByRole('cell', { name: 'Customer D' }).waitFor();
+  await getDetailsValue(page, 'Customer D').waitFor();
 });
 
 // Check / uncheck / view / cancel shipment row actions
@@ -603,17 +664,20 @@ test('Sales Orders - Line Item Actions', async ({ browser }) => {
 
   // Open the other row actions, where available
   const region = page.getByRole('region', { name: 'Line Items', exact: true });
-  await region.getByLabel('Select all records').click();
-
-  await region
-    .getByRole('button', { name: 'action-button-allocate-stock' })
-    .click();
+  const allocate = region.getByRole('button', {
+    name: 'action-button-allocate-stock'
+  });
+  await expect(async () => {
+    await region.getByLabel('Select all records').check();
+    await expect(allocate).toBeEnabled({ timeout: 1000 });
+  }).toPass();
+  await allocate.click();
   await page.getByRole('button', { name: 'Cancel' }).click();
 
   await region
     .getByRole('button', { name: 'action-button-order-parts' })
     .click();
-  await page.getByRole('banner').getByRole('button').click();
+  await page.locator('button.mantine-Drawer-close').click();
 });
 
 test('Sales Orders - Parametric View', async ({ browser }) => {
@@ -626,7 +690,10 @@ test('Sales Orders - Parametric View', async ({ browser }) => {
 
   // Columns and data are rendered in the parametric table
   await page.getByRole('button', { name: 'Customer' }).waitFor();
-  await page.getByRole('cell', { name: 'SO0001' }).waitFor();
+  await page
+    .getByRole('cell', { name: /^SO\d+$/ })
+    .first()
+    .waitFor();
 
   // Search within the parametric table
   await tableSearch(page, 'SO0001');

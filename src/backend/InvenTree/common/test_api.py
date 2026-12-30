@@ -1,6 +1,7 @@
 """API unit tests for InvenTree common functionality."""
 
 import io
+import os
 
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
@@ -150,6 +151,151 @@ class SocialAppAPITests(InvenTreeAPITestCase):
         )
         self.assertFalse(incomplete.is_valid())
         self.assertIn('settings', incomplete.errors)
+
+
+class IdentityFederationPermissionTests(InvenTreeAPITestCase):
+    """Regression tests for SSO / OAuth2 application API permissions.
+
+    Identity federation records hold external credentials, and so require
+    the staff flag *and* the admin role - even for read access.
+    """
+
+    roles = ['admin.view', 'admin.add', 'admin.change', 'admin.delete']
+
+    @classmethod
+    def setUpTestData(cls):
+        """Create a SocialApp and a custom OAuth2 application."""
+        from allauth.socialaccount.models import SocialApp
+        from oauth2_provider.models import Application
+
+        super().setUpTestData()
+
+        cls.social_app = SocialApp.objects.create(
+            provider='github', name='GitHub', client_id='gh-id', secret='gh-secret'
+        )
+
+        cls.oauth_app = Application.objects.create(
+            name='Custom App',
+            client_type=Application.CLIENT_CONFIDENTIAL,
+            authorization_grant_type=Application.GRANT_AUTHORIZATION_CODE,
+            redirect_uris='https://example.com/callback',
+            algorithm=Application.RS256_ALGORITHM,
+        )
+
+    def set_staff(self, staff: bool):
+        """Set the staff flag for the test user."""
+        self.user.is_staff = staff
+        self.user.save()
+
+    def test_non_staff_denied(self):
+        """A non-staff user with the full admin role cannot access the endpoints."""
+        self.set_staff(False)
+
+        sso_list = reverse('api-sso-list')
+        sso_detail = reverse('api-sso-detail', kwargs={'pk': self.social_app.pk})
+        oauth_list = reverse('api-oauth2-list')
+        oauth_detail = reverse('api-oauth2-detail', kwargs={'pk': self.oauth_app.pk})
+
+        for url in [sso_list, sso_detail, oauth_list, oauth_detail]:
+            self.get(url, expected_code=403)
+            self.options(url, expected_code=403)
+
+        self.post(
+            sso_list,
+            {'provider': 'gitlab', 'name': 'GitLab', 'client_id': 'x', 'secret': 'y'},
+            expected_code=403,
+        )
+        self.patch(sso_detail, {'client_id': 'changed'}, expected_code=403)
+        self.delete(sso_detail, expected_code=403)
+
+        self.post(
+            oauth_list,
+            {
+                'name': 'Evil App',
+                'client_type': 'public',
+                'authorization_grant_type': 'authorization-code',
+                'redirect_uris': 'https://evil.example.com/callback',
+                'skip_authorization': True,
+                'algorithm': 'RS256',
+            },
+            expected_code=403,
+        )
+        self.patch(
+            oauth_detail,
+            {'redirect_uris': 'https://evil.example.com/callback'},
+            expected_code=403,
+        )
+        self.post(
+            reverse('api-oauth2-regenerate', kwargs={'pk': self.oauth_app.pk}),
+            expected_code=403,
+        )
+        self.delete(oauth_detail, expected_code=403)
+
+        self.social_app.refresh_from_db()
+        self.oauth_app.refresh_from_db()
+        self.assertEqual(self.social_app.client_id, 'gh-id')
+        self.assertEqual(self.oauth_app.redirect_uris, 'https://example.com/callback')
+
+    def test_staff_without_role_denied(self):
+        """A staff user without the admin role cannot access the endpoints."""
+        self.clearRoles()
+
+        self.get(reverse('api-sso-list'), expected_code=403)
+        self.get(reverse('api-oauth2-list'), expected_code=403)
+
+    def test_staff_with_role_allowed(self):
+        """A staff user with the admin role can access the endpoints."""
+        self.get(reverse('api-sso-list'), expected_code=200)
+        self.get(reverse('api-oauth2-list'), expected_code=200)
+
+    def test_social_app_secret_write_only(self):
+        """The SocialApp secret is never returned, and a blank value keeps the existing secret."""
+        from allauth.socialaccount.models import SocialApp
+
+        url = reverse('api-sso-detail', kwargs={'pk': self.social_app.pk})
+
+        response = self.get(reverse('api-sso-list'))
+        for item in response.data:
+            self.assertNotIn('secret', item)
+
+        response = self.get(url)
+        self.assertNotIn('secret', response.data)
+
+        # Blank secret - existing secret is retained
+        response = self.patch(url, {'name': 'Renamed', 'secret': ''})
+        self.assertNotIn('secret', response.data)
+        self.social_app.refresh_from_db()
+        self.assertEqual(self.social_app.name, 'Renamed')
+        self.assertEqual(self.social_app.secret, 'gh-secret')
+
+        # Secret omitted - existing secret is retained
+        self.patch(url, {'client_id': 'gh-id-2'})
+        self.social_app.refresh_from_db()
+        self.assertEqual(self.social_app.secret, 'gh-secret')
+
+        # New secret provided - secret is updated
+        response = self.patch(url, {'secret': 'new-secret'})
+        self.assertNotIn('secret', response.data)
+        self.social_app.refresh_from_db()
+        self.assertEqual(self.social_app.secret, 'new-secret')
+
+        # Secret can be set on creation, but is not returned
+        response = self.post(
+            reverse('api-sso-list'),
+            {
+                'provider': 'openid_connect',
+                'provider_id': 'oidc-test',
+                'name': 'OIDC',
+                'client_id': 'oidc-id',
+                'secret': 'oidc-secret',
+                'settings': {'server_url': 'https://idp.example.com'},
+            },
+            expected_code=201,
+        )
+        self.assertNotIn('secret', response.data)
+        self.assertEqual(
+            SocialApp.objects.get(pk=response.data['id']).secret, 'oidc-secret'
+        )
 
 
 class ParameterAPITests(InvenTreeAPITestCase):
@@ -656,6 +802,9 @@ class ParameterAPITests(InvenTreeAPITestCase):
         }
 
         # Initially, user does not have correct permissions
+        self.clearRoles()
+        self.assignRole('part.view')
+
         response = self.post(url, data=data, expected_code=403)
 
         self.assertIn(
@@ -704,6 +853,34 @@ class ParameterAPITests(InvenTreeAPITestCase):
         self.assertFalse(
             common.models.Parameter.objects.filter(pk=parameter.pk).exists()
         )
+
+    def test_create_parameter_requires_model_type(self):
+        """Creating a Parameter without model_type returns a validation error."""
+        from part.models import Part
+
+        part = Part.objects.create(name='Test Part', description='A part for testing')
+
+        template = common.models.ParameterTemplate.objects.create(
+            name='Length',
+            units='mm',
+            model_type=part.get_content_type(),
+            description='Length of part',
+            enabled=True,
+        )
+
+        self.assignRole('part.add')
+
+        N = common.models.Parameter.objects.count()
+
+        response = self.post(
+            reverse('api-parameter-list'),
+            data={'template': template.pk, 'model_id': part.pk, 'data': '25.4'},
+            expected_code=400,
+        )
+
+        self.assertIn('model_type', response.data)
+        self.assertIn('This field is required', str(response.data['model_type']))
+        self.assertEqual(common.models.Parameter.objects.count(), N)
 
     @override_settings(
         TESTING_TABLE_EVENTS=True,
@@ -1384,14 +1561,8 @@ class InstanceInfoAPITests(InvenTreeAPITestCase):
         self.assertEqual(response.data['note_count'], 1)
         self.assertEqual(response.data['parameter_count'], 1)
 
-    def test_note_count_respects_view_permission(self):
-        """note_count is gated by 'view' permission on the target model, matching NoteList.
-
-        attachment_count / parameter_count are *not* gated (matching AttachmentList /
-        ParameterList, neither of which apply view-permission filtering today) - this
-        pins down that intentional asymmetry rather than accidentally widening or
-        narrowing either behaviour.
-        """
+    def test_counts_respect_view_permission(self):
+        """Check that the user's view permission on the target model affects the counts returned."""
         from django.contrib.contenttypes.models import ContentType
 
         from common.models import Note, Parameter, ParameterTemplate
@@ -1417,14 +1588,18 @@ class InstanceInfoAPITests(InvenTreeAPITestCase):
         url, params = self._url('part', self.part.pk)
         response = self.get(url, data=params, expected_code=200)
 
-        self.assertEqual(response.data['attachment_count'], 1)
+        self.assertEqual(response.data['attachment_count'], 0)
         self.assertEqual(response.data['note_count'], 0)
-        self.assertEqual(response.data['parameter_count'], 1)
+        self.assertEqual(response.data['parameter_count'], 0)
+        self.assertIsNone(response.data['locked'])
 
-        # Once granted view permission, the note becomes visible too
+        # Once granted view permission, all counts become visible
         self.assignRole('part.view')
         response = self.get(url, data=params, expected_code=200)
+        self.assertEqual(response.data['attachment_count'], 1)
         self.assertEqual(response.data['note_count'], 1)
+        self.assertEqual(response.data['parameter_count'], 1)
+        self.assertIsNotNone(response.data['locked'])
 
 
 class NoteAPITests(InvenTreeAPITestCase):
@@ -1591,6 +1766,31 @@ class NoteAPITests(InvenTreeAPITestCase):
         self.assertFalse(note.primary)
         self.assertTrue(Note.objects.filter(pk=note.pk).exists())
         self.assertEqual(len(attempts), 1)
+
+    def test_locked_instance(self):
+        """Notes cannot be changed while the linked instance is locked."""
+        self.assignRole('part.view')
+        self.assignRole('part.change')
+
+        info = {'model_type': 'part', 'model_id': self.part.pk}
+        note = self._create_note('Note').data
+        url = self._note_url(note['pk'])
+
+        self.part.locked = True
+        self.part.save()
+
+        # Part locking is disabled - part is not locked
+        set_global_setting('PART_ENABLE_LOCKING', False)
+        self.assertFalse(self.get(reverse('api-instance-info'), info).data['locked'])
+        self.patch(url, {'title': 'Edited'}, expected_code=200)
+
+        # Part locking is enabled - part is locked
+        set_global_setting('PART_ENABLE_LOCKING', True)
+        self.assertTrue(self.get(reverse('api-instance-info'), info).data['locked'])
+        self._create_note('Another', expected_code=403)
+        self.patch(url, {'title': 'Edited again'}, expected_code=403)
+        self.delete(url, expected_code=403)
+        self.get(url, expected_code=200)
 
 
 class NoteModelTypeValidationTests(InvenTreeAPITestCase):
@@ -3099,6 +3299,34 @@ class NotesImageAPITests(InvenTreeAPITestCase):
         buf.seek(0)
         return SimpleUploadedFile(name, buf.read(), content_type='image/png')
 
+    def test_upload_size_limit(self):
+        """Notes images which exceed INVENTREE_UPLOAD_MAX_SIZE are rejected."""
+        from common.settings import set_global_setting
+
+        set_global_setting('INVENTREE_UPLOAD_MAX_SIZE', 1, change_user=None)
+
+        # Random noise does not compress, so this image is > 1 MB
+        buf = io.BytesIO()
+        Image.frombytes('RGB', (700, 700), os.urandom(700 * 700 * 3)).save(
+            buf, format='PNG'
+        )
+        large = SimpleUploadedFile('large.png', buf.getvalue(), 'image/png')
+        self.assertGreater(large.size, 1024 * 1024)
+
+        n = common.models.NotesImage.objects.count()
+
+        response = self.post(
+            reverse('api-notes-image-list'),
+            data={'image': large, 'note': self.note.pk},
+            format='multipart',
+            expected_code=400,
+        )
+        self.assertIn('image', response.data)
+        self.assertIn('exceeds maximum upload limit of 1 MB', str(response.data))
+        self.assertEqual(common.models.NotesImage.objects.count(), n)
+
+        set_global_setting('INVENTREE_UPLOAD_MAX_SIZE', 10, change_user=None)
+
     def test_upload_requires_note(self):
         """Uploading an image without a linked 'note' is rejected."""
         n = common.models.NotesImage.objects.count()
@@ -3479,6 +3707,21 @@ class GenericMetadataAuthorizationTests(InvenTreeAPITestCase):
         self.assignRole('part.change')
         self.patch(url, {'metadata': {'x': 1}}, expected_code=200)
 
+    def test_invalid_metadata(self):
+        """Missing or invalid metadata must return a 400 error, and not change existing data."""
+        self.assignRole('part.change')
+        url = self._metadata_url('part', self.part.pk)
+        self.patch(url, {'metadata': {'x': 1}}, expected_code=200)
+
+        for data in [{}, {'x': 2}, *({'metadata': v} for v in (None, 'a', 1, ['a']))]:
+            for method in [self.patch, self.put]:
+                with self.subTest(data=data, method=method.__name__):
+                    response = method(url, data, expected_code=400)
+                    self.assertIn('metadata', response.data)
+
+        self.part.refresh_from_db()
+        self.assertEqual(self.part.metadata, {'x': 1})
+
     def test_project_code_metadata_requires_staff_for_write(self):
         """ProjectCode metadata mirrors the staff-only write restriction of its own endpoint."""
         url = self._metadata_url('projectcode', self.project_code.pk)
@@ -3557,6 +3800,50 @@ class GenericMetadataAuthorizationTests(InvenTreeAPITestCase):
         other_tip.refresh_from_db()
         self.assertNotIn('x', other_tip.metadata or {})
 
+    def test_unsupported_model(self):
+        """Models which do not support metadata are rejected with a 400 error."""
+        from users.models import Owner
+
+        owner = Owner.objects.first() or Owner.create(self.user)
+        self.assertIsNotNone(owner)
+
+        # Unsupported model, against each of the available URL patterns
+        for url in [
+            self._metadata_url('owner', owner.pk),
+            self._metadata_url('owner', 999999),
+            reverse(
+                'api-generic-metadata',
+                kwargs={
+                    'model': 'owner',
+                    'lookup_field': 'pk',
+                    'lookup_value': owner.pk,
+                },
+            ),
+        ]:
+            response = self.get(url, expected_code=400)
+            self.assertIn('does not support metadata', str(response.data))
+
+            for method in (self.patch, self.put):
+                response = method(url, {'metadata': {'x': 1}}, expected_code=400)
+                self.assertIn('does not support metadata', str(response.data))
+
+        # Unknown model
+        response = self.get(self._metadata_url('notamodel', 1), expected_code=400)
+        self.assertIn('invalid model', str(response.data))
+
+        # Authentication is checked before the model is inspected
+        self.client.logout()
+        self.get(self._metadata_url('owner', owner.pk), expected_code=401)
+
+    def test_unsupported_lookup_field(self):
+        """A lookup field which does not exist on the model is rejected with a 400 error."""
+        url = reverse(
+            'api-generic-metadata',
+            kwargs={'model': 'part', 'lookup_field': 'key', 'lookup_value': 'x'},
+        )
+        response = self.get(url, expected_code=400)
+        self.assertIn('Invalid lookup field', str(response.data))
+
     def test_ignore_listed_metadata_models_define_check_permission(self):
         """Every ignore-listed model with metadata must define check_permission().
 
@@ -3625,6 +3912,7 @@ class AdminMessageAPITests(InvenTreeAPITestCase):
         'email',
         'migrations',
         'cors',
+        'allowed_hosts',
         'basic_auth',
         'plugin_integration',
     }
@@ -3674,6 +3962,7 @@ class AdminMessageAPITests(InvenTreeAPITestCase):
             self.assertIsNone(msg['plugin'])
 
         self.assertEqual(messages['basic_auth']['code'], 'INVE-W18')
+        self.assertEqual(messages['allowed_hosts']['code'], 'INVE-W23')
 
     def test_ordering(self):
         """Messages are returned most-severe first."""
@@ -3693,6 +3982,12 @@ class AdminMessageAPITests(InvenTreeAPITestCase):
             messages = self._messages()
             self.assertEqual(messages['cors']['classifier'], 'success')
             self.assertEqual(messages['basic_auth']['classifier'], 'success')
+
+        with override_settings(ALLOWED_HOSTS=['testserver', '*']):
+            self.assertEqual(self._messages()['allowed_hosts']['classifier'], 'warning')
+
+        with override_settings(ALLOWED_HOSTS=['testserver', 'inventree.example.com']):
+            self.assertEqual(self._messages()['allowed_hosts']['classifier'], 'success')
 
         set_global_setting('_PENDING_MIGRATIONS', 3, None)
         set_global_setting('SERVER_RESTART_REQUIRED', True, None)
@@ -3718,11 +4013,7 @@ class AdminMessageAPITests(InvenTreeAPITestCase):
         # The 'sample' plugin makes use of the (gated) URL integration
         registry.set_plugin_state('sample', True)
 
-        for key in [
-            'ENABLE_PLUGINS_APP',
-            'ENABLE_PLUGINS_NAVIGATION',
-            'ENABLE_PLUGINS_URL',
-        ]:
+        for key in ['ENABLE_PLUGINS_APP', 'ENABLE_PLUGINS_URL']:
             set_global_setting(key, True, None)
 
         self.assertNotIn('SampleIntegrationPlugin', message()['message'])
@@ -3799,7 +4090,6 @@ class AdminMessageAPITests(InvenTreeAPITestCase):
             'ENABLE_PLUGINS_APP',
             'ENABLE_PLUGINS_EVENTS',
             'ENABLE_PLUGINS_MAILS',
-            'ENABLE_PLUGINS_NAVIGATION',
             'ENABLE_PLUGINS_SCHEDULE',
             'ENABLE_PLUGINS_URL',
             'ENABLE_PLUGINS_INTERFACE',
@@ -3846,3 +4136,137 @@ class AdminMessageAPITests(InvenTreeAPITestCase):
         self.assertEqual(first['key'], 'sample.error')
         self.assertEqual(first['classifier'], 'error')
         self.assertEqual(first['plugin'], 'sample')
+
+
+class ImmutableOwnerAPITests(InvenTreeAPITestCase):
+    """The owner (model_type / model_id) of an attachment, note or parameter cannot be changed via the API.
+
+    Previously, a user with 'view' permission on the owner model (e.g. a SalesOrder),
+    and 'change' permission on another model (e.g. a Part), could edit and relocate
+    an object owned by the view-only model, as only the destination model was checked.
+    """
+
+    def setUp(self):
+        """Create a view-only SalesOrder owner, and a changeable Part destination."""
+        from company.models import Company
+        from order.models import SalesOrder
+        from part.models import Part
+
+        super().setUp()
+
+        customer = Company.objects.create(name='Customer', is_customer=True)
+        self.order = SalesOrder.objects.create(customer=customer, reference='SO-9999')
+        self.part = Part.objects.create(name='Dest Part', description='Destination')
+
+        self.template = common.models.ParameterTemplate.objects.create(
+            name='Owner Test Template', description='desc'
+        )
+
+        self.note = common.models.Note.objects.create(
+            model_type=self.order.get_content_type(),
+            model_id=self.order.pk,
+            title='Original note',
+        )
+
+        self.parameter = common.models.Parameter.objects.create(
+            template=self.template,
+            model_type=self.order.get_content_type(),
+            model_id=self.order.pk,
+            data='original',
+        )
+
+        self.attachment = common.models.Attachment.objects.create(
+            model_type='salesorder',
+            model_id=self.order.pk,
+            link='https://example.com',
+            comment='Original attachment',
+        )
+
+        # View-only on sales orders, change on parts
+        self.assignRole('sales_order.view')
+        self.assignRole('part.view')
+        self.assignRole('part.change')
+
+    def _move(self, url_name, pk, **extra):
+        """Attempt to relocate an object to the Part."""
+        return self.patch(
+            reverse(url_name, kwargs={'pk': pk}),
+            {'model_type': 'part.part', 'model_id': self.part.pk, **extra},
+            expected_code=None,
+        )
+
+    def test_note_cannot_be_moved(self):
+        """A view-only user cannot edit or move a note off its owner."""
+        url = reverse('api-note-detail', kwargs={'pk': self.note.pk})
+
+        self.patch(url, {'title': 'control'}, expected_code=403)
+
+        response = self._move('api-note-detail', self.note.pk, title='PWNED')
+        self.assertEqual(response.status_code, 403)
+
+        self.note.refresh_from_db()
+        self.assertEqual(self.note.model_type, self.order.get_content_type())
+        self.assertEqual(self.note.model_id, self.order.pk)
+        self.assertEqual(self.note.title, 'Original note')
+
+    def test_note_cannot_become_template(self):
+        """A staff user cannot detach a note from its owner by converting it to a template."""
+        self.user.is_staff = True
+        self.user.save()
+
+        url = reverse('api-note-detail', kwargs={'pk': self.note.pk})
+        self.patch(url, {'template': True, 'title': 'PWNED'}, expected_code=403)
+
+        self.note.refresh_from_db()
+        self.assertFalse(self.note.template)
+        self.assertEqual(self.note.title, 'Original note')
+
+    def test_parameter_cannot_be_moved(self):
+        """A view-only user cannot edit or move a parameter off its owner."""
+        url = reverse('api-parameter-detail', kwargs={'pk': self.parameter.pk})
+
+        self.patch(url, {'data': 'control'}, expected_code=403)
+
+        response = self._move('api-parameter-detail', self.parameter.pk, data='PWNED')
+        self.assertEqual(response.status_code, 403)
+
+        self.parameter.refresh_from_db()
+        self.assertEqual(self.parameter.model_type, self.order.get_content_type())
+        self.assertEqual(self.parameter.model_id, self.order.pk)
+        self.assertEqual(self.parameter.data, 'original')
+
+    def test_attachment_cannot_be_moved(self):
+        """A view-only user cannot edit or move an attachment off its owner."""
+        response = self._move(
+            'api-attachment-detail', self.attachment.pk, comment='PWNED'
+        )
+        self.assertEqual(response.status_code, 403)
+
+        self.attachment.refresh_from_db()
+        self.assertEqual(self.attachment.model_type, 'salesorder')
+        self.assertEqual(self.attachment.comment, 'Original attachment')
+
+    def test_owner_ignored_with_change_permission(self):
+        """With change permission on the owner, edits apply but the owner is unchanged."""
+        self.assignRole('sales_order.change')
+
+        self._move('api-note-detail', self.note.pk, title='Edited')
+        self._move('api-parameter-detail', self.parameter.pk, data='edited')
+        self._move('api-attachment-detail', self.attachment.pk, comment='Edited')
+
+        self.note.refresh_from_db()
+        self.parameter.refresh_from_db()
+        self.attachment.refresh_from_db()
+
+        self.assertEqual(self.note.title, 'Edited')
+        self.assertEqual(self.parameter.data, 'edited')
+        self.assertEqual(self.attachment.comment, 'Edited')
+
+        sales_order_type = self.order.get_content_type()
+
+        for obj in [self.note, self.parameter]:
+            self.assertEqual(obj.model_type, sales_order_type)
+            self.assertEqual(obj.model_id, self.order.pk)
+
+        self.assertEqual(self.attachment.model_type, 'salesorder')
+        self.assertEqual(self.attachment.model_id, self.order.pk)

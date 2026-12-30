@@ -100,6 +100,7 @@ def get_ruleset_models() -> dict:
             'plugin_pluginconfig',
             'plugin_pluginsetting',
             'plugin_pluginusersetting',
+            'common_apicallrecord',
             # Misc
             'common_barcodescanresult',
             'common_newsfeedentry',

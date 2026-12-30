@@ -15,7 +15,11 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 import InvenTree.serializers
-from audit.models import MASKED_VALUE, AuditLogEntry
+from audit.models import MASKED_VALUE, AuditLogEntry, _parse_status_int
+from generic.states.fields import (
+    ExtraInvenTreeCustomStatusModelField,
+    InvenTreeCustomStatusModelField,
+)
 from InvenTree.serializers import OptionalField
 from users.serializers import UserSerializer
 
@@ -26,7 +30,7 @@ class AuditChangeDetailSerializer(serializers.Serializer):
     field = serializers.CharField(label=_('Field'))
     label = serializers.CharField(label=_('Label'))
     type = serializers.ChoiceField(
-        choices=['value', 'fk', 'm2m'], label=_('Change Type')
+        choices=['value', 'fk', 'm2m', 'status'], label=_('Change Type')
     )
     old = serializers.JSONField(allow_null=True, required=False)
     new = serializers.JSONField(allow_null=True, required=False)
@@ -34,6 +38,11 @@ class AuditChangeDetailSerializer(serializers.Serializer):
     new_display = serializers.CharField(allow_null=True, required=False)
     model_type = serializers.CharField(
         allow_null=True, required=False, help_text=_('Related model (for FK fields)')
+    )
+    status_class = serializers.CharField(
+        allow_null=True,
+        required=False,
+        help_text=_('Status code class name (for status fields)'),
     )
     operation = serializers.CharField(
         allow_null=True, required=False, help_text=_('M2M operation (add / delete)')
@@ -85,6 +94,7 @@ class AuditLogEntrySerializer(
             'event_label',
             'notes',
             'deltas',
+            'context',
             'model_type',
             'model_label',
             'object_pk',
@@ -137,6 +147,21 @@ class AuditLogEntrySerializer(
             return None
 
         return {key: self.redact_reference(value) for key, value in deltas.items()}
+
+    context = serializers.SerializerMethodField(label=_('Context'))
+
+    @extend_schema_field(serializers.JSONField(allow_null=True))
+    def get_context(self, entry: AuditLogEntry) -> Optional[dict]:
+        """Return the point-in-time field snapshot recorded with this entry.
+
+        References to objects which the user cannot view are redacted.
+        """
+        context = (entry.additional_data or {}).get('context')
+
+        if not isinstance(context, dict):
+            return None
+
+        return {key: self.redact_reference(value) for key, value in context.items()}
 
     def redact_reference(self, value):
         """Redact a reference to a model instance, if the user cannot view the model."""
@@ -242,23 +267,170 @@ class AuditLogEntrySerializer(
 
         return cache[key]
 
+    def get_status_metadata(
+        self, status_class
+    ) -> tuple[dict[int, str], dict[int, int]]:
+        """Return (labels, logical_keys) mappings for a StatusCode class (cached).
+
+        Includes both built-in status codes and custom user states in a single
+        database query per status class per serializer instance.
+        """
+        cache = self.__dict__.setdefault('_audit_status_cache', {})
+
+        if status_class not in cache:
+            labels = {int(k): str(v) for k, v in status_class.items(custom=False)}
+            logical_keys = {}
+
+            for custom in status_class.custom_values():
+                labels[int(custom.key)] = str(custom.label)
+                logical_keys[int(custom.key)] = int(custom.logical_key)
+
+            cache[status_class] = (labels, logical_keys)
+
+        return cache[status_class]
+
+    def _build_status_change_row(
+        self,
+        entry: AuditLogEntry,
+        base_name: str,
+        base_field: InvenTreeCustomStatusModelField,
+        base_value,
+        custom_value,
+    ) -> dict[str, Any]:
+        """Build a unified change detail row for a custom-status-capable field."""
+        label = capfirst(str(getattr(base_field, 'verbose_name', base_name)))
+        status_class = base_field.status_class
+
+        def _extract_pair(val):
+            if val is None:
+                return None, None
+            if isinstance(val, (list, tuple)) and len(val) == 2:
+                return val[0], val[1]
+            return None, val
+
+        old_base_raw, new_base_raw = _extract_pair(base_value)
+        old_custom_raw, new_custom_raw = _extract_pair(custom_value)
+
+        row = {
+            'field': base_name,
+            'label': label,
+            'type': 'value',
+            'old': None,
+            'new': None,
+            'old_display': None,
+            'new_display': None,
+            'model_type': None,
+            'status_class': None,
+            'operation': None,
+            'objects': None,
+            'numeric': False,
+        }
+
+        if MASKED_VALUE in (old_base_raw, new_base_raw, old_custom_raw, new_custom_raw):
+            row['old'] = MASKED_VALUE
+            row['new'] = MASKED_VALUE
+            return row
+
+        old_base = _parse_status_int(old_base_raw)
+        new_base = _parse_status_int(new_base_raw)
+        old_custom = _parse_status_int(old_custom_raw)
+        new_custom = _parse_status_int(new_custom_raw)
+
+        labels, logical_keys = (
+            self.get_status_metadata(status_class) if status_class else ({}, {})
+        )
+
+        # Fallback for legacy UPDATE entries that recorded only '<field>_custom_key'
+        if (
+            base_value is None
+            and custom_value is not None
+            and entry.action == AuditLogEntry.Action.UPDATE
+            and (old_custom is None or new_custom is None)
+        ):
+            non_null_key = old_custom if old_custom is not None else new_custom
+            if non_null_key is not None and non_null_key in logical_keys:
+                old_base = logical_keys[non_null_key]
+                new_base = logical_keys[non_null_key]
+
+        old_effective = old_custom if old_custom is not None else old_base
+        new_effective = new_custom if new_custom is not None else new_base
+
+        def _resolve_display(effective, custom, base):
+            if effective is None:
+                return None
+            if effective in labels:
+                return labels[effective]
+            if custom is not None and base is not None and base in labels:
+                return f'{labels[base]} ({custom})'
+            return None
+
+        row['type'] = 'status' if status_class else 'value'
+        row['status_class'] = status_class.__name__ if status_class else None
+        row['old'] = old_effective
+        row['new'] = new_effective
+        row['old_display'] = _resolve_display(old_effective, old_custom, old_base)
+        row['new_display'] = _resolve_display(new_effective, new_custom, new_base)
+
+        return row
+
     @extend_schema_field(AuditChangeDetailSerializer(many=True))
     def get_changes_detail(self, entry: AuditLogEntry) -> list[dict[str, Any]]:
         """Return a list of per-field changes, with display values.
 
         - Field labels are resolved from the model (if it still exists)
         - Choice values are translated to their labels
+        - Custom status fields ('<field>' + '<field>_custom_key') are merged into a
+          single 'status' row with human-readable labels and status class metadata
         - Foreign key values are resolved to the related object, *only* if the
           requesting user has permission to view the related model
         """
         fields = self.get_entry_fields(entry)
+        changes = self.get_changes(entry)
+        model = entry.content_type.model_class()
         rows = []
 
-        for name, value in self.get_changes(entry).items():
+        for name, value in changes.items():
             field = fields.get(name)
 
             # The primary key is recorded on creation, but is not useful to display
             if getattr(field, 'primary_key', False):
+                continue
+
+            # Custom status follower field ('<field>_custom_key') is merged with its leader
+            if isinstance(
+                field, ExtraInvenTreeCustomStatusModelField
+            ) and name.endswith('_custom_key'):
+                base_name = name[: -len('_custom_key')]
+
+                if base_name in changes:
+                    # Will be handled when processing the paired leader field
+                    continue
+
+                if model is not None:
+                    try:
+                        base_field = model._meta.get_field(base_name)
+                    except FieldDoesNotExist:
+                        base_field = None
+
+                    if isinstance(base_field, InvenTreeCustomStatusModelField):
+                        rows.append(
+                            self._build_status_change_row(
+                                entry, base_name, base_field, None, value
+                            )
+                        )
+                        continue
+
+            # Custom status leader field: merge with '<name>_custom_key' (if present)
+            if (
+                isinstance(field, InvenTreeCustomStatusModelField)
+                and field.status_class
+            ):
+                custom_value = changes.get(f'{name}_custom_key')
+                rows.append(
+                    self._build_status_change_row(
+                        entry, name, field, value, custom_value
+                    )
+                )
                 continue
 
             label = capfirst(str(getattr(field, 'verbose_name', name)))
@@ -272,6 +444,7 @@ class AuditLogEntrySerializer(
                 'old_display': None,
                 'new_display': None,
                 'model_type': None,
+                'status_class': None,
                 'operation': None,
                 'objects': None,
                 'numeric': is_numeric_field(field),
@@ -313,7 +486,6 @@ class AuditLogEntrySerializer(
             rows.append(row)
 
         # Order by the model field definition order (unknown fields last)
-        model = entry.content_type.model_class()
         order = (
             {f.name: idx for idx, f in enumerate(model._meta.get_fields())}
             if model
@@ -341,12 +513,12 @@ class AuditLogEntrySerializer(
             for field in self.STAFF_ONLY_FIELDS:
                 data.pop(field, None)
 
-        # Event deltas are provided (with redaction) via the 'deltas' field
+        # Event deltas and context snapshots are provided (with redaction) via top-level fields
         if isinstance(data.get('additional_data'), dict):
             additional_data = {
                 key: value
                 for key, value in data['additional_data'].items()
-                if key != 'deltas'
+                if key not in ('deltas', 'context')
             }
             data['additional_data'] = additional_data or None
 

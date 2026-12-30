@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { useMemo, useState } from 'react';
-import { type NavigateFunction, useNavigate } from 'react-router-dom';
+import { type NavigateFunction, useNavigate } from 'react-router';
 
 import { ActionButton } from '@lib/components/ActionButton';
 import { AddItemButton } from '@lib/components/AddItemButton';
@@ -16,9 +16,11 @@ import { RenderConsumer } from '../../components/render/Consumer';
 import {
   DateColumn,
   DescriptionColumn,
+  EffectiveOwnerColumn,
   IPNColumn,
   LocationColumn,
   PartColumn,
+  ProjectCodeColumn,
   StatusColumn,
   StockColumn
 } from '../../components/tables/ColumnRenderers';
@@ -27,14 +29,18 @@ import {
   CreatedAfterFilter,
   CreatedBeforeFilter,
   HasBatchCodeFilter,
+  HasProjectCodeFilter,
   InStockFilter,
   IncludeVariantsFilter,
   IsSerializedFilter,
   ManufacturerFilter,
+  OwnedByMeFilter,
+  ProjectCodeFilter,
   SerialFilter,
   SerialGTEFilter,
   SerialLTEFilter,
   StatusFilterOptions,
+  StockOwnerFilter,
   SupplierFilter,
   TagsFilter,
   UpdatedAfterFilter,
@@ -114,6 +120,13 @@ function stockItemTableColumns({
     LocationColumn({
       hidden: !showLocation,
       accessor: 'location_detail'
+    }),
+    EffectiveOwnerColumn({
+      inheritedLabel: t`Inherited from location`,
+      defaultVisible: false
+    }),
+    ProjectCodeColumn({
+      defaultVisible: false
     }),
     {
       accessor: 'purchase_order',
@@ -343,6 +356,12 @@ function stockItemTableFilters({
       label: t`Exclude from Stock`,
       description: t`Show items in a location excluded from stock calculations`
     },
+    StockOwnerFilter(),
+    OwnedByMeFilter(),
+    HasProjectCodeFilter({
+      description: t`Show stock items with an assigned project code`
+    }),
+    ProjectCodeFilter(),
     TagsFilter({ modelType: ModelType.stockitem })
   ];
 }
@@ -413,7 +432,7 @@ export function StockItemTable({
         consumedByVisible,
         navigate
       }),
-    [showLocation, showPricing, consumedByVisible, navigate]
+    [showLocation, showPricing, navigate, settings]
   );
 
   const tableFilters: TableFilter[] = useMemo(
@@ -421,7 +440,7 @@ export function StockItemTable({
       stockItemTableFilters({
         enableExpiry: stockExpiryEnabled
       }),
-    [stockExpiryEnabled]
+    [stockExpiryEnabled, settings]
   );
 
   const stockOperationProps: StockOperationProps = useMemo(() => {

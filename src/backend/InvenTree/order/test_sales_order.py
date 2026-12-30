@@ -490,6 +490,83 @@ class SalesOrderTest(InvenTreeAPITestCase):
         self.order.refresh_from_db()
         self.assertEqual(self.order.status, status.SalesOrderStatus.COMPLETE)
 
+    def test_reallocate_remainder_after_partial_shipment(self):
+        """Release only the unshipped stock for allocation to another order."""
+        self.assignRole('sales_order.delete')
+        self.assignRole('stock.view')
+        stock = StockItem.objects.create(part=self.part, quantity=50)
+        pending = SalesOrderShipment.objects.create(
+            order=self.order, reference='SO-002'
+        )
+        shipped = SalesOrderAllocation.objects.create(
+            line=self.line, shipment=self.shipment, item=stock, quantity=20
+        )
+        reserved = SalesOrderAllocation.objects.create(
+            line=self.line, shipment=pending, item=stock, quantity=30
+        )
+        self.order.issue_order()
+        self.post(
+            reverse('api-so-shipment-ship', kwargs={'pk': self.shipment.pk}),
+            {},
+            expected_code=200,
+        )
+
+        # Shipping splits off 20 units, leaving the remaining 30 reserved.
+        stock.refresh_from_db()
+        self.assertEqual(stock.quantity, 30)
+        self.assertEqual(stock.unallocated_quantity(), 0)
+
+        other_order = SalesOrder.objects.create(
+            customer=self.customer, reference='SO-1235'
+        )
+        other_line = SalesOrderLineItem.objects.create(
+            order=other_order, part=self.part, quantity=30
+        )
+        other_shipment = SalesOrderShipment.objects.create(
+            order=other_order, reference='1'
+        )
+        url = reverse('api-so-allocate', kwargs={'pk': other_order.pk})
+        data = {
+            'shipment': other_shipment.pk,
+            'items': [
+                {'line_item': other_line.pk, 'stock_item': stock.pk, 'quantity': 30}
+            ],
+        }
+
+        # Use the same stock filter as the sales order allocation form.
+        stock_url = reverse('api-stock-list')
+        filters = {'part': self.part.pk, 'available': True}
+        available = self.get(stock_url, filters).data
+        self.assertNotIn(stock.pk, [item['pk'] for item in available])
+
+        self.delete(
+            reverse('api-so-allocation-list'),
+            {'items': [reserved.pk]},
+            expected_code=200,
+        )
+        stock.refresh_from_db()
+        self.assertEqual(stock.unallocated_quantity(), 30)
+        available = self.get(stock_url, filters).data
+        self.assertIn(stock.pk, [item['pk'] for item in available])
+
+        self.post(url, data, format='json', expected_code=201)
+        self.assertEqual(other_line.allocations.get(item=stock).quantity, 30)
+        self.assertEqual(stock.unallocated_quantity(), 0)
+
+        # Reallocating the remainder must leave the customer's stock intact.
+        self.line.refresh_from_db()
+        self.assertEqual(self.line.shipped, 20)
+        shipped.refresh_from_db()
+        self.assertEqual(shipped.item.quantity, 20)
+        self.assertEqual(shipped.item.customer, self.customer)
+        self.assertEqual(shipped.item.sales_order, self.order)
+        self.assertEqual(
+            stock_history(
+                shipped.item, event_type=StockHistoryCode.SHIPPED_AGAINST_SALES_ORDER
+            ).count(),
+            1,
+        )
+
     def test_complete_shipment_task_is_idempotent(self):
         """Duplicate execution of the shipment completion task must not double-ship.
 
@@ -756,8 +833,16 @@ class SalesOrderTest(InvenTreeAPITestCase):
         )
         self.assertTrue(
             any(
-                task.kwargs()
-                == {'id': sample_new_item.pk, 'parent': sample_original.pk}
+                {
+                    k: v
+                    for k, v in task.kwargs().items()
+                    if k not in {'timestamp', 'event_id'}
+                }
+                == {
+                    'id': sample_new_item.pk,
+                    'parent': sample_original.pk,
+                    'user_id': self.user.pk,
+                }
                 for task in split_event_tasks
             )
         )
@@ -1398,6 +1483,135 @@ class SalesOrderAllocateStockConcurrencyTest(TransactionTestCase):
 
         self.assertEqual(total_allocated, 5)
         self.assertLessEqual(total_allocated, self.stock_item.quantity)
+
+
+@skipUnlessDBFeature('has_select_for_update')
+class SalesOrderAutoAllocateConcurrencyTest(TransactionTestCase):
+    """Regression tests for over-allocation via SalesOrder.auto_allocate_stock().
+
+    Auto-allocation read stock availability from unlocked snapshots, and wrote
+    allocations via bulk_create(). Concurrent runs against *different* orders
+    (which lock disjoint SalesOrder rows) could each claim the same stock,
+    over-allocating a shared StockItem. Candidate stock items are now locked
+    (StockItem.lock_for_allocation) before their availability is read.
+    """
+
+    fixtures = ['users']
+
+    def setUp(self):
+        """Create two SalesOrders which both request the same shared StockItem."""
+        super().setUp()
+
+        self.customer = Company.objects.create(
+            name='Auto-allocate customer',
+            description='Customer for auto-allocation concurrency test',
+            is_customer=True,
+        )
+
+        self.part = Part.objects.create(
+            name='Auto-allocate salable part',
+            description='Part for auto-allocation concurrency test',
+            salable=True,
+        )
+
+        self.order_a = SalesOrder.objects.create(
+            customer=self.customer, reference='SO-AUTO-A'
+        )
+        self.order_b = SalesOrder.objects.create(
+            customer=self.customer, reference='SO-AUTO-B'
+        )
+
+        self.line_a = SalesOrderLineItem.objects.create(
+            quantity=5, order=self.order_a, part=self.part
+        )
+        self.line_b = SalesOrderLineItem.objects.create(
+            quantity=5, order=self.order_b, part=self.part
+        )
+
+        # Only enough stock for *one* of the two orders
+        self.stock_item = StockItem.objects.create(part=self.part, quantity=5)
+
+        # Resolve (and thereby create) any settings read during allocation up front,
+        # so that the threads below do not contend on inserting the same setting row
+        StockItem.allowed_expiry_filter('STOCK_ALLOW_EXPIRED_SALE')
+
+    def total_allocated(self):
+        """Return the total quantity allocated against the shared StockItem."""
+        return (
+            SalesOrderAllocation.objects.filter(item=self.stock_item).aggregate(
+                q=Sum('quantity')
+            )['q']
+            or 0
+        )
+
+    def test_concurrent_auto_allocate_does_not_over_allocate(self):
+        """Concurrent auto-allocation against two orders must not over-allocate stock."""
+        barrier = threading.Barrier(2, timeout=5)
+        errors = []
+
+        # Hold both threads at the plugin hook (after candidate stock has been
+        # queried, before availability is resolved) until both have reached it,
+        # so that their transactions genuinely overlap.
+        def synced_apply_allocate_mixin(method, line_item, stock_items, **kwargs):
+            barrier.wait()
+            return stock_items
+
+        def auto_allocate(sales_order):
+            try:
+                SalesOrder.objects.get(pk=sales_order.pk).auto_allocate_stock()
+            except Exception as exc:  # pragma: no cover - surfaced via errors list
+                errors.append(exc)
+            finally:
+                connection.close()
+
+        threads = [
+            threading.Thread(target=auto_allocate, args=(so,))
+            for so in (self.order_a, self.order_b)
+        ]
+
+        with mock.patch(
+            'order.models.apply_allocate_mixin', synced_apply_allocate_mixin
+        ):
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=10)
+
+        for thread in threads:
+            self.assertFalse(thread.is_alive())
+
+        self.assertEqual(errors, [])
+
+        # Exactly one order receives the stock
+        self.assertEqual(self.total_allocated(), 5)
+
+        allocated_orders = {
+            alloc.line.order.pk
+            for alloc in SalesOrderAllocation.objects.filter(item=self.stock_item)
+        }
+        self.assertEqual(len(allocated_orders), 1)
+
+    def test_auto_allocate_shared_stock_across_lines(self):
+        """Lines in a single run which share a stock item must not both claim it."""
+        SalesOrderLineItem.objects.create(
+            quantity=5, order=self.order_a, part=self.part
+        )
+
+        self.order_a.auto_allocate_stock()
+
+        self.assertEqual(self.total_allocated(), 5)
+        self.assertFalse(self.order_a.is_overallocated())
+
+    def test_auto_allocate_repeated(self):
+        """Repeated auto-allocation against the same order must not over-allocate it."""
+        self.stock_item.quantity = 20
+        self.stock_item.save()
+
+        self.order_a.auto_allocate_stock()
+        self.order_a.auto_allocate_stock()
+
+        self.assertEqual(self.line_a.allocated_quantity(), 5)
+        self.assertFalse(self.order_a.is_overallocated())
 
 
 @skipUnlessDBFeature('has_select_for_update')

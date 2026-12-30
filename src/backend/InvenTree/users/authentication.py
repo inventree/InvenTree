@@ -14,10 +14,20 @@ from common.settings import get_global_setting
 
 
 def mfa_enforced() -> bool:
-    """Check if MFA is enforced globally for all users."""
-    return bool(
-        settings.MFA_ENABLED
-        and get_global_setting('LOGIN_ENFORCE_MFA', None, 'INVENTREE_LOGIN_ENFORCE_MFA')
+    """Check if MFA is enforced globally for all users.
+
+    MFA enforcement is controlled by the LOGIN_ENFORCE_MFA global setting,
+    which can be overridden by the INVENTREE_LOGIN_ENFORCE_MFA environment variable.
+    """
+    if not settings.MFA_ENABLED:
+        return False
+
+    return InvenTree.helpers.str2bool(
+        get_global_setting(
+            'LOGIN_ENFORCE_MFA',
+            backup_value=None,
+            environment_key='INVENTREE_LOGIN_ENFORCE_MFA',
+        )
     )
 
 
@@ -26,6 +36,13 @@ def password_auth_allowed(user) -> bool:
     if is_mfa_enabled(user):
         return False
     return not mfa_enforced()
+
+
+def oauth_user_allowed(user) -> bool:
+    """Check whether an OAuth credential may be used for this user."""
+    return bool(
+        user and user.is_active and (not mfa_enforced() or is_mfa_enabled(user))
+    )
 
 
 class InvenTreeBasicAuthentication(BasicAuthentication):

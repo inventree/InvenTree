@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
 from rest_framework import serializers
+from rest_framework.exceptions import PermissionDenied
 
 import importer.models
 import importer.registry
@@ -14,6 +15,7 @@ from InvenTree.serializers import (
     InvenTreeAttachmentSerializerField,
     InvenTreeModelSerializer,
 )
+from InvenTree.validators import validate_json_null_characters
 from users.serializers import UserSerializer
 
 
@@ -129,6 +131,8 @@ class DataImportSessionSerializer(InvenTreeModelSerializer):
             if type(defaults) is not dict:
                 raise ValidationError(_('Invalid field defaults'))
 
+        validate_json_null_characters(defaults)
+
         return defaults
 
     def validate_field_overrides(self, overrides):
@@ -144,6 +148,8 @@ class DataImportSessionSerializer(InvenTreeModelSerializer):
 
             if type(overrides) is not dict:
                 raise ValidationError(_('Invalid field overrides'))
+
+        validate_json_null_characters(overrides)
 
         return overrides
 
@@ -161,9 +167,42 @@ class DataImportSessionSerializer(InvenTreeModelSerializer):
             if type(filters) is not dict:
                 raise ValidationError(_('Invalid field filters'))
 
+        validate_json_null_characters(filters)
         importer.validators.validate_field_filters(filters)
 
         return filters
+
+    def validate(self, data):
+        """Check that the user has permission to import data for this session.
+
+        The required permission depends on the target model, and on whether
+        new records are being created ('add') or existing records updated ('change').
+        This is checked against the values the session will have once saved,
+        so that it cannot be bypassed by changing 'update_records' later.
+        """
+        data = super().validate(data)
+
+        request = self.context.get('request', None)
+        user = getattr(request, 'user', None)
+
+        if user is None:
+            return data
+
+        session = importer.models.DataImportSession(
+            model_type=data.get(
+                'model_type', getattr(self.instance, 'model_type', None)
+            ),
+            update_records=data.get(
+                'update_records', getattr(self.instance, 'update_records', False)
+            ),
+        )
+
+        if session.model_class and not session.check_import_permission(user):
+            raise PermissionDenied(
+                _('User does not have permission to import data for this model')
+            )
+
+        return data
 
     def create(self, validated_data):
         """Override create method for this serializer.
@@ -252,8 +291,12 @@ class DataImportAcceptRowSerializer(serializers.Serializer):
         - Row must point to the same import session
         - Row must contain valid data
         - Row must not have already been completed
+        - Repeated row IDs are processed only once
         """
         session = self.context.get('session', None)
+
+        # Keep unique, non-empty IDs in their original order.
+        rows = list({row.pk: row for row in rows if row.pk}.values())
 
         if not rows or len(rows) == 0:
             raise ValidationError(_('No rows provided'))
@@ -271,17 +314,39 @@ class DataImportAcceptRowSerializer(serializers.Serializer):
         return rows
 
     def save(self):
-        """Complete the provided rows."""
+        """Offload the import of the provided rows to the background worker.
+
+        Returns:
+            DataOutput: An object which tracks the progress of the import task
+        """
+        from common.models import DataOutput
+        from importer.tasks import import_rows
+        from InvenTree.tasks import offload_task
+
         rows = self.validated_data['rows']
-
+        session = self.context.get('session', None)
         request = self.context.get('request', None)
+        user = getattr(request, 'user', None)
 
-        for row in rows:
-            row.validate(commit=True, request=request)
+        output = DataOutput.objects.create(
+            user=user if user and user.is_authenticated else None,
+            total=len(rows),
+            progress=0,
+            complete=False,
+            output_type=DataOutput.DataOutputTypes.IMPORT,
+            output=None,
+        )
 
-        if session := self.context.get('session', None):
-            # ensure current state is available
-            session.refresh_from_db()
-            session.check_complete()
+        offload_task(
+            import_rows,
+            session.pk,
+            [row.pk for row in rows],
+            output.pk,
+            user.pk if user else None,
+            group='importer',
+        )
 
-        return rows
+        # The task may have been run synchronously (e.g. no background worker)
+        output.refresh_from_db()
+
+        return output

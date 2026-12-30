@@ -24,7 +24,7 @@ type ParameterFilterProps = {
 /**
  * UI element for viewing and changing boolean filter associated with a given parameter template
  */
-function BooleanParameterFilter(props: ParameterFilterProps) {
+function BooleanParameterFilter(props: Readonly<ParameterFilterProps>) {
   const filterValue = useMemo(() => {
     return props.filters['='] ?? '';
   }, [props.filters]);
@@ -56,7 +56,7 @@ function BooleanParameterFilter(props: ParameterFilterProps) {
  * UI element for viewing and changing choice filter associated with a given parameter template.
  * In this case, the template defines a set of choices that can be selected.
  */
-function ChoiceParameterFilter(props: ParameterFilterProps) {
+function ChoiceParameterFilter(props: Readonly<ParameterFilterProps>) {
   const filterValue = useMemo(() => {
     return props.filters['='] ?? '';
   }, [props.filters]);
@@ -90,12 +90,12 @@ function GenericFilterRow({
   value,
   operator,
   readonly
-}: {
+}: Readonly<{
   props: ParameterFilterProps;
   value: string;
   operator: string;
   readonly?: boolean;
-}) {
+}>) {
   const placeholder: string = useMemo(() => {
     let placeholder = t`Enter a value`;
 
@@ -168,7 +168,7 @@ function GenericFilterRow({
  * In this case, the template is generic and does not have a specific type.
  * Here, the user can apply multiple filter types (e.g., '=', '<', '>')
  */
-function GenericParameterFilter(props: ParameterFilterProps) {
+function GenericParameterFilter(props: Readonly<ParameterFilterProps>) {
   return (
     <Stack gap='xs'>
       {/* Render a row for each operator defined in the filters object */}
@@ -197,7 +197,7 @@ function GenericParameterFilter(props: ParameterFilterProps) {
  * @param clearFilter - Function to clear the filter for the template
  * @param closeFilter - Function to close the filter UI
  */
-export function ParameterFilter(props: ParameterFilterProps) {
+export function ParameterFilter(props: Readonly<ParameterFilterProps>) {
   // Filter input element (depends on template type)
   return useMemo(() => {
     if (props.template.checkbox) {

@@ -284,11 +284,21 @@ export default function ImporterColumnSelector({
 
   const [errorMessage, setErrorMessage] = useState<string>('');
 
+  // Prevent the mapping from being submitted multiple times
+  const [submitting, setSubmitting] = useState<boolean>(false);
+
   const acceptMapping = useCallback(() => {
+    if (submitting) {
+      return;
+    }
+
     const url = apiUrl(
       ApiEndpoints.import_session_accept_fields,
       session.sessionId
     );
+
+    setSubmitting(true);
+    setErrorMessage('');
 
     api
       .post(url)
@@ -297,8 +307,11 @@ export default function ImporterColumnSelector({
       })
       .catch((error) => {
         setErrorMessage(error.response?.data?.error ?? t`An error occurred`);
+      })
+      .finally(() => {
+        setSubmitting(false);
       });
-  }, [session.sessionId]);
+  }, [session.sessionId, submitting]);
 
   const columnOptions: any[] = useMemo(() => {
     return [
@@ -318,7 +331,13 @@ export default function ImporterColumnSelector({
         <Group grow justify='apart'>
           <Text size='lg'>{t`Mapping data columns to database fields`}</Text>
           <Space />
-          <Button color='green' variant='filled' onClick={acceptMapping}>
+          <Button
+            color='green'
+            variant='filled'
+            onClick={acceptMapping}
+            loading={submitting}
+            disabled={submitting}
+          >
             <Group>
               <IconCheck />
               {t`Accept Column Mapping`}

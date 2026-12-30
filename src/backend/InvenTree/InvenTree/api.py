@@ -31,7 +31,9 @@ import InvenTree.filters
 import InvenTree.permissions
 import InvenTree.version
 from audit.helpers import write_batched
+from common.locales import RegionalLocaleInfo, get_regional_locale_info
 from common.settings import get_global_setting
+from generic.models.modelmixins import InvenTreeMetadataMixin
 from generic.search import get_search_filters, get_search_providers
 from InvenTree import helpers, ready
 from InvenTree.auth_overrides import registration_enabled
@@ -44,7 +46,7 @@ from users.permissions import check_user_permission, prefetch_rule_sets
 
 from .helpers import plugins_info, str2bool
 from .helpers_email import is_email_configured
-from .mixins import ListAPI, RetrieveUpdateAPI
+from .mixins import ListAPI, RetrieveUpdateAPI, ensure_dict
 from .status import check_system_health, is_worker_running
 from .version import inventreeApiText
 
@@ -239,6 +241,7 @@ class InfoApiSerializer(serializers.Serializer):
         sso_registration = serializers.BooleanField()
         registration_enabled = serializers.BooleanField()
         password_forgotten_enabled = serializers.BooleanField()
+        magic_link_enabled = serializers.BooleanField()
 
     class CustomizeSerializer(serializers.Serializer):
         """Serializer for customize field."""
@@ -267,6 +270,9 @@ class InfoApiSerializer(serializers.Serializer):
     debug_mode = serializers.BooleanField(read_only=True)
     docker_mode = serializers.BooleanField(read_only=True)
     default_locale = serializers.CharField(read_only=True)
+    default_regional_locale = serializers.CharField(read_only=True)
+    regional_locale_info = serializers.SerializerMethodField()
+
     customize = CustomizeSerializer(read_only=True)
     system_health = serializers.BooleanField(read_only=True)
     database = serializers.CharField(read_only=True)
@@ -277,6 +283,10 @@ class InfoApiSerializer(serializers.Serializer):
     settings = SettingsSerializer(read_only=True, many=False)
     """System state details that are mainly for warning purposes and do not require a hard API contract."""
     system_state = serializers.JSONField(read_only=True)
+
+    def get_regional_locale_info(self, obj) -> RegionalLocaleInfo:
+        """Return calendar conventions for the default regional locale."""
+        return obj['regional_locale_info']
 
 
 class InfoView(APIView):
@@ -314,6 +324,7 @@ class InfoView(APIView):
             # Might be Token auth - check if so
             is_staff = self.check_auth_header(request)
 
+        locale_info = get_regional_locale_info()
         data = {
             'server': 'InvenTree',
             'id': InvenTree.version.inventree_identifier(),
@@ -329,6 +340,8 @@ class InfoView(APIView):
             'debug_mode': settings.DEBUG,
             'docker_mode': settings.DOCKER,
             'default_locale': settings.LANGUAGE_CODE,
+            'default_regional_locale': locale_info['code'],
+            'regional_locale_info': locale_info,
             'customize': {
                 'logo': helpers.getLogoImage(),
                 'splash': helpers.getSplashScreen(),
@@ -355,6 +368,7 @@ class InfoView(APIView):
                 'password_forgotten_enabled': get_global_setting(
                     'LOGIN_ENABLE_PWD_FORGOT'
                 ),
+                'magic_link_enabled': settings.MAGIC_LINK_ENABLED,
             },
             'system_state': {
                 'cors_allow_all': settings.CORS_ALLOW_ALL_ORIGINS,
@@ -457,6 +471,8 @@ class BulkOperationMixin:
         Selection can be made by providing a list of primary key values,
         which will be used to filter the queryset.
         """
+        ensure_dict(request.data)
+
         items = request.data.pop('items', None)
         all_filter = request.GET.get('all', None)
 
@@ -516,6 +532,9 @@ class BulkCreateMixin:
             # If data is a list, we assume it is a bulk create request
             if len(data) == 0:
                 raise ValidationError({'non_field_errors': _('No data provided')})
+
+            for item in data:
+                ensure_dict(item)
 
             # validate unique together fields
             if unique_create_fields := getattr(self, 'unique_create_fields', None):
@@ -910,7 +929,11 @@ class GenericMetadataView(RetrieveUpdateAPI):
     ALLOWED_LOOKUP_FIELDS = {'pk', 'key'}
 
     def get_permission_model(self):
-        """Return the 'permission' model associated with this view."""
+        """Return the 'permission' model associated with this view.
+
+        Raises:
+            ValidationError: If the model does not exist, or does not support metadata
+        """
         model_name = self.kwargs.get('model', None)
 
         if model_name is None:
@@ -918,18 +941,31 @@ class GenericMetadataView(RetrieveUpdateAPI):
                 "GenericMetadataView called without 'model' URL parameter"
             )  # pragma: no cover
 
-        model = ContentType.objects.filter(model=model_name).first()
+        content_type = ContentType.objects.filter(model=model_name).first()
+
+        # Note: model_class() returns None for a 'stale' content type
+        model = content_type.model_class() if content_type else None
 
         if model is None:
             raise ValidationError(
                 f"GenericMetadataView called with invalid model '{model_name}'"
-            )  # pragma: no cover
+            )
 
-        return model.model_class()
+        if not issubclass(model, InvenTreeMetadataMixin):
+            raise ValidationError(f"Model '{model_name}' does not support metadata")
+
+        return model
 
     def get_queryset(self):
         """Return the queryset for this endpoint."""
         model = self.get_permission_model()
+
+        # An allowed lookup field may still not exist on this particular model
+        if self.lookup_field != 'pk' and not any(
+            field.name == self.lookup_field for field in model._meta.fields
+        ):
+            raise ValidationError(f"Invalid lookup field '{self.lookup_field}'")
+
         return model.objects.all()
 
     def get_serializer(self, *args, **kwargs):

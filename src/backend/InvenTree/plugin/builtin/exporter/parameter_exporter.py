@@ -63,7 +63,14 @@ class ParameterExporter(DataExportMixin, InvenTreePlugin):
         return queryset
 
     def export_data(
-        self, queryset, serializer_class, headers, context, output, **kwargs
+        self,
+        queryset,
+        serializer_class,
+        headers,
+        context,
+        output,
+        serializer_context=None,
+        **kwargs,
     ):
         """Export parameter data."""
         # Extract custom serializer options and cache
@@ -76,8 +83,14 @@ class ParameterExporter(DataExportMixin, InvenTreePlugin):
         self.parameters = {}
 
         # Serialize the queryset using DRF first
+        # Note: The serializer context must be forwarded,
+        # so that optional fields are filtered by the user permissions
         rows = self.serializer_class(
-            queryset, parameters=True, exporting=True, many=True
+            queryset,
+            parameters=True,
+            exporting=True,
+            many=True,
+            context=serializer_context or {},
         ).data
 
         for row in rows:

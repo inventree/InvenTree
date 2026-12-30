@@ -2,14 +2,16 @@
 
 import json
 import json.decoder
+from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import FieldDoesNotExist, ValidationError
-from django.db.models import Q
+from django.db.models import Count, Max, Q
 from django.http import JsonResponse
 from django.http.response import HttpResponse
 from django.urls import include, path, re_path
+from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import cache_control
@@ -37,7 +39,7 @@ from pint._typing import UnitLike
 from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotAcceptable, NotFound, PermissionDenied
-from rest_framework.permissions import IsAdminUser, IsAuthenticated
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from sql_util.utils import SubqueryCount
@@ -89,6 +91,8 @@ from InvenTree.permissions import (
     IsAuthenticatedOrReadScope,
     IsStaffOrReadOnlyScope,
     IsSuperuserOrSuperScope,
+    ModelPermission,
+    RolePermission,
     UserSettingsPermissionsOrScope,
 )
 from InvenTree.serializers import EmptySerializer
@@ -226,18 +230,25 @@ class CurrencyViewSet(viewsets.GenericViewSet):
 
         return Response(response)
 
-    @action(
-        detail=False,
-        methods=['post'],
-        permission_classes=[IsAuthenticatedOrReadScope, IsAdminUser],
-    )
+    @extend_schema(responses={200: common.serializers.TaskDetailSerializer})
+    @action(detail=False, methods=['post'], permission_classes=[IsAdminOrAdminScope])
     def refresh(self, request, *args, **kwargs):
-        """Performing a POST request will update currency exchange rates."""
-        from InvenTree.tasks import update_exchange_rates
+        """Performing a POST request will update currency exchange rates.
 
-        update_exchange_rates(force=True)
+        The update may take some time, so it is offloaded to the background worker.
+        The response describes the background task, which can be monitored via the task API.
+        If the background worker is not running, the update is performed immediately.
+        """
+        from InvenTree.tasks import offload_task, refresh_exchange_rates
 
-        return Response({'success': 'Exchange rates updated'})
+        try:
+            task_id = offload_task(refresh_exchange_rates, group='currency')
+        except Exception:
+            # The update was run synchronously, and failed
+            task_id = False
+
+        response = common.serializers.TaskDetailSerializer.from_task(task_id).data
+        return Response(response, status=response['http_status'])
 
 
 common_router.register('currency', CurrencyViewSet, basename='api-currency')
@@ -251,7 +262,7 @@ class SettingsList(ListAPI):
 
     filter_backends = SEARCH_ORDER_FILTER
 
-    ordering_fields = ['pk', 'key', 'name']
+    ordering_fields = ['pk', 'key']
 
     search_fields = ['key']
 
@@ -546,7 +557,10 @@ class NotesImageList(ListCreateAPI):
         note = serializer.validated_data['note']
 
         common.serializers.check_note_change_permission(
-            self.request.user, template=note.template, model_type=note.model_type
+            self.request.user,
+            template=note.template,
+            model_type=note.model_type,
+            model_id=note.model_id,
         )
 
         serializer.save(user=self.request.user)
@@ -684,7 +698,7 @@ class ErrorMessageViewSet(BulkDeleteViewsetMixin, RetrieveUpdateDestroyModelView
 
     queryset = Error.objects.all()
     serializer_class = common.serializers.ErrorMessageSerializer
-    permission_classes = [IsAuthenticatedOrReadScope, IsAdminUser]
+    permission_classes = [IsAdminOrAdminScope]
 
     filter_backends = SEARCH_ORDER_FILTER
 
@@ -696,6 +710,99 @@ class ErrorMessageViewSet(BulkDeleteViewsetMixin, RetrieveUpdateDestroyModelView
 
 
 common_router.register('error-report', ErrorMessageViewSet, basename='api-error')
+
+
+class ApiCallRecordFilter(FilterSet):
+    """Filters for the list of recorded API calls."""
+
+    class Meta:
+        """Metaclass options."""
+
+        model = common.models.ApiCallRecord
+        fields = ['key', 'method', 'status', 'status_code', 'user']
+
+    plugin = rest_filters.CharFilter(label=_('Plugin'), lookup_expr='iexact')
+
+    failed = rest_filters.BooleanFilter(label=_('Failed'), method='filter_failed')
+
+    def filter_failed(self, queryset, name, value):
+        """Filter by failed (or successful) calls."""
+        success = common.models.ApiCallRecord.Status.SUCCESS
+
+        if value:
+            return queryset.exclude(status=success)
+        return queryset.filter(status=success)
+
+    created_after = rest_filters.DateTimeFilter(
+        field_name='created', lookup_expr='gte', label=_('Created after')
+    )
+
+    created_before = rest_filters.DateTimeFilter(
+        field_name='created', lookup_expr='lte', label=_('Created before')
+    )
+
+
+class ApiCallRecordViewSet(BulkDeleteViewsetMixin, RetrieveDestroyModelViewSet):
+    """Recorded calls made by plugins to external APIs.
+
+    Records may contain sensitive data (request / response content),
+    so every action requires a staff user with the 'admin' role.
+    """
+
+    queryset = common.models.ApiCallRecord.objects.select_related('user')
+    permission_classes = [
+        IsAuthenticatedOrReadScope,
+        IsAdminOrAdminScope,
+        RolePermission,
+    ]
+    role_required = 'admin'
+
+    filter_backends = SEARCH_ORDER_FILTER
+    filterset_class = ApiCallRecordFilter
+    ordering_fields = [
+        'created',
+        'plugin',
+        'key',
+        'method',
+        'status',
+        'status_code',
+        'duration_ms',
+        'attempts',
+    ]
+    ordering = '-created'
+    search_fields = ['plugin', 'key', 'url', 'error']
+
+    def get_serializer_class(self):
+        """Include headers and content in the detail view only."""
+        if self.action == 'retrieve':
+            return common.serializers.ApiCallRecordDetailSerializer
+        if self.action == 'summary':
+            return common.serializers.ApiCallSummarySerializer
+        return common.serializers.ApiCallRecordSerializer
+
+    @extend_schema(responses={200: common.serializers.ApiCallSummarySerializer})
+    @action(detail=False, methods=['get'])
+    def summary(self, request):
+        """Summary of the (filtered) recorded calls, e.g. ?plugin=<slug>."""
+        queryset = self.filter_queryset(self.get_queryset()).order_by()
+
+        success = common.models.ApiCallRecord.Status.SUCCESS
+        recent = Q(created__gte=timezone.now() - timedelta(hours=24))
+
+        data = queryset.aggregate(
+            total=Count('pk'),
+            failed=Count('pk', filter=~Q(status=success)),
+            recent_total=Count('pk', filter=recent),
+            recent_failed=Count('pk', filter=recent & ~Q(status=success)),
+            last_call=Max('created'),
+            last_success=Max('created', filter=Q(status=success)),
+            last_failure=Max('created', filter=~Q(status=success)),
+        )
+
+        return Response(common.serializers.ApiCallSummarySerializer(data).data)
+
+
+admin_router.register('api-calls', ApiCallRecordViewSet, basename='api-call-record')
 
 
 class BackgroundTaskDetail(APIView):
@@ -714,7 +821,7 @@ class BackgroundTaskDetail(APIView):
 class BackgroundTaskOverview(APIView):
     """Provides an overview of the background task queue status."""
 
-    permission_classes = [IsAuthenticatedOrReadScope, IsAdminUser]
+    permission_classes = [IsAdminOrAdminScope]
     serializer_class = None
 
     @extend_schema(
@@ -740,7 +847,7 @@ class BackgroundTaskOverview(APIView):
 class PendingTaskList(BulkDeleteMixin, ListAPI):
     """Provides a read-only list of currently pending tasks."""
 
-    permission_classes = [IsAuthenticatedOrReadScope, IsAdminUser]
+    permission_classes = [IsAdminOrAdminScope]
 
     queryset = django_q.models.OrmQ.objects.all()
     serializer_class = common.serializers.PendingTaskSerializer
@@ -749,7 +856,7 @@ class PendingTaskList(BulkDeleteMixin, ListAPI):
 class ScheduledTaskList(ListAPI):
     """Provides a read-only list of currently scheduled tasks."""
 
-    permission_classes = [IsAuthenticatedOrReadScope, IsAdminUser]
+    permission_classes = [IsAdminOrAdminScope]
 
     queryset = django_q.models.Schedule.objects.all()
     serializer_class = common.serializers.ScheduledTaskSerializer
@@ -769,7 +876,7 @@ class ScheduledTaskList(ListAPI):
 class FailedTaskList(BulkDeleteMixin, ListAPI):
     """Provides a read-only list of currently failed tasks."""
 
-    permission_classes = [IsAuthenticatedOrReadScope, IsAdminUser]
+    permission_classes = [IsAdminOrAdminScope]
 
     queryset = django_q.models.Failure.objects.all()
     serializer_class = common.serializers.FailedTaskSerializer
@@ -1106,6 +1213,7 @@ class NoteDetail(NoteMixin, RetrieveUpdateDestroyAPI):
             self.request.user,
             template=instance.template,
             model_type=instance.model_type,
+            model_id=instance.model_id,
         )
         super().perform_destroy(instance)
 
@@ -1519,9 +1627,11 @@ class InstanceInfoView(APIView):
         """Return counts of attachments, notes and parameters for the given instance."""
         from generic.models.modelmixins import (
             InvenTreeAttachmentMixin,
+            InvenTreeLockableMixin,
             InvenTreeNoteMixin,
             InvenTreeParameterMixin,
         )
+        from users.permissions import check_user_permission
 
         model_type = request.query_params.get('model_type')
         model_id = request.query_params.get('model_id')
@@ -1540,11 +1650,20 @@ class InstanceInfoView(APIView):
         content_type = common.filters.determine_content_type(model_type)
         model_class = content_type.model_class() if content_type else None
 
-        counts = {'attachment_count': 0, 'note_count': 0, 'parameter_count': 0}
+        data = {
+            'attachment_count': 0,
+            'note_count': 0,
+            'parameter_count': 0,
+            'locked': None,
+        }
 
         if model_class:
-            if issubclass(model_class, InvenTreeAttachmentMixin):
-                counts['attachment_count'] = common.models.Attachment.objects.filter(
+            # Check that the user has the required view permission for this model type
+            # If not - we do not provide any information about the instance
+            can_view = check_user_permission(request.user, model_class, 'view')
+
+            if can_view and issubclass(model_class, InvenTreeAttachmentMixin):
+                data['attachment_count'] = common.models.Attachment.objects.filter(
                     model_type=model_class.__name__.lower(), model_id=model_id
                 ).count()
 
@@ -1553,19 +1672,23 @@ class InstanceInfoView(APIView):
                 # re-deriving the view-permission check here) so this count can
                 # never drift from what the Notes list endpoint actually shows.
                 note_list_view = NoteList(request=request, format_kwarg=None)
-                counts['note_count'] = (
+                data['note_count'] = (
                     note_list_view
                     .get_queryset()
                     .filter(model_type=content_type, model_id=model_id, template=False)
                     .count()
                 )
 
-            if issubclass(model_class, InvenTreeParameterMixin):
-                counts['parameter_count'] = common.models.Parameter.objects.filter(
+            if can_view and issubclass(model_class, InvenTreeParameterMixin):
+                data['parameter_count'] = common.models.Parameter.objects.filter(
                     model_type=content_type, model_id=model_id
                 ).count()
 
-        serializer = common.serializers.InstanceInfoSerializer(counts)
+            if can_view and issubclass(model_class, InvenTreeLockableMixin):
+                mdl_cls_instance = model_class()
+                data['locked'] = mdl_cls_instance.check_pk_locked(model_id)
+
+        serializer = common.serializers.InstanceInfoSerializer(data)
         return Response(serializer.data)
 
 
@@ -1688,15 +1811,7 @@ class EmailViewSet(BulkDeleteViewsetMixin, RetrieveDestroyModelViewSet):
     permission_classes = [IsSuperuserOrSuperScope]
 
     filter_backends = SEARCH_ORDER_FILTER
-    ordering_fields = [
-        'created',
-        'subject',
-        'to',
-        'sender',
-        'status',
-        'timestamp',
-        'direction',
-    ]
+    ordering_fields = ['subject', 'to', 'sender', 'status', 'timestamp', 'direction']
     search_fields = [
         'subject',
         'to',
@@ -1864,6 +1979,19 @@ class SocialAppSerializer(serializers.ModelSerializer):
         required=False,
         allow_blank=True,
     )
+    # The client secret is never returned by the API.
+    # On update, a blank value keeps the existing secret.
+    secret = serializers.CharField(
+        label=_('Secret'),
+        help_text=_(
+            'Client secret for the identity provider - leave blank to keep the existing secret'
+        ),
+        write_only=True,
+        required=False,
+        allow_blank=True,
+        max_length=191,
+        style={'input_type': 'password'},
+    )
 
     class Meta:
         """Meta options for SocialAppSerializer."""
@@ -1890,6 +2018,13 @@ class SocialAppSerializer(serializers.ModelSerializer):
         if value not in [provider[0] for provider in providers.registry.as_choices()]:
             raise serializers.ValidationError(_('Provider is not supported'))
         return value
+
+    def update(self, instance, validated_data):
+        """Keep the existing secret if a blank value is provided."""
+        if not validated_data.get('secret'):
+            validated_data.pop('secret', None)
+
+        return super().update(instance, validated_data)
 
     def validate(self, data):
         """Ensure that the provider is unique across all SocialApp records."""
@@ -1922,9 +2057,20 @@ class SocialAppSerializer(serializers.ModelSerializer):
         return data
 
 
+# Identity federation records hold external credentials and control
+# authentication, so they require the staff flag *and* the admin role (even for read access)
+IDENTITY_ADMIN_PERMISSIONS = [
+    IsAuthenticated,
+    IsAdminOrAdminScope,
+    ModelPermission,
+    RolePermission,
+]
+
+
 class SocialAppViewSet(CleanModelViewSet):
     """Manage a SocialApp (client side) application."""
 
+    permission_classes = IDENTITY_ADMIN_PERMISSIONS
     queryset = SocialApp.objects.all()
     serializer_class = SocialAppSerializer
 
@@ -1937,6 +2083,19 @@ class ApplicationViewSet(CleanModelViewSet):
 
     queryset = Application.objects.all()
     serializer_class = OAuth2ApplicationSerializer
+    permission_classes = IDENTITY_ADMIN_PERMISSIONS
+
+    def perform_update(self, serializer):
+        """Update an OAuth2 application.
+
+        Changes to the built-in default OIDC client are not allowed.
+        """
+        if serializer.instance.client_id == DEFAULT_OIDC_APP_ID:
+            raise PermissionDenied(
+                _('The built-in default OIDC client cannot be modified.')
+            )
+
+        super().perform_update(serializer)
 
     def destroy(self, request, *args, **kwargs):
         """Delete an OAuth2 application.

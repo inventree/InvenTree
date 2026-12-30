@@ -17,12 +17,12 @@ function PluginSettingGroupItem({
   pluginKey,
   pluginName,
   pluginDescription
-}: {
+}: Readonly<{
   global: boolean;
   pluginKey: string;
   pluginName: string;
   pluginDescription?: string;
-}) {
+}>) {
   // Hide the accordion item if there are no settings for this plugin
   const [count, setCount] = useState<number>(0);
   const [doGet, setDoGet] = useState<boolean>(true);
@@ -83,12 +83,12 @@ export default function PluginSettingsGroup({
   message,
   includeBaseSettings,
   global
-}: {
+}: Readonly<{
   global: boolean;
   message?: string;
   includeBaseSettings?: boolean;
   mixin?: string;
-}) {
+}>) {
   const mixins: string = useMemo(() => {
     const mixinList: string[] = ['settings'];
 

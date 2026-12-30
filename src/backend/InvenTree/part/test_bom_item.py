@@ -5,8 +5,9 @@ from decimal import Decimal
 from unittest import mock
 
 import django.core.exceptions as django_exceptions
-from django.db import transaction
+from django.db import connection, transaction
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 
 import build.models
 import part.filters
@@ -56,7 +57,29 @@ class BomItemTest(TestCase):
 
         self.assertIn(self.orphan, parts)
 
-        self.assertTrue(self.bob.check_if_part_in_bom(self.orphan))
+        # A direct match only needs an existence check.
+        with self.assertNumQueries(1):
+            self.assertTrue(self.bob.check_if_part_in_bom(self.orphan))
+
+    def test_bom_substitute_query_count(self):
+        """Adding a BOM line with a substitute should not add lookup queries."""
+        assembly = Part.objects.create(name='Assembly', assembly=True)
+        first = BomItem.objects.create(part=assembly, sub_part=self.r1, quantity=1)
+        alternate = Part.objects.create(name='Alternate resistor', component=True)
+        BomItemSubstitute.objects.create(bom_item=first, part=alternate)
+
+        with CaptureQueriesContext(connection) as queries:
+            self.assertTrue(assembly.check_if_part_in_bom(alternate))
+
+        second = BomItem.objects.create(part=assembly, sub_part=self.orphan, quantity=1)
+        other = Part.objects.create(name='Alternate component', component=True)
+        BomItemSubstitute.objects.create(bom_item=second, part=other)
+
+        with self.assertNumQueries(len(queries)):
+            self.assertTrue(assembly.check_if_part_in_bom(other))
+
+        unrelated = Part.objects.create(name='Unrelated part', component=True)
+        self.assertFalse(assembly.check_if_part_in_bom(unrelated))
 
     def test_used_in(self):
         """Test that the 'used_in_count' attribute is calculated correctly."""
@@ -113,6 +136,10 @@ class BomItemTest(TestCase):
         # Now the required quantity should include the setup quantity
         self.assertEqual(item.get_required_quantity(1), 8)  # 3 + 5 = 8
         self.assertEqual(item.get_required_quantity(10), 35)  # 30 + 5 = 35
+
+        # Setup quantity can be excluded from the calculation
+        self.assertEqual(item.get_required_quantity(1, include_setup=False), 3)
+        self.assertEqual(item.get_required_quantity(10, include_setup=False), 30)
 
     def test_required_quantity_input_types(self):
         """Test that get_required_quantity accepts int, float and Decimal inputs."""
@@ -535,6 +562,130 @@ class BomItemTest(TestCase):
         with self.assertRaises(django_exceptions.ValidationError):
             bom_item2.quantity = 99
             bom_item2.save()
+
+    def test_locked_assembly_substitutes(self):
+        """BomItemSubstitute objects cannot be created, edited or deleted for a locked assembly."""
+        assembly = Part.objects.create(
+            name='Locked Assembly', description='An assembly part', assembly=True
+        )
+        other_assembly = Part.objects.create(
+            name='Unlocked Assembly', description='An assembly part', assembly=True
+        )
+
+        sub_part = Part.objects.create(
+            name='Sub Part', description='A sub-part', component=True
+        )
+        alt_1 = Part.objects.create(name='Alt 1', description='Alt', component=True)
+        alt_2 = Part.objects.create(name='Alt 2', description='Alt', component=True)
+
+        bom_item = BomItem.objects.create(part=assembly, sub_part=sub_part, quantity=1)
+        other_bom_item = BomItem.objects.create(
+            part=other_assembly, sub_part=sub_part, quantity=1
+        )
+
+        substitute = BomItemSubstitute.objects.create(bom_item=bom_item, part=alt_1)
+        other_substitute = BomItemSubstitute.objects.create(
+            bom_item=other_bom_item, part=alt_1
+        )
+
+        # Lock the assembly
+        assembly.locked = True
+        assembly.save()
+
+        n = BomItemSubstitute.objects.count()
+
+        # Cannot create a new substitute
+        with self.assertRaises(django_exceptions.ValidationError):
+            BomItemSubstitute.objects.create(bom_item=bom_item, part=alt_2)
+
+        # Cannot edit an existing substitute
+        with self.assertRaises(django_exceptions.ValidationError):
+            substitute.part = alt_2
+            substitute.save()
+
+        substitute.refresh_from_db()
+
+        # Cannot move a substitute *away* from the locked assembly
+        with self.assertRaises(django_exceptions.ValidationError):
+            substitute.bom_item = other_bom_item
+            substitute.part = alt_2
+            substitute.save()
+
+        substitute.refresh_from_db()
+
+        # Cannot move a substitute *onto* the locked assembly
+        with self.assertRaises(django_exceptions.ValidationError):
+            other_substitute.bom_item = bom_item
+            other_substitute.part = alt_2
+            other_substitute.save()
+
+        other_substitute.refresh_from_db()
+
+        # Cannot delete a substitute
+        with self.assertRaises(django_exceptions.ValidationError):
+            substitute.delete()
+
+        # Nothing has changed
+        self.assertEqual(BomItemSubstitute.objects.count(), n)
+        substitute.refresh_from_db()
+        self.assertEqual(substitute.bom_item, bom_item)
+        self.assertEqual(substitute.part, alt_1)
+        self.assertEqual(other_substitute.bom_item, other_bom_item)
+
+        # Substitutes for the unlocked assembly are unaffected
+        other_substitute.part = alt_2
+        other_substitute.save()
+        other_substitute.delete()
+
+        # With locking disabled, substitutes can be modified
+        set_global_setting('PART_ENABLE_LOCKING', False)
+
+        new_sub = BomItemSubstitute.objects.create(bom_item=bom_item, part=alt_2)
+        new_sub.delete()
+
+        set_global_setting('PART_ENABLE_LOCKING', True)
+
+        # Unlock the assembly - substitutes can be modified again
+        assembly.locked = False
+        assembly.save()
+
+        new_sub = BomItemSubstitute.objects.create(bom_item=bom_item, part=alt_2)
+        substitute.delete()
+        new_sub.delete()
+
+        self.assertEqual(BomItemSubstitute.objects.filter(bom_item=bom_item).count(), 0)
+
+    def test_locked_variant_substitutes(self):
+        """Substitutes for an inherited BomItem cannot be modified if a variant assembly is locked."""
+        template = Part.objects.create(
+            name='Template Assembly',
+            description='A template assembly',
+            assembly=True,
+            is_template=True,
+        )
+        variant = Part.objects.create(
+            name='Variant Assembly',
+            description='A variant assembly',
+            assembly=True,
+            variant_of=template,
+        )
+
+        sub_part = Part.objects.create(
+            name='Sub Part', description='A sub-part', component=True
+        )
+        alt = Part.objects.create(name='Alt', description='Alt', component=True)
+
+        bom_item = BomItem.objects.create(
+            part=template, sub_part=sub_part, quantity=1, inherited=True
+        )
+
+        variant.locked = True
+        variant.save()
+
+        with self.assertRaises(django_exceptions.ValidationError):
+            BomItemSubstitute.objects.create(bom_item=bom_item, part=alt)
+
+        self.assertEqual(BomItemSubstitute.objects.filter(bom_item=bom_item).count(), 0)
 
     def test_bom_hash_order_consistency(self):
         """Regression test for BOM checksum instability due to non-deterministic item ordering.

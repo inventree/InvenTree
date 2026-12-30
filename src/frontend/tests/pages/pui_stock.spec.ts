@@ -4,6 +4,8 @@ import { adminuser, readeruser, stevenuser } from '../defaults.js';
 import {
   clearTableFilters,
   clickButtonIfVisible,
+  getDetailsItem,
+  getDetailsValue,
   loadTab,
   navigate,
   openFilterDrawer,
@@ -11,6 +13,7 @@ import {
   tableSearch
 } from '../helpers.js';
 import { doCachedLogin } from '../login.js';
+import { overrideGlobalSetting, setSettingState } from '../settings.js';
 
 test('Stock - Basic Tests', async ({ browser }) => {
   const page = await doCachedLogin(browser, { url: 'stock/location/index/' });
@@ -70,7 +73,7 @@ test('Stock - Location Tree', async ({ browser }) => {
   await page.getByLabel('breadcrumb-2-storage-room-a').waitFor();
   await page.getByLabel('breadcrumb-1-factory').click();
 
-  await page.getByRole('cell', { name: 'Factory' }).first().waitFor();
+  await getDetailsValue(page, 'Factory').first().waitFor();
 
   // Load the tree again - from a deeply nested location
   // We expect it to auto-expand to the current location
@@ -130,23 +133,15 @@ test('Stock - Location Type Parameters', async ({ browser }) => {
     templateId = (await templateResponse.json()).pk;
 
     const page = await doCachedLogin(browser, { user: adminuser });
-    let previewEnabled = true;
-    await page.route('**/api/settings/user/', async (route) => {
-      const response = await route.fetch();
-      const settings: { key: string; value: unknown }[] = await response.json();
-      const overrides: Record<string, boolean> = {
-        ENABLE_PREVIEW_PANEL: previewEnabled,
-        ENABLE_LAST_BREADCRUMB: true
-      };
-
-      await route.fulfill({
-        response,
-        json: settings.map((setting) =>
-          setting.key in overrides
-            ? { ...setting, value: overrides[setting.key] }
-            : setting
-        )
-      });
+    await setSettingState({
+      setting: 'ENABLE_PREVIEW_PANEL',
+      value: true,
+      type: 'user'
+    });
+    await setSettingState({
+      setting: 'ENABLE_LAST_BREADCRUMB',
+      value: true,
+      type: 'user'
     });
     await navigate(page, locationTypesPage);
     await tableSearch(page, typePrefix);
@@ -167,7 +162,12 @@ test('Stock - Location Type Parameters', async ({ browser }) => {
     const detailUrl = new RegExp(`/stock/location-type/${typeId}/`);
     await expect(page).toHaveURL(detailUrl);
 
-    previewEnabled = false;
+    // disable panel
+    await setSettingState({
+      setting: 'ENABLE_PREVIEW_PANEL',
+      value: false,
+      type: 'user'
+    });
     await navigate(page, locationTypesPage);
     await tableSearch(page, typePrefix);
     await typeCell.click();
@@ -244,6 +244,11 @@ test('Stock - Location Type Parameters', async ({ browser }) => {
     expect((await remainingLocation.json()).location_type).toBeNull();
     typeId = undefined;
   } finally {
+    await setSettingState({
+      setting: 'ENABLE_PREVIEW_PANEL',
+      value: false,
+      type: 'user'
+    });
     if (locationId) {
       const response = await api.delete(`stock/location/${locationId}/`, {
         data: { delete_stock_items: false, delete_sub_locations: false }
@@ -766,6 +771,27 @@ test('Stock - History', async ({ browser }) => {
   await loadTab(page, 'History', true);
   await page.getByText('Stock item created').first().waitFor();
 
+  // Change status to a custom status and verify friendly status badges in History
+  await page
+    .getByRole('button', { name: 'action-menu-stock-item-actions' })
+    .click();
+  await page
+    .getByRole('menuitem', { name: 'action-menu-stock-item-actions-edit' })
+    .click();
+  await page.getByLabel('choice-field-status_custom_key').click();
+  await page.getByRole('option', { name: 'Incoming goods inspection' }).click();
+  await page.getByRole('button', { name: 'Submit' }).click();
+
+  // History shows a single unified Status transition with human-readable badges
+  await page
+    .locator('table')
+    .getByText('Incoming goods inspection')
+    .first()
+    .waitFor();
+  await expect(
+    page.locator('table').getByText('Custom status key')
+  ).toHaveCount(0);
+
   // Delete this stock item
   await page
     .getByRole('button', { name: 'action-menu-stock-item-actions' })
@@ -938,4 +964,165 @@ test('Stock - Default Location', async ({ browser }) => {
     .click();
   await expect(locationField()).toHaveValue('Factory/Mechanical Lab');
   await page.getByRole('button', { name: 'Cancel' }).click();
+});
+
+test('Stock - Location Owner', async ({ browser }) => {
+  const api = await createApi({});
+  const suffix = Date.now();
+  const parentName = `Owned Store ${suffix}`;
+  const childName = `Owned Shelf ${suffix}`;
+  let parentId: number | undefined;
+  let childId: number | undefined;
+
+  try {
+    // Find the "owner" instance which matches the admin user
+    const me = await (await api.get('user/me/')).json();
+    const owners = await (await api.get('user/owner/')).json();
+    const owner = owners.find(
+      (o: any) => o.label == 'user' && o.owner_id == me.pk
+    );
+    expect(owner).toBeDefined();
+
+    // Parent location is owned by the admin user, child location inherits
+    const parentResponse = await api.post('stock/location/', {
+      data: { name: parentName, owner: owner.pk }
+    });
+    await expect(parentResponse).toBeOK();
+    parentId = (await parentResponse.json()).pk;
+
+    const childResponse = await api.post('stock/location/', {
+      data: { name: childName, parent: parentId }
+    });
+    await expect(childResponse).toBeOK();
+    childId = (await childResponse.json()).pk;
+
+    const page = await doCachedLogin(browser, {
+      user: adminuser,
+      url: `stock/location/${childId}/details`
+    });
+
+    // The inherited owner is displayed on the child location
+    await page.getByText('Owner (from parent location)').waitFor();
+    await page.getByText(owner.name, { exact: true }).first().waitFor();
+
+    // The parent location displays the owner directly
+    await navigate(page, `stock/location/${parentId}/details`);
+    await getDetailsItem(page, 'Owner').waitFor();
+    await page.getByText(owner.name, { exact: true }).first().waitFor();
+
+    // The "owned by me" filter shows the inherited sublocation
+    await loadTab(page, 'Sublocations');
+    await clearTableFilters(page);
+    await setTableChoiceFilter(page, 'Owned By Me', 'Yes');
+    await page.getByRole('cell', { name: childName, exact: true }).waitFor();
+
+    // ... and hides it when inverted
+    await clearTableFilters(page);
+    await setTableChoiceFilter(page, 'Owned By Me', 'No');
+    await page.getByText('No records found').waitFor();
+    await clearTableFilters(page);
+  } finally {
+    for (const pk of [childId, parentId]) {
+      if (pk) {
+        const response = await api.delete(`stock/location/${pk}/`, {
+          data: { delete_stock_items: false, delete_sub_locations: false }
+        });
+        await expect.soft(response).toBeOK();
+      }
+    }
+    await api.dispose();
+  }
+});
+
+test('Stock - Project Code', async ({ browser }) => {
+  const api = await createApi({ user: adminuser });
+  let projectCodeId: number | undefined;
+  let stockItemId: number | undefined;
+  const projectCodeValue = `PRJ-STK-${Date.now()}`;
+
+  try {
+    // Enable project codes globally
+    await setSettingState({
+      setting: 'PROJECT_CODES_ENABLED',
+      value: true,
+      type: 'global'
+    });
+
+    // Create a test project code
+    const pcResponse = await api.post('project-code/', {
+      data: {
+        code: projectCodeValue,
+        description: 'Stock item project code test'
+      }
+    });
+    await expect(pcResponse).toBeOK();
+    projectCodeId = (await pcResponse.json()).pk;
+
+    // Create a stock item without a project code
+    const stockResponse = await api.post('stock/', {
+      data: {
+        part: 1,
+        quantity: 5
+      }
+    });
+    await expect(stockResponse).toBeOK();
+    const createdItems = await stockResponse.json();
+    stockItemId = Array.isArray(createdItems)
+      ? createdItems[0].pk
+      : createdItems.pk;
+
+    const page = await doCachedLogin(browser, {
+      user: adminuser,
+      url: `stock/item/${stockItemId}/details`
+    });
+
+    // Wait for details panel to load
+    await getDetailsItem(page, 'Base Part').waitFor();
+
+    // Project Code should NOT be shown when unassigned
+    await expect(getDetailsItem(page, 'Project Code')).toBeHidden();
+
+    // Open edit form and verify project_code field is available
+    await page.keyboard.press('Control+E');
+    await page.getByLabel('related-field-project_code').waitFor();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+
+    // Assign the project code via API and reload the details page
+    const patchResponse = await api.patch(`stock/${stockItemId}/`, {
+      data: { project_code: projectCodeId }
+    });
+    await expect(patchResponse).toBeOK();
+
+    await navigate(page, `stock/item/${stockItemId}/details`);
+    await getDetailsItem(page, 'Project Code').waitFor();
+    await page.getByText(projectCodeValue, { exact: true }).first().waitFor();
+
+    // Verify StockItemTable renders with project code filters enabled
+    await navigate(page, 'part/1/stock');
+    await page
+      .getByRole('button', { name: 'action-button-add-stock-item' })
+      .waitFor();
+
+    // Disable project codes and verify edit form hides project_code field
+    // Note: override client-side, as changing the global setting in the database
+    // would interfere with tests running concurrently in other workers
+    await overrideGlobalSetting(page, 'PROJECT_CODES_ENABLED', false);
+
+    await navigate(page, `stock/item/${stockItemId}/details`);
+    await getDetailsItem(page, 'Base Part').waitFor();
+    await page.keyboard.press('Control+E');
+    await page.getByLabel('text-field-batch', { exact: true }).waitFor();
+    await expect(page.getByLabel('related-field-project_code')).toBeHidden();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+  } finally {
+    if (stockItemId) {
+      const response = await api.delete(`stock/${stockItemId}/`);
+      await expect.soft(response).toBeOK();
+    }
+    if (projectCodeId) {
+      const response = await api.delete(`project-code/${projectCodeId}/`);
+      await expect.soft(response).toBeOK();
+    }
+    await api.dispose();
+  }
 });

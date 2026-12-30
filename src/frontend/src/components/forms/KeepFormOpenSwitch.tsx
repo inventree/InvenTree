@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 
 export function KeepFormOpenSwitch({
   onChange
-}: { onChange?: (v: boolean) => void }) {
+}: Readonly<{ onChange?: (v: boolean) => void }>) {
   const [keepOpen, setKeepOpen] = useState(false);
 
   useEffect(() => {

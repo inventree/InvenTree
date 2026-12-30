@@ -1,6 +1,7 @@
 """Machine app tests."""
 
 from typing import cast
+from unittest.mock import patch
 
 from django.apps import apps
 from django.test import TestCase
@@ -189,6 +190,43 @@ class TestLabelPrinterMachineType(InvenTreeAPITestCase):
                 self.assertIsNotNone(machine)
             else:
                 self.assertIsNone(machine)
+
+    def test_discovery_during_plugin_reload(self):
+        """Machine discovery which overlaps a plugin registry reload is treated as stale.
+
+        If the plugin registry is reloaded (e.g. in another thread) while machine
+        drivers are being discovered, the discovery may have seen an incomplete set of
+        plugins - so the machine registry must be reloaded again on next access.
+        """
+        PLG_KEY = 'label-printer-test-plugin'
+        DRIVER_KEY = 'test-label-printer-api'
+
+        plg_registry.set_plugin_state(PLG_KEY, True)
+        registry.reload_machines()
+        self.assertIsNotNone(registry.get_driver_instance(DRIVER_KEY))
+
+        # Simulate a plugin registry reload which starts during driver discovery,
+        # where the plugin registry is (temporarily) empty
+        original_discover = registry.discover_drivers
+
+        def discover_during_reload():
+            plg_registry.reload_count += 1
+            with patch.object(plg_registry, 'with_mixin', return_value=[]):
+                original_discover()
+
+        with patch.object(registry, 'discover_drivers', discover_during_reload):
+            registry.reload_machines()
+
+        # Discovery found nothing, and has been marked as stale
+        self.assertEqual(registry.drivers, {})
+        self.assertIsNone(registry._plugin_registry_generation)
+
+        # The next access reloads the machine registry, and finds the driver again
+        self.assertTrue(registry._check_reload())
+        self.assertIsNotNone(registry.get_driver_instance(DRIVER_KEY))
+        self.assertEqual(
+            registry._plugin_registry_generation, plg_registry.reload_count
+        )
 
     def create_machine(self, driver_key):
         """Create a new label printing machine."""

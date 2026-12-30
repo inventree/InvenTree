@@ -32,6 +32,7 @@ from mptt.models import TreeForeignKey
 
 import build.models
 import common.models
+import common.validators
 import InvenTree.exceptions
 import InvenTree.helpers
 import InvenTree.ready
@@ -65,7 +66,7 @@ from order.status_codes import SalesOrderStatusGroups, TransferOrderStatusGroups
 from part import models as PartModels
 from plugin.events import trigger_event
 from stock.events import StockEvents
-from stock.generators import generate_batch_code
+from stock.generators import BATCH_CODE_MAX_LENGTH, generate_batch_code
 from stock.status_codes import StockHistoryCode, StockStatus, StockStatusGroups
 from users.models import Owner
 
@@ -142,6 +143,7 @@ class StockLocationReportContext(report.mixins.BaseReportContext):
 
 
 class StockLocation(
+    InvenTreeAuditMixin,
     InvenTreePluginValidationMixin,
     InvenTreeParameterMixin,
     InvenTreeBarcodeMixin,
@@ -160,6 +162,13 @@ class StockLocation(
     ITEM_PARENT_KEY = 'location'
     EXTRA_PATH_FIELDS = ['icon']
     IMPORT_ID_FIELDS = ['pathstring', 'name']
+
+    AUDIT_EXCLUDE_FIELDS = (
+        # Derived - recalculated (in bulk) when a location is renamed or moved
+        'pathstring',
+        # Derived from 'barcode_data'
+        'barcode_hash',
+    )
 
     objects = TreeManager()
 
@@ -283,36 +292,18 @@ class StockLocation(
         self.custom_icon = value
 
     def get_location_owner(self):
-        """Get the closest "owner" for this location.
+        """Get the "effective" owner for this location.
 
-        Start at this location, and traverse "up" the location tree until we find an owner
+        Start at this location, and traverse "up" the location tree until we find an owner.
+
+        Note: Ownership is informational only, and does not restrict access.
+        See also: stock.filters.annotate_location_owner()
         """
         for loc in self.get_ancestors(include_self=True, ascending=True):
             if loc.owner is not None:
                 return loc.owner
 
         return None
-
-    def check_ownership(self, user):
-        """Check if the user "owns" (is one of the owners of) the location."""
-        # Superuser accounts automatically "own" everything
-        if user.is_superuser:
-            return True
-
-        ownership_enabled = get_global_setting('STOCK_OWNERSHIP_CONTROL')
-
-        if not ownership_enabled:
-            # Location ownership function is not enabled, so return True
-            return True
-
-        owner = self.get_location_owner()
-
-        if owner is None:
-            # No owner set, for this location or any location above
-            # So, no ownership checks to perform!
-            return True
-
-        return owner.is_user_allowed(user, include_group=True)
 
     def clean(self):
         """Custom clean action for the StockLocation model.
@@ -507,6 +498,9 @@ class StockItem(
     # Fields which are derived from other fields
     AUDIT_EXCLUDE_FIELDS = ('barcode_hash', 'serial_int')
 
+    # Always snapshot the item quantity on every audit entry (e.g. status transitions)
+    AUDIT_CONTEXT_FIELDS = ('quantity',)
+
     # Tracking deltas which are not recorded in the audit log
     # (status / location changes are recorded as field changes; 'customer_name' is retained for historical callers)
     AUDIT_IGNORE_DELTAS = (
@@ -619,13 +613,11 @@ class StockItem(
 
         Arguments:
             ignore_serial_check: If True, allow deletion of serialized stock items regardless of global setting
+
+        Raises:
+            ValidationError: If the stock item cannot be deleted (see check_delete)
         """
-        if (
-            not ignore_serial_check
-            and not get_global_setting('STOCK_ALLOW_DELETE_SERIALIZED', cache=False)
-            and self.serialized
-        ):
-            raise ValidationError(_('Serialized stock items cannot be deleted'))
+        self.check_delete(ignore_serial_check=ignore_serial_check)
 
         with transaction.atomic():
             # Re-link any child items to the parent of this item,
@@ -641,6 +633,22 @@ class StockItem(
             audited_update(children, parent=parent)
 
             super().delete(**kwargs)
+
+    def check_delete(self, ignore_serial_check: bool = False):
+        """Check whether this StockItem can be deleted.
+
+        Arguments:
+            ignore_serial_check: If True, allow deletion of serialized stock items regardless of global setting
+
+        Raises:
+            ValidationError: If the stock item cannot be deleted
+        """
+        if (
+            not ignore_serial_check
+            and not get_global_setting('STOCK_ALLOW_DELETE_SERIALIZED', cache=False)
+            and self.serialized
+        ):
+            raise ValidationError(_('Serialized stock items cannot be deleted'))
 
     @staticmethod
     def get_api_url():
@@ -720,6 +728,86 @@ class StockItem(
             & ~Q(expiry_date=None)
             & Q(expiry_date__lt=InvenTree.helpers.current_date())
         )
+
+    @staticmethod
+    def stale_days() -> int:
+        """Return the number of days before expiry at which stock is considered "stale".
+
+        Returns 0 if stale stock detection is disabled, i.e. if either:
+        - The stock expiry feature is disabled (STOCK_ENABLE_EXPIRY)
+        - The STOCK_STALE_DAYS setting is zero (or negative)
+        """
+        if not get_global_setting('STOCK_ENABLE_EXPIRY', False):
+            return 0
+
+        try:
+            days = int(get_global_setting('STOCK_STALE_DAYS', 0))
+        except (TypeError, ValueError):
+            return 0
+
+        return max(days, 0)
+
+    @classmethod
+    def get_stale_filter(cls) -> Q | None:
+        """A query filter which can be used to filter StockItem objects which are stale.
+
+        Returns None if stale stock detection is disabled (see stale_days).
+        """
+        days = cls.stale_days()
+
+        if days <= 0:
+            return None
+
+        stale_date = InvenTree.helpers.current_date() + timedelta(days=days)
+
+        return (
+            cls.IN_STOCK_FILTER & ~Q(expiry_date=None) & Q(expiry_date__lt=stale_date)
+        )
+
+    @staticmethod
+    def allow_expired_stock(setting: str) -> bool:
+        """Return True if expired stock may be used for a particular purpose.
+
+        Arguments:
+            setting: The global setting which controls whether expired stock may be used
+                (e.g. 'STOCK_ALLOW_EXPIRED_BUILD' or 'STOCK_ALLOW_EXPIRED_SALE')
+
+        Expired stock is always allowed if the stock expiry feature is disabled.
+        """
+        if not get_global_setting('STOCK_ENABLE_EXPIRY', False):
+            return True
+
+        return bool(get_global_setting(setting, False))
+
+    @classmethod
+    def allowed_expiry_filter(cls, setting: str) -> Q:
+        """Return a filter which excludes expired stock, if it may not be used for a particular purpose.
+
+        Arguments:
+            setting: The global setting which controls whether expired stock may be used
+        """
+        if cls.allow_expired_stock(setting):
+            return Q()
+
+        return Q(expiry_date=None) | Q(
+            expiry_date__gte=InvenTree.helpers.current_date()
+        )
+
+    def check_expired_allowed(self, setting: str, field: str | None = None) -> None:
+        """Raise a ValidationError if this item has expired, and expired stock may not be used.
+
+        Arguments:
+            setting: The global setting which controls whether expired stock may be used
+            field: Optional field name to associate the error with
+        """
+        expired = (
+            self.expiry_date is not None
+            and self.expiry_date < InvenTree.helpers.current_date()
+        )
+
+        if expired and not StockItem.allow_expired_stock(setting):
+            msg = _('Expired stock cannot be used')
+            raise ValidationError({field: msg} if field else msg)
 
     @staticmethod
     def _lock_serial_numbers(part: PartModels.Part, serials: list) -> None:
@@ -1071,7 +1159,7 @@ class StockItem(
             try:
                 self.part.validate_serial_number(self.serial, self, raise_error=True)
             except ValidationError as exc:
-                raise ValidationError({'serial': exc.message})
+                raise InvenTree.exceptions.field_validation_error(exc, 'serial')
 
     def validate_batch_code(self):
         """Ensure that the batch code is valid for this StockItem.
@@ -1086,7 +1174,7 @@ class StockItem(
                 try:
                     plugin.validate_batch_code(self.batch, self)
                 except ValidationError as exc:
-                    raise ValidationError({'batch': exc.message})
+                    raise InvenTree.exceptions.field_validation_error(exc, 'batch')
                 except Exception:
                     InvenTree.exceptions.log_error(
                         'validate_batch_code', plugin=plugin.slug
@@ -1297,7 +1385,7 @@ class StockItem(
 
     batch = models.CharField(
         verbose_name=_('Batch Code'),
-        max_length=100,
+        max_length=BATCH_CODE_MAX_LENGTH,
         blank=True,
         null=True,
         help_text=_('Batch code for this stock item'),
@@ -1597,6 +1685,15 @@ class StockItem(
         related_name='stock_items',
     )
 
+    project_code = models.ForeignKey(
+        common.models.ProjectCode,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        verbose_name=_('Project Code'),
+        help_text=_('Project code for this stock item'),
+    )
+
     @transaction.atomic
     def convert_to_variant(self, variant, user, notes=None):
         """Convert this StockItem instance to a "variant", i.e. change the "part" reference field."""
@@ -1619,41 +1716,21 @@ class StockItem(
             self.save()
 
     def get_item_owner(self):
-        """Return the closest "owner" for this StockItem.
+        """Return the "effective" owner for this StockItem.
 
         - If the item has an owner set, return that
-        - If the item is "in stock", check the StockLocation
-        - Otherwise, return None
+        - Otherwise, return the effective owner of the item's location (if any)
+
+        Note: Ownership is informational only, and does not restrict access.
+        See also: stock.filters.annotate_item_owner()
         """
         if self.owner is not None:
             return self.owner
 
-        if self.in_stock and self.location is not None:
-            loc_owner = self.location.get_location_owner()
-
-            if loc_owner:
-                return loc_owner
+        if self.location is not None:
+            return self.location.get_location_owner()
 
         return None
-
-    def check_ownership(self, user):
-        """Check if the user "owns" (or is one of the owners of) the item."""
-        # Superuser accounts automatically "own" everything
-        if user.is_superuser:
-            return True
-
-        ownership_enabled = get_global_setting('STOCK_OWNERSHIP_CONTROL')
-
-        if not ownership_enabled:
-            # Location ownership function is not enabled, so return True
-            return True
-
-        owner = self.get_item_owner()
-
-        if owner is None:
-            return True
-
-        return owner.is_user_allowed(user, include_group=True)
 
     def is_stale(self):
         """Returns True if this Stock item is "stale".
@@ -1671,7 +1748,7 @@ class StockItem(
 
         today = InvenTree.helpers.current_date()
 
-        stale_days = get_global_setting('STOCK_STALE_DAYS')
+        stale_days = self.stale_days()
 
         if stale_days <= 0:
             return False
@@ -1974,6 +2051,47 @@ class StockItem(
         )
 
         return totals
+
+    @staticmethod
+    def lock_for_allocation(stock_items) -> dict:
+        """Lock a set of StockItem rows, and return the quantity of each available for allocation.
+
+        The rows are locked (SELECT ... FOR UPDATE) in primary key order, so that concurrent
+        allocation requests touching an overlapping set of items cannot deadlock. Allocated
+        quantities are only read *after* the locks are held, so that any allocation committed
+        by a competing transaction (which held the same locks) is taken into account.
+
+        Note: Must be called from within a database transaction,
+        and the locks are held until that transaction completes.
+
+        Arguments:
+            stock_items: An iterable of StockItem objects
+
+        Returns:
+            A {stock_item.pk: unallocated_quantity} dict. Items which no longer exist
+            in the database are omitted (callers should treat them as unavailable).
+        """
+        items = {item.pk: item for item in stock_items if item.pk}
+
+        if not items:
+            return {}
+
+        # Note: A pk-only query is used for the lock, as PostgreSQL does not permit
+        # FOR UPDATE against the nullable side of an outer join (select_related)
+        quantities = dict(
+            StockItem.objects
+            .select_for_update()
+            .filter(pk__in=sorted(items.keys()))
+            .order_by('pk')
+            .values_list('pk', 'quantity')
+        )
+
+        allocated = StockItem.bulk_allocation_count(items.values())
+
+        return {
+            pk: max(quantity - allocated.get(pk, Decimal(0)), Decimal(0))
+            for pk, quantity in quantities.items()
+        }
 
     def can_delete(self):
         """Can this stock item be deleted?
@@ -2358,7 +2476,9 @@ class StockItem(
         ):
             self.save(add_note=False)
 
-        trigger_event(StockEvents.ITEM_DISASSEMBLED, id=self.pk)
+        trigger_event(
+            StockEvents.ITEM_DISASSEMBLED, id=self.pk, user_id=user.pk if user else None
+        )
 
         return items
 
@@ -2812,7 +2932,7 @@ class StockItem(
         # Compare candidates against the status this item will have *after* the move
         incoming = self
 
-        if status and not self.compare_status(status):
+        if status and not self.compare_status(status, exact=True):
             incoming = copy.copy(self)
 
             if not incoming.set_status(status):
@@ -3064,11 +3184,18 @@ class StockItem(
 
         new_stock._apply_model_reference_fields(kwargs, deltas)
 
+        # Resolve any status override *before* applying optional transfer fields,
+        # so that the split item is created with the parent's original status and
+        # any status transition is recorded as a standard UPDATE entry afterwards
         status = new_stock._resolve_status_kwarg(kwargs)
-        new_stock._apply_status_change(status, deltas)
+        status_changed = bool(status) and not new_stock.compare_status(
+            status, exact=True
+        )
 
         # Optional fields which can be supplied in a 'move' call
         new_stock._apply_optional_transfer_fields(kwargs, deltas)
+
+        notes = kwargs.get('notes', '')
 
         if record_tracking:
             # Record a stock tracking event for the newly created item
@@ -3076,7 +3203,7 @@ class StockItem(
                 StockHistoryCode.SPLIT_FROM_PARENT,
                 user,
                 quantity=quantity,
-                notes=kwargs.get('notes', ''),
+                notes=notes,
                 deltas=deltas,
             )
         else:
@@ -3084,6 +3211,12 @@ class StockItem(
 
         with event:
             new_stock.save(add_note=False)
+
+        if status_changed and new_stock.set_status(status):
+            from audit.helpers import audit_event
+
+            with audit_event(new_stock, None, notes=notes, actor=user):
+                new_stock.save(add_note=False)
 
         if split_transfer_deltas is not None:
             split_transfer_deltas.clear()
@@ -3113,7 +3246,12 @@ class StockItem(
         except Exception:
             pass
 
-        trigger_event(StockEvents.ITEM_SPLIT, id=new_stock.id, parent=self.id)
+        trigger_event(
+            StockEvents.ITEM_SPLIT,
+            id=new_stock.id,
+            parent=self.id,
+            user_id=user.pk if user else None,
+        )
 
         # Return a copy of the "new" stock item
         return new_stock
@@ -3159,26 +3297,19 @@ class StockItem(
         """
         return kwargs.pop('status', None) or kwargs.pop('status_custom_key', None)
 
-    def _apply_status_change(self, status, deltas: dict) -> None:
-        """Apply a status change to this StockItem, recording delta information.
+    def _apply_status_change(self, status) -> bool:
+        """Apply a status change to this StockItem if it differs from the current status.
 
         Args:
             status: The new status value (may be a custom status key)
-            deltas: A dict to update with delta information (mutated in place)
+
+        Returns:
+            True if the status was changed, False otherwise.
         """
-        if not status or self.compare_status(status):
-            return
+        if not status or self.compare_status(status, exact=True):
+            return False
 
-        old_custom_status = self.get_custom_status()
-        old_status_logical = self.status
-        self.set_status(status)
-
-        deltas['status'] = status  # may be a custom value
-        deltas['status_logical'] = self.status  # always the logical value
-        deltas['old_status'] = (
-            old_custom_status if old_custom_status else old_status_logical
-        )
-        deltas['old_status_logical'] = old_status_logical
+        return self.set_status(status)
 
     def _apply_optional_transfer_fields(self, kwargs: dict, deltas: dict) -> None:
         """Apply optional transfer fields (see optional_transfer_fields) from kwargs."""
@@ -3267,7 +3398,7 @@ class StockItem(
             tracking_info['location'] = location
 
         status = self._resolve_status_kwarg(kwargs)
-        self._apply_status_change(status, tracking_info)
+        self._apply_status_change(status)
         self._apply_model_reference_fields(kwargs, tracking_info)
 
         # Optional fields which can be supplied in a 'move' call
@@ -3285,6 +3416,7 @@ class StockItem(
             old_location=current_location.id if current_location else None,
             new_location=location.id if location else None,
             quantity=quantity,
+            user_id=user.pk if user else None,
         )
 
         return True
@@ -3397,7 +3529,7 @@ class StockItem(
             tracking_info['old_location'] = old_location
 
         status = self._resolve_status_kwarg(kwargs)
-        self._apply_status_change(status, tracking_info)
+        status_changed = self._apply_status_change(status)
 
         # Optional fields which can be supplied in a 'stocktake' call
         self._apply_optional_transfer_fields(kwargs, tracking_info)
@@ -3405,7 +3537,7 @@ class StockItem(
         # Have any fields (other than quantity) been updated?
         # Must be determined *before* model reference deltas are extracted,
         # as those only affect the tracking entry (not the model instance)
-        fields_updated = len(tracking_info) > 0
+        fields_updated = status_changed or len(tracking_info) > 0
 
         self._apply_model_reference_fields(kwargs, tracking_info)
 
@@ -3452,6 +3584,7 @@ class StockItem(
                     StockEvents.ITEM_COUNTED,
                     id=self.id,
                     quantity=1 if self.serialized else float(self.quantity),
+                    user_id=user.pk if user else None,
                 )
 
     @transaction.atomic
@@ -3486,7 +3619,7 @@ class StockItem(
         tracking_info = {}
 
         status = self._resolve_status_kwarg(kwargs)
-        self._apply_status_change(status, tracking_info)
+        self._apply_status_change(status)
         self._apply_model_reference_fields(kwargs, tracking_info)
 
         # Optional fields which can be supplied in an 'add' call
@@ -3551,7 +3684,7 @@ class StockItem(
         deltas = {}
 
         status = self._resolve_status_kwarg(kwargs)
-        self._apply_status_change(status, deltas)
+        self._apply_status_change(status)
         self._apply_model_reference_fields(kwargs, deltas)
 
         # Optional fields which can be supplied in a 'remove' call
@@ -3883,6 +4016,7 @@ class StockItemTestResult(InvenTreeMetadataModel):
         upload_to=rename_stock_item_test_result_attachment,
         verbose_name=_('Attachment'),
         help_text=_('Test result attachment'),
+        validators=[common.validators.validate_uploaded_file],
     )
 
     notes = models.CharField(

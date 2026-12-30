@@ -31,7 +31,7 @@ import {
   useMemo,
   useState
 } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { api } from '../../App';
 import { usePartFields } from '../../forms/PartForms';
 import { InvenTreeIcon } from '../../functions/icons';
@@ -382,7 +382,7 @@ const ParametersStep = ({
       )}
       <Stack gap='xs'>
         {parameters.map((p, i) => (
-          <Stack key={i}>
+          <Stack key={`parameter-${i}`}>
             {p.on_category === false &&
               parameters[i - 1]?.on_category === true && (
                 <>

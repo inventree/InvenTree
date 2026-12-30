@@ -1,0 +1,28 @@
+# InvenTree web server - see inventree.service for details
+#
+# The bind address is set in gunicorn.conf.py (0.0.0.0:8000 by default).
+# A reverse proxy must serve the static and media files - see the production server guide.
+
+[Unit]
+Description=InvenTree web server
+# Start, stop and restart together with inventree.service
+PartOf=inventree.service
+Requires=inventree.service
+After=inventree.service network-online.target
+Wants=network-online.target
+
+[Service]
+User=inventree
+Group=inventree
+WorkingDirectory=/opt/inventree/src/backend/InvenTree
+ExecStart=/opt/inventree/env/bin/gunicorn -c gunicorn.conf.py InvenTree.wsgi
+Restart=always
+RestartSec=5
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=inventree.service

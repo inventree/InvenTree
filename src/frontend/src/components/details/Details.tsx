@@ -3,20 +3,21 @@ import {
   Anchor,
   Avatar,
   Badge,
+  Box,
+  DataList,
   Group,
   HoverCard,
   type MantineColor,
   Paper,
   Skeleton,
   Stack,
-  Table,
   Text,
   Tooltip
 } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { getValueAtPath } from 'mantine-datatable';
 import { useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 
 import { CopyButton } from '@lib/components/CopyButton';
 import { ProgressBar } from '@lib/components/ProgressBar';
@@ -25,8 +26,16 @@ import { YesNoButton } from '@lib/components/YesNoButton';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelType } from '@lib/enums/ModelType';
 import { apiUrl } from '@lib/functions/Api';
-import { getBaseUrl, getDetailUrl } from '@lib/functions/Navigation';
-import { navigateToLink } from '@lib/functions/Navigation';
+import {
+  getBaseUrl,
+  getDetailUrl,
+  navigateToLink
+} from '@lib/functions/Navigation';
+import type {
+  DetailsField,
+  DetailsFieldBadgeType,
+  DetailsTableProps
+} from '@lib/types/Details';
 import type { InvenTreeIconType } from '@lib/types/Icons';
 import { useApi } from '../../contexts/ApiContext';
 import { formatDate, formatDecimal } from '../../defaults/formatters';
@@ -35,74 +44,8 @@ import { useGlobalSettingsState } from '../../states/SettingsStates';
 import { getModelInfo } from '../render/ModelType';
 import { StatusRenderer } from '../render/StatusRenderer';
 
-export type DetailsField = {
-  hidden?: boolean;
-  icon?: keyof InvenTreeIconType;
-  name: string;
-  label?: string;
-  tooltip?: string;
-  badge?: BadgeType;
-  copy?: boolean;
-  value_formatter?: () => ValueFormatterReturn;
-} & (
-  | NumberDetailField
-  | StringDetailField
-  | BooleanField
-  | LinkDetailField
-  | ProgressBarField
-  | StatusField
-);
-
-type BadgeType = 'owner' | 'user' | 'group';
-type ValueFormatterReturn = string | number | null | React.ReactNode;
-
-type StringDetailField =
-  | {
-      type: 'string' | 'text';
-      unit?: boolean;
-    }
-  | {
-      type: 'date';
-      unit?: boolean;
-      showTime?: boolean;
-    };
-
-type NumberDetailField = {
-  type: 'number';
-  unit?: boolean;
-};
-
-type BooleanField = {
-  type: 'boolean';
-};
-
-type LinkDetailField = {
-  type: 'link';
-  link?: boolean;
-} & (InternalLinkField | ExternalLinkField);
-
-type InternalLinkField = {
-  model: ModelType;
-  model_field?: string;
-  model_formatter?: (value: any) => string;
-  model_filters?: any;
-  backup_value?: string;
-};
-
-type ExternalLinkField = {
-  external: true;
-};
-
-type ProgressBarField = {
-  type: 'progressbar';
-  progress: number;
-  total: number;
-};
-
-type StatusField = {
-  type: 'status';
-  model: ModelType;
-};
+// Re-export the detail field types, which are defined in the plugin library
+export type { DetailsField, DetailsTableProps };
 
 type FieldProps = {
   field_data: any;
@@ -110,7 +53,7 @@ type FieldProps = {
   unit?: string | null;
 };
 
-function HoverNameBadge(data: any, type: BadgeType) {
+function HoverNameBadge(data: any, type: DetailsFieldBadgeType) {
   function lines(data: any) {
     switch (type) {
       case 'owner':
@@ -187,7 +130,7 @@ function HoverNameBadge(data: any, type: BadgeType) {
 function NameBadge({
   pk,
   type
-}: Readonly<{ pk: string | number; type: BadgeType }>) {
+}: Readonly<{ pk: string | number; type: DetailsFieldBadgeType }>) {
   const api = useApi();
 
   const { data, isLoading, isError } = useQuery({
@@ -233,7 +176,7 @@ function NameBadge({
 
   // Rendering a user's name for the badge
   function _render_name() {
-    if (!data || !data.pk) {
+    if (!data?.pk) {
       return '';
     } else if (type === 'user' && settings.isSet('DISPLAY_FULL_NAMES')) {
       if (data.first_name || data.last_name) {
@@ -522,8 +465,10 @@ export function DetailsTableField({
   );
 
   return (
-    <Table.Tr style={{ verticalAlign: 'top' }}>
-      <Table.Td>
+    <DataList.Item style={{ alignItems: 'flex-start' }}>
+      <DataList.ItemLabel
+        style={{ flex: '0 0 40%', color: 'var(--mantine-color-text)' }}
+      >
         <Group gap='xs' wrap='nowrap' align='flex-start'>
           {showIcons && (
             <InvenTreeIcon
@@ -532,20 +477,17 @@ export function DetailsTableField({
           )}
           <Text style={{ overflowWrap: 'anywhere' }}>{field.label}</Text>
         </Group>
-      </Table.Td>
-      <Table.Td style={{ overflowWrap: 'anywhere' }}>
-        <FieldType field_data={field} field_value={fieldValue} />
-      </Table.Td>
-      <Table.Td>{field.copy && <CopyField value={fieldValue} />}</Table.Td>
-    </Table.Tr>
+      </DataList.ItemLabel>
+      <DataList.ItemValue style={{ flex: 1, minWidth: 0 }}>
+        <Group gap='xs' wrap='nowrap' align='flex-start'>
+          <Box style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+            <FieldType field_data={field} field_value={fieldValue} />
+          </Box>
+          {field.copy && <CopyField value={fieldValue} />}
+        </Group>
+      </DataList.ItemValue>
+    </DataList.Item>
   );
-}
-
-export interface DetailsTableProps {
-  item: any;
-  fields: DetailsField[];
-  title?: string;
-  showIcons?: boolean;
 }
 
 export function DetailsTable({
@@ -570,23 +512,16 @@ export function DetailsTable({
     >
       <Stack gap='xs'>
         {title && <StylishText size='lg'>{title}</StylishText>}
-        <Table striped verticalSpacing={5} horizontalSpacing='sm'>
-          <colgroup>
-            <col style={{ width: '40%' }} />
-            <col />
-            <col style={{ width: 30 }} />
-          </colgroup>
-          <Table.Tbody>
-            {visibleFields.map((field: DetailsField) => (
-              <DetailsTableField
-                field={field}
-                item={item}
-                showIcons={showIcons}
-                key={field.name}
-              />
-            ))}
-          </Table.Tbody>
-        </Table>
+        <DataList size='sm' gap={6} withDivider px='xs'>
+          {visibleFields.map((field: DetailsField) => (
+            <DetailsTableField
+              field={field}
+              item={item}
+              showIcons={showIcons}
+              key={field.name}
+            />
+          ))}
+        </DataList>
       </Stack>
     </Paper>
   );

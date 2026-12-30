@@ -10,7 +10,7 @@ import {
   Paper,
   Stack
 } from '@mantine/core';
-import { Outlet, useNavigate } from 'react-router-dom';
+import { Outlet, useNavigate } from 'react-router';
 import SplashScreen from '../../components/SplashScreen';
 import { doLogout } from '../../functions/auth';
 

@@ -91,6 +91,7 @@ class LocatePluginTests(InvenTreeAPITestCase):
 
         # The plugin must not have been triggered
         item.refresh_from_db()
+        assert item.metadata is not None
         self.assertFalse(item.metadata['located'])
 
         # Item permission does not grant location access (and vice versa)
@@ -125,6 +126,7 @@ class LocatePluginTests(InvenTreeAPITestCase):
         item.refresh_from_db()
 
         # Item metadata should have been altered!
+        assert item.metadata is not None
         self.assertTrue(item.metadata['located'])
 
     def test_locate_location(self):

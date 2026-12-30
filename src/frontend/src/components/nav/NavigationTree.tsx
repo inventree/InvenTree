@@ -39,7 +39,7 @@ import {
   useMemo,
   useState
 } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 
 import { StylishText } from '@lib/components/StylishText';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';

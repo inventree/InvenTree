@@ -1,8 +1,9 @@
-import type { Page } from '@playwright/test';
+import { type Page, expect } from '@playwright/test';
 import { createApi } from '../api';
 import { test } from '../baseFixtures';
 import { adminuser } from '../defaults';
 import { doCachedLogin } from '../login';
+import { setSettingState } from '../settings';
 
 const scan = async (page: Page, barcode: string) => {
   await page.getByLabel('barcode-input-scanner').click();
@@ -189,25 +190,11 @@ test('Barcode Scanning - Forms', async ({ browser }) => {
   });
 
   // Ensure the user setting is enabled
-  const api = await createApi({});
-
-  let patched = false;
-
-  await api
-    .patch('/api/settings/user/BARCODE_IN_FORM_FIELDS/', {
-      data: {
-        value: true
-      }
-    })
-    .then((response) => {
-      patched = response.status() === 200;
-    });
-
-  // Assert that the setting was patched successfully
-  if (!patched) {
-    throw new Error('Could not patch user setting: BARCODE_IN_FORM_FIELDS');
-  }
-
+  await setSettingState({
+    setting: 'BARCODE_IN_FORM_FIELDS',
+    value: true,
+    type: 'user'
+  });
   await page.reload();
 
   // Open the "Add Stock Item" form
@@ -232,5 +219,10 @@ test('Barcode Scanning - Forms', async ({ browser }) => {
     .getByRole('textbox', { name: 'barcode-scan-keyboard-input' })
     .fill('INV-SL37');
   await page.getByRole('button', { name: 'Scan', exact: true }).click();
-  await page.getByText('Offsite Storage').waitFor();
+
+  // The scanned location is shown in the location field
+  // (the stock table behind the form may also show 'Offsite Storage')
+  await expect(
+    page.getByRole('textbox', { name: 'tree-field-location' })
+  ).toHaveValue('Offsite Storage');
 });

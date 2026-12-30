@@ -1,4 +1,4 @@
-import { Group, Paper, Space, Stack, Text } from '@mantine/core';
+import { Group, Paper, Stack, Text } from '@mantine/core';
 
 import { StylishText } from '@lib/components/StylishText';
 import type { ModelType, PluginPanelKey } from '@lib/enums/ModelType';
@@ -6,7 +6,7 @@ import { useInvenTreeHotkeys } from '@lib/functions/Events';
 import { shortenString } from '@lib/functions/String';
 import { t } from '@lingui/core/macro';
 import { Fragment, type ReactNode, useMemo } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router';
 import { useDetailNavigation } from '../../hooks/UseDetailNavigation';
 import { usePluginUIFeature } from '../../hooks/UsePluginUIFeature';
 import { useUserSettingsState } from '../../states/SettingsStates';
@@ -145,6 +145,7 @@ export function PageDetail({
     // Plugin actions are loaded asynchronously - if keyed by overall index, the page
     // actions would be remounted when the plugin actions arrive (closing any open menus).
     const pageActionArray: ReactNode[] = (actions ?? []).map((action, idx) => (
+      // biome-ignore lint/suspicious/noArrayIndexKey: no stable key
       <Fragment key={`page-action-${idx}`}>{action}</Fragment>
     ));
 
@@ -196,11 +197,18 @@ export function PageDetail({
                 </Stack>
               </Group>
               {badges && (
-                <Group justify='flex-end' gap='xs' align='center'>
-                  {badges?.map((badge, idx) => (
-                    <Fragment key={idx}>{badge}</Fragment>
+                <Group
+                  justify='flex-end'
+                  gap='xs'
+                  align='center'
+                  wrap='wrap'
+                  style={{
+                    width: '100%'
+                  }}
+                >
+                  {badges.map((badge, idx) => (
+                    <Fragment key={`badge-${idx}`}>{badge}</Fragment>
                   ))}
-                  <Space w='md' />
                 </Group>
               )}
             </Group>

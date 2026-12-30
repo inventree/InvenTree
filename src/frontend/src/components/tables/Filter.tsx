@@ -322,7 +322,9 @@ export function UpdatedBeforeFilter(): TableFilter {
   };
 }
 
-export function HasProjectCodeFilter(): TableFilter {
+export function HasProjectCodeFilter({
+  description
+}: { description?: string } = {}): TableFilter {
   const globalSettings = useGlobalSettingsState.getState();
   const enabled = globalSettings.isSet('PROJECT_CODES_ENABLED', true);
 
@@ -330,7 +332,7 @@ export function HasProjectCodeFilter(): TableFilter {
     name: 'has_project_code',
     type: 'boolean',
     label: t`Has Project Code`,
-    description: t`Show orders with an assigned project code`,
+    description: description ?? t`Show orders with an assigned project code`,
     active: enabled
   };
 }
@@ -400,6 +402,28 @@ export function ResponsibleFilter(): TableFilter {
     label: t`Responsible`,
     description: t`Filter by responsible owner`
   });
+}
+
+/**
+ * Filter by the (effective) owner of a stock item or location
+ */
+export function StockOwnerFilter(): TableFilter {
+  return OwnerFilter({
+    name: 'owner',
+    label: t`Owner`,
+    description: t`Filter by owner (including owners inherited from the location)`
+  });
+}
+
+/**
+ * Filter by stock items or locations owned by the current user (or their groups)
+ */
+export function OwnedByMeFilter(): TableFilter {
+  return {
+    name: 'owned_by_me',
+    label: t`Owned By Me`,
+    description: t`Show items owned by me or my groups`
+  };
 }
 
 export function TagsFilter({

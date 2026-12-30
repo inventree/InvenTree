@@ -145,7 +145,7 @@ pip show inventree-my-custom-plugin
 Now that the plugin has been installed, you can activate it in your InvenTree instance. If the InvenTree server is not already running, start it with:
 
 ```bash
-invoke dev.server
+{{ invoke("dev.server") }}
 ```
 
 Then, navigate to the [plugin management page](http://localhost:8000/web/settings/admin/plugin) in your InvenTree instance. You can activate the plugin by clicking the "Activate" button next to your plugin in the list.

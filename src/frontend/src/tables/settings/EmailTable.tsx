@@ -17,9 +17,9 @@ import { useUserState } from '../../states/UserState';
 
 function EmailStatusBadge({
   status
-}: {
+}: Readonly<{
   status: any;
-}): ReactNode {
+}>): ReactNode {
   switch (status) {
     case 'A':
       return <Badge color='blue'>{t`Announced`}</Badge>;

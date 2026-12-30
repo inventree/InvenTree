@@ -25,4 +25,4 @@ npm i @inventreedb/ui
 
 ### Versioning
 
-Each change to the plugin API will be described in the [CHANGELOG file](./CHANGELOG.md).
+Each change to the plugin API will be described in the [CHANGELOG file](https://github.com/inventree/InvenTree/blob/master/src/frontend/CHANGELOG.md).

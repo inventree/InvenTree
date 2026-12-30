@@ -20,6 +20,7 @@ from stdimage.models import StdImageField
 from taggit.managers import TaggableManager
 
 import common.settings
+import common.validators
 import InvenTree.format
 import InvenTree.helpers
 import report.mixins
@@ -427,6 +428,8 @@ class InvenTreeAuditMixin(ModelFeatureMixin):
             (for models whose access is determined by the linked object, e.g. attachments)
         AUDIT_EVENT_TYPES: Enumeration of named event types which can be recorded against this model
             (e.g. StockHistoryCode) - see audit.helpers.audit_event
+        AUDIT_CONTEXT_FIELDS: Fields whose current values are captured as a point-in-time snapshot
+            in every audit entry (stored under additional_data['context'] and exposed as entry.context)
     """
 
     MODEL_FEATURE = 'org.inventree.i.modelfeatures.history'
@@ -439,6 +442,27 @@ class InvenTreeAuditMixin(ModelFeatureMixin):
     AUDIT_VIEW_RESTRICTION: Optional[str] = None
     AUDIT_REQUIRE_PARENT_PERMISSION: bool = False
     AUDIT_EVENT_TYPES: Optional[type] = None
+    AUDIT_CONTEXT_FIELDS: tuple[str, ...] = ()
+
+    def get_audit_context(self, action, changes: dict) -> dict:
+        """Return a dict of point-in-time field values to record alongside an audit entry.
+
+        By default, captures the current value of every field listed in AUDIT_CONTEXT_FIELDS
+        on every audit entry (CREATE, UPDATE, DELETE), regardless of whether the field itself
+        changed. Subclasses may override this to capture conditional or computed context.
+        """
+        if not self.AUDIT_CONTEXT_FIELDS:
+            return {}
+
+        context = {}
+
+        for field_name in self.AUDIT_CONTEXT_FIELDS:
+            value = getattr(self, field_name, None)
+
+            if not hasattr(value, 'resolve_expression'):
+                context[field_name] = value
+
+        return context
 
     def get_audit_parent(self):
         """Return the "parent" object for audit log entries against this instance.
@@ -656,6 +680,42 @@ class InvenTreeParameterMixin(
         The default implementation always returns True, but this can be overridden in the implementing class.
         """
         return True
+
+
+class InvenTreeLockableMixin(ModelFeatureMixin):
+    """Mixin for models which can be 'locked'.
+
+    A model declares its locking rule by overriding check_locked().
+    """
+
+    MODEL_FEATURE = 'org.inventree.i.modelfeatures.lockable'
+
+    def check_locked(self, db: bool = False) -> bool:
+        """Return True if this instance is locked."""
+        return False
+
+    @classmethod
+    def check_pk_locked(cls, pk) -> bool:
+        """Return True if the instance with the given primary key exists and is locked."""
+        if pk is None:
+            return False
+        instance = cls.objects.filter(pk=pk).first()
+        return bool(instance and instance.check_locked())
+
+    # overrides of parameter checks for lockable models
+    def check_parameter_delete(self, parameter) -> bool:
+        """Run a check to determine if the provided parameter can be deleted."""
+        if self.check_locked():
+            raise ValidationError(_('Cannot delete parameters of a locked item'))
+
+        return super().check_parameter_delete(parameter)
+
+    def check_parameter_save(self, parameter) -> bool:
+        """Run a check to determine if the provided parameter can be saved."""
+        if self.check_locked():
+            raise ValidationError(_('Cannot modify parameters of a locked item'))
+
+        return super().check_parameter_save(parameter)
 
 
 class InvenTreeNoteMixin(
@@ -998,6 +1058,7 @@ class InvenTreeImageMixin(ModelFeatureMixin, models.Model):
         variations={'thumbnail': (128, 128), 'preview': (256, 256)},
         delete_orphans=False,
         verbose_name=_('Image'),
+        validators=[common.validators.validate_uploaded_file],
     )
 
     def get_image_url(self) -> str:
@@ -1383,16 +1444,16 @@ class InvenTreeBarcodeMixin(ModelFeatureMixin, models.Model):
                 view_class = match.func.view_class
                 serializer_class = view_class.serializer_class
 
-                kwargs = {}
+                new_kwargs = {}
 
                 # Pass the requesting user through, so that field-level permission
                 # checks (e.g. role-gated or nested OptionalFields) are applied
                 from InvenTree.serializers import FilterableSerializerMixin
 
                 if issubclass(serializer_class, FilterableSerializerMixin):
-                    kwargs[serializer_class.PERMISSION_USER_KWARG] = user
+                    new_kwargs[serializer_class.PERMISSION_USER_KWARG] = user
 
-                serializer = serializer_class(self, **kwargs)
+                serializer = serializer_class(self, **new_kwargs)
                 data['instance'] = serializer.data
             except Exception:
                 pass

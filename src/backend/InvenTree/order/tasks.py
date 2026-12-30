@@ -286,7 +286,7 @@ def complete_sales_order_shipment(
         shipment.save()
 
     # Trigger event signalling that the shipment has been completed
-    trigger_event(SalesOrderEvents.SHIPMENT_COMPLETE, id=shipment.pk)
+    trigger_event(SalesOrderEvents.SHIPMENT_COMPLETE, id=shipment.pk, user_id=user_id)
 
 
 @tracer.start_as_current_span('auto_allocate_sales_order')

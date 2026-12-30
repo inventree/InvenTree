@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { Alert, Table, Text } from '@mantine/core';
+import { Alert, Stack, Table, Text } from '@mantine/core';
 import {
   IconAddressBook,
   IconCalendar,
@@ -14,6 +14,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelType } from '@lib/enums/ModelType';
 import RemoveRowButton from '../components/buttons/RemoveRowButton';
+import {
+  ExcludedItemsAlert,
+  FullyAllocatedAlert,
+  LineCompleteLabel,
+  excludeItems,
+  hasZeroQuantity
+} from '../components/forms/SelectedItems';
 import { StandaloneField } from '../components/forms/StandaloneField';
 
 import { ProgressBar } from '@lib/components/ProgressBar';
@@ -145,7 +152,7 @@ export function useSalesOrderLineItemFields({
       return;
     }
 
-    if (!part || !part.price_breaks || part.price_breaks.length === 0) {
+    if (!part?.price_breaks || part.price_breaks.length === 0) {
       setSalePrice(undefined);
       return;
     }
@@ -346,7 +353,6 @@ function SalesOrderAllocateLineRow({
           q = Math.min(q, available);
 
           if (q != props.item?.quantity) {
-            setQuantity(q);
             props.changeFn(props.rowId, 'quantity', q);
           }
         }
@@ -354,21 +360,22 @@ function SalesOrderAllocateLineRow({
     };
   }, [sourceLocation, record, props]);
 
-  const [quantity, setQuantity] = useState<number | ''>(
-    props.item?.quantity ?? ''
-  );
-
   return (
     <Table.Tr key={`table-row-${props.rowId}-${record.pk}`}>
       <Table.Td>
         <RenderPartColumn part={record.part_detail} />
       </Table.Td>
       <Table.Td>
-        <ProgressBar
-          value={record.allocated}
-          maximum={record.quantity}
-          progressLabel
-        />
+        <Stack gap={4}>
+          <ProgressBar
+            value={record.allocated}
+            maximum={record.quantity}
+            progressLabel
+          />
+          {record.allocated >= record.quantity && (
+            <LineCompleteLabel label={t`Fully allocated`} />
+          )}
+        </Stack>
       </Table.Td>
       <Table.Td>
         <StandaloneField
@@ -380,9 +387,8 @@ function SalesOrderAllocateLineRow({
       <Table.Td>
         <TableFieldQuantityInput
           min={0}
-          value={quantity}
+          value={props.item.quantity ?? ''}
           onChange={(value) => {
-            setQuantity(value);
             props.changeFn(props.rowId, 'quantity', value);
           }}
           error={props.rowErrors?.quantity?.message}
@@ -406,6 +412,18 @@ export function useAllocateToSalesOrderForm({
   lineItems: any[];
   onFormSuccess: (response: any) => void;
 }) {
+  // Exclude any lines which cannot be allocated
+  const { validItems, excluded } = useMemo(
+    () =>
+      excludeItems(lineItems, [
+        {
+          reason: t`Virtual parts`,
+          exclude: (item) => !!item.part_detail?.virtual
+        }
+      ]),
+    [lineItems]
+  );
+
   const [sourceLocation, setSourceLocation] = useState<number | null>(null);
 
   // Reset source location to known state
@@ -438,9 +456,11 @@ export function useAllocateToSalesOrderForm({
           { title: t`Quantity`, style: { minWidth: '200px' } },
           { title: '', style: { width: '50px' } }
         ],
+        // Do not submit rows which have no quantity to allocate
+        skipRow: hasZeroQuantity,
         modelRenderer: (row: TableFieldRowProps) => {
           const record =
-            lineItems.find((item) => item.pk == row.item.line_item) ?? {};
+            validItems.find((item) => item.pk == row.item.line_item) ?? {};
 
           return (
             <SalesOrderAllocateLineRow
@@ -461,19 +481,27 @@ export function useAllocateToSalesOrderForm({
         }
       }
     };
-  }, [orderId, shipmentId, lineItems, sourceLocation]);
+  }, [orderId, shipmentId, validItems, sourceLocation]);
 
   return useCreateApiFormModal({
     title: t`Allocate Stock`,
     url: ApiEndpoints.sales_order_allocate,
     pk: orderId,
     fields: fields,
+    preFormContent: (
+      <Stack gap='xs'>
+        {validItems.some((item) => item.allocated >= item.quantity) && (
+          <FullyAllocatedAlert />
+        )}
+        <ExcludedItemsAlert excluded={excluded} />
+      </Stack>
+    ),
     onFormSuccess: onFormSuccess,
     successMessage: t`Stock items allocated`,
     size: '80%',
     keepOpenOption: true,
     initialData: {
-      items: lineItems.map((item) => {
+      items: validItems.map((item) => {
         return {
           id: item.pk,
           line_item: item.pk,

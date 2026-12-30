@@ -1,5 +1,7 @@
 """Test the sso and auth module functionality."""
 
+from unittest.mock import patch
+
 from django.conf import settings as django_settings
 from django.contrib.auth.models import Group, User
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -13,6 +15,7 @@ from common.models import InvenTreeSetting
 from InvenTree import sso
 from InvenTree.auth_overrides import CustomSocialAccountAdapter, RegistrationMixin
 from InvenTree.unit_test import InvenTreeAPITestCase
+from users.models import ApiToken
 
 
 class Dummy:
@@ -240,6 +243,86 @@ class TestAuth(InvenTreeAPITestCase):
             expected_code=409,
         )
 
+    def test_login_invalid_credentials(self):
+        """Invalid credentials at the login endpoint are rejected with a 400 (never a server error).
+
+        Regression test: a misconfigured authentication backend (one which accepts any
+        credentials in its signature) caused failed logins to raise a TypeError.
+        """
+        User.objects.create_user(
+            username='inactive-user', password='inactive-pass', is_active=False
+        )
+
+        self.logout()
+
+        mismatch = 'The username and/or password you specified are not correct'
+
+        for username, password, expected_code in [
+            (self.username, 'wrong-password', 400),
+            ('no-such-user', 'any-password', 400),
+            ('inactive-user', 'wrong-password', 400),
+            # Correct password for an inactive account: allauth refuses the login
+            ('inactive-user', 'inactive-pass', 401),
+        ]:
+            with self.subTest(username=username, password=password):
+                response = self.post(
+                    self.login_url,
+                    {'username': username, 'password': password},
+                    expected_code=expected_code,
+                )
+
+                if expected_code == 400:
+                    self.assertIn(mismatch, str(response.json()))
+                else:
+                    self.assertFalse(response.json()['meta']['is_authenticated'])
+
+                self.get(reverse('api-user-me'), expected_code=401)
+
+        # The valid credentials still work afterwards
+        self.post(
+            self.login_url,
+            {'username': self.username, 'password': self.password},
+            expected_code=200,
+        )
+
+    def test_backends_reject_password_credentials(self):
+        """Every configured backend which accepts username/password fails cleanly on bad input.
+
+        django.contrib.auth.authenticate() calls each backend whose authenticate()
+        signature accepts the supplied credentials. A backend which accepts them (e.g.
+        via **kwargs) but cannot handle them raises an exception, which turns every
+        failed login into a server error. Each such backend must return None instead.
+        """
+        import inspect
+
+        from django.contrib.auth import get_backends
+
+        credentials = {'username': self.username, 'password': 'wrong-password'}
+        checked = 0
+
+        for backend in get_backends():
+            name = f'{type(backend).__module__}.{type(backend).__name__}'
+
+            try:
+                inspect.signature(backend.authenticate).bind(None, **credentials)
+            except TypeError:
+                # Django skips this backend for username/password logins
+                continue
+
+            with self.subTest(backend=name):
+                try:
+                    result = backend.authenticate(None, **credentials)
+                except Exception as exc:
+                    self.fail(
+                        f'{name}.authenticate() raised {type(exc).__name__} for '
+                        f'invalid username/password credentials: {exc}'
+                    )
+                self.assertIsNone(result)
+                checked += 1
+
+        # At least the standard ModelBackend must have been checked
+        self.assertGreater(checked, 0)
+
     def email_args(self, user=None, email=None):
         """Generate registration arguments."""
         return {
@@ -333,3 +416,98 @@ class TestAuth(InvenTreeAPITestCase):
         InvenTreeSetting.set_setting('LOGIN_ENABLE_SSO', False)
         resp = self.get(url, expected_code=200)
         self.assertFalse(resp.json()['settings']['sso_enabled'])
+
+
+class LoginViewTest(InvenTreeAPITestCase):
+    """Test that the stock (password only) login views cannot be used to log in.
+
+    The login views provided by the Django admin site and DRF do not support MFA,
+    so they must never process user credentials.
+    """
+
+    VICTIM_PASSWORD = 'victim-password'
+
+    def setUp(self):
+        """Create a superuser account which is protected by MFA."""
+        from allauth.mfa.totp.internal.auth import TOTP, generate_totp_secret
+
+        super().setUp()
+
+        self.victim = User.objects.create_superuser(
+            username='victim', email='victim@example.com', password=self.VICTIM_PASSWORD
+        )
+        TOTP.activate(self.victim, generate_totp_secret())
+
+        self.login_urls = [reverse('admin:login'), reverse('rest_framework:login')]
+
+    def submit_login(self, url, **kwargs):
+        """Submit valid credentials for the MFA protected account."""
+        return self.client.post(
+            url,
+            {'username': self.victim.username, 'password': self.VICTIM_PASSWORD},
+            format='multipart',
+            **kwargs,
+        )
+
+    def test_session(self):
+        """An existing session cannot be exchanged for that of another user."""
+        for url in self.login_urls:
+            with self.subTest(url=url):
+                self.client.force_login(self.user)
+
+                # Submitting valid credentials must not change the active user
+                response = self.submit_login(url)
+                self.assertEqual(
+                    self.client.session['_auth_user_id'], str(self.user.pk)
+                )
+                self.assertRedirects(
+                    response,
+                    f'/{django_settings.FRONTEND_URL_BASE}',
+                    fetch_redirect_response=False,
+                )
+
+                # The login form is not displayed
+                response = self.client.get(url)
+                self.assertRedirects(
+                    response,
+                    f'/{django_settings.FRONTEND_URL_BASE}',
+                    fetch_redirect_response=False,
+                )
+
+    def test_token(self):
+        """An API token cannot be used to obtain a session for another user."""
+        # With MFA enforced, tokens are only accepted for users with MFA enabled
+        from allauth.mfa.totp.internal.auth import TOTP, generate_totp_secret
+
+        TOTP.activate(self.user, generate_totp_secret())
+        token = ApiToken.objects.create(user=self.user, name='login-test').token
+
+        for enforced in ['False', 'True']:
+            for url in self.login_urls:
+                with (
+                    self.subTest(url=url, enforced=enforced),
+                    patch.dict('os.environ', {'INVENTREE_LOGIN_ENFORCE_MFA': enforced}),
+                ):
+                    self.client.logout()
+
+                    response = self.submit_login(
+                        url, headers={'Authorization': f'Token {token}'}
+                    )
+
+                    # The request is redirected, and no session is created
+                    self.assertEqual(response.status_code, 302)
+                    self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_anonymous(self):
+        """Anonymous users are redirected to the regular login page."""
+        self.client.logout()
+
+        for url in self.login_urls:
+            with self.subTest(url=url):
+                for response in [self.client.get(url), self.submit_login(url)]:
+                    self.assertRedirects(
+                        response,
+                        f'/{django_settings.FRONTEND_URL_BASE}',
+                        fetch_redirect_response=False,
+                    )
+                    self.assertNotIn('_auth_user_id', self.client.session)

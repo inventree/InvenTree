@@ -76,10 +76,10 @@ type ReauthInputProps = {
 function ReauthenticateModalComponent({
   inputProps,
   setOpen
-}: {
+}: Readonly<{
   inputProps: ReauthInputProps;
   setOpen: (open: boolean) => void;
-}) {
+}>) {
   const { setAuthContext } = useServerApiState.getState();
 
   const [value, setValue] = useState<string>('');
@@ -151,11 +151,11 @@ function ReauthenticateModal({
   inputProps,
   opened,
   setOpen
-}: {
+}: Readonly<{
   inputProps: ReauthInputProps;
   opened: boolean;
   setOpen: (open: boolean) => void;
-}) {
+}>) {
   return (
     <Modal
       opened={opened}
@@ -175,10 +175,10 @@ function ReauthenticateModal({
 export function ReauthenticatePasswordModal({
   opened,
   setOpen
-}: {
+}: Readonly<{
   opened: boolean;
   setOpen: (open: boolean) => void;
-}) {
+}>) {
   return (
     <ReauthenticateModal
       opened={opened}
@@ -194,23 +194,23 @@ export function ReauthenticatePasswordModal({
 }
 
 /**
- * Modal for re-authenticating with TOTP code
+ * Modal for re-authenticating with an authenticator app or recovery code
  */
 export function ReauthenticateTOTPModal({
   opened,
   setOpen
-}: {
+}: Readonly<{
   opened: boolean;
   setOpen: (open: boolean) => void;
-}) {
+}>) {
   return (
     <ReauthenticateModal
       opened={opened}
       setOpen={setOpen}
       inputProps={{
-        label: t`TOTP Code`,
+        label: t`Authentication Code`,
         name: 'code',
-        description: t`Enter one of your TOTP codes`,
+        description: t`Enter the code from your authenticator app, or one of your recovery codes`,
         url: apiUrl(ApiEndpoints.auth_mfa_reauthenticate)
       }}
     />

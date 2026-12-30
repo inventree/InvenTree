@@ -4,6 +4,7 @@ import {
   type FormatCurrencyOptionsInterface,
   formatCurrencyValue
 } from '@lib/functions/Formatting';
+import { getRegionalLocale } from '../contexts/RegionalLocaleContext';
 import {
   useGlobalSettingsState,
   useUserSettingsState
@@ -19,7 +20,6 @@ export function formatCurrency(
   options: FormatCurrencyOptionsInterface = {
     digits: 6,
     minDigits: 0,
-    currency: 'USD',
     multiplier: 1
   }
 ) {
@@ -92,6 +92,18 @@ export function formatDate(
 
   const user_settings = useUserSettingsState.getState().lookup;
   let fmt = user_settings.DATE_DISPLAY_FORMAT || 'YYYY-MM-DD';
+
+  if (fmt === 'locale') {
+    const value = dayjs(date);
+    if (!value.isValid()) return date;
+    return new Intl.DateTimeFormat(getRegionalLocale(), {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      ...(options.showTime && { hour: 'numeric', minute: '2-digit' }),
+      ...(options.showTime && options.showSeconds && { second: '2-digit' })
+    }).format(value.toDate());
+  }
 
   if (options.showTime) {
     fmt += ' HH:mm';

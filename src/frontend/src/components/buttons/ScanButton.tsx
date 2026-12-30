@@ -26,13 +26,13 @@ export function ScanButton({
   onScanSuccess,
   hotkey = false,
   id
-}: {
+}: Readonly<{
   modelType?: ModelType;
   callback?: BarcodeScanCallback;
   onScanSuccess?: BarcodeScanSuccessCallback;
   hotkey?: boolean;
   id?: string;
-}) {
+}>) {
   const [opened, { open, close }] = useDisclosure(false);
   const [everOpened, setEverOpened] = useState(false);
 

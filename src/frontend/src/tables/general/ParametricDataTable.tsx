@@ -28,7 +28,7 @@ import {
   useMemo,
   useState
 } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { InvenTreeTable } from '../../components/tables/InvenTreeTable';
 import { TableHoverCard } from '../../components/tables/TableHoverCard';
 import { useApi } from '../../contexts/ApiContext';
@@ -79,8 +79,7 @@ function ParameterCell({
 
   if (
     template.units &&
-    parameter &&
-    parameter.data_numeric &&
+    parameter?.data_numeric &&
     parameter.data_numeric != parameter.data
   ) {
     const numeric = formatDecimal(parameter.data_numeric, { digits: 15 });
@@ -153,7 +152,7 @@ export default function ParametricDataTable({
   customColumns,
   customActions,
   refreshRef
-}: {
+}: Readonly<{
   modelType: ModelType;
   modelId?: number;
   relatedModel?: string;
@@ -164,7 +163,7 @@ export default function ParametricDataTable({
   customColumns?: TableColumn[];
   customActions?: ReactNode[];
   refreshRef?: RefObject<() => void>;
-}) {
+}>) {
   const api = useApi();
   const table = useTable(`parametric-data-${modelType}`);
   const user = useUserState();

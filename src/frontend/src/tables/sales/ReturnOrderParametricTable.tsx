@@ -14,9 +14,9 @@ import ReturnOrderFilters from './ReturnOrderFilters';
 
 export default function ReturnOrderParametricTable({
   queryParams
-}: {
+}: Readonly<{
   queryParams?: Record<string, any>;
-}): ReactNode {
+}>): ReactNode {
   const customColumns: TableColumn[] = useMemo(() => {
     return [
       ReferenceColumn({ switchable: false }),

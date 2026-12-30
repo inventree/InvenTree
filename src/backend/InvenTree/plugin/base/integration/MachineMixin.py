@@ -15,11 +15,11 @@ class MachineDriverMixin:
 
     get_machine_types:
         - Register a custom class of machine
-        - Returns a list of BaseMachineType objects
+        - Returns a list of BaseMachineType subclasses
 
     get_machine_drivers:
         - Register custom machine drivers for existing machine types
-        - Returns a list of BaseDriver objects
+        - Returns a list of BaseDriver subclasses
     """
 
     class MixinMeta:
@@ -32,10 +32,27 @@ class MachineDriverMixin:
         super().__init__()
         self.add_mixin(PluginMixinEnum.MACHINE, True, __class__)
 
-    def get_machine_types(self) -> list[BaseMachineType]:
-        """Register custom machine types."""
+    def get_machine_types(self) -> list[type[BaseMachineType]]:
+        """Register custom machine types.
+
+        Called when the machine registry is (re)loaded, for each active plugin.
+
+        Returns:
+            A list of machine type classes. Each class must be a
+            subclass of BaseMachineType, and must define all of the required attributes.
+            Machine types with a slug which is already registered are ignored.
+        """
         return []
 
-    def get_machine_drivers(self) -> list[BaseDriver]:
-        """Register custom machine drivers."""
+    def get_machine_drivers(self) -> list[type[BaseDriver]]:
+        """Register custom machine drivers.
+
+        Called when the machine registry is (re)loaded, for each active plugin.
+
+        Returns:
+            A list of driver classes.
+            Each class must be a subclass of the base driver of a machine type (e.g. LabelPrinterBaseDriver),
+            and must define all of the required attributes and methods.
+            Drivers with a slug which is already registered are ignored.
+        """
         return []

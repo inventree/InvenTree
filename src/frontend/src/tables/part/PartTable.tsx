@@ -9,8 +9,7 @@ import { UserRoles } from '@lib/enums/Roles';
 import { apiUrl } from '@lib/functions/Api';
 import useTable from '@lib/hooks/UseTable';
 import type { ApiFormFieldSet } from '@lib/types/Forms';
-import type { TableColumn } from '@lib/types/Tables';
-import type { InvenTreeTableProps } from '@lib/types/Tables';
+import type { InvenTreeTableProps, TableColumn } from '@lib/types/Tables';
 import { t } from '@lingui/core/macro';
 import { IconShoppingCart } from '@tabler/icons-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -175,9 +174,12 @@ export function PartListTable({
             value: true
           },
           copy_bom: {
+            // Copying the BOM requires the 'bom' role
             value:
-              selectedPart.assembly && globalSettings.isSet('PART_COPY_BOM'),
-            hidden: !selectedPart.assembly
+              selectedPart.assembly &&
+              user.hasAddRole(UserRoles.bom) &&
+              globalSettings.isSet('PART_COPY_BOM'),
+            hidden: !selectedPart.assembly || !user.hasAddRole(UserRoles.bom)
           },
           copy_notes: {
             value: true
@@ -186,13 +188,15 @@ export function PartListTable({
             value: globalSettings.isSet('PART_COPY_PARAMETERS')
           },
           copy_tests: {
-            value: selectedPart.testable,
+            value:
+              selectedPart.testable &&
+              globalSettings.isSet('PART_COPY_TESTS', true),
             hidden: !selectedPart.testable
           }
         }
       })
     };
-  }, [createPartFields, globalSettings, selectedPart]);
+  }, [createPartFields, globalSettings, selectedPart, user]);
 
   const duplicatePart = useCreateApiFormModal({
     url: ApiEndpoints.part_list,

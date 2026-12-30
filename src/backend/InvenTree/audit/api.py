@@ -189,7 +189,7 @@ class AuditLogViewSet(OutputOptionsMixin, viewsets.ReadOnlyModelViewSet):
     ordering_fields = ['timestamp', 'action', 'actor']
     ordering = '-timestamp'
 
-    search_fields = ['object_repr', 'actor__username']
+    search_fields = ['object_repr', 'notes', 'actor__username']
 
     def get_queryset(self):
         """Restrict entries to those the requesting user is allowed to view."""

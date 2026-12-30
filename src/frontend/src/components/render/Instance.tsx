@@ -43,7 +43,9 @@ import './ModelRenderShim';
 /**
  * Render an instance of a database model, depending on the provided data
  */
-export function RenderInstance(props: RenderInstanceProps): ReactNode {
+export function RenderInstance(
+  props: Readonly<RenderInstanceProps>
+): ReactNode {
   // Extract model information from the defined model type
   const modelInfo = useMemo(() => {
     if (!props.model) {
@@ -284,11 +286,11 @@ export function InlineSecondaryBadge({
   text,
   title,
   size = 'xs'
-}: {
+}: Readonly<{
   text: string;
   title?: string;
   size?: MantineSize;
-}): ReactNode {
+}>): ReactNode {
   return (
     <Paper p={2} withBorder style={{ backgroundColor: 'transparent' }}>
       <Group gap='xs' wrap='nowrap'>

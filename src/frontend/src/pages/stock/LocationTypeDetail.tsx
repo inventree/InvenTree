@@ -6,7 +6,7 @@ import { t } from '@lingui/core/macro';
 import { Stack } from '@mantine/core';
 import { IconInfoCircle } from '@tabler/icons-react';
 import { useMemo } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router';
 import AdminButton from '../../components/buttons/AdminButton';
 import {
   DeleteItemAction,

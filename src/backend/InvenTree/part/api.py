@@ -1,6 +1,6 @@
 """Provides a JSON API for the Part app."""
 
-from django.db.models import Count, F, Q
+from django.db.models import Count, Exists, F, OuterRef, Q
 from django.urls import include, path
 from django.utils.translation import gettext_lazy as _
 
@@ -49,6 +49,7 @@ from InvenTree.mixins import (
     UpdateAPI,
 )
 from InvenTree.tasks import offload_task
+from InvenTree.validators import validate_regex
 from stock.models import StockLocation
 
 from . import serializers as part_serializers
@@ -457,6 +458,10 @@ class PartThumbs(ListAPI):
     queryset = Part.objects.all()
     serializer_class = part_serializers.PartThumbSerializer
 
+    # PartThumbSerializer is not a ModelSerializer,
+    # so the required role must be specified explicitly
+    role_required = 'part'
+
     def get_queryset(self):
         """Return a queryset which excludes any parts without images."""
         queryset = super().get_queryset()
@@ -665,7 +670,10 @@ class PartFilter(FilterSet):
 
     # Regex filter for name
     name_regex = rest_filters.CharFilter(
-        label='Filter by name (regex)', field_name='name', lookup_expr='iregex'
+        label='Filter by name (regex)',
+        field_name='name',
+        lookup_expr='iregex',
+        validators=[validate_regex],
     )
 
     # Exact match for IPN
@@ -680,6 +688,7 @@ class PartFilter(FilterSet):
         label='Filter by regex on IPN (internal part number)',
         field_name='IPN',
         lookup_expr='iregex',
+        validators=[validate_regex],
     )
 
     # low_stock filter
@@ -1196,7 +1205,7 @@ class PartStocktakeList(
 
     filter_backends = ORDER_FILTER
 
-    ordering_fields = ['part', 'item_count', 'quantity', 'date', 'user', 'pk']
+    ordering_fields = ['part', 'item_count', 'quantity', 'date', 'pk']
 
     # Reverse date ordering by default
     ordering = '-pk'
@@ -1214,6 +1223,7 @@ class PartStocktakeGenerate(CreateAPI):
 
     queryset = PartStocktake.objects.all()
     serializer_class = part_serializers.PartStocktakeGenerateSerializer
+    role_required = 'part.add'
 
     def post(self, request, *args, **kwargs):
         """Perform stocktake generation on POST request."""
@@ -1344,6 +1354,19 @@ class BomFilter(FilterSet):
             return queryset.exclude(q_a | q_b)
 
         return queryset.filter(q_a | q_b).distinct()
+
+    has_substitutes = rest_filters.BooleanFilter(
+        label=_('Has Substitutes'), method='filter_has_substitutes'
+    )
+
+    def filter_has_substitutes(self, queryset, name, value):
+        """Filter the queryset based on whether the BOM item has any substitute parts."""
+        q = Exists(BomItemSubstitute.objects.filter(bom_item=OuterRef('pk')))
+
+        if str2bool(value):
+            return queryset.filter(q)
+
+        return queryset.exclude(q)
 
     part = rest_filters.ModelChoiceFilter(
         queryset=Part.objects.all(), method='filter_part', label=_('Part')
@@ -1491,6 +1514,7 @@ class BomItemValidate(UpdateAPI):
 
     queryset = BomItem.objects.all()
     serializer_class = BomItemValidationSerializer
+    role_required = 'bom.change'
 
     def update(self, request, *args, **kwargs):
         """Perform update request."""

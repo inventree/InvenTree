@@ -1,4 +1,4 @@
-import type { NavigateFunction } from 'react-router-dom';
+import type { NavigateFunction } from 'react-router';
 import { ModelInformationDict } from '../enums/ModelInformation';
 import type { ModelType } from '../enums/ModelType';
 import { apiUrl } from './Api';
@@ -44,7 +44,7 @@ export function getDetailUrl(
     return '';
   }
 
-  if (!!pk && modelInfo && modelInfo.url_detail) {
+  if (!!pk && modelInfo?.url_detail) {
     const url = modelInfo.url_detail.replace(':pk', pk.toString());
     const base = getBaseUrl();
 
@@ -72,7 +72,7 @@ export function getApiUrl(
     return '';
   }
 
-  if (!!pk && modelInfo && modelInfo.api_endpoint) {
+  if (!!pk && modelInfo?.api_endpoint) {
     return apiUrl(modelInfo.api_endpoint, pk);
   }
 

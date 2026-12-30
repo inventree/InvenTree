@@ -3,7 +3,7 @@ import { Anchor, Group, Skeleton } from '@mantine/core';
 
 import { ModelType } from '@lib/enums/ModelType';
 import { getDetailUrl } from '@lib/functions/Navigation';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 
 import type { DetailsField } from '../../components/details/Details';
 import { ItemDetailsGrid } from '../../components/details/ItemDetails';
@@ -61,6 +61,14 @@ export function StockLocationDetailsPanel({
           ? `${location.name} - ${location.description}`
           : location?.name,
       hidden: !instance?.parent
+    },
+    {
+      type: 'text',
+      name: 'effective_owner',
+      label: instance?.owner ? t`Owner` : t`Owner (from parent location)`,
+      badge: 'owner',
+      icon: 'user',
+      hidden: !instance?.effective_owner
     }
   ];
 

@@ -5,9 +5,9 @@ import { Trans } from '@lingui/react/macro';
 import { Alert, Button, Group, Stack, Text, TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router';
 import { api } from '../../App';
-import { handleSuccessFullAuth } from '../../functions/auth';
+import { ensureCsrf, handleSuccessFullAuth } from '../../functions/auth';
 import { showLoginNotification } from '../../functions/notifications';
 import { Wrapper } from './Layout';
 
@@ -29,8 +29,10 @@ export default function ProviderSignup() {
   const [formError, setFormError] = useState<string | undefined>(undefined);
 
   useEffect(() => {
-    api
-      .get(apiUrl(ApiEndpoints.auth_provider_signup))
+    // Ensure the CSRF cookie is set first, so that it is not replaced by the
+    // response to this request while the form is being submitted
+    ensureCsrf()
+      .then(() => api.get(apiUrl(ApiEndpoints.auth_provider_signup)))
       .then((response) => {
         const data = response.data?.data ?? {};
         // Suggested email addresses come back as their own list (not on

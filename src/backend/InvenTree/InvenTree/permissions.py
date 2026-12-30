@@ -3,6 +3,7 @@
 from functools import wraps
 from typing import Optional
 
+import structlog
 from oauth2_provider.contrib.rest_framework.authentication import OAuth2Authentication
 from rest_framework import permissions
 
@@ -16,6 +17,8 @@ from users.oauth2_scopes import (
     _roles,
     get_granular_scope,
 )
+
+logger = structlog.get_logger('inventree')
 
 ACTION_MAP = {
     'GET': 'view',
@@ -211,7 +214,25 @@ class ModelPermission(permissions.DjangoModelPermissions):
     """Custom ModelPermission implementation which provides cached lookup of queryset.
 
     This is entirely for optimization purposes.
+
+    If the view explicitly declares a 'role_required' attribute (and is protected
+    by RolePermission), the Django model permission check is skipped, and the
+    declared role is authoritative. This is required for "action" endpoints
+    (e.g. stock adjustments, order state transitions) which are implemented
+    as POST requests, but perform 'change' (or 'delete') operations. Otherwise,
+    the default mapping (POST -> add_<model>) would require the wrong permission.
     """
+
+    def has_permission(self, request, view):
+        """Check model permissions, deferring to RolePermission where a role is declared."""
+        if getattr(view, 'role_required', None) and any(
+            isinstance(pc, type) and issubclass(pc, RolePermission)
+            for pc in getattr(view, 'permission_classes', [])
+        ):
+            user = getattr(request, 'user', None)
+            return bool(user and user.is_authenticated)
+
+        return super().has_permission(request, view)
 
     def _queryset(self, view):
         """Return the queryset associated with this view, with caching.
@@ -280,14 +301,18 @@ class RolePermission(InvenTreeRoleScopeMixin, permissions.BasePermission):
         try:
             # Extract the model name associated with this request
             model = get_model_for_view(view)
-
-            if model is None:
-                return True
-
         except AttributeError:
-            # We will assume that if the serializer class does *not* have a Meta,
-            # then we don't need a permission
-            return True
+            # e.g. the serializer class does not define a Meta.model
+            model = None
+
+        if model is None:
+            # The required role cannot be determined - fail closed.
+            # Views which do not map to a model must declare 'role_required'
+            logger.warning(
+                'RolePermission: cannot determine model for view %s - access denied',
+                f'{view.__class__.__module__}.{view.__class__.__name__}',
+            )
+            return False
 
         return users.permissions.check_user_permission(user, model, permission)
 

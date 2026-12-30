@@ -12,11 +12,17 @@ export interface FormatCurrencyOptionsInterface {
   multiplier?: number;
 }
 
+let localeResolver = () => navigator.language || 'en-US';
+
+export function setFormattingLocaleResolver(resolver: () => string) {
+  localeResolver = resolver;
+}
+
 export function formatDecimal(
   value: number | null | undefined,
   options: FormatDecmimalOptionsInterface = {}
 ) {
-  const locale = options.locale || navigator.language || 'en-US';
+  const locale = options.locale || localeResolver();
 
   if (value === null || value === undefined) {
     return value;
@@ -62,7 +68,7 @@ export function formatCurrencyValue(
   value *= options.multiplier ?? 1;
 
   // Extract locale information
-  const locale = options.locale || navigator.language || 'en-US';
+  const locale = options.locale || localeResolver();
 
   const minDigits = options.minDigits ?? 0;
   const maxDigits = options.digits ?? 6;
@@ -96,5 +102,5 @@ export function formatFileSize(size: number) {
     idx++;
   }
 
-  return `${size.toFixed(2)} ${suffixes[idx]}`;
+  return `${formatDecimal(size, { digits: 2, minDigits: 2 })} ${suffixes[idx]}`;
 }

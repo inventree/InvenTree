@@ -10,6 +10,9 @@ IMPORTER_MAX_FILE_SIZE = 32 * 1024 * 1024
 IMPORTER_MAX_ROWS = 5000
 IMPORTER_MAX_COLS = 1000
 
+# Maximum total uncompressed size of a compressed (xlsx) data file.
+IMPORTER_MAX_UNCOMPRESSED_SIZE = IMPORTER_MAX_FILE_SIZE
+
 
 def validate_data_file(data_file):
     """Validate the provided data file."""
@@ -20,7 +23,10 @@ def validate_data_file(data_file):
     if filesize > IMPORTER_MAX_FILE_SIZE:
         raise ValidationError(_('Data file exceeds maximum size limit'))
 
-    dataset = importer.operations.load_data_file(data_file)
+    # Note: load_data_file checks the row and column limits *before* fully parsing the file
+    dataset = importer.operations.load_data_file(
+        data_file, max_rows=IMPORTER_MAX_ROWS, max_cols=IMPORTER_MAX_COLS
+    )
 
     if not dataset.headers or len(dataset.headers) == 0:
         raise ValidationError(_('Data file contains no headers'))

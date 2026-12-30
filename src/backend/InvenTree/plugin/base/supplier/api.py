@@ -12,6 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from InvenTree import permissions
+from InvenTree.exceptions import log_error
 from part.models import PartCategoryParameterTemplate
 from plugin import PluginMixinEnum, registry
 
@@ -67,14 +68,18 @@ class ListSupplier(APIView):
         """List all available supplier plugins."""
         suppliers = []
         for plugin in registry.with_mixin(PluginMixinEnum.SUPPLIER):
-            suppliers.extend([
-                {
-                    'plugin_slug': plugin.slug,
-                    'supplier_slug': supplier.slug,
-                    'supplier_name': supplier.name,
-                }
-                for supplier in plugin.get_suppliers()
-            ])
+            # A single misbehaving plugin must not prevent listing the others
+            try:
+                suppliers.extend([
+                    {
+                        'plugin_slug': plugin.slug,
+                        'supplier_slug': supplier.slug,
+                        'supplier_name': supplier.name,
+                    }
+                    for supplier in plugin.get_suppliers()
+                ])
+            except Exception:
+                log_error('ListSupplier.get', plugin=plugin.slug)
 
         return Response(suppliers)
 

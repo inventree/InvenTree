@@ -28,7 +28,7 @@ import type { ApiFormModalProps } from '@lib/index';
 import type { TableFilter } from '@lib/types/Filters';
 import type { TableColumn, TableState } from '@lib/types/Tables';
 import { showNotification } from '@mantine/notifications';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 import { api } from '../../App';
 import { EditApiForm } from '../../components/forms/ApiForm';
@@ -431,7 +431,7 @@ export function UserTable({
           size='xl'
           title={t`Edit User`}
           renderContent={(id) => {
-            if (!id || !id.startsWith('user-')) return false;
+            if (!id?.startsWith('user-')) return false;
             return (
               <UserDrawer
                 id={id.replace('user-', '')}

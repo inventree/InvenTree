@@ -25,13 +25,14 @@ from django.utils import timezone
 
 import pint.errors
 import requests_mock
+from allauth.mfa.models import Authenticator
 from djmoney.contrib.exchange.exceptions import MissingRate
 from djmoney.contrib.exchange.models import Rate, convert_money
 from djmoney.money import Money
 from maintenance_mode.core import get_maintenance_mode, set_maintenance_mode
 from PIL import Image
 from rest_framework import serializers
-from sesame.utils import get_user
+from sesame.utils import get_token, get_user
 from stdimage.models import StdImageFieldFile
 
 import InvenTree.conversion
@@ -41,11 +42,12 @@ import InvenTree.helpers_model
 import InvenTree.tasks
 from common.currency import currency_codes
 from common.models import CustomUnit, InvenTreeSetting
-from common.settings import get_global_setting
+from common.settings import get_global_setting, set_global_setting
 from InvenTree import apps
 from InvenTree.helpers_mixin import ClassProviderMixin, ClassValidationMixin
 from InvenTree.sanitizer import sanitize_svg
 from InvenTree.unit_test import InvenTreeTestCase, in_env_context
+from InvenTree.validators import validate_physical_units
 from part.models import Part, PartCategory
 from stock.models import StockItem, StockLocation
 
@@ -415,6 +417,16 @@ class ConversionTest(TestCase):
 
     def test_invalid_units(self):
         """Test conversion with bad units."""
+        for unit in ['=2-2', '2+', 'm)', '(m', 'm/0', 'm**m', 'xyz']:
+            with (
+                self.subTest(unit=unit),
+                mock.patch('InvenTree.exceptions.log_error') as mock_log,
+            ):
+                with self.assertRaises(ValidationError):
+                    validate_physical_units(unit)
+
+                mock_log.assert_not_called()
+
         tests = {'3': '10', '13': '-?-', '-3': 'xyz', '-12': '-12', '1/0': '1/0'}
 
         for val, unit in tests.items():
@@ -433,6 +445,25 @@ class ConversionTest(TestCase):
             # Test dimensionless
             with self.assertRaises(ValidationError):
                 InvenTree.conversion.convert_physical_value(val)
+
+    def test_large_exponents(self):
+        """Large exponents must be rejected, rather than blocking the server process."""
+        for val in ['9**9**9', '(9 each)**9**9', '((9**999)**999)**999', 'dozen^99999']:
+            with self.subTest(val=val):
+                with self.assertRaises(ValidationError):
+                    InvenTree.conversion.convert_physical_value(val)
+
+                with self.assertRaises(ValidationError):
+                    validate_physical_units(val)
+
+                with self.assertRaises(ValidationError):
+                    CustomUnit(name='big_unit', definition=val).full_clean()
+
+        # Regular exponents are not affected
+        self.assertEqual(
+            InvenTree.conversion.convert_physical_value('10**3 mm', 'm'), 1
+        )
+        validate_physical_units('kg * m^2 / s**-2')
 
     def test_custom_units(self):
         """Tests for custom unit conversion."""
@@ -1244,10 +1275,11 @@ class CurrencyTests(TestCase):
     def test_rates(self, requests_mocker):
         """Test exchange rate update."""
         # Patch setting for remote url
-        response_rates = {code: self.RATES.get(code, 1.0) for code in currency_codes()}
-        requests_mocker.get(
-            'https://api.frankfurter.app/latest', json={'rates': response_rates}
-        )
+        response_rates = [
+            {'base': 'USD', 'quote': code, 'rate': self.RATES.get(code, 1.0)}
+            for code in currency_codes()
+        ]
+        requests_mocker.get('https://api.frankfurter.dev/v2/rates', json=response_rates)
 
         # Initially, there will not be any exchange rate information
         rates = Rate.objects.all()
@@ -1558,6 +1590,52 @@ class TestSettings(InvenTreeTestCase):
         with in_env_context({TEST_ENV_NAME: "{'a': 1}"}):
             self.assertEqual(config.get_setting(TEST_ENV_NAME, None, typecast=dict), {})
 
+    def test_auth_methods(self):
+        """Test that authentication methods are never enabled unintentionally."""
+        env_name = 'INVENTREE_AUTH_METHODS'
+        disabled = {'basic': False, 'magic_link': False}
+
+        def check(file_value, env_value, expected):
+            """Check the result for the given config file and environment values."""
+            with (
+                self.subTest(file=file_value, env=env_value),
+                mock.patch.object(
+                    config,
+                    'load_config_data',
+                    return_value={'auth_methods': file_value},
+                ),
+                in_env_context({} if env_value is None else {env_name: env_value}),
+            ):
+                if env_value is None:
+                    os.environ.pop(env_name, None)
+
+                if expected is ValueError:
+                    with self.assertRaises(ValueError):
+                        config.get_auth_methods()
+                else:
+                    self.assertEqual(config.get_auth_methods(), expected)
+
+        # Default values
+        check(None, None, {'basic': True, 'magic_link': False})
+
+        # Values from the config file
+        check(disabled, None, disabled)
+        check({'basic': 'false'}, None, disabled)
+
+        # The environment only overrides the methods which it specifies
+        check(disabled, '', disabled)
+        check(disabled, '{}', disabled)
+        check(disabled, '{"magic_link": true}', {'basic': False, 'magic_link': True})
+        check(disabled, '{"basic": true}', {'basic': True, 'magic_link': False})
+        check({'basic': True}, '{"basic": false}', disabled)
+        check(disabled, '{"basic": "false"}', disabled)
+
+        # Invalid values must not fall back to the defaults
+        for value in ['{basic: false}', "{'basic': false}", 'false', '["basic"]']:
+            check(disabled, value, ValueError)
+
+        check(['basic'], None, ValueError)
+
     def test_instance_id(self):
         """Test get_instance_id."""
         val = get_global_setting('INVENTREE_INSTANCE_ID')
@@ -1567,8 +1645,119 @@ class TestSettings(InvenTreeTestCase):
         self.assertIsNone(version.inventree_identifier())
 
         # with env set
-        with in_env_context({'INVENTREE_ANNOUNCE_ID': 'True'}):
-            self.assertEqual(val, version.inventree_identifier())
+        for enabled in ['True', 'true', '1', 'yes']:
+            with in_env_context({'INVENTREE_ANNOUNCE_ID': enabled}):
+                self.assertEqual(val, version.inventree_identifier())
+
+        # "False-y" environment values must not announce the ID
+        for disabled in ['False', 'false', '0', 'no']:
+            with in_env_context({'INVENTREE_ANNOUNCE_ID': disabled}):
+                self.assertIsNone(version.inventree_identifier())
+
+        # Database setting (no environment override)
+        set_global_setting('INVENTREE_ANNOUNCE_ID', True)
+        self.assertEqual(val, version.inventree_identifier())
+        set_global_setting('INVENTREE_ANNOUNCE_ID', False)
+        self.assertIsNone(version.inventree_identifier())
+
+        # Override always returns the ID
+        self.assertEqual(val, version.inventree_identifier(override_announce=True))
+
+    def test_install_type_matches_tasks(self):
+        """The install type detection in tasks.py must match the backend (config.inventreeInstaller)."""
+        import importlib.util
+
+        tasks_file = config.get_root_dir().joinpath('tasks.py')
+
+        if not tasks_file.exists():
+            self.skipTest('tasks.py is not available')
+
+        spec = importlib.util.spec_from_file_location(
+            'inventree_root_tasks', tasks_file
+        )
+        tasks = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(tasks)
+
+        flags = [
+            'INVENTREE_PKG_INSTALLER',
+            'INVENTREE_DEVCONTAINER',
+            'INVENTREE_DOCKER',
+            'READTHEDOCS',
+        ]
+
+        cases = [
+            ({'INVENTREE_PKG_INSTALLER': 'PKG'}, 'PKG'),
+            ({'INVENTREE_PKG_INSTALLER': 'PKG', 'INVENTREE_DOCKER': 'True'}, 'PKG'),
+            ({'INVENTREE_DEVCONTAINER': 'True'}, 'DEV'),
+            ({'INVENTREE_DEVCONTAINER': 'True', 'INVENTREE_DOCKER': 'True'}, 'DEV'),
+            ({'INVENTREE_DOCKER': 'True'}, 'DOC'),
+        ]
+
+        for envs, expected in cases:
+            with (
+                in_env_context({}),
+                mock.patch.object(tasks, 'get_version_vals', return_value={}),
+                mock.patch.object(config, 'load_version_file'),
+            ):
+                for flag in flags:
+                    os.environ.pop(flag, None)
+                os.environ.update(envs)
+
+                self.assertEqual(tasks.get_install_type(), expected, envs)
+                self.assertEqual(config.inventreeInstaller(), expected, envs)
+
+        # Bare metal / unknown: tasks.py reports None, the backend None or 'GIT' (for a git checkout)
+        with (
+            in_env_context({}),
+            override_settings(DOCKER=False),
+            mock.patch.object(tasks, 'get_version_vals', return_value={}),
+            mock.patch.object(config, 'load_version_file'),
+        ):
+            for flag in flags:
+                os.environ.pop(flag, None)
+            self.assertIsNone(tasks.get_install_type())
+            self.assertIn(config.inventreeInstaller(), [None, 'GIT'])
+
+        # ReadTheDocs is only reported by tasks.py
+        with (
+            in_env_context({'READTHEDOCS': 'True'}),
+            mock.patch.object(tasks, 'get_version_vals', return_value={}),
+        ):
+            for flag in flags[:-1]:
+                os.environ.pop(flag, None)
+            self.assertEqual(tasks.get_install_type(), 'RTD')
+
+        # Package installs mark themselves in the VERSION file
+        with (
+            in_env_context({}),
+            mock.patch.object(
+                tasks,
+                'get_version_vals',
+                return_value={'INVENTREE_PKG_INSTALLER': 'PKG'},
+            ),
+        ):
+            for flag in flags:
+                os.environ.pop(flag, None)
+            self.assertEqual(tasks.get_install_type(), 'PKG')
+
+            # ...which is required for path based detection
+            with mock.patch.object(
+                tasks.sys, 'argv', ['/opt/inventree/env/bin/invoke', 'version']
+            ):
+                self.assertTrue(tasks.is_pkg_installer_by_path())
+
+        # A bare metal install at the package installer's path is not a package install
+        with (
+            in_env_context({}),
+            mock.patch.object(tasks, 'get_version_vals', return_value={}),
+            mock.patch.object(
+                tasks.sys, 'argv', ['/opt/inventree/env/bin/invoke', 'version']
+            ),
+        ):
+            for flag in flags:
+                os.environ.pop(flag, None)
+            self.assertIsNone(tasks.get_install_type())
+            self.assertFalse(tasks.is_pkg_installer_by_path())
 
 
 class TestInstanceName(InvenTreeTestCase):
@@ -1822,6 +2011,7 @@ class SanitizerTest(TestCase):
 class MagicLoginTest(InvenTreeTestCase):
     """Test magic login token generation."""
 
+    @override_settings(MAGIC_LINK_ENABLED=True)
     def test_generation(self):
         """Test that magic login tokens are generated correctly."""
         # User does not exists
@@ -1838,9 +2028,10 @@ class MagicLoginTest(InvenTreeTestCase):
         self.assertEqual(mail.outbox[0].subject, '[InvenTree] Log in to the app')
 
         # Check that the token is in the email
-        self.assertIn('http://testserver/api/email/login/', mail.outbox[0].body)
+        self.assertIn(f'{settings.SITE_URL}/api/email/login/', mail.outbox[0].body)
         token = mail.outbox[0].body.split('/')[-1].split('\n')[0][8:]
-        self.assertEqual(get_user(token), self.user)
+        # Note: Do not update the last login time, as this would invalidate the token
+        self.assertEqual(get_user(token, update_last_login=False), self.user)
 
         # Log user off
         self.client.logout()
@@ -1852,6 +2043,69 @@ class MagicLoginTest(InvenTreeTestCase):
         # And we should be logged in again
         self.assertEqual(resp.wsgi_request.user, self.user)
 
+    @override_settings(MAGIC_LINK_ENABLED=True)
+    def test_single_use(self):
+        """Test that a magic login link can only be used once."""
+
+        def request_token():
+            mail.outbox.clear()
+            self.client.post(reverse('sesame-generate'), {'email': self.user.email})
+            return mail.outbox[0].body.split('/')[-1].split('\n')[0][8:]
+
+        def magic_login(token, expected_code):
+            self.client.logout()
+            resp = self.client.get(reverse('sesame-login') + '?sesame=' + token)
+            self.assertEqual(resp.status_code, expected_code)
+            self.assertEqual(
+                resp.wsgi_request.user.is_authenticated, expected_code == 302
+            )
+
+        # Request multiple links - using one of them invalidates them all
+        first = request_token()
+        second = request_token()
+
+        magic_login(first, 302)
+        magic_login(first, 403)
+        magic_login(second, 403)
+
+        # A link is also invalidated if the user logs in by other means
+        token = request_token()
+        self.assertTrue(
+            self.client.login(username=self.username, password=self.password)
+        )
+        magic_login(token, 403)
+
+        # A new link can be used
+        magic_login(request_token(), 302)
+
+        # Links can be used multiple times, if the restriction is disabled
+        with self.settings(SESAME_ONE_TIME=False):
+            token = request_token()
+            magic_login(token, 302)
+            magic_login(token, 302)
+
+    def test_disabled_magic_link(self):
+        """Test that magic login generation and login are rejected when disabled."""
+        with self.settings(MAGIC_LINK_ENABLED=True):
+            resp = self.client.post(
+                reverse('sesame-generate'), {'email': self.user.email}
+            )
+            self.assertEqual(resp.status_code, 200)
+            self.assertEqual(resp.data, {'status': 'ok'})
+            self.assertEqual(len(mail.outbox), 1)
+            token = mail.outbox[0].body.split('/')[-1].split('\n')[0][8:]
+
+        # not login
+        resp = self.client.get(reverse('sesame-login') + '?sesame=' + token)
+        self.assertEqual(resp.status_code, 403)
+
+        # no generation by default
+        resp = self.client.post(reverse('sesame-generate'), {'email': self.user.email})
+        self.assertEqual(resp.status_code, 403)
+        self.assertEqual(resp.data, {'status': 'error'})
+        self.assertEqual(len(mail.outbox), 1)
+
+    @override_settings(MAGIC_LINK_ENABLED=True)
     def test_duplicate_email(self):
         """Test that duplicate email addresses do not raise a server error."""
         User = get_user_model()
@@ -1863,6 +2117,117 @@ class MagicLoginTest(InvenTreeTestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.data, {'status': 'ok'})
         self.assertEqual(len(mail.outbox), 0)
+
+    @override_settings(MAGIC_LINK_ENABLED=True)
+    def test_forged_host_header(self):
+        """Emailed login and password reset links must not use the request Host header.
+
+        With a permissive ALLOWED_HOSTS, an anonymous user could otherwise send a
+        forged Host and have the token mailed inside a link to their own server.
+        """
+        self.client.logout()
+        site_url = 'https://inventree.example.com'
+        requests = [
+            (reverse('sesame-generate'), '/api/email/login/?sesame='),
+            ('/api/auth/v1/auth/password/request', '/web/set-password?key='),
+        ]
+
+        # CustomAccountAdapter only sends mail if EMAIL_HOST is configured
+        with self.settings(
+            ALLOWED_HOSTS=['*'],
+            SITE_URL=site_url,
+            EMAIL_HOST='localhost',
+            TESTING_BYPASS_MAILCHECK=True,
+        ):
+            for url, path in requests:
+                mail.outbox.clear()
+                resp = self.client.post(
+                    url,
+                    {'email': self.user.email},
+                    content_type='application/json',
+                    HTTP_HOST='attacker.example',
+                )
+                self.assertEqual(resp.status_code, 200)
+                self.assertEqual(len(mail.outbox), 1)
+
+                body = mail.outbox[0].body
+                self.assertIn(site_url + path, body)
+                self.assertNotIn('attacker.example', body)
+
+    @override_settings(MAGIC_LINK_ENABLED=True)
+    def test_mfa_user_rejected(self):
+        """Test that a magic login link is rejected for MFA-enabled users."""
+
+        def magic_login():
+            self.client.logout()
+            mail.outbox.clear()
+            self.client.post(reverse('sesame-generate'), {'email': self.user.email})
+            token = mail.outbox[0].body.split('/')[-1].split('\n')[0][8:]
+            return self.client.get(reverse('sesame-login') + '?sesame=' + token)
+
+        # default works
+        resp = magic_login()
+        self.assertTrue(resp.wsgi_request.user.is_authenticated)
+
+        # now enroll the user in MFA
+        Authenticator.objects.create(
+            user=self.user,
+            type=Authenticator.Type.TOTP,
+            data={'secret': 'JBSWY3DPEHPK3PXP'},
+        )
+        resp = magic_login()
+        self.assertFalse(resp.wsgi_request.user.is_authenticated)
+        self.assertIn(self.client.get(reverse('api-user-me')).status_code, (401, 403))
+
+    def test_failed_password_login(self):
+        """A failed username/password login must not raise an exception."""
+        from django.contrib.auth import authenticate
+        from django.contrib.auth.signals import user_login_failed
+
+        failed = []
+
+        def on_failed(sender, credentials, **kwargs):
+            failed.append(credentials.get('username'))
+
+        user_login_failed.connect(on_failed)
+
+        try:
+            for username, password in [
+                (self.username, 'wrong-password'),
+                ('no-such-user', 'any-password'),
+            ]:
+                with self.subTest(username=username):
+                    self.assertIsNone(
+                        authenticate(None, username=username, password=password)
+                    )
+        finally:
+            user_login_failed.disconnect(on_failed)
+
+        self.assertEqual(failed, [self.username, 'no-such-user'])
+
+        # Correct credentials still authenticate
+        self.assertEqual(
+            authenticate(None, username=self.username, password=self.password),
+            self.user,
+        )
+
+        # A failed login through the client is a normal failure, not an exception
+        self.client.logout()
+        self.assertFalse(
+            self.client.login(username=self.username, password='wrong-password')
+        )
+
+    @override_settings(MAGIC_LINK_ENABLED=True)
+    def test_backend_token_login(self):
+        """The magic login backend still authenticates a valid sesame token."""
+        from django.contrib.auth import authenticate
+
+        # The token depends on the last login time, which was updated in setUp
+        self.user.refresh_from_db()
+        token = get_token(self.user)
+
+        self.assertEqual(authenticate(None, sesame=token), self.user)
+        self.assertIsNone(authenticate(None, sesame='not-a-valid-token'))
 
 
 class MaintenanceModeTest(InvenTreeTestCase):
@@ -2162,3 +2527,61 @@ class InvenTreeAppConfigTests(TestCase):
 
             self.assertEqual(raised.exception.code, 1)
             self.assertFalse(apps.PRE_1_0_0_CHECK_DONE)
+
+
+class LegacyModelImportTest(TestCase):
+    """Tests for model classes which have been moved out of the InvenTree.models module."""
+
+    def test_legacy_imports(self):
+        """Classes which were previously defined in InvenTree.models must remain importable.
+
+        Migration files generated by plugins refer to these classes by their old path,
+        so a missing class prevents any database migrations from being run.
+        """
+        import InvenTree.models
+
+        for name in [
+            'ContentTypeMixin',
+            'DiffMixin',
+            'InvenTreeAttachmentMixin',
+            'InvenTreeAuditMixin',
+            'InvenTreeBarcodeMixin',
+            'InvenTreeImageMixin',
+            'InvenTreeMetadataModel',
+            'InvenTreeModel',
+            'InvenTreeNoteMixin',
+            'InvenTreeParameterMixin',
+            'InvenTreePermissionCheckMixin',
+            'InvenTreeTagsMixin',
+            'InvenTreeTree',
+            'MetadataMixin',
+            'PathStringMixin',
+            'PluginValidationMixin',
+            'ReferenceIndexingMixin',
+        ]:
+            with self.subTest(name=name):
+                self.assertTrue(hasattr(InvenTree.models, name))
+
+    def test_legacy_migration_bases(self):
+        """A model state which uses the old base class paths can be rendered."""
+        from django.db import models
+        from django.db.migrations.state import ModelState, ProjectState
+
+        import InvenTree.models
+
+        state = ProjectState()
+        state.add_model(
+            ModelState(
+                app_label='legacy_plugin',
+                name='LegacyModel',
+                fields=[('id', models.AutoField(primary_key=True))],
+                bases=(
+                    InvenTree.models.ContentTypeMixin,
+                    InvenTree.models.PluginValidationMixin,
+                    models.Model,
+                ),
+            )
+        )
+
+        model = state.apps.get_model('legacy_plugin', 'LegacyModel')
+        self.assertTrue(issubclass(model, InvenTree.models.ContentTypeMixin))

@@ -6,6 +6,7 @@ from decimal import Decimal
 from unittest import mock
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import connection, transaction
 from django.db.models import Sum
@@ -16,10 +17,12 @@ from django_q.models import OrmQ
 from djmoney.money import Money
 from rest_framework.test import APIClient
 
+import InvenTree.helpers
 from audit.helpers import write_batched
 from audit.models import AuditLogEntry
 from build.models import Build
-from common.models import InvenTreeSetting
+from common.models import InvenTreeSetting, ProjectCode
+from common.settings import set_global_setting
 from company.models import Company
 from InvenTree.unit_test import (
     AdminTestCase,
@@ -31,6 +34,7 @@ from order.models import SalesOrder
 from part.models import Part, PartTestTemplate
 from plugin.base.event.events import batch_events
 from stock.events import StockEvents
+from stock.generators import generate_batch_code
 from stock.status_codes import StockHistoryCode, StockStatus
 
 from .models import StockItem, StockItemTestResult, StockLocation, StockLocationType
@@ -775,7 +779,13 @@ class StockTest(StockTestBase):
 
         for idx, (task, item) in enumerate(zip(counted_tasks, items, strict=True)):
             self.assertEqual(task.func(), 'plugin.base.event.events.register_event')
-            self.assertEqual(task.kwargs(), {'id': item.id, 'quantity': 100.0 + idx})
+            kwargs = task.kwargs()
+            kwargs.pop('timestamp')
+            kwargs.pop('event_id')
+            self.assertEqual(
+                kwargs,
+                {'id': item.id, 'quantity': 100.0 + idx, 'user_id': self.user.pk},
+            )
 
     def test_stocktake_events_outside_batch(self):
         """Test that stocktake() still fires events immediately when called outside batch_events()."""
@@ -795,7 +805,12 @@ class StockTest(StockTestBase):
         # no transaction commit or captureOnCommitCallbacks is required to see it
         counted_tasks = self.get_counted_events()
         self.assertEqual(len(counted_tasks), 1)
-        self.assertEqual(counted_tasks[0].kwargs(), {'id': item.id, 'quantity': 42.0})
+        kwargs = counted_tasks[0].kwargs()
+        kwargs.pop('timestamp')
+        kwargs.pop('event_id')
+        self.assertEqual(
+            kwargs, {'id': item.id, 'quantity': 42.0, 'user_id': self.user.pk}
+        )
 
     def test_add_stock(self):
         """Test adding stock."""
@@ -1303,6 +1318,43 @@ class StockTest(StockTestBase):
             )
             self.assertEqual(item.purchase_price_currency, 'GBP')
 
+    def test_project_code(self):
+        """Test project_code assignment, propagation on split/serialize, and SET_NULL on delete."""
+        part = Part.objects.create(
+            name='Project Code Test Part',
+            description='Part for project code tests',
+            trackable=True,
+        )
+
+        pc = ProjectCode.objects.create(
+            code='STK-PRJ-01', description='Stock Project Code'
+        )
+
+        # Create stock item with project_code
+        item = StockItem.objects.create(part=part, quantity=10, project_code=pc)
+        self.assertEqual(item.project_code, pc)
+
+        # Splitting stock preserves project_code on the new item
+        split_item = item.splitStock(4, location=item.location)
+        self.assertIsNotNone(split_item)
+        self.assertEqual(split_item.project_code, pc)
+
+        # Serializing stock preserves project_code on serialized items
+        serialized_items = item.serializeStock(3, ['SN-PC-1', 'SN-PC-2', 'SN-PC-3'])
+        self.assertEqual(len(serialized_items), 3)
+        for s_item in serialized_items:
+            self.assertEqual(s_item.project_code, pc)
+
+        # Deleting the ProjectCode sets StockItem.project_code to None (SET_NULL)
+        pc.delete()
+        item.refresh_from_db()
+        split_item.refresh_from_db()
+        self.assertIsNone(item.project_code)
+        self.assertIsNone(split_item.project_code)
+        for s_item in serialized_items:
+            s_item.refresh_from_db()
+            self.assertIsNone(s_item.project_code)
+
 
 class TrackingEventBatchTests(StockTestBase):
     """Unit tests for batching stock tracking events (audit entries) via write_batched()."""
@@ -1419,6 +1471,60 @@ class StockBarcodeTest(StockTestBase):
 
         # Revert the barcode format to the default
         plugin.set_setting('INTERNAL_BARCODE_FORMAT', 'short')
+
+
+class StockBatchCodeTest(StockTestBase):
+    """Tests for the STOCK_BATCH_CODE_TEMPLATE setting and batch code generation."""
+
+    def create_item(self):
+        """Create a new StockItem, using the default batch code."""
+        return StockItem.objects.create(
+            part=Part.objects.get(pk=1), location=StockLocation.objects.get(pk=1)
+        )
+
+    def test_invalid_template_rejected(self):
+        """Templates which cannot be compiled cannot be saved."""
+        for template in ['{% if year %}', '{{ year|notafilter }}', '{% notatag %}']:
+            with self.assertRaises(ValidationError):
+                set_global_setting('STOCK_BATCH_CODE_TEMPLATE', template)
+
+        # Valid (and empty) templates can be saved
+        set_global_setting('STOCK_BATCH_CODE_TEMPLATE', 'B{{ year }}')
+        set_global_setting('STOCK_BATCH_CODE_TEMPLATE', '')
+
+    def test_default_batch_code(self):
+        """Test batch code generation from the template."""
+        # Default: no batch code
+        self.assertEqual(generate_batch_code(), '')
+        self.assertEqual(self.create_item().batch, '')
+
+        set_global_setting('STOCK_BATCH_CODE_TEMPLATE', 'B{{ year }}-{{ week }}')
+        now = InvenTree.helpers.current_time()
+        item = self.create_item()
+        self.assertEqual(item.batch, f'B{now.year}-{now.isocalendar()[1]}')
+
+        # Generated values are truncated to fit the batch field
+        set_global_setting('STOCK_BATCH_CODE_TEMPLATE', 'X' * 150)
+        item = self.create_item()
+        self.assertEqual(item.batch, 'X' * 100)
+
+    def test_template_errors(self):
+        """Errors in the batch code template must not prevent stock creation."""
+        # A template which compiles, but fails when rendered
+        set_global_setting(
+            'STOCK_BATCH_CODE_TEMPLATE', '{% include "missing_template.html" %}'
+        )
+        self.assertEqual(generate_batch_code(), '')
+        self.assertEqual(self.create_item().batch, '')
+
+        # A malformed template stored in the database (bypassing validation)
+        InvenTreeSetting.objects.filter(key='STOCK_BATCH_CODE_TEMPLATE').update(
+            value='{% if year %}'
+        )
+        cache.clear()
+
+        self.assertEqual(generate_batch_code(), '')
+        self.assertEqual(self.create_item().batch, '')
 
 
 class VariantTest(StockTestBase):
@@ -1812,12 +1918,16 @@ class TestResultTest(StockTestBase):
 
         # Ensure that the sample validation plugin is activated
         registry.set_plugin_state('validator', True)
+        plugin = registry.get_plugin('validator', active=True)
+        plugin.set_setting('BATCH_CODE_PREFIX', 'B')
 
         with self.assertRaises(ValidationError):
             item.save()
 
         item.batch = 'B123'
         item.save()
+
+        plugin.set_setting('BATCH_CODE_PREFIX', '')
 
         # Do some tests!
         item.add_test_result(test_name='Firmware', result=True)
@@ -1844,11 +1954,15 @@ class TestResultTest(StockTestBase):
         # Test StockItem serialization
         # Note: This will create a new StockItem with a new serial number
 
+        plugin.set_setting('SERIAL_SKIP_MULTIPLE_OF_5', True)
+
         with self.assertRaises(ValidationError):
             # Serial number #100 will be rejected by the sample plugin
             item2.serializeStock(1, [100], self.user)
 
         item2.serializeStock(1, [101], self.user)
+
+        plugin.set_setting('SERIAL_SKIP_MULTIPLE_OF_5', False)
 
         # Add a test result to the parent *after* serialization
         item2.add_test_result(test_name='abcde')

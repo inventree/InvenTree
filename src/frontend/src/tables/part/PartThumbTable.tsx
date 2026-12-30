@@ -180,15 +180,15 @@ export function PartThumbTable({ pk, setImage }: Readonly<ThumbTableProps>) {
             spacing='xs'
           >
             {!thumbQuery.isFetching
-              ? thumbQuery?.data?.map((data: ImageElement, index: number) => (
+              ? thumbQuery?.data?.map((data: ImageElement) => (
                   <PartThumbComponent
                     element={data}
-                    key={index}
+                    key={data.image}
                     selected={thumbImage}
                     selectImage={setThumbImage}
                   />
                 ))
-              : [...Array(limit)].map((elem, idx) => (
+              : [...new Array(limit)].map((elem, idx) => (
                   <Skeleton
                     height={150}
                     width={150}

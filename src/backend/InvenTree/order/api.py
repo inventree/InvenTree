@@ -1187,6 +1187,9 @@ class SalesOrderContextMixin(ActionLockMixin):
     # The order row is locked for the duration of the action
     lock_model = models.SalesOrder
 
+    # Action endpoints use plain serializers, so the required role must be explicit
+    role_required = 'sales_order.change'
+
     def get_order(self):
         """Return the SalesOrder object associated with this API endpoint."""
         pk = self.kwargs.get('pk', None)
@@ -1783,6 +1786,9 @@ class ReturnOrderContextMixin(ActionLockMixin):
     # The order row is locked for the duration of the action
     lock_model = models.ReturnOrder
 
+    # Action endpoints use plain serializers, so the required role must be explicit
+    role_required = 'return_order.change'
+
     def get_order(self):
         """Return the ReturnOrder object associated with this API endpoint."""
         pk = self.kwargs.get('pk', None)
@@ -2094,6 +2100,9 @@ class TransferOrderContextMixin(ActionLockMixin):
 
     # The order row is locked for the duration of the action
     lock_model = models.TransferOrder
+
+    # Action endpoints use plain serializers, so the required role must be explicit
+    role_required = 'transfer_order.change'
 
     def get_order(self):
         """Return the TransferOrder object associated with this API endpoint."""

@@ -25,6 +25,7 @@ import common.filters
 import common.models
 import InvenTree.helpers
 import InvenTree.permissions
+import stock.filters
 import stock.serializers as StockSerializers
 from build.models import Build
 from company.models import Company, ManufacturerPart, SupplierPart
@@ -57,6 +58,7 @@ from InvenTree.mixins import (
     SerializerContextMixin,
 )
 from InvenTree.serializers import apply_duplicate_copy_options
+from InvenTree.validators import validate_regex
 from part.models import BomItem, Part, PartCategory
 from stock.generators import generate_batch_code, generate_serial_number
 from stock.models import (
@@ -67,6 +69,7 @@ from stock.models import (
 )
 from stock.status_codes import StockHistoryCode, StockStatus
 from stock.system_settings import stock_expiry_enabled
+from users.models import Owner
 from users.permissions import check_user_permission
 
 
@@ -236,6 +239,9 @@ class StockAdjustView(CreateAPI):
 
     queryset = StockItem.objects.none()
 
+    # Action endpoints use plain serializers, so the required role must be explicit
+    role_required = 'stock.change'
+
     def get_serializer_context(self):
         """Extend serializer context."""
         context = super().get_serializer_context()
@@ -290,6 +296,7 @@ class StockAssign(CreateAPI):
 
     queryset = StockItem.objects.all()
     serializer_class = StockSerializers.StockAssignmentSerializer
+    role_required = 'stock.change'
 
     def get_serializer_context(self):
         """Extend serializer context."""
@@ -304,12 +311,51 @@ class StockMerge(CreateAPI):
 
     queryset = StockItem.objects.none()
     serializer_class = StockSerializers.StockMergeSerializer
+    role_required = 'stock.change'
 
     def get_serializer_context(self):
         """Extend serializer context."""
         ctx = super().get_serializer_context()
         ctx['request'] = self.request
         return ctx
+
+
+def annotate_effective_owner(queryset):
+    """Ensure that a StockItem or StockLocation queryset has the 'effective_owner' annotation.
+
+    The annotation is usually provided by the serializer annotate_queryset() method,
+    but is added here if it is missing.
+    """
+    if 'effective_owner' in queryset.query.annotations:
+        return queryset
+
+    if queryset.model is StockLocation:
+        annotation = stock.filters.annotate_location_owner()
+    else:
+        annotation = stock.filters.annotate_item_owner()
+
+    return queryset.annotate(effective_owner=annotation)
+
+
+def filter_owned_by_user(queryset, user, value: bool):
+    """Filter a StockItem or StockLocation queryset by "effective" owners matching a user.
+
+    Arguments:
+        queryset: The queryset to filter
+        user: The user to match (directly, or via any of their groups)
+        value: If True, include matching items; if False, exclude them
+    """
+    owners = [owner.pk for owner in Owner.get_owners_matching_user(user)]
+    queryset = annotate_effective_owner(queryset)
+
+    if value:
+        return queryset.filter(effective_owner__in=owners)
+
+    # Items with no effective owner must be included explicitly,
+    # as SQL NULL never matches the negated IN clause
+    return queryset.filter(
+        Q(effective_owner__isnull=True) | ~Q(effective_owner__in=owners)
+    ).distinct()
 
 
 class StockLocationFilter(FilterSet):
@@ -324,6 +370,29 @@ class StockLocationFilter(FilterSet):
     location_type = rest_filters.ModelChoiceFilter(
         queryset=StockLocationType.objects.all(), field_name='location_type'
     )
+
+    owner = rest_filters.ModelChoiceFilter(
+        queryset=Owner.objects.all(),
+        label=_('Owner'),
+        method='filter_owner',
+        help_text=_(
+            'Filter by owner (including owners inherited from parent locations)'
+        ),
+    )
+
+    def filter_owner(self, queryset, name, owner):
+        """Filter by the "effective" owner of the location."""
+        return annotate_effective_owner(queryset).filter(effective_owner=owner.pk)
+
+    owned_by_me = rest_filters.BooleanFilter(
+        label=_('Owned by me'),
+        method='filter_owned_by_me',
+        help_text=_('Filter by locations owned by the current user (or their groups)'),
+    )
+
+    def filter_owned_by_me(self, queryset, name, value):
+        """Filter by locations owned by the current user, or one of their groups."""
+        return filter_owned_by_user(queryset, self.request.user, str2bool(value))
 
     has_location_type = rest_filters.BooleanFilter(
         label='has_location_type', method='filter_has_location_type'
@@ -534,6 +603,7 @@ class StockLocationTree(TreeMixin, ListAPI):
     queryset = StockLocation.objects.all()
     serializer_class = StockSerializers.LocationTreeSerializer
     filterset_class = LocationTreeFilter
+    ordering_fields = ['level', 'name', 'sublocations']
 
     def get_queryset(self, *args, **kwargs):
         """Return annotated queryset for the StockLocationTree endpoint."""
@@ -675,6 +745,32 @@ class StockFilter(FilterSet):
         return queryset.filter(StockItem.customer_filter(value))
 
     # Relationship filters
+    owner = rest_filters.ModelChoiceFilter(
+        queryset=Owner.objects.all(),
+        label=_('Owner'),
+        method='filter_owner',
+        help_text=_('Filter by owner (including owners inherited from the location)'),
+    )
+
+    def filter_owner(self, queryset, name, owner):
+        """Filter by the "effective" owner of the stock item.
+
+        Matches items where:
+        - The item owner matches; or
+        - The item has no owner, and the effective owner of its location matches
+        """
+        return annotate_effective_owner(queryset).filter(effective_owner=owner.pk)
+
+    owned_by_me = rest_filters.BooleanFilter(
+        label=_('Owned by me'),
+        method='filter_owned_by_me',
+        help_text=_('Filter by stock owned by the current user (or their groups)'),
+    )
+
+    def filter_owned_by_me(self, queryset, name, value):
+        """Filter by stock owned by the current user, or one of their groups."""
+        return filter_owned_by_user(queryset, self.request.user, str2bool(value))
+
     manufacturer = rest_filters.ModelChoiceFilter(
         label='Manufacturer',
         queryset=Company.objects.all(),
@@ -700,6 +796,22 @@ class StockFilter(FilterSet):
         queryset=Company.objects.filter(is_supplier=True),
         field_name='supplier_part__supplier',
     )
+
+    project_code = rest_filters.ModelChoiceFilter(
+        queryset=common.models.ProjectCode.objects.all(),
+        field_name='project_code',
+        label=_('Project Code'),
+    )
+
+    has_project_code = rest_filters.BooleanFilter(
+        label=_('Has Project Code'), method='filter_has_project_code'
+    )
+
+    def filter_has_project_code(self, queryset, name, value):
+        """Filter by whether or not the stock item has a project code."""
+        if str2bool(value):
+            return queryset.exclude(project_code=None)
+        return queryset.filter(project_code=None)
 
     include_variants = rest_filters.BooleanFilter(
         label=_('Include Variants'), method='filter_include_variants'
@@ -746,7 +858,10 @@ class StockFilter(FilterSet):
     )
 
     name_regex = rest_filters.CharFilter(
-        label=_('Part name (regex)'), field_name='part__name', lookup_expr='iregex'
+        label=_('Part name (regex)'),
+        field_name='part__name',
+        lookup_expr='iregex',
+        validators=[validate_regex],
     )
 
     # Part IPN filters
@@ -763,7 +878,10 @@ class StockFilter(FilterSet):
     )
 
     IPN_regex = rest_filters.CharFilter(
-        label=_('Part IPN (regex)'), field_name='part__IPN', lookup_expr='iregex'
+        label=_('Part IPN (regex)'),
+        field_name='part__IPN',
+        lookup_expr='iregex',
+        validators=[validate_regex],
     )
 
     # Part attribute filters
@@ -874,7 +992,10 @@ class StockFilter(FilterSet):
     )
 
     batch_regex = rest_filters.CharFilter(
-        label='Batch code filter (regex)', field_name='batch', lookup_expr='iregex'
+        label='Batch code filter (regex)',
+        field_name='batch',
+        lookup_expr='iregex',
+        validators=[validate_regex],
     )
 
     is_building = rest_filters.BooleanFilter(label='In production')
@@ -1062,18 +1183,11 @@ class StockFilter(FilterSet):
 
     def filter_stale(self, queryset, name, value):
         """Filter by stale stock items."""
-        stale_days = common.models.InvenTreeSetting.get_setting('STOCK_STALE_DAYS')
+        stale_filter = StockItem.get_stale_filter()
 
-        if stale_days <= 0:
-            # No filtering, does not make sense
-            return queryset
-
-        stale_date = InvenTree.helpers.current_date() + timedelta(days=stale_days)
-        stale_filter = (
-            StockItem.IN_STOCK_FILTER
-            & ~Q(expiry_date=None)
-            & Q(expiry_date__lt=stale_date)
-        )
+        if stale_filter is None:
+            # Stale stock detection is disabled: no items are stale
+            return queryset.none() if str2bool(value) else queryset
 
         if str2bool(value):
             return queryset.filter(stale_filter)
@@ -1152,6 +1266,7 @@ class StockOutputOptions(OutputConfiguration):
         InvenTreeOutputOption('path_detail'),
         InvenTreeOutputOption('supplier_part_detail'),
         InvenTreeOutputOption('location_detail'),
+        InvenTreeOutputOption('project_code_detail', default=True),
         InvenTreeOutputOption('tests'),
         InvenTreeOutputOption('consumed_by_detail'),
     ]
@@ -1208,7 +1323,8 @@ class StockList(
         expiry_date = data.get('expiry_date', None)
 
         # An expiry date was *not* specified - try to infer it!
-        if expiry_date is None and part.default_expiry > 0:
+        # The default expiry is only applied if the stock expiry feature is enabled
+        if expiry_date is None and part.default_expiry > 0 and stock_expiry_enabled():
             data['expiry_date'] = InvenTree.helpers.current_date() + timedelta(
                 days=part.default_expiry
             )
@@ -1289,7 +1405,10 @@ class StockList(
                 try:
                     invalid = part.find_conflicting_serial_numbers(serials)
                 except DjangoValidationError as exc:
-                    errors.append(exc.message)
+                    if hasattr(exc, 'messages'):
+                        errors.extend(exc.messages)
+                    elif hasattr(exc, 'message'):
+                        errors.append(exc.message)
 
                 if len(invalid) > 0:
                     msg = _('The following serial numbers already exist or are invalid')
@@ -1379,7 +1498,7 @@ class StockList(
                 # Note: This automatically creates a tracking entry
                 item = StockItem(**serializer.validated_data)
 
-                if status_value and not item.compare_status(status_value):
+                if status_value and not item.compare_status(status_value, exact=True):
                     item.set_status(status_value)
 
                 item.save(user=user)
@@ -1408,6 +1527,7 @@ class StockList(
         'SKU': 'supplier_part__SKU',
         'MPN': 'supplier_part__manufacturer_part__MPN',
         'stock': ['quantity', 'serial_int', 'serial'],
+        'project_code': ['project_code__code'],
     }
 
     ordering_fields = [
@@ -1416,6 +1536,7 @@ class StockList(
         'part',
         'part__name',
         'part__IPN',
+        'project_code',
         'updated',
         'purchase_price',
         'creation_date',
@@ -1439,6 +1560,7 @@ class StockList(
         'part__name',
         'part__IPN',
         'part__description',
+        'project_code__code',
         'supplier_part__SKU',
         'supplier_part__supplier__name',
         'supplier_part__manufacturer_part__MPN',

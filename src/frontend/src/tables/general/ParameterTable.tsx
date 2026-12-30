@@ -39,11 +39,11 @@ export function ParameterTable({
   modelType,
   modelId,
   allowEdit = true
-}: {
+}: Readonly<{
   modelType: ModelType;
   modelId: number;
   allowEdit?: boolean;
-}) {
+}>) {
   const table = useTable('parameters');
   const user = useUserState();
   const canDelete = allowEdit && user.hasDeletePermission(modelType);

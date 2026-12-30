@@ -16,7 +16,7 @@ import {
   IconListDetails
 } from '@tabler/icons-react';
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 
 import { t } from '@lingui/core/macro';
 import { docLinks } from '../../defaults/links';
@@ -114,7 +114,7 @@ function classifierIcon(classifier: AdminMessageClassifier) {
 export function ServerAlert({
   alert,
   closeAlert
-}: { alert: AdminMessage; closeAlert?: (key: string) => void }) {
+}: Readonly<{ alert: AdminMessage; closeAlert?: (key: string) => void }>) {
   const actionable = ACTIONABLE_CLASSIFIERS.includes(alert.classifier);
 
   return (

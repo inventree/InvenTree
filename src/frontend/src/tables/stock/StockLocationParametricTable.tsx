@@ -9,9 +9,9 @@ import ParametricDataTable from '../general/ParametricDataTable';
 
 export default function StockLocationParametricTable({
   queryParams
-}: {
+}: Readonly<{
   queryParams?: Record<string, any>;
-}): ReactNode {
+}>): ReactNode {
   const customColumns: TableColumn[] = useMemo(() => {
     return [
       {

@@ -26,7 +26,7 @@ InvenTree provides multiple administration interfaces with different safety leve
 
 The Admin Center is the main interface for managing InvenTree. It provides a user-friendly interface for managing all aspects of the system, including:
 
-- [Users / Groups](./permissions.md#managing-users-and-groups)
+- [Users / Groups](../concepts/permissions.md#managing-users-and-groups)
 - Data import / export
 - Customisation (e.g. project codes, custom states, parameters and units)
 - Operational controls (e.g. background tasks, errors, currencies, identity federation controls)
@@ -43,7 +43,7 @@ The Admin Center can be accessed in any of the following ways:
 
 #### Permissions
 
-Some panes can only be accessed by users with specific permissions. For example, the *Stocktake* pane can only be accessed by users with the `stocktake` permission.
+The Admin Center is only available to users with the *staff* flag. Some panes also require specific [permissions](../concepts/permissions.md). For example, the *Users / Access* pane requires *view* permission for the *Admin* role, and the *Email Settings* pane is only available to superusers.
 
 ### System Settings
 
