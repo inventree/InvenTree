@@ -288,7 +288,7 @@ Refer to the [return order settings](../sales/return_order.md#return-order-setti
 
 #### API Call Settings
 
-Calls made by plugins to external APIs (using the [APICallMixin](../plugins/mixins/api.md)) are recorded according to the following settings:
+Calls made by plugins to external APIs (using the [APICallMixin](../plugins/mixins/api.md)) are recorded and [rate limited](../plugins/mixins/api.md#rate-limits) according to the following settings:
 
 | Name | Description | Default | Units |
 | ---- | ----------- | ------- | ----- |
@@ -297,6 +297,7 @@ Calls made by plugins to external APIs (using the [APICallMixin](../plugins/mixi
 {{ globalsetting("API_CALL_MAX_BODY_SIZE") }}
 {{ globalsetting("API_CALL_RETENTION_DAYS") }}
 {{ globalsetting("API_CALL_ERROR_THRESHOLD") }}
+{{ globalsetting("API_CALL_RATE_LIMIT") }}
 
 ## Admin Center
 

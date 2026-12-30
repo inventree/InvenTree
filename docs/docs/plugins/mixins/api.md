@@ -45,6 +45,7 @@ All configuration is optional: a plugin can also provide the URL and credentials
 | `API_TIMEOUT` | `10` | Default request timeout, in seconds (or a `(connect, read)` tuple). See [Request Timeout](#request-timeout). |
 | `API_ALLOW_PRIVATE_NETWORK` | `False` | Allow calls to private network addresses. See [Local Network APIs](#local-network-apis). |
 | `API_LOG_CALLS` | `True` | Store calls in the database. See [Call Recording](#call-recording). |
+| `API_RATE_LIMITS` | `[]` | Limits on the number of calls, e.g. `['120/minute', '1000/day']`. See [Rate Limits](#rate-limits). |
 
 #### Base URL
 
@@ -170,6 +171,7 @@ Override the following methods to change how calls are made:
 | `get_api_url()` | Return the base URL (or `None`) |
 | `get_api_headers()` | Return the default headers |
 | `get_api_auth(request)` | Return the authentication strategy for a call |
+| `get_api_rate_limits()` | Return the [rate limits](#rate-limits) for calls (defaults to `API_RATE_LIMITS`) |
 | `prepare_api_request(request)` | Change anything about a request (URL, headers, params, body) after authentication was added, before it is sent. Mark secrets you add with `request.mask_header(name)` / `request.mask_param(name)`. |
 | `check_api_response(response, request)` | Check a successful response for errors reported by the API. Return an error message, or `None`. |
 | `record_api_call(result)` | Record the outcome of a call (see [Call Recording](#call-recording)) |
@@ -201,10 +203,63 @@ All exceptions raised by `api_call` are available from `plugin.mixins.api`. They
 | `ApiAuthError` | `raise_for_status=True`, and the response has a 401 / 403 status. Also raised whenever an OAuth2 token could not be obtained, whether or not `raise_for_status` is set. | `ApiHttpError` |
 | `ApiNotFoundError` | 404 response | `ApiHttpError` |
 | `ApiRateLimitedError` | 429 response (see the `retry_after` property) | `ApiHttpError` |
+| `ApiThrottledError` | The plugin's [rate limit](#rate-limits) has been reached, so no request was sent (see the `retry_after` attribute). Raised whether or not `raise_for_status` is set. | `ApiCallError` |
 | `ApiServerError` | 5xx response | `ApiHttpError` |
 | `ApiResponseError` | `raise_for_status=True`, and `check_api_response` reported an error | `ApiCallError` |
 
 Without `raise_for_status`, error responses are returned as before (and recorded as failed calls).
+
+### Rate Limits
+
+Many APIs limit how many calls a client can make (e.g. 1000 calls a day), and may block a client which makes too many. A plugin can declare its limits, so that calls over a limit are refused before they are sent:
+
+```python
+API_RATE_LIMITS = ['120/minute', '1000/day']
+```
+
+Each limit has the form `<calls>/<period>`, where the period is `second`, `minute`, `hour` or `day` (or `s`, `sec`, `m`, `min`, `h`, `d`), optionally with a multiplier (e.g. `10/5min`). A call must be allowed by every limit. A limit allows a burst of up to the full number of calls, after which calls are allowed at a steady rate (e.g. one call every 30 seconds, for `120/hour`).
+
+A call over a limit raises an `ApiThrottledError`, without sending a request. Its `retry_after` attribute is the number of seconds until the call would be allowed:
+
+```python
+from plugin.mixins import api
+
+try:
+    data = self.api_call('pricing', key='pricing')
+except (api.ApiThrottledError, api.ApiRateLimitedError) as exc:
+    # Rate limited - either by the plugin's own limit, or by the API (429 response)
+    logger.info('Rate limited: retry after %s seconds', exc.retry_after)
+```
+
+If a plugin has rate limits (its own, or the [maximum rate](#maximum-rate)), and the API responds with `429 Too Many Requests` and a `Retry-After` header, all calls from the plugin are also refused until that time has passed (for at most one hour).
+
+#### Maximum Rate
+
+An administrator can set a maximum rate for all plugins, with the *API Call Rate Limit* [global setting](../../settings/global.md#api-call-settings) (e.g. `120/minute`, or `120/minute, 1000/day`). The maximum applies to each plugin separately: every plugin may make calls up to this rate. It also applies to plugins which do not declare any rate limits of their own. The default maximum is `120/minute, 1000/day`. Clear the setting to remove the maximum.
+
+A call must be allowed by both the maximum rate and the plugin's own limits. So a plugin can set a *lower* rate than the maximum, but not a higher one: a higher limit declared by the plugin has no effect.
+
+#### Dynamic Limits
+
+To provide the limits dynamically (e.g. from a plugin setting, so that an administrator can match them to their API subscription), override `get_api_rate_limits`:
+
+```python
+def get_api_rate_limits(self):
+    return [f"{self.get_setting('CALLS_PER_DAY')}/day"]
+```
+
+An invalid limit raises an `ApiConfigError` when a call is made.
+
+#### How Limits Are Stored
+
+Limits are shared by every call the plugin makes, from every server process (including the background worker). A helper class with its `plugin` attribute set (see [Call Recording](#call-recording)) shares the limits of its plugin. A helper class without a plugin is not limited.
+
+The state of each limit is stored in the [metadata](../../api/metadata.md) of the plugin's configuration, under the `inventree_api_rate_limit` key. Deleting this key resets the limits.
+
+!!! info "Database Transactions"
+    Checking the limits briefly locks the plugin's configuration in the database. If `api_call` is called inside a database transaction, the lock is held until the transaction ends, and other calls from the same plugin wait for it. Make calls to rate limited APIs outside of long-running transactions.
+
+Calls refused by a rate limit are recorded with the `throttled` status. They are not counted as failures for the [error log](#error-log).
 
 ### Local Network APIs
 
@@ -227,7 +282,7 @@ Every call made with `api_call` is passed to `record_api_call`, whatever its out
 | Attribute | Description |
 | --- | --- |
 | `request` | The request which was sent. Use `request.safe_url()` and `request.safe_headers()`, which mask secrets. |
-| `status` | Outcome of the call: `success`, `http_error`, `api_error`, `decode_error`, `timeout`, `connection_error`, `blocked`, `config_error` or `exception` |
+| `status` | Outcome of the call: `success`, `http_error`, `api_error`, `decode_error`, `timeout`, `connection_error`, `blocked`, `throttled`, `config_error` or `exception` |
 | `response` | The response (if any) |
 | `error` | Error message (empty on success) |
 | `exception` | The exception raised (if any) |
@@ -283,7 +338,7 @@ Stored calls are also available from the `/api/admin/api-calls/` API endpoint (w
 
 #### Error Log
 
-An entry is added to the error log once a number of calls in a row have failed (the *API Call Error Threshold* setting, 5 by default), for the same plugin and call `key`. A successful call restarts the count. Only failures which indicate a problem with the external API, or with the plugin configuration, are counted: timeouts, connection errors, blocked calls, configuration errors, invalid responses, errors reported by `check_api_response`, and HTTP 5xx, 401, 403, 407 and 429 responses. Other HTTP errors (e.g. 404 for an item which does not exist) are not counted.
+An entry is added to the error log once a number of calls in a row have failed (the *API Call Error Threshold* setting, 5 by default), for the same plugin and call `key`. A successful call restarts the count. Only failures which indicate a problem with the external API, or with the plugin configuration, are counted: timeouts, connection errors, blocked calls, configuration errors, invalid responses, errors reported by `check_api_response`, and HTTP 5xx, 401, 403, 407 and 429 responses. Other HTTP errors (e.g. 404 for an item which does not exist) are not counted. Calls refused by the plugin's own [rate limit](#rate-limits) are not counted either.
 
 An entry is added straight away:
 

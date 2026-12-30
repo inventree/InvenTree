@@ -30,6 +30,7 @@ from plugin.base.integration.api.errors import (
     ApiRateLimitedError,
     ApiResponseError,
     ApiServerError,
+    ApiThrottledError,
     ApiTimeoutError,
 )
 from plugin.base.integration.api.request import (
@@ -56,6 +57,7 @@ __all__ = [
     'ApiRequest',
     'ApiResponseError',
     'ApiServerError',
+    'ApiThrottledError',
     'ApiTimeoutError',
     'BasicAuth',
     'CallableAuth',

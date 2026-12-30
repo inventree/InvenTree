@@ -22,6 +22,7 @@ from plugin.base.integration.api.errors import (
     ApiConnectionError,
     ApiDecodeError,
     ApiResponseError,
+    ApiThrottledError,
     ApiTimeoutError,
     http_error_class,
 )
@@ -61,11 +62,13 @@ class APICallMixin:
     - `API_TIMEOUT`: Request timeout in seconds - defaults to 10
     - `API_ALLOW_PRIVATE_NETWORK`: Allow calls to private / local network addresses - defaults to False
     - `API_LOG_CALLS`: Record calls in the database - defaults to True (subject to the API_CALL_LOGGING setting)
+    - `API_RATE_LIMITS`: Limits on the number of calls, e.g. `['120/minute', '1000/day']` - defaults to no limit
 
     Hooks (override in the plugin to change behaviour):
     - `api_url` / `get_api_url()`: Base URL for calls
     - `api_headers` / `get_api_headers()`: Default headers
     - `get_api_auth(request)`: Authentication strategy for a call
+    - `get_api_rate_limits()`: Rate limits for calls (e.g. read from a setting)
     - `prepare_api_request(request)`: Change anything about a request before it is sent
     - `check_api_response(response, request)`: Detect errors reported inside a successful response
     - `record_api_call(result)`: Record the outcome of a call
@@ -122,6 +125,10 @@ class APICallMixin:
 
     # Record calls made by this plugin in the database (subject to the API_CALL_LOGGING setting)
     API_LOG_CALLS: bool = True
+
+    # Limits on the number of calls made by this plugin, e.g. ['120/minute', '1000/day']
+    # Enforced across all processes. See plugin.base.integration.api.ratelimit
+    API_RATE_LIMITS: list[str] = []
 
     class MixinMeta:
         """Meta options for this mixin."""
@@ -255,6 +262,20 @@ class APICallMixin:
             common.api_calls.record_call(slug, result)
 
         common.api_calls.track_failures(slug, result)
+
+    def get_api_rate_limits(self) -> list[str]:
+        """Return the rate limits for calls made by this plugin.
+
+        Each limit is a string such as '120/minute', '1000/day' or '10/5min'.
+        Every call must be allowed by all of the limits. Defaults to API_RATE_LIMITS.
+
+        Override to provide the limits dynamically, e.g. from a plugin setting.
+        Limits are shared by all calls made by the plugin.
+
+        The maximum rate set by the API_CALL_RATE_LIMIT global setting is applied
+        as well: a plugin can set a lower rate, but not a higher one.
+        """
+        return list(getattr(self, 'API_RATE_LIMITS', None) or [])
 
     def api_call_source(self) -> str:
         """Return the name under which API calls are recorded.
@@ -581,6 +602,9 @@ class APICallMixin:
         self, request: ApiRequest, result: ApiCallResult
     ) -> requests.Response:
         """Send a request (one attempt), translating network errors."""
+        # Every request sent uses up the rate limit - including a retry
+        self._check_api_rate_limit()
+
         result.attempts += 1
 
         kwargs = dict(request.kwargs)
@@ -620,6 +644,9 @@ class APICallMixin:
     ) -> Any:
         """Check a response, and return the result for api_call()."""
         status_code = getattr(response, 'status_code', None)
+
+        if status_code == 429:
+            self._pause_api_calls(response)
 
         if isinstance(status_code, int) and status_code >= 400:
             reason = getattr(response, 'reason', '') or ''
@@ -661,6 +688,8 @@ class APICallMixin:
             return ApiCallStatus.CONFIG_ERROR
         if isinstance(exc, ApiBlockedError):
             return ApiCallStatus.BLOCKED
+        if isinstance(exc, ApiThrottledError):
+            return ApiCallStatus.THROTTLED
         if isinstance(exc, ApiTimeoutError):
             return ApiCallStatus.TIMEOUT
         if isinstance(exc, ApiConnectionError):
@@ -672,6 +701,86 @@ class APICallMixin:
         if isinstance(exc, requests.HTTPError):
             return ApiCallStatus.HTTP_ERROR
         return ApiCallStatus.EXCEPTION
+
+    def _api_rate_limit_plugin(self):
+        """Return the plugin whose rate limits apply (self, or the owning plugin of a helper class)."""
+        for candidate in (self, getattr(self, 'plugin', None)):
+            if callable(getattr(candidate, 'plugin_config', None)):
+                return candidate
+
+        return None
+
+    def _api_rate_limits(self) -> list:
+        """Return the rate limits which apply to this plugin.
+
+        These are the plugin's own limits, plus the maximum rate set by the
+        API_CALL_RATE_LIMIT global setting. Every call must be allowed by all of them,
+        so a plugin can set a lower rate than the global maximum, but not a higher one.
+
+        Raises:
+            ApiConfigError: If a rate limit is not valid
+        """
+        from common.settings import get_global_setting
+        from plugin.base.integration.api import ratelimit
+
+        try:
+            limits = ratelimit.parse_rates(self.get_api_rate_limits())
+        except ValueError as exc:
+            raise ApiConfigError(str(exc)) from exc
+
+        try:
+            limits += ratelimit.parse_rates(
+                # No backup value, so that the setting's default applies until it is saved
+                get_global_setting('API_CALL_RATE_LIMIT', create=False)
+            )
+        except ValueError as exc:
+            raise ApiConfigError(f'API_CALL_RATE_LIMIT setting: {exc}') from exc
+
+        # The same rate declared twice is a single limit (with a single stored state)
+        return list({limit.rate: limit for limit in limits}.values())
+
+    def _check_api_rate_limit(self) -> None:
+        """Use up one call from the rate limits, before a request is sent.
+
+        Raises:
+            ApiThrottledError: If a rate limit has been reached
+            ApiConfigError: If a rate limit is not valid
+        """
+        limits = self._api_rate_limits()
+
+        if not limits:
+            return
+
+        plugin = self._api_rate_limit_plugin()
+
+        if plugin is None:
+            logger.warning(
+                "Rate limits for '%s' not applied: not a plugin, and no owning plugin set",
+                self.api_call_source(),
+            )
+            return
+
+        from plugin.base.integration.api import ratelimit
+
+        ratelimit.acquire(plugin, limits)
+
+    def _pause_api_calls(self, response) -> None:
+        """Honor a Retry-After header on a 429 response, for a plugin with rate limits.
+
+        Further calls are refused (ApiThrottledError) until the time has passed.
+        Never raises: the response is still returned (or raised) as usual.
+        """
+        from plugin.base.integration.api import ratelimit
+
+        try:
+            headers = getattr(response, 'headers', None) or {}
+            seconds = ratelimit.parse_retry_after(headers.get('Retry-After'))
+            plugin = self._api_rate_limit_plugin()
+
+            if seconds and plugin is not None and self._api_rate_limits():
+                ratelimit.block(plugin, seconds)
+        except Exception:
+            logger.exception('Failed to record Retry-After for API calls')
 
     @contextlib.contextmanager
     def api_network_guard(

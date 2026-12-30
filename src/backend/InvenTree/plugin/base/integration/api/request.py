@@ -46,6 +46,7 @@ class ApiCallStatus(str, enum.Enum):
     TIMEOUT = 'timeout'
     CONNECTION_ERROR = 'connection_error'
     BLOCKED = 'blocked'
+    THROTTLED = 'throttled'
     CONFIG_ERROR = 'config_error'
     EXCEPTION = 'exception'
 

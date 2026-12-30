@@ -36,6 +36,20 @@ class ApiBlockedError(ApiConnectionError):
     """
 
 
+class ApiThrottledError(ApiCallError):
+    """The call was not sent, as the plugin's rate limit has been reached.
+
+    Raised whether or not raise_for_status is set: no request was made, so there is
+    no response to return. Also raised while the external API has asked for calls
+    to stop (a 429 response with a Retry-After header).
+    """
+
+    def __init__(self, *args, retry_after: Optional[float] = None, **kwargs):
+        """Store the number of seconds to wait before the call can be made."""
+        super().__init__(*args, **kwargs)
+        self.retry_after = retry_after
+
+
 class ApiHttpError(ApiCallError, requests.HTTPError):
     """The external API returned an error status code (4xx / 5xx).
 
