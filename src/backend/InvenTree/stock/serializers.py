@@ -625,6 +625,15 @@ class StockItemSerializer(
         'location': _(
             'Location cannot be changed directly - use the "transfer" stock action'
         ),
+        'purchase_order': _(
+            'Purchase order cannot be changed directly - it is set when stock is received'
+        ),
+    }
+
+    # Legacy fields which described the consumer of a stock item (see 'consumed_by_model_type').
+    # They cannot be written, but attempts to change them are rejected (rather than ignored),
+    # so that an API client using these fields does not fail silently.
+    UPDATE_PROTECTED_CONSUMER_FIELDS = {
         'belongs_to': _(
             'Installed item cannot be changed directly - use the "install" or "uninstall" stock actions'
         ),
@@ -634,13 +643,43 @@ class StockItemSerializer(
         'sales_order': _(
             'Sales order cannot be changed directly - stock is assigned via sales order shipments'
         ),
-        'purchase_order': _(
-            'Purchase order cannot be changed directly - it is set when stock is received'
-        ),
         'consumed_by': _(
             'Consuming build order cannot be changed directly - it is set when stock is consumed by a build order'
         ),
     }
+
+    def get_consumer_field_errors(self) -> dict:
+        """Return errors for any attempt to change the consumer via a (legacy) consumer field.
+
+        These fields are not writable, so they must be read from the initial data.
+        """
+        initial_data = getattr(self, 'initial_data', None) or {}
+
+        def get_pk(value):
+            """Normalize a provided primary key value."""
+            if value in (None, ''):
+                return None
+
+            return str(value)
+
+        def consumer_pk(model):
+            """Return the primary key of the consumer, if it is of the provided type."""
+            if self.instance.consumer_model is model:
+                return self.instance.consumed_by_model_id
+
+        current = {
+            'belongs_to': lambda: consumer_pk(StockItem),
+            'customer': lambda: self.instance.customer_id,
+            'sales_order': lambda: consumer_pk(order.models.SalesOrder),
+            'consumed_by': lambda: consumer_pk(build.models.Build),
+        }
+
+        return {
+            field: message
+            for field, message in self.UPDATE_PROTECTED_CONSUMER_FIELDS.items()
+            if field in initial_data
+            and get_pk(initial_data[field]) != get_pk(current[field]())
+        }
 
     def validate(self, data):
         """Prevent changes to protected fields when updating an existing StockItem.
@@ -651,7 +690,7 @@ class StockItemSerializer(
         data = super().validate(data)
 
         if self.instance is not None and isinstance(self.instance, StockItem):
-            errors = {}
+            errors = self.get_consumer_field_errors()
 
             for field, message in self.UPDATE_PROTECTED_FIELDS.items():
                 if field in data and data[field] != getattr(self.instance, field):

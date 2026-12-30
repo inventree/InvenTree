@@ -328,10 +328,15 @@ def consume_stock(
             ['quantity', 'location', 'consumed_by_model_type', 'consumed_by_model_id'],
         )
 
+    user_id = user.pk if user else None
+
     # Queue the plugin events in bulk, rather than one task per item
     bulk_trigger_event(
         StockEvents.ITEM_SPLIT,
-        [((), {'id': new.pk, 'parent': source.pk}) for source, new, _ in split_items],
+        [
+            ((), {'id': new.pk, 'parent': source.pk, 'user_id': user_id})
+            for source, new, _ in split_items
+        ],
     )
 
     bulk_trigger_event(
@@ -344,6 +349,7 @@ def consume_stock(
                     'quantity': float(result.quantity),
                     'consumer_model_type': result.consumer._meta.model_name,
                     'consumer_id': result.consumer.pk,
+                    'user_id': user_id,
                 },
             )
             for result in results
@@ -464,14 +470,8 @@ def release_stock(
 
     deltas.update(extra_deltas)
 
-    if status is not None and not target.compare_status(status):
-        old_custom_status = target.get_custom_status()
-        old_status_logical = target.status
-        target.set_status(status)
-        deltas['status'] = status
-        deltas['status_logical'] = target.status
-        deltas['old_status'] = old_custom_status or old_status_logical
-        deltas['old_status_logical'] = old_status_logical
+    # Any status change is recorded in the audit log as a field change
+    target._apply_status_change(status)
 
     target.consumed_by_model_type = None
     target.consumed_by_model_id = None
@@ -497,7 +497,11 @@ def release_stock(
 
     target.clearAllocations()
 
-    trigger_event(StockEvents.ITEM_RETURNED_TO_STOCK, id=target.pk)
+    trigger_event(
+        StockEvents.ITEM_RETURNED_TO_STOCK,
+        id=target.pk,
+        user_id=user.pk if user else None,
+    )
 
     if (
         merge

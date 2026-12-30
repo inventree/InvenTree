@@ -432,7 +432,7 @@ export function StockItemTable({
         consumedByVisible,
         navigate
       }),
-    [showLocation, showPricing, navigate, settings]
+    [showLocation, showPricing, consumedByVisible, navigate, settings]
   );
 
   const tableFilters: TableFilter[] = useMemo(

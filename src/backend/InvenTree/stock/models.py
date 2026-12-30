@@ -1891,7 +1891,7 @@ class StockItem(
             location,
             user=user,
             quantity=quantity,
-            status=kwargs.get('status'),
+            status=self._resolve_status_kwarg(kwargs),
             code=kwargs.get('tracking_code', StockHistoryCode.RETURNED_TO_STOCK),
             notes=kwargs.get('notes', ''),
             merge=merge,

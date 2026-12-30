@@ -636,14 +636,14 @@ class TestStockTrackingAuditMigration(MigratorTestCase):
 
 
 class TestConsumedByMigration(MigratorTestCase):
-    """Test the data migration which copies the legacy "consumed" fields (stock.0133).
+    """Test the data migration which copies the legacy "consumed" fields (stock.0135).
 
     One item per legacy state (see the precedence table in the migration),
     plus conflict rows, and a reverse round trip.
     """
 
-    migrate_from = ('stock', '0132_stockitem_consumed_by_generic')
-    migrate_to = ('stock', '0133_migrate_consumed_by')
+    migrate_from = ('stock', '0134_stockitem_consumed_by_generic')
+    migrate_to = ('stock', '0135_migrate_consumed_by')
 
     def make_item(self, **kwargs) -> int:
         """Insert a StockItem via raw SQL (avoids a duplicate status_custom_key ORM bug)."""
@@ -779,14 +779,14 @@ class TestConsumedByMigration(MigratorTestCase):
         StockItem = apps.get_model('stock', 'stockitem')
         self.assertIsNone(StockItem.objects.get(pk=self.output).consumed_by_model_type)
 
-        # Legacy fields are left untouched (dropped later, in 0134)
+        # Legacy fields are left untouched (dropped later, in 0136)
         self.assertEqual(self.legacy_state(apps), self.legacy)
 
     def test_preflight(self):
         """The pre-flight report counts the items which lose information."""
         import importlib
 
-        migration = importlib.import_module('stock.migrations.0133_migrate_consumed_by')
+        migration = importlib.import_module('stock.migrations.0135_migrate_consumed_by')
 
         # build_install, shipped, shipped_mismatch, conflict
         self.assertEqual(
@@ -805,7 +805,7 @@ class TestConsumedByMigration(MigratorTestCase):
         self.assertEqual(self.legacy_state(apps), self.legacy)
 
     def test_reverse_reconstruct(self):
-        """Items with no legacy fields (consumed after 0134) are reconstructed."""
+        """Items with no legacy fields (consumed after 0136) are reconstructed."""
         apps = self.new_state.apps
 
         StockItem = apps.get_model('stock', 'stockitem')

@@ -10,6 +10,7 @@ from django.test.utils import CaptureQueriesContext
 
 from build.models import Build, generate_next_build_reference
 from build.status_codes import BuildStatus
+from common.models import InvenTreeCustomUserStateModel
 from company.models import Company
 from generic.models.modelmixins import ConsumedStockPolicy, StockConsumerMixin
 from order.models import SalesOrder
@@ -294,16 +295,28 @@ class ConsumeStockTest(ConsumptionTestBase):
         partial = self.stock(10)
 
         with mock.patch('stock.consume.bulk_trigger_event') as trigger:
-            results = consume_stock([
-                ConsumeRequest(full, 2, self.order),
-                ConsumeRequest(partial, 3, self.order),
-            ])
+            results = consume_stock(
+                [
+                    ConsumeRequest(full, 2, self.order),
+                    ConsumeRequest(partial, 3, self.order),
+                ],
+                user=self.user,
+            )
 
         calls = {c.args[0]: c.args[1] for c in trigger.call_args_list}
 
         self.assertEqual(
             calls[StockEvents.ITEM_SPLIT],
-            [((), {'id': results[1].item.pk, 'parent': partial.pk})],
+            [
+                (
+                    (),
+                    {
+                        'id': results[1].item.pk,
+                        'parent': partial.pk,
+                        'user_id': self.user.pk,
+                    },
+                )
+            ],
         )
 
         self.assertEqual(
@@ -316,6 +329,7 @@ class ConsumeStockTest(ConsumptionTestBase):
                         'quantity': float(result.quantity),
                         'consumer_model_type': 'salesorder',
                         'consumer_id': self.order.pk,
+                        'user_id': self.user.pk,
                     },
                 )
                 for result in results
@@ -441,6 +455,49 @@ class ReleaseStockTest(ConsumptionTestBase):
         source.refresh_from_db()
         self.assertEqual(source.quantity, 10)
         self.assertFalse(StockItem.objects.filter(pk=result.item.pk).exists())
+
+    def test_release_event(self):
+        """The user who released the stock is passed through to the plugin event."""
+        item = self.consumed(5, self.build)
+
+        with mock.patch('stock.consume.trigger_event') as trigger:
+            release_stock(item, self.returns, user=self.user)
+
+        trigger.assert_called_once_with(
+            StockEvents.ITEM_RETURNED_TO_STOCK, id=item.pk, user_id=self.user.pk
+        )
+
+    def test_release_custom_status(self):
+        """A custom status can be reverted to its own logical status on return."""
+        custom = InvenTreeCustomUserStateModel.objects.create(
+            key=1150,
+            name='CUSTOM_OK',
+            label='Custom OK',
+            color='secondary',
+            logical_key=StockStatus.OK.value,
+            model=ContentType.objects.get_for_model(StockItem),
+            reference_status='StockStatus',
+        )
+
+        for key in ['status', 'status_custom_key']:
+            with self.subTest(key=key):
+                item = self.stock(5)
+                item.set_status(custom.key)
+                item.save()
+
+                consume_stock([ConsumeRequest(item, 5, self.build)], user=self.user)
+                item.refresh_from_db()
+                self.assertEqual(item.get_effective_status(), custom.key)
+
+                item.return_to_stock(
+                    self.returns,
+                    user=self.user,
+                    merge=False,
+                    **{key: StockStatus.OK.value},
+                )
+
+                item.refresh_from_db()
+                self.assertEqual(item.get_effective_status(), StockStatus.OK.value)
 
     def test_release_invalid(self):
         """Invalid release requests are rejected."""

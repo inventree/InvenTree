@@ -1,6 +1,6 @@
 """Copy the legacy "consumed" fields on StockItem into the generic consumer reference.
 
-Legacy fields (still present until migration 0134):
+Legacy fields (still present until migration 0136):
 - belongs_to: installed in another StockItem
 - sales_order: shipped against a SalesOrder
 - consumed_by: consumed by a Build
@@ -8,7 +8,7 @@ Legacy fields (still present until migration 0134):
 
 Where more than one legacy field is set, the generic reference takes the
 highest-precedence consumer, in the order listed above. The information which is
-dropped is still present in the audit history (and in the legacy fields, until 0134).
+dropped is still present in the audit history (and in the legacy fields, until 0136).
 
 The copy is performed with set-based UPDATE statements (one per consumer type),
 so it remains fast on large stock tables.
@@ -66,7 +66,7 @@ def preflight_report(apps) -> dict:
 
     if multiple or customer_mismatch:
         logger.info(
-            'stock.0133: %s stock items have multiple consumer fields set; '
+            'stock.0135: %s stock items have multiple consumer fields set; '
             '%s have a customer which differs from the sales order customer',
             multiple,
             customer_mismatch,
@@ -93,7 +93,7 @@ def forward(apps, schema_editor):
         }).update(consumed_by_model_type=ct, consumed_by_model_id=F(field))
 
     if total:
-        logger.info('stock.0133: migrated %s consumed stock items', total)
+        logger.info('stock.0135: migrated %s consumed stock items', total)
 
 
 def reverse(apps, schema_editor):
@@ -102,8 +102,8 @@ def reverse(apps, schema_editor):
     Items which still carry a legacy consumer field were consumed before the forward
     migration (or by legacy code), and their legacy fields are left untouched.
 
-    Items with no legacy field set were consumed after 0134 dropped the legacy fields
-    (which 0134's reverse re-created empty), so their legacy fields are reconstructed:
+    Items with no legacy field set were consumed after 0136 dropped the legacy fields
+    (which 0136's reverse re-created empty), so their legacy fields are reconstructed:
     - StockItem -> belongs_to (and consumed_by from parent.build, for build outputs)
     - SalesOrder -> sales_order (and customer from order.customer)
     - Build -> consumed_by
@@ -169,7 +169,7 @@ def reverse(apps, schema_editor):
 
     if restored or dangling:
         logger.info(
-            'stock.0133 (reverse): restored legacy fields for %s stock items; '
+            'stock.0135 (reverse): restored legacy fields for %s stock items; '
             '%s items referenced a deleted consumer and were released',
             restored,
             dangling,

@@ -171,3 +171,4 @@ When stock is consumed, the `stockitem.consumed` [event](../plugins/mixins/event
 | `quantity` | The quantity consumed |
 | `consumer_model_type` | The type of the consuming object (e.g. `build`) |
 | `consumer_id` | The ID of the consuming object |
+| `user_id` | The ID of the user who consumed the stock (or `None`) |
