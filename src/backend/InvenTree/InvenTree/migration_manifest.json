@@ -18,7 +18,8 @@
       "0016_auto_20200426_0551",
       "0017_auto_20200426_0612_squashed_0058_buildline_consumed",
       "0059_build_tags",
-      "0060_remove_build_notes"
+      "0060_remove_build_notes",
+      "0061_build_bom_snapshot"
     ],
     "common": [
       "0001_squashed_0007_colortheme",
@@ -116,7 +117,8 @@
       "0154_remove_part_notes",
       "0155_move_pricing_models",
       "0156_upload_size_validator",
-      "0157_part_require_serial"
+      "0157_part_require_serial",
+      "0158_bomsnapshot"
     ],
     "plugin": [
       "0001_initial",

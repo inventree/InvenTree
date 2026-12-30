@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- [#13133](https://github.com/inventree/InvenTree/pull/13133) adds BOM snapshots, recording the BOM each time it is validated, and provides new API endpoints for accessing BOM snapshots.
+
 ### Changed
 
 ### Removed

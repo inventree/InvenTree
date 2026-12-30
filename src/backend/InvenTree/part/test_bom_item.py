@@ -1159,6 +1159,12 @@ class BomValidationPerformanceTest(TestCase):
         small = self.make_assembly('Small assembly', self.components[:3])
         large = self.make_assembly('Large assembly', self.components)
 
+        # Warm up any settings read during validation (created on first access),
+        # so that one-off setup queries are not counted against the first assembly
+        from common.settings import get_global_setting
+
+        get_global_setting('PART_BOM_SNAPSHOT')
+
         n_small = self.count_queries(small.validate_bom, None)
         n_large = self.count_queries(large.validate_bom, None)
 
