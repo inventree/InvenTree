@@ -66,12 +66,16 @@ function post(path: string, params: any, method = 'post') {
  * Attempt to login using username:password combination.
  * If login is successful, an API token will be returned.
  * This API token is used for any future API requests.
+ *
+ * @param redirect - The originally requested destination (router state),
+ *   carried through to the MFA page if a second factor is required
  */
 export async function doBasicLogin(
   username: string,
   password: string,
   navigate: NavigateFunction,
-  code?: string
+  code?: string,
+  redirect?: any
 ) {
   const { getHost } = useLocalState.getState();
   const { clearUserState, setAuthenticated, fetchUserState } =
@@ -204,10 +208,10 @@ export async function doBasicLogin(
           });
         }
       }
-      // No code or success - off to the mfa page
+      // No code or success - off to the mfa page, keeping the destination
       if (!loginDone) {
         success = true;
-        navigate('/mfa');
+        navigate('/mfa', { state: redirect });
       }
     }
   }

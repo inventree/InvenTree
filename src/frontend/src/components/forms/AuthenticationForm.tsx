@@ -66,9 +66,9 @@ export function AuthenticationForm() {
       doBasicLogin(
         classicForm.values.username,
         classicForm.values.password,
-
         navigate,
-        classicForm.values.code
+        classicForm.values.code,
+        location?.state
       )
         .then((success) => {
           setIsLoggingIn(false);
