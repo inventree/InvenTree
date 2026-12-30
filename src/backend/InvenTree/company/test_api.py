@@ -1,5 +1,6 @@
 """Unit testing for the company app API functions."""
 
+from datetime import timedelta
 from unittest import mock
 
 from django.contrib.contenttypes.models import ContentType
@@ -897,6 +898,61 @@ class SupplierPartTest(InvenTreeAPITestCase):
             )
 
         schedule.assert_not_called()
+        sp.refresh_from_db()
+        self.assertEqual(sp.available, 4321)
+
+        # Editing the available quantity again moves the update date forward,
+        # even if the value does not change
+        previous = sp.availability_updated
+        assert previous is not None
+        SupplierPart.objects.filter(pk=sp.pk).update(
+            availability_updated=previous - timedelta(days=7)
+        )
+
+        self.patch(
+            reverse('api-supplier-part-detail', kwargs={'pk': sp.pk}),
+            {'available': 4321},
+            expected_code=200,
+        )
+
+        sp.refresh_from_db()
+        self.assertGreaterEqual(sp.availability_updated, previous)
+
+        # Editing other fields does not change the update date
+        updated = sp.availability_updated
+        self.patch(
+            reverse('api-supplier-part-detail', kwargs={'pk': sp.pk}),
+            {'note': 'A new note'},
+            expected_code=200,
+        )
+        sp.refresh_from_db()
+        self.assertEqual(sp.availability_updated, updated)
+
+        # The list can be ordered by available quantity
+        url_list = reverse('api-supplier-part-list')
+        for sku, quantity in [('AV-1', 50), ('AV-2', 5), ('AV-3', 500)]:
+            self.post(
+                url_list,
+                {'part': 1, 'supplier': 2, 'SKU': sku, 'available': quantity},
+                expected_code=201,
+            )
+
+        for ordering, expected in [
+            ('available', ['AV-2', 'AV-1', 'AV-3']),
+            ('-available', ['AV-3', 'AV-1', 'AV-2']),
+        ]:
+            response = self.get(
+                url_list, {'supplier': 2, 'ordering': ordering}, expected_code=200
+            )
+            skus = [r['SKU'] for r in response.data if r['SKU'].startswith('AV-')]
+            self.assertEqual(skus, expected)
+
+        # A negative quantity is rejected
+        self.patch(
+            reverse('api-supplier-part-detail', kwargs={'pk': sp.pk}),
+            {'available': -1},
+            expected_code=400,
+        )
         sp.refresh_from_db()
         self.assertEqual(sp.available, 4321)
 

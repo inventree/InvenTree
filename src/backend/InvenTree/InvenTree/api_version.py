@@ -1,12 +1,12 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 617
+INVENTREE_API_VERSION = 618
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
 
-v617 -> 2026-12-28 : https://github.com/inventree/InvenTree/pull/13294
+v618 -> 2026-12-28 : https://github.com/inventree/InvenTree/pull/13294
     - Adds StockItemCostEntry and StockItemCost (summary) models to the "pricing" app
     - Access to these endpoints requires the "pricing" role, and the "stock" role (view to read, change to write)
     - Adds optional "pricing_detail" field to the StockItem API (requires the "pricing" view role)
@@ -20,6 +20,11 @@ v617 -> 2026-12-28 : https://github.com/inventree/InvenTree/pull/13294
     - The "source" and "source_data" fields of /api/pricing/stock-cost-entry/ are read-only - entries created via the API are always "manual" entries
     - Adds data export and import support for stock item cost entries ("stockitemcostentry" import model type, which requires the "pricing" add permission - or change, to update existing entries - and the "stock" change permission)
     - Adds the read-only "source_text" field (human readable label for the "source" field) to /api/pricing/stock-cost-entry/
+
+v617 -> 2026-12-30 : https://github.com/inventree/InvenTree/pull/13711
+    - Adds /api/supplier/update/<pk>/ endpoint: GET reports whether an active plugin can update the supplier part, POST starts the update in the background worker
+    - Adds "supplier-data" plugin mixin type
+    - The SupplierPart list API endpoint can be ordered by the "available" field
 
 v616 -> 2026-12-29 : https://github.com/inventree/InvenTree/pull/13666
     - Adds "require_serial" field to the Part API

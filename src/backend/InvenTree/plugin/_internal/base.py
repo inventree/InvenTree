@@ -80,6 +80,7 @@ class PluginMixinEnum(StringEnum):
     SETTINGS = 'settings'
     SETTINGS_CONTENT = 'settingscontent'
     SUPPLIER = 'supplier'
+    SUPPLIER_DATA = 'supplier-data'
     STATE_TRANSITION = 'statetransition'
     SUPPLIER_BARCODE = 'supplier-barcode'
     URLS = 'urls'

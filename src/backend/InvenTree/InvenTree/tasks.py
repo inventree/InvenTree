@@ -289,11 +289,24 @@ class TaskBatch:
     Entries are grouped by (taskname, group, force_async, retry, timeout), so that each
     distinct combination triggered within the batch is flushed via its own
     bulk_offload_task() call.
+
+    Identical calls (same task, group, options, args and kwargs) made within the batch
+    are only queued once, unless the caller passed check_duplicates=False.
     """
 
     def __init__(self):
         """Initialize an empty batch."""
         self.entries: dict[tuple, list] = defaultdict(list)
+        self.seen: dict[tuple, set] = defaultdict(set)
+
+    @staticmethod
+    def duplicate_key(
+        args: tuple, kwargs: dict, ignore_kwargs: Optional[Iterable[str]] = None
+    ) -> str:
+        """Return a key used to identify identical task calls within this batch."""
+        ignored = set(ignore_kwargs or [])
+        filtered = sorted((k, v) for k, v in kwargs.items() if k not in ignored)
+        return repr((args, filtered))
 
     def add(
         self,
@@ -304,16 +317,33 @@ class TaskBatch:
         kwargs: dict,
         retry: bool = True,
         timeout: Optional[int] = None,
+        check_duplicates: bool = True,
+        ignore_duplicate_kwargs: Optional[Iterable[str]] = None,
     ) -> None:
-        """Record a single offload_task() call against this batch."""
-        self.entries[taskname, group, force_async, retry, timeout].append((
-            args,
-            kwargs,
-        ))
+        """Record a single offload_task() call against this batch.
+
+        If check_duplicates is True, an identical call already recorded in this batch
+        means that this call is skipped (the earlier call is kept).
+        """
+        group_key = (taskname, group, force_async, retry, timeout)
+
+        if check_duplicates:
+            key = self.duplicate_key(args, kwargs, ignore_duplicate_kwargs)
+
+            if key in self.seen[group_key]:
+                logger.debug(
+                    "Skipping duplicate batched task '%s' (group '%s')", taskname, group
+                )
+                return
+
+            self.seen[group_key].add(key)
+
+        self.entries[group_key].append((args, kwargs))
 
     def flush(self) -> None:
         """Fire a bulk_offload_task() call for each (taskname, group, force_async, retry, timeout) group collected so far."""
         entries, self.entries = self.entries, defaultdict(list)
+        self.seen = defaultdict(set)
 
         for (
             taskname,
@@ -348,9 +378,9 @@ def batch_offload_tasks():
     immediately, if no transaction is active). If the transaction is instead rolled back, the
     queued calls are discarded, rather than being fired for a write that never happened.
 
-    Note: bulk_offload_task() does not perform duplicate-task checking, unlike offload_task()'s
-    default (check_duplicates=True) behavior - queued calls are never deduplicated, regardless
-    of the check_duplicates value passed to offload_task().
+    Note: Identical calls made within the batch are only queued once (unless check_duplicates=False
+    is passed to offload_task()). However, bulk_offload_task() does not check for matching tasks
+    which are *already* in the worker queue, unlike offload_task()'s default behavior.
 
     A batched offload_task() call always returns True immediately, rather than a task ID -
     the actual task ID is not known until the batch is flushed, possibly well after the
@@ -435,7 +465,17 @@ def offload_task(
         # A batch_offload_tasks() context is active - queue this task rather than
         # offloading it immediately (force_sync=True calls never reach this branch -
         # see batch_offload_tasks() for why they are excluded from batching)
-        batch.add(taskname, group, force_async, args, kwargs, retry, timeout)
+        batch.add(
+            taskname,
+            group,
+            force_async,
+            args,
+            kwargs,
+            retry,
+            timeout,
+            check_duplicates=check_duplicates,
+            ignore_duplicate_kwargs=ignore_duplicate_kwargs,
+        )
         return True
 
     from InvenTree.exceptions import log_error
