@@ -152,6 +152,34 @@ def backup_media_filename_template() -> str:
     )
 
 
+def cleanup_database_backups(
+    compressed: bool | None = None,
+    encrypted: bool | None = None,
+    keep_number: int | None = None,
+) -> None:
+    """Remove old database backup files, keeping the most recent ones.
+
+    The '--clean' flag of the django-dbbackup 'dbbackup' command filters the
+    files by the database connection key (e.g. 'default'), which does not
+    appear in InvenTree's backup filenames. That means it never removes any
+    database backup. This function runs the same cleanup without the
+    database filter.
+
+    Arguments:
+        compressed: Only consider compressed (True) or uncompressed (False) files (None = all)
+        encrypted: Only consider encrypted (True) or unencrypted (False) files (None = all)
+        keep_number: Number of files to keep (defaults to DBBACKUP_CLEANUP_KEEP)
+    """
+    from dbbackup.storage import get_storage
+
+    get_storage().clean_old_backups(
+        compressed=compressed,
+        encrypted=encrypted,
+        content_type='db',
+        keep_number=keep_number,
+    )
+
+
 # schema for backup metadata
 InvenTreeBackupMetadata = dict[str, str | int | bool | None]
 
