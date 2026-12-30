@@ -667,6 +667,83 @@ test('Login - MFA - TOTP Login', async ({ page }) => {
 });
 
 /*
+ * Regression test: a deep link visited while logged out must survive the MFA
+ * step of a password login, and not fall back to the home page.
+ */
+test('Login - MFA - Redirect on Login', async ({ page }) => {
+  await page.context().clearCookies();
+  await navigate(page, logoutUrl, { waitUntil: 'load' });
+  await page.waitForURL('**/web/login');
+
+  // Query parameters are part of the redirect target, and must be kept too
+  await navigate(page, 'settings/user/account?mfa-redirect=1', {
+    waitUntil: 'load'
+  });
+  await page.waitForURL('**/web/login');
+
+  await page.getByLabel('login-username').fill(mfauser.username);
+  await page.getByLabel('login-password').fill(mfauser.testcred);
+  await page.getByRole('button', { name: 'Log In' }).click();
+
+  await page.waitForURL('**/web/mfa');
+
+  await submitTotpCode(
+    page,
+    page.getByRole('textbox', { name: 'Authentication Code' }),
+    page.getByRole('button', { name: 'Log in' }),
+    page.getByRole('button', { name: 'navigation-menu' })
+  );
+
+  await page.waitForURL(/\/web\/settings\/user\/account\?mfa-redirect=1$/);
+  await page.getByRole('button', { name: 'action-menu-account' }).waitFor();
+});
+
+/*
+ * Logging in via URL parameters must hand an MFA user to the MFA page,
+ * and a failed attempt must return to the login form.
+ */
+test('Login - MFA - URL Parameter Login', async ({ page }) => {
+  await page.context().clearCookies();
+  await navigate(page, logoutUrl, { waitUntil: 'load' });
+  await page.waitForURL('**/web/login');
+
+  const params = new URLSearchParams({
+    login: mfauser.username,
+    password: mfauser.testcred
+  });
+  await navigate(page, `login?${params}`, { waitUntil: 'load' });
+  await page.waitForURL('**/web/mfa');
+
+  const codeInput = page.getByRole('textbox', { name: 'Authentication Code' });
+  await codeInput.waitFor();
+
+  // Stays on the MFA page, rather than being bounced elsewhere
+  await page.waitForLoadState('networkidle');
+  await expect(page).toHaveURL(/\/web\/mfa/);
+
+  await submitTotpCode(
+    page,
+    codeInput,
+    page.getByRole('button', { name: 'Log in' }),
+    page.getByRole('button', { name: 'navigation-menu' })
+  );
+  await page.waitForURL(/\/web(\/home)?$/);
+
+  // A failed attempt shows the login form again
+  await page.context().clearCookies();
+  await navigate(page, logoutUrl, { waitUntil: 'load' });
+  await page.waitForURL('**/web/login');
+
+  const badParams = new URLSearchParams({
+    login: mfauser.username,
+    password: 'not-the-password'
+  });
+  await navigate(page, `login?${badParams}`, { waitUntil: 'load' });
+  await page.getByLabel('login-username').waitFor();
+  await expect(page).toHaveURL(/\/web\/login/);
+});
+
+/*
  * Regression test: the default login pages provided by django-admin and DRF
  * only check the password, so they must not be able to log in an MFA user.
  *
