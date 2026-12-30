@@ -1164,7 +1164,14 @@ def run_backup():
 
     logger.info('Performing automated database backup task')
 
-    call_command('dbbackup', noinput=True, clean=True, compress=True, interactive=False)
+    call_command('dbbackup', noinput=True, compress=True, interactive=False)
+
+    # 'dbbackup --clean' never removes InvenTree database backups
+    # (it filters by database key, which is not in the filename)
+    from InvenTree.backup import cleanup_database_backups
+
+    cleanup_database_backups(compressed=True, encrypted=False)
+
     call_command(
         'mediabackup', noinput=True, clean=True, compress=True, interactive=False
     )

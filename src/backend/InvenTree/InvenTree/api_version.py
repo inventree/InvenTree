@@ -1,12 +1,12 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 614
+INVENTREE_API_VERSION = 616
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
 
-v614 -> 2026-12-28 : https://github.com/inventree/InvenTree/pull/13294
+v616 -> 2026-12-28 : https://github.com/inventree/InvenTree/pull/13294
     - Adds StockItemCostEntry and StockItemCost (summary) models to the "pricing" app
     - Access to these endpoints requires the "pricing" role, and the "stock" role (view to read, change to write)
     - Adds optional "pricing_detail" field to the StockItem API (requires the "pricing" view role)
@@ -20,6 +20,12 @@ v614 -> 2026-12-28 : https://github.com/inventree/InvenTree/pull/13294
     - The "source" and "source_data" fields of /api/pricing/stock-cost-entry/ are read-only - entries created via the API are always "manual" entries
     - Adds data export and import support for stock item cost entries ("stockitemcostentry" import model type, which requires the "pricing" add permission - or change, to update existing entries - and the "stock" change permission)
     - Adds the read-only "source_text" field (human readable label for the "source" field) to /api/pricing/stock-cost-entry/
+
+v615 -> 2026-12-29 : https://github.com/inventree/InvenTree/pull/13718
+    - Adds "throttled" status to the /api/admin/api-calls/ endpoint, for calls refused by a plugin's rate limit
+
+v614 -> 2026-12-29 : https://github.com/inventree/InvenTree/pull/13705
+    - Adds 'magic_link_enabled' field to the server info API endpoint
 
 v613 -> 2026-12-28 : https://github.com/inventree/InvenTree/pull/13640
     - Adds /api/admin/api-calls/ endpoint, listing calls made by plugins to external APIs (staff users with the admin role)

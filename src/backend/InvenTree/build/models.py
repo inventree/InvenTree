@@ -1294,6 +1294,8 @@ class Build(
                     ):
                         allocations.extend(new_allocations)
 
+            allocations = self.limit_allocations_to_available_stock(allocations)
+
             # Generate stock allocations
             BuildItem.objects.bulk_create(allocations, batch_size=250)
             record_allocations_created(allocations, actor=user)
@@ -1869,6 +1871,11 @@ class Build(
         Arguments:
             item_type: The type of BuildItem to allocate (default = untracked)
         """
+        # Lock this build's database row, so that auto-allocation runs against this build
+        # are serialized against each other (and against manual allocation requests,
+        # which lock the same row) - line allocated quantities read below are current
+        Build.objects.select_for_update().get(pk=self.pk)
+
         if item_type in [self.BuildItemTypes.UNTRACKED, self.BuildItemTypes.ALL]:
             self.auto_allocate_untracked_stock(**kwargs)
 
@@ -1983,6 +1990,38 @@ class Build(
 
         return allocations
 
+    @staticmethod
+    def limit_allocations_to_available_stock(allocations: list) -> list:
+        """Restrict a list of (unsaved) BuildItem objects to the stock actually available.
+
+        The referenced StockItem rows are locked, and each allocation is reduced
+        (or dropped) so that no stock item is allocated beyond its unallocated quantity,
+        taking into account both existing allocations and earlier items in the list.
+
+        Note: Must be called from within a database transaction.
+        """
+        if not allocations:
+            return allocations
+
+        available_by_pk = stock.models.StockItem.lock_for_allocation([
+            item.stock_item for item in allocations
+        ])
+
+        result = []
+
+        for item in allocations:
+            available = available_by_pk.get(item.stock_item.pk, 0)
+            quantity = min(item.quantity, available)
+
+            if quantity <= 0:
+                continue
+
+            available_by_pk[item.stock_item.pk] = available - quantity
+            item.quantity = quantity
+            result.append(item)
+
+        return result
+
     def auto_allocate_tracked_stock(self, **kwargs):
         """Automatically allocate tracked stock items against serialized build outputs.
 
@@ -1998,6 +2037,8 @@ class Build(
         # Select only "tracked" line items
         for output in self.incomplete_outputs.all():
             new_items.extend(self.auto_allocate_tracked_output(output, **kwargs))
+
+        new_items = self.limit_allocations_to_available_stock(new_items)
 
         # Bulk-create the new BuildItem objects
         BuildItem.objects.bulk_create(new_items, batch_size=250)
@@ -2194,9 +2235,11 @@ class Build(
 
             line_data.append((line_item, unallocated_quantity, available_stock))
 
-        # Bulk-resolve the outstanding allocated quantity for every candidate stock item
-        # identified above, in a fixed number of queries rather than 3 queries per item.
-        allocated_by_pk = stock.models.StockItem.bulk_allocation_count(
+        # Lock every candidate stock item, and resolve the quantity of each which is
+        # (still) available, in a fixed number of queries rather than 3 queries per item.
+        # Locking serializes against any concurrent allocation request (against this or
+        # another order) touching the same stock items.
+        available_by_pk = stock.models.StockItem.lock_for_allocation(
             candidate_stock.values()
         )
 
@@ -2207,12 +2250,14 @@ class Build(
             # "interchangeable" and we don't care where we take stock from
             for stock_item in available_stock:
                 # How much of the stock item is "available" for allocation?
-                stock_unallocated = max(
-                    stock_item.quantity - allocated_by_pk.get(stock_item.pk, 0), 0
-                )
+                stock_unallocated = available_by_pk.get(stock_item.pk, 0)
                 quantity = min(unallocated_quantity, stock_unallocated)
 
                 if quantity > 0:
+                    # Deduct from the available quantity, so that lines sharing
+                    # a stock item cannot both claim the same quantity
+                    available_by_pk[stock_item.pk] = stock_unallocated - quantity
+
                     try:
                         new_items.append(
                             BuildItem(

@@ -17,7 +17,8 @@ export const API_CALL_SETTINGS_KEYS = [
   'API_CALL_BODY_LOGGING',
   'API_CALL_MAX_BODY_SIZE',
   'API_CALL_RETENTION_DAYS',
-  'API_CALL_ERROR_THRESHOLD'
+  'API_CALL_ERROR_THRESHOLD',
+  'API_CALL_RATE_LIMIT'
 ];
 
 export default function ApiCallManagementPanel() {

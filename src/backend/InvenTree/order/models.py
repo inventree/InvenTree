@@ -1779,9 +1779,19 @@ class SalesOrder(SalesOrderFeatureMixin, AuditedOrderMixin, TotalPriceMixin, Ord
 
         new_allocations = []
 
+        # Lock this order's row, so that auto-allocation runs against this order are
+        # serialized against each other (and against manual allocation requests,
+        # which lock the same row) - line allocated quantities read below are current
+        SalesOrder.objects.select_for_update().get(pk=self.pk)
+
         lines = self.lines.all()
         if line_ids:
             lines = lines.filter(pk__in=line_ids)
+
+        # First pass: resolve the outstanding quantity and candidate stock items for each line.
+        # Stock availability is resolved afterwards, once the candidate rows are locked.
+        line_data = []
+        candidate_stock = {}
 
         for line_item in lines:
             if not line_item.part:
@@ -1839,18 +1849,33 @@ class SalesOrder(SalesOrderFeatureMixin, AuditedOrderMixin, TotalPriceMixin, Ord
                 'filter_sales_order_allocation', line_item, available_stock, **kwargs
             )
 
-            stock_count = len(available_stock)
+            available_stock = list(available_stock)
 
-            if stock_count == 0:
+            if len(available_stock) == 0:
                 continue
 
-            if not interchangeable and stock_count > 1:
+            for stock_item in available_stock:
+                candidate_stock[stock_item.pk] = stock_item
+
+            line_data.append((line_item, unallocated, available_stock))
+
+        # Lock every candidate StockItem, and resolve the quantity of each which is
+        # (still) available. This serializes against any concurrent allocation request
+        # (against this or another order) touching the same stock items.
+        available_by_pk = stock.models.StockItem.lock_for_allocation(
+            candidate_stock.values()
+        )
+
+        # Second pass: allocate against the locked availability, deducting each new
+        # allocation so that lines sharing a stock item cannot both claim it.
+        for line_item, unallocated, available_stock in line_data:
+            if not interchangeable and len(available_stock) > 1:
                 # Only allocate when a single item can fully cover the requirement.
                 single = next(
                     (
                         s
                         for s in available_stock
-                        if s.unallocated_quantity() >= unallocated
+                        if available_by_pk.get(s.pk, 0) >= unallocated
                     ),
                     None,
                 )
@@ -1859,12 +1884,13 @@ class SalesOrder(SalesOrderFeatureMixin, AuditedOrderMixin, TotalPriceMixin, Ord
                 available_stock = [single]
 
             for stock_item in available_stock:
-                available_qty = stock_item.unallocated_quantity()
+                available_qty = available_by_pk.get(stock_item.pk, 0)
 
                 if available_qty <= 0:
                     continue
 
                 quantity = min(unallocated, available_qty)
+                available_by_pk[stock_item.pk] = available_qty - quantity
 
                 new_allocations.append(
                     SalesOrderAllocation(

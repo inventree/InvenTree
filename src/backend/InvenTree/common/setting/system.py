@@ -118,6 +118,13 @@ def barcode_plugins() -> list:
     ]
 
 
+def validate_api_rate_limit(value):
+    """Validate the API_CALL_RATE_LIMIT setting (a comma separated list of rate limits)."""
+    from plugin.base.integration.api.ratelimit import validate_rate_limit_setting
+
+    validate_rate_limit_setting(value)
+
+
 def default_uuid4() -> str:
     """Return a default UUID4 value."""
     return str(uuid.uuid4())
@@ -654,6 +661,14 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
         ),
         'default': 5,
         'validator': [int, MinValueValidator(0)],
+    },
+    'API_CALL_RATE_LIMIT': {
+        'name': _('API Call Rate Limit'),
+        'description': _(
+            'Maximum rate of calls each plugin can make to external APIs, e.g. "120/minute, 1000/day" (leave blank for no limit). A plugin can set a lower limit.'
+        ),
+        'default': '120/minute, 1000/day',
+        'validator': validate_api_rate_limit,
     },
     'PROJECT_CODES_ENABLED': {
         'name': _('Enable project codes'),

@@ -241,6 +241,7 @@ class InfoApiSerializer(serializers.Serializer):
         sso_registration = serializers.BooleanField()
         registration_enabled = serializers.BooleanField()
         password_forgotten_enabled = serializers.BooleanField()
+        magic_link_enabled = serializers.BooleanField()
 
     class CustomizeSerializer(serializers.Serializer):
         """Serializer for customize field."""
@@ -367,6 +368,7 @@ class InfoView(APIView):
                 'password_forgotten_enabled': get_global_setting(
                     'LOGIN_ENABLE_PWD_FORGOT'
                 ),
+                'magic_link_enabled': settings.MAGIC_LINK_ENABLED,
             },
             'system_state': {
                 'cors_allow_all': settings.CORS_ALLOW_ALL_ORIGINS,

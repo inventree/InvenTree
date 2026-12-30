@@ -405,6 +405,58 @@ class CommandTestCase(TestCase):
             'INVE-W13: Backup being restored is over 120 days old', str(cm[1])
         )
 
+    def test_cleanup_database_backups(self):
+        """Old database backups are removed, and other files are left alone.
+
+        'dbbackup --clean' filters by database key ('default'), which is not
+        part of InvenTree's backup filenames, so it never removed anything.
+        """
+        import tempfile
+        from unittest import mock
+
+        import dbbackup.settings
+
+        with tempfile.TemporaryDirectory() as tmp:
+            backup_dir = Path(tmp)
+
+            db_files = [
+                f'InvenTree-db-2026-01-{day:02d}-020000.sqlite3.gz'
+                for day in range(1, 16)
+            ]
+            media_files = [
+                f'InvenTree-media-2026-01-{day:02d}-020000.tar.gz'
+                for day in range(1, 16)
+            ]
+            # Uncompressed and encrypted backups are not matched by the filter
+            other_files = [
+                'InvenTree-db-2025-01-01-020000.sqlite3',
+                'InvenTree-db-2025-01-02-020000.sqlite3.gz.gpg',
+            ]
+
+            for name in [*db_files, *media_files, *other_files]:
+                backup_dir.joinpath(name).write_text('x')
+                backup_dir.joinpath(f'{name}.metadata').write_text('{}')
+
+            with (
+                mock.patch.object(
+                    dbbackup.settings, 'STORAGE_OPTIONS', {'location': tmp}
+                ),
+                mock.patch.object(dbbackup.settings, 'CLEANUP_KEEP', 10),
+            ):
+                call_command('cleanbackups', compress=True)
+
+            remaining = {p.name for p in backup_dir.iterdir()}
+
+            # Newest 10 compressed DB backups kept, oldest 5 removed
+            for name in db_files[5:]:
+                self.assertIn(name, remaining)
+            for name in db_files[:5]:
+                self.assertNotIn(name, remaining)
+
+            # Media and non-matching DB backups are untouched
+            for name in [*media_files, *other_files]:
+                self.assertIn(name, remaining)
+
     def test_backup_command_e2e(self):
         """Test the backup command."""
         # we only test on sqlite, the environment in which we also run coverage

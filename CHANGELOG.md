@@ -5,7 +5,7 @@ All major notable changes to this project will be documented in this file (start
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased - xxxx-xx-xx
+## UNRELEASED - xxxx-xx-xx
 
 ### Breaking Changes
 
@@ -19,6 +19,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#13294](https://github.com/inventree/InvenTree/pull/13294) changes how costs are allocated when disassembling a stock item. Components without an explicit unit cost share the remaining cost of the disassembled item (less explicit unit costs, and the cost of any installed items, which keep their own costs), weighted by part pricing - but only if pricing data is available for every such component. Otherwise no cost is recorded for them (previously, the cost was split evenly per unit). The disassembly form explains which case applies.
 - [#13294](https://github.com/inventree/InvenTree/pull/13294) receiving a purchase order line item with **no price, or a price of zero**, does not record any cost against the received stock items - they have no unit cost (rather than a zero cost). Such items are excluded from the stock-based purchase cost of the part, and are valued using part pricing (in stocktake and the "Stock Value" column). If the items were genuinely free, add a zero-value cost entry to them manually.
 - [#13294](https://github.com/inventree/InvenTree/pull/13294) changes the "Stock Value" column of the stock item table. The value is now calculated from the unit cost of the stock item (in the default currency, shown as a range for estimated costs), rather than from the purchase price (in the purchase currency). Part pricing is used for stock items with no cost entries, or with an **incomplete** unit cost (one or more costs could not be converted to the default currency - the unit cost and stock value are then marked as "Incomplete"). Stocktake values stock items in the same way.
+
+### Added
+
+### Changed
+
+### Removed
+
+## 1.8.0 - 2026-12-29
+
+### Breaking Changes
+
+- [#13718](https://github.com/inventree/InvenTree/pull/13718) Calls made by plugins to external APIs (using the `APICallMixin`) are now rate limited by default: each plugin can make at most 120 calls per minute, and 1000 calls per day. Calls over the limit raise `ApiThrottledError`, without sending a request. Plugins which need to make more calls require an administrator to raise (or clear) the new *API Call Rate Limit* global setting.
 - [#13640](https://github.com/inventree/InvenTree/pull/13640) The `APICallMixin` plugin class refuses calls to private, loopback and link-local network addresses (raising `ApiBlockedError`, a subclass of `requests.ConnectionError`). Plugins which call an API on the local network must set `API_ALLOW_PRIVATE_NETWORK = True`, or pass `allow_private=True` to `api_call`. Values passed via `url_args` are now URL-encoded (commas and `%` are kept as-is).
 - [#13594](https://github.com/inventree/InvenTree/pull/13594) Removes the `NavigationMixin` plugin class (and the `navigation` mixin type), which has had no effect since the legacy user interface was removed. Plugins which import `NavigationMixin` will fail to load - remove the mixin (and the `NAVIGATION`, `NAVIGATION_TAB_NAME` and `NAVIGATION_TAB_ICON` attributes) from the plugin class. To add custom navigation items to the user interface, use the `get_ui_navigation_items` method of the `UserInterfaceMixin` instead.
 - [#13271](https://github.com/inventree/InvenTree/pull/13271) makes a number of API fields read-only, as they are managed by dedicated endpoints and must not be edited directly: `consumed` (BuildLine), `received_date` (ReturnOrderLineItem), `barcode_hash` (ManufacturerPart, SalesOrderShipment), `issue_date` (SalesOrder, ReturnOrder, TransferOrder) and `complete_date` (ReturnOrder, TransferOrder). Values provided for these fields are now ignored.
@@ -71,6 +83,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#13511](https://github.com/inventree/InvenTree/pull/13511) Adds the `ModelFeatureToggleMixin` class, which allows plugin models to declare the role (`FEATURE_ROLE`) or global setting (`FEATURE_SETTING`) which controls whether the associated features are displayed in the user interface. This does not restrict access to the API.
 - [#13646](https://github.com/inventree/InvenTree/pull/13646) Adds the `invoke setup` command, which performs the first-time setup of a bare metal installation.
 - [#13199](https://github.com/inventree/InvenTree/pull/13199) Adds selection-aware plugin actions to table headers through `UserInterfaceMixin.get_ui_table_actions`.
+- [#XXXXX](https://github.com/inventree/InvenTree/pull/XXXXX) The `APICallMixin` plugin class supports rate limits (`API_RATE_LIMITS`, e.g. `['120/minute', '1000/day']`, or the `get_api_rate_limits` method), enforced across all server processes. The new *API Call Rate Limit* global setting sets a maximum rate, applied to each plugin separately: a plugin can set a lower rate, but not a higher one. Calls over a limit raise `ApiThrottledError` without sending a request, and are recorded with the new `throttled` status. A plugin with rate limits also pauses its calls when the API responds with `429 Too Many Requests` and a `Retry-After` header.
 
 ### Changed
 
