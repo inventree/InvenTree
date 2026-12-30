@@ -8,6 +8,7 @@ import { UserRoles } from '@lib/enums/Roles';
 import { apiUrl } from '@lib/functions/Api';
 import { TagsList } from '@lib/index';
 
+import { AttachmentDetailsTable } from '../../components/details/AttachmentDetailsTable';
 import {
   type DetailsField,
   DetailsTable
@@ -187,6 +188,12 @@ export function SalesOrderShipmentDetailsPanel({
         { fields: br, item: data },
         parametersTable
       ]}
+      extra={
+        <AttachmentDetailsTable
+          model_type={ModelType.salesordershipment}
+          model_id={instance.pk}
+        />
+      }
     >
       <Stack gap='xs'>
         <Grid grow>

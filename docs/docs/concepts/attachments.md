@@ -17,6 +17,10 @@ Any model which supports attachments will have an "Attachments" tab on its detai
 
 {{ image("concepts/attachments-tab.png", "Order Attachments Example") }}
 
+### Details Panel
+
+If an object has any attachments, they are also listed in a read-only *Attachments* table on the details panel for that object. Click on a file name to preview the file (if a preview is available), or on a link to open it in a new browser tab. To add, edit or delete attachments, use the [attachments tab](#attachments-tab).
+
 ## Attachments Types
 
 The following types of attachments are supported:

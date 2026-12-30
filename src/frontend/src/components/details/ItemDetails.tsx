@@ -6,10 +6,21 @@ import { DetailsTable, type DetailsTableProps } from './Details';
 
 export type { DetailsTableProps };
 
+/**
+ * Grid layout for the details of a single item
+ *
+ * @param children - Content to display before the tables
+ * @param tables - Tables of item details (tables without visible fields are skipped)
+ * @param extra - Additional content to display after the tables
+ */
 export function ItemDetailsGrid({
   children,
-  tables
-}: React.PropsWithChildren<{ tables?: DetailsTableProps[] }>) {
+  tables,
+  extra
+}: React.PropsWithChildren<{
+  tables?: DetailsTableProps[];
+  extra?: React.ReactNode;
+}>) {
   const visibleTables = useMemo(
     () => tables?.filter((t) => t.fields.some((f) => !f.hidden)) ?? [],
     [tables]
@@ -30,6 +41,7 @@ export function ItemDetailsGrid({
             {...props}
           />
         ))}
+        {extra}
       </SimpleGrid>
     </Paper>
   );
