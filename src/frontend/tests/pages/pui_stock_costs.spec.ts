@@ -7,6 +7,7 @@ import {
   clearTableFilters,
   clearTableSearch,
   clickOnRowMenu,
+  getDetailsItem,
   getRowFromCell,
   loadTab,
   navigate,
@@ -142,18 +143,19 @@ const checkCostSummary = async (
 ) => {
   await loadTab(page, 'Stock Details');
 
+  // Wait for the panel to load, so that a missing cost is not just a missing panel
+  await getDetailsItem(page, 'Last Updated').waitFor();
+
   for (const [label, value] of [
     ['Unit Cost', unitCost],
     ['Total Cost', totalCost]
   ]) {
-    const row = page.getByRole('row').filter({
-      has: page.getByRole('cell', { name: label!, exact: true })
-    });
+    const item = getDetailsItem(page, label!);
 
     if (value === null) {
-      await expect(row).toHaveCount(0);
+      await expect(item).toHaveCount(0);
     } else {
-      await expect(row).toContainText(value);
+      await expect(item).toContainText(value);
     }
   }
 };
@@ -559,11 +561,7 @@ test('Stock Costs - Unconverted Costs', async ({ browser }) => {
 
     // The summary only includes the converted cost, and is marked as incomplete
     await checkCostSummary(page, '$5', '$455');
-    await expect(
-      page.getByRole('row').filter({
-        has: page.getByRole('cell', { name: 'Unit Cost', exact: true })
-      })
-    ).toContainText('Incomplete');
+    await expect(getDetailsItem(page, 'Unit Cost')).toContainText('Incomplete');
 
     await loadTab(page, 'Item Costs');
 
