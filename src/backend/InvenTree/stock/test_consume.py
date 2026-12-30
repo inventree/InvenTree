@@ -1,11 +1,16 @@
 """Unit tests for the generic stock consumption workflow (stock.consume)."""
 
+import importlib
+import importlib.util
+import json
 from decimal import Decimal
-from unittest import mock
+from unittest import SkipTest, mock
 
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
+from django.core.serializers import deserialize
 from django.db import connection
+from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 
 from build.models import Build, generate_next_build_reference
@@ -13,6 +18,7 @@ from build.status_codes import BuildStatus
 from common.models import InvenTreeCustomUserStateModel
 from company.models import Company
 from generic.models.modelmixins import ConsumedStockPolicy, StockConsumerMixin
+from InvenTree.config import get_root_dir
 from order.models import SalesOrder, TransferOrder
 from part.models import Part
 from stock.consume import ConsumeRequest, consume_stock, release_stock
@@ -343,7 +349,7 @@ class ConsumeStockTest(ConsumptionTestBase):
         )
 
     def test_query_count(self):
-        """Apart from the per-entry audit setting check, the query count is constant."""
+        """Stock is consumed in batches, without a query for each item."""
 
         def count(n):
             part = Part.objects.create(name=f'Bulk {n}', component=True)
@@ -363,12 +369,9 @@ class ConsumeStockTest(ConsumptionTestBase):
                 self.build.get_consumed_stock().filter(part=part).count(), n
             )
 
-            # Known per-entry query: the AUDIT_LOG_ENABLED setting (audit.signals)
-            return len([
-                q for q in ctx.captured_queries if 'AUDIT_LOG_ENABLED' not in q['sql']
-            ])
+            return ctx
 
-        self.assertEqual(count(20), count(200))
+        self.assert_batched(count, 20, 200)
 
 
 class ReleaseStockTest(ConsumptionTestBase):
@@ -710,3 +713,101 @@ class ConsumptionPathTest(ConsumptionTestBase):
         child.refresh_from_db()
         self.assertTrue(child.is_consumed)
         self.assertIn(child, parent.get_consumed_stock())
+
+
+class LegacyImportTest(TestCase):
+    """Tests for importing stock records which use the legacy "consumed" fields.
+
+    Conversion is performed by the 'import-records' command, in the root tasks.py file.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        """Load the root tasks.py file."""
+        super().setUpClass()
+
+        tasks_file = get_root_dir().joinpath('tasks.py')
+
+        if not tasks_file.exists():
+            raise SkipTest('tasks.py is not available')
+
+        spec = importlib.util.spec_from_file_location(
+            'inventree_root_tasks', tasks_file
+        )
+        cls.tasks = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.tasks)
+
+    def convert(self, **fields):
+        """Convert a stock item record, and return (converted, fields)."""
+        entry = {'model': 'stock.stockitem', 'pk': 1, 'fields': fields}
+        return self.tasks.convert_legacy_stock_record(entry), entry['fields']
+
+    def test_rules_match_migration(self):
+        """The import rules must match those used by the data migration."""
+        migration = importlib.import_module('stock.migrations.0135_migrate_consumed_by')
+
+        self.assertEqual(
+            [(field, *model) for field, model in self.tasks.LEGACY_STOCK_CONSUMERS],
+            migration.CONSUMER_RULES,
+        )
+
+    def test_convert(self):
+        """Each legacy field is converted, in order of precedence."""
+        legacy = {'belongs_to': 1, 'sales_order': 2, 'consumed_by': 3, 'customer': 4}
+
+        # Remove the highest precedence field each time
+        for field, model_type in self.tasks.LEGACY_STOCK_CONSUMERS:
+            converted, fields = self.convert(quantity=5, **legacy)
+
+            self.assertTrue(converted)
+            self.assertEqual(
+                fields,
+                {
+                    'quantity': 5,
+                    'consumed_by_model_type': model_type,
+                    'consumed_by_model_id': legacy[field],
+                },
+            )
+
+            legacy[field] = None
+
+        # No consumer: the legacy fields are removed
+        converted, fields = self.convert(quantity=5, **legacy)
+        self.assertFalse(converted)
+        self.assertEqual(fields, {'quantity': 5})
+
+    def test_current_format(self):
+        """Records which already use the generic reference are not changed."""
+        current = {
+            'consumed_by_model_type': ['build', 'build'],
+            'consumed_by_model_id': 7,
+        }
+
+        converted, fields = self.convert(**current)
+        self.assertFalse(converted)
+        self.assertEqual(fields, current)
+
+    def test_load(self):
+        """A converted record can be loaded into the database."""
+        part = Part.objects.create(name='Legacy', description='Legacy import part')
+
+        entry = {
+            'model': 'stock.stockitem',
+            'pk': 98765,
+            'fields': {
+                'part': part.pk,
+                'quantity': 1,
+                'consumed_by': 42,
+                'customer': None,
+            },
+        }
+
+        self.assertTrue(self.tasks.convert_legacy_stock_record(entry))
+
+        for obj in deserialize('json', json.dumps([entry])):
+            obj.save()
+
+        item = StockItem.objects.get(pk=98765)
+        self.assertEqual(item.consumed_by_model_type.model, 'build')
+        self.assertEqual(item.consumed_by_model_id, 42)
+        self.assertFalse(StockItem.objects.filter(StockItem.IN_STOCK_FILTER, pk=98765))

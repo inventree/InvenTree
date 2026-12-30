@@ -1745,6 +1745,46 @@ def validate_import_metadata(
     return valid
 
 
+# Legacy "consumed" fields on the StockItem model, and the consumer model each one refers to.
+# Listed in order of precedence - must match stock migration 0135_migrate_consumed_by
+LEGACY_STOCK_CONSUMERS = [
+    ('belongs_to', ['stock', 'stockitem']),
+    ('sales_order', ['order', 'salesorder']),
+    ('consumed_by', ['build', 'build']),
+    ('customer', ['company', 'company']),
+]
+
+
+def convert_legacy_stock_record(entry: dict) -> bool:
+    """Convert a stock item record which uses the legacy "consumed" fields.
+
+    Data files exported before stock migration 0136 are loaded *after* migrations have run,
+    so the data migration never sees them. The legacy fields must be converted here:
+
+    - 'consumed_by' is now a generic reference, and cannot be loaded from an integer value
+    - The other fields no longer exist, and would be discarded by --ignore-nonexistent,
+      which would incorrectly return consumed items to stock
+
+    Arguments:
+        entry: The serialized stock item record (modified in place)
+
+    Returns:
+        True if a legacy consumer reference was converted
+    """
+    fields = entry['fields']
+    converted = False
+
+    for field, model_type in LEGACY_STOCK_CONSUMERS:
+        value = fields.pop(field, None)
+
+        if value is not None and fields.get('consumed_by_model_type') is None:
+            fields['consumed_by_model_type'] = model_type
+            fields['consumed_by_model_id'] = value
+            converted = True
+
+    return converted
+
+
 @task(
     help={
         'filename': 'Input filename',
@@ -1869,6 +1909,9 @@ def import_records(
 
         manage(c, cmd, pty=True, verbose=verbose)
 
+    # Number of stock items converted from the legacy "consumed" fields
+    legacy_stock_count = 0
+
     # Iterate through each entry in the provided data file, and separate out into different categories based on the model type
     for entry in data:
         # Metadata needs to be extracted first
@@ -1899,6 +1942,10 @@ def import_records(
             if model == 'auth.user':
                 entry['fields']['user_permissions'] = []
 
+            # Convert any legacy "consumed" fields on stock items
+            if model == 'stock.stockitem' and convert_legacy_stock_record(entry):
+                legacy_stock_count += 1
+
             # Handle certain model types separately, to ensure they are loaded in the correct order
             if model.startswith(('auth.', 'users.')):
                 auth_data.append(entry)
@@ -1920,6 +1967,9 @@ def import_records(
         warning(
             f"Skipping {count} '{model}' records - app is not installed (--exclude-plugins)"
         )
+
+    if legacy_stock_count:
+        info(f'Converted {legacy_stock_count} stock items from legacy consumed fields')
 
     # Check the metadata associated with the imported data
     # Do not validate the 'apps' list yet - as the plugins have not yet been loaded

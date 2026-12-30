@@ -101,6 +101,31 @@ class ConsumptionTestBase(InvenTreeTestCase):
 
     fixtures = ['users']
 
+    def assert_batched(self, run, small: int, large: int):
+        """Check that an operation does not perform a query for each item.
+
+        Settings lookups are ignored: writing an audit entry reads settings, which
+        only reach the database if they are not cached.
+
+        A small increase is allowed, as some databases (e.g. SQLite) limit the
+        number of parameters, and so large inserts are split into multiple queries.
+
+        Arguments:
+            run: Function which processes n items, and returns the captured queries
+            small: The smaller number of items
+            large: The larger number of items
+        """
+
+        def count(n):
+            return len([
+                q
+                for q in run(n).captured_queries
+                if 'common_inventreesetting' not in q['sql']
+            ])
+
+        increase = count(large) - count(small)
+        self.assertLess(increase, (large - small) / 5)
+
     @classmethod
     def setUpTestData(cls):
         """Create parts, locations, a build order and a sales order."""
@@ -645,13 +670,10 @@ class TransferOrderConsumptionTest(ConsumptionTestBase):
             self.assertEqual(line.transferred, n)
             self.assertEqual(order.get_consumed_stock().count(), n)
 
-            # Known per-entry query: the AUDIT_LOG_ENABLED setting (audit.signals)
-            return len([
-                q for q in ctx.captured_queries if 'AUDIT_LOG_ENABLED' not in q['sql']
-            ])
+            return ctx
 
         count(2)  # Populate any caches
-        self.assertEqual(count(10), count(60))
+        self.assert_batched(count, 10, 60)
 
 
 class CustomerAssignmentTest(ConsumptionTestBase):
@@ -893,24 +915,10 @@ class DeleteConsumerTest(ConsumptionTestBase):
 
 
 class ConsumptionQueryCountTest(ConsumptionTestBase):
-    """Query-count ceilings for the batched consume paths.
+    """The batched consume paths do not perform a query for each stock item.
 
-    Keyed by the number of stock items consumed (half split, half consumed whole).
-    Pre-refactor baseline (2026-11-24): build {50: 97, 500: 776}, shipment {50: 131, 500: 1031}.
-
-    Since the cutover to stock.consume.consume_stock() (phase 3):
-    - Build consumption has a small constant overhead (+4 or +5: the consume_stock()
-      savepoint, re-reading the locked items, the consumer ContentType)
-    - Shipments no longer load the StockLocation of each split source item
-
-    The counts are still NOT constant: the AUDIT_LOG_ENABLED setting is read once per
-    audit event (audit.signals, ~1.5 x N; not cached outside a request without a
-    global cache). Once removed, replace the ceilings with a constant-count assertion.
+    Half of the stock items are split, and half are consumed whole.
     """
-
-    # Measured (phase 3 cutover, 2026-11-24): {N: queries}
-    BUILD_QUERY_CEILING = {50: 102, 500: 780}
-    SHIPMENT_QUERY_CEILING = {50: 110, 500: 785}
 
     def make_stock(self, n) -> list[StockItem]:
         """Create n stock items; every 2nd one is consumed whole, the others split."""
@@ -921,8 +929,8 @@ class ConsumptionQueryCountTest(ConsumptionTestBase):
         ])
         return list(StockItem.objects.filter(part=part).order_by('pk'))
 
-    def build_queries(self, n) -> int:
-        """Return the number of queries to consume n build allocations."""
+    def build_queries(self, n) -> CaptureQueriesContext:
+        """Return the queries performed to consume n build allocations."""
         items = self.make_stock(n)
         part = items[0].part
         BomItem.objects.create(part=self.assembly, sub_part=part, quantity=1)
@@ -953,10 +961,10 @@ class ConsumptionQueryCountTest(ConsumptionTestBase):
             n,
         )
 
-        return len(ctx.captured_queries)
+        return ctx
 
-    def shipment_queries(self, n) -> int:
-        """Return the number of queries to ship n sales order allocations."""
+    def shipment_queries(self, n) -> CaptureQueriesContext:
+        """Return the queries performed to ship n sales order allocations."""
         items = self.make_stock(n)
         part = items[0].part
 
@@ -983,14 +991,12 @@ class ConsumptionQueryCountTest(ConsumptionTestBase):
             n,
         )
 
-        return len(ctx.captured_queries)
+        return ctx
 
     def test_build_query_count(self):
-        """Build consumption does not exceed the pre-refactor query count."""
-        for n, ceiling in self.BUILD_QUERY_CEILING.items():
-            self.assertLessEqual(self.build_queries(n), ceiling, f'N={n}')
+        """Build consumption is batched."""
+        self.assert_batched(self.build_queries, 50, 500)
 
     def test_shipment_query_count(self):
-        """Shipment completion does not exceed the pre-refactor query count."""
-        for n, ceiling in self.SHIPMENT_QUERY_CEILING.items():
-            self.assertLessEqual(self.shipment_queries(n), ceiling, f'N={n}')
+        """Shipment completion is batched."""
+        self.assert_batched(self.shipment_queries, 50, 500)
