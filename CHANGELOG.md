@@ -22,7 +22,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- [#13294](https://github.com/inventree/InvenTree/pull/13294) adds stock item cost tracking. Each stock item can carry any number of per-unit cost entries (purchase, landed, fees, material, manufacturing, adjustment, other), with an optional min/max range (for estimated costs), which are summed into a cached unit cost for the stock item. Costs are recorded automatically when receiving purchase orders, and carried across when stock is split, serialized, duplicated, consumed, shipped, merged or disassembled. Existing stock item purchase prices are migrated to "legacy" cost entries. An "Item Costs" panel and a "Unit Cost" overview are shown on the stock item page for users with the "pricing" role.
+- [#13294](https://github.com/inventree/InvenTree/pull/13294) adds the "has_unit_cost" and "incomplete_cost" filters, and the "unit_cost" ordering option, to the StockItem API (available to users with the "pricing" view role).
+- [#13294](https://github.com/inventree/InvenTree/pull/13294) adds import and export of stock item cost entries. Costs can be imported from a file via the "Item Costs" panel of a stock item (against that stock item), or via the Admin Center (for any stock items). Imported costs are recorded as "manual" entries, attributed to the importing user. Importing requires the "pricing" add permission (or "pricing" change, to update existing entries) and the "stock" change permission.
+
 ### Changed
+
+- [#13294](https://github.com/inventree/InvenTree/pull/13294) when stock item pricing is enabled, the purchase cost of a part is now calculated from the "purchase" cost entries of its stock items. The "Stock Item Pricing Age" setting now applies to the date the cost was recorded, rather than the date the stock item was last updated.
+- [#13294](https://github.com/inventree/InvenTree/pull/13294) stocktake now values stock items using their recorded unit cost.
 
 ### Removed
 
@@ -53,9 +60,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- [#13294](https://github.com/inventree/InvenTree/pull/13294) adds stock item cost tracking. Each stock item can carry any number of per-unit cost entries (purchase, landed, fees, material, manufacturing, adjustment, other), with an optional min/max range (for estimated costs), which are summed into a cached unit cost for the stock item. Costs are recorded automatically when receiving purchase orders, and carried across when stock is split, serialized, duplicated, consumed, shipped, merged or disassembled. Existing stock item purchase prices are migrated to "legacy" cost entries. An "Item Costs" panel and a "Unit Cost" overview are shown on the stock item page for users with the "pricing" role.
-- [#13294](https://github.com/inventree/InvenTree/pull/13294) adds the "has_unit_cost" and "incomplete_cost" filters, and the "unit_cost" ordering option, to the StockItem API (available to users with the "pricing" view role).
-- [#13294](https://github.com/inventree/InvenTree/pull/13294) adds import and export of stock item cost entries. Costs can be imported from a file via the "Item Costs" panel of a stock item (against that stock item), or via the Admin Center (for any stock items). Imported costs are recorded as "manual" entries, attributed to the importing user. Importing requires the "pricing" add permission (or "pricing" change, to update existing entries) and the "stock" change permission.
 - [#13640](https://github.com/inventree/InvenTree/pull/13640) The `APICallMixin` plugin class supports authentication strategies (`API_AUTH`: token, header, query parameter, basic, OAuth2 client credentials, or a custom function), hooks to override authentication and request preparation (`get_api_auth`, `prepare_api_request`, `check_api_response`), specific exceptions for each kind of failure (`raise_for_status=True`), and records the outcome of every call (`record_api_call`). `API_URL_SETTING` and `API_TOKEN_SETTING` are no longer required, so plugins can provide the URL and credentials dynamically.
 - [#13621](https://github.com/inventree/InvenTree/pull/13621) Adds preview for attachments; new plugin ui type `file_viewer`
 - [#13664](https://github.com/inventree/InvenTree/pull/13664) The builtin *InvenTree Currency Exchange* plugin uses the current frankfurter API (`api.frankfurter.dev/v2`) and adds a *Rate Provider* setting, to select the central bank (or a blend of providers) which publishes the exchange rates. Currencies which are not available from the provider are skipped (and logged) rather than failing the update. The default provider (European Central Bank) matches the previous behaviour.
@@ -87,8 +91,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- [#13294](https://github.com/inventree/InvenTree/pull/13294) when stock item pricing is enabled, the purchase cost of a part is now calculated from the "purchase" cost entries of its stock items. The "Stock Item Pricing Age" setting now applies to the date the cost was recorded, rather than the date the stock item was last updated.
-- [#13294](https://github.com/inventree/InvenTree/pull/13294) stocktake now values stock items using their recorded unit cost.
 - [#13489](https://github.com/inventree/InvenTree/pull/13489) Generic plugin events (`.created`, `.saved`, `.deleted`) are no longer generated for audit log entries by default. A new global setting `AUDIT_LOG_ENABLE_EVENTS` re-enables them.
 - [#13466](https://github.com/inventree/InvenTree/pull/13466) A `ValidationMixin` plugin which returns `True` from `validate_serial_number` no longer bypasses the builtin serial number uniqueness check. Returning `True` still prevents any further validation plugins from being run, but duplicate serial numbers are now always rejected.
 - [#13274](https://github.com/inventree/InvenTree/pull/13274) API requests which modify an existing object (updates, and "action" endpoints such as issuing or completing an order) now lock the database row before reading it, and run within a single database transaction. This prevents a concurrent edit from silently overwriting changes made by a background task (e.g. the "completed" quantity of a build order being reset while its outputs were being completed). If the object is locked by another long-running process, the request now returns a `409 Conflict` response and can be retried. A failed action no longer leaves partial changes behind.
