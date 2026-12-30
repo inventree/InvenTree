@@ -17,6 +17,7 @@ some of which is intentionally changed by the refactor (noted per test).
 
 from decimal import Decimal
 
+from django.core.exceptions import ValidationError
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
@@ -673,16 +674,34 @@ class DeleteConsumerTest(ConsumptionTestBase):
 
         self.assertFalse(StockItem.objects.filter(pk=child.pk).exists())
 
-    def test_delete_sales_order_keeps_stock(self):
-        """Deleting a sales order keeps the shipped stock consumed (KEEP).
+    def test_delete_sales_order_refused(self):
+        """A sales order with shipped stock cannot be deleted, until the stock is returned."""
+        order = SalesOrder.objects.create(customer=self.customer, reference='SO-9003')
+        source = self.stock(5)
+        source.allocateToCustomer(self.customer, order=order, user=self.user)
 
+        with self.assertRaises(ValidationError):
+            order.delete()
+
+        self.assertTrue(SalesOrder.objects.filter(pk=order.pk).exists())
+        source.refresh_from_db()
+        self.assertEqual(source.customer, self.customer)
+
+        source.return_to_stock(self.returns, user=self.user)
+        order.delete()
+        self.assertFalse(SalesOrder.objects.filter(reference='SO-9003').exists())
+
+    def test_delete_sales_order_keeps_stock(self):
+        """Force-deleting a sales order keeps the shipped stock consumed (KEEP).
+
+        A queryset deletion bypasses the check in SalesOrder.delete().
         The customer is derived from the (deleted) order, so is no longer known.
         """
         order = SalesOrder.objects.create(customer=self.customer, reference='SO-9002')
         source = self.stock(5)
         source.allocateToCustomer(self.customer, order=order, user=self.user)
 
-        order.delete()
+        SalesOrder.objects.filter(pk=order.pk).delete()
 
         self.assertKept(source, SalesOrder)
         self.assertIsNone(source.sales_order)

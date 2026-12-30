@@ -14,6 +14,7 @@ v616 -> 2026-12-30 : https://github.com/inventree/InvenTree/pull/XXXXX
     - StockItem API: "customer" is now read-only (derived from the consumer), and adds the optional "customer_detail" field
     - StockItem filters: removes "belongs_to", "consumed_by", "sales_order", "installed" and "sent_to_customer"
     - StockItem filters: adds "consumed_by_model_type", "consumed_by_model_id", "build_consumed" and "installed_in"; "consumed" now matches any consumer
+    - SalesOrder API: an order which has stock shipped against it can no longer be deleted
     - Plugin events: removes "stockitem.installed" and "stockitem.assignedtocustomer" (use "stockitem.consumed")
 
 v615 -> 2026-12-29 : https://github.com/inventree/InvenTree/pull/13718

@@ -77,6 +77,19 @@ class SalesOrderAdmin(admin.ModelAdmin):
 
     search_fields = ['reference', 'customer__name', 'description']
 
+    def get_deleted_objects(self, objs, request):
+        """Mark any order which has shipped stock as protected (for single or bulk deletion)."""
+        to_delete, model_count, perms_needed, protected = super().get_deleted_objects(
+            objs, request
+        )
+
+        protected = [
+            *protected,
+            *[str(order) for order in objs if order.has_shipped_stock()],
+        ]
+
+        return to_delete, model_count, perms_needed, protected
+
     inlines = [SalesOrderLineItemInlineAdmin]
 
     autocomplete_fields = [

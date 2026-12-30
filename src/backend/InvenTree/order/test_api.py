@@ -3043,6 +3043,56 @@ class SalesOrderTest(OrderTest):
         # And the resource should no longer be available
         response = self.get(url, expected_code=404)
 
+    @override_settings(
+        SITE_URL='http://testserver', CSRF_TRUSTED_ORIGINS=['http://testserver']
+    )
+    def test_so_delete_shipped_stock(self):
+        """A SalesOrder with shipped stock cannot be deleted (via the API, or the admin interface)."""
+        customer = Company.objects.filter(is_customer=True).first()
+        shipped, empty = [
+            models.SalesOrder.objects.create(customer=customer, reference=ref)
+            for ref in ['SO-8801', 'SO-8802']
+        ]
+        StockItem.objects.create(
+            part=Part.objects.get(pk=25), quantity=5, consumed_by=shipped
+        )
+
+        self.assignRole('sales_order.delete')
+        url = reverse('api-so-detail', kwargs={'pk': shipped.pk})
+
+        response = self.delete(url, expected_code=400)
+        self.assertIn('stock has been shipped', str(response.data))
+
+        # Admin interface: single, and bulk deletion
+        self.user.is_staff = True
+        self.user.is_superuser = True
+        self.user.save()
+
+        response = self.client.post(
+            reverse('admin:order_salesorder_delete', args=[shipped.pk]), {'post': 'yes'}
+        )
+        self.assertContains(response, 'SO-8801')
+        self.assertTrue(response.context['protected'])
+
+        response = self.client.post(
+            reverse('admin:order_salesorder_changelist'),
+            {
+                'action': 'delete_selected',
+                '_selected_action': [shipped.pk, empty.pk],
+                'post': 'yes',
+            },
+        )
+        self.assertEqual(len(response.context['protected']), 1)
+
+        self.assertTrue(models.SalesOrder.objects.filter(pk=shipped.pk).exists())
+        self.assertTrue(models.SalesOrder.objects.filter(pk=empty.pk).exists())
+
+        # An order without shipped stock can be deleted
+        self.client.post(
+            reverse('admin:order_salesorder_delete', args=[empty.pk]), {'post': 'yes'}
+        )
+        self.assertFalse(models.SalesOrder.objects.filter(pk=empty.pk).exists())
+
     def test_so_create(self):
         """Test that we can create a new SalesOrder via the API."""
         self.assignRole('sales_order.add')

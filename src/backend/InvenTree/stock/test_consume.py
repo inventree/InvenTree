@@ -554,7 +554,8 @@ class ConsumedStockDeletePolicyTest(ConsumptionTestBase):
         item = self.consume(order)
         pk = order.pk
 
-        order.delete()
+        # Note: SalesOrder.delete() is refused for an order with shipped stock
+        SalesOrder.objects.filter(pk=pk).delete()
 
         self.assertFalse(SalesOrder.objects.filter(pk=pk).exists())
         self.assertKept(item, SalesOrder, pk)

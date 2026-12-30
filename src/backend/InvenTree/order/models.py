@@ -1580,6 +1580,36 @@ class SalesOrder(
 
         verbose_name = _('Sales Order')
 
+    @transaction.atomic
+    def delete(self, *args, **kwargs):
+        """Prevent deletion of a SalesOrder which has shipped stock.
+
+        The customer of a shipped stock item is derived from the order,
+        and could not be determined once the order has been deleted.
+
+        Raises:
+            ValidationError: If any stock is currently shipped against this order
+        """
+        # Lock the shipments (as done when completing a shipment), so that stock
+        # cannot be shipped between this check and the deletion of the order
+        list(
+            self.shipments
+            .select_for_update()
+            .order_by('pk')
+            .values_list('pk', flat=True)
+        )
+
+        if self.has_shipped_stock():
+            raise ValidationError(
+                _('Sales order cannot be deleted as stock has been shipped against it')
+            )
+
+        return super().delete(*args, **kwargs)
+
+    def has_shipped_stock(self) -> bool:
+        """Return True if any stock is currently shipped against (consumed by) this order."""
+        return self.get_consumed_stock().exists()
+
     def clean_line_item(self, line):
         """Clean a line item for this SalesOrder."""
         super().clean_line_item(line)
