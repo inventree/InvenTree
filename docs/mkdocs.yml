@@ -250,6 +250,7 @@ nav:
         - Schedule Mixin: plugins/mixins/schedule.md
         - Settings Mixin: plugins/mixins/settings.md
         - Supplier Mixin: plugins/mixins/supplier.md
+        - Supplier Data Mixin: plugins/mixins/supplier_data.md
         - Transition Mixin: plugins/mixins/transition.md
         - URL Mixin: plugins/mixins/urls.md
         - User Interface Mixin: plugins/mixins/ui.md

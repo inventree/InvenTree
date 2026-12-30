@@ -195,13 +195,10 @@ export function SupplierPartTable({
           const extra = [];
           let availability: number | string = '-';
 
-          if (
-            record.availability === null ||
-            record.availability === undefined
-          ) {
+          if (record.available === null || record.available === undefined) {
             availability = '-';
           } else {
-            availability = formatDecimal(record.availability) || '-';
+            availability = formatDecimal(record.available) || '-';
           }
 
           if (record.availability_updated) {
@@ -212,7 +209,13 @@ export function SupplierPartTable({
             );
           }
 
-          return <TableHoverCard value={availability} extra={extra} />;
+          return (
+            <TableHoverCard
+              title={t`Supplier Availability`}
+              value={availability}
+              extra={extra}
+            />
+          );
         }
       },
       {
