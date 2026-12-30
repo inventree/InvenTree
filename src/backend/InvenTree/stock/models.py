@@ -1535,7 +1535,7 @@ class StockItem(
 
     @property
     @report.mixins.report_attribute()
-    def customer(self):
+    def customer(self) -> Optional[CompanyModels.Company]:
         """Return the customer (Company) which this item has been sent to (or None).
 
         This is derived from the direct consumer of this item only (a SalesOrder or a Company).
