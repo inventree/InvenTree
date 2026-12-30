@@ -126,6 +126,66 @@ class BomSnapshotModelTest(BomSnapshotTestMixin, TestQueryMixin, InvenTreeTestCa
         self.assertEqual(checksums[0], checksums[2])
         self.assertNotEqual(checksums[0], checksums[1])
 
+    def test_dedupe_non_checksum_changes(self):
+        """Changes not covered by the BOM checksum still create a new snapshot on re-validation."""
+        self.assembly.validate_bom(self.user)
+        self.assertEqual(self.assembly.bom_snapshots.count(), 1)
+
+        checksum = self.assembly.bom_checksum
+
+        # Add a substitute part - the BOM remains valid
+        BomItemSubstitute.objects.create(bom_item=self.line_1, part=self.components[2])
+        self.assertTrue(self.assembly.is_bom_valid())
+
+        self.assembly.validate_bom(self.user, note='Added substitute')
+        self.assertEqual(self.assembly.bom_snapshots.count(), 2)
+
+        latest = self.assembly.bom_snapshots.first()
+        self.assertEqual(latest.checksum, checksum)
+        self.assertEqual(latest.note, 'Added substitute')
+        self.assertEqual(
+            latest.data['items'][0]['substitutes'][0]['pk'], self.components[2].pk
+        )
+
+        # Change a line item note - also not part of the checksum
+        self.line_2.note = 'Updated note'
+        self.line_2.save()
+        self.assertTrue(self.assembly.is_bom_valid())
+
+        self.assembly.validate_bom(self.user)
+        self.assertEqual(self.assembly.bom_snapshots.count(), 3)
+        self.assertEqual(
+            self.assembly.bom_snapshots.first().data['items'][1]['note'], 'Updated note'
+        )
+
+        # Re-validating without further changes does not create a new snapshot
+        self.assembly.validate_bom(self.user, note='Ignored')
+        self.assertEqual(self.assembly.bom_snapshots.count(), 3)
+
+    def test_dedupe_schema_version(self):
+        """A snapshot with an older schema version is not considered a match."""
+        self.assembly.validate_bom(self.user)
+
+        BomSnapshot.objects.filter(part=self.assembly).update(schema_version=0)
+
+        self.assembly.validate_bom(self.user)
+        self.assertEqual(self.assembly.bom_snapshots.count(), 2)
+
+    def test_substitute_order(self):
+        """Substitute parts are recorded in a stable order."""
+        # Create substitutes in reverse order of part pk
+        subs = [
+            BomItemSubstitute.objects.create(bom_item=self.line_1, part=part)
+            for part in reversed(self.components[1:])
+        ]
+
+        items = self.assembly.get_bom_snapshot_data()
+
+        self.assertEqual(
+            [sub['pk'] for sub in items[0]['substitutes']],
+            [sub.part.pk for sub in sorted(subs, key=lambda s: s.pk)],
+        )
+
     def test_setting_disabled(self):
         """No snapshot is created if the PART_BOM_SNAPSHOT setting is disabled."""
         set_global_setting('PART_BOM_SNAPSHOT', False)

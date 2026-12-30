@@ -2241,31 +2241,42 @@ class Part(
 
         No snapshot is created if:
         - BOM snapshots are disabled (PART_BOM_SNAPSHOT setting)
-        - The checksum matches the most recent snapshot for this part (BOM is unchanged)
+        - The most recent snapshot for this part records the same BOM (same checksum and same data)
+
+        Note: The snapshot data includes information which is not part of the BOM checksum
+        (e.g. substitute parts, line notes and part details), so a matching checksum alone
+        does not mean that the snapshot is unchanged.
         """
         if not get_global_setting('PART_BOM_SNAPSHOT'):
             return None
 
+        items = self.get_bom_snapshot_data(bom_items=bom_items)
+
+        data = {
+            'assembly': {
+                'pk': self.pk,
+                'name': self.name,
+                'IPN': self.IPN,
+                'revision': self.revision,
+            },
+            'items': items,
+        }
+
         latest = self.bom_snapshots.order_by('-created', '-pk').first()
 
-        if latest and latest.checksum == checksum:
+        if (
+            latest
+            and latest.checksum == checksum
+            and latest.schema_version == BomSnapshot.SCHEMA_VERSION
+            and latest.data == data
+        ):
             return None
-
-        items = self.get_bom_snapshot_data(bom_items=bom_items)
 
         return BomSnapshot.objects.create(
             part=self,
             checksum=checksum,
             created_by=user,
-            data={
-                'assembly': {
-                    'pk': self.pk,
-                    'name': self.name,
-                    'IPN': self.IPN,
-                    'revision': self.revision,
-                },
-                'items': items,
-            },
+            data=data,
             line_count=len(items),
             note=note or '',
         )
@@ -3575,8 +3586,11 @@ class BomItem(InvenTreeAuditMixin, InvenTreeMetadataModel):
             'consumable': self.consumable,
             'inherited': self.inherited,
             'allow_variants': self.allow_variants,
+            # Sort in Python (rather than order_by) so that prefetched substitutes are used
+            # A stable order is required so that snapshots can be compared for equality
             'substitutes': [
-                part_data(substitute.part) for substitute in self.substitutes.all()
+                part_data(substitute.part)
+                for substitute in sorted(self.substitutes.all(), key=lambda s: s.pk)
             ],
         }
 
