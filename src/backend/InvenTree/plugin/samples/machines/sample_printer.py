@@ -77,6 +77,6 @@ class SamplePrinterMachine(MachineDriverMixin, SettingsMixin, InvenTreePlugin):
 
     VERSION = '0.1'
 
-    def get_machine_drivers(self) -> list[BaseDriver]:
+    def get_machine_drivers(self) -> list[type[BaseDriver]]:
         """Return a list of drivers registered by this plugin."""
         return [SamplePrinterDriver]

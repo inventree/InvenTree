@@ -1,8 +1,10 @@
+import { UserRoles } from '@lib/enums/Roles';
 import type { ApiFormFieldSet } from '@lib/types/Forms';
 import { t } from '@lingui/core/macro';
 import { IconBuildingStore, IconCopy, IconPackages } from '@tabler/icons-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useGlobalSettingsState } from '../states/SettingsStates';
+import { useUserState } from '../states/UserState';
 import { TagsField } from './CommonFields';
 
 /**
@@ -18,6 +20,7 @@ export function usePartFields({
   create?: boolean;
 }): ApiFormFieldSet {
   const globalSettings = useGlobalSettingsState();
+  const user = useUserState();
 
   const [virtual, setVirtual] = useState<boolean | undefined>(undefined);
   const [purchaseable, setPurchaseable] = useState<boolean | undefined>(
@@ -80,6 +83,7 @@ export function usePartFields({
       units: {},
       link: {},
       default_location: {
+        hidden: virtual,
         onValueChange: (value) => {
           partDefaultLocation.current = value ?? null;
 
@@ -96,8 +100,12 @@ export function usePartFields({
         }
       },
       default_expiry: {},
-      minimum_stock: {},
-      maximum_stock: {},
+      minimum_stock: {
+        hidden: virtual
+      },
+      maximum_stock: {
+        hidden: virtual
+      },
       responsible: {
         filters: {
           is_active: true
@@ -155,7 +163,11 @@ export function usePartFields({
         value: globalSettings.isSet('PART_CATEGORY_PARAMETERS', true)
       };
 
-      if (globalSettings.isSet('PART_CREATE_INITIAL')) {
+      // Creating initial stock requires the 'stock' role
+      if (
+        globalSettings.isSet('PART_CREATE_INITIAL') &&
+        user.hasAddRole(UserRoles.stock)
+      ) {
         fields.initial_stock = {
           icon: <IconPackages />,
           children: {
@@ -207,8 +219,13 @@ export function usePartFields({
             value: true
           },
           copy_bom: {
-            value: globalSettings.isSet('PART_COPY_BOM'),
-            hidden: !duplicatePartInstance?.assembly
+            // Copying the BOM requires the 'bom' role
+            value:
+              user.hasAddRole(UserRoles.bom) &&
+              globalSettings.isSet('PART_COPY_BOM'),
+            hidden:
+              !duplicatePartInstance?.assembly ||
+              !user.hasAddRole(UserRoles.bom)
           },
           copy_notes: {
             value: true
@@ -256,7 +273,8 @@ export function usePartFields({
     initialStockLocation,
     create,
     globalSettings,
-    duplicatePartInstance
+    duplicatePartInstance,
+    user
   ]);
 }
 

@@ -1,6 +1,9 @@
 """Unit testing for the company app API functions."""
 
+from unittest import mock
+
 from django.contrib.contenttypes.models import ContentType
+from django.test import override_settings
 from django.urls import reverse
 
 from common.models import Note
@@ -752,6 +755,42 @@ class SupplierPartTest(InvenTreeAPITestCase):
             response = self.get(url, {'part': pk}, expected_code=200)
             self.assertEqual(len(response.data), n)
 
+    def test_parameter_exporter_context(self):
+        """The parameter exporter must forward the serializer context.
+
+        Without the request context, query flags (e.g. supplier_detail) are ignored
+        and the user's view permissions are not applied to embedded model data.
+        """
+        url = reverse('api-supplier-part-list')
+
+        names = {sp.supplier.name for sp in SupplierPart.objects.all() if sp.supplier}
+        self.assertGreater(len(names), 0)
+
+        def do_export(plugin):
+            with self.export_data(
+                url,
+                {'supplier_detail': True, 'manufacturer_detail': True},
+                export_plugin=plugin,
+            ) as data_file:
+                text = data_file.read()
+                return text.decode() if isinstance(text, bytes) else text
+
+        # Part view only: SupplierPart is visible, but Company is not
+        self.clearRoles()
+        self.assignRole('part.view')
+
+        for plugin in ['inventree-exporter', 'parameter-exporter']:
+            text = do_export(plugin)
+            for name in names:
+                self.assertNotIn(f',{name},', text, f'{plugin} leaked {name}')
+
+        # With Company view permission, supplier data is exported
+        self.assignRole('purchase_order.view')
+
+        for plugin in ['inventree-exporter', 'parameter-exporter']:
+            text = do_export(plugin)
+            self.assertTrue(any(f',{name},' in text for name in names), plugin)
+
     def test_supplier_part_duplicate_copies_notes(self):
         """Test that notes are copied when duplicating a SupplierPart via the API.
 
@@ -846,6 +885,21 @@ class SupplierPartTest(InvenTreeAPITestCase):
         self.assertIsNotNone(sp.availability_updated)
         self.assertEqual(sp.available, 1234)
 
+        # Updating only the available quantity does not trigger a pricing update
+        with (
+            override_settings(TESTING_PRICING=True),
+            mock.patch.object(Part, 'schedule_pricing_update') as schedule,
+        ):
+            self.patch(
+                reverse('api-supplier-part-detail', kwargs={'pk': sp.pk}),
+                {'available': 4321},
+                expected_code=200,
+            )
+
+        schedule.assert_not_called()
+        sp.refresh_from_db()
+        self.assertEqual(sp.available, 4321)
+
         # We should also be able to create a SupplierPart with initial 'available' quantity
         response = self.post(
             url,
@@ -856,6 +910,70 @@ class SupplierPartTest(InvenTreeAPITestCase):
         sp = SupplierPart.objects.get(pk=response.data['pk'])
         self.assertEqual(sp.available, 999)
         self.assertIsNotNone(sp.availability_updated)
+
+    def test_lead_time_days(self):
+        """Tests for the 'lead_time_days' field."""
+        list_url = reverse('api-supplier-part-list')
+
+        # Lead time is optional, and defaults to null (unknown)
+        response = self.post(
+            list_url, {'part': 1, 'supplier': 2, 'SKU': 'LT-1'}, expected_code=201
+        )
+        self.assertIn('lead_time_days', response.data)
+        self.assertIsNone(response.data['lead_time_days'])
+
+        sp = SupplierPart.objects.get(pk=response.data['pk'])
+        self.assertIsNone(sp.lead_time_days)
+
+        url = reverse('api-supplier-part-detail', kwargs={'pk': sp.pk})
+
+        # Set, change and clear the lead time
+        for value in [14, 0, 365]:
+            response = self.patch(url, {'lead_time_days': value}, expected_code=200)
+            self.assertEqual(response.data['lead_time_days'], value)
+            sp.refresh_from_db()
+            self.assertEqual(sp.lead_time_days, value)
+
+        response = self.patch(url, {'lead_time_days': None}, expected_code=200)
+        self.assertIsNone(response.data['lead_time_days'])
+        sp.refresh_from_db()
+        self.assertIsNone(sp.lead_time_days)
+
+        # Invalid values are rejected, and the stored value is unchanged
+        self.patch(url, {'lead_time_days': 10}, expected_code=200)
+
+        for value in [-1, 1.5, 'six weeks', '4-6']:
+            response = self.patch(url, {'lead_time_days': value}, expected_code=400)
+            self.assertIn('lead_time_days', response.data)
+
+        sp.refresh_from_db()
+        self.assertEqual(sp.lead_time_days, 10)
+
+        # Changing the lead time does not affect the 'available' quantity
+        self.assertIsNone(sp.availability_updated)
+
+        # A lead time can be provided when creating a supplier part
+        response = self.post(
+            list_url,
+            {'part': 1, 'supplier': 2, 'SKU': 'LT-2', 'lead_time_days': 42},
+            expected_code=201,
+        )
+        self.assertEqual(response.data['lead_time_days'], 42)
+
+        # Sort by lead time
+        self.post(
+            list_url,
+            {'part': 1, 'supplier': 2, 'SKU': 'LT-3', 'lead_time_days': 7},
+            expected_code=201,
+        )
+
+        for ordering, expected in [
+            ('lead_time_days', ['LT-3', 'LT-1', 'LT-2']),
+            ('-lead_time_days', ['LT-2', 'LT-1', 'LT-3']),
+        ]:
+            response = self.get(list_url, {'supplier': 2, 'ordering': ordering})
+            skus = [row['SKU'] for row in response.data if row['SKU'].startswith('LT-')]
+            self.assertEqual(skus, expected)
 
     def test_active(self):
         """Test that 'active' status filtering works correctly."""

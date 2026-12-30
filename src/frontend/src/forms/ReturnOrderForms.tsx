@@ -11,6 +11,10 @@ import { useMemo } from 'react';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelType } from '@lib/enums/ModelType';
 import RemoveRowButton from '../components/buttons/RemoveRowButton';
+import {
+  ExcludedItemsAlert,
+  excludeItems
+} from '../components/forms/SelectedItems';
 import { StandaloneField } from '../components/forms/StandaloneField';
 
 import { apiUrl } from '@lib/functions/Api';
@@ -212,6 +216,18 @@ function ReturnOrderLineItemFormRow({
 export function useReceiveReturnOrderLineItems(
   props: ReturnOrderLineItemsProps
 ) {
+  // Line items can only be received once
+  const { validItems, excluded } = useMemo(
+    () =>
+      excludeItems(props.items, [
+        {
+          reason: t`Items which have already been received`,
+          exclude: (item) => !!item.received_date
+        }
+      ]),
+    [props.items]
+  );
+
   const fields: ApiFormFieldSet = {
     id: {
       value: props.orderId,
@@ -219,14 +235,14 @@ export function useReceiveReturnOrderLineItems(
     },
     items: {
       field_type: 'table',
-      value: props.items.map((item: any) => {
+      value: validItems.map((item: any) => {
         return {
           id: item.pk,
           item: item.pk
         };
       }),
       modelRenderer: (row: TableFieldRowProps) => {
-        const record = props.items.find((item) => item.pk == row?.item?.item);
+        const record = validItems.find((item) => item.pk == row?.item?.item);
 
         return (
           <ReturnOrderLineItemFormRow
@@ -254,6 +270,7 @@ export function useReceiveReturnOrderLineItems(
     url: apiUrl(ApiEndpoints.return_order_receive, props.orderId),
     title: t`Receive Items`,
     fields: fields,
+    preFormContent: <ExcludedItemsAlert excluded={excluded} />,
     initialData: {
       location: null
     },

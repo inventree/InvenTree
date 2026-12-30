@@ -4,7 +4,7 @@ import datetime
 import hashlib
 import hmac
 import secrets
-from typing import Optional
+from typing import Optional, cast
 
 from django.conf import settings
 from django.contrib import admin
@@ -28,6 +28,7 @@ from rest_framework.authtoken.models import Token as AuthToken
 
 import InvenTree.helpers
 from common.settings import get_global_setting
+from common.validators import validate_locale
 from generic.models.modelmixins import InvenTreeMetadataMixin
 from InvenTree.ready import isImportingData, isReadOnlyCommand
 from web.tips import KNOWN_IDS
@@ -288,7 +289,7 @@ class ApiToken(AuthToken, InvenTreeMetadataMixin):
     )
 
     revoked_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
+        cast(str, settings.AUTH_USER_MODEL),
         on_delete=models.SET_NULL,
         blank=True,
         null=True,
@@ -298,7 +299,7 @@ class ApiToken(AuthToken, InvenTreeMetadataMixin):
     )
 
     issued_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
+        cast(str, settings.AUTH_USER_MODEL),
         on_delete=models.SET_NULL,
         blank=True,
         null=True,
@@ -716,8 +717,9 @@ def create_owner(sender, instance, **kwargs):
 @receiver(post_delete, sender=get_user_model(), dispatch_uid='delete_owner')
 def delete_owner(sender, instance, **kwargs):
     """Callback function to delete an owner instance after either a new group or user instance is deleted."""
-    owner = Owner.get_owner(instance)
-    owner.delete()
+    # The Owner may not exist (e.g. if the user or group was created during data import)
+    if owner := Owner.get_owner(instance):
+        owner.delete()
 
 
 @receiver(post_save, sender=Group, dispatch_uid='create_missing_rule_sets')
@@ -760,6 +762,16 @@ class UserProfile(InvenTreeMetadataMixin):
         null=True,
         verbose_name=_('Language'),
         help_text=_('Preferred language for the user'),
+    )
+    regional_locale = models.CharField(
+        max_length=35,
+        blank=True,
+        null=True,
+        validators=[validate_locale],
+        verbose_name=_('Regional Locale'),
+        help_text=_(
+            'Locale for dates, numbers and currency, e.g. en-NL. Leave blank to use the system default.'
+        ),
     )
     theme = models.JSONField(
         blank=True,

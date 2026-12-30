@@ -3,10 +3,11 @@ import type { MantineColorScheme, MantineTheme } from '@mantine/core';
 import type { QueryClient } from '@tanstack/react-query';
 import type { AxiosInstance } from 'axios';
 import type { JSX } from 'react';
-import type { NavigateFunction } from 'react-router-dom';
+import type { NavigateFunction } from 'react-router';
 import type { ModelDict } from '../enums/ModelInformation';
 import type { ModelType } from '../enums/ModelType';
 import type { setRenderProps } from '../states/types';
+import type { DetailsTableProps } from './Details';
 import type {
   ApiFormModalProps,
   ApiFormProps,
@@ -18,7 +19,9 @@ import type {
   RemoteInstanceProps,
   RenderInlineModelProps,
   RenderInstanceProps,
-  ThumbnailProps
+  ThumbnailProps,
+  UseInstanceResult,
+  useInstanceProps
 } from './Rendering';
 import type { SettingsStateProps } from './Settings';
 import type { InvenTreeTableRenderProps } from './Tables';
@@ -66,6 +69,26 @@ export type InvenTreeTablesContext<T extends Record<string, any>> = {
   renderTable: (props: InvenTreeTableRenderProps<T>) => React.ReactNode;
 };
 
+/**
+ * Properties for rendering a grid of item details, in the standard format
+ *
+ * @param tables - The details tables to display (each with its own item and fields)
+ * @param children - Optional additional content (e.g. an image) to display in the grid
+ */
+export type DetailsRenderProps = {
+  tables: DetailsTableProps[];
+  children?: React.ReactNode;
+};
+
+/**
+ * A set of functions for rendering standard page layout elements
+ *
+ * @param renderDetails - Render a grid of item details, in the same format as the "Details" panel of built-in pages
+ */
+export type InvenTreeLayoutContext = {
+  renderDetails: (props: DetailsRenderProps) => React.ReactNode;
+};
+
 export type ImporterDrawerContext = {
   open: (sessionId: number, options?: { onClose?: () => void }) => void;
   close: () => void;
@@ -95,6 +118,7 @@ export type PreviewDrawerContext = {
  * @param userSettings - The current user settings (see ../states/SettingsState.tsx)
  * @param globalSettings - The global settings (see ../states/SettingsState.tsx)
  * @param modelInformation - A dictionary of available model information
+ * @param useInstance - A hook for loading a single model instance from the API (see ../hooks/UseInstance.tsx)
  * @param renderInstance - A component function for rendering a model instance
  * @param host - The current host URL
  * @param i18n - The i18n instance for translations (from @lingui/core)
@@ -104,6 +128,7 @@ export type PreviewDrawerContext = {
  * @param colorScheme - The current Mantine color scheme (e.g. 'light' / 'dark')
  * @param forms - A set of functions for opening various API forms (see ../components/Forms.tsx)
  * @param tables - A set of functions for rendering API tables
+ * @param layout - A set of functions for rendering standard page layout elements (may be undefined for older server versions)
  * @param importer - A set of functions for controlling the global importer drawer (see ../components/importer/GlobalImporterDrawer.tsx)
  * @param preview - A set of functions for controlling the global preview drawer (see ../components/previews/GlobalPreviewDrawer.tsx)
  * @param model - The model type associated with the rendered component (if applicable)
@@ -111,7 +136,8 @@ export type PreviewDrawerContext = {
  * @param instance - The model instance data (if available)
  * @param reloadContent - A function which can be called to reload the plugin content
  * @param reloadInstance - A function which can be called to reload the model instance
- * @param context - Any additional context data which may be passed to the plugin
+ * @param context - Any additional context data which may be passed to the plugin.
+ *   For custom routes, this includes the route parameters (see PluginRouteContext)
  */
 export type InvenTreePluginContext = {
   version: PluginVersion;
@@ -121,6 +147,7 @@ export type InvenTreePluginContext = {
   userSettings: SettingsStateProps;
   globalSettings: SettingsStateProps;
   modelInformation: ModelDict;
+  useInstance: (props: useInstanceProps) => UseInstanceResult;
   renderInstance: (props: Readonly<RenderInstanceProps>) => React.ReactNode;
   renderRemoteInstance: (
     props: Readonly<RemoteInstanceProps>
@@ -140,6 +167,7 @@ export type InvenTreePluginContext = {
     setRenderer: setRenderProps;
   };
   tables: InvenTreeTablesContext<any>;
+  layout?: InvenTreeLayoutContext;
   importer: ImporterDrawerContext;
   preview: PreviewDrawerContext;
   model?: ModelType | string;
@@ -148,6 +176,17 @@ export type InvenTreePluginContext = {
   reloadContent?: () => void;
   reloadInstance?: () => void;
   context?: any;
+};
+
+/**
+ * Additional context data provided to a plugin which renders a custom route.
+ * Available as `context.context` within the plugin context.
+ *
+ * @param pathParams - The route parameters, e.g. { pk: '1' } for a route path 'item/:pk'.
+ *   For a path ending in '/*', the remainder of the URL is provided as pathParams['*']
+ */
+export type PluginRouteContext = {
+  pathParams: Record<string, string | undefined>;
 };
 
 /*

@@ -33,6 +33,15 @@ Some tables support searching, allowing users to quickly find specific entries w
 
 {{ image("concepts/ui_table_search.png", "Table Search") }}
 
+#### Search Fields
+
+By default, the search term is compared against all of the searchable fields for the table. To limit the search to particular fields, open the *Select search fields* menu next to the search bar, and select one or more fields. A badge on the menu button shows how many fields are selected. Select *All fields* to return to the default behavior.
+
+The menu is only displayed for tables which have more than one searchable field. The selection is not saved, and is reset when the page is reloaded.
+
+!!! info "API Access"
+    The same functionality is available via the API, by providing a comma-separated list of field names to the `search_fields` query parameter - e.g. `/api/part/?search=resistor&search_fields=name,IPN`. Only fields which are already searchable for that endpoint can be selected - any other names are ignored.
+
 ### Column Selection
 
 Some tables allow the user to toggle the visibility of certain columns to, enabling a more customized view of the data.

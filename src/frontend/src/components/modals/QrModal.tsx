@@ -1,7 +1,7 @@
 import {} from '@mantine/core';
 import type { ContextModalProps } from '@mantine/modals';
 import { lazy } from 'react';
-import type { NavigateFunction } from 'react-router-dom';
+import type { NavigateFunction } from 'react-router';
 
 const ScanInputHandler = lazy(() =>
   import('../barcodes/BarcodeScanDialog').then((module) => ({

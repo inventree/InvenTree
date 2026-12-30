@@ -184,6 +184,8 @@ Many aspects of the user interface are controlled by user permissions, which det
 
 If a user does not have permission to access a particular feature or section of the system, that feature will be hidden from their view in the user interface. This helps to ensure that users only see the features and information that are relevant to their role, reducing clutter and improving usability.
 
+Refer to the [user permissions](../permissions.md) documentation for more information.
+
 ## Language Support
 
 The InvenTree user interface supports multiple languages, allowing users to interact with the system in their preferred language.

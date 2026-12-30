@@ -1,15 +1,110 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 591
+INVENTREE_API_VERSION = 616
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
 
-v591 -> 2026-12-03 : https://github.com/inventree/InvenTree/pull/13133
+v616 -> 2026-12-03 : https://github.com/inventree/InvenTree/pull/13133
     - Adds BOM snapshot API endpoints (/api/bom/snapshot/), recording the BOM each time it is validated
     - Adds optional "note" field to the BOM validation API endpoint
     - Adds read-only "bom_snapshot" field to the BuildOrder API
+
+v615 -> 2026-12-29 : https://github.com/inventree/InvenTree/pull/13718
+    - Adds "throttled" status to the /api/admin/api-calls/ endpoint, for calls refused by a plugin's rate limit
+
+v614 -> 2026-12-29 : https://github.com/inventree/InvenTree/pull/13705
+    - Adds 'magic_link_enabled' field to the server info API endpoint
+
+v613 -> 2026-12-28 : https://github.com/inventree/InvenTree/pull/13640
+    - Adds /api/admin/api-calls/ endpoint, listing calls made by plugins to external APIs (staff users with the admin role)
+    - Adds /api/admin/api-calls/summary/ endpoint, summarizing recorded API calls
+
+v612 -> 2026-12-27 : https://github.com/inventree/InvenTree/pull/13681
+    - Fix broken search and ordering fields across multiple API endpoints
+    - Fix Settings list API endpoint(s)
+    - Fix EmailViewSet API endpoint
+    - Fix StockLocationTree API endpoint
+
+v611 -> 2026-12-26 : https://github.com/inventree/InvenTree/pull/13665
+    - The "model_type" field is now required when creating a Parameter via the API
+
+v610 -> 2026-12-25 : https://github.com/inventree/InvenTree/pull/13664
+    - The /api/currency/refresh/ endpoint offloads the exchange rate update to the background worker, and returns the details of the background task
+
+v609 -> 2026-12-25 : https://github.com/inventree/InvenTree/pull/13435
+    - API endpoints which use role-based permissions now deny access (for non-superusers) when the required role cannot be determined from the endpoint
+    - Plugin API views without a model-backed serializer must declare "role_required"
+
+v608 -> 2026-12-24 : https://github.com/inventree/InvenTree/pull/13647
+    - Adds "lead_time_days" field to the SupplierPart API
+
+v607 -> 2026-12-22 : https://github.com/inventree/InvenTree/pull/13626
+    - StockLocation changes are now recorded in the audit log, and reported with the "history" model feature
+
+v606 -> 2026-12-22 : https://github.com/inventree/InvenTree/pull/13617
+    - PartStocktake cost fields (and the generated stocktake report) now require the "pricing" role
+    - Copying the BOM when duplicating a Part now requires the "bom.add" role
+    - Fixes server error when manually creating a PartStocktake entry via the API
+
+v605 -> 2026-12-20 : https://github.com/inventree/InvenTree/pull/13547
+    - Adds read-only "removed_quantity" to each item in the stock removal API response
+
+v604 -> 2026-12-20 : https://github.com/inventree/InvenTree/pull/13599
+    - SSO (SocialApp) and OAuth2 application admin endpoints now require the staff flag and the admin role, including for read access
+    - The SocialApp "secret" field is now write-only, and a blank value on update keeps the existing secret
+    - The built-in default OIDC client can no longer be modified via the API
+    - Staff-only error report, background task and currency refresh endpoints now require the staff scope for OAuth2 tokens
+
+v603 -> 2026-12-18 : https://github.com/inventree/InvenTree/pull/13573
+    - Enforce user permission checks automatically for nested fields
+
+v602 -> 2026-12-17 : https://github.com/inventree/InvenTree/pull/13564
+    - The "accept_rows" endpoint for a data import session now offloads the import to the background worker
+    - The "accept_rows" endpoint now returns a DataOutput object, which can be used to monitor import progress
+    - Adds "import" to the DataOutput output types
+
+v601 -> 2026-12-16 : https://github.com/inventree/InvenTree/pull/13562
+    - Adds read-only "protected" field to the settings API endpoints, indicating that the value of the setting is hidden
+
+v600 -> 2026-12-15 : https://github.com/inventree/InvenTree/pull/13538
+    - Adds optional "substitutes" field to the BuildLine API endpoint
+    - Adds "has_substitutes" filter to the BuildLine and BomItem API endpoints
+
+v599 -> 2026-12-13 : https://github.com/inventree/InvenTree/pull/13526
+    - more reauth functions provided by allauth
+
+v598 -> 2026-12-13
+    - Adds "context" field to AuditLogEntry API responses for point-in-time field snapshots (e.g. StockItem quantity)
+    - Merges custom status changes into a single "status" change detail row with "status_class" and display labels
+
+v597 -> 2026-12-10 : https://github.com/inventree/InvenTree/pull/13511
+    - Adds role and settings maps for feature toggles
+
+v596 -> 2026-12-09 : https://github.com/inventree/InvenTree/pull/13509
+    - Adds optional "quantity" field to the BuildOrder auto-allocate API endpoint, to allocate untracked stock for a number of additional build outputs
+    - Adds "auto_allocate_stock" and nested "allocation_options" fields to the BuildOutput complete API endpoint
+
+v595 -> 2026-12-08 : https://github.com/inventree/InvenTree/pull/13484
+    - Adds "project_code", "project_code_label", and "project_code_detail" fields to the StockItem API endpoints
+    - Adds "project_code" and "has_project_code" filters to the StockItem list endpoint
+    - Adds optional "project_code" field to the PurchaseOrder receive API endpoint (top-level and per line item)
+
+v594 -> 2026-12-08 : https://github.com/inventree/InvenTree/pull/13485
+    - The "model_type" and "model_id" fields of the Attachment, Note and Parameter API endpoints are read-only after creation
+    - The "template" field of the Note API endpoint is read-only after creation
+
+v593 -> 2026-12-06 : https://github.com/inventree/InvenTree/issues/12853
+    - Adds independent regional formatting preferences and calendar metadata to user profiles and server information
+
+v592 -> 2026-12-04 : https://github.com/inventree/InvenTree/pull/13456
+    - Adds read-only "effective_owner" field to the StockItem and StockLocation API endpoints
+    - Adds "owner" and "owned_by_me" filters to the StockItem and StockLocation list endpoints
+
+v591 -> 2026-12-04 : https://github.com/inventree/InvenTree/pull/13446
+    - The report and label template list endpoints now expose the "model_type" filter as a string without a static enum in OpenAPI
+    - Available "model_type" choices are provided in OPTIONS responses
 
 v590 -> 2026-12-02 : https://github.com/inventree/InvenTree/pull/13437
     - Add notes to the search field for AuditLog list endpoint
@@ -66,7 +161,7 @@ v575 -> 2026-11-10 : https://github.com/inventree/InvenTree/pull/13208
     - Adds optional read-only "consumed_by_detail" to the StockItem API
 
 v574 -> 2026-11-07 : https://github.com/inventree/InvenTree/pull/13169
-    - breaking: Basic authentication can now be disabled - controlled with INVENTREE_BASIC_AUTH_ENABLED
+    - breaking: Basic authentication can now be disabled - controlled with INVENTREE_AUTH_METHODS subkey basic
 
 v573 -> 2026-11-07 : https://github.com/inventree/InvenTree/pull/13221
     - Mark audit log changes_detail field as nullable

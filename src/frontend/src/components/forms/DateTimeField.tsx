@@ -5,6 +5,11 @@ import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import { memo, useCallback, useId, useMemo } from 'react';
 import type { FieldValues, UseControllerReturn } from 'react-hook-form';
+import {
+  useRegionalDateFormat,
+  useRegionalLocale
+} from '../../contexts/RegionalLocaleContext';
+import { formatDate } from '../../defaults/formatters';
 
 dayjs.extend(customParseFormat);
 
@@ -23,6 +28,8 @@ function DateTimeField({
   } = controller;
 
   const valueFormat = 'YYYY-MM-DD HH:mm:ss';
+  const { code } = useRegionalLocale();
+  const regionalFormat = useRegionalDateFormat();
 
   const onChange = useCallback(
     (value: any) => {
@@ -66,7 +73,22 @@ function DateTimeField({
       error={definition.error ?? error?.message}
       value={dateTimeValue}
       onChange={onChange}
-      valueFormat={valueFormat}
+      valueFormat={
+        regionalFormat
+          ? (date) => formatDate(date, { showTime: true, showSeconds: true })
+          : valueFormat
+      }
+      timePickerProps={
+        regionalFormat
+          ? {
+              format: new Intl.DateTimeFormat(code, {
+                hour: 'numeric'
+              }).resolvedOptions().hour12
+                ? '12h'
+                : '24h'
+            }
+          : undefined
+      }
       leftSection={definition.icon}
       highlightToday
       withSeconds

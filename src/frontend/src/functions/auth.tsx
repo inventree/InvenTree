@@ -6,11 +6,15 @@ import { t } from '@lingui/core/macro';
 import { notifications, showNotification } from '@mantine/notifications';
 import axios from 'axios';
 import type { AxiosRequestConfig } from 'axios';
-import type { Location, NavigateFunction } from 'react-router-dom';
+import type { Location, NavigateFunction } from 'react-router';
 import { api, setApiDefaults } from '../App';
 import { useLocalState } from '../states/LocalState';
 import { useServerApiState } from '../states/ServerApiState';
-import { useUserState } from '../states/UserState';
+import {
+  discardUserPrefetch,
+  fetchInitialUserState,
+  useUserState
+} from '../states/UserState';
 import { fetchGlobalStates, resetGlobalStatesFetched } from '../states/states';
 import { showLoginNotification } from './notifications';
 import { generateUrl } from './urls';
@@ -115,7 +119,7 @@ export async function doBasicLogin(
             await handlePossibleMFAError(err);
             break;
           case 409:
-            doLogout(navigate);
+            await doLogout(navigate);
             notifications.show({
               title: t`Logged Out`,
               message: t`There was a conflicting session for this browser, which has been logged out.`,
@@ -216,7 +220,7 @@ export async function doBasicLogin(
  */
 export const doLogout = async (navigate: NavigateFunction) => {
   const { clearUserState, isLoggedIn } = useUserState.getState();
-  const { setAuthContext } = useServerApiState.getState();
+  const { setAuthContext, fetchServerInfo } = useServerApiState.getState();
 
   // Logout from the server session
   if (isLoggedIn() || !!getCsrfCookie()) {
@@ -233,10 +237,17 @@ export const doLogout = async (navigate: NavigateFunction) => {
     });
   }
 
+  discardUserPrefetch();
   clearUserState();
   clearCsrfCookie();
   setAuthContext(undefined);
   resetGlobalStatesFetched();
+
+  // Refresh the server information, as the available login options may have changed.
+  // Note: Do not fetch the auth config here, as the response sets a new CSRF cookie,
+  // which conflicts with any login attempt made in the meantime
+  fetchServerInfo(true);
+
   navigate('/login');
 };
 
@@ -339,11 +350,28 @@ function observeProfile() {
   }
 }
 
+let pendingCsrfFetch: Promise<void> | null = null;
+
+/**
+ * Ensure that a CSRF cookie is available, before making a POST request.
+ *
+ * Concurrent calls share a single request: the server generates a new token for
+ * each request made without a cookie, so parallel requests replace each other's.
+ */
 export async function ensureCsrf() {
-  const cookie = getCsrfCookie();
-  if (cookie == undefined) {
-    await api.get(apiUrl(ApiEndpoints.auth_session)).catch(() => {});
+  if (getCsrfCookie() != undefined) {
+    return;
   }
+
+  pendingCsrfFetch ??= api
+    .get(apiUrl(ApiEndpoints.auth_session))
+    .then(() => {})
+    .catch(() => {})
+    .finally(() => {
+      pendingCsrfFetch = null;
+    });
+
+  await pendingCsrfFetch;
 }
 
 export async function handleReset(
@@ -440,7 +468,8 @@ export async function handleMfaLogin(
 export const checkLoginState = async (
   navigate: NavigateFunction,
   redirect?: any,
-  no_redirect?: boolean
+  no_redirect?: boolean,
+  onLoggedIn?: () => void
 ) => {
   const { setLoginChecked } = useUserState.getState();
   setApiDefaults();
@@ -449,23 +478,26 @@ export const checkLoginState = async (
     redirect = '/home';
   }
 
-  const { isLoggedIn, fetchUserState } = useUserState.getState();
+  const { isLoggedIn } = useUserState.getState();
 
   // Callback function when login is successful
   const loginSuccess = async () => {
     setLoginChecked(true);
+    onLoggedIn?.();
     showLoginNotification({
       title: t`Logged In`,
       message: t`Successfully logged in`
     });
+
+    // Start fetching global states alongside the MFA setup check.
+    // If MFA setup turns out to be required, the result is simply not waited on.
+    const globalStates = fetchGlobalStates();
+    globalStates.catch(() => {});
+
     MfaSetupOk(navigate).then(async (isOk) => {
       if (isOk) {
         observeProfile();
-        // Not forced: this runs on every page load's auth check, and
-        // LanguageContext's own locale-activation effect (which always
-        // runs first, since it gates rendering of this component's whole
-        // route tree) will typically have already triggered this fetch.
-        await fetchGlobalStates();
+        await globalStates;
 
         followRedirect(navigate, redirect);
       }
@@ -479,8 +511,8 @@ export const checkLoginState = async (
   }
 
   // Not yet logged in, but we might have a valid session cookie
-  // Attempt to login
-  await fetchUserState();
+  // Attempt to login (using any requests already started at app boot)
+  await fetchInitialUserState();
 
   if (isLoggedIn()) {
     await loginSuccess();
@@ -621,10 +653,17 @@ export function authApi(
 
 export const getTotpSecret = async (
   setTotpQr: any,
-  onUnverifiedEmail?: () => void
+  onUnverifiedEmail?: () => void,
+  onAlreadyRegistered?: () => void,
+  onError?: () => void
 ) => {
-  await authApi(apiUrl(ApiEndpoints.auth_totp), undefined, 'get').catch(
-    (err) => {
+  await authApi(apiUrl(ApiEndpoints.auth_totp), undefined, 'get')
+    .then(() => {
+      // A successful response means a TOTP authenticator already exists - there is no secret to register
+      onAlreadyRegistered?.();
+    })
+    .catch((err) => {
+      // allauth answers 404 (with a fresh secret) when no TOTP authenticator exists yet
       if (err.status == 404 && err.response?.data?.meta?.secret) {
         setTotpQr(err.response.data.meta);
         return;
@@ -638,13 +677,14 @@ export const getTotpSecret = async (
         return;
       }
 
+      onError?.();
+
       showNotification({
         title: t`Failed to set up MFA`,
         message: error?.message ?? t`An unknown error occurred`,
         color: 'red'
       });
-    }
-  );
+    });
 };
 
 /**
@@ -689,7 +729,7 @@ export function handleVerifyTotp(
     }).then(() => {
       showNotification({
         title: t`MFA Setup successful`,
-        message: t`MFA via TOTP has been set up successfully; you will need to login again.`,
+        message: t`Authenticator app registered successfully; you will need to log in again.`,
         color: 'green'
       });
       doLogout(navigate);

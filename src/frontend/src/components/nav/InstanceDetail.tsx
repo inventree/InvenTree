@@ -3,7 +3,6 @@ import { Center, Container, Loader } from '@mantine/core';
 import type { ModelType } from '@lib/enums/ModelType';
 import type { UserRoles } from '@lib/enums/Roles';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
 import { useUserState } from '../../states/UserState';
 import ClientError from '../errors/ClientError';
 import PermissionDenied from '../errors/PermissionDenied';
@@ -22,14 +21,6 @@ export default function InstanceDetail({
 }>) {
   const user = useUserState();
 
-  const [loaded, setLoaded] = useState<boolean>(false);
-
-  useEffect(() => {
-    if (query.isSuccess) {
-      setLoaded(true);
-    }
-  }, [query.isSuccess]);
-
   if (query.isError) {
     const reason = query.failureReason as any;
     const statusCode = reason?.response?.status ?? reason?.status ?? 0;
@@ -41,7 +32,7 @@ export default function InstanceDetail({
     return <ClientError status={statusCode} />;
   }
 
-  if (requiredRole && !user.hasViewRole(requiredRole)) {
+  if (requiredRole && !user.hasViewVisible(requiredRole)) {
     return <PermissionDenied />;
   }
 
@@ -49,8 +40,9 @@ export default function InstanceDetail({
     return <PermissionDenied />;
   }
 
-  if (!loaded || !user.isLoggedIn()) {
-    // Return a loader for the first page load
+  if (query.isPending || !user.isLoggedIn()) {
+    // Return a loader until data is available for the current query.
+    // Background refetches retain existing data, and do not trigger the loader.
     return (
       <Center>
         <Container>

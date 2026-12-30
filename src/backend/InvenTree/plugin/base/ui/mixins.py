@@ -23,6 +23,8 @@ FeatureType = Literal[
     'navigation',  # Custom navigation items
     'primary_action',  # Custom primary action buttons
     'route',  # Custom react router path
+    'table_action',  # Actions for a table and its selected records
+    'file_viewer',  # Viewers for file attachments (registered by file type)
 ]
 
 
@@ -53,8 +55,11 @@ class UIFeature(TypedDict):
 class CustomPanelOptions(TypedDict):
     """Options type definition for a custom panel.
 
-    Attributes:
-        icon: The icon of the panel (optional, must be a valid icon identifier).
+    Custom panels do not currently support any options.
+
+    Note:
+        The panel icon is set using the top-level 'icon' field of the UIFeature,
+        not in the options dict.
     """
 
 
@@ -63,11 +68,29 @@ class CustomDashboardItemOptions(TypedDict):
 
     Attributes:
         width: The minimum width of the dashboard item (integer, defaults to 2)
-        height: The minimum height of the dashboard item (integer, defaults to 2)
+        height: The minimum height of the dashboard item (integer, defaults to 1)
     """
 
     width: int
     height: int
+
+
+class CustomFileViewerOptions(TypedDict, total=False):
+    """Options type definition for a custom file viewer.
+
+    A file viewer is matched with extension and/or MIME type.
+
+    Attributes:
+        extensions: File extensions handled by the viewer, e.g. ['dxf', 'dwg']
+        mime_types: MIME types handled by the viewer, e.g. ['image/vnd.dxf'] ('type/*' wildcards allowed)
+        priority: integer that controls which viewer gets shown first (higher wins)
+        max_size: optional size restriction (in bytes)
+    """
+
+    extensions: list[str]
+    mime_types: list[str]
+    priority: int
+    max_size: int
 
 
 class UserInterfaceMixin:
@@ -110,6 +133,8 @@ class UserInterfaceMixin:
             'template_preview': self.get_ui_template_previews,
             'primary_action': self.get_ui_primary_actions,
             'route': self.get_ui_routes,
+            'table_action': self.get_ui_table_actions,
+            'file_viewer': self.get_ui_file_viewers,
         }
 
         if feature_type in feature_map:
@@ -208,6 +233,24 @@ class UserInterfaceMixin:
         # Default implementation returns an empty list
         return []
 
+    def get_ui_table_actions(
+        self, request: Request, context: dict, **kwargs
+    ) -> list[UIFeature]:
+        """Return actions for a table header.
+
+        Args:
+            request: HTTP request (including the current user).
+            context: Query parameters: location, model_type, table_url and
+                optional table_id. The selected items are not sent here; the
+                client supplies them to the action handler when clicked.
+
+        Returns:
+            Custom actions available in this table. An action's source must
+            export getFeature (or specify another function in the source URL).
+            Options may include color and requires_selection (default True).
+        """
+        return []
+
     def get_ui_primary_actions(
         self, request: Request, context: dict, **kwargs
     ) -> list[UIFeature]:
@@ -239,6 +282,25 @@ class UserInterfaceMixin:
         # Default implementation returns an empty list
         return []
 
+    def get_ui_file_viewers(
+        self, request: Request, context: dict, **kwargs
+    ) -> list[UIFeature]:
+        """Return a list of custom file viewers.
+
+        File viewers are matched against the file's extension and MIME type.
+
+        Args:
+            request: HTTPRequest
+            context: context data provided by the UI (query parameters)
+        """
+        return []
+
     def get_ui_routes(self, request, context, **kwargs):
-        """Return a list of custom React routes."""
+        """Return a list of custom React routes.
+
+        The 'request' argument is the HTTPRequest object (including user information).
+        The 'context' argument contains the query parameters provided by the UI (none are currently provided).
+
+        Each route must provide the route path (relative to /web/plugin/<plugin-slug>/) in options['path'].
+        """
         return []

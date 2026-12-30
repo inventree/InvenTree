@@ -215,7 +215,11 @@ def perform_stocktake(
 
         today = current_date()
 
-        serializer = part_serializers.PartStocktakeSerializer(exclude_pk=True)
+        # Check permissions against the user who requested the report,
+        # so that cost data is only included for users with the 'pricing' role
+        serializer = part_serializers.PartStocktakeSerializer(
+            exclude_pk=True, permission_user=report_output.user
+        )
 
         headers = serializer.generate_headers()
 

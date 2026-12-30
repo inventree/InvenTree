@@ -44,12 +44,15 @@ MY_PASSWORD = 'not_my_real_password'
 api = InvenTreeAPI(SERVER_ADDRESS, username=MY_USERNAME, password=MY_PASSWORD)
 ```
 
-!!! warning "Multi factor authentication"
-    Username/password authentication is refused for users with [MFA](../../settings/MFA.md) configured, and for all users while MFA is enforced. Generate a token in the `Security` section of the user settings and use [token auth](#token-auth) instead.
+!!! warning "Disabled for new installations"
+    Username/password authentication requires [basic authentication](../index.md#basic-auth) to be enabled on the server, which is not the case for new installations. Use [token auth](#token-auth) instead, or ask the server administrator to [enable basic authentication](../../start/config.md#authentication-methods).
+
+!!! warning "Multi-factor authentication"
+    Username/password authentication is refused for users with [MFA](../../settings/MFA.md) configured, and for all users while MFA is enforced. Generate a token in the *Access Tokens* section of the [Security settings](../../settings/user.md#security-settings) and use [token auth](#token-auth) instead.
 
 #### Token Auth
 
-Alternatively, if you already have an access token:
+If you already have an access token (which can be generated in the *Access Tokens* section of the [Security settings](../../settings/user.md#security-settings)), connect as follows:
 
 ```python
 api = InvenTreeAPI(SERVER_ADDRESS, token=MY_TOKEN)

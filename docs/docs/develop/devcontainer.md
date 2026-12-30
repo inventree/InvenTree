@@ -60,7 +60,7 @@ If you only need a superuser, run the `superuser` task. It should prompt you for
 
 #### Run background workers
 
-If you need to process your queue with background workers, open a new terminal and run the `worker` task with `invoke worker`. This is a foreground task which will execute in the terminal.
+If you need to process your queue with background workers, open a new terminal and run the `worker` task with `{{ invoke("worker") }}`. This is a foreground task which will execute in the terminal.
 
 If you are developing functions that will be executed by background workers there are a two debugging options.
 
@@ -98,7 +98,7 @@ The easiest way for plugin developing is by using the InvenTree devcontainer. Ju
 4. Add InvenTree core code to Pylance IntelliSense path by adding the following file to your plugin repo `.vscode/settings.json` (Your path can be different depending on your setup):
    ```json
    {
-     "python.analysis.extraPaths": ["/workspaces/InvenTree/InvenTree"]
+     "python.analysis.extraPaths": ["/home/inventree/src/backend/InvenTree"]
    }
    ```
 
@@ -113,6 +113,12 @@ Make sure you enabled full disk access on macOS for vscode, otherwise your ssh-k
 #### You're not able to use your gpg-keys inside the devcontainer to sign commits on macOS
 
 Make sure you have `gnupg` and `pinentry-mac` installed and set up correctly. Read this [medium post](https://medium.com/@jma/setup-gpg-for-git-on-macos-4ad69e8d3733) for more info on how to set it up correctly.
+
+#### Base python packages are out of date
+
+The base python packages (from `contrib/container/requirements.txt`), including the database and LDAP drivers which must be compiled from source, are installed when the devcontainer image is built. If these requirements change, run `Dev Containers: Rebuild Container` from the command palette to rebuild the image.
+
+If the python version of the devcontainer image changes, the virtual environment in the `dev/venv` folder is recreated automatically when the container is rebuilt. Any packages you installed manually (e.g. plugins) need to be reinstalled.
 
 #### Where are the database, media files, ... stored?
 

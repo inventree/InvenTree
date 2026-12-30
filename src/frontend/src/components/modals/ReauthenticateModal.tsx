@@ -194,7 +194,7 @@ export function ReauthenticatePasswordModal({
 }
 
 /**
- * Modal for re-authenticating with TOTP code
+ * Modal for re-authenticating with an authenticator app or recovery code
  */
 export function ReauthenticateTOTPModal({
   opened,
@@ -208,9 +208,9 @@ export function ReauthenticateTOTPModal({
       opened={opened}
       setOpen={setOpen}
       inputProps={{
-        label: t`TOTP Code`,
+        label: t`Authentication Code`,
         name: 'code',
-        description: t`Enter one of your TOTP codes`,
+        description: t`Enter the code from your authenticator app, or one of your recovery codes`,
         url: apiUrl(ApiEndpoints.auth_mfa_reauthenticate)
       }}
     />

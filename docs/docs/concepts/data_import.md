@@ -17,7 +17,12 @@ External data can be imported via the [Admin Center](../settings/admin.md#admin-
 
 ### Required Permissions
 
-To import data, the user must have the appropriate permissions. The user must be a *staff* user, and have the `change` permission for the model in question.
+To import data, the user must have the appropriate permission for the model in question:
+
+- Importing new records requires the `add` permission
+- Updating existing records requires the `change` permission
+
+Some models (e.g. project codes, custom units and parameter templates) can only be imported by *staff* users. Staff access is also required to import data from the [Admin Center](#admin-center).
 
 ### Mapping to Existing Data
 
@@ -25,6 +30,24 @@ Many data models in InvenTree have relationships to other models. When importing
 
 !!! warning "Multi Level Import"
     Multi-level imports are explicitly not supported. Only one model can be imported at a time, and the user must ensure that any related data is imported beforehand.
+
+### Data File Requirements
+
+Data can be imported from `csv`, `tsv` or `xlsx` files. The first row of the file must contain the column headers.
+
+The following limits apply to each data file:
+
+| Limit | Value |
+| --- | --- |
+| File size | 32 MB |
+| Uncompressed size (`xlsx` files only) | 32 MB |
+| Rows (not including the header row) | 5000 |
+| Columns | 1000 |
+
+If any of these limits are exceeded, the file is rejected. Larger datasets must be split into multiple files, and imported separately.
+
+!!! info "Upload Size Limit"
+    The data file is also subject to the {{ globalsetting("INVENTREE_UPLOAD_MAX_SIZE", short=True) }} setting, which is 10 MB by default. To import a larger file (up to the 32 MB limit), this setting must be increased.
 
 ### Primary Key Fields
 

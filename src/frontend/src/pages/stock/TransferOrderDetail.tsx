@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { Skeleton, Stack } from '@mantine/core';
 import { type ReactNode, useMemo } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams } from 'react-router';
 
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelType } from '@lib/enums/ModelType';
@@ -270,7 +270,9 @@ export default function TransferOrderDetail() {
 
     const canCancel: boolean =
       canEdit &&
-      (order.status == toStatus.PENDING || order.status == toStatus.ON_HOLD);
+      (order.status == toStatus.PENDING ||
+        order.status == toStatus.ON_HOLD ||
+        order.status == toStatus.ISSUED);
 
     const canComplete: boolean = canEdit && order.status == toStatus.ISSUED;
 

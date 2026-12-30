@@ -49,7 +49,7 @@ export function useDashboardItems(): DashboardLibraryProps {
       }
 
       const url = apiUrl(ApiEndpoints.plugin_ui_features_list, undefined, {
-        feature_type: PluginUIFeatureType.dashboard
+        feature: PluginUIFeatureType.dashboard
       });
 
       return api.get(url).then((response: any) => response.data);

@@ -4,11 +4,43 @@ This file contains historical changelog information for the InvenTree UI compone
 
 ### 1.8.0 - Unreleased
 
+#### Breaking Changes
+
+Changes to `ApiEndpoints`:
+- Removed `part_scheduling` and `sales_order_ship` ([#13522](https://github.com/inventree/InvenTree/pull/13522))
+- Renamed URL parameters, which must be updated wherever they are passed to `apiUrl` ([#13522](https://github.com/inventree/InvenTree/pull/13522)):
+  - `plugin_activate`, `plugin_uninstall` and `plugin_admin` now use `:plugin` (previously `:key`)
+  - `plugin_ui_features_list` now uses `:feature` (previously `:feature_type`)
+  - `machine_restart` and `machine_setting_list` now use `:id` (previously `:machine`)
+
+Changes to `ModelInformationDict`:
+- Removed the `supports_barcode` field ([#13343](https://github.com/inventree/InvenTree/pull/13343))
+
+Removed exports:
+- Removed `roleToViewSettingMap` ([#13511](https://github.com/inventree/InvenTree/pull/13511))
+
+Changes to dependencies:
+- Updated Lingui from version 5 to version 6 ([#13491](https://github.com/inventree/InvenTree/pull/13491))
+- Replaced `react-router-dom` with `react-router`, now at version 8 ([#13491](https://github.com/inventree/InvenTree/pull/13491), [#13513](https://github.com/inventree/InvenTree/pull/13513))
+
 #### New Features
 
 - Adds `renderLink` helper function, which renders a validated external URL (`http` / `https` only) as an `<Anchor>` element with a link icon
 - Adds `sanitizeLinkUrl` helper function, which validates a URL for use as an external link
+- Adds `DetailsField` and `DetailsTableProps` types, which define the fields displayed in a standard details table
+- Custom plugin routes now receive their route parameters as `context.context.pathParams` (see the `PluginRouteContext` type)
+- Adds `useInstance` to the `InvenTreePluginContext` type (it was already provided at runtime)
+- `useInstanceProps.endpoint` now also accepts a plain URL string (e.g. a plugin-provided API endpoint), in addition to `ApiEndpoints`
+- Adds `layout.renderDetails` to the plugin context, allowing plugins to render item details in the standard "details" format (see the `InvenTreeLayoutContext` and `DetailsRenderProps` types)
+- Adds `skipRow` to the `ApiFormFieldType` type, allowing table fields to omit particular rows when the form is submitted
 - Adds `TableSearchField` type, and caches the searchable fields for each table in `useStoredTableState` ([#13346](https://github.com/inventree/InvenTree/pull/13346))
+- Adds optional `onComplete` and `onFailure` callbacks to `useMonitorDataOutput` (see the `MonitorDataOutputProps` type)
+- Exports the `FallbackRender` type, for providing a custom render function as the `fallback` of a `Boundary`
+- Adds the `file_viewer` plugin UI type for defining custom renderers
+
+#### Other Changes
+
+- `Boundary` no longer depends on `@sentry/react`, so plugins using it no longer bundle the Sentry SDK. Errors caught by any boundary are still reported to Sentry (when configured) by the InvenTree application itself
 
 ### 1.7.0 - November 2026
 

@@ -8,6 +8,7 @@ import {
   Group,
   Input,
   InputBase,
+  ScrollArea,
   Select,
   Stack,
   Text,
@@ -26,7 +27,6 @@ import {
   useState
 } from 'react';
 import type { FieldValues, UseControllerReturn } from 'react-hook-form';
-import { FixedSizeGrid as Grid } from 'react-window';
 
 import type { ApiFormFieldType } from '@lib/types/Forms';
 import { useShallow } from 'zustand/react/shallow';
@@ -210,10 +210,8 @@ function ComboboxDropdown({
     }
   }, [pack]);
 
-  const { width, ref } = useElementSize();
-
   return (
-    <Stack gap={6} ref={ref}>
+    <Stack gap={6}>
       <Group gap={4}>
         <TextInput
           value={searchValue}
@@ -254,35 +252,54 @@ function ComboboxDropdown({
         onChange={onChange}
         combobox={combobox}
         value={value}
-        width={width}
         open={open}
       />
     </Stack>
   );
 }
 
+// Size (in px) of each icon cell in the dropdown grid
+const ICON_CELL_SIZE = 35;
+
+// Height (in px) of the scrollable icon grid
+const ICON_GRID_HEIGHT = 200;
+
+// Number of rows to render above and below the visible area
+const ICON_GRID_OVERSCAN = 2;
+
 function DropdownList({
   icons,
   onChange,
   combobox,
   value,
-  width,
   open
 }: Readonly<{
   icons: RenderIconType[];
   onChange: (newVal: string | null) => void;
   combobox: ComboboxStore;
   value: string | null;
-  width: number;
   open: boolean;
 }>) {
-  // Get the inner width of the dropdown (excluding the scrollbar) by using the outerRef provided by the react-window Grid element
+  // Width of the grid content area (excluding the scrollbar)
   const { width: innerWidth, ref: innerRef } = useElementSize();
 
-  const columnCount = Math.floor(innerWidth / 35);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const [scrollTop, setScrollTop] = useState(0);
+
+  const columnCount = Math.floor(innerWidth / ICON_CELL_SIZE);
   const rowCount = columnCount > 0 ? Math.ceil(icons.length / columnCount) : 0;
 
-  const gridRef = useRef<Grid>(null);
+  // Only render the rows which are (nearly) visible
+  const firstRow = Math.max(
+    0,
+    Math.floor(scrollTop / ICON_CELL_SIZE) - ICON_GRID_OVERSCAN
+  );
+  const lastRow = Math.min(
+    rowCount - 1,
+    Math.ceil((scrollTop + ICON_GRID_HEIGHT) / ICON_CELL_SIZE) +
+      ICON_GRID_OVERSCAN
+  );
+
   const hasScrolledToPositionRef = useRef(true);
 
   // Reset the has already scrolled to position state when the dropdown open state is changed
@@ -293,6 +310,11 @@ function DropdownList({
 
     return () => clearTimeout(timeoutId);
   }, [open]);
+
+  // Scroll back to the top when the list of icons changes (e.g. search or filter)
+  useEffect(() => {
+    viewportRef.current?.scrollTo({ top: 0 });
+  }, [icons]);
 
   // Scroll to the selected icon if not already has scrolled to position
   useEffect(() => {
@@ -308,57 +330,76 @@ function DropdownList({
     const iconIdx = icons.findIndex((i) => i.name === value);
     if (iconIdx === -1) return;
 
-    gridRef.current?.scrollToItem({
-      align: 'start',
-      rowIndex: Math.floor(iconIdx / columnCount)
+    viewportRef.current?.scrollTo({
+      top: Math.floor(iconIdx / columnCount) * ICON_CELL_SIZE
     });
     hasScrolledToPositionRef.current = true;
   }, [value, columnCount, open]);
 
+  const rows = [];
+
+  for (let rowIndex = firstRow; rowIndex <= lastRow; rowIndex++) {
+    const rowIcons = icons.slice(
+      rowIndex * columnCount,
+      (rowIndex + 1) * columnCount
+    );
+
+    rows.push(
+      <div
+        key={rowIndex}
+        style={{
+          position: 'absolute',
+          top: rowIndex * ICON_CELL_SIZE,
+          left: 0,
+          display: 'flex'
+        }}
+      >
+        {rowIcons.map((icon) => {
+          const isSelected = value === icon.name;
+
+          return (
+            <Box
+              key={icon.name}
+              title={icon.name}
+              onClick={() => {
+                onChange(isSelected ? null : icon.name);
+                combobox.closeDropdown();
+              }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                width: ICON_CELL_SIZE,
+                height: ICON_CELL_SIZE,
+                background: isSelected
+                  ? 'var(--mantine-color-blue-filled)'
+                  : 'unset',
+                borderRadius: 'var(--mantine-radius-default)'
+              }}
+            >
+              <ApiIcon name={icon.name} size={24} />
+            </Box>
+          );
+        })}
+      </div>
+    );
+  }
+
   return (
-    <Grid
-      height={200}
-      width={width}
-      rowCount={rowCount}
-      columnCount={columnCount}
-      rowHeight={35}
-      columnWidth={35}
-      itemData={icons}
-      outerRef={innerRef}
-      ref={gridRef}
+    <ScrollArea
+      h={ICON_GRID_HEIGHT}
+      type='auto'
+      offsetScrollbars='y'
+      viewportRef={viewportRef}
+      onScrollPositionChange={({ y }) => setScrollTop(y)}
     >
-      {({ columnIndex, rowIndex, data, style }) => {
-        const icon = data[rowIndex * columnCount + columnIndex];
-
-        // Grid has empty cells in the last row if the number of icons is not a multiple of columnCount
-        if (icon === undefined) return null;
-
-        const isSelected = value === icon.name;
-
-        return (
-          <Box
-            key={icon.name}
-            title={icon.name}
-            onClick={() => {
-              onChange(isSelected ? null : icon.name);
-              combobox.closeDropdown();
-            }}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              background: isSelected
-                ? 'var(--mantine-color-blue-filled)'
-                : 'unset',
-              borderRadius: 'var(--mantine-radius-default)',
-              ...style
-            }}
-          >
-            <ApiIcon name={icon.name} size={24} />
-          </Box>
-        );
-      }}
-    </Grid>
+      <div
+        ref={innerRef}
+        style={{ position: 'relative', height: rowCount * ICON_CELL_SIZE }}
+      >
+        {rows}
+      </div>
+    </ScrollArea>
   );
 }

@@ -16,7 +16,7 @@ import {
 } from '@mantine/core';
 import { IconExclamationCircle, IconRefresh } from '@tabler/icons-react';
 import { useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 
 import { StylishText } from '@lib/components/StylishText';
 import { DetailDrawer } from '@lib/components/nav/DetailDrawer';

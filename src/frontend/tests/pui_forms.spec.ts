@@ -5,9 +5,11 @@ import { stevenuser } from './defaults';
 import {
   clickOnRowMenu,
   deletePart,
+  getDetailsValue,
   loadTab,
   navigate,
-  openDetailAction
+  openDetailAction,
+  submitForm
 } from './helpers';
 import { doCachedLogin } from './login';
 import { setSettingState } from './settings';
@@ -116,14 +118,13 @@ test('Forms - Stock Item Validation', async ({ browser }) => {
 
   // Correct the price
   await page.getByLabel('number-field-purchase_price').fill('1.2345');
-  await page.getByRole('button', { name: 'Submit' }).click();
-  await page.getByText('Item Updated').waitFor();
+  await submitForm(page, 'Item Updated');
 
   // Ensure the stock item has been updated correctly
   await page.getByText('$151.8435').waitFor();
   await page.getByText('$151.8435').waitFor();
   await page.getByText('a box').waitFor();
-  await page.getByRole('cell', { name: 'Electronics Lab' }).waitFor();
+  await getDetailsValue(page, 'Electronics Lab').waitFor();
 });
 
 test('Forms - Supplier Validation', async ({ browser }) => {
@@ -356,18 +357,20 @@ test('Forms - Nested Object Field', async ({ browser }) => {
   await supplierField.fill('Mouser');
   await page.waitForTimeout(100);
   await page.waitForLoadState('networkidle');
-  await page
+  // fix for overflow in firefox
+  const supplier = page
     .getByRole('option', { name: /Mouser Electronics/ })
-    .first()
-    .click();
+    .first();
+  await supplier.waitFor();
+  await supplier.dispatchEvent('click');
+  await expect(page.getByRole('option')).toHaveCount(0);
 
   const skuValue = `SKU-${new Date().getTime()}`;
   await page
     .getByLabel('text-field-initial_supplier.sku', { exact: true })
     .fill(skuValue);
 
-  await page.getByRole('button', { name: 'Submit' }).click();
-  await page.getByText('Item Created').waitFor();
+  await submitForm(page, 'Item Created');
 
   // Confirm the part was created with the expected name
   await page.getByText(partName).first().waitFor();
@@ -405,8 +408,7 @@ test('Forms - Initial Stock Field', async ({ browser }) => {
       .fill('production');
     await page.getByText('Electronics production facility').click();
 
-    await page.getByRole('button', { name: 'Submit' }).click();
-    await page.getByText('Item Created').waitFor();
+    await submitForm(page, 'Item Created');
 
     await page.getByText(partName).first().click();
     await page
@@ -444,8 +446,7 @@ test('Forms - Default Part Location', async ({ browser }) => {
   await page.getByLabel('tree-field-default_location').fill('production');
   await page.getByText('Electronics production facility').click();
 
-  await page.getByRole('button', { name: 'Submit' }).click();
-  await page.getByText('Item Created').waitFor();
+  await submitForm(page, 'Item Created');
 
   // Check that the part's default location is selected when adding a stock item
   await page
@@ -540,8 +541,7 @@ test('Forms - Default Category Location', async ({ browser }) => {
     // Change the part's default stock location to "Electornics Lab/Reel Storage"
     await page.getByLabel('tree-field-default_location').fill('Reel Storage');
     await page.getByText('Storage for component reels').click();
-    await page.getByRole('button', { name: 'Submit' }).click();
-    await page.getByText('Item Updated').waitFor();
+    await submitForm(page, 'Item Updated');
 
     await page
       .getByLabel('panel-tabs-part')

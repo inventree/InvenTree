@@ -16,8 +16,8 @@ logger = structlog.get_logger('inventree')
 dja_path_prefix = '/_allauth/{client}/v1/'
 dja_ref_prefix = 'allauth'
 dja_clean_params = [
-    '#/components/parameters/allauth.SessionToken',
-    '#/components/parameters/allauth.Client',
+    # '#/components/parameters/allauth.SessionToken',
+    '#/components/parameters/allauth.Client'
 ]
 
 

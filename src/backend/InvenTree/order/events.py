@@ -42,7 +42,7 @@ class ReturnOrderEvents(BaseEventEnum):
 
 
 class TransferOrderEvents(BaseEventEnum):
-    """Event enumeration for the PurchaseOrder models."""
+    """Event enumeration for the TransferOrder models."""
 
     ISSUED = 'transferorder.placed'
     COMPLETED = 'transferorder.completed'

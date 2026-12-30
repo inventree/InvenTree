@@ -988,6 +988,42 @@ class PartSerializer(
 
         return value
 
+    def validate_duplicate(self, duplicate):
+        """Ensure the user has permission to copy the BOM, if requested.
+
+        Copying the BOM creates new BomItem (and substitute) records,
+        which requires the 'bom' role in addition to the 'part' role.
+        """
+        if duplicate and duplicate.get('copy_bom', False):
+            request = self.context.get('request')
+            user = getattr(request, 'user', None)
+
+            if not users.permissions.check_user_role(user, 'bom', 'add'):
+                raise PermissionDenied(
+                    _('You do not have permission to copy the bill of materials')
+                )
+
+        return duplicate
+
+    def validate_initial_stock(self, initial_stock):
+        """Ensure the user has permission to create stock, if requested.
+
+        Creating initial stock generates a new StockItem record,
+        which requires the 'stock' role in addition to the 'part' role.
+
+        Note: No stock is created if the quantity is zero, so no permission is required.
+        """
+        if initial_stock and initial_stock['quantity'] > 0:
+            request = self.context.get('request')
+            user = getattr(request, 'user', None)
+
+            if not users.permissions.check_user_role(user, 'stock', 'add'):
+                raise PermissionDenied(
+                    _('You do not have permission to create initial stock')
+                )
+
+        return initial_stock
+
     def validate_existing_image(self, img):
         """Validate the selected image file."""
         if not img:
@@ -1242,7 +1278,10 @@ class PartStocktakeSerializer(
             'part_detail',
         ]
 
-        read_only_fields = ['date', 'user']
+        read_only_fields = ['date']
+
+    # Cost fields, which are only available to users with the 'pricing' role
+    PRICING_FIELDS = ('cost_min', 'cost_min_currency', 'cost_max', 'cost_max_currency')
 
     def __init__(self, *args, **kwargs):
         """Custom initialization for PartStocktakeSerializer."""
@@ -1252,6 +1291,32 @@ class PartStocktakeSerializer(
 
         if exclude_pk:
             self.fields.pop('pk', None)
+
+        if not self.can_view_pricing():
+            for field_name in self.PRICING_FIELDS:
+                self.fields.pop(field_name, None)
+
+    def can_view_pricing(self) -> bool:
+        """Determine whether stocktake cost data can be shown to the requesting user.
+
+        Stocktake costs are pricing data, and so are subject to the 'pricing' role
+        (rather than the 'part' role which governs access to stocktake entries).
+
+        If no user can be determined (internal use without a request), the cost
+        fields are retained - any user-facing caller must provide a user.
+        """
+        if isGeneratingSchema():
+            return True
+
+        user = self.get_permission_user()
+
+        if user is None:
+            return True
+
+        from pricing.models import PartPricing
+        from users.permissions import check_user_permission
+
+        return check_user_permission(user, PartPricing, 'view')
 
     quantity = InvenTree.serializers.InvenTreeDecimalField()
 
@@ -1287,15 +1352,6 @@ class PartStocktakeSerializer(
         },
         default_include=False,
     )
-
-    def save(self):
-        """Called when this serializer is saved."""
-        data = self.validated_data
-
-        # Add in user information automatically
-        request = self.context.get('request')
-        data['user'] = request.user if request else None
-        return super().save()
 
 
 class PartStocktakeGenerateSerializer(serializers.Serializer):

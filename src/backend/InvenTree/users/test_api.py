@@ -4,7 +4,9 @@ import datetime
 import time
 from unittest import mock
 
-from django.contrib.auth.models import Group, User
+from django.apps import apps
+from django.contrib.auth.models import Group, Permission, User
+from django.contrib.contenttypes.models import ContentType
 from django.urls import reverse
 
 from allauth.account.internal.flows.login import (
@@ -19,6 +21,7 @@ import InvenTree.helpers
 from common.models import NotificationMessage
 from InvenTree.unit_test import InvenTreeAPITestCase
 from users.models import ApiToken, default_token
+from users.permissions import get_internal_app_labels
 from users.ruleset import RULESET_NAMES, get_ruleset_models
 
 
@@ -346,6 +349,100 @@ class UserAPITests(InvenTreeAPITestCase):
 
         self.assertEqual(len(data['permissions']), len(perms) + len(build_perms))
 
+    def get_permission_data(self) -> list[dict]:
+        """Return the 'permissions' data from each API endpoint which provides it."""
+        return [
+            self.get(url, data, expected_code=200).data['permissions']
+            for url, data in [
+                (reverse('api-user-roles'), {}),
+                (reverse('api-user-me'), {'roles': True}),
+                (
+                    reverse('api-group-detail', kwargs={'pk': self.group.pk}),
+                    {'permission_detail': True},
+                ),
+            ]
+        ]
+
+    def test_permission_keys(self):
+        """Test that only models from non-internal apps are identified by app label."""
+        self.assignRole('part_category.change')
+
+        # Simulate a plugin which defines its own 'partcategory' model.
+        # Note: The app is not installed, as for a plugin which is no longer active
+        content_type = ContentType.objects.create(
+            app_label='my_plugin', model='partcategory'
+        )
+        self.group.permissions.add(
+            Permission.objects.create(
+                codename='delete_partcategory',
+                name='Delete category',
+                content_type=content_type,
+            )
+        )
+
+        for permissions in self.get_permission_data():
+            self.assertEqual(
+                set(permissions),
+                {
+                    'partcategory',
+                    'partcategoryparametertemplate',
+                    'partcategorystar',
+                    'my_plugin.partcategory',
+                },
+            )
+            # The permissions for the two models must not be merged
+            self.assertEqual(set(permissions['partcategory']), {'view', 'change'})
+            self.assertEqual(permissions['my_plugin.partcategory'], ['delete'])
+
+    def test_internal_model_names(self):
+        """Test that every internal model has a unique name.
+
+        Internal models are identified by name only, so duplicate names would be merged.
+        """
+        labels = get_internal_app_labels()
+
+        for app_label in ['part', 'auth', 'error_report', 'audit']:
+            self.assertIn(app_label, labels)
+
+        names = [
+            model._meta.model_name
+            for model in apps.get_models()
+            if model._meta.app_label in labels
+        ]
+
+        self.assertGreater(len(names), 0)
+        self.assertEqual({n for n in names if names.count(n) > 1}, set())
+
+    def test_custom_permission_names(self):
+        """Test that custom permission names do not break the API endpoints."""
+        content_type = ContentType.objects.get_for_model(Group)
+
+        for codename in ['approve', 'approve_group', 'approve_big_order']:
+            self.group.permissions.add(
+                Permission.objects.create(
+                    codename=codename, name=codename, content_type=content_type
+                )
+            )
+
+        for permissions in self.get_permission_data():
+            self.assertEqual(set(permissions), {'group'})
+            self.assertEqual(
+                set(permissions['group']), {'approve', 'approve_big_order'}
+            )
+
+        # A superuser holds every permission
+        self.user.is_superuser = True
+        self.user.save()
+
+        permissions = self.get(reverse('api-user-roles'), expected_code=200).data[
+            'permissions'
+        ]
+
+        self.assertEqual(
+            set(permissions['group']),
+            {'view', 'add', 'change', 'delete', 'approve', 'approve_big_order'},
+        )
+
     def test_me_endpoint(self):
         """Test against the users /me/ endpoint."""
         url = reverse('api-user-me')
@@ -589,6 +686,11 @@ class SuperuserAPITests(InvenTreeAPITestCase):
         # complex enough pwd
         resp = self.put(url, {'password': 'inventree'}, expected_code=200)
         self.assertEqual(resp.data, {})
+
+        # a user which does not exist
+        url = reverse('api-user-set-password', kwargs={'pk': 999999999})
+        self.put(url, {'password': 'inventree'}, expected_code=404)
+        self.patch(url, {'password': 'inventree'}, expected_code=404)
 
 
 class UserTokenTests(InvenTreeAPITestCase):
@@ -1416,3 +1518,157 @@ class PasswordResetDisabledTests(InvenTreeAPITestCase):
 
         self.target.refresh_from_db()
         self.assertTrue(self.target.check_password(self.NEW_PASSWORD))
+
+
+class SuperuserTargetTests(InvenTreeAPITestCase):
+    """A staff user with the 'admin' role must not be able to modify a superuser account.
+
+    Otherwise, the staff user could take over a superuser account,
+    e.g. by changing its email address and requesting a login link.
+    """
+
+    roles = ['admin.view', 'admin.change', 'admin.delete']
+
+    SUPERUSER_EMAIL = 'root@example.org'
+    ATTACKER_EMAIL = 'attacker@example.org'
+
+    @classmethod
+    def setUpTestData(cls):
+        """Create a superuser account, and a regular user account."""
+        super().setUpTestData()
+
+        cls.target = User.objects.create_user(
+            username='root_user',
+            email=cls.SUPERUSER_EMAIL,
+            password='root-password-123',
+            is_superuser=True,
+            is_staff=True,
+        )
+
+        cls.regular = User.objects.create_user(
+            username='regular_user', email='regular@example.org', password='pw-123456'
+        )
+
+    def target_url(self, user=None):
+        """Return the detail URL for the target user."""
+        user = user or self.target
+        return reverse('api-user-detail', kwargs={'pk': user.pk})
+
+    def test_staff_can_edit_regular_user(self):
+        """Control: a staff user with 'admin.change' can edit a regular user."""
+        self.assertTrue(self.user.is_staff)
+        self.assertFalse(self.user.is_superuser)
+
+        self.patch(
+            self.target_url(self.regular),
+            {'email': 'regular2@example.org'},
+            expected_code=200,
+        )
+        self.regular.refresh_from_db()
+        self.assertEqual(self.regular.email, 'regular2@example.org')
+
+    def test_staff_can_view_superuser(self):
+        """A staff user can still read a superuser account."""
+        response = self.get(self.target_url(), expected_code=200)
+        self.assertEqual(response.data['username'], 'root_user')
+        self.assertTrue(response.data['is_superuser'])
+
+    def test_staff_cannot_patch_superuser(self):
+        """A staff user cannot change any field of a superuser account."""
+        group = Group.objects.create(name='some_group')
+
+        for data in [
+            {'email': self.ATTACKER_EMAIL},
+            {'username': 'hijacked'},
+            {'first_name': 'Hijacked'},
+            {'is_active': False},
+            {'is_staff': False},
+            {'group_ids': [group.pk]},
+        ]:
+            response = self.patch(self.target_url(), data, expected_code=403)
+            self.assertIn(
+                'Only a superuser can modify a superuser account', str(response.data)
+            )
+
+        self.target.refresh_from_db()
+        self.assertEqual(self.target.email, self.SUPERUSER_EMAIL)
+        self.assertEqual(self.target.username, 'root_user')
+        self.assertEqual(self.target.first_name, '')
+        self.assertTrue(self.target.is_active)
+        self.assertTrue(self.target.is_staff)
+        self.assertTrue(self.target.is_superuser)
+        self.assertFalse(self.target.groups.exists())
+
+    def test_staff_cannot_put_superuser(self):
+        """A staff user cannot replace a superuser account with PUT."""
+        self.put(
+            self.target_url(),
+            {
+                'username': 'root_user',
+                'first_name': '',
+                'last_name': '',
+                'email': self.ATTACKER_EMAIL,
+            },
+            expected_code=403,
+        )
+
+        self.target.refresh_from_db()
+        self.assertEqual(self.target.email, self.SUPERUSER_EMAIL)
+
+    def test_staff_cannot_delete_superuser(self):
+        """A staff user cannot delete a superuser account."""
+        self.delete(self.target_url(), expected_code=403)
+        self.assertTrue(User.objects.filter(pk=self.target.pk).exists())
+
+    def test_superuser_can_edit_superuser(self):
+        """Control: a superuser can still modify and delete another superuser."""
+        self.user.is_superuser = True
+        self.user.save()
+
+        self.patch(self.target_url(), {'email': 'root2@example.org'}, expected_code=200)
+        self.target.refresh_from_db()
+        self.assertEqual(self.target.email, 'root2@example.org')
+
+        self.delete(self.target_url(), expected_code=204)
+        self.assertFalse(User.objects.filter(pk=self.target.pk).exists())
+
+    def test_no_login_link_takeover(self):
+        """End-to-end: the blocked email change means no login link reaches the attacker."""
+        from django.core import mail
+
+        self.patch(self.target_url(), {'email': self.ATTACKER_EMAIL}, expected_code=403)
+
+        with self.settings(
+            EMAIL_HOST='localhost',
+            TESTING_BYPASS_MAILCHECK=True,
+            MAGIC_LINK_ENABLED=True,
+        ):
+            mail.outbox = []
+            self.post(
+                reverse('sesame-generate'),
+                {'email': self.ATTACKER_EMAIL},
+                expected_code=200,
+            )
+            self.assertEqual(len(mail.outbox), 0)
+
+            # Control: the link is sent to the (unchanged) superuser address
+            self.post(
+                reverse('sesame-generate'),
+                {'email': self.SUPERUSER_EMAIL},
+                expected_code=200,
+            )
+            self.assertEqual(len(mail.outbox), 1)
+            self.assertEqual(mail.outbox[0].to, [self.SUPERUSER_EMAIL])
+
+    def test_can_modify_user_helper(self):
+        """Unit test for the can_modify_user helper."""
+        from django.contrib.auth.models import AnonymousUser
+
+        from users.permissions import can_modify_user
+
+        self.assertTrue(can_modify_user(self.user, self.regular))
+        self.assertTrue(can_modify_user(self.user, None))
+        self.assertFalse(can_modify_user(self.user, self.target))
+        self.assertFalse(can_modify_user(None, self.target))
+        self.assertFalse(can_modify_user(AnonymousUser(), self.target))
+        self.assertTrue(can_modify_user(self.target, self.target))

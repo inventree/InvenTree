@@ -263,7 +263,17 @@ class MachineRegistry(
         if main:
             # initialize drivers
             for driver in self.driver_instances.values():
-                driver.init_driver()
+                # A single broken driver must not prevent other drivers / machines from initializing
+                try:
+                    driver.init_driver()
+                except Exception as error:
+                    provider = driver.get_provider_plugin()
+                    log_error(
+                        'init_driver',
+                        plugin=provider.slug if provider else None,
+                        scope='MachineRegistry',
+                    )
+                    self.handle_error(error)
 
             # initialize machines after all machine instances were created
             for machine in self.machines.values():

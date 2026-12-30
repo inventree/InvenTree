@@ -13,7 +13,7 @@ import {
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router';
 
 import { StylishText } from '@lib/components/StylishText';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
@@ -124,9 +124,9 @@ export default function StockDetail() {
   const showTransferAllocations: boolean = useMemo(() => {
     return (
       !stockitem?.part_detail?.virtual &&
-      globalSettings.isSet('TRANSFERORDER_ENABLED') // todo check if role is available
+      user.hasViewVisible(UserRoles.transfer_order)
     );
-  }, [stockitem]);
+  }, [stockitem, user]);
 
   // API query to determine if this stock item has trackable BOM items
   const trackedBomItemQuery = useQuery({
@@ -181,7 +181,6 @@ export default function StockDetail() {
         content: (
           <StockDetailsPanel
             instance={stockitem}
-            allowImageEdit
             showSerialNav
             refreshInstance={refreshInstance}
           />
@@ -776,7 +775,7 @@ export default function StockDetail() {
                 }
                 lastCrumb={[
                   {
-                    name: stockitem.name,
+                    name: stockitem.part_detail?.name ?? '',
                     url: `/stock/item/${stockitem.pk}/`
                   }
                 ]}

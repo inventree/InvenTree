@@ -1,7 +1,14 @@
 import type { Locator, Page } from '@playwright/test';
 import { TOTP } from 'otpauth';
+import { createApi } from './api.js';
 import { expect, test } from './baseFixtures.js';
-import { engineeruser, logoutUrl, mfauser, noaccessuser } from './defaults.js';
+import {
+  apiUrl,
+  engineeruser,
+  logoutUrl,
+  mfauser,
+  noaccessuser
+} from './defaults.js';
 import { navigate, openDetailAction, reauthenticate } from './helpers.js';
 import { doLogin } from './login.js';
 
@@ -469,13 +476,22 @@ test('Login - MFA - TOTP', async ({ page }) => {
 
   // Expand the MFA section
   await page
-    .getByRole('button', { name: 'Multi-Factor Authentication' })
+    .getByRole('button', {
+      name: 'Multi-Factor Authentication',
+      exact: true
+    })
     .click();
   await page.getByRole('button', { name: 'add-factor-totp' }).click();
 
+  await expect(
+    page.getByRole('img', { name: 'QR Code' }).locator('path')
+  ).toHaveCount(1);
+
   // Ensure the user starts without any codes
   await page
-    .getByText('No multi-factor tokens configured for this account')
+    .getByText(
+      'No multi-factor authentication methods are registered for this account'
+    )
     .waitFor();
 
   // Try to submit with an empty code
@@ -520,14 +536,12 @@ test('Login - MFA - TOTP', async ({ page }) => {
     await submitButton.click();
   }
 
-  await page.getByText('TOTP token registered successfully').waitFor();
+  await page.getByText('Authenticator app registered successfully').waitFor();
 
   // View recovery codes
   await page.getByRole('button', { name: 'view-recovery-codes' }).click();
   await reauthenticate(page, noaccessuser.testcred ?? '');
-  await page
-    .getByText('The following one time recovery codes are available')
-    .waitFor();
+  await page.getByText('Each recovery code can be used once').waitFor();
   await page.getByRole('button', { name: 'Close' }).click();
 
   // Remove TOTP token
@@ -539,7 +553,9 @@ test('Login - MFA - TOTP', async ({ page }) => {
 
   // And, once again there should be no configured tokens
   await page
-    .getByText('No multi-factor tokens configured for this account')
+    .getByText(
+      'No multi-factor authentication methods are registered for this account'
+    )
     .waitFor();
 });
 
@@ -607,7 +623,7 @@ async function doMfaLogin(page: Page) {
 
   await submitTotpCode(
     page,
-    page.getByRole('textbox', { name: 'TOTP Code' }),
+    page.getByRole('textbox', { name: 'Authentication Code' }),
     page.getByRole('button', { name: 'Log in' }),
     page.getByRole('button', { name: 'navigation-menu' })
   );
@@ -627,7 +643,7 @@ test('Login - MFA - TOTP Login', async ({ page }) => {
   await page.waitForURL('**/web/mfa');
   await page.getByText('Multi-Factor Authentication').waitFor();
 
-  const codeInput = page.getByRole('textbox', { name: 'TOTP Code' });
+  const codeInput = page.getByRole('textbox', { name: 'Authentication Code' });
   await codeInput.waitFor();
 
   // Enter an incorrect code
@@ -648,6 +664,88 @@ test('Login - MFA - TOTP Login', async ({ page }) => {
   await page.getByRole('tab', { name: 'Dashboard' }).waitFor();
   await page.getByRole('button', { name: 'navigation-menu' }).waitFor();
   await page.waitForURL(/\/web(\/home)?/);
+});
+
+/*
+ * Regression test: the default login pages provided by django-admin and DRF
+ * only check the password, so they must not be able to log in an MFA user.
+ *
+ * Requests are sent directly to the backend server, sharing the browser session.
+ */
+test('Login - MFA - Default Login Pages', async ({ page }) => {
+  const credentials = {
+    username: mfauser.username,
+    password: mfauser.testcred
+  };
+
+  // The admin URL is configurable, and only reported to staff users
+  const api = await createApi({});
+  const adminUrl = (await (await api.get('')).json()).django_admin;
+  await api.dispose();
+  expect(adminUrl).toBeTruthy();
+
+  // The login pages are only reachable with an existing session
+  await doLogin(page, { user: noaccessuser });
+
+  const currentUser = async () => {
+    const response = await page.request.get(new URL('user/me/', apiUrl).href);
+    expect(response.status()).toBe(200);
+    return (await response.json()).username;
+  };
+
+  expect(await currentUser()).toBe(noaccessuser.username);
+
+  for (const path of ['/auth/login/', `/${adminUrl}/login/`]) {
+    const url = new URL(path, apiUrl).href;
+
+    // A valid CSRF token is required, or the login is rejected regardless
+    const cookies = await page.context().cookies(apiUrl);
+    const csrf = cookies.find((cookie) => cookie.name === 'csrftoken')?.value;
+    expect(csrf).toBeTruthy();
+
+    const login = await page.request.post(url, {
+      form: credentials,
+      headers: { 'X-CSRFToken': csrf ?? '' },
+      maxRedirects: 0
+    });
+
+    // The session must not have been switched to the MFA user
+    expect(await currentUser(), path).toBe(noaccessuser.username);
+
+    // The credentials must not be processed at all
+    // Note: The admin login form rejects non-staff users with a 200 response
+    expect(login.status(), path).toBe(302);
+
+    // The password-only login form is not available
+    const form = await page.request.get(url, { maxRedirects: 0 });
+    expect(form.status(), path).toBe(302);
+    expect(form.headers().location, path).toBe('/web');
+  }
+
+  // The same credentials are valid, but the regular login requires MFA
+  await navigate(page, logoutUrl, { waitUntil: 'load' });
+  await page.waitForURL('**/web/login');
+  await page.getByLabel('login-username').fill(credentials.username);
+  await page.getByLabel('login-password').fill(credentials.password);
+  await page.getByRole('button', { name: 'Log In' }).click();
+  await page.waitForURL('**/web/mfa');
+
+  const codeInput = page.getByRole('textbox', { name: 'Authentication Code' });
+  await codeInput.waitFor();
+
+  // The password alone does not log the user in
+  const pending = await page.request.get(new URL('user/me/', apiUrl).href);
+  expect(pending.status()).toBe(401);
+
+  // The login is only completed once the MFA code is provided
+  await submitTotpCode(
+    page,
+    codeInput,
+    page.getByRole('button', { name: 'Log in' }),
+    page.getByRole('button', { name: 'navigation-menu' })
+  );
+
+  expect(await currentUser()).toBe(mfauser.username);
 });
 
 /*
@@ -696,7 +794,9 @@ test('Login - MFA - Token Reauthentication', async ({ page }) => {
   });
 
   await navigate(page, 'settings/user/security', { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: 'Access Tokens' }).click();
+  await page
+    .getByRole('button', { name: 'Access Tokens', exact: true })
+    .click();
   await page
     .getByRole('button', { name: 'action-button-generate-token' })
     .click();
@@ -721,7 +821,7 @@ test('Login - MFA - Token Reauthentication', async ({ page }) => {
 
   await submitTotpCode(
     page,
-    reauthModal.getByRole('textbox', { name: 'TOTP Code' }),
+    reauthModal.getByRole('textbox', { name: 'Authentication Code' }),
     reauthModal.getByRole('button', { name: 'Submit', exact: true }),
     page.getByText('You have been reauthenticated successfully')
   );
@@ -832,4 +932,36 @@ test('Login - MFA - Setup with unverified email', async ({ page }) => {
     'MOCKSECRET234567'
   );
   await expect(page.getByLabel('mfa-unverified-email')).toHaveCount(0);
+});
+
+/**
+ * Regression test: a user who already has TOTP registered, but whose session was not
+ * verified with it, must not be shown an empty QR code on the MFA setup page.
+ *
+ * Ref: https://github.com/inventree/InvenTree/issues/13480
+ */
+test('Login - MFA - Setup when already registered', async ({ page }) => {
+  await doLogin(page, { user: noaccessuser });
+
+  // Simulate allauth reporting an existing TOTP authenticator
+  await page.route(/auth\/v1\/account\/authenticators\/totp/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        status: 200,
+        data: { type: 'totp', created_at: 1700000000, last_used_at: null }
+      })
+    })
+  );
+
+  await navigate(page, 'mfa-setup');
+
+  await page.getByLabel('mfa-already-registered').waitFor();
+  await page
+    .getByText('Multi-factor authentication is already set up')
+    .waitFor();
+  await expect(page.getByLabel('otp-secret-container')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add TOTP' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Log off' })).toBeVisible();
 });

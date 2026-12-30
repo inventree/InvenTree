@@ -20,6 +20,7 @@ from django.contrib.staticfiles.storage import staticfiles_storage
 
 import structlog
 
+from InvenTree.exceptions import log_error
 from plugin import registry
 from plugin._internal.lease import acquire_lease_blocking, release_lease
 
@@ -209,7 +210,11 @@ def collect_plugins_static_files():
         logger.info('Collecting static files for all installed plugins.')
 
         for slug in registry.plugins:
-            _copy_plugin_static_files(slug)
+            # A failure for one plugin must not prevent collection for the others
+            try:
+                _copy_plugin_static_files(slug)
+            except Exception:
+                log_error('collect_plugins_static_files', plugin=slug)
     finally:
         release_lease(PLUGIN_STATIC_FILES_LEASE)
 

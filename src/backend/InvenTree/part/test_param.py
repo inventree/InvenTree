@@ -763,6 +763,14 @@ class ParameterFilterTest(ParametricDataMixin, InvenTreeAPITestCase):
 
             self.assertEqual(len(response), expected_count, f'{filter_name}={value}')
 
+    def test_filter_invalid_template(self):
+        """Filtering against a non-existent template must return a 400 error."""
+        for suffix in ['', '_gt', '_icontains']:
+            response = self.get(
+                self.url, {f'parameter_999999{suffix}': '1'}, expected_code=400
+            )
+            self.assertIn('Invalid parameter template ID', str(response.data))
+
     def test_filter_ne_same_template(self):
         """The '_ne' filter must only consider parameters for the specified template.
 

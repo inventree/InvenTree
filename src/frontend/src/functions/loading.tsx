@@ -3,6 +3,7 @@ import {
   type ComponentType,
   type JSX,
   Suspense,
+  lazy,
   useEffect,
   useState
 } from 'react';
@@ -38,6 +39,56 @@ export function Loadable(
       <Component {...props} />
     </Suspense>
   );
+}
+
+/**
+ * Like Loadable(lazy(importFn)), but the returned component also exposes a
+ * `.preload()` which starts fetching the chunk ahead of the first render
+ * (e.g. while the initial login check is still in flight).
+ *
+ * A plain React.lazy component suspends on its first render even when its
+ * chunk has already been fetched, and React's Suspense throttling can then
+ * hold the reveal back by several hundred ms - which would throw away most
+ * of the benefit of preloading. So an instance which mounts after the
+ * module has resolved renders it directly instead.
+ */
+export function PreloadableLoadable(
+  importFn: () => Promise<{ default: ComponentType<any> }>,
+  noFallback = false,
+  fullHeight = false
+): ComponentType<any> & { preload: () => Promise<ComponentType<any>> } {
+  let resolved: ComponentType<any> | null = null;
+  let componentPromise: Promise<ComponentType<any>> | null = null;
+
+  function preload() {
+    componentPromise ??= importFn().then(
+      (m) => {
+        resolved = m.default;
+        return m.default;
+      },
+      (error) => {
+        // Allow a later render (or preload) to retry a failed fetch
+        componentPromise = null;
+        throw error;
+      }
+    );
+    return componentPromise;
+  }
+
+  const LazyComponent = lazy(() =>
+    preload().then((component) => ({ default: component }))
+  );
+
+  function PreloadableInner(props: Readonly<JSX.IntrinsicAttributes>) {
+    const [Component] = useState<ComponentType<any>>(
+      () => resolved ?? LazyComponent
+    );
+    return <Component {...props} />;
+  }
+
+  const Preloadable = Loadable(PreloadableInner, noFallback, fullHeight);
+  Preloadable.preload = preload;
+  return Preloadable;
 }
 
 /**

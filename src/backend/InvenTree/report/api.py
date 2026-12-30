@@ -21,7 +21,7 @@ from common.models import DataOutput
 from common.serializers import DataOutputSerializer
 from InvenTree.api import meta_path
 from InvenTree.filters import SEARCH_ORDER_FILTER
-from InvenTree.mixins import ListCreateAPI, RetrieveUpdateDestroyAPI
+from InvenTree.mixins import ListCreateAPI, RetrieveUpdateDestroyAPI, ensure_dict
 from plugin import PluginMixinEnum
 from plugin.builtin.labels.inventree_label import InvenTreeLabelPlugin
 
@@ -39,7 +39,7 @@ class ReportFilterBase(FilterSet):
     enabled = rest_filters.BooleanFilter()
 
     model_type = rest_filters.ChoiceFilter(
-        choices=report.helpers.report_model_options(), label=_('Model Type')
+        choices=report.helpers.report_model_options, label=_('Model Type')
     )
 
     items = rest_filters.CharFilter(method='filter_items', label=_('Items'))
@@ -157,6 +157,8 @@ class LabelPrint(GenericAPIView):
     @method_decorator(never_cache)
     def post(self, request, *args, **kwargs):
         """POST action for printing labels."""
+        ensure_dict(request.data)
+
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 

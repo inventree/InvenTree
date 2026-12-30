@@ -66,6 +66,13 @@ def update_instance_url(setting):
         site_obj.save()
 
 
+def normalize_regional_locale(setting):
+    """Store the regional locale setting as a canonical BCP 47 tag."""
+    from common.locales import normalize_locale
+
+    setting.value = normalize_locale(setting.value)
+
+
 def settings_group_options():
     """Build up group tuple for settings based on your choices."""
     from django.contrib.auth.models import Group
@@ -109,6 +116,13 @@ def barcode_plugins() -> list:
     return [
         (plug.slug, plug.human_name) for plug in plugins if plug.has_barcode_generation
     ]
+
+
+def validate_api_rate_limit(value):
+    """Validate the API_CALL_RATE_LIMIT setting (a comma separated list of rate limits)."""
+    from plugin.base.integration.api.ratelimit import validate_rate_limit_setting
+
+    validate_rate_limit_setting(value)
 
 
 def default_uuid4() -> str:
@@ -217,8 +231,10 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
         'default': False,
     },
     'INVENTREE_RESTRICT_ABOUT': {
-        'name': _('Restrict showing `about`'),
-        'description': _('Show the `about` modal only to superusers'),
+        'name': _('Restrict version display'),
+        'description': _(
+            'Show the system version information modal only to superusers'
+        ),
         'validator': bool,
         'default': False,
     },
@@ -254,6 +270,15 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
         'validator': BaseURLValidator(),
         'default': '',
         'after_save': update_instance_url,
+    },
+    'REGIONAL_LOCALE': {
+        'name': _('Regional Locale'),
+        'description': _(
+            'Locale for dates, numbers and currency, e.g. en-NL. Leave blank to use the server language.'
+        ),
+        'default': '',
+        'validator': common.validators.validate_locale,
+        'before_save': normalize_regional_locale,
     },
     'INVENTREE_DEFAULT_CURRENCY': {
         'name': _('Default Currency'),
@@ -524,12 +549,12 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
     },
     'LOGIN_ENFORCE_MFA': {
         'name': _('Enforce MFA'),
-        'description': _('Users must use multifactor security.'),
+        'description': _('Users must use multi-factor authentication.'),
         'default': False,
         'validator': bool,
         'confirm': True,
         'confirm_text': _(
-            'Enabling this setting will require all users to set up multifactor authentication. All sessions will be disconnected immediately, and API tokens of users without multifactor authentication will stop working.'
+            'Enabling this setting will require all users to set up multi-factor authentication. All sessions will be disconnected immediately, and API tokens of users without multi-factor authentication will stop working.'
         ),
         'flags': [SettingFlag.SECURITY],
         'after_save': enforce_mfa,
@@ -592,6 +617,59 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
         'after_save': reload_plugin_registry,
         'flags': [SettingFlag.TOGGLE],
     },
+    'API_CALL_LOGGING': {
+        'name': _('Record API Calls'),
+        'description': _('Record calls made by plugins to external APIs'),
+        'default': True,
+        'validator': bool,
+        'flags': [SettingFlag.TOGGLE],
+    },
+    'API_CALL_BODY_LOGGING': {
+        'name': _('Record API Call Content'),
+        'description': _(
+            'Record the request and response content of API calls made by plugins'
+        ),
+        'default': 'errors',
+        'choices': [
+            ('all', _('All calls')),
+            ('errors', _('Failed calls only')),
+            ('none', _('Never')),
+        ],
+    },
+    'API_CALL_MAX_BODY_SIZE': {
+        'name': _('API Call Content Size'),
+        'description': _(
+            'Request and response content of API calls is truncated to this size'
+        ),
+        'default': 64,
+        'units': 'KiB',
+        'validator': [int, MinValueValidator(1)],
+    },
+    'API_CALL_RETENTION_DAYS': {
+        'name': _('API Call Retention'),
+        'description': _(
+            'Recorded API calls are deleted after this number of days (0 = keep forever)'
+        ),
+        'default': 10,
+        'units': _('days'),
+        'validator': [int, MinValueValidator(0)],
+    },
+    'API_CALL_ERROR_THRESHOLD': {
+        'name': _('API Call Error Threshold'),
+        'description': _(
+            'Add an entry to the error log after this number of consecutive failed API calls (0 = never)'
+        ),
+        'default': 5,
+        'validator': [int, MinValueValidator(0)],
+    },
+    'API_CALL_RATE_LIMIT': {
+        'name': _('API Call Rate Limit'),
+        'description': _(
+            'Maximum rate of calls each plugin can make to external APIs, e.g. "120/minute, 1000/day" (leave blank for no limit). A plugin can set a lower limit.'
+        ),
+        'default': '120/minute, 1000/day',
+        'validator': validate_api_rate_limit,
+    },
     'PROJECT_CODES_ENABLED': {
         'name': _('Enable project codes'),
         'description': _('Enable project codes for tracking projects'),
@@ -604,6 +682,15 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
         'description': _('Record a history of changes made to supported models'),
         'default': True,
         'validator': bool,
+    },
+    'AUDIT_LOG_ENABLE_EVENTS': {
+        'name': _('Enable Audit Log Events'),
+        'description': _(
+            'Trigger plugin events when audit log entries are created, updated or deleted'
+        ),
+        'default': False,
+        'validator': bool,
+        'flags': [SettingFlag.TOGGLE],
     },
     'AUDIT_LOG_DELETE_OLD_ENTRIES': {
         'name': _('Delete Old Audit Log Entries'),
@@ -647,6 +734,7 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
         'description': _('Starting day of the week, for display in calendar views'),
         'default': '1',
         'choices': [
+            ('locale', _('Use regional locale')),
             ('0', _('Sunday')),
             ('1', _('Monday')),
             ('2', _('Tuesday')),

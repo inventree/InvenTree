@@ -1,10 +1,12 @@
 import { type Page, expect } from '@playwright/test';
 import { test } from '../baseFixtures.ts';
+import { adminuser } from '../defaults.ts';
 import {
   activateCalendarView,
   clearTableFilters,
   clearTableSearch,
   clickOnRowMenu,
+  getDetailsItem,
   getRowFromCell,
   loadTab,
   navigate,
@@ -13,6 +15,7 @@ import {
   showCalendarView,
   showParametricView,
   showTableView,
+  submitForm,
   tableSearch,
   waitForDataOutput
 } from '../helpers.ts';
@@ -197,8 +200,7 @@ test('Build Order - Reference', async ({ browser }) => {
   await page.getByText('MAST | Master Assembly').click();
 
   // Submit the form
-  await page.getByRole('button', { name: 'Submit' }).click();
-  await page.getByText('Item Created').waitFor();
+  await submitForm(page, 'Item Created');
 
   // Back to the "build order" page - to create a new order
   await navigate(page, 'manufacturing/index/buildorders');
@@ -577,8 +579,7 @@ test('Build Order - Consume Stock', async ({ browser }) => {
   // Duplicate this build order, to ensure a fresh run each time
   await page.getByRole('button', { name: 'action-menu-build-order-' }).click();
   await page.getByRole('menuitem', { name: 'Duplicate' }).click();
-  await page.getByRole('button', { name: 'Submit' }).click();
-  await page.getByText('Item Created').waitFor();
+  await submitForm(page, 'Item Created');
 
   // Issue the order
   await page.getByRole('button', { name: 'Issue Order' }).click();
@@ -648,6 +649,95 @@ test('Build Order - Consume Stock', async ({ browser }) => {
   await page.getByRole('cell', { name: 'Thumbnail M3x8 Torx' }).waitFor();
   await page.getByRole('cell', { name: 'Thumbnail R_10K_0805_1%' }).waitFor();
   await page.getByText('1 - 3 / 3').waitFor();
+});
+
+test('Build Order - Edit Allocation to Zero and History', async ({
+  browser
+}) => {
+  const page = await doCachedLogin(browser, {
+    user: adminuser,
+    url: 'manufacturing/build-order/28/line-items'
+  });
+
+  // Duplicate this build order, to ensure a fresh run each time
+  await page.getByRole('button', { name: 'action-menu-build-order-' }).click();
+  await page.getByRole('menuitem', { name: 'Duplicate' }).click();
+  await page.getByRole('button', { name: 'Submit' }).click();
+  await page.getByText('Item Created').waitFor();
+
+  // Issue the order
+  await page.getByRole('button', { name: 'Issue Order' }).click();
+  await page.getByRole('button', { name: 'Submit' }).click();
+
+  await page.getByText('Production').first().waitFor();
+  await page.getByRole('button', { name: 'Complete Order' }).waitFor();
+
+  // Auto-allocate stock
+  await loadTab(page, 'Required Parts');
+  await page
+    .getByRole('button', { name: 'action-button-auto-allocate-' })
+    .click();
+  await page.getByRole('button', { name: 'Submit' }).click();
+
+  await page.getByText('Allocating stock to build order').waitFor();
+  await page.getByText('Stock allocation complete').waitFor();
+
+  // Navigate to Allocated Stock (BuildAllocatedStockTable)
+  const itemsResponsePromise = page.waitForResponse(
+    (resp) =>
+      resp.url().includes('/api/build/item/') &&
+      resp.request().method() === 'GET' &&
+      resp.status() === 200
+  );
+  await loadTab(page, 'Allocated Stock');
+  const itemsData = await (await itemsResponsePromise).json();
+  const firstStockItemId = (itemsData.results ?? itemsData)[0].stock_item;
+  await page.getByText('1 - 3 / 3').waitFor();
+
+  // Edit the first allocation to a non-zero quantity, then to 0 (which deletes it)
+  const firstRow = page.getByRole('row').nth(1);
+
+  await firstRow.getByLabel(/row-action-menu-/i).click();
+  await page.getByRole('menuitem', { name: 'Edit' }).click();
+  await page.getByLabel('number-field-quantity').fill('2');
+  await page.getByRole('button', { name: 'Submit' }).click();
+  await firstRow.getByRole('cell', { name: '2', exact: true }).waitFor();
+
+  await firstRow.getByLabel(/row-action-menu-/i).click();
+  await page.getByRole('menuitem', { name: 'Edit' }).click();
+  await page.getByLabel('number-field-quantity').fill('0');
+  await page.getByRole('button', { name: 'Submit' }).click();
+
+  // Verify the deleted allocation row is removed from the table
+  await page.getByText('1 - 2 / 2').waitFor();
+  await expect(
+    page.getByRole('cell', { name: 'Thumbnail R_10K_0805_1%' })
+  ).toHaveCount(0);
+
+  // Remove the next allocation via the row Remove action
+  await page
+    .getByRole('row')
+    .nth(1)
+    .getByLabel(/row-action-menu-/i)
+    .click();
+  await page.getByRole('menuitem', { name: 'Remove' }).click();
+  await page.getByRole('button', { name: 'Remove', exact: true }).click();
+  await page.getByText('1 - 1 / 1').waitFor();
+
+  // Cancel the duplicated build order to release any remaining allocated stock
+  await page.getByRole('button', { name: 'action-menu-build-order-' }).click();
+  await page.getByRole('menuitem', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: 'Submit' }).click();
+  await page.getByText('Cancelled').first().waitFor();
+
+  // Verify the stock allocation audit events appear in the stock item's History tab
+  await navigate(page, `stock/item/${firstStockItemId}/history`);
+  await loadTab(page, 'History', true);
+  await page.getByText('Stock deallocated').first().waitFor();
+  await page.getByText('Stock allocation edited').first().waitFor();
+  await page.getByText('Stock allocated').first().waitFor();
+  await page.getByText('Previous Quantity:').first().waitFor();
+  await page.getByText('New Quantity:').first().waitFor();
 });
 
 test('Build Order - Tracked Outputs', async ({ browser }) => {
@@ -904,14 +994,10 @@ test('Build Order - BOM Quantity', async ({ browser }) => {
   await page.getByText('15(+50)').waitFor();
   await page.getByText('10(+100)').waitFor();
 
-  await loadTab(page, 'Part Details');
+  await loadTab(page, 'Part Details', true);
 
   // Expected "can build" value: 13
-  const canBuild = await page
-    .getByRole('cell', { name: 'Can Build' })
-    .locator('div');
-  const row = await getRowFromCell(canBuild);
-  await row.getByText('13').waitFor();
+  await getDetailsItem(page, 'Can Build').getByText('13').waitFor();
 
   await loadTab(page, 'Build Orders');
   await page.getByRole('cell', { name: 'BO0016' }).click();
@@ -935,6 +1021,163 @@ test('Build Order - BOM Quantity', async ({ browser }) => {
   await clearTableFilters(page);
   await setTableChoiceFilter(page, 'Available', 'No');
   await page.getByText('1 - 4 / 4').waitFor();
+});
+
+// Fully allocated lines are displayed in the allocation form (not silently dropped),
+// and any lines with zero quantity are skipped when the form is submitted
+test('Build Order - Allocate Fully Allocated Lines', async ({ browser }) => {
+  const page = await doCachedLogin(browser);
+
+  const buildId = 991830;
+
+  const mockLine = (
+    pk: number,
+    name: string,
+    quantity: number,
+    allocated: number,
+    consumed: number
+  ) => ({
+    pk,
+    build: buildId,
+    bom_item: pk,
+    part: pk,
+    part_detail: {
+      pk,
+      name,
+      full_name: name,
+      description: `${name} description`,
+      active: true,
+      trackable: false
+    },
+    bom_item_detail: { pk, sub_part: pk, quantity: 1 },
+    quantity,
+    allocated,
+    consumed,
+    available_stock: 1000,
+    available_substitute_stock: 0,
+    available_variant_stock: 0,
+    in_production: 0,
+    scheduled_to_build: 0,
+    on_order: 0,
+    trackable: false,
+    allocations: allocated
+      ? [{ pk, stock_item: pk, install_into: null, quantity: allocated }]
+      : []
+  });
+
+  // Fully allocated lines are listed *before* the partially allocated line,
+  // so that the submitted row index differs from the displayed row index
+  const lines = [
+    mockLine(991831, 'Mock Full Part', 10, 10, 0),
+    mockLine(991832, 'Mock Consumed Part', 20, 0, 20),
+    mockLine(991833, 'Mock Partial Part', 100, 40, 10)
+  ];
+
+  const submissions: any[] = [];
+
+  await page.route('**/api/build/**', async (route) => {
+    const url = new URL(route.request().url());
+    const method = route.request().method();
+
+    if (url.pathname === `/api/build/${buildId}/`) {
+      await route.fulfill({
+        json: {
+          pk: buildId,
+          reference: 'BO-ALLOCATE-TEST',
+          title: 'Fully allocated lines',
+          part: 991840,
+          part_detail: {
+            pk: 991840,
+            name: 'Mock Assembly',
+            full_name: 'Mock Assembly',
+            assembly: true,
+            active: true
+          },
+          quantity: 10,
+          completed: 0,
+          status: 20
+        }
+      });
+    } else if (
+      url.pathname === `/api/build/${buildId}/allocate/` &&
+      method === 'POST'
+    ) {
+      submissions.push(route.request().postDataJSON());
+
+      // Reject the first submission, with an error against the first submitted row
+      if (submissions.length === 1) {
+        await route.fulfill({
+          status: 400,
+          json: { items: [{ quantity: ['Mock quantity error'] }] }
+        });
+      } else {
+        await route.fulfill({ status: 201, json: {} });
+      }
+    } else if (url.pathname === '/api/build/line/' && method === 'GET') {
+      const results =
+        url.searchParams.get('build') === `${buildId}` &&
+        !url.searchParams.has('assembly')
+          ? lines
+          : [];
+      await route.fulfill({
+        json: url.searchParams.has('limit')
+          ? { count: results.length, next: null, previous: null, results }
+          : results
+      });
+    } else {
+      await route.continue();
+    }
+  });
+
+  await navigate(page, `manufacturing/build-order/${buildId}/line-items`);
+  await page.getByText('Mock Partial Part', { exact: true }).waitFor();
+
+  // Select all lines, and open the allocation form
+  await page.getByRole('checkbox', { name: 'Select all records' }).check();
+  await page
+    .getByRole('button', { name: 'action-button-allocate-stock' })
+    .click();
+
+  const dialog = page.getByRole('dialog');
+  const formRow = (name: string) =>
+    dialog.getByRole('row').filter({ hasText: name });
+  const quantity = (name: string) =>
+    formRow(name).getByLabel('number-field-quantity');
+
+  // All selected lines are displayed, and clearly marked
+  await dialog.getByText('Fully Allocated Lines').waitFor();
+  await formRow('Mock Full Part').getByText('Fully allocated').waitFor();
+  await formRow('Mock Consumed Part').getByText('Fully consumed').waitFor();
+  await expect(
+    formRow('Mock Partial Part').getByText('Fully allocated')
+  ).toHaveCount(0);
+
+  await expect(quantity('Mock Full Part')).toHaveValue('0');
+  await expect(quantity('Mock Consumed Part')).toHaveValue('0');
+  await expect(quantity('Mock Partial Part')).toHaveValue('50');
+
+  // Only the partially allocated line is submitted
+  await dialog.getByRole('button', { name: 'Submit' }).click();
+
+  // The error is displayed against the correct row, even though rows were skipped
+  await formRow('Mock Partial Part').getByText('Mock quantity error').waitFor();
+  await expect(
+    formRow('Mock Full Part').getByText('Mock quantity error')
+  ).toHaveCount(0);
+
+  expect(submissions[0].items).toHaveLength(1);
+  expect(submissions[0].items[0].build_line).toBe(991833);
+  expect(submissions[0].items[0].quantity).toBe(50);
+
+  // Over-allocate one of the fully allocated lines, and skip the others
+  await quantity('Mock Full Part').fill('5');
+  await quantity('Mock Partial Part').fill('0');
+  await dialog.getByRole('button', { name: 'Submit' }).click();
+  await page.getByText('Stock items allocated').waitFor();
+
+  expect(submissions[1].items).toHaveLength(1);
+  expect(submissions[1].items[0].build_line).toBe(991831);
+  expect(submissions[1].items[0].quantity).toBe(5);
 });
 
 test.describe('Build Order - Allocated part identity', () => {
@@ -1175,4 +1418,65 @@ test.describe('Build Order - Allocated part identity', () => {
       await drawer.getByLabel('close-allocation-drawer').click();
     }
   });
+});
+
+// Check the "partial auto-allocation" form options
+// Note: This test does not submit any forms (no database changes)
+test('Build Order - Auto Allocate Options', async ({ browser }) => {
+  const page = await doCachedLogin(browser, {
+    url: 'manufacturing/build-order/10/line-items'
+  });
+
+  // The auto-allocate form provides a "build quantity" option
+  await page
+    .getByRole('button', { name: 'action-button-auto-allocate-' })
+    .click();
+  await page.getByLabel('number-field-quantity').waitFor();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+
+  // The "complete outputs" form provides an "auto allocate stock" option
+  await loadTab(page, 'Incomplete Outputs');
+  const cell = await page.getByRole('cell', { name: '# 13' });
+  await clickOnRowMenu(cell);
+  await page.getByRole('menuitem', { name: 'Complete' }).click();
+
+  const autoAllocate = page.getByRole('switch', {
+    name: 'boolean-field-auto_allocate_stock'
+  });
+  const sourceLocation = page.getByLabel(
+    'tree-field-allocation_options.location'
+  );
+  const warning = page.getByText('this may result in over-allocation');
+
+  await autoAllocate.waitFor();
+
+  // Allocation options are hidden by default
+  await expect(sourceLocation).toBeHidden();
+  await expect(warning).toBeHidden();
+
+  // Enabling auto-allocation shows the options, and a warning
+  await autoAllocate.click();
+  await sourceLocation.waitFor();
+  // Check default values for the nested allocation options
+  await expect(
+    page.getByRole('switch', {
+      name: 'boolean-field-allocation_options.interchangeable'
+    })
+  ).toBeChecked();
+  await expect(
+    page.getByRole('switch', {
+      name: 'boolean-field-allocation_options.optional_items'
+    })
+  ).not.toBeChecked();
+  await page
+    .getByLabel('choice-field-allocation_options.stock_sort_by')
+    .waitFor();
+  await warning.waitFor();
+
+  // Disabling auto-allocation hides them again
+  await autoAllocate.click();
+  await expect(sourceLocation).toBeHidden();
+  await expect(warning).toBeHidden();
+
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 });

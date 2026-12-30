@@ -18,6 +18,7 @@ from django.template.exceptions import TemplateDoesNotExist, TemplateSyntaxError
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import override
 
 import structlog
 from pypdf import PdfWriter
@@ -28,7 +29,9 @@ import InvenTree.helpers
 import InvenTree.ready
 import report.helpers
 import report.validators
+from common.locales import regional_locale_context
 from common.models import DataOutput, RenderChoices, UpdatedUserMixin
+from common.notifications import get_user_language
 from common.settings import get_global_setting
 from company.models import Company
 from generic.models.base import InvenTreeMetadataModel
@@ -257,7 +260,12 @@ class ReportTemplateBase(UpdatedUserMixin, InvenTreeMetadataModel):
         """Generate a filename for this report."""
         template_string = Template(self.filename_pattern)
 
-        with restricted_db_access():
+        user = context.get('user')
+        with (
+            regional_locale_context(user),
+            override(get_user_language(user)),
+            restricted_db_access(),
+        ):
             return template_string.render(Context(context))
 
     def get_template_content(self) -> str:
@@ -339,7 +347,12 @@ class ReportTemplateBase(UpdatedUserMixin, InvenTreeMetadataModel):
         if context is None:
             context = self.get_context(instance, **kwargs)
 
-        with restricted_db_access():
+        user = kwargs.get('user') or context.get('user')
+        with (
+            regional_locale_context(user),
+            override(get_user_language(user)),
+            restricted_db_access(),
+        ):
             try:
                 return render_to_string(self.template_name, context)
             except TemplateDoesNotExist:

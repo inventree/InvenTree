@@ -1,8 +1,18 @@
 import type { ModelType } from '../enums/ModelType';
 import type { UserPermissions, UserRoles } from '../enums/Roles';
+import type { SettingsStateProps } from './Settings';
+
+export interface RegionalLocaleInfo {
+  code: string;
+  first_day: number;
+  weekend_days: number[];
+  minimal_days: number;
+}
 
 export interface UserProfile {
   language: string;
+  regional_locale?: string | null;
+  regional_locale_info?: RegionalLocaleInfo;
   theme: any;
   widgets: any;
   displayname: string | null;
@@ -58,7 +68,11 @@ export interface UserStateProps {
   hasChangeRole: (role: UserRoles) => boolean;
   hasAddRole: (role: UserRoles) => boolean;
   hasViewRole: (role: UserRoles) => boolean;
-  hasViewVisible: (role: UserRoles) => boolean;
+  hasViewVisible: (
+    role: UserRoles,
+    role_name?: string,
+    globalSettings?: SettingsStateProps
+  ) => boolean;
   checkUserPermission: (
     model: ModelType,
     permission: UserPermissions

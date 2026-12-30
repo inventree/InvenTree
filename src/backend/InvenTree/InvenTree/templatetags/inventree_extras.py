@@ -1,16 +1,20 @@
 """This module provides template tags for extra functionality, over and above the built-in Django tags."""
 
 from datetime import date, datetime
+from decimal import Decimal, InvalidOperation
 
 from django import template
 from django.conf import settings as djangosettings
 
 import structlog
+from babel.dates import format_date
+from babel.numbers import format_decimal
 
 import common.models
 import InvenTree.config
 import InvenTree.helpers
 import plugin.models
+from common.locales import get_configured_locale, get_locale
 from common.settings import get_global_setting
 from InvenTree import version
 from plugin import InvenTreePlugin
@@ -35,7 +39,19 @@ def define(value, *args, **kwargs):
 @register.simple_tag()
 def decimal(x, *args, **kwargs):
     """Simplified rendering of a decimal number."""
-    return InvenTree.helpers.decimal2string(x)
+    value = InvenTree.helpers.decimal2string(x)
+    if get_configured_locale():
+        try:
+            number = Decimal(value)
+        except InvalidOperation:
+            return value
+        return format_decimal(
+            number,
+            locale=get_locale(),
+            decimal_quantization=False,
+            group_separator=False,
+        )
+    return value
 
 
 @register.simple_tag()
@@ -60,6 +76,8 @@ def render_date(date_object):
 
     user_date_format = '%Y-%m-%d'
     if isinstance(date_object, (datetime, date)):
+        if get_configured_locale():
+            return format_date(date_object, locale=get_locale())
         return date_object.strftime(user_date_format)
     return date_object
 

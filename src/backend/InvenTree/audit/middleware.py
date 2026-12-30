@@ -12,7 +12,8 @@ class InvenTreeAuditlogMiddleware(AuditlogMiddleware):
     """Bind request context to audit log entries.
 
     Differences from the upstream AuditlogMiddleware:
-    - The actor is not captured here, but resolved lazily (see audit.context)
+    - The actor is not captured here, but resolved lazily from the current request
+      (tracked by InvenTree.middleware.InvenTreeCurrentRequestMiddleware)
     - The remote address is taken from REMOTE_ADDR only, and validated
       (upstream trusts the first X-Forwarded-For entry and X-Forwarded-Port as-is)
     - The correlation ID matches the structlog request ID (see audit.context.get_cid)
@@ -41,8 +42,5 @@ class InvenTreeAuditlogMiddleware(AuditlogMiddleware):
 
     def __call__(self, request):
         """Process the request within the audit context."""
-        with (
-            audit_request(request),
-            set_extra_data(context_data=self.get_extra_data(request)),
-        ):
+        with audit_request(), set_extra_data(context_data=self.get_extra_data(request)):
             return self.get_response(request)

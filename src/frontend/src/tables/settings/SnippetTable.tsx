@@ -22,7 +22,7 @@ import {
 } from '@mantine/core';
 import { IconFileCode, IconInfoCircle } from '@tabler/icons-react';
 import { type ReactNode, useCallback, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import {
   CodeEditor,
   TemplateEditor,

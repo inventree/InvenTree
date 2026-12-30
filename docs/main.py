@@ -23,6 +23,14 @@ if str(here) not in sys.path:
 
 import docs_data
 
+# Supported installation methods: {method: (title, command prefix)}
+# Note: 'bare_metal' must be last, as 'invoke_tabs' adds extra information to the final tab
+INVOKE_METHODS = {
+    'docker': ('Docker', 'docker compose run --rm inventree-server '),
+    'installer': ('Package Installer', 'sudo inventree run '),
+    'bare_metal': ('Bare Metal', ''),
+}
+
 
 def get_repo_url(raw=False):
     """Return the repository URL for the current project."""
@@ -49,8 +57,20 @@ def check_link(url) -> bool:
     The remote check is skipped entirely on ReadTheDocs, where requests to GitHub
     are frequently throttled. Callers are expected to have already validated the
     target against the local checkout.
+
+    The remote check can also be skipped for local builds by setting the
+    INVENTREE_DOCS_SKIP_LINK_CHECK environment variable - for example, when
+    documenting files which do not exist on GitHub yet (i.e. on a new branch).
     """
     if os.environ.get('READTHEDOCS') == 'True':
+        return True
+
+    if os.environ.get('INVENTREE_DOCS_SKIP_LINK_CHECK', '').lower().strip() in [
+        '1',
+        'true',
+        'yes',
+        'on',
+    ]:
         return True
 
     CACHE_FILE = gen_base.joinpath('url_cache.txt')
@@ -241,6 +261,52 @@ def define_env(env):
             content = f.read()
 
         return content
+
+    @env.macro
+    def invoke(command: str, method: str = 'bare_metal') -> str:
+        """Render a single invoke command, after checking that it is valid.
+
+        The documentation build fails if the task (or any of the provided options)
+        does not exist in tasks.py.
+
+        Arguments:
+            command: The task to run, with any options (e.g. 'update --skip-backup')
+            method: Installation method ('docker', 'installer' or 'bare_metal'), which
+                determines the prefix. By default, no prefix is added to the command.
+        """
+        if method not in INVOKE_METHODS:
+            raise ValueError(
+                f"Unknown installation method '{method}' - expected one of {list(INVOKE_METHODS)}"
+            )
+
+        docs_data.check_invoke_command(command)
+
+        _title, prefix = INVOKE_METHODS[method]
+
+        return f'{prefix}invoke {command}'
+
+    @env.macro
+    def invoke_tabs(command: str) -> str:
+        """Render a set of tabs, showing an invoke command for each installation method.
+
+        This macro must be placed on its own line - not indented, and not within
+        a code block or inline code.
+
+        Arguments:
+            command: The task to run, with any options (e.g. 'update --skip-backup')
+        """
+        tabs = [
+            f'=== "{title}"\n\n    ```\n    {invoke(command, method)}\n    ```'
+            for method, (title, _prefix) in INVOKE_METHODS.items()
+        ]
+
+        # The 'bare metal' tab is displayed last
+        tabs.append(
+            '    !!! info "Virtual Environment"\n'
+            '        Run this command as the `inventree` user, from the InvenTree source directory, with the Python virtual environment activated.'
+        )
+
+        return '\n\n'.join(tabs)
 
     @env.macro
     def listimages(subdir):

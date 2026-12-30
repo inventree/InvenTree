@@ -19,7 +19,7 @@ jobs:
       ai-commits-found: ${{ steps.ai-check.outputs.ai-commits-found }}
       count: ${{ steps.ai-check.outputs.count }}
     steps:
-      - uses: peakoss/anti-slop@57858eead489d08b255fab2af45a506c2ca6eab2 # v0.3.0
+      - uses: peakoss/anti-slop@5de8894f2b5a196bd261fd7a4cdd275218c0284e # v0.4.0
         with:
           max-failures: 4
           blocked-terms: |
@@ -61,12 +61,23 @@ jobs:
         with:
           github-token: ${{secrets.GITHUB_TOKEN}}
           script: |
-            await github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: `Found ${process.env.COUNT} AI commit(s); review your commits and ensure you follow the contribution guidelines.`
-            })
+            // Keep a single "sticky" comment per PR: update it in place rather than posting on every push
+            const marker = '<!-- slop-detect:ai-commits -->';
+            const body = `${marker}\nFound ${process.env.COUNT} AI commit(s); review your commits and ensure you follow the contribution guidelines.`;
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner, repo, issue_number, per_page: 100,
+            });
+            // Only match bot-authored comments, so a contributor cannot plant the marker to suppress the warning
+            const existing = comments.find(c => c.user?.type === 'Bot' && c.body?.includes(marker));
+
+            if (!existing) {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            } else if (existing.body !== body) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            }
         env:
           COUNT: ${{ needs.detect.outputs.count }}
       - name: AI commit warning

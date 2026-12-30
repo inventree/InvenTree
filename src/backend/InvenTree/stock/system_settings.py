@@ -62,13 +62,6 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
         'default': False,
         'validator': bool,
     },
-    'STOCK_OWNERSHIP_CONTROL': {
-        'name': _('Stock Ownership Control'),
-        'description': _('Enable ownership control over stock locations and items'),
-        'default': False,
-        'validator': bool,
-        'flags': [SettingFlag.TOGGLE],
-    },
     'STOCK_LOCATION_DEFAULT_ICON': {
         'name': _('Stock Location Default Icon'),
         'description': _('Stock location default icon (empty means no icon)'),

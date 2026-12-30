@@ -11,6 +11,7 @@ from django.core.mail.message import EmailMessage, EmailMultiAlternatives
 from django.utils.module_loading import import_string
 
 import structlog
+from anymail.backends.base import AnymailBaseBackend
 from maintenance_mode.backends import AbstractStateBackend
 
 import common.models
@@ -99,6 +100,7 @@ class InvenTreeMailLoggingBackend(BaseEmailBackend):
         super().__init__(*args, **kwargs)
         klass = import_string(settings.INTERNAL_EMAIL_BACKEND)
         self.backend: BaseEmailBackend = klass(*args, **kwargs)
+        self.is_anymail = isinstance(self.backend, AnymailBaseBackend)
 
     def open(self):
         """Open the email backend connection."""
@@ -126,10 +128,10 @@ class InvenTreeMailLoggingBackend(BaseEmailBackend):
         try:
             msg_ids = common.models.log_email_messages(email_messages)
         except Exception:  # pragma: no cover
-            logger.exception('INVE-W10: Problem logging recipients, ignoring')
+            logger.exception('INVE-W24: Problem logging recipients, ignoring')
 
         # Anymail: pre-processing
-        if settings.INTERNAL_EMAIL_BACKEND.startswith('anymail.backends.'):
+        if self.is_anymail:
             for a in email_messages:
                 if a.extra_headers and common.models.HEADER_MSG_ID in a.extra_headers:
                     # Remove the Message-ID header from the email
@@ -143,20 +145,20 @@ class InvenTreeMailLoggingBackend(BaseEmailBackend):
         try:
             ret_val = self.backend.send_messages(email_messages)
         except Exception as e:
-            logger.exception('INVE-W10: Problem sending email: %s', e)
+            logger.exception('INVE-W24: Problem sending email: %s', e)
             # If we fail to send the email, we need to set the status to ERROR
             for msg in msg_ids:
                 msg.status = common.models.EmailMessage.EmailStatus.FAILED
                 msg.error_message = str(e)
                 msg.save()
-            raise ValidationError(f'INVE-W10: Failed to send email: {e}') from e
+            raise ValidationError(f'INVE-W24: Failed to send email: {e}') from e
 
         # Log
         if ret_val == 0:  # pragma: no cover
-            logger.info('INVE-W10: No emails sent')
+            logger.info('INVE-W24: No emails sent')
         else:
-            logger.info('INVE-W10: %s emails sent', ret_val)
-            if settings.INTERNAL_EMAIL_BACKEND.startswith('anymail.backends.'):
+            logger.info('INVE-W24: %s emails sent', ret_val)
+            if self.is_anymail:
                 # Anymail: ESP does return the message ID for us so we need to set it in the database
                 for k, v in {
                     a.extra_headers['X-InvenTree-MsgId-1']: a.anymail_status.message_id

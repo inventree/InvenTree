@@ -1,12 +1,16 @@
 import { expect } from '@playwright/test';
+import { createApi } from '../api';
 import { test } from '../baseFixtures';
-import { readeruser } from '../defaults';
+import { allaccessuser, readeruser } from '../defaults';
 import {
   clearTableFilters,
   clickOnParamFilter,
   clickOnRowMenu,
+  clickOnRowMenuItem,
   deletePart,
   expectTableColumnCount,
+  getDetailsItem,
+  getDetailsValue,
   getRowFromCell,
   loadTab,
   navigate,
@@ -14,6 +18,7 @@ import {
   setTableChoiceFilter,
   showParametricView,
   showTableView,
+  submitForm,
   tableSearch
 } from '../helpers';
 
@@ -54,7 +59,7 @@ test('Parts - Tabs', async ({ browser }) => {
 
   // Related Parts
   await page.getByText('1551ACLR').click();
-  await loadTab(page, 'Part Details');
+  await loadTab(page, 'Part Details', true);
   await loadTab(page, 'Parameters');
 
   await page
@@ -111,34 +116,56 @@ test('Parts - Image Selection', async ({ browser }) => {
 
 // Test subscription logic for parts and categories
 test('Parts - Subscriptions', async ({ browser }) => {
+  const partName = 'M3x10 FHS-PLA';
+
+  // Ensure a clean starting state (e.g. if a previous attempt failed mid-way)
+  const api = await createApi({
+    username: allaccessuser.username,
+    password: allaccessuser.testcred
+  });
+
+  const parts = await (
+    await api.get('part/', { params: { category: 3, search: partName } })
+  ).json();
+  const part = parts.find((p: any) => p.name === partName);
+  expect(part).toBeTruthy();
+
+  await api.patch('part/category/3/', { data: { starred: false } });
+  await api.patch(`part/${part.pk}/`, { data: { starred: false } });
+  await api.dispose();
+
   const page = await doCachedLogin(browser, { url: 'part/category/3/parts' });
 
+  const subscribeButton = page.getByRole('button', {
+    name: 'action-button-subscribe-to-'
+  });
+  const unsubscribeButton = page.getByRole('button', {
+    name: 'action-button-unsubscribe-'
+  });
+
   // Click to subscribe to this category
-  await page
-    .getByRole('button', { name: 'action-button-subscribe-to-' })
-    .click();
+  await subscribeButton.click();
   await page.getByText('Subscription added').waitFor();
+  await unsubscribeButton.waitFor();
 
   // Click to unsubscribe from this category
-  await page
-    .getByRole('button', { name: 'action-button-unsubscribe-' })
-    .click();
+  await unsubscribeButton.click();
   await page.getByText('Subscription removed').waitFor();
+  await subscribeButton.waitFor();
 
   // Navigate through to a part detail page
-  await page.getByRole('cell', { name: 'Thumbnail M3x10 FHS-PLA' }).click();
+  await page.getByRole('cell', { name: `Thumbnail ${partName}` }).click();
+  await page.getByText(`Part: ${partName}`).waitFor();
 
   // Click to subscribe to this part
-  await page
-    .getByRole('button', { name: 'action-button-subscribe-to-' })
-    .click();
+  await subscribeButton.click();
   await page.getByText('Subscription added').waitFor();
+  await unsubscribeButton.waitFor();
 
   // Click to unsubscribe from this part
-  await page
-    .getByRole('button', { name: 'action-button-unsubscribe-' })
-    .click();
+  await unsubscribeButton.click();
   await page.getByText('Subscription removed').waitFor();
+  await subscribeButton.waitFor();
 });
 
 test('Parts - Manufacturer Parts', async ({ browser }) => {
@@ -252,13 +279,31 @@ test('Parts - BOM', async ({ browser }) => {
   // Let's try a BOM which has a "raw amount" which considers the units of the underlying part
   await navigate(page, 'part/109/bom');
 
-  await page.getByRole('button', { name: 'action-button-edit-bom' }).click();
+  // Wait for the BOM table to load before entering edit mode
+  const paintCell = page
+    .getByRole('cell', {
+      name: 'Thumbnail Green Paint'
+    })
+    .first();
+  await paintCell.waitFor();
+  await page.waitForLoadState('networkidle');
 
-  const paintCell = await page.getByRole('cell', {
-    name: 'Thumbnail Green Paint'
-  });
-  await clickOnRowMenu(paintCell);
-  await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
+  // Enter BOM edit mode - retry if the click is lost while the page is still loading
+  await expect(async () => {
+    const editButton = page.getByRole('button', {
+      name: 'action-button-edit-bom'
+    });
+
+    if (await editButton.isVisible()) {
+      await editButton.click();
+    }
+
+    await page
+      .getByRole('button', { name: 'action-button-finish-editing-' })
+      .waitFor({ timeout: 2500 });
+  }).toPass({ timeout: 20000 });
+
+  await clickOnRowMenuItem(page, paintCell, 'Edit');
   await expect(
     page.getByRole('textbox', { name: 'text-field-raw_amount' })
   ).toHaveValue(/quart/);
@@ -501,7 +546,21 @@ test('Parts - BOM Validation', async ({ browser }) => {
   await page.getByRole('button', { name: 'Submit' }).click();
   await page.getByText('BOM item updated').waitFor();
 
-  await loadTab(page, 'Part Details');
+  // The BOM validation status is updated by a background task -
+  // wait for the BOM to be marked as "not validated" before reloading the page
+  const api = await createApi({});
+
+  await expect
+    .poll(
+      async () =>
+        (await (await api.get('part/107/bom-validate/')).json()).bom_validated,
+      { timeout: 60000 }
+    )
+    .toBe(false);
+
+  await api.dispose();
+
+  await page.reload();
   await loadTab(page, 'Bill of Materials');
 
   // Run BOM validation step
@@ -589,13 +648,13 @@ test('Parts - Used In', async ({ browser }) => {
   const page = await doCachedLogin(browser, { url: 'part/4/used_in' });
 
   // Check for expected elements
-  await page.getByRole('button', { name: 'Assembly Not sorted' }).waitFor();
+  await page.getByRole('button', { name: 'Assembly', exact: true }).waitFor();
   await page.getByText('R33, R34, R35, R36').waitFor();
 
   // Edit row
   const cell = await page.getByRole('cell', { name: 'Thumbnail Test Board 1' });
   await cell.click({ button: 'right' });
-  await page.getByRole('button', { name: 'Edit' }).first().click();
+  await page.getByRole('menuitem', { name: 'Edit' }).first().click();
   await page.getByRole('textbox', { name: 'text-field-reference' }).waitFor();
   await page.getByRole('button', { name: 'Cancel' }).click();
 
@@ -648,8 +707,7 @@ test('Parts - Editing', async ({ browser }) => {
     .getByLabel('text-field-description', { exact: true })
     .fill(`${description}+`);
   await page.waitForTimeout(200);
-  await page.getByRole('button', { name: 'Submit' }).click();
-  await page.getByText('Item Updated').waitFor();
+  await submitForm(page, 'Item Updated');
 });
 
 test('Parts - Locking', async ({ browser }) => {
@@ -694,6 +752,30 @@ test('Parts - Locking', async ({ browser }) => {
   // Check the "parameters" tab also
   await loadTab(page, 'Parameters');
   await page.getByText('This item is locked').waitFor();
+
+  // Toggle the lock state via the lock icon (regression test)
+  await loadTab(page, 'Bill of Materials');
+  const lockIcon = page.getByLabel('part-lock-icon');
+
+  try {
+    // Unlock the part
+    await lockIcon.click();
+    await page.getByText('Part unlocked').waitFor();
+    await expect(
+      page.getByText('Part is Locked', { exact: true })
+    ).not.toBeVisible();
+
+    // Re-lock the part
+    await expect(lockIcon).toBeEnabled();
+    await lockIcon.click();
+    await page.getByText('Part locked').waitFor();
+    await page.getByText('Part is Locked', { exact: true }).waitFor();
+  } finally {
+    // Ensure the part is left locked, even if the test fails part-way
+    const api = await createApi({});
+    await api.patch('part/100/', { data: { locked: true } });
+    await api.dispose();
+  }
 });
 
 test('Parts - Details', async ({ browser }) => {
@@ -722,16 +804,12 @@ test('Parts - Details', async ({ browser }) => {
   await page.getByText('Latest Serial Number').waitFor();
 
   // Non-consumable part
-  await expect(
-    page.getByRole('row', { name: /^Consumable Part/ })
-  ).toContainText('No');
+  await expect(getDetailsItem(page, 'Consumable Part')).toContainText('No');
 
   // Consumable part
   await navigate(page, 'part/921/details');
 
-  await expect(
-    page.getByRole('row', { name: /^Consumable Part/ })
-  ).toContainText('Yes');
+  await expect(getDetailsItem(page, 'Consumable Part')).toContainText('Yes');
 });
 
 test('Parts - Details - Upload image modal accepts pasted clipboard image', async ({
@@ -963,8 +1041,8 @@ test('Parts - Pricing (Nothing, BOM)', async ({ browser }) => {
   await page.getByRole('button', { name: 'BOM Pricing' }).click();
   await page.getByText('Bar Chart').click();
   await page.getByText('Pie Chart').click();
-  await page.getByRole('button', { name: 'Quantity Not sorted' }).waitFor();
-  await page.getByRole('button', { name: 'Unit Price Not sorted' }).waitFor();
+  await page.getByRole('button', { name: 'Quantity', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Unit Price', exact: true }).waitFor();
 
   // View part details via detail drawer
   await page
@@ -1012,7 +1090,7 @@ test('Parts - Pricing (Supplier)', async ({ browser }) => {
 
   // Supplier Pricing
   await page.getByRole('button', { name: 'Supplier Pricing' }).click();
-  await page.getByRole('button', { name: 'SKU Not sorted' }).waitFor();
+  await page.getByRole('button', { name: 'SKU', exact: true }).waitFor();
 
   // Supplier Pricing - link-jumping
   const target = page.getByText('ARR-26041-LPC').first();
@@ -1057,7 +1135,9 @@ test('Parts - Pricing (Internal)', async ({ browser }) => {
 
   // Internal Pricing
   await page.getByRole('button', { name: 'Internal Pricing' }).click();
-  await page.getByRole('button', { name: 'Price Break Not sorted' }).waitFor();
+  await page
+    .getByRole('button', { name: 'Price Break', exact: true })
+    .waitFor();
 
   // Internal Pricing - editing
   await page.getByRole('row', { name: '1 NZ$' }).getByRole('button').click();
@@ -1081,7 +1161,7 @@ test('Parts - Pricing (Purchase)', async ({ browser }) => {
   // Purchase History
   await page.getByRole('button', { name: 'Purchase History' }).click();
   await page
-    .getByRole('button', { name: 'Purchase Order Not sorted' })
+    .getByRole('button', { name: 'Purchase Order', exact: true })
     .waitFor();
   await page.getByText('2022-04-29').waitFor();
 });
@@ -1124,7 +1204,7 @@ test('Parts - Parameters by Category', async ({ browser }) => {
     'Power [W]',
     'Resistance [ohms]'
   ]) {
-    await page.getByRole('button', { name: col }).waitFor();
+    await page.getByRole('button', { name: col, exact: true }).waitFor();
   }
 
   await expectTableColumnCount(page, 9);
@@ -1143,7 +1223,7 @@ test('Parts - Parameters by Category', async ({ browser }) => {
     'Power [W]',
     'Resistance [ohms]'
   ]) {
-    await page.getByRole('button', { name: col }).waitFor();
+    await page.getByRole('button', { name: col, exact: true }).waitFor();
   }
 
   // Finally, let's go to the "capacitors" category, which has a different set of parameter templates
@@ -1157,7 +1237,7 @@ test('Parts - Parameters by Category', async ({ browser }) => {
     'Polarized',
     'Capacitance [F]'
   ]) {
-    await page.getByRole('button', { name: col }).waitFor();
+    await page.getByRole('button', { name: col, exact: true }).waitFor();
   }
 
   // Reset to the table view
@@ -1379,7 +1459,7 @@ test('Parts - Revisions', async ({ browser }) => {
   await page.getByText('Select Part Revision').waitFor();
 
   // Link to the "revision_of" part
-  await page.getByRole('cell', { name: 'ENCAB | Encabulator | B' }).waitFor();
+  await getDetailsValue(page, 'ENCAB | Encabulator | B').waitFor();
 
   // Select a revision
   await page.getByText('ENCAB | Encabulator | CNo').click();
@@ -1392,6 +1472,16 @@ test('Parts - Revisions', async ({ browser }) => {
   await page.waitForURL('**/web/part/920/**');
   await page.getByText('Part: ENCAB | Encabulator | C4').first().waitFor();
   await page.getByRole('link', { name: 'ENCAB | Encabulator | C' }).waitFor();
+
+  // Select the immediate parent revision
+  await page.getByText('ENCAB | Encabulator | C4No').click();
+  await page
+    .getByRole('option', {
+      name: 'Thumbnail ENCAB | Encabulator | C No stock',
+      exact: true
+    })
+    .click();
+  await page.waitForURL('**/web/part/917/**');
 });
 
 test('Parts - Bulk Edit', async ({ browser }) => {

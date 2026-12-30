@@ -12,6 +12,7 @@ from part.models import BomItem
 from part.serializers import BomItemSerializer
 from plugin import InvenTreePlugin
 from plugin.mixins import DataExportMixin
+from users.permissions import check_user_permission
 
 
 class BomExporterOptionsSerializer(serializers.Serializer):
@@ -129,7 +130,8 @@ class BomExporterPlugin(DataExportMixin, InvenTreePlugin):
                 n = idx + 1
                 headers[f'supplier_name_{idx}'] = _(f'Supplier {n}')
                 headers[f'supplier_sku_{idx}'] = _(f'Supplier {n} SKU')
-                headers[f'supplier_mpn_{idx}'] = _(f'Supplier {n} MPN')
+                if getattr(self, 'export_supplier_mpn', False):
+                    headers[f'supplier_mpn_{idx}'] = _(f'Supplier {n} MPN')
 
         # Append manufacturer part columns
         if self.export_manufacturer_data and self.n_manufacturer_cols > 0:
@@ -174,10 +176,22 @@ class BomExporterPlugin(DataExportMixin, InvenTreePlugin):
         return queryset
 
     def export_data(
-        self, queryset, serializer_class, headers, context, output, **kwargs
+        self,
+        queryset,
+        serializer_class,
+        headers,
+        context,
+        output,
+        serializer_context=None,
+        **kwargs,
     ):
         """Export BOM data from the queryset."""
         self.serializer_class = serializer_class
+
+        # The serializer context is forwarded to the serializer,
+        # so that optional fields can check the user's permissions
+        self.serializer_context = serializer_context or {}
+        self.user = self.get_export_user(serializer_context, output)
 
         # Track how many extra columns we need
         self.n_substitute_cols = 0
@@ -197,6 +211,9 @@ class BomExporterPlugin(DataExportMixin, InvenTreePlugin):
         self.export_parameter_data = context.get('export_parameter_data', True)
         self.export_total_quantity = context.get('export_total_quantity', True)
 
+        # Related model data is only exported if the user has view permission
+        self.check_export_permissions()
+
         # Pre-fetch related data to reduce database queries
         queryset = self.prefetch_queryset(queryset)
 
@@ -207,6 +224,33 @@ class BomExporterPlugin(DataExportMixin, InvenTreePlugin):
             self.process_bom_row(bom_item, 1, **kwargs)
 
         return self.bom_data
+
+    def can_view(self, *models) -> bool:
+        """Check that the exporting user has view permission for all provided models."""
+        return all(check_user_permission(self.user, model, 'view') for model in models)
+
+    def check_export_permissions(self):
+        """Disable export of related model data which the user cannot view."""
+        from company.models import Company, ManufacturerPart, SupplierPart
+        from part.models import BomItemSubstitute, Part
+
+        # Parameter view permission is scoped by the parent model (Part)
+        self.export_parameter_data = self.export_parameter_data and self.can_view(Part)
+
+        self.export_substitute_data = self.export_substitute_data and self.can_view(
+            BomItemSubstitute, Part
+        )
+
+        self.export_supplier_data = self.export_supplier_data and self.can_view(
+            SupplierPart, Company
+        )
+
+        # MPN data requires ManufacturerPart view permission
+        self.export_supplier_mpn = self.can_view(ManufacturerPart)
+
+        self.export_manufacturer_data = self.export_manufacturer_data and self.can_view(
+            ManufacturerPart, Company
+        )
 
     def process_bom_row(
         self, bom_item, level: int = 1, multiplier: Optional[Decimal] = None, **kwargs
@@ -219,7 +263,9 @@ class BomExporterPlugin(DataExportMixin, InvenTreePlugin):
             multiplier: The multiplier for the quantity (used for recursive calls)
         """
         # Add this row to the output dataset
-        row = self.serializer_class(bom_item, exporting=True).data
+        row = self.serializer_class(
+            bom_item, exporting=True, context=self.serializer_context
+        ).data
         row['level'] = level
 
         if multiplier is None:
@@ -290,10 +336,12 @@ class BomExporterPlugin(DataExportMixin, InvenTreePlugin):
                 if supplier_part.supplier
                 else '',
                 f'supplier_sku_{idx}': supplier_part.SKU,
-                f'supplier_mpn_{idx}': manufacturer_part.MPN
-                if manufacturer_part
-                else '',
             })
+
+            if self.export_supplier_mpn:
+                supplier_part_data[f'supplier_mpn_{idx}'] = (
+                    manufacturer_part.MPN if manufacturer_part else ''
+                )
 
             idx += 1
 

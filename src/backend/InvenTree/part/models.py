@@ -60,7 +60,7 @@ from generic.models.modelmixins import (
     InvenTreeTagsMixin,
 )
 from InvenTree import helpers, validators
-from InvenTree.exceptions import log_error
+from InvenTree.exceptions import field_validation_error, log_error
 from InvenTree.fields import InvenTreeURLField
 from InvenTree.helpers import decimal2string, normalize
 from order import models as OrderModels
@@ -685,7 +685,9 @@ class Part(
         """
         parts = set()
 
-        for bom_item in self.get_bom_items(**kwargs):
+        for bom_item in self.get_bom_items(**kwargs).prefetch_related(
+            'substitutes__part'
+        ):
             for part in bom_item.get_valid_parts_for_allocation():
                 parts.add(part)
 
@@ -698,6 +700,11 @@ class Part(
             - Accounts for substitute parts
             - Accounts for variant BOMs
         """
+        # The default allocation rules always include the referenced sub_part,
+        # so direct matches can skip expanding variants and substitutes.
+        if self.get_bom_items(**kwargs).filter(sub_part=other_part).exists():
+            return True
+
         return other_part in self.get_parts_in_bom(**kwargs)
 
     def check_add_to_bom(self, parent, raise_error=False, recursive=True):
@@ -781,7 +788,7 @@ class Part(
                         return
                 except ValidationError as exc:
                     if raise_error:
-                        raise ValidationError({'name': exc.message})
+                        raise field_validation_error(exc, 'name')
                 except Exception:
                     log_error('validate_part_name', plugin=plugin.slug)
 
@@ -804,7 +811,7 @@ class Part(
                         break
                 except ValidationError as exc:
                     if raise_error:
-                        raise ValidationError({'IPN': exc.message})
+                        raise field_validation_error(exc, 'IPN')
                 except Exception:
                     log_error('validate_part_ipn', plugin=plugin.slug)
 
@@ -910,7 +917,8 @@ class Part(
             # First, throw the serial number against each of the loaded validation plugins
             for plugin in registry.with_mixin(PluginMixinEnum.VALIDATION):
                 # Run the serial number through each custom validator
-                # If the plugin returns 'True' we will skip any subsequent validation
+                # If the plugin returns 'True' we skip any subsequent *plugins*,
+                # but the uniqueness check (below) is still performed
 
                 try:
                     result = False
@@ -928,7 +936,7 @@ class Part(
                             result = plugin.validate_serial_number(serial, self)
 
                     if result is True:
-                        return True
+                        break
                 except ValidationError as exc:
                     if raise_error:
                         # Re-throw the error
@@ -939,7 +947,7 @@ class Part(
                     log_error('validate_serial_number', plugin=plugin.slug)
 
         """
-        If we are here, none of the loaded plugins (if any) threw an error or exited early
+        If we are here, none of the loaded plugins (if any) threw an error
 
         Now, we run the "default" serial number validation routine,
         which checks that the serial number is not duplicated
@@ -3687,7 +3695,9 @@ class BomItem(InvenTreeAuditMixin, InvenTreeMetadataModel):
             Returns 0 if the available stock is insufficient.
         """
         # Account for setup quantity
-        available_stock = Decimal(max(0, available_stock - self.setup_quantity))
+        available_stock = max(
+            Decimal(0), Decimal(str(available_stock)) - self.setup_quantity
+        )
         quantity_decimal = self.unit_quantity
         attrition_decimal = Decimal(self.attrition) / 100
         n = quantity_decimal * (1 + attrition_decimal)
@@ -3697,11 +3707,14 @@ class BomItem(InvenTreeAuditMixin, InvenTreeMetadataModel):
 
         return int(Decimal(available_stock) / n)
 
-    def get_required_quantity(self, build_quantity: Decimal | float | int) -> Decimal:
+    def get_required_quantity(
+        self, build_quantity: Decimal | float | int, include_setup: bool = True
+    ) -> Decimal:
         """Calculate the required part quantity, based on the supplied build_quantity.
 
         Arguments:
             build_quantity: Number of assemblies to build (converted to Decimal)
+            include_setup: If False, the setup quantity is not added to the requirement
 
         Returns:
             Production quantity required for this component
@@ -3728,7 +3741,7 @@ class BomItem(InvenTreeAuditMixin, InvenTreeMetadataModel):
                 log_error('bom_item.get_required_quantity')
 
         # Account for setup quantity
-        if self.setup_quantity > 0:
+        if include_setup and self.setup_quantity > 0:
             try:
                 setup_quantity = Decimal(self.setup_quantity)
                 required += setup_quantity

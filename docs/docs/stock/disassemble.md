@@ -43,7 +43,7 @@ The original stock item is never deleted as a result of disassembly - its quanti
 
 If the stock item being disassembled has other stock items [installed](../manufacturing/allocate.md#allocating-tracked-stock) within it (for example, tracked components that were installed during a build order), these installed items **must** be accounted for during disassembly:
 
-- Each installed item is matched against a BOM line item, based on the component part (including any [substitute](../manufacturing/bom.md#substitute-bom-line-items) or [variant](../part/index.md#assembly) parts allowed for that line)
+- Each installed item is matched against a BOM line item, based on the component part (including any [substitute](../manufacturing/bom.md#substitute-bom-line-items) or [variant](../manufacturing/bom.md#allow-variants) parts allowed for that line)
 - Matched installed items are *uninstalled* directly, rather than being discarded and re-created - this preserves the original stock item, including its own stock tracking history, batch code, and purchase price
 - The quantity requested for the matching BOM line is reduced by the quantity already covered by the installed item(s). A new stock item is only created for any remaining quantity - if the installed items fully cover the required quantity, no new stock item is created for that line
 - Any installed item which does *not* match one of the selected BOM lines is still uninstalled (it cannot be left "installed" inside a smaller or non-existent parent), but its quantity is **not** subtracted from any line
@@ -81,9 +81,9 @@ Refer to the [Bundled Items](../purchasing/purchase_order.md#bundled-items) docu
 The following limitations are enforced when disassembling a stock item:
 
 - The part associated with the stock item must be marked as an *assembly*
-- The stock item must currently be [in stock](./status.md) - for example, it cannot be allocated to a sales order, installed in another assembly, or already fully consumed
+- The stock item must currently be [in stock](./status.md) - for example, it cannot be assigned to a customer or sales order (i.e. already shipped), installed in another assembly, or already fully consumed
 - At least one BOM line item must be selected for disassembly
-- The disassembly quantity cannot exceed the available quantity of the stock item
+- The disassembly quantity cannot exceed the *unallocated* quantity of the stock item. Stock which is allocated to a build order, sales order or transfer order cannot be disassembled (but the unallocated remainder of the stock item can be)
 - A serialized stock item must be disassembled in its entirety (its quantity cannot be partially reduced)
 - Each BOM line may only be referenced once per disassembly operation
 - A selected BOM line must be a valid line item for the part associated with the stock item
