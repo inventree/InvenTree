@@ -114,7 +114,13 @@ class SearchOrderingFieldTests(InvenTreeAPITestCase):
             ):
                 continue
 
-            queries = [{'ordering': f} for f in getattr(cls, 'ordering_fields', [])]
+            ordering_fields = getattr(cls, 'ordering_fields', [])
+
+            # Fields may depend on the requesting user (all are returned without a request)
+            if isinstance(ordering_fields, property):
+                ordering_fields = cls().ordering_fields
+
+            queries = [{'ordering': f} for f in ordering_fields]
 
             if getattr(cls, 'search_fields', None):
                 queries.append({'search': "x'; SELECT 1;--"})

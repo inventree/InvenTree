@@ -1156,14 +1156,20 @@ def update_exchange_rates(force: bool = False) -> Optional[bool]:
         # Record successful task execution
         record_task_success('update_exchange_rates')
 
-        return bool(updated)
-
     except (AppRegistryNotReady, OperationalError, ProgrammingError):
         logger.warning('Could not update exchange rates - database not ready')
+        return False
     except Exception as e:  # pragma: no cover
         logger.exception('Error updating exchange rates: %s', type(e))
+        return False
 
-    return False
+    # Convert any stock item costs which could not previously be converted
+    # (or were converted to a previous default currency) using the new rates
+    offload_task(
+        'pricing.tasks.reconvert_stock_item_costs', group='pricing', retry=False
+    )
+
+    return bool(updated)
 
 
 def refresh_exchange_rates():

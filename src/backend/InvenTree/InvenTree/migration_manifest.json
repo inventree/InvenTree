@@ -134,7 +134,9 @@
     ],
     "pricing": [
       "0001_initial",
-      "0002_migrate_queued_tasks"
+      "0002_migrate_queued_tasks",
+      "0003_stock_item_cost",
+      "0004_legacy_purchase_price_entries"
     ],
     "report": [
       "0001_initial",
@@ -222,7 +224,8 @@
       "0130_delete_stockitemtracking",
       "0131_stocklocation_exclude_from_stock",
       "0132_upload_size_validator",
-      "0133_stockitem_project_code"
+      "0133_stockitem_project_code",
+      "0134_remove_stockitem_purchase_price"
     ],
     "users": [
       "0001_squashed_0015_alter_userprofile_type",

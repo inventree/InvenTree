@@ -199,8 +199,11 @@ class DataImportSession(models.Model):
           matching the API write permissions for that model.
         - The user must also have the required permission for the target model,
           which depends on whether records are being created or updated.
+        - Models may specify additional (role, permission) pairs via IMPORT_REQUIRED_ROLES,
+          for models whose API requires permissions beyond the model's own role
+          (e.g. stock item cost entries also require the 'stock' change permission).
         """
-        from users.permissions import check_user_permission
+        from users.permissions import check_user_permission, check_user_role
 
         model_class = self.model_class
 
@@ -211,6 +214,10 @@ class DataImportSession(models.Model):
             user, 'is_staff', False
         ):
             return False
+
+        for role, permission in getattr(model_class, 'IMPORT_REQUIRED_ROLES', []):
+            if not check_user_role(user, role, permission):
+                return False
 
         return check_user_permission(user, model_class, self.required_import_permission)
 
