@@ -33,6 +33,8 @@ def get_spectacular_settings():
             'AttachmentModelTypeEnum': 'common.models.Attachment.ModelChoices',
             'ParameterModelTypeEnum': 'common.models.Parameter.ModelChoices',
             'DataImportSessionModelTypeEnum': 'importer.models.DataImportSession.ModelChoices',
+            # The same choices are used for multiple field names
+            'StockConsumerTypeEnum': 'stock.serializers.ConsumedByDetailSerializer.consumer_type_choices',
             # Allauth
             'UnauthorizedStatus': [[401, 401]],
             'IsTrueEnum': [[True, True]],
