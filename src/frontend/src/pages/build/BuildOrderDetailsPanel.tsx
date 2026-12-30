@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { Anchor, Grid, Skeleton, Stack } from '@mantine/core';
 import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelType } from '@lib/enums/ModelType';
