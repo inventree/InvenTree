@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
     dependencies = [
         ('contenttypes', '0002_remove_content_type_name'),
-        ('stock', '0131_stocklocation_exclude_from_stock'),
+        ('stock', '0133_stockitem_project_code'),
     ]
 
     operations = [

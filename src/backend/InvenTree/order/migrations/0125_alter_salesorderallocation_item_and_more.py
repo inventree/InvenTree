@@ -8,7 +8,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("order", "0124_purchaseorder_delivery_address"),
-        ("stock", "0134_remove_legacy_consumed_fields"),
+        ("stock", "0136_remove_legacy_consumed_fields"),
     ]
 
     operations = [

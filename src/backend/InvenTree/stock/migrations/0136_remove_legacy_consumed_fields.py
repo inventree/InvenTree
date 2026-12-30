@@ -6,7 +6,7 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("stock", "0133_migrate_consumed_by"),
+        ("stock", "0135_migrate_consumed_by"),
     ]
 
     operations = [

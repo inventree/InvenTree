@@ -8,7 +8,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("build", "0060_remove_build_notes"),
-        ("stock", "0134_remove_legacy_consumed_fields"),
+        ("stock", "0136_remove_legacy_consumed_fields"),
     ]
 
     operations = [

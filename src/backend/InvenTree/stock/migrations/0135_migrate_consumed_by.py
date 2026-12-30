@@ -179,7 +179,7 @@ def reverse(apps, schema_editor):
 class Migration(migrations.Migration):
     dependencies = [
         ('contenttypes', '0002_remove_content_type_name'),
-        ('stock', '0132_stockitem_consumed_by_generic'),
+        ('stock', '0134_stockitem_consumed_by_generic'),
     ]
 
     operations = [migrations.RunPython(forward, reverse_code=reverse)]
