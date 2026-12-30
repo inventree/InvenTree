@@ -200,6 +200,7 @@ For more information on parameters, refer to the [parameter documentation](../co
 {{ globalsetting("PART_ENABLE_REVISION") }}
 {{ globalsetting("PART_REVISION_ASSEMBLY_ONLY") }}
 {{ globalsetting("PART_BOM_ALLOW_ZERO_QUANTITY") }}
+{{ globalsetting("PART_BOM_SNAPSHOT") }}
 {{ globalsetting("PART_CATEGORY_DEFAULT_ICON") }}
 
 #### Part Creation
@@ -218,8 +219,6 @@ Default options applied when creating a new part:
 {{ globalsetting("PART_SALABLE") }}
 {{ globalsetting("PART_VIRTUAL") }}
 {{ globalsetting("PART_COPY_BOM") }}
-{{ globalsetting("PART_BOM_ALLOW_ZERO_QUANTITY") }}
-{{ globalsetting("PART_BOM_SNAPSHOT") }}
 {{ globalsetting("PART_COPY_PARAMETERS") }}
 {{ globalsetting("PART_COPY_TESTS") }}
 {{ globalsetting("PART_CATEGORY_PARAMETERS") }}
