@@ -1276,8 +1276,6 @@ class StockItemListTest(StockAPITestCase):
 
         # Invalid consumer type
         self.get(self.list_url, {'consumed_by_model_type': 'part'}, expected_code=400)
-        response = self.get_stock(sent_to_customer=False)
-        self.assertEqual(len(response), 29)  # TODO: adjust test dataset
 
     def test_filter_has_purchase_price(self):
         """Filter StockItem by has_purchase_price."""

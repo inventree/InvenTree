@@ -4950,8 +4950,10 @@ class ReturnOrderTests(InvenTreeAPITestCase):
 
         part = Part.objects.get(pk=25)
 
-        own_item = StockItem.objects.create(part=part, customer=customer, quantity=10)
-        other_item = StockItem.objects.create(part=part, customer=other, quantity=10)
+        own_item = StockItem.objects.create(
+            part=part, consumed_by=customer, quantity=10
+        )
+        other_item = StockItem.objects.create(part=part, consumed_by=other, quantity=10)
         warehouse_item = StockItem.objects.create(part=part, quantity=10)
 
         self.assignRole('return_order.add')
@@ -5005,13 +5007,15 @@ class ReturnOrderTests(InvenTreeAPITestCase):
         part = Part.objects.get(pk=25)
         location = StockLocation.objects.get(pk=1)
 
-        stock_item = StockItem.objects.create(part=part, customer=customer, quantity=10)
+        stock_item = StockItem.objects.create(
+            part=part, consumed_by=customer, quantity=10
+        )
         line = models.ReturnOrderLineItem.objects.create(
             order=rma, item=stock_item, quantity=4
         )
 
         # The stock item is reassigned after the line was added
-        stock_item.customer = other
+        stock_item.consumed_by = other
         stock_item.save()
 
         n_items = StockItem.objects.count()
@@ -5053,7 +5057,9 @@ class ReturnOrderTests(InvenTreeAPITestCase):
         rma_b.issue_order()
 
         part = Part.objects.get(pk=25)
-        stock_item = StockItem.objects.create(part=part, customer=customer, quantity=1)
+        stock_item = StockItem.objects.create(
+            part=part, consumed_by=customer, quantity=1
+        )
         line = models.ReturnOrderLineItem.objects.create(order=rma_b, item=stock_item)
 
         self.assignRole('return_order.add')

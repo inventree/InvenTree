@@ -89,7 +89,7 @@ When an object which has consumed stock is deleted:
 Stock which remains consumed after its consumer is deleted is not returned to inventory. The consumer is shown as *deleted* (with its type and ID), and the original consumer remains visible in the stock tracking history. Such stock can still be returned to stock.
 
 !!! info "Customer of a deleted sales order"
-    As the customer is derived from the consumer, stock shipped against a sales order which has since been deleted no longer reports a customer.
+    As the customer is derived from the consumer, stock shipped against a sales order which has since been deleted no longer reports a customer. It cannot be received against a [return order](../sales/return_order.md), which only accepts stock assigned to the customer of that order - use the *Return Stock* action instead.
 
 ## Report Templates
 

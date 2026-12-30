@@ -6,8 +6,10 @@ from django.contrib.contenttypes.models import ContentType
 from django.urls import reverse
 
 from audit.models import AuditLogEntry
+from company.models import Company
 from InvenTree.unit_test import InvenTreeAPITestCase
 from part.models import Part
+from stock.consume import ConsumeRequest, consume_stock
 from stock.models import StockItem, StockLocation
 from stock.status_codes import StockHistoryCode, StockStatus
 
@@ -883,6 +885,13 @@ class StockStatusTransitionAuditTest(StockAuditTestBase):
                 )
                 item.set_status(self.ok_custom.key)
                 item.save()
+
+                if path == 'return_to_stock':
+                    # Only consumed stock can be returned
+                    customer = Company.objects.create(name='Customer', is_customer=True)
+                    consume_stock([ConsumeRequest(item, 10, customer)], user=self.user)
+                    item.refresh_from_db()
+
                 n = self.entries(item).count()
 
                 if path == 'move':

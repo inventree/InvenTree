@@ -677,7 +677,7 @@ class ConsumptionPathTest(ConsumptionTestBase):
         self.assertIn('consumed_by_model_id', StockItemAdmin.readonly_fields)
 
     def test_return_order_installed(self):
-        """Receiving any consumed item against a return order releases it."""
+        """An installed item is not assigned to a customer, so cannot be received against a return order."""
         from order.models import ReturnOrder, ReturnOrderLineItem
 
         parent = self.stock(1, part=self.assembly, serial='RO-P')
@@ -687,9 +687,9 @@ class ConsumptionPathTest(ConsumptionTestBase):
         ro = ReturnOrder.objects.create(customer=self.customer, reference='RMA-9100')
         line = ReturnOrderLineItem.objects.create(order=ro, item=child, quantity=1)
 
-        ro.receive_line_item(line, self.returns, self.user)
+        with self.assertRaises(ValidationError):
+            ro.receive_line_item(line, self.returns, self.user)
 
         child.refresh_from_db()
-        self.assertFalse(child.is_consumed)
-        self.assertEqual(child.location, self.returns)
-        self.assertNotIn(child, parent.get_consumed_stock())
+        self.assertTrue(child.is_consumed)
+        self.assertIn(child, parent.get_consumed_stock())
