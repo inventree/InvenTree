@@ -66,12 +66,16 @@ function post(path: string, params: any, method = 'post') {
  * Attempt to login using username:password combination.
  * If login is successful, an API token will be returned.
  * This API token is used for any future API requests.
+ *
+ * @param redirect - The originally requested destination (router state),
+ *   carried through to the MFA page if a second factor is required
  */
 export async function doBasicLogin(
   username: string,
   password: string,
   navigate: NavigateFunction,
-  code?: string
+  code?: string,
+  redirect?: any
 ) {
   const { getHost } = useLocalState.getState();
   const { clearUserState, setAuthenticated, fetchUserState } =
@@ -204,10 +208,10 @@ export async function doBasicLogin(
           });
         }
       }
-      // No code or success - off to the mfa page
+      // No code or success - off to the mfa page, keeping the destination
       if (!loginDone) {
         success = true;
-        navigate('/mfa');
+        navigate('/mfa', { state: redirect });
       }
     }
   }
@@ -519,13 +523,26 @@ export const checkLoginState = async (
   } else if (!no_redirect) {
     setLoginChecked(true);
 
+    // SSO can complete at the provider while InvenTree still requires MFA.
+    // Keep the available factors and the original destination for the MFA page.
+    const { auth_context, setMfaContext } = useServerApiState.getState();
+    const pendingMfa = auth_context?.flows?.find(
+      (flow) => flow.id === FlowEnum.MfaAuthenticate && flow.is_pending
+    );
+    if (pendingMfa) {
+      // The incomplete session cleared the CSRF cookie needed to submit MFA.
+      await ensureCsrf();
+      setMfaContext(pendingMfa);
+      navigate('/mfa', { state: redirect });
+      return;
+    }
+
     // A user authenticated via SSO, but with no matching local account, is
     // left by the server in a pending 'provider_signup' flow rather than
     // being logged in - route them to finish registration instead of
     // silently bouncing them back to the login page.
-    const { auth_context } = useServerApiState.getState();
     const providerSignupPending = auth_context?.flows?.some(
-      (flow: any) => flow.id == FlowEnum.ProviderSignup && flow.is_pending
+      (flow) => flow.id === FlowEnum.ProviderSignup && flow.is_pending
     );
 
     navigate(providerSignupPending ? '/provider-signup' : '/login', {
