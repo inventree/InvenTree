@@ -17,6 +17,7 @@ import InvenTree.helpers
 import InvenTree.helpers_model
 from common.settings import get_global_setting
 from common.signals import post_currency_change
+from InvenTree.cache import temporary_session_cache
 from InvenTree.tasks import (
     ScheduledTask,
     batch_offload_tasks,
@@ -457,4 +458,7 @@ def validate_bom(
     else:
         user = None
 
-    part.validate_bom(user, valid=valid, note=note)
+    # Provide a session cache for the duration of the task,
+    # so that repeated lookups (e.g. global settings) are not re-queried
+    with temporary_session_cache():
+        part.validate_bom(user, valid=valid, note=note)

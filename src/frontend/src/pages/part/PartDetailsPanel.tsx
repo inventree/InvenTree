@@ -270,6 +270,13 @@ export function PartDetailsPanel({
       icon: 'test'
     },
     { type: 'boolean', name: 'trackable', label: t`Trackable Part` },
+    {
+      type: 'boolean',
+      name: 'require_serial',
+      label: t`Serial Numbers Required`,
+      icon: 'serial',
+      hidden: !instance?.trackable
+    },
     { type: 'boolean', name: 'purchaseable', label: t`Purchaseable Part` },
     {
       type: 'boolean',

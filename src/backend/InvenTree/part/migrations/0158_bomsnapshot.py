@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("part", "0156_upload_size_validator"),
+        ("part", "0157_part_require_serial"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

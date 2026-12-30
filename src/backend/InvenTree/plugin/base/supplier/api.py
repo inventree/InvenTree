@@ -7,10 +7,11 @@ from django.urls import path
 
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+import common.serializers
 from InvenTree import permissions
 from InvenTree.exceptions import log_error
 from part.models import PartCategoryParameterTemplate
@@ -21,6 +22,7 @@ from .serializers import (
     ImportResultSerializer,
     SearchResultSerializer,
     SupplierListSerializer,
+    SupplierPartUpdateInfoSerializer,
 )
 
 if TYPE_CHECKING:
@@ -243,8 +245,89 @@ class ImportPart(APIView):
         return Response(response)
 
 
+class SupplierPartUpdate(APIView):
+    """Update a supplier part from its supplier, using a SupplierDataMixin plugin.
+
+    - GET: Report whether the supplier part can be updated, and which plugins support it
+    - POST: Start a background task which fetches data from the supplier
+    """
+
+    permission_classes = [permissions.IsAuthenticatedOrReadScope]
+
+    def get_supplier_part(self, request, pk: int, permission: str):
+        """Return the supplier part, after checking the user's permission on it."""
+        import users.permissions
+        from company.models import SupplierPart
+
+        if not users.permissions.check_user_permission(
+            request.user, SupplierPart, permission
+        ):
+            raise PermissionDenied()
+
+        try:
+            return SupplierPart.objects.get(pk=pk)
+        except SupplierPart.DoesNotExist:
+            raise NotFound(detail=f"Supplier part '{pk}' not found")
+
+    @extend_schema(responses={200: SupplierPartUpdateInfoSerializer})
+    def get(self, request, pk: int):
+        """Report whether the supplier part can be updated from its supplier."""
+        from plugin.base.supplier.data import get_supplier_data_plugins
+
+        supplier_part = self.get_supplier_part(request, pk, 'view')
+        plugins = get_supplier_data_plugins(supplier_part)
+
+        return Response(
+            SupplierPartUpdateInfoSerializer({
+                'supplier_part': supplier_part.pk,
+                'can_update': len(plugins) > 0,
+                'plugins': [p.plugin_config() for p in plugins],
+            }).data
+        )
+
+    @extend_schema(
+        request=None, responses={200: common.serializers.TaskDetailSerializer}
+    )
+    def post(self, request, pk: int):
+        """Start a background task which updates the supplier part from its supplier.
+
+        The first plugin which supports the supplier part is used.
+        The response describes the background task, which the client can monitor.
+        """
+        from InvenTree.tasks import offload_task
+        from plugin.base.supplier.data import get_supplier_data_plugins
+        from plugin.base.supplier.tasks import update_supplier_part
+
+        supplier_part = self.get_supplier_part(request, pk, 'change')
+        plugins = get_supplier_data_plugins(supplier_part)
+
+        if not plugins:
+            raise NotFound(detail='No active plugin supports this supplier part')
+
+        try:
+            # Not retried: a retry would make repeated requests to the supplier
+            task_id = offload_task(
+                update_supplier_part,
+                plugins[0].slug,
+                supplier_part.pk,
+                group='plugin',
+                retry=False,
+            )
+        except Exception:
+            # The task ran in this process (no worker running) and failed
+            task_id = False
+
+        response = common.serializers.TaskDetailSerializer.from_task(task_id).data
+        return Response(response, status=response['http_status'])
+
+
 supplier_api_urls = [
     path('list/', ListSupplier.as_view(), name='api-supplier-list'),
     path('search/', SearchPart.as_view(), name='api-supplier-search'),
     path('import/', ImportPart.as_view(), name='api-supplier-import'),
+    path(
+        'update/<int:pk>/',
+        SupplierPartUpdate.as_view(),
+        name='api-supplier-part-update',
+    ),
 ]

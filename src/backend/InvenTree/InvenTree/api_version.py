@@ -1,15 +1,24 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 616
+INVENTREE_API_VERSION = 618
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
 
-v616 -> 2026-12-03 : https://github.com/inventree/InvenTree/pull/13133
+v618 -> 2026-12-03 : https://github.com/inventree/InvenTree/pull/13133
     - Adds BOM snapshot API endpoints (/api/bom/snapshot/), recording the BOM each time it is validated
     - Adds optional "note" field to the BOM validation API endpoint
     - Adds read-only "bom_snapshot" field to the BuildOrder API
+
+v617 -> 2026-12-30 : https://github.com/inventree/InvenTree/pull/13711
+    - Adds /api/supplier/update/<pk>/ endpoint: GET reports whether an active plugin can update the supplier part, POST starts the update in the background worker
+    - Adds "supplier-data" plugin mixin type
+    - The SupplierPart list API endpoint can be ordered by the "available" field
+
+v616 -> 2026-12-29 : https://github.com/inventree/InvenTree/pull/13666
+    - Adds "require_serial" field to the Part API
+    - Stock items cannot be created or received without serial numbers, if the (trackable) part has "require_serial" enabled
 
 v615 -> 2026-12-29 : https://github.com/inventree/InvenTree/pull/13718
     - Adds "throttled" status to the /api/admin/api-calls/ endpoint, for calls refused by a plugin's rate limit

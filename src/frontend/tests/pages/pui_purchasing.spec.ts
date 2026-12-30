@@ -27,6 +27,8 @@ import {
 } from '../helpers.ts';
 import { doCachedLogin } from '../login.ts';
 import {
+  getPluginSettingValue,
+  getPluginState,
   overrideGlobalSetting,
   setPluginState,
   setSettingState
@@ -1180,4 +1182,93 @@ test('Purchasing - Supplier Part Lead Time', async ({ browser }) => {
   await page.getByText('RG16N100KWTR-ND').first().waitFor();
   await page.getByText('Lead Time', { exact: true }).waitFor();
   await getDetailsValue(page, '84 days').waitFor();
+});
+
+test('Purchasing - Supplier Part Update from Supplier', async ({ browser }) => {
+  // Restore the plugin (and its setting) afterwards, so a dev server is left as it was
+  const wasActive = await getPluginState('samplesupplierdata');
+
+  // Enable the sample supplier data plugin, for all suppliers
+  await setPluginState({ plugin: 'samplesupplierdata', state: true });
+
+  const allSuppliers = await getPluginSettingValue(
+    'samplesupplierdata',
+    'ALL_SUPPLIERS'
+  );
+
+  await setSettingState({
+    plugin: 'samplesupplierdata',
+    setting: 'ALL_SUPPLIERS',
+    value: true,
+    type: 'plugin'
+  });
+
+  try {
+    const page = await doCachedLogin(browser, {
+      url: 'purchasing/supplier-part/26/details'
+    });
+
+    await page.getByText('RG16N100KWTR-ND').first().waitFor();
+
+    // A plugin supports this part, so manual availability editing is not offered
+    await page.waitForLoadState('networkidle');
+    await page
+      .getByRole('button', { name: 'action-menu-supplier-part' })
+      .click();
+    await page
+      .getByRole('menuitem', {
+        name: 'action-menu-supplier-part-actions-update-from-supplier'
+      })
+      .waitFor();
+    await expect(
+      page.getByRole('menuitem', {
+        name: 'action-menu-supplier-part-actions-update-availability'
+      })
+    ).toHaveCount(0);
+    await page.keyboard.press('Escape');
+
+    // The sample plugin simulates a slow supplier, so allow time for the background task
+    await openDetailAction(page, 'supplier-part', 'update-from-supplier');
+    await page
+      .getByText('Supplier part updated')
+      .first()
+      .waitFor({ timeout: 30000 });
+  } finally {
+    await setSettingState({
+      plugin: 'samplesupplierdata',
+      setting: 'ALL_SUPPLIERS',
+      value: allSuppliers,
+      type: 'plugin'
+    });
+    await setPluginState({ plugin: 'samplesupplierdata', state: wasActive });
+  }
+});
+
+test('Purchasing - Supplier Part Manual Availability', async ({ browser }) => {
+  // Without a supplier data plugin, availability is entered manually
+  const wasActive = await getPluginState('samplesupplierdata');
+  await setPluginState({ plugin: 'samplesupplierdata', state: false });
+
+  try {
+    const page = await doCachedLogin(browser, {
+      url: 'purchasing/supplier-part/26/details'
+    });
+
+    await page.getByText('RG16N100KWTR-ND').first().waitFor();
+
+    // Below 1000, so the value is displayed without a thousands separator
+    const quantity = String(Math.floor(Math.random() * 900) + 100);
+
+    await openDetailAction(page, 'supplier-part', 'update-availability');
+    await page.getByLabel('number-field-available').fill(quantity);
+    await submitForm(page, 'Availability updated');
+
+    // The new quantity (and its update date) is shown in the details panel
+    await getDetailsItem(page, 'Availability Updated').waitFor();
+    await getDetailsItem(page, 'Supplier Availability')
+      .filter({ hasText: quantity })
+      .waitFor();
+  } finally {
+    await setPluginState({ plugin: 'samplesupplierdata', state: wasActive });
+  }
 });

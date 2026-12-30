@@ -42,6 +42,7 @@ from stock.models import (
     StockLocation,
     StockLocationType,
 )
+from stock.serializers import StockItemSerializer
 from stock.status_codes import StockHistoryCode, StockStatus
 
 
@@ -3386,6 +3387,192 @@ class StockItemTest(StockAPITestCase):
         self.assertIn('values', response.data)
         self.assertIn('OK', response.data['values'])
         self.assertEqual(response.data['values']['OK']['key'], StockStatus.OK.value)
+
+
+class StockItemRequireSerialTest(StockAPITestCase):
+    """Tests for the 'require_serial' option of the Part model."""
+
+    list_url = reverse('api-stock-list')
+
+    ERROR_MSG = 'Serial number is required for this part'
+
+    def setUp(self):
+        """Create a trackable part, with an existing (unserialized) stock item."""
+        super().setUp()
+
+        self.location = StockLocation.objects.get(pk=1)
+
+        self.part = Part.objects.create(
+            name='Tracked part', description='A trackable part', trackable=True
+        )
+
+        # This item is created *before* the option is enabled
+        self.item = StockItem.objects.create(
+            part=self.part, quantity=10, location=self.location
+        )
+
+        self.item_url = reverse('api-stock-detail', kwargs={'pk': self.item.pk})
+
+    def require_serial(self, **kwargs):
+        """Enable the 'require_serial' option for the part."""
+        Part.objects.filter(pk=self.part.pk).update(require_serial=True, **kwargs)
+        self.part.refresh_from_db()
+
+    def create_stock(self, expected_code, **kwargs):
+        """Create stock for the part, via the API."""
+        return self.post(
+            self.list_url,
+            {'part': self.part.pk, 'quantity': 3, 'location': 1, **kwargs},
+            expected_code=expected_code,
+        )
+
+    def test_option_disabled(self):
+        """By default, a serial number is not required for a trackable part."""
+        self.assertFalse(self.part.require_serial)
+
+        response = self.create_stock(201)
+        self.assertEqual(len(response.data), 1)
+        self.assertIsNone(response.data[0]['serial'])
+
+        response = self.create_stock(201, serial_numbers='1-3')
+        self.assertEqual(len(response.data), 3)
+
+    def test_create(self):
+        """New stock must have serial numbers, if the option is enabled."""
+        self.require_serial()
+
+        for serial_numbers in [None, '', '   ']:
+            response = self.create_stock(400, serial_numbers=serial_numbers)
+            self.assertIn(self.ERROR_MSG, str(response.data['serial_numbers']))
+
+        # Only the original stock item exists
+        self.assertEqual(self.part.stock_items.count(), 1)
+
+        response = self.create_stock(201, serial_numbers='1-3')
+        self.assertEqual([item['serial'] for item in response.data], ['1', '2', '3'])
+
+    def test_create_model(self):
+        """The option is enforced by the StockItem model, not only by the API."""
+        self.require_serial()
+
+        for serial in [None, '', '   ']:
+            with self.assertRaises(ValidationError) as cm:
+                StockItem.objects.create(part=self.part, quantity=1, serial=serial)
+
+            self.assertIn(self.ERROR_MSG, cm.exception.message_dict['serial'])
+
+        StockItem.objects.create(part=self.part, quantity=1, serial='1')
+
+    def test_not_trackable(self):
+        """The option is ignored if the part is not trackable."""
+        self.require_serial(trackable=False)
+
+        response = self.create_stock(201)
+        self.assertIsNone(response.data[0]['serial'])
+
+    def test_edit_existing(self):
+        """Existing stock without a serial number can still be edited."""
+        self.require_serial()
+
+        response = self.patch(self.item_url, {'batch': 'B-123'}, expected_code=200)
+        self.assertEqual(response.data['batch'], 'B-123')
+        self.assertIsNone(response.data['serial'])
+
+        # Send the existing (empty) serial number back
+        self.patch(self.item_url, {'serial': '', 'batch': 'B-456'}, expected_code=200)
+
+    def test_split_existing(self):
+        """Existing stock without a serial number can still be moved and split."""
+        self.require_serial()
+
+        self.post(
+            reverse('api-stock-transfer'),
+            {'items': [{'pk': self.item.pk, 'quantity': 4}], 'location': 2},
+            expected_code=201,
+        )
+
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.quantity, 6)
+
+        child = self.item.children.get()
+        self.assertEqual(child.quantity, 4)
+        self.assertFalse(child.serialized)
+
+    def test_serialize_existing(self):
+        """Serial numbers can be assigned to existing stock."""
+        self.require_serial()
+
+        self.post(
+            reverse('api-stock-item-serialize', kwargs={'pk': self.item.pk}),
+            {'quantity': 4, 'serial_numbers': '1-4', 'destination': 1},
+            expected_code=201,
+        )
+
+        self.assertEqual(self.part.stock_items.filter(serial__isnull=False).count(), 4)
+
+    def test_remove_serial(self):
+        """An existing serial number can be changed, but not removed."""
+        set_global_setting('STOCK_ALLOW_EDIT_SERIAL', True)
+
+        item = StockItem.objects.create(part=self.part, quantity=1, serial='1')
+        url = reverse('api-stock-detail', kwargs={'pk': item.pk})
+
+        self.require_serial()
+
+        for serial in [None, '']:
+            response = self.patch(url, {'serial': serial}, expected_code=400)
+            self.assertIn(self.ERROR_MSG, str(response.data['serial']))
+
+        self.patch(url, {'serial': '2'}, expected_code=200)
+        self.patch(url, {'batch': 'B-123'}, expected_code=200)
+
+        # The serial number can be removed if the option is not enabled
+        Part.objects.filter(pk=self.part.pk).update(require_serial=False)
+        self.patch(url, {'serial': ''}, expected_code=200)
+
+    def test_import(self):
+        """Imported stock must have a serial number, if the option is enabled.
+
+        Each imported row is validated against the StockItemSerializer.
+        """
+        self.require_serial()
+
+        data = {'part': self.part.pk, 'quantity': 1, 'location': 1}
+
+        serializer = StockItemSerializer(data=data)
+        self.assertFalse(serializer.is_valid())
+        self.assertIn(self.ERROR_MSG, str(serializer.errors['serial']))
+
+        serializer = StockItemSerializer(data={**data, 'serial': '1'})
+        self.assertTrue(serializer.is_valid())
+        self.assertEqual(serializer.save().serial, '1')
+
+    def test_disassemble(self):
+        """Components can be broken out of an assembly without a serial number.
+
+        There is no opportunity to provide serial numbers when disassembling stock.
+        """
+        self.require_serial()
+
+        assembly = Part.objects.create(
+            name='Assembly', description='An assembly', assembly=True
+        )
+        bom_item = part.models.BomItem.objects.create(
+            part=assembly, sub_part=self.part, quantity=2
+        )
+        item = StockItem.objects.create(
+            part=assembly, quantity=5, location=self.location
+        )
+
+        self.post(
+            reverse('api-stock-item-disassemble', kwargs={'pk': item.pk}),
+            {'items': [{'bom_item': bom_item.pk, 'quantity': 2}], 'quantity': 1},
+            expected_code=201,
+        )
+
+        component = item.children.get()
+        self.assertEqual(component.part, self.part)
+        self.assertEqual(component.quantity, 2)
 
 
 class StockItemDisassembleTest(StockAPITestCase):

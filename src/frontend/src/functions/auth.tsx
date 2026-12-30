@@ -519,13 +519,26 @@ export const checkLoginState = async (
   } else if (!no_redirect) {
     setLoginChecked(true);
 
+    // SSO can complete at the provider while InvenTree still requires MFA.
+    // Keep the available factors and the original destination for the MFA page.
+    const { auth_context, setMfaContext } = useServerApiState.getState();
+    const pendingMfa = auth_context?.flows?.find(
+      (flow) => flow.id === FlowEnum.MfaAuthenticate && flow.is_pending
+    );
+    if (pendingMfa) {
+      // The incomplete session cleared the CSRF cookie needed to submit MFA.
+      await ensureCsrf();
+      setMfaContext(pendingMfa);
+      navigate('/mfa', { state: redirect });
+      return;
+    }
+
     // A user authenticated via SSO, but with no matching local account, is
     // left by the server in a pending 'provider_signup' flow rather than
     // being logged in - route them to finish registration instead of
     // silently bouncing them back to the login page.
-    const { auth_context } = useServerApiState.getState();
     const providerSignupPending = auth_context?.flows?.some(
-      (flow: any) => flow.id == FlowEnum.ProviderSignup && flow.is_pending
+      (flow) => flow.id === FlowEnum.ProviderSignup && flow.is_pending
     );
 
     navigate(providerSignupPending ? '/provider-signup' : '/login', {

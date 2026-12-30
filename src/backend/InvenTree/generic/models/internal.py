@@ -50,16 +50,21 @@ class DiffMixin:
 
         return None
 
-    def get_field_deltas(self):
+    def get_field_deltas(self, db_instance=None):
         """Return a dict of field deltas.
 
         Compares the current instance with the instance saved in the database,
         and returns a dict of fields which have changed.
 
+        Arguments:
+            db_instance: The instance as saved in the database, if the caller has already
+                fetched it (avoids fetching it again). If not provided, it is fetched here.
+
         Returns:
             dict: Dict of field deltas
         """
-        db_instance = self.get_db_instance()
+        if db_instance is None:
+            db_instance = self.get_db_instance()
 
         if db_instance is None:
             return {}
