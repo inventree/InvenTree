@@ -1,6 +1,9 @@
+import type { APIRequestContext } from '@playwright/test';
+import { TOTP } from 'otpauth';
+import { ApiEndpoints } from '../lib/enums/ApiEndpoints.js';
 import { createApi } from './api.js';
 import { expect, test } from './baseFixtures.js';
-import { apiUrl, logoutUrl, mockSsoUser } from './defaults.js';
+import { apiUrl, logoutUrl, mockSsoUser, webUrl } from './defaults.js';
 import { navigate } from './helpers.js';
 import { setSettingState } from './settings.js';
 
@@ -58,7 +61,9 @@ async function cleanupTestUsers() {
 }
 
 test.beforeEach(cleanupTestUsers);
-test.afterEach(cleanupTestUsers);
+// Let Playwright close the previous page before deleting its user. Otherwise
+// requests still loading on the destination page can fail with a 401.
+test.afterAll(cleanupTestUsers); // codespell:ignore
 
 /*
  * Create a throwaway local (non-SSO) user for tests that need one already
@@ -326,6 +331,90 @@ test('SSO - Existing User Login', async ({ page }) => {
   // Straight through again - no confirmation step for an already-linked account
   await page.waitForURL(/\/web(\/home)?/);
   await page.getByRole('button', { name: 'navigation-menu' }).waitFor();
+});
+
+// Set up a linked account through the API in a separate cookie jar. The browser
+// starts signed out and SSO registration stays closed throughout the test.
+async function createSsoUserWithTotp(request: APIRequestContext) {
+  const { username } = mockSsoUser;
+  const password = 'Test-Password-1234!';
+  // An unverified local email would prevent allauth from enrolling TOTP.
+  await createLocalUser({ username, email: '', password });
+
+  const csrf = async () => {
+    const { cookies } = await request.storageState();
+    const token = cookies.find((cookie) => cookie.name === 'csrftoken');
+    if (!token) throw new Error('Missing CSRF cookie during SSO setup');
+    return token.value;
+  };
+  const post = async (endpoint: ApiEndpoints, data: Record<string, string>) => {
+    const response = await request.post(apiUrl + endpoint, {
+      headers: { 'X-CSRFToken': await csrf() },
+      data
+    });
+    await expect(response).toBeOK();
+  };
+
+  // Session requests issue a CSRF cookie and login rotates it.
+  const session = apiUrl + ApiEndpoints.auth_session;
+  await request.get(session);
+  await post(ApiEndpoints.auth_login, { username, password });
+  await post(ApiEndpoints.auth_reauthenticate, { password });
+
+  // Follow the mock provider's redirects back to the session API.
+  const connect = await request.post(
+    apiUrl + ApiEndpoints.auth_provider_redirect,
+    {
+      form: {
+        provider: 'mock',
+        process: 'connect',
+        callback_url: session,
+        csrfmiddlewaretoken: await csrf()
+      }
+    }
+  );
+  await expect(connect).toBeOK();
+
+  // A 404 for an unenrolled account carries the new TOTP secret.
+  const enrollment = await request.get(apiUrl + ApiEndpoints.auth_totp);
+  expect(enrollment.status()).toBe(404);
+  const totp = new TOTP({ secret: (await enrollment.json()).meta.secret });
+  // Give the server time to validate a code before its period ends.
+  const freshCode = async () => {
+    await expect
+      .poll(() => totp.remaining(), { timeout: 10000 })
+      .toBeGreaterThan(5000);
+    return totp.generate();
+  };
+  await post(ApiEndpoints.auth_totp, { code: await freshCode() });
+  return freshCode;
+}
+
+test('SSO - Pending MFA preserves the redirect target', async ({
+  page,
+  request
+}) => {
+  await setSettingState({ setting: 'LOGIN_ENABLE_SSO', value: true });
+  await setSettingState({ setting: 'LOGIN_ENABLE_SSO_REG', value: false });
+  const freshCode = await createSsoUserWithTotp(request);
+
+  // The account page displays the signed-in user's username.
+  const target = `${webUrl}/settings/user/account`;
+  await navigate(page, target);
+  await page.getByRole('button', { name: 'Mock SSO' }).click();
+
+  const code = page.getByRole('textbox', { name: 'Authentication Code' });
+  await expect(code).toBeVisible({ timeout: 15000 });
+  const profile = await page.request.get(apiUrl + ApiEndpoints.user_me);
+  expect([401, 403]).toContain(profile.status());
+
+  await code.fill(await freshCode());
+  await page.getByRole('button', { name: 'Log in' }).click();
+
+  await expect(page).toHaveURL((url) => url.pathname === target);
+  await expect(
+    page.getByText(mockSsoUser.username, { exact: true })
+  ).toBeVisible();
 });
 
 test('SSO - Existing Local Account With Matching Email', async ({ page }) => {
