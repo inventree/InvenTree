@@ -93,23 +93,24 @@ test('Login - MFA - WebAuthn', async ({ page, browserName }) => {
       .getByText('Security key or passkey registered successfully')
       .waitFor();
 
-    // Log out, and log back in using the security key
+    // Log out, then follow a deep link and log back in using the security key
     await navigate(page, logoutUrl);
+    await page.waitForURL('**/web/login');
+    await page.getByRole('textbox', { name: 'login-username' }).waitFor();
+    await navigate(page, 'settings/user/security');
     await page.waitForURL('**/web/login');
     await page.getByRole('textbox', { name: 'login-username' }).fill(username);
     await page.getByRole('textbox', { name: 'login-password' }).fill(password);
     await page.getByRole('button', { name: 'Log in' }).click();
 
     // The MFA page should automatically use the virtual authenticator,
-    // and complete the login process
+    // complete the login process, and return to the requested page
     await page.waitForURL('**/web/mfa');
-    await page.waitForURL(/\/web(\/home)?$/, { timeout: 30000 });
+    await page.waitForURL('**/web/settings/user/security', { timeout: 30000 });
     await page.getByRole('button', { name: 'navigation-menu' }).waitFor();
+    await page.waitForLoadState('networkidle');
 
     // Remove the WebAuthn credential
-    await navigate(page, 'settings/user/security', {
-      waitUntil: 'networkidle'
-    });
     await page
       .getByRole('button', {
         name: 'Multi-Factor Authentication',

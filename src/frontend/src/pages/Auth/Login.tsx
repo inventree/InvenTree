@@ -95,9 +95,16 @@ export default function Login() {
       doBasicLogin(
         searchParams.get('login') ?? '',
         searchParams.get('password') ?? '',
-        navigate
-      ).then(() => {
-        followRedirect(navigate, location?.state);
+        navigate,
+        undefined,
+        location?.state
+      ).then((success) => {
+        if (useUserState.getState().isLoggedIn()) {
+          followRedirect(navigate, location?.state);
+        } else if (!success) {
+          setIsLoggingIn(false);
+        }
+        // Otherwise MFA is required: doBasicLogin has moved to the MFA page
       });
     }
   }, []);
