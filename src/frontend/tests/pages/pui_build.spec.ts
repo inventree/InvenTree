@@ -7,6 +7,7 @@ import {
   clearTableSearch,
   clickOnRowMenu,
   getDetailsItem,
+  getDetailsValue,
   getRowFromCell,
   loadTab,
   navigate,
@@ -890,6 +891,10 @@ test('Build Order - Duplicate', async ({ browser }) => {
     page.getByLabel('text-field-reference', { exact: true })
   ).not.toBeEmpty();
 
+  await page
+    .getByLabel('text-field-link', { exact: true })
+    .fill('https://wiki.example.com/build');
+
   // Submit the duplicate request and ensure it completes
   await page.getByRole('button', { name: 'Submit' }).isEnabled();
   await page.getByRole('button', { name: 'Submit' }).click();
@@ -897,6 +902,9 @@ test('Build Order - Duplicate', async ({ browser }) => {
   await page.getByRole('tab', { name: 'Build Details' }).click();
 
   await page.getByText('Pending').first().waitFor();
+
+  // The external link should be displayed on the details panel
+  await getDetailsValue(page, 'https://wiki.example.com/build').waitFor();
 
   // Create a build output
   await loadTab(page, 'Incomplete Outputs');
