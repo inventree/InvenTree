@@ -32,7 +32,11 @@ from order.models import (
     SalesOrderAllocation,
     SalesOrderLineItem,
     SalesOrderShipment,
+    TransferOrder,
+    TransferOrderAllocation,
+    TransferOrderLineItem,
 )
+from order.status_codes import TransferOrderStatus
 from part.models import BomItem, Part
 from stock.models import StockItem, StockLocation
 from stock.status_codes import StockHistoryCode, StockStatus
@@ -479,6 +483,175 @@ class SalesOrderConsumptionTest(ConsumptionTestBase):
 
         event = last_event(source, StockHistoryCode.RETURNED_FROM_CUSTOMER)
         self.assertEqual(recorded(event, 'customer', previous=True), self.customer.pk)
+
+
+class TransferOrderConsumptionTest(ConsumptionTestBase):
+    """Stock consumed by completing a TransferOrder with the 'consume' option."""
+
+    def make_order(self, items, part=None, consume=True, **kwargs):
+        """Create an issued order, with one line and one allocation per (item, quantity)."""
+        order = TransferOrder.objects.create(
+            reference=f'TO-{9200 + TransferOrder.objects.count()}',
+            consume=consume,
+            **kwargs,
+        )
+        line = TransferOrderLineItem.objects.create(
+            order=order,
+            part=part or self.component,
+            quantity=sum(quantity for _, quantity in items),
+        )
+        TransferOrderAllocation.objects.bulk_create([
+            TransferOrderAllocation(line=line, item=item, quantity=quantity)
+            for item, quantity in items
+        ])
+        order.issue_order()
+
+        return order, line
+
+    def test_partial(self):
+        """The allocated quantity is split off, and consumed by the order."""
+        source = self.stock(10)
+        order, line = self.make_order([(source, 4)])
+
+        order.complete_order(self.user)
+
+        source.refresh_from_db()
+        self.assertEqual(source.quantity, 6)
+        self.assertEqual(source.location, self.location)
+        self.assertTrue(is_available(source))
+
+        consumed = order.get_consumed_stock().get()
+        self.assertEqual(consumed.quantity, 4)
+        self.assertEqual(consumed.parent, source)
+        self.assertIsNone(consumed.location)
+        self.assertIsNone(consumed.customer)
+        self.assertFalse(is_available(consumed))
+
+        self.assertEqual(order.allocations().get().item, consumed)
+        line.refresh_from_db()
+        self.assertEqual(line.transferred, 4)
+
+        event = last_event(consumed, StockHistoryCode.TRANSFER_ORDER_CONSUMED)
+        self.assertEqual(recorded(event, 'transferorder'), order.pk)
+        self.assertEqual(event.actor, self.user)
+        last_event(source, StockHistoryCode.SPLIT_CHILD_ITEM)
+
+    def test_multiple_allocations_one_item(self):
+        """Multiple allocations may draw on the same stock item."""
+        source = self.stock(10)
+        order, line = self.make_order([(source, 4), (source, 6)])
+
+        order.complete_order(self.user)
+
+        items = order.get_consumed_stock()
+        self.assertEqual(sorted(item.quantity for item in items), [4, 6])
+        self.assertEqual(
+            {a.item_id for a in order.allocations()}, {i.pk for i in items}
+        )
+        line.refresh_from_db()
+        self.assertEqual(line.transferred, 10)
+
+    def test_serialized(self):
+        """Serialized stock can be consumed."""
+        item = self.stock(1, part=self.tracked, serial='TO-1')
+        order, line = self.make_order([(item, 1)], part=self.tracked)
+
+        order.complete_order(self.user)
+
+        item.refresh_from_db()
+        self.assertEqual(item.consumed_by, order)
+        self.assertEqual(item.quantity, 1)
+        line.refresh_from_db()
+        self.assertEqual(line.transferred, 1)
+
+    def test_already_consumed(self):
+        """Stock which was consumed elsewhere is not consumed a second time."""
+        item = self.stock(5)
+        other = self.stock(5)
+        order, line = self.make_order([(other, 5), (item, 5)])
+        item.allocateToCustomer(self.customer, user=self.user)
+
+        with self.assertRaises(ValidationError):
+            order.complete_order(self.user)
+
+        # Nothing has been changed
+        item.refresh_from_db()
+        other.refresh_from_db()
+        line.refresh_from_db()
+        self.assertEqual(item.consumed_by, self.customer)
+        self.assertTrue(is_available(other))
+        self.assertEqual(line.transferred, 0)
+        self.assertEqual(
+            TransferOrder.objects.get(pk=order.pk).status,
+            TransferOrderStatus.ISSUED.value,
+        )
+
+    def test_complete_allocation(self):
+        """A single allocation is completed via the same code path."""
+        source = self.stock(10)
+        order, line = self.make_order([(source, 4), (self.stock(5), 5)])
+        allocation = order.allocations().get(item=source)
+
+        allocation.complete_allocation(self.user)
+
+        self.assertEqual(allocation.item.consumed_by, order)
+        self.assertEqual(allocation.line.transferred, 4)
+        self.assertEqual(order.get_consumed_stock().count(), 1)
+        line.refresh_from_db()
+        self.assertEqual(line.transferred, 4)
+
+    def test_return_to_stock(self):
+        """Consumed stock can be returned to stock."""
+        item = self.stock(5)
+        order, _line = self.make_order([(item, 5)])
+        order.complete_order(self.user)
+
+        item.refresh_from_db()
+        item.return_to_stock(self.returns, user=self.user)
+
+        item.refresh_from_db()
+        self.assertFalse(item.is_consumed)
+        self.assertEqual(item.location, self.returns)
+        self.assertTrue(is_available(item))
+
+    def test_transfer_does_not_consume(self):
+        """An order without the 'consume' option moves the stock."""
+        source = self.stock(10)
+        order, line = self.make_order(
+            [(source, 4)], consume=False, destination=self.returns
+        )
+
+        order.complete_order(self.user)
+
+        self.assertFalse(order.get_consumed_stock().exists())
+        moved = order.allocations().get().item
+        self.assertEqual(moved.location, self.returns)
+        self.assertTrue(is_available(moved))
+        line.refresh_from_db()
+        self.assertEqual(line.transferred, 4)
+
+    def test_query_count(self):
+        """The query count does not depend on the number of allocations."""
+
+        def count(n):
+            order, line = self.make_order([
+                (self.stock(1 + i % 2), 1) for i in range(n)
+            ])
+
+            with CaptureQueriesContext(connection) as ctx:
+                order.complete_order(self.user)
+
+            line.refresh_from_db()
+            self.assertEqual(line.transferred, n)
+            self.assertEqual(order.get_consumed_stock().count(), n)
+
+            # Known per-entry query: the AUDIT_LOG_ENABLED setting (audit.signals)
+            return len([
+                q for q in ctx.captured_queries if 'AUDIT_LOG_ENABLED' not in q['sql']
+            ])
+
+        count(2)  # Populate any caches
+        self.assertEqual(count(10), count(60))
 
 
 class CustomerAssignmentTest(ConsumptionTestBase):

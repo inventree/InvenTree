@@ -13,7 +13,7 @@ from build.status_codes import BuildStatus
 from common.models import InvenTreeCustomUserStateModel
 from company.models import Company
 from generic.models.modelmixins import ConsumedStockPolicy, StockConsumerMixin
-from order.models import SalesOrder
+from order.models import SalesOrder, TransferOrder
 from part.models import Part
 from stock.consume import ConsumeRequest, consume_stock, release_stock
 from stock.events import StockEvents
@@ -45,6 +45,11 @@ class ConsumerDeclarationTest(ConsumptionTestBase):
                 'stockitem',
             ),
             Company: (ConsumedStockPolicy.KEEP, 'SENT_TO_CUSTOMER', 'customer'),
+            TransferOrder: (
+                ConsumedStockPolicy.KEEP,
+                'TRANSFER_ORDER_CONSUMED',
+                'transferorder',
+            ),
         }
 
         for model, (policy, event, key) in expected.items():
@@ -75,6 +80,7 @@ class ConsumeStockTest(ConsumptionTestBase):
             self.order,
             self.customer,
             self.stock(1, part=self.assembly, serial='PARENT'),
+            TransferOrder.objects.create(reference='TO-9001', consume=True),
         ]
 
     def assertConsumed(self, item, consumer, quantity):
@@ -585,6 +591,16 @@ class ConsumedStockDeletePolicyTest(ConsumptionTestBase):
         build.delete()
 
         self.assertKept(item, Build, pk)
+
+    def test_keep_transfer_order(self):
+        """Deleting a TransferOrder keeps its consumed stock."""
+        order = TransferOrder.objects.create(reference='TO-9100', consume=True)
+        item = self.consume(order)
+        pk = order.pk
+
+        order.delete()
+
+        self.assertKept(item, TransferOrder, pk)
 
     def test_release_deleted_consumer(self):
         """Stock consumed by a deleted consumer can still be released."""

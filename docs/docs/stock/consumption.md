@@ -20,6 +20,7 @@ Stock is consumed by the following actions:
 | [Build Order](../manufacturing/build.md) | Allocated stock is [consumed](../manufacturing/allocate.md#consuming-stock) by the build order (manually, or when the build order is completed) | Consumed by build order |
 | Stock Item | A [tracked](../manufacturing/allocate.md#tracked-stock) component is installed into a build output when the output is completed, or a stock item is [installed](./tracking.md#installed-stock-items) into another stock item using the *Install Item* action | Installed into assembly |
 | [Sales Order](../sales/sales_order.md) | A sales order [shipment](../sales/sales_order.md#complete-shipment) is completed | Shipped against Sales Order |
+| [Transfer Order](./transfer_order.md) | A transfer order with the *Consume Stock* option enabled is completed | Consumed by Transfer Order |
 | [Customer](../sales/customer.md) | Stock is assigned directly to a customer, using the *Assign Stock* action | Sent to customer |
 
 When stock is consumed:
@@ -71,6 +72,7 @@ Consumed stock can be returned into stock, which removes the reference to its co
 | Build Order | Use *Return to Stock* in the *Consumed Stock* tab of the build order, or the *Return Stock* action on the stock item |
 | Stock Item | Use *Uninstall Item* in the *Installed Items* tab of the parent item. Installed items are also uninstalled when the parent item is [disassembled](./disassemble.md) |
 | Sales Order | Receive the stock item against a [Return Order](../sales/return_order.md#receive-line-items), or use the *Return Stock* action on the stock item |
+| Transfer Order | Use the *Return Stock* action on the stock item |
 | Customer | Receive the stock item against a [Return Order](../sales/return_order.md#receive-line-items), or use the *Return Stock* action on the stock item |
 
 If only part of a consumed stock item is returned, the returned quantity is split off into a new stock item, and the remainder stays consumed.
@@ -83,6 +85,7 @@ When an object which has consumed stock is deleted:
 | --- | --- |
 | Build Order | Kept - the stock remains consumed |
 | Sales Order | A sales order with shipped stock cannot be deleted - the stock must first be returned |
+| Transfer Order | Kept - the stock remains consumed |
 | Customer | Kept - the stock remains consumed |
 | Stock Item | Deleted - stock items installed in a deleted stock item are also deleted |
 
@@ -99,7 +102,7 @@ In a [report template](../report/index.md), the consumer of a stock item is avai
 | --- | --- |
 | `item.is_consumed` | `True` if the stock item has been consumed |
 | `item.consumed_by` | The consuming object, or `None` |
-| `item.consumed_by_model_name` | The type of the consuming object (`build`, `salesorder`, `stockitem` or `company`), or `None` |
+| `item.consumed_by_model_name` | The type of the consuming object (`build`, `salesorder`, `transferorder`, `stockitem` or `company`), or `None` |
 | `item.customer` | The customer which the stock item has been sent to (directly, or via a sales order), or `None` |
 
 For example, to display the build order which consumed a stock item:
@@ -125,6 +128,8 @@ Consumed by a deleted {{ kind }}
 Consumed by build order {{ consumer.reference }}
 {% elif kind == 'salesorder' %}
 Shipped against {{ consumer.reference }} to {{ consumer.customer.name }}
+{% elif kind == 'transferorder' %}
+Consumed by transfer order {{ consumer.reference }}
 {% elif kind == 'stockitem' %}
 Installed in {{ consumer.part.name }} (serial {{ consumer.serial }})
 {% elif kind == 'company' %}
@@ -143,7 +148,7 @@ The consumer of a stock item is provided by the following (read-only) fields of 
 
 | Field | Description |
 | --- | --- |
-| `consumed_by_model_type` | The type of the consuming object (`build`, `salesorder`, `stockitem` or `company`), or `null` |
+| `consumed_by_model_type` | The type of the consuming object (`build`, `salesorder`, `transferorder`, `stockitem` or `company`), or `null` |
 | `consumed_by_model_id` | The ID of the consuming object, or `null` |
 | `consumed_by_detail` | Optional detail of the consuming object (`model_type`, `pk`, `name`, `url`, `deleted`). This is `null` if the user does not have permission to view the consumer |
 | `customer` | The ID of the customer (derived from the consumer), or `null` |

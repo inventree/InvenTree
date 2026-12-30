@@ -6050,6 +6050,36 @@ class TransferOrderTest(OrderTest):
         # Now, we make sure the affected stock was 'consumed', reducing available quantity
         item.refresh_from_db()
         self.assertEqual(item.quantity, 90)
+        self.assertFalse(item.is_consumed)
+
+        # The consumed quantity is retained as a separate item, consumed by the order
+        consumed = to.get_consumed_stock().get()
+        self.assertEqual(consumed.quantity, 10)
+        self.assertEqual(consumed.parent, item)
+        self.assertIsNone(consumed.location)
+        self.assertFalse(consumed.in_stock)
+
+        # The allocation is retained, and refers to the consumed item
+        self.assertEqual(to.allocations().get().item, consumed)
+
+        line.refresh_from_db()
+        self.assertEqual(line.transferred, 10)
+
+        # The consumer is available via the API
+        self.assignRole('stock.view')
+        response = self.get(
+            reverse('api-stock-list'),
+            {
+                'consumed_by_model_type': 'transferorder',
+                'consumed_by_model_id': to.pk,
+                'consumed_by_detail': True,
+            },
+            expected_code=200,
+        )
+        self.assertEqual([row['pk'] for row in response.data], [consumed.pk])
+        detail = response.data[0]['consumed_by_detail']
+        self.assertEqual(detail['name'], to.reference)
+        self.assertEqual(detail['url'], to.get_absolute_url())
 
         # and that it wasn't transferred to the destination
         with self.assertRaises(StockItem.DoesNotExist):
@@ -6139,7 +6169,7 @@ class TransferOrderTest(OrderTest):
         self.post(url, {}, expected_code=201)
 
         item = StockItem.objects.create(
-            part=part, quantity=100, batch='to-consume', delete_on_deplete=False
+            part=part, quantity=100, batch='to-consume', delete_on_deplete=True
         )
 
         models.TransferOrderAllocation.objects.create(quantity=10, line=line, item=item)
@@ -6158,7 +6188,10 @@ class TransferOrderTest(OrderTest):
         line.refresh_from_db()
         item.refresh_from_db()
         self.assertEqual(line.transferred, 4)
-        self.assertEqual(item.quantity, 0)
+
+        # The entire item is consumed by the order (and is not deleted)
+        self.assertEqual(item.quantity, 4)
+        self.assertEqual(item.consumed_by, to)
 
     def test_transfer_order_partial_allocation_stale_item_instance(self):
         """A partial allocation must not fail completion if stock is reduced concurrently.

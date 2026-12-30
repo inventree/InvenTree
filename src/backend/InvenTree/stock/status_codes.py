@@ -88,6 +88,8 @@ class StockHistoryCode(StatusCode):
 
         RETURNED_AGAINST_RETURN_ORDER: Stock item was returned against a Return Order
 
+        TRANSFER_ORDER_CONSUMED: Stock item was consumed by a Transfer Order
+
         SENT_TO_CUSTOMER: Stock item was sent to a customer
         RETURNED_FROM_CUSTOMER: Stock item was returned from a customer
 
@@ -151,6 +153,9 @@ class StockHistoryCode(StatusCode):
 
     # Return order codes
     RETURNED_AGAINST_RETURN_ORDER = 80, _('Returned against Return Order')
+
+    # Transfer order codes
+    TRANSFER_ORDER_CONSUMED = 90, _('Consumed by Transfer Order')
 
     # Customer actions
     SENT_TO_CUSTOMER = 100, _('Sent to customer')

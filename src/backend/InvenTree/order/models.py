@@ -3984,7 +3984,9 @@ class ReturnOrderExtraLine(
     )
 
 
-class TransferOrder(TransferOrderFeatureMixin, AuditedOrderMixin, Order):
+class TransferOrder(
+    StockConsumerMixin, TransferOrderFeatureMixin, AuditedOrderMixin, Order
+):
     """A Transfer Order represents a request to transfer stock from one location to another. It provides a place to queue and review changes before execution.
 
     Attributes:
@@ -3992,6 +3994,11 @@ class TransferOrder(TransferOrderFeatureMixin, AuditedOrderMixin, Order):
         destination: The stock location to move items to
         consume: Rather than move the stock, "consume" it. Helpful if you want to queue up removing stock from inventory
     """
+
+    # If the 'consume' option is set, the allocated stock is consumed by the order
+    CONSUMED_STOCK_ON_DELETE = ConsumedStockPolicy.KEEP
+    STOCK_CONSUMED_EVENT = 'TRANSFER_ORDER_CONSUMED'
+    STOCK_CONSUMED_DELTA_KEY = 'transferorder'
 
     # Global setting for specifying reference pattern
     REFERENCE_PATTERN_SETTING = 'TRANSFERORDER_REFERENCE_PATTERN'
@@ -4244,8 +4251,11 @@ class TransferOrder(TransferOrderFeatureMixin, AuditedOrderMixin, Order):
 
         self.can_complete(raise_error=True, **kwargs)
 
-        for allocation in self.allocations():
-            allocation.complete_allocation(user)
+        if self.consume:
+            self.consume_allocations(self.allocations(), user=user)
+        else:
+            for allocation in self.allocations():
+                allocation.complete_allocation(user)
 
         self.complete_date = InvenTree.helpers.current_date()
 
@@ -4314,6 +4324,74 @@ class TransferOrder(TransferOrderFeatureMixin, AuditedOrderMixin, Order):
     def allocations(self) -> QuerySet:
         """Return a queryset of all allocations for this order."""
         return TransferOrderAllocation.objects.filter(line__order=self)
+
+    @transaction.atomic
+    def consume_allocations(
+        self, allocations: QuerySet, user: Optional[User] = None
+    ) -> None:
+        """Consume the stock allocated to this order (if the 'consume' option is set).
+
+        Arguments:
+            allocations: QuerySet of TransferOrderAllocation objects to consume
+            user: The user completing the allocations
+
+        Notes:
+            - The stock is consumed via stock.consume.consume_stock() (batched)
+            - Only the quantity which is actually available is consumed, and an
+              allocation against a depleted stock item is skipped
+            - Each allocation is retained, and refers to the consumed stock item
+        """
+        from stock.consume import ConsumeRequest, consume_stock
+
+        allocations = list(allocations.select_related('line', 'item'))
+
+        # Lock the line items, and re-read the 'transferred' quantities
+        locked_transferred = dict(
+            TransferOrderLineItem.objects
+            .select_for_update()
+            .filter(pk__in={allocation.line_id for allocation in allocations})
+            .order_by('pk')
+            .values_list('pk', 'transferred')
+        )
+
+        results = consume_stock(
+            [
+                ConsumeRequest(
+                    allocation.item, allocation.quantity, self, ref=allocation
+                )
+                for allocation in allocations
+            ],
+            user=user,
+        )
+
+        lines: dict[int, TransferOrderLineItem] = {}
+        allocations_to_update = []
+
+        for result in results:
+            allocation = result.ref
+
+            if result.item.pk != allocation.item_id:
+                # The consumed quantity was split off into a new stock item
+                allocation.item = result.item
+                allocations_to_update.append(allocation)
+
+            line = lines.get(allocation.line_id)
+
+            if line is None:
+                line = lines[allocation.line_id] = allocation.line
+                line.transferred = locked_transferred[line.pk]
+
+            line.transferred += result.quantity
+
+        if lines:
+            audited_bulk_update(
+                TransferOrderLineItem, list(lines.values()), ['transferred']
+            )
+
+        # Note: bulk_update() does not record allocation audit events,
+        # as the consumption of the stock has already been recorded
+        if allocations_to_update:
+            TransferOrderAllocation.objects.bulk_update(allocations_to_update, ['item'])
 
 
 class TransferOrderLineItem(
@@ -4544,7 +4622,8 @@ class TransferOrderAllocation(TransferOrderFeatureMixin, models.Model):
         - Determine if the referenced StockItem needs to be "split" (if allocated quantity != stock quantity)
         - Move the StockItem to the new location
         - Updates the transferred qty
-        - If order is marked as "consume", reduce quantity rather than move
+        - If the order is marked as "consume", the stock is consumed by the order rather
+          than moved (see TransferOrder.consume_allocations)
 
         Raises:
             ValidationError: If the stock operation fails - the 'transferred' quantity
@@ -4554,8 +4633,15 @@ class TransferOrderAllocation(TransferOrderFeatureMixin, models.Model):
         self.item: stock.models.StockItem  # for type hints
         self.line: TransferOrderLineItem  # for type hints
 
+        if order.consume:
+            order.consume_allocations(
+                TransferOrderAllocation.objects.filter(pk=self.pk), user=user
+            )
+            self.refresh_from_db()
+            return
+
         # Lock the stock item's row and refresh its quantity, so the branch
-        # selected below (consume / split / move) is chosen using the current
+        # selected below (split / move) is chosen using the current
         # committed quantity rather than a stale in-memory copy
         if not self.item.lock_quantity():
             raise ValidationError(_('Stock item no longer exists'))
@@ -4573,21 +4659,7 @@ class TransferOrderAllocation(TransferOrderFeatureMixin, models.Model):
             # Nothing available to transfer (e.g. the item has since been depleted)
             return
 
-        if order.consume:
-            # rather than transferring the stock, we simply reduce its quantity to release it from tracked inventory
-            # NOTE: if delete_on_deplete is enabled, this will result in the "transferred stock" panel being empty
-            #       after completion. A more sophisticated immutable tracking that doesn't rely on allocations
-            #       would be helpful here
-            if not self.item.take_stock(
-                quantity=transfer_quantity,
-                user=user,
-                code=StockHistoryCode.STOCK_REMOVE,
-                transferorder=order,
-            ):
-                raise ValidationError(
-                    _('Failed to consume stock item against transfer order')
-                )
-        elif transfer_quantity < self.item.quantity:
+        if transfer_quantity < self.item.quantity:
             new_item = self.item.splitStock(
                 quantity=transfer_quantity,
                 location=order.destination,

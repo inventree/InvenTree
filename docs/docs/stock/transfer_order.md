@@ -55,7 +55,7 @@ The following parameters are available for each Transfer Order, and can be edite
 | Project Code | Project Code of the Transfer Order |
 | Source Location | Default stock location to allocate stock items from. This pre-fills the location filter when allocating stock, but does not restrict which stock items can be allocated |
 | Destination Location | Stock location where the stock will be transferred |
-| Consume Stock | Rather than transfer the stock to the destination, "consume" it by removing the specified quantity from the allocated stock item. Note that this *depletes* the stock quantity - it is not [consumed](./consumption.md) by another object |
+| Consume Stock | Rather than transfer the stock to the destination, the allocated quantity is [consumed](./consumption.md) by the transfer order. The consumed stock is removed from inventory, but is retained as a separate stock item linked to the order |
 | Start Date | The scheduled start date for the transfer |
 | Target Date | Target date for transfer completion |
 | External Link | Link to external webpage |
@@ -114,14 +114,14 @@ The order can only be completed if:
 * A *Destination Location* is set (unless the order is set to *Consume Stock*)
 * All line items are fully allocated, unless the *Accept Incomplete Allocation* option is selected in the completion form
 
-When the order is completed, each allocated stock item is transferred to the destination location (or consumed). If the quantity of an allocated stock item has been reduced since it was allocated, only the remaining quantity is transferred. Allocated stock items which have since been fully depleted are skipped.
+When the order is completed, each allocated stock item is transferred to the destination location (or [consumed](./consumption.md) by the order). If the quantity of an allocated stock item has been reduced since it was allocated, only the remaining quantity is transferred or consumed. Allocated stock items which have since been fully depleted are skipped.
 
 ### Transferred Stock
 
 After the transfer order is completed, the *Allocated Stock* panel is renamed to <span class="badge inventree nav side">{{ icon("list") }}</span> Transferred Stock</span>, showing which stock was affected.
 
 !!! warning
-    Similar to received stock on purchase orders, this tab will only be accurate while the affected stock items still exist. Furthermore, if the stock item is depleted while using the "consume" parameter, it will not appear here unless "delete on deplete" is turned off for this stock item
+    Similar to received stock on purchase orders, this tab will only be accurate while the affected stock items still exist.
 
 ### Cancel Order
 

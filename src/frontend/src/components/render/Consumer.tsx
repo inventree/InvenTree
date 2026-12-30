@@ -30,6 +30,8 @@ export function consumerLabel(modelType: string | null | undefined): string {
       return t`Consumed By`;
     case ModelType.salesorder:
       return t`Sales Order`;
+    case ModelType.transferorder:
+      return t`Transfer Order`;
     case ModelType.company:
       return t`Customer`;
     default:
@@ -50,6 +52,8 @@ export function consumerDescription(
       return t`This stock item has been consumed by a build order`;
     case ModelType.salesorder:
       return t`This stock item has been shipped against a sales order`;
+    case ModelType.transferorder:
+      return t`This stock item has been consumed by a transfer order`;
     case ModelType.company:
       return t`This stock item has been assigned to a customer`;
     default:

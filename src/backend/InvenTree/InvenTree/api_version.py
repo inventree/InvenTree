@@ -9,11 +9,12 @@ INVENTREE_API_TEXT = """
 v616 -> 2026-12-30 : https://github.com/inventree/InvenTree/pull/XXXXX
     - Breaking: Stock consumption is recorded via a single generic reference to the consuming object
     - StockItem API: removes the "belongs_to", "consumed_by", "sales_order" and "sales_order_reference" fields
-    - StockItem API: adds the read-only "consumed_by_model_type" (e.g. "build", "salesorder", "stockitem", "company") and "consumed_by_model_id" fields
+    - StockItem API: adds the read-only "consumed_by_model_type" (e.g. "build", "salesorder", "transferorder", "stockitem", "company") and "consumed_by_model_id" fields
     - StockItem API: "consumed_by_detail" now describes any consumer (model_type, pk, name, url, deleted), and is null if the user cannot view the consumer
     - StockItem API: "customer" is now read-only (derived from the consumer), and adds the optional "customer_detail" field
     - StockItem filters: removes "belongs_to", "consumed_by", "sales_order", "installed" and "sent_to_customer"
     - StockItem filters: adds "consumed_by_model_type", "consumed_by_model_id", "build_consumed" and "installed_in"; "consumed" now matches any consumer
+    - TransferOrder API: completing an order with the "consume" option retains the stock as consumed stock items (consumed by the order), rather than only reducing the stock quantity
     - SalesOrder API: an order which has stock shipped against it can no longer be deleted
     - Plugin events: removes "stockitem.installed" and "stockitem.assignedtocustomer" (use "stockitem.consumed")
 
