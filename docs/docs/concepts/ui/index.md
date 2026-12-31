@@ -155,6 +155,16 @@ Accessible from the [main menu](#main-menu), the global search functionality all
 
 Read more about the global search feature on the dedicated [Global Search](./global_search.md) page.
 
+## Settings Search
+
+Lists of settings (such as on the [user settings](../../settings/user.md) and [system settings](../../settings/global.md) pages) can be filtered to quickly find a particular setting. Click on the search icon at the top-right of the settings list to display the search input.
+
+The search matches against the name and description of each setting. The search text is split into separate words, and a setting is displayed if it contains *all* of the provided words, in any order. For example, searching for `sam set sso` would match a setting named "SSO Settings Sample".
+
+Where a settings page is divided into multiple sections, the search applies to all sections on that page. Any sections which do not contain matching settings are hidden while the search is active.
+
+To clear the search, click the close button in the search input, press `Escape`, or click the search icon again.
+
 ## Spotlight
 
 The user interface features a "spotlight" search functionality, which provides a quick and efficient way to access common actions or navigate to specific pages within the InvenTree system. The spotlight search is designed to enhance user productivity by allowing users to quickly find and execute actions without needing to navigate through menus or remember specific page locations.
