@@ -2774,6 +2774,40 @@ class BuildConsumeTest(BuildAPITest):
         for line in self.build.build_lines.all():
             self.assertEqual(line.consumed, 100)
 
+    def test_consume_copies_parameters(self):
+        """Parameters are copied when a stock item is split on consumption."""
+        from common.models import Parameter, ParameterTemplate
+
+        template = ParameterTemplate.objects.create(name='Colour')
+
+        for idx, item in enumerate(self.stock_items):
+            Parameter.objects.create(
+                template=template,
+                model_type=StockItem.get_content_type(),
+                model_id=item.pk,
+                data=f'Colour {idx}',
+            )
+
+        self.allocate_stock()
+
+        self.post(
+            reverse('api-build-consume', kwargs={'pk': self.build.pk}),
+            {
+                'lines': [
+                    {'build_line': line.pk} for line in self.build.build_lines.all()
+                ]
+            },
+            expected_code=200,
+        )
+
+        self.assertEqual(self.build.consumed_stock.count(), 3)
+
+        for idx, item in enumerate(self.stock_items):
+            # Each consumed item receives the parameters of the item it was split from
+            consumed = self.build.consumed_stock.get(parent=item)
+            self.assertEqual(consumed.parameters_map(), {'Colour': f'Colour {idx}'})
+            self.assertEqual(item.parameters_map(), {'Colour': f'Colour {idx}'})
+
     def consume_snapshot(self) -> dict:
         """Return the {BuildItem pk: quantity} snapshot which the consume API passes to the task."""
         return dict(self.build.allocated_stock.values_list('pk', 'quantity'))

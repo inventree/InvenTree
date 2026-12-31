@@ -1,5 +1,6 @@
 """Generic models which provide extra functionality over base Django model types."""
 
+import copy
 from collections.abc import Callable
 from datetime import datetime
 from string import Formatter
@@ -10,6 +11,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.db.models import QuerySet
+from django.db.models.base import ModelState
 from django.urls import resolve
 from django.utils.translation import gettext_lazy as _
 
@@ -636,6 +638,69 @@ class InvenTreeParameterMixin(
             from audit.helpers import audited_bulk_create
 
             audited_bulk_create(common.models.Parameter, parameters)
+
+    @classmethod
+    @transaction.atomic
+    def bulk_copy_parameters(cls, items: list[tuple]) -> None:
+        """Copy parameters between multiple instances of this model, in bulk.
+
+        Arguments:
+            items: A list of (source, target) instances.
+                Each target must be a newly created instance, without any existing parameters.
+
+        The number of database queries does not depend on the number of items.
+
+        As per copy_parameters_from(), any parameters which are linked to a template
+        with a uniqueness requirement are not copied.
+        """
+        from audit.helpers import copy_related_cache, record_created
+        from common.models import Parameter, ParameterTemplate
+        from InvenTree.helpers_db import bulk_create_and_fetch
+
+        if not items:
+            return
+
+        source_parameters = {}
+
+        for parameter in (
+            Parameter.objects
+            .filter(
+                model_type=ContentType.objects.get_for_model(cls),
+                model_id__in={source.pk for source, _target in items},
+                template__unique=ParameterTemplate.UniqueOptions.NONE,
+            )
+            .select_related('template')
+            .order_by('pk')
+        ):
+            source_parameters.setdefault(parameter.model_id, []).append(parameter)
+
+        parameters = []
+        targets = []
+
+        for source, target in items:
+            for parameter in source_parameters.get(source.pk, []):
+                new_parameter = copy.copy(parameter)
+                new_parameter._state = ModelState()
+                new_parameter.pk = None
+                new_parameter.model_id = target.pk
+                copy_related_cache(parameter, new_parameter)
+
+                parameters.append(new_parameter)
+                targets.append(target)
+
+        if not parameters:
+            return
+
+        created = list(bulk_create_and_fetch(Parameter, parameters))
+
+        # Retain the cached related objects (avoid per-item lookups in the audit log)
+        for parameter, target, instance in zip(
+            parameters, targets, created, strict=True
+        ):
+            copy_related_cache(parameter, instance)
+            instance.content_object = target
+
+        record_created(Parameter, created)
 
     def get_parameter(self, name: str):
         """Return a Parameter instance for the given parameter name.

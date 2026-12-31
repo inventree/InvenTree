@@ -11,6 +11,7 @@ from django.core.exceptions import ValidationError
 from django.db import connection, transaction
 from django.db.models import Sum
 from django.test import TransactionTestCase, override_settings, skipUnlessDBFeature
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from django_q.models import OrmQ
@@ -21,7 +22,7 @@ import InvenTree.helpers
 from audit.helpers import write_batched
 from audit.models import AuditLogEntry
 from build.models import Build
-from common.models import InvenTreeSetting, ProjectCode
+from common.models import InvenTreeSetting, Parameter, ParameterTemplate, ProjectCode
 from common.settings import set_global_setting
 from company.models import Company
 from InvenTree.unit_test import (
@@ -1354,6 +1355,108 @@ class StockTest(StockTestBase):
         for s_item in serialized_items:
             s_item.refresh_from_db()
             self.assertIsNone(s_item.project_code)
+
+
+class StockSplitParameterTest(StockTestBase):
+    """Tests for copying parameters when a stock item is split or serialized."""
+
+    EXPECTED = {'Colour': 'Red', 'Length': '10'}
+
+    def setUp(self):
+        """Create a stock item with some associated parameters."""
+        super().setUp()
+
+        self.trackable = Part.objects.create(
+            name='Parameter Part', description='Part with parameters', trackable=True
+        )
+        self.item = StockItem.objects.create(
+            part=self.trackable, quantity=100, location=self.home
+        )
+
+        for name, data, unique in [
+            ('Colour', 'Red', ParameterTemplate.UniqueOptions.NONE),
+            ('Length', '10', ParameterTemplate.UniqueOptions.NONE),
+            ('Asset ID', 'A-1', ParameterTemplate.UniqueOptions.GLOBAL),
+        ]:
+            Parameter.objects.create(
+                template=ParameterTemplate.objects.create(name=name, unique=unique),
+                model_type=StockItem.get_content_type(),
+                model_id=self.item.pk,
+                data=data,
+            )
+
+    def test_split(self):
+        """Parameters are copied when a stock item is split."""
+        child = self.item.splitStock(10, None, self.user)
+
+        # Parameters with a uniqueness requirement are not copied
+        self.assertEqual(child.parameters_map(), self.EXPECTED)
+        self.assertEqual(self.item.parameters_list.count(), 3)
+
+        length = child.get_parameter('Length')
+        self.assertEqual(length.data_numeric, 10)
+
+        # The copies are independent of the original parameters
+        length.data = '20'
+        length.save()
+        self.assertEqual(self.item.get_parameter('Length').data, '10')
+
+    def test_partial_move(self):
+        """Parameters are copied when part of a stock item is moved."""
+        self.assertTrue(self.item.move(self.bathroom, None, self.user, quantity=10))
+
+        child = StockItem.objects.get(parent=self.item)
+        self.assertEqual(child.location, self.bathroom)
+        self.assertEqual(child.parameters_map(), self.EXPECTED)
+
+    def test_serialize(self):
+        """Parameters are copied to each new item when serializing stock."""
+        items = self.item.serializeStock(3, ['1', '2', '3'], self.user)
+
+        self.assertEqual(len(items), 3)
+
+        for item in items:
+            self.assertEqual(item.parameters_map(), self.EXPECTED)
+
+        self.assertEqual(self.item.parameters_list.count(), 3)
+
+        # The creation of each new parameter is recorded in the audit log
+        pks = Parameter.objects.filter(
+            model_type=StockItem.get_content_type(),
+            model_id__in=[item.pk for item in items],
+        ).values_list('pk', flat=True)
+
+        self.assertEqual(
+            AuditLogEntry.objects
+            .get_for_model(Parameter)
+            .filter(object_pk__in=[str(pk) for pk in pks])
+            .count(),
+            6,
+        )
+
+    def test_bulk_copy_queries(self):
+        """The number of queries does not depend on the number of new items."""
+
+        def count_queries(n):
+            targets = [
+                StockItem.objects.create(part=self.trackable, quantity=1)
+                for _ in range(n)
+            ]
+
+            with CaptureQueriesContext(connection) as context:
+                StockItem.bulk_copy_parameters([(self.item, t) for t in targets])
+
+            for target in targets:
+                self.assertEqual(target.parameters_map(), self.EXPECTED)
+
+            # Ignore settings lookups, which are not cached during testing
+            return len([
+                query
+                for query in context.captured_queries
+                if 'common_inventreesetting' not in query['sql']
+            ])
+
+        self.assertEqual(count_queries(2), count_queries(20))
 
 
 class TrackingEventBatchTests(StockTestBase):

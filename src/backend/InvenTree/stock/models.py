@@ -2754,6 +2754,9 @@ class StockItem(
             for item in items:
                 item.copyTestResultsFrom(self)
 
+        # Copy any parameters from this item to the new items
+        StockItem.bulk_copy_parameters([(self, item) for item in items])
+
         # Remove the equivalent number of items
         self.take_stock(
             quantity, user, code=StockHistoryCode.STOCK_SERIALIZED, notes=notes
@@ -3204,6 +3207,9 @@ class StockItem(
         # Copy the test results of this part to the new one
         if kwargs.get('copy_test_results', True):
             new_stock.copyTestResultsFrom(self)
+
+        # Copy the parameters of this item to the new one
+        StockItem.bulk_copy_parameters([(self, new_stock)])
 
         # Remove the specified quantity from THIS stock item
         self.take_stock(
