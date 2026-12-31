@@ -10,17 +10,27 @@ import {
   PartColumn,
   StockColumn
 } from '../../components/tables/ColumnRenderers';
+import { useGlobalSettingsState } from '../../states/SettingsStates';
 import ParametricDataTable from '../general/ParametricDataTable';
+import { StockItemTableFilters } from './StockItemTableFilters';
+
+// By default, only display items which are "in stock"
+const INITIAL_FILTERS: TableFilter[] = [{ name: 'in_stock', value: 'true' }];
 
 export default function ParametricStockItemTable({
   locationId
 }: Readonly<{
   locationId?: any;
 }>) {
-  const customFilters: TableFilter[] = useMemo(() => {
-    // Custom filters for the parametric stock item table
-    return [];
-  }, []);
+  const settings = useGlobalSettingsState();
+
+  const customFilters: TableFilter[] = useMemo(
+    () =>
+      StockItemTableFilters({
+        enableExpiry: settings.isSet('STOCK_ENABLE_EXPIRY')
+      }),
+    [settings]
+  );
 
   const customColumns: TableColumn[] = useMemo(() => {
     return [
@@ -49,9 +59,9 @@ export default function ParametricStockItemTable({
       endpoint={ApiEndpoints.stock_item_list}
       customColumns={customColumns}
       customFilters={customFilters}
+      initialFilters={INITIAL_FILTERS}
       queryParams={{
         location: locationId,
-        cascade: true,
         location_detail: true,
         part_detail: true
       }}

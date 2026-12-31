@@ -149,6 +149,7 @@ export default function ParametricDataTable({
   endpoint,
   queryParams,
   customFilters,
+  initialFilters,
   customColumns,
   customActions,
   refreshRef
@@ -160,12 +161,16 @@ export default function ParametricDataTable({
   endpoint: ApiEndpoints | string;
   queryParams?: Record<string, any>;
   customFilters?: TableFilter[];
+  initialFilters?: TableFilter[];
   customColumns?: TableColumn[];
   customActions?: ReactNode[];
   refreshRef?: RefObject<() => void>;
 }>) {
   const api = useApi();
-  const table = useTable(`parametric-data-${modelType}`);
+  const table = useTable(`parametric-data-${modelType}`, {
+    idAccessor: 'pk',
+    initialFilters: initialFilters
+  });
   const user = useUserState();
   const navigate = useNavigate();
 
