@@ -83,9 +83,17 @@ test('Company - Parameters', async ({ browser }) => {
   await page
     .getByRole('textbox', { name: 'text-field-name' })
     .fill(`PCBA Duplicate ${Math.floor(Math.random() * 1000)}`);
+  await page
+    .getByLabel('text-field-link', { exact: true })
+    .fill('https://wiki.example.com/pcba');
   await page.getByRole('button', { name: 'Submit' }).click();
 
   await page.waitForLoadState('networkidle');
+
+  // The external link should be displayed on the details panel
+  await loadTab(page, 'Company Details');
+  await getDetailsValue(page, 'https://wiki.example.com/pcba').waitFor();
+
   await loadTab(page, 'Parameters');
 
   // Only one parameter should be visible (unique parameters not copied)
