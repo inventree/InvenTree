@@ -7,8 +7,9 @@ from unittest.mock import patch
 
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
+from django.db import connection
 from django.db.models import Model
-from django.test.utils import override_settings
+from django.test.utils import CaptureQueriesContext, override_settings
 from django.urls import reverse
 
 import pytest
@@ -2353,6 +2354,73 @@ class StockItemTest(StockAPITestCase):
 
         # The original item is unchanged
         self.assertEqual(original.parameters_list.count(), 2)
+
+    def test_duplicate_serialized_queries(self):
+        """Duplicating into multiple serialized items copies data in bulk."""
+        part = Part.objects.create(
+            name='Bulk Part', description='x', trackable=True, testable=True
+        )
+        original = StockItem.objects.create(part=part, quantity=10)
+
+        for idx in range(3):
+            Parameter.objects.create(
+                template=ParameterTemplate.objects.create(name=f'Template {idx}'),
+                model_type=ContentType.objects.get_for_model(StockItem),
+                model_id=original.pk,
+                data=f'Value {idx}',
+            )
+            original.add_test_result(test_name=f'Test {idx}', value=f'Result {idx}')
+
+        serial = 0
+
+        def count_queries(quantity, copy):
+            """Return the number of queries required to duplicate the original item."""
+            nonlocal serial
+
+            serials = ','.join(str(serial + n + 1) for n in range(quantity))
+            serial += quantity
+
+            with CaptureQueriesContext(connection) as context:
+                response = self.post(
+                    self.list_url,
+                    {
+                        'part': part.pk,
+                        'quantity': quantity,
+                        'serial_numbers': serials,
+                        'duplicate': {
+                            'original': original.pk,
+                            'copy_parameters': copy,
+                            'copy_tests': copy,
+                        },
+                    },
+                    expected_code=201,
+                )
+
+            self.assertEqual(len(response.data), quantity)
+
+            for data in response.data:
+                item = StockItem.objects.get(pk=data['pk'])
+                self.assertEqual(
+                    item.parameters_map(), original.parameters_map() if copy else {}
+                )
+                self.assertCountEqual(
+                    item.test_results.values_list('value', flat=True),
+                    ['Result 0', 'Result 1', 'Result 2'] if copy else [],
+                )
+
+            # Ignore settings lookups, which are not cached during testing
+            return len([
+                query
+                for query in context.captured_queries
+                if 'common_inventreesetting' not in query['sql']
+            ])
+
+        # Warm up any cached lookups
+        count_queries(1, True)
+
+        # The number of queries does not depend on the number of new items
+        for copy in [True, False]:
+            self.assertEqual(count_queries(2, copy), count_queries(20, copy))
 
     def test_serialize_unique_parameters(self):
         """Test that a StockItem with 'unique' parameters cannot be serialized via the API."""
