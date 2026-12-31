@@ -2181,6 +2181,53 @@ class BuildLineTests(BuildAPITest):
         data = self.get(url, expected_code=200).data
         self.assertEqual(data['available_variant_stock'], initial + 267)
 
+    def test_available_substitute_stock_location(self):
+        """Substitute stock allocated outside the source location is ignored."""
+        source = StockLocation.objects.create(name='Source', description='Source')
+        other = StockLocation.objects.create(name='Other', description='Other')
+
+        assembly = Part.objects.create(
+            name='Assembly', description='An assembly', assembly=True
+        )
+        component = Part.objects.create(
+            name='Component', description='A component', component=True
+        )
+        substitute = Part.objects.create(
+            name='Substitute', description='A substitute', component=True
+        )
+
+        bom_item = BomItem.objects.create(part=assembly, sub_part=component, quantity=1)
+        BomItemSubstitute.objects.create(bom_item=bom_item, part=substitute)
+
+        build = Build.objects.create(
+            part=assembly, reference='BO-9998', quantity=10, take_from=source
+        )
+        build.create_build_line_items()
+        line = build.build_lines.get()
+
+        in_source = StockItem.objects.create(
+            part=substitute, quantity=100, location=source
+        )
+        in_other = StockItem.objects.create(
+            part=substitute, quantity=50, location=other
+        )
+
+        url = reverse('api-build-line-list')
+
+        def available():
+            response = self.get(url, {'build': build.pk}, expected_code=200)
+            return response.data[0]['available_substitute_stock']
+
+        self.assertEqual(available(), 100)
+
+        # Stock in the other location was never counted, so allocating it has no effect
+        BuildItem.objects.create(build_line=line, stock_item=in_other, quantity=30)
+        self.assertEqual(available(), 100)
+
+        # Allocating stock from the source location does reduce the available quantity
+        BuildItem.objects.create(build_line=line, stock_item=in_source, quantity=10)
+        self.assertEqual(available(), 90)
+
     def test_consumed_read_only(self):
         """The 'consumed' quantity cannot be changed via the BuildLine API.
 

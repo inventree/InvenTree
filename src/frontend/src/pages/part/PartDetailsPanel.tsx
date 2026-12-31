@@ -8,6 +8,7 @@ import { ModelType } from '@lib/enums/ModelType';
 import { UserRoles } from '@lib/enums/Roles';
 import { apiUrl } from '@lib/functions/Api';
 
+import { AttachmentDetailsTable } from '../../components/details/AttachmentDetailsTable';
 import {
   type DetailsField,
   DetailsTable
@@ -357,6 +358,12 @@ export function PartDetailsPanel({
         { fields: br, item: data },
         parametersTable
       ]}
+      extra={
+        <AttachmentDetailsTable
+          model_type={ModelType.part}
+          model_id={instance.pk}
+        />
+      }
     >
       <Stack gap='xs'>
         <Grid grow>

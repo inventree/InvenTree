@@ -2,10 +2,12 @@ import { t } from '@lingui/core/macro';
 import { Grid, Skeleton, Stack } from '@mantine/core';
 
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
+import { ModelType } from '@lib/enums/ModelType';
 import { UserRoles } from '@lib/enums/Roles';
 import { apiUrl } from '@lib/functions/Api';
 import { TagsList } from '@lib/index';
 
+import { AttachmentDetailsTable } from '../../components/details/AttachmentDetailsTable';
 import {
   type DetailsField,
   DetailsTable
@@ -36,6 +38,14 @@ export function CompanyDetailsPanel({
       external: true,
       copy: true,
       hidden: !instance?.website
+    },
+    {
+      type: 'link',
+      name: 'link',
+      label: t`External Link`,
+      external: true,
+      copy: true,
+      hidden: !instance?.link
     },
     {
       type: 'text',
@@ -96,7 +106,15 @@ export function CompanyDetailsPanel({
   if (!instance?.pk) return <Skeleton />;
 
   return (
-    <ItemDetailsGrid tables={[{ item: instance, fields: tr }]}>
+    <ItemDetailsGrid
+      tables={[{ item: instance, fields: tr }]}
+      extra={
+        <AttachmentDetailsTable
+          model_type={ModelType.company}
+          model_id={instance.pk}
+        />
+      }
+    >
       <Stack gap='xs'>
         <Grid grow>
           <DetailsImage

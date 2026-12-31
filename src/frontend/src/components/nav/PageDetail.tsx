@@ -202,9 +202,8 @@ export function PageDetail({
                   gap='xs'
                   align='center'
                   wrap='wrap'
-                  style={{
-                    width: '100%'
-                  }}
+                  // Only fill the space left over by the title, so it is not forced to wrap
+                  style={{ flex: '1 1 0' }}
                 >
                   {badges.map((badge, idx) => (
                     <Fragment key={`badge-${idx}`}>{badge}</Fragment>

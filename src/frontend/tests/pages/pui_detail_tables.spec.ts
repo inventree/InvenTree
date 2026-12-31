@@ -1,6 +1,7 @@
 /**
  * Tests for detail page tables:
  * - Attachment upload (drag and drop zone) / edit / delete
+ * - Read-only attachments table on the details panel
  * - BOM table optional columns
  * - Transfer order line item actions
  */
@@ -41,6 +42,22 @@ test('Attachments - Upload, Edit and Delete', async ({ browser }) => {
   await page.waitForTimeout(300);
   await page.getByRole('button', { name: 'Submit' }).click();
   await page.getByRole('cell', { name: 'Uploaded by playwright' }).waitFor();
+
+  // The attachment is also displayed (read-only) on the details panel
+  await loadTab(page, 'Part Details', true);
+  const details = page.getByLabel('attachment-details');
+  await details.getByText('Uploaded by playwright').waitFor();
+
+  // Clicking on the file name opens a preview of the file
+  await details.getByRole('link', { name: filename }).click();
+  await page
+    .getByRole('dialog', { name: filename })
+    .getByText('Playwright attachment upload test')
+    .waitFor();
+  await page.keyboard.press('Escape');
+
+  await loadTab(page, 'Attachments');
+  await cell.waitFor();
 
   // Delete the attachment
   await clickOnRowMenu(cell);

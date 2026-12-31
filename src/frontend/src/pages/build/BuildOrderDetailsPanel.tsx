@@ -8,6 +8,7 @@ import { UserRoles } from '@lib/enums/Roles';
 import { apiUrl } from '@lib/functions/Api';
 import { TagsList } from '@lib/index';
 
+import { AttachmentDetailsTable } from '../../components/details/AttachmentDetailsTable';
 import {
   type DetailsField,
   DetailsTable
@@ -203,6 +204,14 @@ export function BuildOrderDetailsPanel({
       label: t`Batch Code`,
       hidden: !instance?.batch,
       copy: true
+    },
+    {
+      type: 'link',
+      external: true,
+      name: 'link',
+      label: t`Link`,
+      copy: true,
+      hidden: !instance?.link
     }
   ];
 
@@ -256,6 +265,12 @@ export function BuildOrderDetailsPanel({
         { fields: br, item: data },
         parametersTable
       ]}
+      extra={
+        <AttachmentDetailsTable
+          model_type={ModelType.build}
+          model_id={instance.pk}
+        />
+      }
     >
       <Stack gap='xs'>
         <Grid grow>

@@ -20,6 +20,7 @@ import { ModelType } from '@lib/enums/ModelType';
 import { apiUrl } from '@lib/functions/Api';
 import { getDetailUrl } from '@lib/functions/Navigation';
 
+import { AttachmentDetailsTable } from '../../components/details/AttachmentDetailsTable';
 import {
   type DetailsField,
   DetailsTable
@@ -401,6 +402,12 @@ export function StockDetailsPanel({
           { fields: bl, item: data },
           { fields: br, item: data }
         ]}
+        extra={
+          <AttachmentDetailsTable
+            model_type={ModelType.stockitem}
+            model_id={instance.pk}
+          />
+        }
       >
         <Stack gap='xs'>
           <Grid grow>
