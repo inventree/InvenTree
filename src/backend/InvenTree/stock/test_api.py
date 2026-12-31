@@ -1984,6 +1984,49 @@ class StockItemListTest(StockAPITestCase):
         self.assertIsNone(response.data['project_code_label'])
         self.assertIsNone(response.data['project_code_detail'])
 
+    def test_filter_and_order_by_parameter(self):
+        """Test that stock items can be filtered and ordered by parameter value."""
+        template = ParameterTemplate.objects.create(name='Length', units='mm')
+        part = Part.objects.create(name='Parametric', description='Parametric stock')
+
+        # Note: Sorting these values as text would give a different order
+        values = ['10 cm', '9 mm', '2 cm', None]
+        items = [StockItem.objects.create(part=part, quantity=1) for _ in values]
+        long, short, medium, blank = [item.pk for item in items]
+
+        for item, value in zip(items, values, strict=True):
+            if value:
+                Parameter.objects.create(
+                    template=template, content_object=item, data=value
+                )
+
+        # A parameter for a different model type (with the same ID) must be ignored
+        other = Part.objects.create(pk=blank, name='Other', description='Same ID')
+        Parameter.objects.create(template=template, content_object=other, data='20 mm')
+
+        key = f'parameter_{template.pk}'
+
+        def get_items(**params):
+            """Return the ID of each matching stock item."""
+            response = self.get(self.list_url, {'part': part.pk, **params})
+            return [item['pk'] for item in response.data]
+
+        for params, expected in [
+            ({key: '20'}, [medium]),
+            ({key: '0.02 m'}, [medium]),
+            ({f'{key}_gt': '1 cm'}, [long, medium]),
+            ({f'{key}_lte': '20'}, [short, medium]),
+            ({f'{key}_gt': '1 cm', f'{key}_lt': '5 cm'}, [medium]),
+            ({f'{key}_ne': '20'}, [long, short, blank]),
+            ({key: 'not a length'}, []),
+        ]:
+            with self.subTest(params=params):
+                self.assertCountEqual(get_items(**params), expected)
+
+        # Items without a value are always listed last
+        self.assertEqual(get_items(ordering=key), [short, medium, long, blank])
+        self.assertEqual(get_items(ordering=f'-{key}'), [long, medium, short, blank])
+
 
 class CustomStockItemStatusTest(StockAPITestCase):
     """Tests for custom stock item statuses."""
