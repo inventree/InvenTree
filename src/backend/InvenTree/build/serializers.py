@@ -1892,10 +1892,10 @@ class BuildLineSerializer(
                 reference=ref, filter=stock_filter
             ),
             substitute_build_allocations=part.filters.annotate_build_order_allocations(
-                reference=ref
+                reference=ref, location=location
             ),
             substitute_sales_allocations=part.filters.annotate_sales_order_allocations(
-                reference=ref
+                reference=ref, location=location
             ),
         )
 
