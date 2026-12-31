@@ -22,7 +22,7 @@ Multiple stock items can be transferred (moved) to a new location in a single op
 
 #### Merge Into Existing Stock
 
-Each row in the transfer form has a *Merge* option. When selected, the transferred stock is merged into an existing stock item at the destination location (if a suitable one exists), rather than creating a new stock item. A suitable stock item must be for the same part, and must meet the [merge conditions](#merge-stock) (for example, matching status). Stock items with the same batch code are preferred. If no suitable stock item exists, the stock is transferred as normal.
+Each row in the transfer form has a *Merge* option. When selected, the transferred stock is merged into an existing stock item at the destination location (if a suitable one exists), rather than creating a new stock item. A suitable stock item must be for the same part, and must meet the [merge conditions](#merge-stock) (for example, matching status, and no [conflicting parameters](#merging-parameters)). Stock items with the same batch code are preferred. If no suitable stock item exists, the stock is transferred as normal.
 
 The default value of the *Merge* option is set by the {{ globalsetting("STOCK_MERGE_ON_TRANSFER", short=True) }} setting.
 
@@ -79,7 +79,8 @@ The conditions for merging stock items are the following:
 - a stock item cannot be merged with itself
 - only stock items referring to the same part can be merged
 - supplier parts between all items have to match, unless user explicitly allows supplier parts to be different (see below)
-- stock status between all items have to match, unless user explicitly allows stock status to be different (see below).
+- stock status between all items have to match, unless user explicitly allows stock status to be different (see below)
+- [parameter](../concepts/parameters.md) values must not conflict between any of the items, unless user explicitly allows mismatched parameters (see [merging parameters](#merging-parameters)).
 
 Moreover, if one of the item:
 
@@ -97,11 +98,25 @@ If the conditions are met, the other stock items are merged *into* the first ite
 - The quantity of the first item is increased by the quantity of each of the other items
 - The first item is moved to the selected **Location** (a location must be selected)
 - Any build order and sales order allocations against the other items are moved to the first item
+- Any parameters which the first item does not have are moved across from the other items
 - The purchase price of the first item is updated to the quantity-weighted average of all merged items (prices in a different currency are converted, where an exchange rate is available)
 - The other stock items are deleted. Their history is retained in the history of the part, but they no longer exist as separate stock items
 - A *Merged stock items* event is recorded in the [stock tracking history](./tracking.md) of the first item
 
 To merge stock items, check two or more items in a stock table and click on the {{ icon("packages", title="Stock Actions") }} icon above the table, then click on {{ icon("arrow-merge", title="Merge") }} menu option.
+
+#### Merging Parameters
+
+When stock items are merged, the first item always keeps its own [parameters](../concepts/parameters.md). Parameters from the other items are only added if the first item does not have a value for that parameter.
+
+Parameters *conflict* if any two of the items being merged have different values for the same parameter. By default, conflicting parameters prevent the items from being merged. Values which are equivalent (for example `1 m` and `100 cm`, for a parameter with units) do not conflict.
+
+!!! warning "Data Loss"
+    If the *Allow mismatched parameters* option is selected, items with conflicting parameters can be merged. The conflicting values from the other items are **permanently discarded** when those items are deleted, and cannot be restored by splitting the stock again. Check the parameters of each item before selecting this option.
+
+    Notes recorded against a discarded parameter are also lost. This applies even if the parameter *values* match, as only the parameter from the first item is kept.
+
+If the first item does not have a particular parameter, and the other items have conflicting values, the value is taken from whichever of those items is listed first.
 
 ### Change Status
 
@@ -129,7 +144,7 @@ The entire quantity of each selected stock item is assigned to the customer. Onc
 A stock item which has been assigned to a customer, or consumed by a [build order](../manufacturing/build.md), can be returned into stock using the *Return Stock* action on the stock item detail page. Select the location to return the stock item to (which cannot be a structural location), and optionally a new status for the returned stock.
 
 - If a quantity less than the full quantity of the stock item is returned, the stock item is split, and only the returned quantity is placed back into stock.
-- If the *Merge* option is selected, and the stock item was originally split from another stock item which is in the same location, the returned stock is merged back into that original stock item.
+- If the *Merge* option is selected, and the stock item was originally split from another stock item which is in the same location, the returned stock is merged back into that original stock item. If the items have [conflicting parameters](#merging-parameters), the returned stock is kept as a separate stock item.
 
 Once returned, the stock item is *in stock* again, and is no longer assigned to the customer (or build order).
 
@@ -157,7 +172,7 @@ Serialized stock items can only be deleted if the {{ globalsetting("STOCK_ALLOW_
 !!! warning "Deleting Stock"
     Deleting a stock item permanently removes it from the system. To record that stock has been used or is no longer available, consider using the *Remove Stock* action (to reduce the quantity), or changing the status of the stock item, instead.
 
-In the Merge Stock Items form, user can decide to allow mismatched suppliers or status to be merged together (disabled by default).
+In the Merge Stock Items form, user can decide to allow items with mismatched suppliers, status or parameters to be merged together (disabled by default). Allowing mismatched parameters can result in [data loss](#merging-parameters).
 
 {{ image("stock/stock_item_merge.png", "Stock Item Merge") }}
 

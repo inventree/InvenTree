@@ -91,6 +91,11 @@ Some workflows in InvenTree allow parameters to be copied from one object to ano
 
 Any parameter which is linked to a template with a uniqueness requirement is *skipped* when copying parameters in this way. This prevents the copy operation from creating a duplicate (and therefore invalid) value on the new object. If this occurs, the new object simply will not have a parameter created against that particular template - it can be added manually (with a distinct value) afterwards.
 
+#### Merging Caveats
+
+!!! warning "Data Loss"
+    Merging stock items can discard parameter values. The stock item which the others are merged into keeps its own parameters, and only receives parameters which it does not already have. Merging items with conflicting values is blocked by default, but if this check is overridden the conflicting values are permanently lost. Refer to [merging parameters](../stock/adjust.md#merging-parameters) for more information.
+
 #### Category Parameter Caveats
 
 A parameter template can be linked to a part category, along with a default value which is automatically applied to any new parts created within that category (or a sub-category).

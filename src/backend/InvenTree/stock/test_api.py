@@ -5232,6 +5232,51 @@ class StockTransferMergeTest(StockAPITestCase):
         existing.refresh_from_db()
         self.assertEqual(existing.quantity, 100)
 
+    def test_transfer_merge_conflicting_parameters(self):
+        """Stock with conflicting parameters is transferred as a separate stock item."""
+        existing, incoming = [
+            StockItem.objects.create(part=self.part, location=location, quantity=10)
+            for location in [self.dest, self.source_loc]
+        ]
+        template = ParameterTemplate.objects.create(name='Colour')
+
+        for item, data in [(existing, 'Red'), (incoming, 'Blue')]:
+            Parameter.objects.create(
+                template=template,
+                model_type=StockItem.get_content_type(),
+                model_id=item.pk,
+                data=data,
+            )
+
+        def transfer(quantity):
+            self.post(
+                self.url,
+                {
+                    'items': [{'pk': incoming.pk, 'quantity': quantity, 'merge': True}],
+                    'location': self.dest.pk,
+                },
+                expected_code=201,
+            )
+
+        # Partial transfer - a new stock item is split off
+        transfer(4)
+        piece = StockItem.objects.get(parent=incoming)
+        self.assertEqual(piece.location, self.dest)
+        self.assertEqual(piece.parameters_map(), {'Colour': 'Blue'})
+
+        existing.refresh_from_db()
+        self.assertEqual(existing.quantity, 10)
+
+        # Transfer the remainder - merged into the item with matching parameters
+        transfer(6)
+        self.assertFalse(StockItem.objects.filter(pk=incoming.pk).exists())
+
+        piece.refresh_from_db()
+        existing.refresh_from_db()
+        self.assertEqual(piece.quantity, 10)
+        self.assertEqual(existing.quantity, 10)
+        self.assertEqual(existing.parameters_map(), {'Colour': 'Red'})
+
     def test_transfer_merge_with_status_change(self):
         """Merge-on-transfer must match against the *requested* status.
 
@@ -5886,6 +5931,116 @@ class StockMergeTest(StockAPITestCase):
 
         # Total number of stock items has been reduced!
         self.assertEqual(StockItem.objects.filter(part=self.part).count(), n - 2)
+
+    def add_parameters(self, item, **values):
+        """Add parameters to the provided stock item."""
+        for name, data in values.items():
+            template, _created = ParameterTemplate.objects.get_or_create(
+                name=name,
+                defaults={
+                    'units': 'm' if name == 'Length' else '',
+                    'unique': ParameterTemplate.UniqueOptions.GLOBAL
+                    if name == 'Asset'
+                    else ParameterTemplate.UniqueOptions.NONE,
+                },
+            )
+            Parameter.objects.create(
+                template=template,
+                model_type=StockItem.get_content_type(),
+                model_id=item.pk,
+                data=data,
+            )
+
+    def merge(self, expected_code=201, **options):
+        """Merge the stock items (into the first item)."""
+        return self.post(
+            self.URL,
+            {
+                'items': [
+                    {'item': item.pk}
+                    for item in [self.item_1, self.item_2, self.item_3]
+                ],
+                'location': 1,
+                'allow_mismatched_suppliers': True,
+                **options,
+            },
+            expected_code=expected_code,
+        ).data
+
+    def test_merge_parameters(self):
+        """Parameters which the target item does not have are added to it."""
+        self.add_parameters(self.item_1, Colour='Red', Length='1 m')
+        # Equivalent values do not conflict
+        self.add_parameters(self.item_2, Colour='Red', Length='100 cm', Asset='A-1')
+        self.add_parameters(self.item_3, Grade='B')
+
+        # No override required, as there are no conflicts
+        self.merge()
+
+        self.assertEqual(
+            self.item_1.parameters_map(),
+            {'Colour': 'Red', 'Length': '1 m', 'Asset': 'A-1', 'Grade': 'B'},
+        )
+
+        # No parameters remain for the items which have been deleted
+        self.assertEqual(
+            Parameter.objects.filter(
+                model_type=StockItem.get_content_type(),
+                model_id__in=[self.item_2.pk, self.item_3.pk],
+            ).count(),
+            0,
+        )
+
+    def test_merge_conflicting_parameters(self):
+        """Conflicting parameters block the merge, unless overridden."""
+        self.add_parameters(self.item_1, Colour='Red', Length='1 m')
+        self.add_parameters(self.item_2, Colour='Blue', Length='1 m', Grade='B')
+
+        for options in [{}, {'allow_mismatched_parameters': False}]:
+            data = self.merge(expected_code=400, **options)
+            self.assertIn('conflicting parameters: Colour', str(data))
+
+        # Nothing has changed
+        self.item_1.refresh_from_db()
+        self.assertEqual(self.item_1.quantity, 100)
+        self.assertEqual(self.item_1.parameters_list.count(), 2)
+        self.assertEqual(self.item_2.parameters_list.count(), 3)
+
+        self.merge(allow_mismatched_parameters=True)
+
+        # The target item retains its own parameters
+        self.item_1.refresh_from_db()
+        self.assertEqual(self.item_1.quantity, 250)
+        self.assertEqual(
+            self.item_1.parameters_map(),
+            {'Colour': 'Red', 'Length': '1 m', 'Grade': 'B'},
+        )
+
+    def test_merge_conflict_between_sources(self):
+        """Merged items may conflict with each other, but not with the target item."""
+        self.add_parameters(self.item_2, Colour='Blue')
+        self.add_parameters(self.item_3, Colour='Green')
+
+        data = self.merge(expected_code=400)
+        self.assertIn('conflicting parameters: Colour', str(data))
+
+        # If overridden, the first item takes precedence
+        self.merge(allow_mismatched_parameters=True)
+        self.assertEqual(self.item_1.parameters_map(), {'Colour': 'Blue'})
+
+    def test_internal_merge(self):
+        """Conflicting parameters are checked when merging outside of the merge endpoint."""
+        self.add_parameters(self.item_2, Colour='Blue')
+        self.add_parameters(self.item_3, Colour='Green')
+
+        # The merge is refused
+        self.item_2.merge_stock_items([self.item_3], user=self.user)
+        self.assertTrue(StockItem.objects.filter(pk=self.item_3.pk).exists())
+
+        with self.assertRaises(ValidationError):
+            self.item_2.merge_stock_items(
+                [self.item_3], user=self.user, raise_error=True
+            )
 
 
 class StockMetadataAPITest(InvenTreeAPITestCase):

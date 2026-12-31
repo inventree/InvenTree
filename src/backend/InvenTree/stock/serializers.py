@@ -1816,6 +1816,7 @@ class StockMergeSerializer(serializers.Serializer):
             'notes',
             'allow_mismatched_suppliers',
             'allow_mismatched_status',
+            'allow_mismatched_parameters',
         ]
 
     items = StockMergeItemSerializer(many=True, required=True)
@@ -1847,6 +1848,14 @@ class StockMergeSerializer(serializers.Serializer):
         required=False,
         label=_('Allow mismatched status'),
         help_text=_('Allow stock items with different status codes to be merged'),
+    )
+
+    allow_mismatched_parameters = serializers.BooleanField(
+        required=False,
+        label=_('Allow mismatched parameters'),
+        help_text=_(
+            'Allow stock items with conflicting parameters to be merged (conflicting values from the merged items are lost)'
+        ),
     )
 
     def validate(self, data):
@@ -1886,7 +1895,12 @@ class StockMergeSerializer(serializers.Serializer):
                     'allow_mismatched_suppliers', False
                 ),
                 allow_mismatched_status=data.get('allow_mismatched_status', False),
+                # Conflicting parameters are checked across *all* items (below)
+                allow_mismatched_parameters=True,
             )
+
+        if not data.get('allow_mismatched_parameters', False):
+            StockItem.check_parameter_conflicts([element['item'] for element in items])
 
         return data
 
@@ -1912,6 +1926,7 @@ class StockMergeSerializer(serializers.Serializer):
             items,
             allow_mismatched_suppliers=data.get('allow_mismatched_suppliers', False),
             allow_mismatched_status=data.get('allow_mismatched_status', False),
+            allow_mismatched_parameters=data.get('allow_mismatched_parameters', False),
             user=user,
             location=data['location'],
             notes=data.get('notes', None),

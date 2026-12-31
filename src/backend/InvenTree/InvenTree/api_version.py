@@ -9,6 +9,8 @@ INVENTREE_API_TEXT = """
 v618 -> 2026-12-30 : https://github.com/inventree/InvenTree/pull/11459
     - Adds "parameter" support for StockItem API endpoints
     - Adds "copy_parameters" option when duplicating a StockItem via the API
+    - Adds "allow_mismatched_parameters" option to the stock merge API endpoint
+    - Stock items with conflicting parameters cannot be merged, unless "allow_mismatched_parameters" is set
 
 v617 -> 2026-12-30 : https://github.com/inventree/InvenTree/pull/13711
     - Adds /api/supplier/update/<pk>/ endpoint: GET reports whether an active plugin can update the supplier part, POST starts the update in the background worker

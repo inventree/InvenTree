@@ -2833,10 +2833,22 @@ class StockItem(
         return StockItemTestResult.objects.create(**kwargs)
 
     def can_merge(self, other=None, raise_error=False, **kwargs):
-        """Check if this stock item can be merged into another stock item."""
+        """Check if this stock item can be merged into another stock item.
+
+        Arguments:
+            other: The other stock item to check against (optional)
+            raise_error: If True, raise a ValidationError if the items cannot be merged
+
+        kwargs:
+            allow_mismatched_suppliers: Allow items with different supplier parts
+            allow_mismatched_status: Allow items with different status codes
+            allow_mismatched_parameters: Allow items with conflicting parameter values
+        """
         allow_mismatched_suppliers = kwargs.get('allow_mismatched_suppliers', False)
 
         allow_mismatched_status = kwargs.get('allow_mismatched_status', False)
+
+        allow_mismatched_parameters = kwargs.get('allow_mismatched_parameters', False)
 
         try:
             # Generic checks (do not rely on the 'other' part)
@@ -2884,6 +2896,10 @@ class StockItem(
                 if self.status != other.status and not allow_mismatched_status:
                     raise ValidationError(_('Stock status codes must match'))
 
+                # Check for conflicting parameter values
+                if not allow_mismatched_parameters:
+                    StockItem.check_parameter_conflicts([self, other])
+
         except ValidationError as e:
             if raise_error:
                 raise e
@@ -2891,6 +2907,74 @@ class StockItem(
                 return False
 
         return True
+
+    @staticmethod
+    def _get_merge_parameters(items: list) -> dict:
+        """Return the parameters of the provided stock items, grouped by template.
+
+        Returns:
+            A dict of {template_id: [parameters]}, where the parameters
+            are sorted by the order in which the stock items are provided
+        """
+        order = {item.pk: idx for idx, item in enumerate(items)}
+
+        parameters = common.models.Parameter.objects.filter(
+            model_type=StockItem.get_content_type(), model_id__in=order.keys()
+        ).select_related('template')
+
+        groups = {}
+
+        for parameter in sorted(parameters, key=lambda p: order[p.model_id]):
+            groups.setdefault(parameter.template_id, []).append(parameter)
+
+        return groups
+
+    @staticmethod
+    def check_parameter_conflicts(items: list) -> None:
+        """Check that merging the provided stock items would not discard parameter values.
+
+        A conflict exists if any two items have different values for the same parameter.
+        All items must be considered together, as two items may conflict with each other
+        without either of them conflicting with the item they are merged into.
+
+        Raises:
+            ValidationError: If there are any conflicting parameters
+        """
+        conflicts = sorted(
+            group[0].template.name
+            for group in StockItem._get_merge_parameters(items).values()
+            if any(not group[0].has_same_value(other) for other in group[1:])
+        )
+
+        if conflicts:
+            raise ValidationError(
+                _('Stock items have conflicting parameters')
+                + ': '
+                + ', '.join(conflicts)
+            )
+
+    def _merge_parameters_from(self, other_items: list) -> None:
+        """Take any parameters which this item does not have from the provided items.
+
+        - Existing parameters of this item are never changed
+        - If multiple items provide the same parameter, the first item takes precedence
+
+        The other items are about to be deleted, so parameters are moved (not copied).
+        This also retains the value of any parameter with a uniqueness requirement.
+        """
+        from audit.helpers import audited_bulk_update
+
+        parameters = []
+
+        for group in self._get_merge_parameters([self, *other_items]).values():
+            parameter = group[0]
+
+            if parameter.model_id != self.pk:
+                parameter.content_object = self
+                parameters.append(parameter)
+
+        if parameters:
+            audited_bulk_update(common.models.Parameter, parameters, ['model_id'])
 
     def find_merge_target(self, location, status=None):
         """Find an existing stock item at location that can absorb this item.
@@ -2950,6 +3034,11 @@ class StockItem(
         - The quantity of this StockItem is increased
         - Tracking history for the *other* item is deleted
         - Any allocations (build order, sales order) are moved to this StockItem
+        - Any parameters which this StockItem does not have are moved to this StockItem
+
+        If the items have conflicting parameters, the merge is refused,
+        unless 'allow_mismatched_parameters' is set. In that case, this StockItem retains
+        its own values, and the conflicting values are lost with the deleted items.
         """
         if isinstance(other_items, StockItem):
             other_items = [other_items]
@@ -2998,17 +3087,36 @@ class StockItem(
         if self.purchase_price:
             pricing_data.append([self.purchase_price, self.quantity])
 
+        # Conflicting parameters are checked across *all* items (below)
+        merge_options = {**kwargs, 'allow_mismatched_parameters': True}
+
         for other in other_items:
             # Check the merge in both directions, so that the generic state checks
             # (serialized, in production, installed, assigned to an order / customer)
             # are applied to the incoming items as well as this one
             if not self.can_merge(
-                other, raise_error=raise_error, **kwargs
-            ) or not other.can_merge(self, raise_error=raise_error, **kwargs):
+                other, raise_error=raise_error, **merge_options
+            ) or not other.can_merge(self, raise_error=raise_error, **merge_options):
                 logger.warning(
                     'Stock item <%s> could not be merged into <%s>', other.pk, self.pk
                 )
                 return
+
+        if not kwargs.get('allow_mismatched_parameters'):
+            try:
+                StockItem.check_parameter_conflicts([self, *other_items])
+            except ValidationError:
+                if raise_error:
+                    raise
+
+                logger.warning(
+                    'Stock items could not be merged into <%s> - conflicting parameters',
+                    self.pk,
+                )
+                return
+
+        # Must be performed before the other items are deleted
+        self._merge_parameters_from(other_items)
 
         merged_quantity = Decimal(0)
 
