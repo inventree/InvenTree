@@ -27,7 +27,7 @@ from common.models import InvenTreeCustomUserStateModel, InvenTreeSetting
 from common.settings import set_global_setting
 from company.models import Address, Company, Contact, SupplierPart, SupplierPriceBreak
 from InvenTree.helpers_mfa import get_codes
-from InvenTree.unit_test import InvenTreeAPITestCase, stock_history
+from InvenTree.unit_test import InvenTreeAPITestCase, create_part_test, stock_history
 from order import models
 from order.models import SalesOrderAllocation, SalesOrderLineItem, SalesOrderShipment
 from order.serializers import TransferOrderSerialAllocationSerializer
@@ -4365,8 +4365,6 @@ class SalesOrderAllocateTest(OrderTest):
 
     def test_block_on_required_tests(self):
         """Test the SALESORDER_BLOCK_INCOMPLETE_ITEM_TESTS setting."""
-        from part.models import PartTestTemplate
-
         line = self.order.lines.first()
         part = line.part
 
@@ -4375,9 +4373,7 @@ class SalesOrderAllocateTest(OrderTest):
         part.save()
 
         # Create a required test
-        PartTestTemplate.objects.create(
-            part=part, test_name='A required test', required=True
-        )
+        create_part_test(part, 'A required test', required=True)
 
         data = {
             'items': [
@@ -4586,14 +4582,10 @@ class SalesOrderAllocateSerialsTest(OrderTest):
 
     def test_block_on_required_tests(self):
         """Test the SALESORDER_BLOCK_INCOMPLETE_ITEM_TESTS setting."""
-        from part.models import PartTestTemplate
-
         self.part.testable = True
         self.part.save()
 
-        PartTestTemplate.objects.create(
-            part=self.part, test_name='A required test', required=True
-        )
+        create_part_test(self.part, 'A required test', required=True)
 
         data = {'line_item': self.line.pk, 'quantity': 1, 'serial_numbers': '1'}
 

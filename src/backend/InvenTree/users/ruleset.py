@@ -135,6 +135,7 @@ def get_ruleset_models() -> dict:
         ],
         RuleSetEnum.PART: [
             'part_part',
+            'part_parttest',
             'part_parttesttemplate',
             'part_partrelated',
             'part_partstar',

@@ -27,6 +27,7 @@ from company.models import Company
 from InvenTree.unit_test import (
     AdminTestCase,
     InvenTreeTestCase,
+    create_part_test,
     stock_events,
     stock_history,
 )
@@ -1992,14 +1993,9 @@ class TestResultTest(StockTestBase):
 
         # Now, create some test results against the sub item
         # Ensure there is a matching PartTestTemplate
-        if template := PartTestTemplate.objects.filter(
-            part=item.part, key='firmwareversion'
-        ).first():
-            pass
-        else:
-            template = PartTestTemplate.objects.create(
-                part=item.part, test_name='Firmware Version', required=True
-            )
+        template = item.part.getTestTemplates().filter(
+            key='firmwareversion'
+        ).first() or create_part_test(item.part, 'Firmware Version')
 
         # First test is overshadowed by the same test for the parent part
         StockItemTestResult.objects.create(
@@ -2013,14 +2009,9 @@ class TestResultTest(StockTestBase):
         tests = item.testResultMap(include_installed=True)
         self.assertEqual(len(tests), 6)
 
-        if template := PartTestTemplate.objects.filter(
-            part=item.part, key='somenewtest'
-        ).first():
-            pass
-        else:
-            template = PartTestTemplate.objects.create(
-                part=item.part, test_name='Some New Test', required=True
-            )
+        template = item.part.getTestTemplates().filter(
+            key='somenewtest'
+        ).first() or create_part_test(item.part, 'Some New Test')
 
         # Now, add a *unique* test result for the sub item
         StockItemTestResult.objects.create(
