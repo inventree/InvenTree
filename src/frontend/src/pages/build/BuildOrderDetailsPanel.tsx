@@ -203,6 +203,14 @@ export function BuildOrderDetailsPanel({
       label: t`Batch Code`,
       hidden: !instance?.batch,
       copy: true
+    },
+    {
+      type: 'link',
+      external: true,
+      name: 'link',
+      label: t`Link`,
+      copy: true,
+      hidden: !instance?.link
     }
   ];
 
