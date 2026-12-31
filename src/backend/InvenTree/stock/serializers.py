@@ -483,6 +483,7 @@ class StockItemSerializer(
         StockItem.objects.all(),
         label=_('Duplicate Stock Item'),
         help_text=_('Copy initial data from another stock item'),
+        copy_parameters=True,
         copy_notes=True,
         copy_fields=[
             {

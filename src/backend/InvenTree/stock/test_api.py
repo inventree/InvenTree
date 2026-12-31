@@ -2306,6 +2306,59 @@ class StockItemTest(StockAPITestCase):
         no_notes_item = StockItem.objects.get(pk=response.data[0]['pk'])
         self.assertEqual(no_notes_item.notes.count(), 0)
 
+    def test_duplicate_copies_parameters(self):
+        """Test that parameters are copied when duplicating a StockItem via the API."""
+        part = Part.objects.create(
+            name='Duplicate Parameters Part', description='x', trackable=True
+        )
+        original = StockItem.objects.create(part=part, quantity=10)
+        content_type = ContentType.objects.get_for_model(StockItem)
+
+        for name, unique in [
+            ('Colour', ParameterTemplate.UniqueOptions.NONE),
+            ('Length', ParameterTemplate.UniqueOptions.NONE),
+            ('Asset ID', ParameterTemplate.UniqueOptions.GLOBAL),
+        ]:
+            Parameter.objects.create(
+                template=ParameterTemplate.objects.create(name=name, unique=unique),
+                model_type=content_type,
+                model_id=original.pk,
+                data=f'{name} value',
+            )
+
+        # Parameters linked to a 'unique' template are not copied
+        expected = {'Colour': 'Colour value', 'Length': 'Length value'}
+
+        def duplicate(options=None, **kwargs):
+            """Duplicate the original item, and return the parameters of each new item."""
+            response = self.post(
+                self.list_url,
+                data={
+                    'part': part.pk,
+                    'quantity': 5,
+                    'duplicate': {'original': original.pk, **(options or {})},
+                    **kwargs,
+                },
+                expected_code=201,
+            )
+
+            return [
+                StockItem.objects.get(pk=item['pk']).parameters_map()
+                for item in response.data
+            ]
+
+        # Parameters are copied by default
+        self.assertEqual(duplicate(), [expected])
+
+        # Parameters are not copied if explicitly disabled
+        self.assertEqual(duplicate({'copy_parameters': False}), [{}])
+
+        # Parameters are copied to each new serialized item
+        self.assertEqual(duplicate(quantity=3, serial_numbers='1,2,3'), [expected] * 3)
+
+        # The original item is unchanged
+        self.assertEqual(original.parameters_list.count(), 3)
+
     def test_stock_item_create(self):
         """Test creation of a StockItem via the API."""
         # POST with an empty part reference

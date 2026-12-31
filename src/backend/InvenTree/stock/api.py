@@ -1435,8 +1435,10 @@ class StockList(
 
             # copy_tests doesn't follow the copy_<x>_from() naming
             # convention (copyTestResultsFrom), so still needs
-            # handling here - only copy_notes can go through the shared helper
-            apply_duplicate_copy_options(item, duplicate, original, copy_notes=True)
+            # handling here - the other options go through the shared helper
+            apply_duplicate_copy_options(
+                item, duplicate, original, copy_notes=True, copy_parameters=True
+            )
 
             if duplicate.get('copy_tests', False):
                 item.copyTestResultsFrom(original)

@@ -87,7 +87,7 @@ Templates which do not define a set of units are compared using a direct (case-i
 
 #### Copying Caveats
 
-Some workflows in InvenTree allow parameters to be copied from one object to another - for example, when duplicating a part, build order, or other object which supports parameters.
+Some workflows in InvenTree allow parameters to be copied from one object to another - for example, when duplicating a part, stock item, build order, or other object which supports parameters.
 
 Any parameter which is linked to a template with a uniqueness requirement is *skipped* when copying parameters in this way. This prevents the copy operation from creating a duplicate (and therefore invalid) value on the new object. If this occurs, the new object simply will not have a parameter created against that particular template - it can be added manually (with a distinct value) afterwards.
 

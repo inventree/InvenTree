@@ -359,6 +359,7 @@ export function useStockFields({
         ...DuplicateField({
           originalId: duplicateStockItem.pk,
           extraFields: {
+            copy_parameters: { value: true },
             copy_notes: { value: true },
             copy_tests: {
               value: false,
