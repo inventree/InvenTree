@@ -1,9 +1,13 @@
-import type { APIResponse } from '@playwright/test';
+import type { APIResponse, Page } from '@playwright/test';
 
 import { createApi } from '../api.js';
 import { expect, generateUUID, test } from '../baseFixtures.js';
 import { clearTableFilters, loadTab, navigate } from '../helpers.js';
 import { doCachedLogin } from '../login.js';
+
+// The accessible name of the header also includes its filter button
+const consumedByHeader = (page: Page) =>
+  page.getByRole('columnheader', { name: /^Consumed By/ });
 
 for (const savedFilter of [false, true]) {
   test(`Stock - Consumers${savedFilter ? ' with saved filter' : ''}`, async ({
@@ -12,6 +16,7 @@ for (const savedFilter of [false, true]) {
     const api = await createApi({});
     const stockIds: number[] = [];
     const companyIds: number[] = [];
+    const buildIds: number[] = [];
     let locationId: number | undefined;
     let partId: number | undefined;
     let assemblyId: number | undefined;
@@ -26,8 +31,8 @@ for (const savedFilter of [false, true]) {
     try {
       const suffix = generateUUID().slice(0, 8);
       const part = await create('part/', {
-        name: `Consumed reference ${generateUUID().slice(0, 8)}`,
-        assembly: true,
+        name: `Consumed reference ${suffix}`,
+        description: 'Component part for consumed stock tests',
         component: true,
         salable: true
       });
@@ -46,17 +51,35 @@ for (const savedFilter of [false, true]) {
       const parent = await create('stock/', { part: partId, quantity: 10 });
       stockIds.push(parent.pk);
 
-      // Each consumer is a customer, which the stock is assigned to
-      const consumers = [];
-      for (let index = 0; index < 2; index++) {
-        const customer = await create('company/', {
-          name: `Consumer ${index} ${generateUUID().slice(0, 8)}`,
-          description: 'Consumer',
-          is_customer: true
-        });
-        consumers.push({ ...customer, reference: customer.name });
-        companyIds.push(customer.pk);
-      }
+      // The stock is consumed by different types of object: a build order, and a customer
+      const build = await create('build/', {
+        part: assemblyId,
+        quantity: 1,
+        title: 'Consumed reference test'
+      });
+      buildIds.push(build.pk);
+
+      const customer = await create('company/', {
+        name: `Consumer ${suffix}`,
+        description: 'Consumer',
+        is_customer: true
+      });
+      companyIds.push(customer.pk);
+
+      const consumers = [
+        {
+          type: 'build',
+          pk: build.pk,
+          reference: build.reference,
+          url: `/manufacturing/build-order/${build.pk}`
+        },
+        {
+          type: 'company',
+          pk: customer.pk,
+          reference: customer.name,
+          url: `/company/${customer.pk}`
+        }
+      ];
 
       const location = await create('stock/location/', {
         name: `Reference location ${generateUUID().slice(0, 8)}`
@@ -86,23 +109,21 @@ for (const savedFilter of [false, true]) {
         });
         expect(patch.ok(), await patch.text()).toBeTruthy();
 
-        // Consume the stock item, by assigning it to the customer
-        if (consumer) {
+        children.push(await patch.json());
+
+        if (consumer?.type === 'company') {
+          // Consume the stock item, by assigning it to the customer
           const assign = await api.post('stock/assign/', {
             data: { items: [{ item: child.pk }], customer: consumer.pk }
           });
           expect(assign.ok(), await assign.text()).toBeTruthy();
-        }
-
-        children.push(await patch.json());
-
-        if (build) {
-          // consumed_by is read-only: allocate the child to the build and consume it.
+        } else if (consumer?.type === 'build') {
+          // Consume the stock item, by allocating it to the build order
           const lines = await (
-            await api.get('build/line/', { params: { build: build.pk } })
+            await api.get('build/line/', { params: { build: consumer.pk } })
           ).json();
           expect(lines.length).toBe(1);
-          const allocate = await api.post(`build/${build.pk}/allocate/`, {
+          const allocate = await api.post(`build/${consumer.pk}/allocate/`, {
             data: {
               items: [
                 { build_line: lines[0].pk, stock_item: child.pk, quantity: 1 }
@@ -110,19 +131,23 @@ for (const savedFilter of [false, true]) {
             }
           });
           expect(allocate.ok(), await allocate.text()).toBeTruthy();
-          const consume = await api.post(`build/${build.pk}/consume/`, {
+          const consume = await api.post(`build/${consumer.pk}/consume/`, {
             data: { lines: [{ build_line: lines[0].pk }] }
           });
           expect(consume.ok(), await consume.text()).toBeTruthy();
-          // Consumption runs in the worker; wait for its committed state.
+        }
+
+        if (consumer) {
+          // Build consumption runs in the worker; wait for its committed state.
           await expect
             .poll(
-              async () =>
-                (await (await api.get(`stock/${child.pk}/`)).json())
-                  .consumed_by,
+              async () => {
+                const item = await (await api.get(`stock/${child.pk}/`)).json();
+                return [item.consumed_by_model_type, item.consumed_by_model_id];
+              },
               { timeout: 15000 }
             )
-            .toBe(build.pk);
+            .toEqual([consumer.type, consumer.pk]);
         }
       }
 
@@ -151,10 +176,7 @@ for (const savedFilter of [false, true]) {
       }, savedFilter);
       await navigate(page, `stock/item/${parent.pk}/child-items`);
       await loadTab(page, 'Child Items');
-      const header = page.getByRole('columnheader', {
-        name: 'Consumed By',
-        exact: true
-      });
+      const header = consumedByHeader(page);
       await expect(header).toBeVisible();
 
       if (savedFilter) {
@@ -184,7 +206,7 @@ for (const savedFilter of [false, true]) {
         await expect(row).toBeVisible();
         await expect(
           row.getByRole('link', { name: consumer.reference, exact: true })
-        ).toHaveAttribute('href', `/web/company/${consumer.pk}/`);
+        ).toHaveAttribute('href', `/web${consumer.url}/`);
       }
 
       expect(childRequests.length).toBeGreaterThan(0);
@@ -222,7 +244,7 @@ for (const savedFilter of [false, true]) {
         await page
           .getByRole('link', { name: consumers[0].reference, exact: true })
           .click();
-        await expect(page).toHaveURL(new RegExp(`/company/${consumers[0].pk}`));
+        await expect(page).toHaveURL(new RegExp(consumers[0].url));
       }
     } finally {
       try {
@@ -233,6 +255,24 @@ for (const savedFilter of [false, true]) {
 
         for (const pk of stockIds.reverse())
           await cleanup(await api.delete(`stock/${pk}/`));
+        for (const pk of buildIds) {
+          await cleanup(
+            await api.post(`build/${pk}/cancel/`, {
+              data: {
+                remove_allocated_stock: false,
+                remove_incomplete_outputs: true
+              }
+            })
+          );
+          // Cancellation runs in the worker; wait for its committed state.
+          await expect
+            .poll(
+              async () => (await (await api.get(`build/${pk}/`)).json()).status,
+              { timeout: 15000 }
+            )
+            .toBe(30);
+          await cleanup(await api.delete(`build/${pk}/`));
+        }
         for (const pk of companyIds)
           await cleanup(await api.delete(`company/${pk}/`));
 
@@ -361,10 +401,7 @@ test('Stock - Consumed By column', async ({ browser }) => {
     ).toBeVisible();
 
     // The column is available, but hidden by default
-    const header = page.getByRole('columnheader', {
-      name: 'Consumed By',
-      exact: true
-    });
+    const header = consumedByHeader(page);
     await expect(header).toHaveCount(0);
 
     const toggleColumn = async (show: boolean) => {
