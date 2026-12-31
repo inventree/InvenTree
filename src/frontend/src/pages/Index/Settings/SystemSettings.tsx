@@ -82,32 +82,34 @@ export default function SystemSettings() {
         label: t`Authentication`,
         icon: <IconFingerprint />,
         content: (
-          <Stack gap='xs'>
-            <GlobalSettingList
-              keys={[
-                'LOGIN_ENABLE_PWD_FORGOT',
-                'LOGIN_MAIL_REQUIRED',
-                'LOGIN_ENFORCE_MFA',
-                'LOGIN_ENABLE_REG',
-                'LOGIN_SIGNUP_MAIL_TWICE',
-                'LOGIN_SIGNUP_PWD_TWICE'
-              ]}
-            />
-            <GlobalSettingList
-              heading={t`Single Sign-On (SSO) Settings`}
-              keys={[
-                'LOGIN_ENABLE_SSO',
-                'LOGIN_ENABLE_SSO_REG',
-                'LOGIN_SIGNUP_SSO_AUTO',
-                'LOGIN_ENABLE_SSO_GROUP_SYNC',
-                'SSO_GROUP_MAP',
-                'SSO_GROUP_KEY',
-                'SSO_REMOVE_GROUPS',
-                'SIGNUP_GROUP',
-                'LOGIN_SIGNUP_MAIL_RESTRICTION'
-              ]}
-            />
-          </Stack>
+          <GlobalSettingList
+            groups={[
+              {
+                keys: [
+                  'LOGIN_ENABLE_PWD_FORGOT',
+                  'LOGIN_MAIL_REQUIRED',
+                  'LOGIN_ENFORCE_MFA',
+                  'LOGIN_ENABLE_REG',
+                  'LOGIN_SIGNUP_MAIL_TWICE',
+                  'LOGIN_SIGNUP_PWD_TWICE'
+                ]
+              },
+              {
+                heading: t`Single Sign-On (SSO) Settings`,
+                keys: [
+                  'LOGIN_ENABLE_SSO',
+                  'LOGIN_ENABLE_SSO_REG',
+                  'LOGIN_SIGNUP_SSO_AUTO',
+                  'LOGIN_ENABLE_SSO_GROUP_SYNC',
+                  'SSO_GROUP_MAP',
+                  'SSO_GROUP_KEY',
+                  'SSO_REMOVE_GROUPS',
+                  'SIGNUP_GROUP',
+                  'LOGIN_SIGNUP_MAIL_RESTRICTION'
+                ]
+              }
+            ]}
+          />
         )
       },
       {
@@ -167,35 +169,33 @@ export default function SystemSettings() {
         label: t`Pricing`,
         icon: <IconCurrencyDollar />,
         content: (
-          <>
-            <GlobalSettingList
-              keys={[
-                'INVENTREE_DEFAULT_CURRENCY',
-                'CURRENCY_CODES',
-                'PART_INTERNAL_PRICE',
-                'PART_BOM_USE_INTERNAL_PRICE',
-                'PRICING_DECIMAL_PLACES_MIN',
-                'PRICING_DECIMAL_PLACES',
-                'PRICING_AUTO_UPDATE',
-                'PRICING_UPDATE_DAYS'
-              ]}
-            />
-            <br />
-            <GlobalSettingList
-              keys={[
-                'PRICING_USE_SUPPLIER_PRICING',
-                'PRICING_PURCHASE_HISTORY_OVERRIDES_SUPPLIER',
-                'PRICING_USE_STOCK_PRICING',
-                'PRICING_STOCK_ITEM_AGE_DAYS',
-                'PRICING_USE_VARIANT_PRICING',
-                'PRICING_ACTIVE_VARIANTS'
-              ]}
-            />
-            <br />
-            <GlobalSettingList
-              keys={['CURRENCY_UPDATE_PLUGIN', 'CURRENCY_UPDATE_INTERVAL']}
-            />
-          </>
+          <GlobalSettingList
+            groups={[
+              {
+                keys: [
+                  'INVENTREE_DEFAULT_CURRENCY',
+                  'CURRENCY_CODES',
+                  'PART_INTERNAL_PRICE',
+                  'PART_BOM_USE_INTERNAL_PRICE',
+                  'PRICING_DECIMAL_PLACES_MIN',
+                  'PRICING_DECIMAL_PLACES',
+                  'PRICING_AUTO_UPDATE',
+                  'PRICING_UPDATE_DAYS'
+                ]
+              },
+              {
+                keys: [
+                  'PRICING_USE_SUPPLIER_PRICING',
+                  'PRICING_PURCHASE_HISTORY_OVERRIDES_SUPPLIER',
+                  'PRICING_USE_STOCK_PRICING',
+                  'PRICING_STOCK_ITEM_AGE_DAYS',
+                  'PRICING_USE_VARIANT_PRICING',
+                  'PRICING_ACTIVE_VARIANTS'
+                ]
+              },
+              { keys: ['CURRENCY_UPDATE_PLUGIN', 'CURRENCY_UPDATE_INTERVAL'] }
+            ]}
+          />
         )
       },
       {
@@ -227,40 +227,42 @@ export default function SystemSettings() {
         label: t`Parts`,
         icon: <IconBox />,
         content: (
-          <Stack gap='xs'>
-            <GlobalSettingList
-              keys={[
-                'PART_NAME_FORMAT',
-                'PART_IPN_REGEX',
-                'PART_ALLOW_DUPLICATE_IPN',
-                'PART_ALLOW_EDIT_IPN',
-                'PART_ALLOW_DELETE_FROM_ASSEMBLY',
-                'PART_ENABLE_LOCKING',
-                'PART_ENABLE_REVISION',
-                'PART_REVISION_ASSEMBLY_ONLY',
-                'PART_BOM_ALLOW_ZERO_QUANTITY',
-                'PART_CATEGORY_DEFAULT_ICON'
-              ]}
-            />
-            <GlobalSettingList
-              heading={t`Part Creation`}
-              keys={[
-                'PART_CREATE_INITIAL',
-                'PART_CREATE_SUPPLIER',
-                'PART_TEMPLATE',
-                'PART_ASSEMBLY',
-                'PART_COMPONENT',
-                'PART_TRACKABLE',
-                'PART_PURCHASEABLE',
-                'PART_SALABLE',
-                'PART_VIRTUAL',
-                'PART_COPY_BOM',
-                'PART_COPY_PARAMETERS',
-                'PART_COPY_TESTS',
-                'PART_CATEGORY_PARAMETERS'
-              ]}
-            />
-          </Stack>
+          <GlobalSettingList
+            groups={[
+              {
+                keys: [
+                  'PART_NAME_FORMAT',
+                  'PART_IPN_REGEX',
+                  'PART_ALLOW_DUPLICATE_IPN',
+                  'PART_ALLOW_EDIT_IPN',
+                  'PART_ALLOW_DELETE_FROM_ASSEMBLY',
+                  'PART_ENABLE_LOCKING',
+                  'PART_ENABLE_REVISION',
+                  'PART_REVISION_ASSEMBLY_ONLY',
+                  'PART_BOM_ALLOW_ZERO_QUANTITY',
+                  'PART_CATEGORY_DEFAULT_ICON'
+                ]
+              },
+              {
+                heading: t`Part Creation`,
+                keys: [
+                  'PART_CREATE_INITIAL',
+                  'PART_CREATE_SUPPLIER',
+                  'PART_TEMPLATE',
+                  'PART_ASSEMBLY',
+                  'PART_COMPONENT',
+                  'PART_TRACKABLE',
+                  'PART_PURCHASEABLE',
+                  'PART_SALABLE',
+                  'PART_VIRTUAL',
+                  'PART_COPY_BOM',
+                  'PART_COPY_PARAMETERS',
+                  'PART_COPY_TESTS',
+                  'PART_CATEGORY_PARAMETERS'
+                ]
+              }
+            ]}
+          />
         )
       },
       {
@@ -268,50 +270,52 @@ export default function SystemSettings() {
         label: t`Stock`,
         icon: <IconPackages />,
         content: (
-          <Stack gap='xs'>
-            <GlobalSettingList
-              keys={[
-                'SERIAL_NUMBER_GLOBALLY_UNIQUE',
-                'STOCK_ALLOW_EDIT_SERIAL',
-                'STOCK_ALLOW_DELETE_SERIALIZED',
-                'STOCK_DELETE_DEPLETED_DEFAULT',
-                'STOCK_BATCH_CODE_TEMPLATE',
-                'STOCK_LOCATION_DEFAULT_ICON',
-                'STOCK_ENFORCE_BOM_INSTALLATION',
-                'STOCK_ALLOW_OUT_OF_STOCK_TRANSFER',
-                'STOCK_MERGE_ON_TRANSFER',
-                'TEST_STATION_DATA'
-              ]}
-            />
-            <GlobalSettingList
-              heading={t`Stock Expiry`}
-              keys={[
-                'STOCK_ENABLE_EXPIRY',
-                'STOCK_STALE_DAYS',
-                'STOCK_ALLOW_EXPIRED_SALE',
-                'STOCK_ALLOW_EXPIRED_BUILD'
-              ]}
-            />
-            <GlobalSettingList
-              heading={t`Part Stocktake`}
-              keys={[
-                'STOCKTAKE_ENABLE',
-                'STOCKTAKE_EXCLUDE_EXTERNAL',
-                'STOCKTAKE_AUTO_DAYS',
-                'STOCKTAKE_DELETE_OLD_ENTRIES',
-                'STOCKTAKE_DELETE_DAYS'
-              ]}
-            />
-            <GlobalSettingList
-              heading={t`Transfer Orders`}
-              keys={[
-                'TRANSFERORDER_ENABLED',
-                'TRANSFERORDER_REFERENCE_PATTERN',
-                'TRANSFERORDER_REQUIRE_RESPONSIBLE',
-                'TRANSFERORDER_EDIT_COMPLETED_ORDERS'
-              ]}
-            />
-          </Stack>
+          <GlobalSettingList
+            groups={[
+              {
+                keys: [
+                  'SERIAL_NUMBER_GLOBALLY_UNIQUE',
+                  'STOCK_ALLOW_EDIT_SERIAL',
+                  'STOCK_ALLOW_DELETE_SERIALIZED',
+                  'STOCK_DELETE_DEPLETED_DEFAULT',
+                  'STOCK_BATCH_CODE_TEMPLATE',
+                  'STOCK_LOCATION_DEFAULT_ICON',
+                  'STOCK_ENFORCE_BOM_INSTALLATION',
+                  'STOCK_ALLOW_OUT_OF_STOCK_TRANSFER',
+                  'STOCK_MERGE_ON_TRANSFER',
+                  'TEST_STATION_DATA'
+                ]
+              },
+              {
+                heading: t`Stock Expiry`,
+                keys: [
+                  'STOCK_ENABLE_EXPIRY',
+                  'STOCK_STALE_DAYS',
+                  'STOCK_ALLOW_EXPIRED_SALE',
+                  'STOCK_ALLOW_EXPIRED_BUILD'
+                ]
+              },
+              {
+                heading: t`Part Stocktake`,
+                keys: [
+                  'STOCKTAKE_ENABLE',
+                  'STOCKTAKE_EXCLUDE_EXTERNAL',
+                  'STOCKTAKE_AUTO_DAYS',
+                  'STOCKTAKE_DELETE_OLD_ENTRIES',
+                  'STOCKTAKE_DELETE_DAYS'
+                ]
+              },
+              {
+                heading: t`Transfer Orders`,
+                keys: [
+                  'TRANSFERORDER_ENABLED',
+                  'TRANSFERORDER_REFERENCE_PATTERN',
+                  'TRANSFERORDER_REQUIRE_RESPONSIBLE',
+                  'TRANSFERORDER_EDIT_COMPLETED_ORDERS'
+                ]
+              }
+            ]}
+          />
         )
       },
       {
@@ -319,28 +323,30 @@ export default function SystemSettings() {
         label: t`Manufacturing`,
         icon: <IconBuildingFactory2 />,
         content: (
-          <>
-            <GlobalSettingList
-              heading={t`Build Orders`}
-              keys={[
-                'BUILDORDER_ENABLED',
-                'BUILDORDER_REFERENCE_PATTERN',
-                'BUILDORDER_REQUIRE_RESPONSIBLE',
-                'BUILDORDER_REQUIRE_ACTIVE_PART',
-                'BUILDORDER_REQUIRE_LOCKED_PART',
-                'BUILDORDER_REQUIRE_VALID_BOM',
-                'BUILDORDER_REQUIRE_CLOSED_CHILDS',
-                'PREVENT_BUILD_COMPLETION_HAVING_INCOMPLETED_TESTS'
-              ]}
-            />
-            <GlobalSettingList
-              heading={t`External Build Orders`}
-              keys={[
-                'BUILDORDER_EXTERNAL_BUILDS',
-                'BUILDORDER_EXTERNAL_REQUIRED'
-              ]}
-            />
-          </>
+          <GlobalSettingList
+            groups={[
+              {
+                heading: t`Build Orders`,
+                keys: [
+                  'BUILDORDER_ENABLED',
+                  'BUILDORDER_REFERENCE_PATTERN',
+                  'BUILDORDER_REQUIRE_RESPONSIBLE',
+                  'BUILDORDER_REQUIRE_ACTIVE_PART',
+                  'BUILDORDER_REQUIRE_LOCKED_PART',
+                  'BUILDORDER_REQUIRE_VALID_BOM',
+                  'BUILDORDER_REQUIRE_CLOSED_CHILDS',
+                  'PREVENT_BUILD_COMPLETION_HAVING_INCOMPLETED_TESTS'
+                ]
+              },
+              {
+                heading: t`External Build Orders`,
+                keys: [
+                  'BUILDORDER_EXTERNAL_BUILDS',
+                  'BUILDORDER_EXTERNAL_REQUIRED'
+                ]
+              }
+            ]}
+          />
         )
       },
       {
@@ -368,30 +374,32 @@ export default function SystemSettings() {
         label: t`Sales`,
         icon: <IconTruckDelivery />,
         content: (
-          <Stack gap='xs'>
-            <GlobalSettingList
-              heading={t`Sales Orders`}
-              keys={[
-                'SALESORDER_ENABLED',
-                'SALESORDER_REFERENCE_PATTERN',
-                'SALESORDER_REQUIRE_RESPONSIBLE',
-                'SALESORDER_DEFAULT_SHIPMENT',
-                'SALESORDER_EDIT_COMPLETED_ORDERS',
-                'SALESORDER_SHIP_COMPLETE',
-                'SALESORDER_SHIPMENT_REQUIRES_CHECK',
-                'SALESORDER_BLOCK_INCOMPLETE_ITEM_TESTS'
-              ]}
-            />
-            <GlobalSettingList
-              heading={t`Return Orders`}
-              keys={[
-                'RETURNORDER_ENABLED',
-                'RETURNORDER_REFERENCE_PATTERN',
-                'RETURNORDER_REQUIRE_RESPONSIBLE',
-                'RETURNORDER_EDIT_COMPLETED_ORDERS'
-              ]}
-            />
-          </Stack>
+          <GlobalSettingList
+            groups={[
+              {
+                heading: t`Sales Orders`,
+                keys: [
+                  'SALESORDER_ENABLED',
+                  'SALESORDER_REFERENCE_PATTERN',
+                  'SALESORDER_REQUIRE_RESPONSIBLE',
+                  'SALESORDER_DEFAULT_SHIPMENT',
+                  'SALESORDER_EDIT_COMPLETED_ORDERS',
+                  'SALESORDER_SHIP_COMPLETE',
+                  'SALESORDER_SHIPMENT_REQUIRES_CHECK',
+                  'SALESORDER_BLOCK_INCOMPLETE_ITEM_TESTS'
+                ]
+              },
+              {
+                heading: t`Return Orders`,
+                keys: [
+                  'RETURNORDER_ENABLED',
+                  'RETURNORDER_REFERENCE_PATTERN',
+                  'RETURNORDER_REQUIRE_RESPONSIBLE',
+                  'RETURNORDER_EDIT_COMPLETED_ORDERS'
+                ]
+              }
+            ]}
+          />
         )
       },
       {
