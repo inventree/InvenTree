@@ -35,7 +35,7 @@ from InvenTree.unit_test import (
     stock_events,
     stock_history,
 )
-from part.models import Part, PartTestTemplate
+from part.models import BomItem, Part, PartTestTemplate
 from stock.models import (
     StockItem,
     StockItemTestResult,
@@ -2314,19 +2314,14 @@ class StockItemTest(StockAPITestCase):
         original = StockItem.objects.create(part=part, quantity=10)
         content_type = ContentType.objects.get_for_model(StockItem)
 
-        for name, unique in [
-            ('Colour', ParameterTemplate.UniqueOptions.NONE),
-            ('Length', ParameterTemplate.UniqueOptions.NONE),
-            ('Asset ID', ParameterTemplate.UniqueOptions.GLOBAL),
-        ]:
+        for name in ['Colour', 'Length']:
             Parameter.objects.create(
-                template=ParameterTemplate.objects.create(name=name, unique=unique),
+                template=ParameterTemplate.objects.create(name=name),
                 model_type=content_type,
                 model_id=original.pk,
                 data=f'{name} value',
             )
 
-        # Parameters linked to a 'unique' template are not copied
         expected = {'Colour': 'Colour value', 'Length': 'Length value'}
 
         def duplicate(options=None, **kwargs):
@@ -2357,7 +2352,133 @@ class StockItemTest(StockAPITestCase):
         self.assertEqual(duplicate(quantity=3, serial_numbers='1,2,3'), [expected] * 3)
 
         # The original item is unchanged
-        self.assertEqual(original.parameters_list.count(), 3)
+        self.assertEqual(original.parameters_list.count(), 2)
+
+    def test_serialize_unique_parameters(self):
+        """Test that a StockItem with 'unique' parameters cannot be serialized via the API."""
+        part = Part.objects.create(name='Unique Part', description='x', trackable=True)
+        item = StockItem.objects.create(part=part, quantity=3)
+
+        Parameter.objects.create(
+            template=ParameterTemplate.objects.create(
+                name='Asset ID', unique=ParameterTemplate.UniqueOptions.GLOBAL
+            ),
+            model_type=ContentType.objects.get_for_model(StockItem),
+            model_id=item.pk,
+            data='A-1',
+        )
+
+        url = reverse('api-stock-item-serialize', kwargs={'pk': item.pk})
+
+        # Serialize either part of the stock item, or the entire quantity
+        for quantity, serials in [(2, '1,2'), (3, '1,2,3')]:
+            data = {'quantity': quantity, 'serial_numbers': serials, 'destination': 1}
+
+            response = self.post(url, data, expected_code=400)
+            self.assertIn('Asset ID', str(response.data['skip_unique_parameters']))
+
+            # The stock item (and the parameter) are unchanged
+            item.refresh_from_db()
+            self.assertEqual(item.quantity, 3)
+            self.assertEqual(item.parameters_map(), {'Asset ID': 'A-1'})
+            self.assertEqual(part.stock_items.count(), 1)
+
+        # The unique parameters can be explicitly skipped
+        self.post(url, {**data, 'skip_unique_parameters': True}, expected_code=201)
+
+        serialized = part.stock_items.filter(serial__isnull=False)
+        self.assertEqual(serialized.count(), 3)
+
+        for new_item in serialized:
+            self.assertEqual(new_item.parameters_map(), {})
+
+    def test_split_unique_parameters(self):
+        """Test API actions which split a StockItem with 'unique' parameters."""
+        self.assignRole('stock.add')
+
+        part = Part.objects.create(name='Unique Part', description='x', component=True)
+        assembly = Part.objects.create(name='Assembly', description='x', assembly=True)
+        BomItem.objects.create(part=assembly, sub_part=part, quantity=1)
+        parent = StockItem.objects.create(part=assembly, quantity=1)
+        customer = company.models.Company.objects.create(
+            name='Customer', is_customer=True
+        )
+        location = StockLocation.objects.create(name='Destination')
+
+        templates = [
+            ParameterTemplate.objects.create(name='Colour'),
+            ParameterTemplate.objects.create(
+                name='Asset ID', unique=ParameterTemplate.UniqueOptions.GLOBAL
+            ),
+        ]
+
+        def transfer(item, quantity, merge=False):
+            return reverse('api-stock-transfer'), {
+                'items': [{'pk': item.pk, 'quantity': quantity, 'merge': merge}],
+                'location': location.pk,
+            }
+
+        def transfer_merge(item, quantity):
+            # Provide an existing item to merge into
+            StockItem.objects.create(part=part, quantity=1, location=location)
+            return transfer(item, quantity, merge=True)
+
+        def return_stock(item, quantity):
+            StockItem.objects.filter(pk=item.pk).update(customer=customer)
+            return reverse('api-stock-return'), {
+                'items': [{'pk': item.pk, 'quantity': quantity}],
+                'location': location.pk,
+            }
+
+        def install(item, quantity):
+            url = reverse('api-stock-item-install', kwargs={'pk': parent.pk})
+            return url, {'stock_item': item.pk, 'quantity': quantity}
+
+        for idx, action in enumerate([transfer, transfer_merge, return_stock, install]):
+            with self.subTest(action=action.__name__):
+                item = StockItem.objects.create(part=part, quantity=10)
+                values = {'Colour': 'Red', 'Asset ID': f'A-{idx}'}
+
+                for template in templates:
+                    Parameter.objects.create(
+                        template=template,
+                        model_type=ContentType.objects.get_for_model(StockItem),
+                        model_id=item.pk,
+                        data=values[template.name],
+                    )
+
+                # A partial quantity is blocked by default
+                url, data = action(item, 4)
+                count = StockItem.objects.count()
+
+                response = self.post(url, data, expected_code=400)
+                self.assertIn('Asset ID', str(response.data['skip_unique_parameters']))
+
+                item.refresh_from_db()
+                self.assertEqual(item.quantity, 10)
+                self.assertEqual(StockItem.objects.count(), count)
+
+                # The unique parameters can be skipped, and remain on the original item
+                data['skip_unique_parameters'] = True
+                self.post(url, data, expected_code=201)
+
+                item.refresh_from_db()
+                self.assertEqual(item.quantity, 6)
+                self.assertEqual(item.parameters_map(), values)
+
+                if action is not transfer_merge:
+                    child = StockItem.objects.get(parent=item)
+                    self.assertEqual(child.quantity, 4)
+                    self.assertEqual(child.parameters_map(), {'Colour': 'Red'})
+
+                # The entire quantity does not split the item, so is not blocked
+                if action is not transfer_merge:
+                    url, data = action(item, 6)
+                    self.post(url, data, expected_code=201)
+
+                    item.refresh_from_db()
+                    self.assertEqual(item.quantity, 6)
+                    self.assertEqual(item.parameters_map(), values)
 
     def test_stock_item_create(self):
         """Test creation of a StockItem via the API."""

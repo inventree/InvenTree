@@ -89,7 +89,22 @@ Templates which do not define a set of units are compared using a direct (case-i
 
 Some workflows in InvenTree allow parameters to be copied from one object to another - for example, when duplicating a part, stock item, build order, or other object which supports parameters.
 
-Any parameter which is linked to a template with a uniqueness requirement is *skipped* when copying parameters in this way. This prevents the copy operation from creating a duplicate (and therefore invalid) value on the new object. If this occurs, the new object simply will not have a parameter created against that particular template - it can be added manually (with a distinct value) afterwards.
+A parameter which is linked to a template with a uniqueness requirement **cannot be copied**, as the new object would have the same (duplicate) value. By default, any operation which would copy a unique parameter is blocked, and an error message lists the parameters which cannot be copied.
+
+To continue, select the *Skip Unique Parameters* option. All other parameters are copied, and the new object does not have a value for the unique parameters - these can be added manually (with a distinct value) afterwards.
+
+| Operation | If the original object has a unique parameter |
+| --- | --- |
+| Duplicate any type of object, with *Copy Parameters* enabled | Blocked, unless *Skip Unique Parameters* is selected |
+| Duplicate any type of object, with *Copy Parameters* disabled | Allowed - no parameters are copied |
+| [Serialize](../stock/adjust.md#serialize-stock) a stock item | Blocked, unless *Skip Unique Parameters* is selected |
+| [Transfer](../stock/adjust.md#transfer-stock), [return](../stock/adjust.md#return-stock) or [install](../stock/tracking.md#how-items-become-installed) *part* of the quantity of a stock item | Blocked, unless *Skip Unique Parameters* is selected |
+| Split a stock item while processing an order (for example, when shipping a sales order, or consuming stock against a build order) | Allowed - unique parameters are always skipped |
+
+When a stock item is split, any unique parameters which are skipped remain with the original stock item.
+
+!!! info "API Requests"
+    When duplicating an object via the API, the `copy_parameters` option is enabled by default, and the `skip_unique_parameters` option is disabled by default. If the original object has a unique parameter, one of these options must be changed - otherwise the request is rejected.
 
 #### Merging Caveats
 

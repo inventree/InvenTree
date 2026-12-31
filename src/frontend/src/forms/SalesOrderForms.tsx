@@ -111,6 +111,7 @@ export function useSalesOrderFields({
           copy_lines: {},
           copy_extra_lines: {},
           copy_parameters: {},
+          skip_unique_parameters: {},
           copy_notes: {}
         }
       };

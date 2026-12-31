@@ -147,6 +147,7 @@ export function useBuildOrderFields({
         originalId: duplicateBuildId,
         extraFields: {
           copy_parameters: {},
+          skip_unique_parameters: {},
           copy_notes: {}
         }
       })

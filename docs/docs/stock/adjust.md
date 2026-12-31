@@ -16,7 +16,7 @@ Multiple stock items can be transferred (moved) to a new location in a single op
 
 {{ image("stock/stock_move.png", "Transfer Stock") }}
 
-- If the quantity to transfer is less than the quantity of the stock item, the stock item is *split*: a new stock item is created at the destination location with the transferred quantity, and the original stock item retains the remaining quantity.
+- If the quantity to transfer is less than the quantity of the stock item, the stock item is *split*: a new stock item is created at the destination location with the transferred quantity, and the original stock item retains the remaining quantity. If the stock item has any [parameters which must be unique](../concepts/parameters.md#copying-caveats), it can only be split if the *Skip Unique Parameters* option is selected. These parameters remain with the original stock item.
 - Stock cannot be transferred into a [structural](./index.md#structural-locations) location.
 - By default, only stock items which are *in stock* can be transferred. Stock items which are installed in another item, consumed by a build order, or assigned to a customer or sales order cannot be moved. If the {{ globalsetting("STOCK_ALLOW_OUT_OF_STOCK_TRANSFER", short=True) }} setting is enabled, this check is skipped and such items can also be moved - use this setting with care.
 
@@ -143,13 +143,22 @@ The entire quantity of each selected stock item is assigned to the customer. Onc
 
 A stock item which has been assigned to a customer, or consumed by a [build order](../manufacturing/build.md), can be returned into stock using the *Return Stock* action on the stock item detail page. Select the location to return the stock item to (which cannot be a structural location), and optionally a new status for the returned stock.
 
-- If a quantity less than the full quantity of the stock item is returned, the stock item is split, and only the returned quantity is placed back into stock.
+- If a quantity less than the full quantity of the stock item is returned, the stock item is split, and only the returned quantity is placed back into stock. If the stock item has any [parameters which must be unique](../concepts/parameters.md#copying-caveats), it can only be split if the *Skip Unique Parameters* option is selected. These parameters remain with the original stock item.
 - If the *Merge* option is selected, and the stock item was originally split from another stock item which is in the same location, the returned stock is merged back into that original stock item. If the items have [conflicting parameters](#merging-parameters), the returned stock is kept as a separate stock item.
 
 Once returned, the stock item is *in stock* again, and is no longer assigned to the customer (or build order).
 
 !!! info "Return Orders"
     To manage returns from customers using a formal process, refer to the [return order](../sales/return_order.md) documentation.
+
+### Serialize Stock
+
+A stock item for a [trackable part](../part/index.md#trackable) can be *serialized*, which splits some (or all) of its quantity into individual stock items, each with a quantity of 1 and a unique [serial number](./traceability.md#serial-numbers). [Parameters](../concepts/parameters.md) are copied to each of the new stock items.
+
+If the stock item has any [parameters which must be unique](../concepts/parameters.md#copying-caveats), it can only be serialized if the *Skip Unique Parameters* option is selected.
+
+!!! warning "Data Loss"
+    Skipped parameters are not copied to the new stock items. If the *entire* quantity is serialized, and the original stock item is deleted when depleted, the skipped parameters are **permanently lost**. Record these values before serializing the stock item.
 
 ### Convert Stock Item
 

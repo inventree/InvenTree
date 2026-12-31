@@ -1331,6 +1331,25 @@ class ContentTypeField(serializers.ChoiceField):
         return content_type
 
 
+class SkipUniqueParametersField(serializers.BooleanField):
+    """Option to skip 'unique' parameters, for any operation which copies parameters.
+
+    If not set, the operation is blocked if there are any 'unique' parameters to copy.
+    """
+
+    def __init__(self, **kwargs):
+        """Provide default options for this field."""
+        kwargs.setdefault('default', False)
+        kwargs.setdefault('required', False)
+        kwargs.setdefault('label', _('Skip Unique Parameters'))
+        kwargs.setdefault(
+            'help_text',
+            _('Continue without copying any parameters which must be unique'),
+        )
+
+        super().__init__(**kwargs)
+
+
 class DuplicateOptionsSerializer(serializers.Serializer):
     """Generic serializer for specifying copy options when duplicating a model instance.
 
@@ -1425,6 +1444,20 @@ class DuplicateOptionsSerializer(serializers.Serializer):
                 help_text=spec.get('help_text', ''),
             )
 
+        if 'copy_parameters' in self.fields:
+            self.fields['skip_unique_parameters'] = SkipUniqueParametersField()
+
+    def validate(self, attrs):
+        """Check that the selected options are valid for the original instance."""
+        attrs = super().validate(attrs)
+
+        # Parameters with a uniqueness requirement cannot be duplicated
+        if attrs.get('copy_parameters') and not attrs.get('skip_unique_parameters'):
+            original = attrs['original']
+            original.check_parameters_copyable([original])
+
+        return attrs
+
 
 def apply_duplicate_copy_options(
     instance, duplicate: dict, original, **copy_defaults: bool
@@ -1454,4 +1487,11 @@ def apply_duplicate_copy_options(
     """
     for flag, default in copy_defaults.items():
         if duplicate.get(flag, default):
-            getattr(instance, f'{flag}_from')(original)
+            kwargs = {}
+
+            if flag == 'copy_parameters':
+                kwargs['skip_unique_parameters'] = duplicate.get(
+                    'skip_unique_parameters', False
+                )
+
+            getattr(instance, f'{flag}_from')(original, **kwargs)

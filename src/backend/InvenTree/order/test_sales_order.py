@@ -351,6 +351,9 @@ class SalesOrderTest(InvenTreeAPITestCase):
         from common.models import Parameter, ParameterTemplate
 
         template = ParameterTemplate.objects.create(name='Colour')
+        unique = ParameterTemplate.objects.create(
+            name='Asset ID', unique=ParameterTemplate.UniqueOptions.GLOBAL
+        )
 
         for item, colour in [(self.Sa, 'Red'), (self.Sb, 'Blue')]:
             Parameter.objects.create(
@@ -358,6 +361,12 @@ class SalesOrderTest(InvenTreeAPITestCase):
                 model_type=StockItem.get_content_type(),
                 model_id=item.pk,
                 data=colour,
+            )
+            Parameter.objects.create(
+                template=unique,
+                model_type=StockItem.get_content_type(),
+                model_id=item.pk,
+                data=f'ID {colour}',
             )
 
         self.allocate_stock(True)
@@ -367,7 +376,11 @@ class SalesOrderTest(InvenTreeAPITestCase):
             # Each shipped item receives the parameters of the item it was split from
             shipped = StockItem.objects.get(parent=item, sales_order=self.order)
             self.assertEqual(shipped.parameters_map(), {'Colour': colour})
-            self.assertEqual(item.parameters_map(), {'Colour': colour})
+
+            # Unique parameters do not block the shipment, and remain with the original item
+            self.assertEqual(
+                item.parameters_map(), {'Colour': colour, 'Asset ID': f'ID {colour}'}
+            )
 
     def test_shipment_copies_test_results(self):
         """Test results are copied when a stock item is split on shipment.

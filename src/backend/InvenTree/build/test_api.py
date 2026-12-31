@@ -1719,11 +1719,25 @@ class BuildOutputScrapTest(BuildAPITest):
             self.assertEqual(output.status, StockStatus.REJECTED)
             self.assertFalse(output.is_building)
 
+    def add_unique_parameter(self, item):
+        """Add a parameter with a uniqueness requirement to the provided stock item."""
+        from common.models import Parameter, ParameterTemplate
+
+        Parameter.objects.create(
+            template=ParameterTemplate.objects.create(
+                name='Asset ID', unique=ParameterTemplate.UniqueOptions.GLOBAL
+            ),
+            model_type=StockItem.get_content_type(),
+            model_id=item.pk,
+            data='A-1',
+        )
+
     def test_partial_scrap(self):
         """Test partial scrapping of a build output."""
         # Create a build output
         build = Build.objects.get(pk=1)
         output = build.create_build_output(10).first()
+        self.add_unique_parameter(output)
 
         self.assertEqual(build.build_outputs.count(), 1)
 
@@ -1752,10 +1766,15 @@ class BuildOutputScrapTest(BuildAPITest):
         self.assertEqual(scrapped.status, StockStatus.REJECTED)
         self.assertFalse(scrapped.is_building)
 
+        # Unique parameters do not block the split, and remain with the original item
+        self.assertEqual(output.parameters_map(), {'Asset ID': 'A-1'})
+        self.assertEqual(scrapped.parameters_map(), {})
+
     def test_partial_complete(self):
         """Test partial completion of a build output."""
         build = Build.objects.get(pk=1)
         output = build.create_build_output(10).first()
+        self.add_unique_parameter(output)
         self.assertEqual(build.build_outputs.count(), 1)
         self.assertEqual(output.quantity, 10)
         self.assertTrue(output.is_building)
@@ -1794,6 +1813,10 @@ class BuildOutputScrapTest(BuildAPITest):
         self.assertEqual(completed_output.quantity, 4)
         self.assertEqual(completed_output.status, StockStatus.OK)
         self.assertFalse(completed_output.is_building)
+
+        # Unique parameters do not block the split, and remain with the original item
+        self.assertEqual(output.parameters_map(), {'Asset ID': 'A-1'})
+        self.assertEqual(completed_output.parameters_map(), {})
 
     def test_complete_with_required_tests(self):
         """Test that build output completion is blocked if required tests have not passed."""
@@ -2779,6 +2802,9 @@ class BuildConsumeTest(BuildAPITest):
         from common.models import Parameter, ParameterTemplate
 
         template = ParameterTemplate.objects.create(name='Colour')
+        unique = ParameterTemplate.objects.create(
+            name='Asset ID', unique=ParameterTemplate.UniqueOptions.GLOBAL
+        )
 
         for idx, item in enumerate(self.stock_items):
             Parameter.objects.create(
@@ -2786,6 +2812,12 @@ class BuildConsumeTest(BuildAPITest):
                 model_type=StockItem.get_content_type(),
                 model_id=item.pk,
                 data=f'Colour {idx}',
+            )
+            Parameter.objects.create(
+                template=unique,
+                model_type=StockItem.get_content_type(),
+                model_id=item.pk,
+                data=f'ID {idx}',
             )
 
         self.allocate_stock()
@@ -2806,7 +2838,12 @@ class BuildConsumeTest(BuildAPITest):
             # Each consumed item receives the parameters of the item it was split from
             consumed = self.build.consumed_stock.get(parent=item)
             self.assertEqual(consumed.parameters_map(), {'Colour': f'Colour {idx}'})
-            self.assertEqual(item.parameters_map(), {'Colour': f'Colour {idx}'})
+
+            # Unique parameters do not block the build, and remain with the original item
+            self.assertEqual(
+                item.parameters_map(),
+                {'Colour': f'Colour {idx}', 'Asset ID': f'ID {idx}'},
+            )
 
     def test_consume_copies_test_results(self):
         """Test results are copied when a stock item is split on consumption.

@@ -595,16 +595,67 @@ class InvenTreeParameterMixin(
         self.parameters_list.all().delete()
         super().delete(*args, **kwargs)
 
+    @classmethod
+    def check_parameters_copyable(cls, instances: list) -> None:
+        """Check that the parameters of the provided instances can be copied.
+
+        A parameter which is linked to a template with a uniqueness requirement
+        cannot be copied, as the copy would have the same (duplicate) value.
+
+        Arguments:
+            instances: A list of instances of this model
+
+        Raises:
+            ValidationError: If any of the instances have 'unique' parameters
+        """
+        from common.models import Parameter, ParameterTemplate
+
+        if not instances:
+            return
+
+        names = list(
+            Parameter.objects
+            .filter(
+                model_type=ContentType.objects.get_for_model(cls),
+                model_id__in=[instance.pk for instance in instances],
+            )
+            .exclude(template__unique=ParameterTemplate.UniqueOptions.NONE)
+            .order_by('template__name')
+            .values_list('template__name', flat=True)
+            .distinct()
+        )
+
+        if names:
+            raise ValidationError({
+                'skip_unique_parameters': _(
+                    'Parameters which must be unique cannot be copied'
+                )
+                + ': '
+                + ', '.join(names)
+            })
+
     @transaction.atomic
-    def copy_parameters_from(self, other, clear=True, **kwargs):
+    def copy_parameters_from(
+        self, other, clear=True, skip_unique_parameters=False, **kwargs
+    ):
         """Copy all parameters from another model instance.
 
         Arguments:
             other: The other model instance to copy parameters from
             clear: If True, clear existing parameters before copying
+            skip_unique_parameters: If True, any 'unique' parameters are not copied.
+                Otherwise, 'unique' parameters prevent *any* parameters from being copied.
             **kwargs: Additional keyword arguments to pass to the Parameter constructor
+
+        Raises:
+            ValidationError: If the other instance has any 'unique' parameters
+                (unless skip_unique_parameters is set)
         """
         import common.models
+
+        # Check before any existing parameters are removed
+        if not skip_unique_parameters:
+            other.check_parameters_copyable([other])
 
         if clear:
             self.parameters_list.all().delete()
@@ -613,8 +664,6 @@ class InvenTreeParameterMixin(
 
         content_type = ContentType.objects.get_for_model(self.__class__)
 
-        # Skip any parameters which are linked to a template with a uniqueness requirement,
-        # as copying these values would create conflicting (duplicate) values
         copyable_parameters = [
             parameter
             for parameter in other.parameters.all().select_related('template')
@@ -650,8 +699,9 @@ class InvenTreeParameterMixin(
 
         The number of database queries does not depend on the number of items.
 
-        As per copy_parameters_from(), any parameters which are linked to a template
-        with a uniqueness requirement are not copied.
+        Any parameters which are linked to a template with a uniqueness requirement
+        are not copied, and remain with the source instance. To prevent the operation
+        instead, call check_parameters_copyable() against the source instances first.
         """
         from audit.helpers import copy_related_cache, record_created
         from common.models import Parameter, ParameterTemplate

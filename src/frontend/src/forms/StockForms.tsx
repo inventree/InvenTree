@@ -360,6 +360,7 @@ export function useStockFields({
           originalId: duplicateStockItem.pk,
           extraFields: {
             copy_parameters: { value: true },
+            skip_unique_parameters: {},
             copy_notes: { value: true },
             copy_tests: {
               value: false,
@@ -473,6 +474,7 @@ export function useStockItemInstallFields({
         }
       },
       quantity: {},
+      skip_unique_parameters: {},
       note: {}
     };
   }, [globalSettings, selectedPart, stockItem]);
@@ -505,7 +507,8 @@ export function useStockItemSerializeFields({
         placeholder: serialGenerator.result && `${serialGenerator.result}+`,
         placeholderAutofill: true
       },
-      destination: {}
+      destination: {},
+      skip_unique_parameters: {}
     };
   }, [serialGenerator.result]);
 }
@@ -1542,6 +1545,7 @@ function stockTransferFields(
         structural: false
       }
     },
+    skip_unique_parameters: {},
     notes: {}
   };
   return fields;
@@ -1596,6 +1600,7 @@ function stockReturnFields(items: any[]): ApiFormFieldSet {
       description: t`Merge returned items into existing stock items if possible`,
       value: false
     },
+    skip_unique_parameters: {},
     notes: {
       field_type: 'string',
       label: t`Notes`,

@@ -1387,9 +1387,18 @@ class StockSplitParameterTest(StockTestBase):
 
     def test_split(self):
         """Parameters are copied when a stock item is split."""
-        child = self.item.splitStock(10, None, self.user)
+        # Parameters with a uniqueness requirement prevent the item from being split
+        with self.assertRaises(ValidationError) as err:
+            self.item.splitStock(10, None, self.user)
 
-        # Parameters with a uniqueness requirement are not copied
+        self.assertIn('Asset ID', str(err.exception))
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.quantity, 100)
+        self.assertFalse(StockItem.objects.filter(parent=self.item).exists())
+
+        child = self.item.splitStock(10, None, self.user, skip_unique_parameters=True)
+
+        # Parameters with a uniqueness requirement remain with the original item
         self.assertEqual(child.parameters_map(), self.EXPECTED)
         self.assertEqual(self.item.parameters_list.count(), 3)
 
@@ -1403,15 +1412,55 @@ class StockSplitParameterTest(StockTestBase):
 
     def test_partial_move(self):
         """Parameters are copied when part of a stock item is moved."""
-        self.assertTrue(self.item.move(self.bathroom, None, self.user, quantity=10))
+        with self.assertRaises(ValidationError):
+            self.item.move(self.bathroom, None, self.user, quantity=10)
+
+        self.assertTrue(
+            self.item.move(
+                self.bathroom, None, self.user, quantity=10, skip_unique_parameters=True
+            )
+        )
 
         child = StockItem.objects.get(parent=self.item)
         self.assertEqual(child.location, self.bathroom)
         self.assertEqual(child.parameters_map(), self.EXPECTED)
 
+        # Moving the entire item does not split it, so all parameters are retained
+        self.assertTrue(self.item.move(self.bathroom, None, self.user))
+        self.assertEqual(self.item.parameters_list.count(), 3)
+
+    def test_assign_and_return(self):
+        """Unique parameters are checked for partial customer assignment and return."""
+        customer = Company.objects.create(name='Customer', is_customer=True)
+
+        with self.assertRaises(ValidationError):
+            self.item.allocateToCustomer(customer, quantity=10, user=self.user)
+
+        child = self.item.allocateToCustomer(
+            customer, quantity=10, user=self.user, skip_unique_parameters=True
+        )
+        self.assertEqual(child.parameters_map(), self.EXPECTED)
+
+        # The entire item can be assigned, as it is not split
+        self.item.allocateToCustomer(customer, user=self.user)
+        self.assertEqual(self.item.parameters_list.count(), 3)
+
     def test_serialize(self):
         """Parameters are copied to each new item when serializing stock."""
-        items = self.item.serializeStock(3, ['1', '2', '3'], self.user)
+        # Parameters with a uniqueness requirement prevent the item from being serialized
+        with self.assertRaises(ValidationError) as err:
+            self.item.serializeStock(3, ['1', '2', '3'], self.user)
+
+        self.assertIn('Asset ID', str(err.exception))
+
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.quantity, 100)
+        self.assertEqual(self.item.parameters_list.count(), 3)
+        self.assertFalse(StockItem.objects.filter(parent=self.item).exists())
+
+        items = self.item.serializeStock(
+            3, ['1', '2', '3'], self.user, skip_unique_parameters=True
+        )
 
         self.assertEqual(len(items), 3)
 

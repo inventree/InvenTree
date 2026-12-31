@@ -1642,7 +1642,13 @@ class StockItem(
 
     @transaction.atomic
     def allocateToCustomer(
-        self, customer, quantity=None, order=None, user=None, notes=None
+        self,
+        customer,
+        quantity=None,
+        order=None,
+        user=None,
+        notes=None,
+        skip_unique_parameters=False,
     ):
         """Allocate a StockItem to a customer.
 
@@ -1656,6 +1662,7 @@ class StockItem(
             order: SalesOrder reference
             user: User that performed the action
             notes: Notes field
+            skip_unique_parameters: Refer to splitStock (only applies to a partial quantity)
         """
         # Lock the database row, so concurrent adjustments are serialized
         if not self.lock_quantity():
@@ -1674,7 +1681,9 @@ class StockItem(
         if quantity >= self.quantity:
             item = self
         else:
-            item = self.splitStock(quantity, None, user)
+            item = self.splitStock(
+                quantity, None, user, skip_unique_parameters=skip_unique_parameters
+            )
 
         code = StockHistoryCode.SENT_TO_CUSTOMER
         deltas = {'quantity': float(quantity)}
@@ -1742,6 +1751,9 @@ class StockItem(
             user: The user performing the action
             quantity: If specified, the quantity to return to stock (default is the full quantity)
             merge: If True, attempt to merge this stock item back into the parent stock item
+
+        Keyword Arguments:
+            skip_unique_parameters: Refer to splitStock (only applies to a partial quantity)
         """
         notes = kwargs.get('notes', '')
 
@@ -1763,7 +1775,12 @@ class StockItem(
 
             if quantity < self.quantity:
                 # Split the stock item
-                item = self.splitStock(quantity, None, user)
+                item = self.splitStock(
+                    quantity,
+                    None,
+                    user,
+                    skip_unique_parameters=kwargs.get('skip_unique_parameters', False),
+                )
 
         tracking_info = {
             'quantity': float(quantity)
@@ -2084,7 +2101,15 @@ class StockItem(
         return self.installed_parts.count()
 
     @transaction.atomic
-    def installStockItem(self, other_item, quantity, user, notes, build=None):
+    def installStockItem(
+        self,
+        other_item,
+        quantity,
+        user,
+        notes,
+        build=None,
+        skip_unique_parameters=False,
+    ):
         """Install another stock item into this stock item.
 
         Args:
@@ -2093,6 +2118,7 @@ class StockItem(
             user: The user performing the operation
             notes: Any notes associated with the operation
             build: The BuildOrder to associate with the operation (optional)
+            skip_unique_parameters: Refer to splitStock (only applies to a partial quantity)
         """
         # Lock the database row, so concurrent adjustments are serialized
         if not other_item.lock_quantity():
@@ -2111,7 +2137,9 @@ class StockItem(
         quantity = min(quantity, other_item.quantity)
 
         # If the quantity is less than the stock item, split the stock!
-        stock_item = other_item.splitStock(quantity, None, user)
+        stock_item = other_item.splitStock(
+            quantity, None, user, skip_unique_parameters=skip_unique_parameters
+        )
 
         if stock_item is None:
             stock_item = other_item
@@ -2657,12 +2685,14 @@ class StockItem(
         user: User | None = None,
         notes: str | None = '',
         location: StockLocation | None = None,
+        skip_unique_parameters: bool = False,
     ):
         """Split this stock item into unique serial numbers.
 
         - Quantity can be less than or equal to the quantity of the stock item
         - Number of serial numbers must match the quantity
         - Provided serial numbers must not already be in use
+        - The stock item must not have any 'unique' parameters, unless these are skipped
 
         Arguments:
             quantity: Number of items to serialize (integer)
@@ -2670,6 +2700,8 @@ class StockItem(
             user: User object associated with action
             notes: Optional notes for tracking
             location: If specified, serialized items will be placed in the given location
+            skip_unique_parameters: If True, 'unique' parameters are not copied to the new items.
+                Otherwise, any 'unique' parameters prevent the item from being serialized.
 
         Returns:
             List of newly created StockItem objects, each with a unique serial number.
@@ -2710,6 +2742,10 @@ class StockItem(
             raise ValidationError({
                 'quantity': _('Quantity does not match serial numbers')
             })
+
+        # Parameters are copied to each new item, which is not possible for 'unique' parameters
+        if not skip_unique_parameters:
+            self.check_parameters_copyable([self])
 
         # Test if each of the serial numbers are valid
         existing = self.part.find_conflicting_serial_numbers(serials)
@@ -3243,6 +3279,8 @@ class StockItem(
             record_tracking: If False, skip tracking entries (for merge-on-transfer)
             split_transfer_deltas: Optional dict to receive split tracking deltas
             copy_test_results: If True, copy test results from this item to the new one (default = True)
+            skip_unique_parameters: If True, 'unique' parameters are not copied, and remain with this item.
+                Otherwise, any 'unique' parameters prevent the item from being split (default = False)
 
         Returns:
             The new StockItem object, or None if no split occurred (e.g. invalid
@@ -3288,6 +3326,10 @@ class StockItem(
         # Also doesn't make sense to split the full amount
         if quantity >= self.quantity:
             return None
+
+        # Parameters are copied to the new item, which is not possible for 'unique' parameters
+        if not kwargs.get('skip_unique_parameters'):
+            self.check_parameters_copyable([self])
 
         # Create a new StockItem object, duplicating relevant fields
         # Nullify the PK so a new record is created
@@ -3462,6 +3504,7 @@ class StockItem(
             batch: If provided, override the batch (default = existing batch)
             status: If provided, override the status (default = existing status)
             packaging: If provided, override the packaging (default = existing packaging)
+            skip_unique_parameters: Refer to splitStock (only applies to a partial move)
         """
         current_location = self.location
 

@@ -192,6 +192,8 @@ This opens the following dialog, where you can adjust the parameters of the new 
 
 {{ image("purchasing/po_duplicate_2.png", "Duplicate Purchase Order") }}
 
+If the order has any [parameters which must be unique](../concepts/parameters.md#copying-caveats), select the *Skip Unique Parameters* option, or disable the *Copy Parameters* option. Otherwise, the order cannot be duplicated.
+
 A new purchase order is then created based on the currently selected order:
 
 {{ image("purchasing/po_duplicate_3.png", "Duplicate Purchase Order") }}

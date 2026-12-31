@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking Changes
 
+- [#11459](https://github.com/inventree/InvenTree/pull/11459) An object which has a parameter with a uniqueness requirement can no longer be duplicated while the `copy_parameters` option is enabled (which is the default for API requests). Previously, unique parameters were silently skipped. Set the new `skip_unique_parameters` option to `true` to copy all other parameters, or set `copy_parameters` to `false` to duplicate the object without its parameters. This applies to all object types which support parameters, and to plugins which call `copy_parameters_from`.
+
 ### Added
 
 - [#11459](https://github.com/inventree/InvenTree/pull/11459) adds parameter support for the StockItem model

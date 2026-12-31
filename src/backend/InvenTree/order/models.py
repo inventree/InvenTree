@@ -3869,7 +3869,10 @@ class ReturnOrder(ReturnOrderFeatureMixin, AuditedOrderMixin, TotalPriceMixin, O
 
         if not stock_item.serialized and line.quantity < stock_item.quantity:
             # Split the stock item if we are returning less than the full quantity
-            stock_item = stock_item.splitStock(line.quantity, user=user)
+            # Any 'unique' parameters remain with the original stock item
+            stock_item = stock_item.splitStock(
+                line.quantity, user=user, skip_unique_parameters=True
+            )
 
             # Update the line item to point to the *new* stock item
             line.item = stock_item
@@ -4687,11 +4690,13 @@ class TransferOrderAllocation(TransferOrderFeatureMixin, models.Model):
                     _('Failed to consume stock item against transfer order')
                 )
         elif transfer_quantity < self.item.quantity:
+            # Any 'unique' parameters remain with the original stock item
             new_item = self.item.splitStock(
                 quantity=transfer_quantity,
                 location=order.destination,
                 user=user,
                 transferorder=order,
+                skip_unique_parameters=True,
             )
 
             if new_item is None:
