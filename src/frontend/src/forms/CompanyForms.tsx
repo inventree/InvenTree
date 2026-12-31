@@ -180,6 +180,9 @@ export function companyFields({
     website: {
       icon: <IconGlobe />
     },
+    link: {
+      icon: <IconLink />
+    },
     currency: {
       icon: <IconCurrencyDollar />
     },

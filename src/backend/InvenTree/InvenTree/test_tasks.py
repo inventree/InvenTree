@@ -1177,8 +1177,8 @@ class TaskBatchTests(TestCase):
         self.assertEqual(OrmQ.objects.count(), 1)
         self.assertEqual(calls, ['ran'])
 
-    def test_batched_calls_skip_duplicate_check(self):
-        """Unlike individual offload_task() calls, batched calls are never deduplicated."""
+    def test_batched_calls_deduplicated(self):
+        """Identical calls made within a batch are only queued once."""
         with self.captureOnCommitCallbacks(execute=True):
             with transaction.atomic(), InvenTree.tasks.batch_offload_tasks():
                 for _ in range(3):
@@ -1190,6 +1190,74 @@ class TaskBatchTests(TestCase):
                         force_async=True,
                     )
 
-        # All 3 identical calls were queued, unlike the non-batched dedup behavior
-        # exercised in InvenTreeTaskTests.test_duplicate_tasks
+                # Different arguments - not a duplicate
+                InvenTree.tasks.offload_task(
+                    'dummy_module.dummy_function_dup',
+                    1,
+                    2,
+                    animal='dog',
+                    force_async=True,
+                )
+
+                # Different group - not a duplicate
+                InvenTree.tasks.offload_task(
+                    'dummy_module.dummy_function_dup',
+                    1,
+                    2,
+                    animal='cat',
+                    force_async=True,
+                    group='other',
+                )
+
         self.assertEqual(OrmQ.objects.count(), 3)
+
+        animals = sorted(
+            (task.group(), task.kwargs()['animal']) for task in OrmQ.objects.all()
+        )
+        self.assertEqual(
+            animals, [('inventree', 'cat'), ('inventree', 'dog'), ('other', 'cat')]
+        )
+
+    def test_batched_calls_no_duplicate_check(self):
+        """Identical batched calls are all queued if check_duplicates=False."""
+        with self.captureOnCommitCallbacks(execute=True):
+            with transaction.atomic(), InvenTree.tasks.batch_offload_tasks():
+                for _ in range(3):
+                    InvenTree.tasks.offload_task(
+                        'dummy_module.dummy_function_dup',
+                        1,
+                        force_async=True,
+                        check_duplicates=False,
+                    )
+
+        self.assertEqual(OrmQ.objects.count(), 3)
+
+    def test_batched_calls_ignore_duplicate_kwargs(self):
+        """Batched calls respect ignore_duplicate_kwargs - the first call is kept."""
+        with self.captureOnCommitCallbacks(execute=True):
+            with transaction.atomic(), InvenTree.tasks.batch_offload_tasks():
+                for idx in range(3):
+                    InvenTree.tasks.offload_task(
+                        'dummy_module.dummy_function_dup',
+                        1,
+                        stamp=idx,
+                        force_async=True,
+                        ignore_duplicate_kwargs=['stamp'],
+                    )
+
+        self.assertEqual(OrmQ.objects.count(), 1)
+        self.assertEqual(OrmQ.objects.first().kwargs(), {'stamp': 0})
+
+    def test_batch_flush_resets_duplicates(self):
+        """A task deduplicated in one flushed batch can be queued again by the next batch."""
+        for _ in range(2):
+            with self.captureOnCommitCallbacks(execute=True):
+                with transaction.atomic(), InvenTree.tasks.batch_offload_tasks():
+                    InvenTree.tasks.offload_task(
+                        'dummy_module.dummy_function_dup', 1, force_async=True
+                    )
+                    InvenTree.tasks.offload_task(
+                        'dummy_module.dummy_function_dup', 1, force_async=True
+                    )
+
+        self.assertEqual(OrmQ.objects.count(), 2)

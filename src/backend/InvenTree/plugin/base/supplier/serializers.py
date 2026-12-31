@@ -6,6 +6,7 @@ from rest_framework import serializers
 
 import part.models as part_models
 from part.serializers import PartSerializer
+from plugin.serializers import PluginConfigSerializer
 
 
 class SupplierListSerializer(serializers.Serializer):
@@ -113,3 +114,11 @@ class ImportResultSerializer(serializers.Serializer):
     def get_pricing(self, value: Any) -> list[tuple[float, str]]:
         """Return the pricing data as a dictionary."""
         return value['pricing']
+
+
+class SupplierPartUpdateInfoSerializer(serializers.Serializer):
+    """Whether a supplier part can be updated from its supplier."""
+
+    supplier_part = serializers.IntegerField(read_only=True)
+    can_update = serializers.BooleanField(read_only=True)
+    plugins = PluginConfigSerializer(many=True, read_only=True)
