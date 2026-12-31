@@ -1110,6 +1110,23 @@ class TestSerialNumberExtraction(TestCase):
         self.assertEqual(len(sn), 4)
         self.assertEqual(sn, ['5', '6', '7', '8'])
 
+    def test_empty_serial_groups(self):
+        """Ignore empty groups when counting supplied serial numbers."""
+        e = helpers.extract_serial_numbers
+
+        for value in ('101,', ',101'):
+            with (
+                self.subTest(value=value),
+                self.assertRaisesRegex(ValidationError, 'must match quantity'),
+            ):
+                e(value, 2)
+
+        with self.assertRaisesRegex(ValidationError, 'No serial numbers found'):
+            e(',', 2)
+
+        self.assertEqual(e('1-2,', 2), ['1', '2'])
+        self.assertEqual(e('101,102,', 2), ['101', '102'])
+
     def test_failures(self):
         """Test wrong serial numbers."""
         e = helpers.extract_serial_numbers
