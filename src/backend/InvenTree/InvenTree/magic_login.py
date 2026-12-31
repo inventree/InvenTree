@@ -96,12 +96,25 @@ class GetSimpleLoginView(GenericAPIView):
         send_simple_login_email(user, link)
 
     def get_user(self, email):
-        """Find the user with this email address."""
+        """Find the user with this email address.
+
+        If multiple users share the address, only the user who has verified it is returned.
+        """
         try:
             return User.objects.get(email=email)
         except User.DoesNotExist:
             return None
         except User.MultipleObjectsReturned:
+            # Note: allauth ensures that an address can only be verified by a single user
+            verified = User.objects.filter(
+                email=email,
+                emailaddress__email__iexact=email,
+                emailaddress__verified=True,
+            ).distinct()
+
+            if len(verified) == 1:
+                return verified[0]
+
             logger.warning('Multiple users found with email: %s', email)
             return None
 
