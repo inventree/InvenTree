@@ -5,6 +5,7 @@ import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelType } from '@lib/enums/ModelType';
 import { TagsList } from '@lib/index';
 
+import { AttachmentDetailsTable } from '../../components/details/AttachmentDetailsTable';
 import {
   type DetailsField,
   DetailsTable
@@ -169,6 +170,12 @@ export function TransferOrderDetailsPanel({
         { fields: br, item: instance },
         parametersTable
       ]}
+      extra={
+        <AttachmentDetailsTable
+          model_type={ModelType.transferorder}
+          model_id={instance.pk}
+        />
+      }
     >
       <Stack gap='xs'>
         <Grid grow>
