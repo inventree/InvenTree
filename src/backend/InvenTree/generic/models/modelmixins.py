@@ -1030,6 +1030,30 @@ class InvenTreeAttachmentMixin(ModelFeatureMixin, InvenTreePermissionCheckMixin)
         model_type = self.__class__.__name__.lower()
         return Attachment.objects.filter(model_type=model_type)
 
+    def move_attachments_from(self, other_items: list) -> None:
+        """Move all attachments from other instances (of the same model) to this instance.
+
+        Uploaded files are not moved within the storage backend, only the link to the
+        associated instance is updated. So, this is safe if the transaction is reverted.
+
+        Arguments:
+            other_items: The instances to move attachments from
+        """
+        from audit.helpers import audited_bulk_update
+        from common.models import Attachment
+
+        attachments = list(
+            self.attachments_for_model().filter(
+                model_id__in=[item.pk for item in other_items if item.pk != self.pk]
+            )
+        )
+
+        for attachment in attachments:
+            attachment.model_id = self.pk
+
+        if attachments:
+            audited_bulk_update(Attachment, attachments, ['model_id'])
+
     def create_attachment(self, attachment=None, link=None, comment='', **kwargs):
         """Create an attachment / link for this model."""
         from common.models import Attachment

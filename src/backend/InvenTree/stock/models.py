@@ -1833,7 +1833,12 @@ class StockItem(
             and item.location == self.parent.location
         ):
             self.parent.merge_stock_items(
-                {item}, user=user, location=location, notes=notes
+                {item},
+                user=user,
+                location=location,
+                notes=notes,
+                # If only part of this item is returned, this item retains the test results
+                discard_test_results=item is not self,
             )
         else:
             item.save(add_note=False)
@@ -3045,13 +3050,66 @@ class StockItem(
         if parameters:
             audited_bulk_update(common.models.Parameter, parameters, ['model_id'])
 
-    def find_merge_target(self, location, status=None):
+    def check_discarded_test_results(self, other_items) -> None:
+        """Check that merging other items into this one would not discard any test results.
+
+        Test results are not transferred when stock items are merged,
+        so any results recorded against the other items are deleted with those items.
+
+        Results which are identical to a result recorded against this item are ignored,
+        e.g. where the results were copied when a stock item was split.
+
+        Arguments:
+            other_items: The StockItem instances which would be merged into this item
+
+        Raises:
+            ValidationError: If any test results would be discarded
+        """
+        results = list(
+            StockItemTestResult.objects.filter(
+                stock_item__in=[self.pk, *(item.pk for item in other_items)]
+            ).select_related('template')
+        )
+
+        if all(result.stock_item_id == self.pk for result in results):
+            return
+
+        fields = [
+            field.attname
+            for field in StockItemTestResult._meta.concrete_fields
+            if field.name not in ['id', 'stock_item', 'metadata']
+        ]
+
+        def key(result):
+            """Return the recorded data for the provided test result."""
+            return tuple(str(getattr(result, field)) for field in fields)
+
+        retained = {
+            key(result) for result in results if result.stock_item_id == self.pk
+        }
+
+        discarded = {
+            result.test_name
+            for result in results
+            if result.stock_item_id != self.pk and key(result) not in retained
+        }
+
+        if discarded:
+            raise ValidationError({
+                'discard_test_results': _('Test results would be discarded')
+                + ': '
+                + ', '.join(sorted(discarded))
+            })
+
+    def find_merge_target(self, location, status=None, discard_test_results=False):
         """Find an existing stock item at location that can absorb this item.
 
         Arguments:
             location: The destination StockLocation
             status: Optional status which will be applied to this item as part of the move.
                 If provided, the merge target must match this status (rather than the current status)
+            discard_test_results: If True, ignore any test results recorded against this item.
+                Otherwise, this item can only be merged if no test results would be discarded
         """
         if location is None:
             return None
@@ -3088,9 +3146,19 @@ class StockItem(
         else:
             search_order = candidates
 
+        check_test_results = not discard_test_results and self.test_results.exists()
+
         for target in search_order:
-            if target.can_merge(other=incoming, raise_error=False):
-                return target
+            if not target.can_merge(other=incoming, raise_error=False):
+                continue
+
+            if check_test_results:
+                try:
+                    target.check_discarded_test_results([self])
+                except ValidationError:
+                    continue
+
+            return target
 
         return None
 
@@ -3104,10 +3172,14 @@ class StockItem(
         - Tracking history for the *other* item is deleted
         - Any allocations (build order, sales order) are moved to this StockItem
         - Any parameters which this StockItem does not have are moved to this StockItem
+        - Any attachments are moved to this StockItem
 
         If the items have conflicting parameters, the merge is refused,
         unless 'allow_mismatched_parameters' is set. In that case, this StockItem retains
         its own values, and the conflicting values are lost with the deleted items.
+
+        If any test results recorded against the other items would be lost, the merge is
+        refused, unless 'discard_test_results' is set.
         """
         if isinstance(other_items, StockItem):
             other_items = [other_items]
@@ -3184,8 +3256,22 @@ class StockItem(
                 )
                 return
 
+        if not kwargs.get('discard_test_results'):
+            try:
+                self.check_discarded_test_results(other_items)
+            except ValidationError:
+                if raise_error:
+                    raise
+
+                logger.warning(
+                    'Stock items could not be merged into <%s> - test results would be discarded',
+                    self.pk,
+                )
+                return
+
         # Must be performed before the other items are deleted
         self._merge_parameters_from(other_items)
+        self.move_attachments_from(other_items)
 
         merged_quantity = Decimal(0)
 

@@ -67,6 +67,7 @@ Multiple results can be uploaded against the same test name. In cases where mult
 ### Test Results Across Stock Items
 
 - When a stock item is split (for example, when part of the quantity is moved to a new location), or serialized into individual items, any existing test results are copied to the new stock items.
+- When stock items are [merged](./adjust.md#merge-stock), only the test results of the item which the others are merged *into* are kept. By default, stock items cannot be merged if the test results of the other items [would be lost](./adjust.md#merging-test-results).
 - Test results for any stock items [installed](./tracking.md#installed-stock-items) inside a stock item can be displayed in its test result table, using the *Include Installed* filter. In [test reports](../report/report.md), results from installed items can also be included - a result recorded against the stock item itself always takes priority over a result (for the same test) from an installed item.
 
 ### Recording a Passing Result

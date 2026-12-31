@@ -1861,7 +1861,8 @@ function stockMergeFields(items: any[]): ApiFormFieldSet {
     notes: {},
     allow_mismatched_suppliers: {},
     allow_mismatched_status: {},
-    allow_mismatched_parameters: {}
+    allow_mismatched_parameters: {},
+    discard_test_results: {}
   };
 
   return fields;

@@ -1840,6 +1840,7 @@ class StockMergeSerializer(serializers.Serializer):
             'allow_mismatched_suppliers',
             'allow_mismatched_status',
             'allow_mismatched_parameters',
+            'discard_test_results',
         ]
 
     items = StockMergeItemSerializer(many=True, required=True)
@@ -1878,6 +1879,15 @@ class StockMergeSerializer(serializers.Serializer):
         label=_('Allow mismatched parameters'),
         help_text=_(
             'Allow stock items with conflicting parameters to be merged (conflicting values from the merged items are lost)'
+        ),
+    )
+
+    discard_test_results = serializers.BooleanField(
+        required=False,
+        default=False,
+        label=_('Discard test results'),
+        help_text=_(
+            'Allow stock items with test results to be merged (test results from the merged items are lost)'
         ),
     )
 
@@ -1925,6 +1935,11 @@ class StockMergeSerializer(serializers.Serializer):
         if not data.get('allow_mismatched_parameters', False):
             StockItem.check_parameter_conflicts([element['item'] for element in items])
 
+        if not data.get('discard_test_results', False):
+            base_item.check_discarded_test_results([
+                element['item'] for element in items[1:]
+            ])
+
         return data
 
     def save(self):
@@ -1950,6 +1965,7 @@ class StockMergeSerializer(serializers.Serializer):
             allow_mismatched_suppliers=data.get('allow_mismatched_suppliers', False),
             allow_mismatched_status=data.get('allow_mismatched_status', False),
             allow_mismatched_parameters=data.get('allow_mismatched_parameters', False),
+            discard_test_results=data.get('discard_test_results', False),
             user=user,
             location=data['location'],
             notes=data.get('notes', None),
@@ -2467,8 +2483,14 @@ class StockTransferSerializer(StockSplitSerializer):
                         kwargs[field_name] = field_value
 
                 if merge:
+                    # If only part of the item is transferred,
+                    # any test results are retained by the original item
+                    partial = quantity < stock_item.quantity
+
                     target = stock_item.find_merge_target(
-                        location, status=kwargs.get('status')
+                        location,
+                        status=kwargs.get('status'),
+                        discard_test_results=partial,
                     )
 
                     if target:
@@ -2476,10 +2498,11 @@ class StockTransferSerializer(StockSplitSerializer):
                             'location': location,
                             'notes': notes,
                             'user': request.user,
+                            'discard_test_results': partial,
                             **kwargs,
                         }
 
-                        if quantity < stock_item.quantity:
+                        if partial:
                             transfer_deltas = {}
 
                             piece = stock_item.splitStock(

@@ -7,6 +7,8 @@ from unittest.mock import patch
 
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 from django.db import connection
 from django.db.models import Model
 from django.test.utils import CaptureQueriesContext, override_settings
@@ -6216,6 +6218,227 @@ class StockMergeTest(StockAPITestCase):
         # If overridden, the first item takes precedence
         self.merge(allow_mismatched_parameters=True)
         self.assertEqual(self.item_1.parameters_map(), {'Colour': 'Blue'})
+
+    def add_test_result(self, item, name, value):
+        """Record a test result against the provided stock item."""
+        part.models.Part.objects.filter(pk=item.part.pk).update(testable=True)
+        item.part.refresh_from_db()
+        item.add_test_result(test_name=name, value=value)
+
+    def test_merge_test_results(self):
+        """Test results which would be lost block the merge, unless overridden."""
+        # Results recorded against the first item are retained, so do not block the merge
+        self.add_test_result(self.item_1, 'Voltage', '5V')
+        self.add_test_result(self.item_3, 'Current', '1A')
+
+        for options in [{}, {'discard_test_results': False}]:
+            data = self.merge(expected_code=400, **options)
+            self.assertIn('Current', str(data['discard_test_results']))
+            self.assertNotIn('Voltage', str(data['discard_test_results']))
+
+        # Nothing has changed
+        self.item_1.refresh_from_db()
+        self.assertEqual(self.item_1.quantity, 100)
+        self.assertEqual(self.item_3.test_results.count(), 1)
+
+        self.merge(discard_test_results=True)
+
+        self.item_1.refresh_from_db()
+        self.assertEqual(self.item_1.quantity, 250)
+        self.assertEqual(self.item_1.test_results.get().value, '5V')
+        self.assertFalse(StockItem.objects.filter(pk=self.item_3.pk).exists())
+
+    def test_merge_target_test_results(self):
+        """Test results recorded against the first item do not block the merge."""
+        self.add_test_result(self.item_1, 'Voltage', '5V')
+        self.merge()
+        self.assertEqual(self.item_1.test_results.count(), 1)
+
+    def test_merge_identical_test_results(self):
+        """Test results which were copied from the target item do not block the merge."""
+        self.add_test_result(self.item_1, 'Voltage', '5V')
+        child = self.item_1.splitStock(10, None, self.user)
+        self.assertEqual(child.test_results.count(), 1)
+
+        payload = {
+            'items': [{'item': self.item_1.pk}, {'item': child.pk}],
+            'location': 1,
+        }
+
+        # A further result, for the same test, has been recorded against the child item
+        self.add_test_result(child, 'Voltage', '4V')
+        data = self.post(self.URL, payload, expected_code=400).data
+        self.assertIn('Voltage', str(data['discard_test_results']))
+
+        child.test_results.filter(value='4V').delete()
+        self.post(self.URL, payload, expected_code=201)
+
+        self.item_1.refresh_from_db()
+        self.assertEqual(self.item_1.quantity, 100)
+        self.assertEqual(self.item_1.test_results.count(), 1)
+
+    def test_transfer_merge_test_results(self):
+        """Test results are never discarded when merging stock on transfer."""
+        target = StockItem.objects.create(
+            part=self.part, supplier_part=self.sp_1, quantity=5, location=self.loc
+        )
+        self.add_test_result(self.item_1, 'Voltage', '5V')
+
+        def transfer(quantity):
+            self.post(
+                reverse('api-stock-transfer'),
+                {
+                    'items': [
+                        {'pk': self.item_1.pk, 'quantity': quantity, 'merge': True}
+                    ],
+                    'location': self.loc.pk,
+                },
+                expected_code=201,
+            )
+            self.item_1.refresh_from_db()
+            target.refresh_from_db()
+            self.assertEqual(self.item_1.test_results.count(), 1)
+            self.assertEqual(target.test_results.count(), 0)
+
+        # A partial quantity is merged, as the original item retains the test result
+        transfer(40)
+        self.assertEqual(self.item_1.quantity, 60)
+        self.assertEqual(target.quantity, 45)
+
+        # The entire item is not merged, as the test result would be lost
+        transfer(60)
+        self.assertEqual(self.item_1.quantity, 60)
+        self.assertEqual(self.item_1.location, self.loc)
+        self.assertEqual(target.quantity, 45)
+
+    def test_return_merge_test_results(self):
+        """Test results are never discarded when merging stock on return."""
+        self.item_1.location = self.loc
+        self.item_1.save()
+
+        customer = company.models.Company.objects.filter(is_customer=True).first()
+        child = self.item_1.allocateToCustomer(customer, quantity=30, user=self.user)
+        self.add_test_result(child, 'Voltage', '5V')
+
+        # A partial quantity is merged, as the child item retains the test result
+        child.return_to_stock(self.loc, user=self.user, quantity=10, merge=True)
+        self.item_1.refresh_from_db()
+        child.refresh_from_db()
+        self.assertEqual(self.item_1.quantity, 80)
+        self.assertEqual(child.quantity, 20)
+        self.assertEqual(child.test_results.count(), 1)
+
+        # The entire item is returned, but not merged
+        child.return_to_stock(self.loc, user=self.user, merge=True)
+        self.item_1.refresh_from_db()
+        child.refresh_from_db()
+        self.assertEqual(self.item_1.quantity, 80)
+        self.assertEqual(child.location, self.loc)
+        self.assertIsNone(child.customer)
+        self.assertEqual(child.test_results.count(), 1)
+
+    def test_merge_attachments(self):
+        """All attachments are moved to the target item."""
+        from audit.models import AuditLogEntry
+
+        for item in [self.item_1, self.item_2, self.item_3]:
+            item.create_attachment(
+                # Each item has a file with the same name
+                attachment=ContentFile(f'File {item.pk}'.encode(), name='report.txt'),
+                comment=f'File {item.pk}',
+            )
+
+        self.item_2.create_attachment(link='https://example.com', comment='Link')
+
+        expected = {
+            attachment.pk: (attachment.comment, attachment.attachment.name)
+            for item in [self.item_1, self.item_2, self.item_3]
+            for attachment in item.attachments
+        }
+        self.assertEqual(len(expected), 4)
+
+        self.merge()
+
+        self.assertFalse(
+            StockItem.objects.filter(pk__in=[self.item_2.pk, self.item_3.pk]).exists()
+        )
+
+        # The existing attachments are retained, and now linked to the target item
+        attachments = list(self.item_1.attachments)
+        self.assertEqual(
+            {a.pk: (a.comment, a.attachment.name) for a in attachments}, expected
+        )
+
+        # The uploaded files have not been deleted, or mixed up
+        for attachment in attachments:
+            if attachment.attachment:
+                with default_storage.open(attachment.attachment.name) as f:
+                    self.assertEqual(f.read().decode(), attachment.comment)
+
+            # Each attachment is available via the API
+            data = self.get(
+                reverse('api-attachment-detail', kwargs={'pk': attachment.pk})
+            ).data
+            self.assertEqual(data['model_id'], self.item_1.pk)
+
+        # Moving the attachment is recorded in the audit log
+        moved = next(a for a in attachments if a.comment == 'Link')
+        entry = AuditLogEntry.objects.get_for_object(moved).first()
+        self.assertEqual(entry.changes['model_id'], [self.item_2.pk, self.item_1.pk])
+
+    def test_merge_blocked_attachments(self):
+        """Attachments are not moved if the merge is blocked."""
+        self.add_parameters(self.item_1, Colour='Red')
+        self.add_parameters(self.item_2, Colour='Blue')
+        self.item_2.create_attachment(link='https://example.com')
+
+        self.merge(expected_code=400)
+        self.item_1.merge_stock_items(
+            [self.item_2], user=self.user, allow_mismatched_suppliers=True
+        )
+
+        self.assertEqual(self.item_1.attachments.count(), 0)
+        self.assertEqual(self.item_2.attachments.count(), 1)
+
+    def test_transfer_merge_attachments(self):
+        """Attachments are moved only if the entire item is merged on transfer."""
+        target = StockItem.objects.create(
+            part=self.part, supplier_part=self.sp_1, quantity=5, location=self.loc
+        )
+        self.item_1.create_attachment(link='https://example.com')
+
+        # (quantity, expected attachments: source, target)
+        for quantity, n_source, n_target in [(40, 1, 0), (60, 0, 1)]:
+            self.post(
+                reverse('api-stock-transfer'),
+                {
+                    'items': [
+                        {'pk': self.item_1.pk, 'quantity': quantity, 'merge': True}
+                    ],
+                    'location': self.loc.pk,
+                },
+                expected_code=201,
+            )
+            self.assertEqual(self.item_1.attachments.count(), n_source)
+            self.assertEqual(target.attachments.count(), n_target)
+
+        target.refresh_from_db()
+        self.assertEqual(target.quantity, 105)
+        self.assertFalse(StockItem.objects.filter(pk=self.item_1.pk).exists())
+
+    def test_return_merge_attachments(self):
+        """Attachments are moved when stock is merged on return."""
+        self.item_1.location = self.loc
+        self.item_1.save()
+
+        customer = company.models.Company.objects.filter(is_customer=True).first()
+        child = self.item_1.allocateToCustomer(customer, quantity=30, user=self.user)
+        child.create_attachment(link='https://example.com')
+
+        child.return_to_stock(self.loc, user=self.user, merge=True)
+
+        self.assertFalse(StockItem.objects.filter(pk=child.pk).exists())
+        self.assertEqual(self.item_1.attachments.count(), 1)
 
     def test_internal_merge(self):
         """Conflicting parameters are checked when merging outside of the merge endpoint."""
