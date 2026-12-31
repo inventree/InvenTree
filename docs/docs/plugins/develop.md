@@ -146,6 +146,7 @@ Supported mixin classes are:
 | [SettingsMixin](./mixins/settings.md) | Define configurable settings (for system or user) for your plugin |
 | [SupplierBarcodeMixin](./mixins/barcode.md#supplierbarcodemixin) | Decode supplier barcodes, and receive purchase order items by scanning them |
 | [SupplierMixin](./mixins/supplier.md) | Search and import parts from external suppliers |
+| [SupplierDataMixin](./mixins/supplier_data.md) | Update supplier parts with live stock, lead time and pricing data from a supplier |
 | [TransitionMixin](./mixins/transition.md) | Add custom logic to state transitions (e.g. of orders) |
 | [UrlsMixin](./mixins/urls.md) | Add custom URL endpoints / views |
 | [UserInterfaceMixin](./mixins/ui.md) | Customize the web interface (add pages, actions, panels, navigation items, ...) |

@@ -19,6 +19,7 @@ on:
       - "contrib/installer/**"
       - "contrib/packager.io/**"
       - ".pkgr.yml"
+      - "Procfile"
       - "tasks.py"
       - "src/backend/InvenTree/config_template.yaml"
 
@@ -158,6 +159,15 @@ jobs:
           sudo grep "POI06" "$LOG" | tee ip.log
           grep -q "first local IP address" ip.log
           if grep -q "via web service" ip.log; then exit 1; fi
+      - name: Validate - admin password is not logged
+        # Only check the latest log, as logs of previous releases may contain the password
+        run: |
+          LOG=$(sudo find /var/log/inventree/ -name "setup_*.log" | sort | tail -n 1)
+          sudo test -s "$LOG"
+          sudo test -s /etc/inventree/admin_password.txt
+          if sudo grep -qF -f /etc/inventree/admin_password.txt "$LOG"; then exit 1; fi
+          # The location of the password must be displayed instead
+          sudo grep -F "saved in /etc/inventree/admin_password.txt" "$LOG"
       - name: Validate - services
         run: |
           systemctl is-active nginx
@@ -171,6 +181,11 @@ jobs:
         run: |
           curl -fsS --retry 30 --retry-delay 5 --retry-all-errors "$INVENTREE_SITE_URL/api/" -o api.json
           jq -e '.server == "InvenTree"' api.json
+      - name: Validate - local access only
+        # Port 6000 must only be reachable via nginx
+        run: |
+          ss -ltnH 'sport = :6000' | awk '{print $4}' | tee address.txt
+          test "$(cat address.txt)" = "127.0.0.1:6000"
       - name: Validate - custom settings
         if: matrix.scenario == 'update'
         run: |

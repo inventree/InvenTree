@@ -602,6 +602,7 @@ class StockLocationTree(TreeMixin, ListAPI):
     queryset = StockLocation.objects.all()
     serializer_class = StockSerializers.LocationTreeSerializer
     filterset_class = LocationTreeFilter
+    ordering_fields = ['level', 'name', 'sublocations']
 
     def get_queryset(self, *args, **kwargs):
         """Return annotated queryset for the StockLocationTree endpoint."""
@@ -1359,6 +1360,8 @@ class StockList(
         status_custom = data.pop('status_custom_key', None)
         status_value = status_custom or status_raw
 
+        part.validate_serial_required(serial_numbers, field='serial_numbers')
+
         # Assign serial numbers for a trackable part
         if serial_numbers:
             if not part.trackable:
@@ -1406,6 +1409,10 @@ class StockList(
         if serials is not None:
             """If the stock item is going to be serialized, set the quantity to 1."""
             data['quantity'] = 1
+
+            if part.is_serial_required:
+                # The provided data must include a serial number to be considered valid
+                data['serial'] = serials[0]
 
         # De-serialize the provided data
         serializer = self.get_serializer(data=data)

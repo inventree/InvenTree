@@ -421,6 +421,7 @@ def content_excludes(
         'django_q.task',
         'django_q.ormq',
         'common.dataoutput',
+        'common.apicallrecord',
         'common.newsfeedentry',
         'common.notificationentry',
         'common.notificationmessage',
@@ -1238,9 +1239,6 @@ def backup(
     # If not specified, the configured backup storage is used
     env = backup_path_env(path, create=True) if path else {}
 
-    if clean:
-        cmd += ' --clean'
-
     if quiet:
         cmd += ' --quiet'
 
@@ -1250,11 +1248,22 @@ def backup(
         info('Backing up InvenTree database...')
         manage(c, f'dbbackup {cmd}', env=env)
 
+        if clean:
+            # 'dbbackup --clean' never removes InvenTree database backups
+            # (it filters by database key, which is not in the filename)
+            info('Cleaning up old database backups...')
+            clean_cmd = 'cleanbackups'
+            if compress:
+                clean_cmd += ' --compress'
+            if encrypt:
+                clean_cmd += ' --encrypt'
+            manage(c, clean_cmd, env=env)
+
     if skip_media:
         info('Skipping media backup...')
     else:
         info('Backing up InvenTree media files...')
-        manage(c, f'mediabackup {cmd}', env=env)
+        manage(c, f'mediabackup {cmd}{" --clean" if clean else ""}', env=env)
 
     if not skip_db or not skip_media:
         success('Backup completed successfully')

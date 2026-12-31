@@ -13,11 +13,12 @@ from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.exceptions import AppRegistryNotReady
 from django.test import TestCase, override_settings
-from django.urls import reverse
+from django.urls import URLPattern, get_resolver, reverse
 
 from oauth2_provider.models import Application
 from rest_framework import status
 from rest_framework.exceptions import ParseError, ValidationError
+from rest_framework.test import APIRequestFactory, force_authenticate
 from rest_framework.views import exception_handler as drf_exception_handler
 
 from common.models import InvenTreeSetting
@@ -83,6 +84,49 @@ class HTMLAPITests(InvenTreeTestCase):
         for method in methods:
             response = getattr(self.client, method)('/api/anc')
             self.assertEqual(response.status_code, 404)
+
+
+class SearchOrderingFieldTests(InvenTreeAPITestCase):
+    """Test that the search and ordering fields of each list endpoint are valid."""
+
+    superuser = True
+
+    def get_views(self, patterns):
+        """Yield the view function for each registered URL."""
+        for pattern in patterns:
+            if isinstance(pattern, URLPattern):
+                yield pattern.callback
+            else:
+                yield from self.get_views(pattern.url_patterns)
+
+    def test_search_and_ordering(self):
+        """Invalid fields raise a FieldError, and result in a server error."""
+        checked = 0
+
+        for view in set(self.get_views(get_resolver().url_patterns)):
+            cls = getattr(view, 'cls', None)
+
+            # Skip any view which does not provide a 'list' endpoint
+            if (
+                not hasattr(cls, 'list')
+                or (getattr(view, 'actions', None) or {'get': 'list'}).get('get')
+                != 'list'
+            ):
+                continue
+
+            queries = [{'ordering': f} for f in getattr(cls, 'ordering_fields', [])]
+
+            if getattr(cls, 'search_fields', None):
+                queries.append({'search': "x'; SELECT 1;--"})
+
+            for query in queries:
+                with self.subTest(view=cls.__name__, **query):
+                    request = APIRequestFactory().get('/api/', {**query, 'limit': 1})
+                    force_authenticate(request, self.user)
+                    self.assertEqual(view(request).status_code, 200)
+                    checked += 1
+
+        self.assertGreater(checked, 100)
 
 
 class JSONNullCharacterTests(InvenTreeAPITestCase):
@@ -1342,6 +1386,16 @@ class GeneralApiTests(InvenTreeAPITestCase):
         set_global_setting('INVENTREE_LINK_PROOF', False)
         response_data = self.client.get(url, {'link_nonce': 'abc'}).json()
         self.assertIsNone(response_data['link'])
+
+    def test_magic_link_enabled(self):
+        """Test that the magic link state is available to the (unauthenticated) login page."""
+        self.client.logout()
+        url = reverse('api-inventree-info')
+
+        for enabled in [True, False]:
+            with override_settings(MAGIC_LINK_ENABLED=enabled):
+                data = self.client.get(url).json()
+                self.assertIs(data['settings']['magic_link_enabled'], enabled)
 
     def test_link_proof(self):
         """Test the link proof helper."""

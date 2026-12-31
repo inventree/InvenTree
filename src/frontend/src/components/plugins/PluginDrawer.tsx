@@ -19,6 +19,10 @@ const WebhookEndpointTable = Loadable(
   lazy(() => import('../../tables/settings/WebhookEndpointTable'))
 );
 
+const PluginApiCallsPanel = Loadable(
+  lazy(() => import('./PluginApiCallsPanel'))
+);
+
 /**
  * Displays a drawer with detailed information on a specific plugin
  */
@@ -68,6 +72,15 @@ export default function PluginDrawer({
   const hasWebhooks: boolean = useMemo(() => {
     return (
       !!plugin?.mixins?.webhook &&
+      user.isStaff() &&
+      user.hasViewRole(UserRoles.admin)
+    );
+  }, [plugin, user]);
+
+  // Recorded API calls are visible to staff users with the admin role
+  const hasApiCalls: boolean = useMemo(() => {
+    return (
+      !!plugin?.mixins?.api_call &&
       user.isStaff() &&
       user.hasViewRole(UserRoles.admin)
     );
@@ -187,6 +200,16 @@ export default function PluginDrawer({
           </Accordion.Control>
           <Accordion.Panel>
             <WebhookEndpointTable plugin={plugin.key} />
+          </Accordion.Panel>
+        </Accordion.Item>
+      )}
+      {hasApiCalls && (
+        <Accordion.Item value='plugin-api-calls'>
+          <Accordion.Control>
+            <StylishText size='lg'>{t`API Calls`}</StylishText>
+          </Accordion.Control>
+          <Accordion.Panel>
+            <PluginApiCallsPanel plugin={plugin.key} />
           </Accordion.Panel>
         </Accordion.Item>
       )}

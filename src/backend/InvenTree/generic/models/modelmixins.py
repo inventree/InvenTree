@@ -54,9 +54,15 @@ class InvenTreePluginValidationMixin(DiffMixin):
         if not self.should_plugin_validate():
             return
 
+        plugins = registry.with_mixin(PluginMixinEnum.VALIDATION)
+
+        if not plugins:
+            # No validation plugins are active - skip the database lookup for field deltas
+            return
+
         deltas = self.get_field_deltas()
 
-        for plugin in registry.with_mixin(PluginMixinEnum.VALIDATION):
+        for plugin in plugins:
             try:
                 if plugin.validate_model_instance(self, deltas=deltas) is True:
                     return

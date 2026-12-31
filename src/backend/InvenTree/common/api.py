@@ -1,11 +1,14 @@
 """Provides a JSON API for common components."""
 
+from datetime import timedelta
+
 from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import FieldDoesNotExist, ValidationError
-from django.db.models import Count, Q
+from django.db.models import Count, Max, Q
 from django.http import JsonResponse
 from django.urls import include, path, re_path
+from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import cache_control
@@ -175,7 +178,7 @@ class SettingsList(ListAPI):
 
     filter_backends = SEARCH_ORDER_FILTER
 
-    ordering_fields = ['pk', 'key', 'name']
+    ordering_fields = ['pk', 'key']
 
     search_fields = ['key']
 
@@ -846,6 +849,99 @@ class WebhookMessageViewSet(BulkDeleteViewsetMixin, RetrieveDestroyModelViewSet)
 common_router.register(
     'webhooks/messages', WebhookMessageViewSet, basename='api-webhook-message'
 )
+
+
+class ApiCallRecordFilter(FilterSet):
+    """Filters for the list of recorded API calls."""
+
+    class Meta:
+        """Metaclass options."""
+
+        model = common.models.ApiCallRecord
+        fields = ['key', 'method', 'status', 'status_code', 'user']
+
+    plugin = rest_filters.CharFilter(label=_('Plugin'), lookup_expr='iexact')
+
+    failed = rest_filters.BooleanFilter(label=_('Failed'), method='filter_failed')
+
+    def filter_failed(self, queryset, name, value):
+        """Filter by failed (or successful) calls."""
+        success = common.models.ApiCallRecord.Status.SUCCESS
+
+        if value:
+            return queryset.exclude(status=success)
+        return queryset.filter(status=success)
+
+    created_after = rest_filters.DateTimeFilter(
+        field_name='created', lookup_expr='gte', label=_('Created after')
+    )
+
+    created_before = rest_filters.DateTimeFilter(
+        field_name='created', lookup_expr='lte', label=_('Created before')
+    )
+
+
+class ApiCallRecordViewSet(BulkDeleteViewsetMixin, RetrieveDestroyModelViewSet):
+    """Recorded calls made by plugins to external APIs.
+
+    Records may contain sensitive data (request / response content),
+    so every action requires a staff user with the 'admin' role.
+    """
+
+    queryset = common.models.ApiCallRecord.objects.select_related('user')
+    permission_classes = [
+        IsAuthenticatedOrReadScope,
+        IsAdminOrAdminScope,
+        RolePermission,
+    ]
+    role_required = 'admin'
+
+    filter_backends = SEARCH_ORDER_FILTER
+    filterset_class = ApiCallRecordFilter
+    ordering_fields = [
+        'created',
+        'plugin',
+        'key',
+        'method',
+        'status',
+        'status_code',
+        'duration_ms',
+        'attempts',
+    ]
+    ordering = '-created'
+    search_fields = ['plugin', 'key', 'url', 'error']
+
+    def get_serializer_class(self):
+        """Include headers and content in the detail view only."""
+        if self.action == 'retrieve':
+            return common.serializers.ApiCallRecordDetailSerializer
+        if self.action == 'summary':
+            return common.serializers.ApiCallSummarySerializer
+        return common.serializers.ApiCallRecordSerializer
+
+    @extend_schema(responses={200: common.serializers.ApiCallSummarySerializer})
+    @action(detail=False, methods=['get'])
+    def summary(self, request):
+        """Summary of the (filtered) recorded calls, e.g. ?plugin=<slug>."""
+        queryset = self.filter_queryset(self.get_queryset()).order_by()
+
+        success = common.models.ApiCallRecord.Status.SUCCESS
+        recent = Q(created__gte=timezone.now() - timedelta(hours=24))
+
+        data = queryset.aggregate(
+            total=Count('pk'),
+            failed=Count('pk', filter=~Q(status=success)),
+            recent_total=Count('pk', filter=recent),
+            recent_failed=Count('pk', filter=recent & ~Q(status=success)),
+            last_call=Max('created'),
+            last_success=Max('created', filter=Q(status=success)),
+            last_failure=Max('created', filter=~Q(status=success)),
+        )
+
+        return Response(common.serializers.ApiCallSummarySerializer(data).data)
+
+
+admin_router.register('api-calls', ApiCallRecordViewSet, basename='api-call-record')
 
 
 class BackgroundTaskDetail(APIView):
@@ -1854,15 +1950,7 @@ class EmailViewSet(BulkDeleteViewsetMixin, RetrieveDestroyModelViewSet):
     permission_classes = [IsSuperuserOrSuperScope]
 
     filter_backends = SEARCH_ORDER_FILTER
-    ordering_fields = [
-        'created',
-        'subject',
-        'to',
-        'sender',
-        'status',
-        'timestamp',
-        'direction',
-    ]
+    ordering_fields = ['subject', 'to', 'sender', 'status', 'timestamp', 'direction']
     search_fields = [
         'subject',
         'to',

@@ -126,6 +126,9 @@ export function usePartFields({
       trackable: {
         default: globalSettings.isSet('PART_TRACKABLE')
       },
+      require_serial: {
+        default: false
+      },
       purchaseable: {
         value: purchaseable,
         default: globalSettings.isSet('PART_PURCHASEABLE'),
@@ -163,7 +166,11 @@ export function usePartFields({
         value: globalSettings.isSet('PART_CATEGORY_PARAMETERS', true)
       };
 
-      if (globalSettings.isSet('PART_CREATE_INITIAL')) {
+      // Creating initial stock requires the 'stock' role
+      if (
+        globalSettings.isSet('PART_CREATE_INITIAL') &&
+        user.hasAddRole(UserRoles.stock)
+      ) {
         fields.initial_stock = {
           icon: <IconPackages />,
           children: {

@@ -267,7 +267,7 @@ The `WebhookMixin` handles the common case: a service which sends signed message
 Earlier versions of InvenTree provided webhook endpoints which were created in the Django admin interface, and processed by a subclass of the `common.models.WebhookEndpoint` model. This implementation has been removed, and is replaced by the `WebhookMixin`.
 
 !!! warning "Legacy webhooks are deleted"
-    When upgrading, the database migration `common.0056_delete_legacy_webhooks` deletes all existing webhook endpoints and messages, and reports how many were deleted. Their URLs stop working: any service which sends messages to a `/api/webhook/<endpoint_id>/` URL must be configured again, with the URL and secret of the new endpoint.
+    When upgrading, the database migration `common.0057_delete_legacy_webhooks` deletes all existing webhook endpoints and messages, and reports how many were deleted. Their URLs stop working: any service which sends messages to a `/api/webhook/<endpoint_id>/` URL must be configured again, with the URL and secret of the new endpoint.
 
 #### Administrators
 

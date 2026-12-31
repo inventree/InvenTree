@@ -161,20 +161,27 @@ def import_rows(session_id: int, row_ids: list[int], output_id: int, user_id: in
     output.save()
 
     try:
-        for idx, row_id in enumerate(row_ids):
-            with transaction.atomic():
-                row = (
-                    importer.models.DataImportRow.objects
-                    .select_for_update()
-                    .filter(pk=row_id, session=session)
-                    .first()
-                )
+        # Background tasks triggered by the imported rows (e.g. BOM validation checks for
+        # the same assembly) are batched, and de-duplicated, across all rows - rather than
+        # each being checked against the worker queue and offloaded individually.
+        # The batch is flushed once all rows have been processed.
+        # Note: Tasks triggered by a row which is later rolled back are still offloaded;
+        # such tasks re-read the database state when they run, so this is harmless.
+        with InvenTree.tasks.batch_offload_tasks():
+            for idx, row_id in enumerate(row_ids):
+                with transaction.atomic():
+                    row = (
+                        importer.models.DataImportRow.objects
+                        .select_for_update()
+                        .filter(pk=row_id, session=session)
+                        .first()
+                    )
 
-                # Rows may have already been imported (or removed) in the meantime
-                if row is not None and row.valid and not row.complete:
-                    row.validate(commit=True, request=request, check_complete=False)
+                    # Rows may have already been imported (or removed) in the meantime
+                    if row is not None and row.valid and not row.complete:
+                        row.validate(commit=True, request=request, check_complete=False)
 
-            DataOutput.objects.filter(pk=output.pk).update(progress=idx + 1)
+                DataOutput.objects.filter(pk=output.pk).update(progress=idx + 1)
 
     except Exception as exc:
         log_error(f'importer.session.{session_id}', scope='importer', user_id=user.pk)

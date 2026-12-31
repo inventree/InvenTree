@@ -32,7 +32,7 @@ def delete_webhooks(apps, schema_editor):
 
     if messages or endpoints:
         message = (
-            f'common.0056: Deleted {endpoints} legacy webhook endpoint(s) and '
+            f'common.0057: Deleted {endpoints} legacy webhook endpoint(s) and '
             f'{messages} message(s). Webhooks are now provided by plugins (WebhookMixin), '
             'and the old /api/webhook/<endpoint_id>/ URLs no longer work: reconfigure '
             'each sending service with the URL and secret of the new endpoint. '
@@ -47,7 +47,7 @@ def delete_webhooks(apps, schema_editor):
 class Migration(migrations.Migration):
     """Delete legacy webhook data."""
 
-    dependencies = [('common', '0055_data_output_subdir')]
+    dependencies = [('common', '0056_api_call_record')]
 
     operations = [
         migrations.RunPython(delete_webhooks, reverse_code=migrations.RunPython.noop)

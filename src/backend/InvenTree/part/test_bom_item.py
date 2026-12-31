@@ -5,8 +5,9 @@ from decimal import Decimal
 from unittest import mock
 
 import django.core.exceptions as django_exceptions
-from django.db import transaction
+from django.db import connection, transaction
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 
 import build.models
 import part.filters
@@ -56,7 +57,29 @@ class BomItemTest(TestCase):
 
         self.assertIn(self.orphan, parts)
 
-        self.assertTrue(self.bob.check_if_part_in_bom(self.orphan))
+        # A direct match only needs an existence check.
+        with self.assertNumQueries(1):
+            self.assertTrue(self.bob.check_if_part_in_bom(self.orphan))
+
+    def test_bom_substitute_query_count(self):
+        """Adding a BOM line with a substitute should not add lookup queries."""
+        assembly = Part.objects.create(name='Assembly', assembly=True)
+        first = BomItem.objects.create(part=assembly, sub_part=self.r1, quantity=1)
+        alternate = Part.objects.create(name='Alternate resistor', component=True)
+        BomItemSubstitute.objects.create(bom_item=first, part=alternate)
+
+        with CaptureQueriesContext(connection) as queries:
+            self.assertTrue(assembly.check_if_part_in_bom(alternate))
+
+        second = BomItem.objects.create(part=assembly, sub_part=self.orphan, quantity=1)
+        other = Part.objects.create(name='Alternate component', component=True)
+        BomItemSubstitute.objects.create(bom_item=second, part=other)
+
+        with self.assertNumQueries(len(queries)):
+            self.assertTrue(assembly.check_if_part_in_bom(other))
+
+        unrelated = Part.objects.create(name='Unrelated part', component=True)
+        self.assertFalse(assembly.check_if_part_in_bom(unrelated))
 
     def test_used_in(self):
         """Test that the 'used_in_count' attribute is calculated correctly."""
@@ -1091,3 +1114,387 @@ class BomItemTest(TestCase):
         h_default = item.get_item_hash()
 
         self.assertNotEqual(h_default, h_non_default)
+
+
+class BomValidationPerformanceTest(TestCase):
+    """Regression tests for the performance of BOM validation and BOM checks.
+
+    BOM validation previously re-saved every BOM line individually, which ran the
+    full set of model checks (including the recursive BOM check) and post_save
+    signal handlers (offloading background tasks) for each line.
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        """Create a set of component parts for use in the tests."""
+        super().setUpTestData()
+
+        cls.components = [
+            Part.objects.create(
+                name=f'Component {idx}', description='A component', component=True
+            )
+            for idx in range(30)
+        ]
+
+    def make_assembly(self, name: str, components: list, **kwargs) -> Part:
+        """Create an assembly, with a BOM line for each provided component."""
+        assembly = Part.objects.create(
+            name=name, description='An assembly', assembly=True, **kwargs
+        )
+
+        for component in components:
+            BomItem.objects.create(part=assembly, sub_part=component, quantity=1)
+
+        return assembly
+
+    def count_queries(self, func, *args, **kwargs) -> int:
+        """Return the number of database queries performed by the provided function."""
+        with CaptureQueriesContext(connection) as ctx:
+            func(*args, **kwargs)
+
+        return len(ctx)
+
+    def test_validate_bom_query_count(self):
+        """The number of queries for validate_bom() does not scale with the BOM size."""
+        small = self.make_assembly('Small assembly', self.components[:3])
+        large = self.make_assembly('Large assembly', self.components)
+
+        n_small = self.count_queries(small.validate_bom, None)
+        n_large = self.count_queries(large.validate_bom, None)
+
+        self.assertEqual(n_small, n_large)
+
+        for assembly in [small, large]:
+            assembly.refresh_from_db()
+            self.assertTrue(assembly.bom_validated)
+            self.assertTrue(assembly.is_bom_valid())
+
+            for item in assembly.get_bom_items():
+                self.assertTrue(item.validated)
+                self.assertTrue(item.is_line_valid)
+                self.assertEqual(item.checksum, item.get_item_hash())
+
+    def test_validate_bom_no_save_signals(self):
+        """validate_bom() does not fire post_save handlers for the BOM lines."""
+        from django.db.models.signals import post_save
+
+        assembly = self.make_assembly('Assembly', self.components[:5])
+
+        saved = []
+
+        def receiver(sender, instance, **kwargs):
+            saved.append(instance)
+
+        post_save.connect(receiver, sender=BomItem, dispatch_uid='test_bom_validate')
+
+        try:
+            with mock.patch('InvenTree.tasks.offload_task') as offload:
+                assembly.validate_bom(None)
+        finally:
+            post_save.disconnect(sender=BomItem, dispatch_uid='test_bom_validate')
+
+        self.assertEqual(saved, [])
+
+        # No build order line updates were offloaded
+        for call in offload.call_args_list:
+            self.assertNotEqual(
+                getattr(call.args[0], '__name__', call.args[0]),
+                'update_build_order_lines',
+            )
+
+    def test_validate_bom_skips_valid_lines(self):
+        """Lines which are already validated are not updated again."""
+        assembly = self.make_assembly('Assembly', self.components[:5])
+        assembly.validate_bom(None)
+
+        # Note: Table name quoting differs between database backends (e.g. MySQL uses backticks)
+        update_prefix = f'UPDATE {connection.ops.quote_name(BomItem._meta.db_table)}'
+
+        def bom_item_updates(ctx):
+            return [
+                q['sql']
+                for q in ctx.captured_queries
+                if q['sql'].lstrip().upper().startswith(update_prefix.upper())
+            ]
+
+        # Validate again - no BOM lines need updating
+        with CaptureQueriesContext(connection) as ctx:
+            assembly.validate_bom(None)
+
+        self.assertEqual(bom_item_updates(ctx), [])
+
+        # Change a single BOM line - which invalidates it
+        item = assembly.get_bom_items().first()
+        item.quantity = 5
+        item.raw_amount = '5'
+        item.save()
+
+        item.refresh_from_db()
+        self.assertFalse(item.validated)
+
+        assembly.refresh_from_db()
+        self.assertFalse(assembly.is_bom_valid())
+
+        with CaptureQueriesContext(connection) as ctx:
+            assembly.validate_bom(None)
+
+        self.assertEqual(len(bom_item_updates(ctx)), 1)
+
+        item.refresh_from_db()
+        self.assertTrue(item.validated)
+
+        assembly.refresh_from_db()
+        self.assertTrue(assembly.is_bom_valid())
+
+    def test_validate_bom_locked(self):
+        """A locked assembly can still have its BOM validated."""
+        set_global_setting('PART_ENABLE_LOCKING', True)
+
+        assembly = self.make_assembly('Assembly', self.components[:3])
+        assembly.locked = True
+        assembly.save()
+
+        assembly.validate_bom(None)
+
+        assembly.refresh_from_db()
+        self.assertTrue(assembly.is_bom_valid())
+
+    def test_invalidate_bom(self):
+        """Marking the BOM as invalid clears the stored checksum."""
+        assembly = self.make_assembly('Assembly', self.components[:3])
+        assembly.validate_bom(None)
+        assembly.validate_bom(None, valid=False)
+
+        assembly.refresh_from_db()
+        self.assertFalse(assembly.bom_validated)
+        self.assertEqual(assembly.bom_checksum, '')
+        self.assertFalse(assembly.is_bom_valid())
+
+    def test_validate_bom_task(self):
+        """The background task validates the BOM."""
+        import part.tasks
+
+        assembly = self.make_assembly('Assembly', self.components[:3])
+
+        part.tasks.validate_bom(assembly.pk, True)
+
+        assembly.refresh_from_db()
+        self.assertTrue(assembly.is_bom_valid())
+
+        for item in assembly.get_bom_items():
+            self.assertTrue(item.validated)
+
+    def test_validate_hash(self):
+        """Validating a single BOM line only updates the validation fields."""
+        set_global_setting('PART_ENABLE_LOCKING', True)
+
+        assembly = self.make_assembly('Assembly', self.components[:1])
+        item = assembly.get_bom_items().first()
+
+        assembly.locked = True
+        assembly.save()
+
+        with (
+            mock.patch('InvenTree.tasks.offload_task') as offload,
+            mock.patch.object(Part, 'schedule_pricing_update') as pricing,
+            mock.patch.object(Part, 'check_add_to_bom') as check_add,
+        ):
+            # Note: Lock checks are bypassed for validation
+            item.validate_hash(valid=True)
+
+        offload.assert_not_called()
+        pricing.assert_not_called()
+        check_add.assert_not_called()
+
+        item.refresh_from_db()
+        self.assertTrue(item.validated)
+        self.assertEqual(item.checksum, item.get_item_hash())
+
+        item.validate_hash(valid=False)
+        item.refresh_from_db()
+        self.assertFalse(item.validated)
+        self.assertEqual(item.checksum, '')
+
+    def test_validation_fields_save_locked(self):
+        """Saving only the validation fields still respects the assembly lock (unless bypassed)."""
+        set_global_setting('PART_ENABLE_LOCKING', True)
+
+        assembly = self.make_assembly('Assembly', self.components[:1])
+        item = assembly.get_bom_items().first()
+
+        assembly.locked = True
+        assembly.save()
+
+        # Reload the item, so that it references the locked assembly
+        item = BomItem.objects.get(pk=item.pk)
+
+        with self.assertRaises(django_exceptions.ValidationError):
+            item.save(update_fields=BomItem.VALIDATION_FIELDS)
+
+        item.save(update_fields=BomItem.VALIDATION_FIELDS, check_lock=False)
+
+    def test_save_skips_unchanged_checks(self):
+        """Saving a BOM line only runs the expensive checks for fields which have changed."""
+        assembly = self.make_assembly('Assembly', self.components[:1])
+        item = assembly.get_bom_items().first()
+
+        with (
+            mock.patch.object(Part, 'check_add_to_bom', return_value=True) as check_add,
+            mock.patch.object(
+                BomItem,
+                'recalculate_quantity',
+                autospec=True,
+                side_effect=BomItem.recalculate_quantity,
+            ) as recalculate,
+        ):
+            # Change a field which does not affect the BOM structure or quantity
+            item.reference = 'R1'
+            item.save()
+
+            check_add.assert_not_called()
+            recalculate.assert_not_called()
+
+            # Change the quantity
+            item.raw_amount = '7'
+            item.save()
+
+            check_add.assert_not_called()
+            recalculate.assert_called_once()
+
+            # Change the sub-part
+            item.sub_part = self.components[1]
+            item.save()
+
+            check_add.assert_called_once()
+            self.assertEqual(recalculate.call_count, 2)
+
+        item.refresh_from_db()
+        self.assertEqual(item.quantity, 7)
+        self.assertEqual(item.reference, 'R1')
+        self.assertEqual(item.sub_part, self.components[1])
+
+    def test_clean_checks_new_items(self):
+        """A new BOM line is always checked for recursion."""
+        assembly = self.make_assembly('Assembly', [])
+
+        with self.assertRaises(django_exceptions.ValidationError):
+            BomItem.objects.create(part=assembly, sub_part=assembly, quantity=1)
+
+    def test_get_field_deltas_db_instance(self):
+        """get_field_deltas() reuses a provided database instance."""
+        assembly = self.make_assembly('Assembly', self.components[:1])
+        item = assembly.get_bom_items().first()
+        db_instance = item.get_db_instance()
+
+        item.reference = 'X1'
+
+        with self.assertNumQueries(0):
+            deltas = item.get_field_deltas(db_instance=db_instance)
+
+        self.assertEqual(deltas, {'reference': {'old': '', 'new': 'X1'}})
+
+    def test_check_add_to_bom_deep_cycle(self):
+        """A circular reference deep within the BOM tree is detected."""
+        # Construct a chain: A -> B -> C -> D
+        d = self.make_assembly('D', self.components[:2])
+        c = self.make_assembly('C', [d])
+        b = self.make_assembly('B', [c, self.components[2]])
+        a = self.make_assembly('A', [b])
+
+        self.assertFalse(a.check_add_to_bom(d))
+        self.assertFalse(a.check_add_to_bom(c))
+
+        # A non-recursive check only considers the direct BOM lines
+        self.assertTrue(a.check_add_to_bom(d, recursive=False))
+        self.assertFalse(a.check_add_to_bom(b, recursive=False))
+
+        with self.assertRaises(django_exceptions.ValidationError):
+            BomItem.objects.create(part=d, sub_part=a, quantity=1)
+
+        # Unrelated assemblies are fine
+        other = self.make_assembly('Other', [])
+        self.assertTrue(a.check_add_to_bom(other))
+
+    def test_check_add_to_bom_inherited_cycle(self):
+        """A circular reference via an inherited BOM line (below the top level) is detected."""
+        sub = Part.objects.create(name='Sub', description='Sub', assembly=True)
+        template = Part.objects.create(
+            name='Template', description='Template', assembly=True, is_template=True
+        )
+        variant = Part.objects.create(
+            name='Variant', description='Variant', assembly=True, variant_of=template
+        )
+
+        # The template BOM contains 'sub' - inherited by the variant
+        item = BomItem.objects.create(
+            part=template, sub_part=sub, quantity=1, inherited=True
+        )
+
+        # 'top' contains the variant (and thus 'sub', via inheritance)
+        top = self.make_assembly('Top', [variant])
+
+        self.assertFalse(top.check_add_to_bom(sub))
+
+        # Without inheritance, there is no circular reference
+        item.inherited = False
+        item.save()
+
+        self.assertTrue(top.check_add_to_bom(sub))
+
+    def test_check_add_to_bom_variant_tree(self):
+        """A part in the same variant tree as the parent, deep in the BOM tree, is detected."""
+        template = Part.objects.create(
+            name='Template', description='Template', assembly=True, is_template=True
+        )
+        variant = Part.objects.create(
+            name='Variant', description='Variant', variant_of=template, component=True
+        )
+
+        b = self.make_assembly('B', [variant])
+        a = self.make_assembly('A', [b])
+
+        self.assertFalse(a.check_add_to_bom(template))
+
+    def test_check_add_to_bom_query_count(self):
+        """The number of queries for check_add_to_bom() scales with the BOM depth, not size."""
+        shared = self.make_assembly('Shared', self.components[:3])
+
+        def make_tree(name, n):
+            subs = [
+                self.make_assembly(
+                    f'{name} sub {idx}', [*self.components[idx : idx + 3], shared]
+                )
+                for idx in range(n)
+            ]
+            return self.make_assembly(name, subs)
+
+        small = make_tree('Small', 2)
+        large = make_tree('Large', 10)
+
+        parent = self.make_assembly('Parent', [])
+
+        n_small = self.count_queries(small.check_add_to_bom, parent)
+        n_large = self.count_queries(large.check_add_to_bom, parent)
+
+        self.assertEqual(n_small, n_large)
+
+    def test_copy_bom_batches_tasks(self):
+        """Copying a BOM batches (and de-duplicates) the offloaded background tasks."""
+        import part.tasks
+
+        source = self.make_assembly('Source', self.components[:10])
+        target = self.make_assembly('Target', [])
+
+        # Note: The mock must still be active when the on_commit callbacks are executed
+        with (
+            mock.patch('InvenTree.tasks.bulk_offload_task') as bulk_offload,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            target.copy_bom_from(source)
+
+        self.assertEqual(target.get_bom_items().count(), 10)
+
+        entries = {call.args[0]: call.args[1] for call in bulk_offload.call_args_list}
+
+        # A single BOM check for the target assembly
+        self.assertEqual(entries[part.tasks.check_bom_valid], [((target.pk,), {})])

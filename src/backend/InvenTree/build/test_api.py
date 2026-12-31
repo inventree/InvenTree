@@ -1578,6 +1578,53 @@ class BuildOutputCreateTest(BuildAPITest):
         self.assertIsNone(output.serial)
         self.assertEqual(output.quantity, 10)
 
+    def test_create_output_require_serial(self):
+        """Test creation of build outputs for a part which requires serial numbers."""
+        build = Build.objects.get(pk=1)
+        part = build.part
+        url = reverse('api-build-output-create', kwargs={'pk': build.pk})
+
+        n_items = part.stock_items.count()
+
+        # Option is ignored for a part which is not trackable
+        Part.objects.filter(pk=part.pk).update(trackable=False, require_serial=True)
+        self.post(url, data={'quantity': 3}, expected_code=201)
+        self.assertEqual(n_items + 1, part.stock_items.count())
+
+        # Option is enabled
+        Part.objects.filter(pk=part.pk).update(trackable=True)
+
+        for data in [{}, {'serial_numbers': ''}, {'serial_numbers': '   '}]:
+            response = self.post(url, data={'quantity': 3, **data}, expected_code=400)
+            self.assertIn(
+                'Serial number is required for this part',
+                str(response.data['serial_numbers']),
+            )
+
+        # The option is also enforced if the API is not used
+        build = Build.objects.get(pk=1)
+
+        with self.assertRaises(django_exceptions.ValidationError):
+            build.create_build_output(3, user=self.user)
+
+        self.assertEqual(n_items + 1, part.stock_items.count())
+
+        # Serial numbers provided
+        self.post(url, data={'quantity': 3, 'serial_numbers': '1-3'}, expected_code=201)
+        self.assertEqual(n_items + 4, part.stock_items.count())
+
+        # An existing output (without a serial number) can still be completed
+        output = part.stock_items.get(is_building=True, serial=None)
+
+        self.post(
+            reverse('api-build-output-complete', kwargs={'pk': build.pk}),
+            {'outputs': [{'output': output.pk, 'quantity': 1}], 'location': 1},
+            expected_code=200,
+        )
+
+        output.refresh_from_db()
+        self.assertEqual(output.quantity, 2)
+
 
 class BuildOutputScrapTest(BuildAPITest):
     """Unit tests for scrapping build outputs."""
@@ -2110,6 +2157,53 @@ class BuildLineTests(BuildAPITest):
 
         data = self.get(url, expected_code=200).data
         self.assertEqual(data['available_variant_stock'], initial + 267)
+
+    def test_available_substitute_stock_location(self):
+        """Substitute stock allocated outside the source location is ignored."""
+        source = StockLocation.objects.create(name='Source', description='Source')
+        other = StockLocation.objects.create(name='Other', description='Other')
+
+        assembly = Part.objects.create(
+            name='Assembly', description='An assembly', assembly=True
+        )
+        component = Part.objects.create(
+            name='Component', description='A component', component=True
+        )
+        substitute = Part.objects.create(
+            name='Substitute', description='A substitute', component=True
+        )
+
+        bom_item = BomItem.objects.create(part=assembly, sub_part=component, quantity=1)
+        BomItemSubstitute.objects.create(bom_item=bom_item, part=substitute)
+
+        build = Build.objects.create(
+            part=assembly, reference='BO-9998', quantity=10, take_from=source
+        )
+        build.create_build_line_items()
+        line = build.build_lines.get()
+
+        in_source = StockItem.objects.create(
+            part=substitute, quantity=100, location=source
+        )
+        in_other = StockItem.objects.create(
+            part=substitute, quantity=50, location=other
+        )
+
+        url = reverse('api-build-line-list')
+
+        def available():
+            response = self.get(url, {'build': build.pk}, expected_code=200)
+            return response.data[0]['available_substitute_stock']
+
+        self.assertEqual(available(), 100)
+
+        # Stock in the other location was never counted, so allocating it has no effect
+        BuildItem.objects.create(build_line=line, stock_item=in_other, quantity=30)
+        self.assertEqual(available(), 100)
+
+        # Allocating stock from the source location does reduce the available quantity
+        BuildItem.objects.create(build_line=line, stock_item=in_source, quantity=10)
+        self.assertEqual(available(), 90)
 
     def test_consumed_read_only(self):
         """The 'consumed' quantity cannot be changed via the BuildLine API.

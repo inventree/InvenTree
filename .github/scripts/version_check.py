@@ -279,6 +279,15 @@ def main() -> bool:
 
         docker_tags = [version_tag, 'stable'] if highest_release else [version_tag]
 
+        # Add rolling major.minor / major tags (not for pre-releases)
+        if not version_number_to_tuple(version_tag)[3]:
+            parts = version_tag.split('.')
+            docker_tags.append('.'.join(parts[:2]))
+
+            # Major tag only moves if this is the highest release
+            if highest_release:
+                docker_tags.append(parts[0])
+
         # Add release-line tag
         pkg_channel = '.'.join(version_tag.split('.')[:2]) + '.x'
 

@@ -8,6 +8,7 @@ from plugin.base.barcodes.helper import (
 from plugin.base.barcodes.mixins import BarcodeMixin, SupplierBarcodeMixin
 from plugin.base.event.mixins import EventMixin
 from plugin.base.icons.mixins import IconPackMixin
+from plugin.base.integration import api
 from plugin.base.integration.AllocateMixin import AllocateMixin
 from plugin.base.integration.APICallMixin import APICallMixin
 from plugin.base.integration.AppMixin import AppMixin
@@ -26,7 +27,9 @@ from plugin.base.label.mixins import LabelPrintingMixin
 from plugin.base.locate.mixins import LocateMixin
 from plugin.base.mail.mail import process_mail_in, process_mail_out
 from plugin.base.mail.mixins import MailMixin
+from plugin.base.supplier import data as supplier_data
 from plugin.base.supplier import helpers as supplier
+from plugin.base.supplier.data import SupplierDataMixin
 from plugin.base.supplier.mixins import SupplierMixin
 from plugin.base.ui.mixins import UserInterfaceMixin
 from plugin.base.webhook.mixins import WebhookMixin
@@ -51,6 +54,7 @@ __all__ = [
     'ScheduleMixin',
     'SettingsMixin',
     'SupplierBarcodeMixin',
+    'SupplierDataMixin',
     'SupplierMixin',
     'TransitionMixin',
     'UrlsMixin',
@@ -58,10 +62,12 @@ __all__ = [
     'ValidationMixin',
     'WebhookMixin',
     'WellKnownMixin',
+    'api',
     'get_supported_barcode_model_codes_map',
     'get_supported_barcode_models',
     'process_mail_in',
     'process_mail_out',
     'supplier',
+    'supplier_data',
     'trigger_event',
 ]

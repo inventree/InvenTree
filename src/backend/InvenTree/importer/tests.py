@@ -12,6 +12,7 @@ from django.db import connection
 from django.test import TransactionTestCase, skipUnlessDBFeature
 from django.urls import reverse
 
+import InvenTree.tasks
 from importer.models import DataImportColumnMap, DataImportRow, DataImportSession
 from importer.status_codes import DataImportStatusCode
 from InvenTree.unit_test import AdminTestCase, InvenTreeAPITestCase, InvenTreeTestCase
@@ -2307,6 +2308,52 @@ class ImportRowsTaskTest(ImporterMixin, InvenTreeAPITestCase):
         output.refresh_from_db()
         self.assertTrue(output.complete)
         self.assertEqual(output.progress, 4)
+
+    def test_offloaded_tasks_batched(self):
+        """Background tasks triggered by imported rows are batched and de-duplicated.
+
+        Regression test: each row previously offloaded its own tasks individually
+        (each scanning the entire worker queue for duplicates), so that importing
+        many rows for the same parent object (e.g. BOM lines for one assembly)
+        queued the same follow-up task once per row.
+        """
+        from django_q.models import OrmQ
+
+        from common.models import DataOutput
+        from importer.tasks import import_rows
+
+        session_id = self.helper_companies(5)
+        row_ids = self.helper_rows(session_id)
+
+        output = DataOutput.objects.create(user=self.user, total=5)
+
+        original_validate = DataImportRow.validate
+
+        def validate(row, *args, **kwargs):
+            if kwargs.get('commit'):
+                # Every row triggers the same follow-up task
+                InvenTree.tasks.offload_task(
+                    'dummy_module.follow_up', session_id, force_async=True
+                )
+            return original_validate(row, *args, **kwargs)
+
+        OrmQ.objects.all().delete()
+
+        with (
+            self.captureOnCommitCallbacks(execute=True),
+            mock.patch.object(DataImportRow, 'validate', validate),
+        ):
+            import_rows(session_id, row_ids, output.pk, self.user.pk)
+
+            # Nothing is offloaded until the batch is flushed
+            self.assertEqual(OrmQ.objects.count(), 0)
+
+        tasks = [t for t in OrmQ.objects.all() if t.func() == 'dummy_module.follow_up']
+        self.assertEqual(len(tasks), 1)
+        self.assertEqual(tasks[0].args(), (session_id,))
+
+        output.refresh_from_db()
+        self.assertTrue(output.complete)
 
     def test_repeated_task(self):
         """Running the task again does not import rows a second time."""

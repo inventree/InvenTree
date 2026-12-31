@@ -2287,6 +2287,78 @@ class PurchaseOrderReceiveTest(OrderTest):
         self.assertEqual(item.quantity, 10)
         self.assertEqual(item.batch, 'B-xyz-789')
 
+    def test_require_serial(self):
+        """Test receipt of a part which requires serial numbers."""
+        line = models.PurchaseOrderLineItem.objects.get(pk=1)
+        po = line.order
+        base_part = line.part.part
+
+        def enable(**kwargs):
+            """Update the options for the part being received."""
+            Part.objects.filter(pk=base_part.pk).update(**kwargs)
+
+        def receive(expected_code, **kwargs):
+            """Receive two line items, for different parts."""
+            return self.post(
+                self.url,
+                {
+                    'items': [
+                        {'line_item': 1, 'quantity': 3, **kwargs},
+                        {'line_item': 23, 'quantity': 5},
+                    ],
+                    'location': 1,
+                },
+                expected_code=expected_code,
+            )
+
+        # Option is ignored for a part which is not trackable
+        enable(trackable=False, require_serial=True)
+        receive(201)
+        self.assertEqual(self.n + 2, StockItem.objects.count())
+
+        # Option is not enabled
+        enable(trackable=True, require_serial=False)
+        receive(201)
+        self.assertEqual(self.n + 4, StockItem.objects.count())
+
+        # Option is enabled - the error is reported against the matching line
+        enable(trackable=True, require_serial=True)
+
+        for serial_numbers in ['', '   ']:
+            response = receive(400, serial_numbers=serial_numbers)
+            errors = response.data['items']
+            self.assertEqual(list(errors), [0])
+            self.assertIn(
+                'Serial number is required for this part',
+                str(errors[0]['serial_numbers']),
+            )
+
+        # The option is also enforced if the API is not used (e.g. barcode scan)
+        po.refresh_from_db()
+        line.refresh_from_db()
+        received = line.received
+
+        with self.assertRaises(ValidationError) as cm:
+            po.receive_line_item(
+                line, StockLocation.objects.get(pk=1), 3, self.user, barcode='abc'
+            )
+
+        self.assertIn('Serial number is required for this part', cm.exception.messages)
+
+        # Nothing has been received
+        line.refresh_from_db()
+        self.assertEqual(line.received, received)
+        self.assertEqual(self.n + 4, StockItem.objects.count())
+
+        # Serial numbers provided
+        receive(201, serial_numbers='100-102')
+        self.assertEqual(self.n + 8, StockItem.objects.count())
+
+        # Virtual parts are not received into stock, so do not require serial numbers
+        enable(virtual=True)
+        receive(201)
+        self.assertEqual(self.n + 9, StockItem.objects.count())
+
     def test_duplicate_serial_numbers_across_items(self):
         """Duplicate serial numbers across line items in a single request are rejected.
 
@@ -3399,6 +3471,79 @@ class SalesOrderTest(OrderTest):
 
         self.assertIsNotNone(so.shipment_date)
         self.assertIsNotNone(so.shipped_by)
+
+    def test_so_complete_incomplete_lines(self):
+        """Test that an open order can be completed with incomplete line items.
+
+        Regression test: The order could not be completed, even if 'accept_incomplete' was set.
+        """
+        set_global_setting('SALESORDER_SHIP_COMPLETE', False)
+
+        part = Part.objects.filter(salable=True, virtual=False).first()
+        customer = Company.objects.filter(is_customer=True).first()
+
+        so = models.SalesOrder.objects.create(
+            reference='SO-12399', customer=customer, description='Incomplete order'
+        )
+
+        line = models.SalesOrderLineItem.objects.create(
+            order=so, part=part, quantity=10
+        )
+
+        so.issue_order()
+
+        # Ship only part of the line item
+        shipment = models.SalesOrderShipment.objects.create(
+            order=so, reference='SHIP-PARTIAL'
+        )
+        item = StockItem.objects.create(part=part, quantity=100, location=None)
+        models.SalesOrderAllocation.objects.create(
+            quantity=4, line=line, item=item, shipment=shipment
+        )
+
+        # Remove any other (empty) shipments, so that only the line item is incomplete
+        so.shipments.exclude(pk=shipment.pk).delete()
+
+        url = reverse('api-so-complete', kwargs={'pk': so.pk})
+
+        # A pending shipment prevents completion, even if incomplete lines are accepted
+        response = self.post(url, {'accept_incomplete': True}, expected_code=400)
+        self.assertIn('there are incomplete shipments', str(response.data))
+
+        shipment.complete_shipment(self.user)
+
+        so.refresh_from_db()
+        self.assertFalse(so.is_completed())
+
+        # Incomplete line items must be explicitly accepted
+        for data in [{}, {'accept_incomplete': False}]:
+            response = self.post(url, data, expected_code=400)
+            self.assertIn(
+                'Order has incomplete line items',
+                str(response.data['accept_incomplete']),
+            )
+
+        with self.assertRaisesMessage(
+            ValidationError,
+            'Order cannot be completed as there are incomplete line items',
+        ):
+            so.can_complete(raise_error=True)
+
+        so.refresh_from_db()
+        self.assertEqual(so.status, SalesOrderStatus.IN_PROGRESS.value)
+
+        # First call marks the order as "shipped", the second as "complete"
+        self.post(url, {'accept_incomplete': True}, expected_code=201)
+        so.refresh_from_db()
+        self.assertEqual(so.status, SalesOrderStatus.SHIPPED.value)
+
+        self.post(url, {'accept_incomplete': True}, expected_code=201)
+        so.refresh_from_db()
+        self.assertEqual(so.status, SalesOrderStatus.COMPLETE.value)
+
+        # The shipped quantity is not changed by completing the order
+        line.refresh_from_db()
+        self.assertEqual(line.shipped, 4)
 
     def test_output_options(self):
         """Test the output options for the SalesOrder detail endpoint."""

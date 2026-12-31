@@ -27,14 +27,11 @@ import {
   IconX
 } from '@tabler/icons-react';
 import { type ReactNode, useCallback, useMemo, useState } from 'react';
-import { useFileViewerModal } from '../../components/files/FileViewer';
-import { fileExtension } from '../../components/files/helpers';
-import { AttachmentLink } from '../../components/items/AttachmentLink';
-import type { FileViewerFile } from '../../components/plugins/PluginUIFeatureTypes';
+import { useAttachmentViewer } from '../../components/files/AttachmentViewer';
 import { InvenTreeTable } from '../../components/tables/InvenTreeTable';
 import { useApi } from '../../contexts/ApiContext';
 import { formatFileSize } from '../../defaults/formatters';
-import { fileNameFromUrl, generateUrl } from '../../functions/urls';
+import { generateUrl } from '../../functions/urls';
 import {
   useCreateApiFormModal,
   useDeleteApiFormModal,
@@ -46,8 +43,7 @@ import { useUserState } from '../../states/UserState';
  * Define set of columns to display for the attachment table
  */
 function attachmentTableColumns(
-  onView: (record: any) => void,
-  canView: (record: any) => boolean
+  renderLink: (record: any) => ReactNode
 ): TableColumn[] {
   return [
     {
@@ -55,21 +51,7 @@ function attachmentTableColumns(
       sortable: false,
       switchable: false,
       noWrap: true,
-      render: (record: any) => {
-        if (record.attachment) {
-          return (
-            <AttachmentLink
-              thumbnail={record.thumbnail}
-              attachment={record.attachment}
-              onView={canView(record) ? () => onView(record) : undefined}
-            />
-          );
-        } else if (record.link) {
-          return <AttachmentLink attachment={record.link} external />;
-        } else {
-          return '-';
-        }
-      },
+      render: renderLink,
       noContext: true
     },
     {
@@ -139,45 +121,14 @@ export function AttachmentTable({
   const user = useUserState();
   const table = useTable(`${model_type}-attachments`);
 
-  const fileViewer = useFileViewerModal();
-
-  const recordFile = useCallback(
-    (record: any): FileViewerFile | null => {
-      if (!record?.attachment) return null;
-
-      const filename = record.filename || fileNameFromUrl(record.attachment);
-
-      return {
-        url: generateUrl(record.attachment),
-        filename: filename,
-        extension: fileExtension(filename),
-        size: record.file_size ?? undefined,
-        modelType: model_type,
-        modelId: model_id
-      };
-    },
-    [model_type, model_id]
-  );
-
-  const viewRecord = useCallback(
-    (record: any) => {
-      const file = recordFile(record);
-      if (file) fileViewer.open(file);
-    },
-    [recordFile, fileViewer.open]
-  );
-
-  const canView = useCallback(
-    (record: any) => {
-      const file = recordFile(record);
-      return !!file && fileViewer.hasViewer(file);
-    },
-    [recordFile, fileViewer.hasViewer]
-  );
+  const { modal, canView, viewRecord, renderLink } = useAttachmentViewer({
+    model_type,
+    model_id
+  });
 
   const tableColumns = useMemo(
-    () => attachmentTableColumns(viewRecord, canView),
-    [viewRecord, canView]
+    () => attachmentTableColumns(renderLink),
+    [renderLink]
   );
 
   const url = apiUrl(ApiEndpoints.attachment_list);
@@ -437,7 +388,7 @@ export function AttachmentTable({
 
   return (
     <>
-      {fileViewer.modal}
+      {modal}
       {uploadAttachment.modal}
       {editAttachment.modal}
       {deleteAttachment.modal}

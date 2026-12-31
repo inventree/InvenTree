@@ -515,6 +515,7 @@ class Part(
         component: Can this part be used to make other parts?
         purchaseable: Can this part be purchased from suppliers?
         trackable: Trackable parts can have unique serial numbers assigned, etc, etc
+        require_serial: If True, new stock items must have a serial number (only applies to trackable parts)
         testable: Testable parts can have test results recorded against their stock items
         active: Is this part active? Parts are deactivated instead of being deleted
         locked: This part is locked and cannot be edited
@@ -685,7 +686,9 @@ class Part(
         """
         parts = set()
 
-        for bom_item in self.get_bom_items(**kwargs):
+        for bom_item in self.get_bom_items(**kwargs).prefetch_related(
+            'substitutes__part'
+        ):
             for part in bom_item.get_valid_parts_for_allocation():
                 parts.add(part)
 
@@ -698,6 +701,11 @@ class Part(
             - Accounts for substitute parts
             - Accounts for variant BOMs
         """
+        # The default allocation rules always include the referenced sub_part,
+        # so direct matches can skip expanding variants and substitutes.
+        if self.get_bom_items(**kwargs).filter(sub_part=other_part).exists():
+            return True
+
         return other_part in self.get_parts_in_bom(**kwargs)
 
     def check_add_to_bom(self, parent, raise_error=False, recursive=True):
@@ -709,50 +717,105 @@ class Part(
         b) The parent part exists in the same variant tree as this one
         c) The parent part is used in the BOM for *this* part
         d) The parent part is used in the BOM for any child parts under this one
+
+        The BOM tree below this part is traversed breadth-first, one BOM level at a time,
+        so that the number of database queries scales with the *depth* of the BOM tree
+        (rather than the total number of BOM lines underneath this part).
+        Each sub-assembly is only visited once, even if it appears in multiple BOMs.
+
+        Arguments:
+            parent: The assembly part to which this part would be added
+            raise_error: If True, raise a ValidationError on failure (otherwise return False)
+            recursive: If True, check the entire BOM tree below this part (default = True)
         """
-        result = True
+
+        def recursive_error(part, assembly):
+            return ValidationError({
+                'sub_part': _(
+                    f"Part '{part}' cannot be used in BOM for '{assembly}' (recursive)"
+                )
+            })
 
         try:
             if self.pk == parent.pk:
-                raise ValidationError({
-                    'sub_part': _(
-                        f"Part '{self}' cannot be used in BOM for '{parent}' (recursive)"
-                    )
-                })
+                raise recursive_error(self, parent)
 
-            # Read the tree_id values from the database, as in-memory values may be stale
-            tree_ids = dict(
-                Part.objects.filter(pk__in=[self.pk, parent.pk]).values_list(
-                    'pk', 'tree_id'
-                )
+            # Read the tree values from the database, as in-memory values may be stale
+            tree_values = {
+                pk: (tree_id, lft, rght, level)
+                for pk, tree_id, lft, rght, level in Part.objects.filter(
+                    pk__in=[self.pk, parent.pk]
+                ).values_list('pk', 'tree_id', 'lft', 'rght', 'level')
+            }
+
+            parent_tree_id = tree_values.get(parent.pk, (parent.tree_id,))[0]
+
+            own_values = tree_values.get(
+                self.pk, (self.tree_id, self.lft, self.rght, self.level)
             )
 
-            if tree_ids.get(self.pk, self.tree_id) == tree_ids.get(
-                parent.pk, parent.tree_id
-            ):
-                raise ValidationError({
-                    'sub_part': _(
-                        f"Part '{self}' cannot be used in BOM for '{parent}' (recursive)"
-                    )
-                })
+            if own_values[0] == parent_tree_id:
+                raise recursive_error(self, parent)
 
-            bom_items = self.get_bom_items()
+            # Map of {pk: (part, (tree_id, lft, rght, level))} for the current BOM level
+            frontier = {self.pk: (self, own_values)}
+            visited = {self.pk}
 
-            # Ensure that the parent part does not appear under any child BOM item!
-            for item in bom_items.all():
-                # Check for simple match
-                if item.sub_part == parent:
-                    raise ValidationError({
-                        'sub_part': _(
-                            f"Part '{parent}' is  used in BOM for '{self}' (recursive)"
+            while frontier:
+                # Construct a filter for all BOM items in this level of the BOM tree,
+                # including those inherited from parent (template) parts.
+                # This mirrors Part.get_bom_item_filter(), for multiple parts at once
+                bom_filter = Q(part__in=list(frontier.keys()))
+
+                ancestor_filter = Q()
+
+                for _part, (tree_id, lft, rght, level) in frontier.values():
+                    if level:
+                        ancestor_filter |= Q(
+                            tree_id=tree_id, lft__lt=lft, rght__gt=rght
                         )
-                    })
 
-                # And recursively check too
-                if recursive:
-                    result = result and item.sub_part.check_add_to_bom(
-                        parent, recursive=True, raise_error=raise_error
+                if ancestor_filter:
+                    bom_filter |= Q(
+                        part__in=Part.objects.filter(ancestor_filter), inherited=True
                     )
+
+                next_frontier = {}
+
+                for item in BomItem.objects.filter(bom_filter).select_related(
+                    'part', 'sub_part'
+                ):
+                    sub_part = item.sub_part
+
+                    # Report against the assembly in this level of the tree (where possible)
+                    assembly = frontier.get(item.part_id, (item.part,))[0]
+
+                    if sub_part.pk == parent.pk:
+                        raise ValidationError({
+                            'sub_part': _(
+                                f"Part '{parent}' is  used in BOM for '{assembly}' (recursive)"
+                            )
+                        })
+
+                    if not recursive:
+                        continue
+
+                    if sub_part.tree_id == parent_tree_id:
+                        raise recursive_error(sub_part, parent)
+
+                    if sub_part.pk not in visited:
+                        visited.add(sub_part.pk)
+                        next_frontier[sub_part.pk] = (
+                            sub_part,
+                            (
+                                sub_part.tree_id,
+                                sub_part.lft,
+                                sub_part.rght,
+                                sub_part.level,
+                            ),
+                        )
+
+                frontier = next_frontier
 
         except ValidationError as e:
             if raise_error:
@@ -760,7 +823,7 @@ class Part(
             else:
                 return False
 
-        return result
+        return True
 
     def validate_name(self, raise_error=True):
         """Validate the name field for this Part instance.
@@ -977,6 +1040,27 @@ class Part(
         else:
             # This serial number is perfectly valid
             return True
+
+    @property
+    def is_serial_required(self) -> bool:
+        """Return True if new stock items for this part must have a serial number.
+
+        Note: The 'require_serial' option is ignored if the part is not trackable.
+        """
+        return self.trackable and self.require_serial
+
+    def validate_serial_required(self, serial, field: str = 'serial') -> None:
+        """Ensure that a serial number has been provided, if required by this part.
+
+        Arguments:
+            serial: The provided serial number(s), which may be empty
+            field: The name of the field to report the error against
+
+        Raises:
+            ValidationError: If a serial number is required, but has not been provided
+        """
+        if self.is_serial_required and not str(serial or '').strip():
+            raise ValidationError({field: _('Serial number is required for this part')})
 
     def find_conflicting_serial_numbers(self, serials: list) -> list:
         """For a provided list of serials, return a list of those which are conflicting."""
@@ -1348,6 +1432,14 @@ class Part(
         default=part_settings.part_trackable_default,
         verbose_name=_('Trackable'),
         help_text=_('Does this part have tracking for unique items?'),
+    )
+
+    require_serial = models.BooleanField(
+        default=False,
+        verbose_name=_('Require Serial Numbers'),
+        help_text=_(
+            'Must new stock items have a serial number? (only applies to trackable parts)'
+        ),
     )
 
     testable = models.BooleanField(
@@ -2188,17 +2280,37 @@ class Part(
             user: User who is validating the BOM
             valid: If True, mark the BOM as valid (default=True)
 
+        - Calculates and stores the hash for each BOM line item
         - Calculates and stores the hash for the BOM
         - Saves the current date and the checking user
-        """
-        # Validate each line item, ignoring inherited ones
-        bom_items = self.get_bom_items(include_inherited=False).prefetch_related(
-            'part', 'sub_part'
-        )
 
+        Note: The BOM line items are updated with a single bulk query, rather than
+        calling save() on each item. Only the 'checksum' and 'validated' fields are
+        changed, so the extra processing performed in BomItem.save() (model validation,
+        BOM recursion checks) and the post_save signal handlers (build order line and
+        pricing updates) are not required here.
+        """
         if valid:
+            # Validate each line item, ignoring inherited ones
+            # Note: get_item_hash() does not access the related part objects
+            bom_items = BomItem.objects.filter(
+                self.get_bom_item_filter(include_inherited=False)
+            )
+
+            updated_items = []
+
             for item in bom_items:
-                item.validate_hash(valid=True)
+                checksum = item.get_item_hash()
+
+                # Skip any items which are already validated
+                if item.checksum != checksum or not item.validated:
+                    item.checksum = checksum
+                    item.validated = True
+                    updated_items.append(item)
+
+            BomItem.objects.bulk_update(
+                updated_items, BomItem.VALIDATION_FIELDS, batch_size=500
+            )
 
         self.bom_validated = valid
         self.bom_checksum = self.get_bom_hash() if valid else ''
@@ -2350,6 +2462,21 @@ class Part(
 
         # Copy existing BOM items from another part
         # Note: Inherited BOM Items will *not* be duplicated!!
+        # Background tasks triggered by each new BomItem are batched (and de-duplicated),
+        # rather than being offloaded individually
+        with InvenTree.tasks.batch_offload_tasks():
+            self._copy_bom_items(
+                other,
+                my_ancestors,
+                include_inherited=include_inherited,
+                raise_error=raise_error,
+                copy_substitutes=copy_substitutes,
+            )
+
+    def _copy_bom_items(
+        self, other, my_ancestors, include_inherited, raise_error, copy_substitutes
+    ):
+        """Copy individual BOM items from another part - see copy_bom_from()."""
         for bom_item in other.get_bom_items(include_inherited=include_inherited).all():
             # If this part already has a BomItem pointing to the same sub-part,
             # delete that BomItem from this part first!
@@ -2971,8 +3098,11 @@ class BomItem(InvenTreeAuditMixin, InvenTreeMetadataModel):
     # Changes to a BOM item are included in the history of the assembly
     AUDIT_PARENT_FIELD = 'part'
 
+    # Fields which record the validation status of the BOM line (rather than the BOM data)
+    VALIDATION_FIELDS = ['checksum', 'validated']
+
     AUDIT_EXCLUDE_FIELDS = (
-        # Recalculated automatically - validate_bom() re-saves every BOM line
+        # Recalculated automatically - validate_bom() updates every BOM line
         'checksum',
         'validated',
     )
@@ -3140,21 +3270,38 @@ class BomItem(InvenTreeAuditMixin, InvenTreeMetadataModel):
                 part_tasks.check_bom_valid, assembly.pk, group='part'
             )
 
+    @classmethod
+    def is_validation_update(cls, update_fields) -> bool:
+        """Return True if the provided 'update_fields' only affect the validation status of a BOM line."""
+        return update_fields is not None and set(update_fields).issubset(
+            cls.VALIDATION_FIELDS
+        )
+
     def save(self, *args, **kwargs):
         """Enforce 'clean' operation when saving a BomItem instance."""
         import part.tasks as part_tasks
 
-        self.clean()
-
         check_lock = kwargs.pop('check_lock', True)
+
+        if self.pk and self.is_validation_update(kwargs.get('update_fields')):
+            # Only the validation status of this BOM line is being updated:
+            # the BOM data itself is unchanged, so no further checks are required
+            if check_lock:
+                self.check_part_lock(self.part)
+
+            super().save(*args, **kwargs)
+            return
+
+        # Fetch the database instance once, and reuse it for all checks below
+        db_instance = self.get_db_instance()
+
+        self.clean_bom_item(db_instance=db_instance)
 
         if check_lock:
             self.check_part_lock(self.part)
 
-        db_instance = self.get_db_instance()
-
         # Check if the part was changed
-        deltas = self.get_field_deltas()
+        deltas = self.get_field_deltas(db_instance=db_instance)
 
         if 'part' in deltas and (old_part := deltas['part'].get('old', None)):
             if check_lock:
@@ -3426,8 +3573,11 @@ class BomItem(InvenTreeAuditMixin, InvenTreeMetadataModel):
         else:
             self.checksum = ''
 
+        self.validated = valid
+
         # Save the BOM item (bypass lock check)
-        self.save(check_lock=False)
+        # Only the validation fields are updated, which skips the extra save processing
+        self.save(check_lock=False, update_fields=self.VALIDATION_FIELDS)
 
     @property
     def is_line_valid(self):
@@ -3481,15 +3631,39 @@ class BomItem(InvenTreeAuditMixin, InvenTreeMetadataModel):
 
         - If the "sub_part" is trackable, then the "part" must be trackable too!
         """
+        self.clean_bom_item(db_instance=self.get_db_instance())
+
+    def clean_bom_item(self, db_instance=None):
+        """Perform the model checks for this BomItem - see clean().
+
+        Arguments:
+            db_instance: The instance as saved in the database (None for a new BomItem).
+                Used to skip expensive checks for fields which have not changed.
+        """
         super().clean()
 
+        new_item = db_instance is None
+
         # Recalculate the 'quantity' field based on the 'raw_amount' field
-        self.recalculate_quantity()
+        # This is only required if the quantity-related fields have changed
+        if (
+            new_item
+            or db_instance.sub_part_id != self.sub_part_id
+            or db_instance.raw_amount != self.raw_amount
+            or db_instance.quantity != self.quantity
+        ):
+            self.recalculate_quantity()
 
         try:
             # Check for circular BOM references
+            # This is only required if the BOM relationship has changed
             if self.sub_part:
-                self.sub_part.check_add_to_bom(self.part, raise_error=True)
+                if (
+                    new_item
+                    or db_instance.part_id != self.part_id
+                    or db_instance.sub_part_id != self.sub_part_id
+                ):
+                    self.sub_part.check_add_to_bom(self.part, raise_error=True)
 
                 # If the sub_part is 'trackable' then the 'quantity' field must be an integer
                 if self.sub_part.trackable:
@@ -3599,6 +3773,10 @@ class BomItem(InvenTreeAuditMixin, InvenTreeMetadataModel):
 @receiver(post_save, sender=BomItem, dispatch_uid='update_bom_build_lines')
 def update_bom_build_lines(sender, instance, created, **kwargs):
     """Update existing build orders when a BomItem is created or edited."""
+    if BomItem.is_validation_update(kwargs.get('update_fields')):
+        # Only the validation status has changed - build order lines are not affected
+        return
+
     if InvenTree.ready.canAppAccessDatabase() and not InvenTree.ready.isImportingData():
         import build.tasks
 
@@ -3610,6 +3788,10 @@ def update_bom_build_lines(sender, instance, created, **kwargs):
 @receiver(post_save, sender=BomItem, dispatch_uid='post_save_bom_item')
 def update_pricing_after_edit(sender, instance, created, **kwargs):
     """Callback function when a BomItem is created or updated."""
+    if BomItem.is_validation_update(kwargs.get('update_fields')):
+        # Only the validation status has changed - pricing is not affected
+        return
+
     # Update part pricing *unless* we are importing data
     if (
         InvenTree.ready.canAppAccessDatabase(allow_test=settings.TESTING_PRICING)

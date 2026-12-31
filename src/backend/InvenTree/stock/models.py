@@ -1138,6 +1138,30 @@ class StockItem(
             except ValidationError as exc:
                 raise InvenTree.exceptions.field_validation_error(exc, 'serial')
 
+    def validate_serial_required(self):
+        """Ensure that this StockItem has a serial number, if required by the part.
+
+        This applies to new stock, and prevents an existing serial number from being removed.
+
+        Stock which already exists without a serial number remains valid. This includes any
+        item which is derived from another stock item (e.g. when splitting or disassembling),
+        as there is no opportunity to provide a serial number for these operations.
+        """
+        if self.serial or not self.part.is_serial_required:
+            return
+
+        if self.pk:
+            serialized = StockItem.objects.filter(pk=self.pk).exclude(
+                Q(serial=None) | Q(serial='')
+            )
+
+            if not serialized.exists():
+                return
+        elif self.parent:
+            return
+
+        self.part.validate_serial_required(self.serial)
+
     def validate_batch_code(self):
         """Ensure that the batch code is valid for this StockItem.
 
@@ -1166,6 +1190,7 @@ class StockItem(
         - The 'part' does not belong to itself
         - The location is not structural
         - Quantity must be 1 if the StockItem has a serial number
+        - A serial number is provided for new stock (if required by the part)
         """
         if self.location is not None and self.location.structural:
             raise ValidationError({
@@ -1218,6 +1243,9 @@ class StockItem(
                 raise ValidationError({
                     'part': _('Stock item cannot be created for virtual parts')
                 })
+
+            # A serial number may be required by the part
+            self.validate_serial_required()
         except PartModels.Part.DoesNotExist:
             # For some reason the 'clean' process sometimes throws errors because self.part does not exist
             # It *seems* that this only occurs in unit testing, though.
@@ -1945,6 +1973,47 @@ class StockItem(
         )
 
         return totals
+
+    @staticmethod
+    def lock_for_allocation(stock_items) -> dict:
+        """Lock a set of StockItem rows, and return the quantity of each available for allocation.
+
+        The rows are locked (SELECT ... FOR UPDATE) in primary key order, so that concurrent
+        allocation requests touching an overlapping set of items cannot deadlock. Allocated
+        quantities are only read *after* the locks are held, so that any allocation committed
+        by a competing transaction (which held the same locks) is taken into account.
+
+        Note: Must be called from within a database transaction,
+        and the locks are held until that transaction completes.
+
+        Arguments:
+            stock_items: An iterable of StockItem objects
+
+        Returns:
+            A {stock_item.pk: unallocated_quantity} dict. Items which no longer exist
+            in the database are omitted (callers should treat them as unavailable).
+        """
+        items = {item.pk: item for item in stock_items if item.pk}
+
+        if not items:
+            return {}
+
+        # Note: A pk-only query is used for the lock, as PostgreSQL does not permit
+        # FOR UPDATE against the nullable side of an outer join (select_related)
+        quantities = dict(
+            StockItem.objects
+            .select_for_update()
+            .filter(pk__in=sorted(items.keys()))
+            .order_by('pk')
+            .values_list('pk', 'quantity')
+        )
+
+        allocated = StockItem.bulk_allocation_count(items.values())
+
+        return {
+            pk: max(quantity - allocated.get(pk, Decimal(0)), Decimal(0))
+            for pk, quantity in quantities.items()
+        }
 
     def can_delete(self):
         """Can this stock item be deleted?

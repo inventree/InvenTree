@@ -8,7 +8,7 @@ msgstr ""
 "Language: ja\n"
 "Project-Id-Version: inventree\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-26 01:33\n"
+"PO-Revision-Date: 2026-12-28 07:39\n"
 "Last-Translator: \n"
 "Language-Team: Japanese\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
@@ -97,7 +97,7 @@ msgid "Cancel"
 msgstr "キャンセル"
 
 #: lib/components/RowActions.tsx:149
-#: src/components/nav/NavigationDrawer.tsx:185
+#: src/components/nav/NavigationDrawer.tsx:187
 #: src/forms/PurchaseOrderForms.tsx:1062
 #: src/forms/StockForms.tsx:967
 #: src/forms/StockForms.tsx:1535
@@ -215,7 +215,7 @@ msgstr "パラメータ"
 #: src/components/details/ParameterDetailsGrid.tsx:49
 #: src/components/panels/ParametersPanel.tsx:26
 #: src/components/wizards/ImportPartWizard.tsx:807
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:234
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:239
 #: src/pages/Index/Settings/SystemSettings.tsx:221
 msgid "Parameters"
 msgstr "パラメータ"
@@ -400,7 +400,7 @@ msgid "Company"
 msgstr "会社"
 
 #: lib/enums/ModelInformation.tsx:178
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:194
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:199
 msgid "Companies"
 msgstr "会社"
 
@@ -421,7 +421,7 @@ msgid "Project Code"
 msgstr "プロジェクトコード"
 
 #: lib/enums/ModelInformation.tsx:186
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:211
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:216
 msgid "Project Codes"
 msgstr "プロジェクトコード"
 
@@ -589,6 +589,8 @@ msgstr "所有者"
 #: src/pages/core/UserDetail.tsx:77
 #: src/tables/general/AuditLogTable.tsx:609
 #: src/tables/general/AuditLogTable.tsx:699
+#: src/tables/settings/ApiCallTable.tsx:172
+#: src/tables/settings/ApiCallTable.tsx:300
 #: src/tables/settings/ApiTokenTable.tsx:153
 #: src/tables/settings/ApiTokenTable.tsx:173
 #: src/tables/settings/BarcodeScanHistoryTable.tsx:81
@@ -598,7 +600,7 @@ msgid "User"
 msgstr "ユーザー"
 
 #: lib/enums/ModelInformation.tsx:277
-#: src/components/nav/NavigationDrawer.tsx:105
+#: src/components/nav/NavigationDrawer.tsx:107
 #: src/defaults/actions.tsx:220
 #: src/pages/Index/Settings/AdminCenter/UserManagementPanel.tsx:15
 #: src/pages/core/CoreIndex.tsx:22
@@ -613,7 +615,7 @@ msgid "Group"
 msgstr "グループ"
 
 #: lib/enums/ModelInformation.tsx:284
-#: src/components/nav/NavigationDrawer.tsx:111
+#: src/components/nav/NavigationDrawer.tsx:113
 #: src/pages/Index/Settings/AdminCenter/UserManagementPanel.tsx:23
 #: src/pages/core/CoreIndex.tsx:28
 #: src/pages/core/GroupDetail.tsx:57
@@ -636,7 +638,7 @@ msgstr "ラベルテンプレート"
 
 #: lib/enums/ModelInformation.tsx:299
 #: src/defaults/actions.tsx:260
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:262
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:267
 msgid "Label Templates"
 msgstr "ラベルテンプレート"
 
@@ -646,12 +648,12 @@ msgstr "レポートテンプレート"
 
 #: lib/enums/ModelInformation.tsx:307
 #: src/defaults/actions.tsx:250
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:268
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:273
 msgid "Report Templates"
 msgstr "レポートテンプレート"
 
 #: lib/enums/ModelInformation.tsx:314
-#: src/components/plugins/PluginDrawer.tsx:168
+#: src/components/plugins/PluginDrawer.tsx:196
 msgid "Plugin Configuration"
 msgstr "プラグインの設定"
 
@@ -673,7 +675,7 @@ msgid "Selection List"
 msgstr "セレクションリスト"
 
 #: lib/enums/ModelInformation.tsx:329
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:241
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:246
 msgid "Selection Lists"
 msgstr "セレクション・リスト"
 
@@ -721,6 +723,8 @@ msgstr "選択エントリ"
 #: src/states/IconState.tsx:46
 #: src/states/IconState.tsx:76
 #: src/tables/bom/BomTable.tsx:720
+#: src/tables/settings/ApiCallTable.tsx:178
+#: src/tables/settings/ApiCallTable.tsx:285
 #: src/tables/settings/EmailTable.tsx:109
 #: src/tables/stock/StockItemTestResultTable.tsx:342
 msgid "Error"
@@ -747,7 +751,7 @@ msgid "Note Template"
 msgstr "メモテンプレート"
 
 #: lib/enums/ModelInformation.tsx:357
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:248
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:253
 #: src/pages/Index/Settings/AdminCenter/NoteTemplatePanel.tsx:9
 msgid "Note Templates"
 msgstr "メモテンプレート"
@@ -787,6 +791,7 @@ msgid "Server returned status {returnCode}"
 msgstr "サーバーがステータス {returnCode} を返しました"
 
 #: lib/functions/Notification.tsx:32
+#: src/tables/settings/ApiCallTable.tsx:46
 msgid "Timeout"
 msgstr "タイムアウト"
 
@@ -885,7 +890,7 @@ msgstr "バーコードデータの入力"
 
 #: src/components/barcodes/BarcodeScanDialog.tsx:59
 #: src/components/buttons/ScanButton.tsx:58
-#: src/components/nav/NavigationDrawer.tsx:122
+#: src/components/nav/NavigationDrawer.tsx:124
 #: src/forms/PurchaseOrderForms.tsx:604
 #: src/forms/PurchaseOrderForms.tsx:760
 msgid "Scan Barcode"
@@ -907,6 +912,7 @@ msgstr "バーコードが想定されるモデルタイプと一致しません
 #: src/hooks/UseAdminMessages.tsx:65
 #: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:83
 #: src/tables/bom/BomTable.tsx:711
+#: src/tables/settings/ApiCallTable.tsx:42
 #: src/tables/settings/PendingTasksTable.tsx:68
 msgid "Success"
 msgstr "成功"
@@ -922,11 +928,11 @@ msgstr "バーコードのスキャンに失敗しました"
 
 #: src/components/barcodes/BarcodeScanDialog.tsx:220
 msgid "Keep dialog open for multiple scans"
-msgstr ""
+msgstr "連続してスキャンできるようにダイアログを開いたままにする"
 
 #: src/components/barcodes/QRCode.tsx:53
 msgid "Data is too long to generate a QR code."
-msgstr ""
+msgstr "データが長すぎるため、QRコードを生成できません。"
 
 #: src/components/barcodes/QRCode.tsx:104
 msgid "Low (7%)"
@@ -1636,7 +1642,7 @@ msgid "Image has been uploaded successfully"
 msgstr "画像は正常にアップロードされました"
 
 #: src/components/details/DetailsImage.tsx:230
-#: src/tables/general/AttachmentTable.tsx:206
+#: src/tables/general/AttachmentTable.tsx:254
 msgid "Upload Error"
 msgstr "アップロードエラー"
 
@@ -1930,19 +1936,19 @@ msgstr "PDF プレビュー"
 
 #: src/components/editors/TemplateEditor/TemplateEditor.tsx:132
 msgid "The template has unsaved changes"
-msgstr ""
+msgstr "テンプレートに未保存の変更があります"
 
 #: src/components/editors/TemplateEditor/TemplateEditor.tsx:134
 msgid "If you close the editor now, your changes will be lost. Do you want to proceed?"
-msgstr ""
+msgstr "今エディターを閉じると、変更内容は失われます。続行しますか？"
 
 #: src/components/editors/TemplateEditor/TemplateEditor.tsx:138
 msgid "Discard Changes"
-msgstr ""
+msgstr "変更を破棄"
 
 #: src/components/editors/TemplateEditor/TemplateEditor.tsx:139
 msgid "Keep Editing"
-msgstr ""
+msgstr "編集を続ける"
 
 #: src/components/editors/TemplateEditor/TemplateEditor.tsx:151
 #~ msgid "Save & Reload preview?"
@@ -2047,6 +2053,7 @@ msgid "Client error occurred"
 msgstr "クライアントエラーが発生しました"
 
 #: src/components/errors/GenericErrorPage.tsx:50
+#: src/tables/settings/ApiCallTable.tsx:274
 msgid "Status Code"
 msgstr "ステータスコード"
 
@@ -2082,6 +2089,31 @@ msgstr "サーバーエラー"
 msgid "A server error occurred"
 msgstr "サーバーエラーが発生しました"
 
+#: src/components/files/FileViewer.tsx:133
+msgid "Error loading file viewer"
+msgstr "ファイルビューアーの読み込みエラー"
+
+#: src/components/files/FileViewer.tsx:149
+#: src/tables/general/AttachmentTable.tsx:404
+msgid "Download"
+msgstr "ダウンロード"
+
+#: src/components/files/FileViewer.tsx:181
+msgid "No viewer is available for this file type"
+msgstr "このファイル形式に対応するビューアーはありません"
+
+#: src/components/files/helpers.tsx:51
+msgid "Image"
+msgstr "画像"
+
+#: src/components/files/helpers.tsx:75
+msgid "PDF"
+msgstr "PDF"
+
+#: src/components/files/helpers.tsx:83
+msgid "Text"
+msgstr "テキスト"
+
 #: src/components/forms/ApiForm.tsx:113
 #: src/components/forms/ApiForm.tsx:907
 msgid "Form Error"
@@ -2101,7 +2133,7 @@ msgstr "続けるには再認証してください"
 
 #: src/components/forms/ApiForm.tsx:791
 msgid "This item is being updated by another process. Please try again."
-msgstr ""
+msgstr "この項目は別のプロセスによって更新されています。もう一度お試しください。"
 
 #: src/components/forms/ApiForm.tsx:798
 #: src/functions/api.tsx:63
@@ -2221,6 +2253,7 @@ msgstr "パスワードを再設定"
 #: src/components/forms/AuthenticationForm.tsx:303
 #: src/pages/Auth/ProviderSignup.tsx:135
 #: src/pages/Auth/Reset.tsx:17
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:156
 #: src/pages/core/UserDetailsPanel.tsx:46
 #: src/tables/settings/GroupTable.tsx:184
 msgid "Email"
@@ -2310,7 +2343,7 @@ msgstr "ホスト"
 #: src/components/forms/HostOptionsForm.tsx:42
 #: src/components/forms/HostOptionsForm.tsx:70
 #: src/components/forms/InstanceOptions.tsx:125
-#: src/components/plugins/PluginDrawer.tsx:85
+#: src/components/plugins/PluginDrawer.tsx:103
 #: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:297
 #: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:425
 #: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:674
@@ -2386,7 +2419,7 @@ msgid "Server"
 msgstr "サーバー"
 
 #: src/components/forms/InstanceOptions.tsx:131
-#: src/components/plugins/PluginDrawer.tsx:103
+#: src/components/plugins/PluginDrawer.tsx:121
 #: src/tables/plugin/PluginListTable.tsx:134
 msgid "Version"
 msgstr "バージョン"
@@ -2398,9 +2431,9 @@ msgid "API Version"
 msgstr "API バージョン"
 
 #: src/components/forms/InstanceOptions.tsx:143
-#: src/components/nav/NavigationDrawer.tsx:192
+#: src/components/nav/NavigationDrawer.tsx:194
 #: src/defaults/actions.tsx:230
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:293
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:298
 #: src/pages/Index/Settings/AdminCenter/PluginManagementPanel.tsx:56
 #: src/pages/Index/Settings/SystemSettings.tsx:399
 msgid "Plugins"
@@ -2437,19 +2470,19 @@ msgstr "実行中"
 
 #: src/components/forms/SelectedItems.tsx:67
 msgid "Excluded Items"
-msgstr ""
+msgstr "除外された項目"
 
 #: src/components/forms/SelectedItems.tsx:69
 msgid "Some of the selected items cannot be processed, and are not included:"
-msgstr ""
+msgstr "選択した項目の一部は処理できないため、対象に含まれていません:"
 
 #: src/components/forms/SelectedItems.tsx:104
 msgid "Fully Allocated Lines"
-msgstr ""
+msgstr "全数引当済みの明細"
 
 #: src/components/forms/SelectedItems.tsx:106
 msgid "Some of the selected lines do not require any further allocation. Lines with a quantity of zero will be skipped - enter a quantity to allocate additional stock."
-msgstr ""
+msgstr "選択した明細の一部は、これ以上の引当が不要です。数量がゼロの明細はスキップされます。追加で在庫を引き当てる場合は、数量を入力してください。"
 
 #: src/components/forms/fields/ApiFormField.tsx:167
 msgid "Select location"
@@ -2619,7 +2652,7 @@ msgstr "行の完了ステータスによるフィルタリング"
 
 #: src/components/importer/ImportDataSelector.tsx:476
 msgid "Import Selected Rows"
-msgstr ""
+msgstr "選択した行をインポート"
 
 #: src/components/importer/ImportDataSelector.tsx:488
 msgid "Processing Data"
@@ -2724,15 +2757,15 @@ msgstr "データのインポート"
 
 #: src/components/importer/ImporterDrawer.tsx:127
 msgid "Loading data from the provided file"
-msgstr ""
+msgstr "指定されたファイルからデータを読み込んでいます"
 
 #: src/components/importer/ImporterDrawer.tsx:137
 msgid "Import Failed"
-msgstr ""
+msgstr "インポートに失敗しました"
 
 #: src/components/importer/ImporterDrawer.tsx:142
 msgid "Failed to import data from the provided file. Check the error log for details, or try again."
-msgstr ""
+msgstr "指定されたファイルからデータをインポートできませんでした。エラーログで詳細を確認するか、もう一度お試しください。"
 
 #: src/components/importer/ImporterDrawer.tsx:160
 msgid "Import Complete"
@@ -2863,7 +2896,7 @@ msgstr "言語を選択"
 
 #: src/components/items/LockedItemMessage.tsx:8
 msgid "This item is locked"
-msgstr ""
+msgstr "この項目はロックされています"
 
 #: src/components/items/OnlyStaff.tsx:10
 #: src/components/modals/AboutInvenTreeModal.tsx:50
@@ -2947,6 +2980,7 @@ msgstr "ロール"
 
 #: src/components/items/RoleTable.tsx:139
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:839
+#: src/tables/general/AttachmentTable.tsx:397
 msgid "View"
 msgstr "表示"
 
@@ -3149,7 +3183,7 @@ msgstr "パスワードを入力してください"
 #: src/pages/Auth/MFA.tsx:43
 #: src/pages/Index/Settings/AccountSettings/QrRegistrationForm.tsx:46
 msgid "Authentication Code"
-msgstr ""
+msgstr "認証コード"
 
 #: src/components/modals/ReauthenticateModal.tsx:211
 #: src/pages/Auth/MFA.tsx:43
@@ -3159,7 +3193,7 @@ msgstr ""
 #: src/components/modals/ReauthenticateModal.tsx:213
 #: src/pages/Auth/MFA.tsx:48
 msgid "Enter the code from your authenticator app, or one of your recovery codes"
-msgstr ""
+msgstr "認証アプリのコード、または復旧コードのいずれかを入力してください"
 
 #: src/components/modals/ReauthenticateModal.tsx:213
 #~ msgid "Enter one of your TOTP codes"
@@ -3234,7 +3268,6 @@ msgstr "バックグラウンドワーカープロセスは実行されていま
 #~ msgstr "The Background worker process is not running."
 
 #: src/components/modals/ServerInfoModal.tsx:115
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:151
 msgid "Email Settings"
 msgstr "メール設定"
 
@@ -3362,7 +3395,7 @@ msgstr "デバイスのカメラやハンディスキャナーを使用して、
 
 #: src/components/nav/FirstUseTour.tsx:83
 #: src/components/nav/Header.tsx:212
-#: src/components/nav/NavigationDrawer.tsx:134
+#: src/components/nav/NavigationDrawer.tsx:136
 #: src/components/nav/NotificationDrawer.tsx:205
 #: src/pages/Index/Settings/SystemSettings.tsx:155
 #: src/pages/Index/Settings/UserSettings.tsx:113
@@ -3377,7 +3410,7 @@ msgstr "インスタンスやユーザーの設定に応じて、さまざまな
 
 #: src/components/nav/FirstUseTour.tsx:88
 #: src/components/nav/MainMenu.tsx:79
-#: src/components/nav/NavigationDrawer.tsx:180
+#: src/components/nav/NavigationDrawer.tsx:182
 #: src/pages/Index/Settings/AdminCenter/EmailManagementPanel.tsx:21
 #: src/pages/Index/Settings/AdminCenter/UserManagementPanel.tsx:39
 msgid "Settings"
@@ -3389,7 +3422,7 @@ msgstr "メインメニューから、個人設定やシステム全体の設定
 
 #: src/components/nav/FirstUseTour.tsx:96
 #: src/components/nav/MainMenu.tsx:87
-#: src/components/nav/NavigationDrawer.tsx:140
+#: src/components/nav/NavigationDrawer.tsx:142
 #: src/components/nav/SettingsHeader.tsx:40
 #: src/defaults/actions.tsx:106
 #: src/pages/Index/Settings/UserSettings.tsx:152
@@ -3403,11 +3436,11 @@ msgstr "ユーザー設定メニューでは、個人の環境設定やアカウ
 
 #: src/components/nav/FirstUseTour.tsx:104
 #: src/components/nav/MainMenu.tsx:105
-#: src/components/nav/NavigationDrawer.tsx:153
+#: src/components/nav/NavigationDrawer.tsx:155
 #: src/components/nav/SettingsHeader.tsx:42
 #: src/defaults/actions.tsx:200
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:370
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:375
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:380
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:385
 msgid "Admin Center"
 msgstr "管理センター"
 
@@ -3492,7 +3525,7 @@ msgstr "見つかりませんでした…"
 #~ msgstr "Switch to pseudo language"
 
 #: src/components/nav/MainMenu.tsx:95
-#: src/components/nav/NavigationDrawer.tsx:146
+#: src/components/nav/NavigationDrawer.tsx:148
 #: src/components/nav/SettingsHeader.tsx:41
 #: src/defaults/actions.tsx:191
 #: src/pages/Index/Settings/SystemSettings.tsx:418
@@ -3562,17 +3595,17 @@ msgstr "購買"
 #: src/pages/Index/Settings/SystemSettings.tsx:368
 #: src/pages/company/CustomerDetail.tsx:9
 #: src/pages/sales/ReturnOrderDetail.tsx:333
-#: src/pages/sales/SalesIndex.tsx:214
+#: src/pages/sales/SalesIndex.tsx:219
 #: src/pages/sales/SalesOrderDetail.tsx:401
 #: src/pages/sales/SalesOrderShipmentDetail.tsx:258
 msgid "Sales"
 msgstr "販売"
 
-#: src/components/nav/NavigationDrawer.tsx:175
+#: src/components/nav/NavigationDrawer.tsx:177
 msgid "Navigation"
 msgstr "ナビゲーション"
 
-#: src/components/nav/NavigationDrawer.tsx:203
+#: src/components/nav/NavigationDrawer.tsx:205
 msgid "About"
 msgstr "概要"
 
@@ -3753,19 +3786,35 @@ msgstr "アイテムを探す"
 msgid "Item location requested"
 msgstr "アイテムの位置確認を要求しました"
 
-#: src/components/plugins/PluginDrawer.tsx:66
+#: src/components/plugins/PluginApiCallsPanel.tsx:57
+msgid "Calls (24 hours)"
+msgstr "呼び出し数（24時間）"
+
+#: src/components/plugins/PluginApiCallsPanel.tsx:59
+msgid "Failed (24 hours)"
+msgstr "失敗数（24時間）"
+
+#: src/components/plugins/PluginApiCallsPanel.tsx:64
+msgid "Last Success"
+msgstr "最終成功日時"
+
+#: src/components/plugins/PluginApiCallsPanel.tsx:72
+msgid "Last Failure"
+msgstr "最終失敗日時"
+
+#: src/components/plugins/PluginDrawer.tsx:84
 msgid "Plugin Inactive"
 msgstr "プラグインは無効"
 
-#: src/components/plugins/PluginDrawer.tsx:69
+#: src/components/plugins/PluginDrawer.tsx:87
 msgid "Plugin is not active"
 msgstr "プラグインがアクティブではありません"
 
-#: src/components/plugins/PluginDrawer.tsx:78
+#: src/components/plugins/PluginDrawer.tsx:96
 msgid "Plugin Information"
 msgstr "プラグイン情報"
 
-#: src/components/plugins/PluginDrawer.tsx:88
+#: src/components/plugins/PluginDrawer.tsx:106
 #: src/components/tables/ColumnRenderers.tsx:488
 #: src/pages/build/BuildOrderDetailsPanel.tsx:104
 #: src/pages/company/CompanyDetailsPanel.tsx:29
@@ -3787,20 +3836,22 @@ msgstr "プラグイン情報"
 msgid "Description"
 msgstr "説明"
 
-#: src/components/plugins/PluginDrawer.tsx:93
+#: src/components/plugins/PluginDrawer.tsx:111
 msgid "Author"
 msgstr "作成者"
 
-#: src/components/plugins/PluginDrawer.tsx:98
+#: src/components/plugins/PluginDrawer.tsx:116
 #: src/components/tables/ColumnRenderers.tsx:765
 #: src/pages/part/pricing/PurchaseHistoryPanel.tsx:42
 #: src/pages/part/pricing/SaleHistoryPanel.tsx:39
 #: src/tables/general/AuditLogTable.tsx:642
 #: src/tables/part/PartTestResultTable.tsx:226
+#: src/tables/settings/ApiCallTable.tsx:118
+#: src/tables/settings/ApiCallTable.tsx:232
 msgid "Date"
 msgstr "日付"
 
-#: src/components/plugins/PluginDrawer.tsx:108
+#: src/components/plugins/PluginDrawer.tsx:126
 #: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:69
 #: src/pages/core/UserDetail.tsx:64
 #: src/pages/core/UserDetailsPanel.tsx:56
@@ -3824,21 +3875,21 @@ msgstr "日付"
 msgid "Active"
 msgstr "有効"
 
-#: src/components/plugins/PluginDrawer.tsx:114
+#: src/components/plugins/PluginDrawer.tsx:132
 #: src/pages/company/CompanyDetailsPanel.tsx:35
 #: src/tables/plugin/PluginListTable.tsx:147
 msgid "Website"
 msgstr "ウェブサイト"
 
-#: src/components/plugins/PluginDrawer.tsx:128
+#: src/components/plugins/PluginDrawer.tsx:146
 msgid "Package Name"
 msgstr "パッケージ名"
 
-#: src/components/plugins/PluginDrawer.tsx:134
+#: src/components/plugins/PluginDrawer.tsx:152
 msgid "Installation Path"
 msgstr "インストール先のパス"
 
-#: src/components/plugins/PluginDrawer.tsx:139
+#: src/components/plugins/PluginDrawer.tsx:157
 #: src/tables/machine/MachineTypeTable.tsx:183
 #: src/tables/machine/MachineTypeTable.tsx:291
 #: src/tables/plugin/PluginListTable.tsx:107
@@ -3846,16 +3897,22 @@ msgstr "インストール先のパス"
 msgid "Builtin"
 msgstr "組み込み"
 
-#: src/components/plugins/PluginDrawer.tsx:144
+#: src/components/plugins/PluginDrawer.tsx:162
 msgid "Package"
 msgstr "パッケージ"
 
-#: src/components/plugins/PluginDrawer.tsx:156
+#: src/components/plugins/PluginDrawer.tsx:174
 #: src/pages/Index/Settings/AdminCenter/PluginManagementPanel.tsx:65
 #: src/pages/Index/Settings/PluginSettingsGroup.tsx:119
 #: src/pages/Index/Settings/UserSettings.tsx:137
 msgid "Plugin Settings"
 msgstr "プラグイン設定"
+
+#: src/components/plugins/PluginDrawer.tsx:186
+#: src/pages/Index/Settings/AdminCenter/ApiCallManagementPanel.tsx:42
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:305
+msgid "API Calls"
+msgstr "API呼び出し"
 
 #: src/components/plugins/PluginPanel.tsx:87
 #~ msgid "Error occurred while rendering plugin content"
@@ -3882,23 +3939,23 @@ msgstr "プラグイン設定"
 #~ msgid "Plugin did not provide settings rendering function"
 #~ msgstr "Plugin did not provide settings rendering function"
 
-#: src/components/plugins/PluginUIFeature.tsx:106
+#: src/components/plugins/PluginUIFeature.tsx:107
 msgid "Error occurred while rendering the template editor."
 msgstr "テンプレート・エディタのレンダリング中にエラーが発生しました。"
 
-#: src/components/plugins/PluginUIFeature.tsx:123
+#: src/components/plugins/PluginUIFeature.tsx:124
 msgid "Error Loading Plugin Editor"
 msgstr "プラグインエディタの読み込みエラー"
 
-#: src/components/plugins/PluginUIFeature.tsx:154
+#: src/components/plugins/PluginUIFeature.tsx:155
 msgid "The template preview is not ready yet."
-msgstr ""
+msgstr "テンプレートのプレビューはまだ準備ができていません。"
 
-#: src/components/plugins/PluginUIFeature.tsx:173
+#: src/components/plugins/PluginUIFeature.tsx:174
 msgid "Error occurred while rendering the template preview."
 msgstr "テンプレート・プレビューのレンダリング中にエラーが発生しました。"
 
-#: src/components/plugins/PluginUIFeature.tsx:184
+#: src/components/plugins/PluginUIFeature.tsx:185
 msgid "Error Loading Plugin Preview"
 msgstr "プラグインプレビューの読み込みエラー"
 
@@ -4712,6 +4769,9 @@ msgstr "部品のバリエーションの結果を含めてください"
 #: src/tables/part/PartTestResultTable.tsx:328
 #: src/tables/sales/ReturnOrderLineItemTable.tsx:185
 #: src/tables/sales/ReturnOrderLineItemTable.tsx:228
+#: src/tables/settings/ApiCallTable.tsx:129
+#: src/tables/settings/ApiCallTable.tsx:268
+#: src/tables/settings/ApiCallTable.tsx:318
 #: src/tables/settings/CustomStateTable.tsx:79
 #: src/tables/settings/EmailTable.tsx:95
 #: src/tables/settings/ImportSessionTable.tsx:135
@@ -4735,15 +4795,15 @@ msgstr "担当者で絞り込みます"
 
 #: src/components/tables/Filter.tsx:414
 msgid "Filter by owner (including owners inherited from the location)"
-msgstr ""
+msgstr "所有者で絞り込みます（保管場所から継承した所有者を含む）"
 
 #: src/components/tables/Filter.tsx:424
 msgid "Owned By Me"
-msgstr ""
+msgstr "自分が所有"
 
 #: src/components/tables/Filter.tsx:425
 msgid "Show items owned by me or my groups"
-msgstr ""
+msgstr "自分または所属グループが所有する項目を表示します"
 
 #: src/components/tables/Filter.tsx:437
 msgid "Filter by tags"
@@ -4980,7 +5040,7 @@ msgstr "選択したレコードの削除"
 
 #: src/components/tables/InvenTreeTableHeader.tsx:332
 msgid "Plugin action failed"
-msgstr ""
+msgstr "プラグインの処理に失敗しました"
 
 #: src/components/tables/InvenTreeTableHeader.tsx:363
 msgid "Refresh data"
@@ -5046,15 +5106,15 @@ msgstr "この部品自体の在庫"
 
 #: src/components/tables/TableSearchFieldSelect.tsx:62
 msgid "Select search fields"
-msgstr ""
+msgstr "検索するフィールドを選択"
 
 #: src/components/tables/TableSearchFieldSelect.tsx:68
 msgid "Search in fields"
-msgstr ""
+msgstr "検索対象のフィールド"
 
 #: src/components/tables/TableSearchFieldSelect.tsx:74
 msgid "All fields"
-msgstr ""
+msgstr "すべてのフィールド"
 
 #: src/components/tables/bom/BomTable.tsx:200
 #~ msgid "Validate"
@@ -5639,11 +5699,11 @@ msgstr "部品を発注"
 
 #: src/components/wizards/OrderPartsWizard.tsx:661
 msgid "Inactive parts"
-msgstr ""
+msgstr "非アクティブな部品"
 
 #: src/components/wizards/OrderPartsWizard.tsx:663
 msgid "Parts which are not purchaseable"
-msgstr ""
+msgstr "購入可能に設定されていない部品"
 
 #: src/contexts/LanguageContext.tsx:22
 #~ msgid "Arabic"
@@ -5911,7 +5971,7 @@ msgid "Manage InvenTree plugins"
 msgstr "InvenTreeプラグインを管理する"
 
 #: src/defaults/actions.tsx:240
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:300
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:312
 #: src/pages/Index/Settings/AdminCenter/MachineManagementPanel.tsx:52
 #: src/tables/machine/MachineTypeTable.tsx:323
 msgid "Machines"
@@ -6253,11 +6313,11 @@ msgstr "在庫を自動引当"
 
 #: src/forms/BuildForms.tsx:468
 msgid "Untracked stock will be automatically allocated to this build order for the completed quantity."
-msgstr ""
+msgstr "完成数量分の追跡対象外の在庫が、この製造オーダーに自動で引き当てられます。"
 
 #: src/forms/BuildForms.tsx:469
 msgid "If stock has already been allocated for these build outputs, this may result in over-allocation."
-msgstr ""
+msgstr "これらの製造品にすでに在庫が引き当てられている場合は、過剰引当になる可能性があります。"
 
 #: src/forms/BuildForms.tsx:470
 #~ msgid "Remove line"
@@ -6314,15 +6374,15 @@ msgstr "全数引き当て済み"
 
 #: src/forms/BuildForms.tsx:801
 msgid "Consumable items"
-msgstr ""
+msgstr "消耗品"
 
 #: src/forms/BuildForms.tsx:804
 msgid "Untracked parts, which are allocated against the build order"
-msgstr ""
+msgstr "製造オーダーに対して引き当てる、追跡対象外の部品"
 
 #: src/forms/BuildForms.tsx:808
 msgid "Tracked parts, which are allocated against individual build outputs"
-msgstr ""
+msgstr "個々の製造品に対して引き当てる、追跡対象の部品"
 
 #: src/forms/BuildForms.tsx:817
 #: src/forms/BuildForms.tsx:918
@@ -6388,7 +6448,7 @@ msgstr "在庫品を引き当てました"
 
 #: src/forms/BuildForms.tsx:935
 msgid "Tracked parts, which are consumed when build outputs are completed"
-msgstr ""
+msgstr "製造品の完成処理時に消費される、追跡対象の部品"
 
 #: src/forms/BuildForms.tsx:1028
 #: src/forms/BuildForms.tsx:1128
@@ -6456,7 +6516,7 @@ msgstr "既存のテンプレートからこのメモに内容をあらかじめ
 #~ msgstr "Part updated"
 
 #: src/forms/PartForms.tsx:153
-#: src/forms/PartForms.tsx:302
+#: src/forms/PartForms.tsx:306
 #: src/pages/part/PartCategoryDetailsPanel.tsx:62
 #: src/pages/part/PartDetailsPanel.tsx:282
 #: src/tables/part/PartCategoryTable.tsx:95
@@ -6468,11 +6528,11 @@ msgstr "通知を購読中"
 msgid "Subscribe to notifications for this part"
 msgstr "この部品の通知を購読する"
 
-#: src/forms/PartForms.tsx:288
+#: src/forms/PartForms.tsx:292
 msgid "Parent part category"
 msgstr "親部品カテゴリー"
 
-#: src/forms/PartForms.tsx:303
+#: src/forms/PartForms.tsx:307
 msgid "Subscribe to notifications for this category"
 msgstr "このカテゴリの通知を受け取る"
 
@@ -6530,7 +6590,7 @@ msgstr "この部品は仮想のため、物理在庫は入庫されません"
 
 #: src/forms/PurchaseOrderForms.tsx:651
 msgid "Fully received"
-msgstr ""
+msgstr "全数受領済み"
 
 #: src/forms/PurchaseOrderForms.tsx:658
 #~ msgid "Receive line items"
@@ -6567,7 +6627,7 @@ msgstr "ステータスを変更"
 
 #: src/forms/PurchaseOrderForms.tsx:740
 msgid "Assign Project Code"
-msgstr ""
+msgstr "プロジェクトコードの割り当て"
 
 #: src/forms/PurchaseOrderForms.tsx:808
 msgid "Store at default location"
@@ -6619,7 +6679,7 @@ msgstr "パッケージング"
 
 #: src/forms/PurchaseOrderForms.tsx:958
 msgid "Select project code for received items"
-msgstr ""
+msgstr "受領品のプロジェクトコードを選択"
 
 #: src/forms/PurchaseOrderForms.tsx:1059
 #: src/pages/company/SupplierPartDetailsPanel.tsx:92
@@ -6643,11 +6703,11 @@ msgstr "明細を受領"
 
 #: src/forms/PurchaseOrderForms.tsx:1108
 msgid "Fully Received Lines"
-msgstr ""
+msgstr "全数受領済みの明細"
 
 #: src/forms/PurchaseOrderForms.tsx:1110
 msgid "Some of the selected lines have already been fully received. Lines with a quantity of zero will be skipped - enter a quantity to receive additional stock."
-msgstr ""
+msgstr "選択した明細の一部は、すでに全数を受領済みです。数量がゼロの明細はスキップされます。追加で在庫を受領する場合は、数量を入力してください。"
 
 #: src/forms/PurchaseOrderForms.tsx:1118
 msgid "Items received"
@@ -6655,7 +6715,7 @@ msgstr "品目を受領しました"
 
 #: src/forms/ReturnOrderForms.tsx:224
 msgid "Items which have already been received"
-msgstr ""
+msgstr "すでに受領済みの品目"
 
 #: src/forms/ReturnOrderForms.tsx:271
 msgid "Receive Items"
@@ -6714,7 +6774,7 @@ msgstr "出荷を完了"
 #: src/forms/SalesOrderForms.tsx:420
 #: src/forms/TransferOrderForms.tsx:220
 msgid "Virtual parts"
-msgstr ""
+msgstr "仮想部品"
 
 #: src/forms/SalesOrderForms.tsx:578
 msgid "Leave blank to use the order address"
@@ -6868,7 +6928,7 @@ msgstr "カウント"
 
 #: src/forms/StockForms.tsx:2020
 msgid "Serialized stock items"
-msgstr ""
+msgstr "シリアル番号付きの在庫品"
 
 #: src/forms/StockForms.tsx:2031
 #: src/hooks/UseStockAdjustActions.tsx:112
@@ -6885,7 +6945,7 @@ msgstr "選択された在庫品の数量を、指定された数量だけ増や
 
 #: src/forms/StockForms.tsx:2048
 msgid "Stock items with no remaining quantity"
-msgstr ""
+msgstr "残りの数量がない在庫品"
 
 #: src/forms/StockForms.tsx:2053
 #: src/hooks/UseStockAdjustActions.tsx:122
@@ -6915,7 +6975,7 @@ msgstr "選択した在庫品を指定した保管場所に移動します。"
 
 #: src/forms/StockForms.tsx:2095
 msgid "Items which are already in stock"
-msgstr ""
+msgstr "すでに在庫にある在庫品"
 
 #: src/forms/StockForms.tsx:2100
 #: src/hooks/UseStockAdjustActions.tsx:182
@@ -6991,7 +7051,7 @@ msgstr "在庫品を統合すると、仕入先情報が失われる可能性が
 
 #: src/forms/StockForms.tsx:2203
 msgid "Parts which are not salable"
-msgstr ""
+msgstr "販売可能に設定されていない部品"
 
 #: src/forms/StockForms.tsx:2208
 msgid "Assign Stock to Customer"
@@ -7170,19 +7230,19 @@ msgstr "MFAの設定に失敗しました"
 
 #: src/functions/auth.tsx:656
 msgid "An unknown error occurred"
-msgstr ""
+msgstr "不明なエラーが発生しました"
 
 #: src/functions/auth.tsx:680
 msgid "Verification email sent"
-msgstr ""
+msgstr "確認メールを送信しました"
 
 #: src/functions/auth.tsx:681
 msgid "Check your inbox for a link to verify your email address"
-msgstr ""
+msgstr "受信トレイに届いたリンクから、メールアドレスを確認してください"
 
 #: src/functions/auth.tsx:687
 msgid "Verification email could not be sent"
-msgstr ""
+msgstr "確認メールを送信できませんでした"
 
 #: src/functions/auth.tsx:700
 #~ msgid "MFA via TOTP has been set up successfully; you will need to login again."
@@ -7194,7 +7254,7 @@ msgstr "MFA の設定が正常に完了しました"
 
 #: src/functions/auth.tsx:704
 msgid "Authenticator app registered successfully; you will need to log in again."
-msgstr ""
+msgstr "認証アプリを登録しました。もう一度ログインする必要があります。"
 
 #: src/functions/auth.tsx:719
 msgid "Password set"
@@ -7471,11 +7531,11 @@ msgstr "多要素認証"
 
 #: src/pages/Auth/MFA.tsx:49
 msgid "Enter the code from your authenticator app"
-msgstr ""
+msgstr "認証アプリのコードを入力してください"
 
 #: src/pages/Auth/MFA.tsx:50
 msgid "Enter one of your recovery codes"
-msgstr ""
+msgstr "復旧コードのいずれかを入力してください"
 
 #: src/pages/Auth/MFA.tsx:58
 msgid "Remember this device"
@@ -7499,44 +7559,44 @@ msgstr "MFA設定必須"
 
 #: src/pages/Auth/MFASetup.tsx:68
 msgid "Multi-factor authentication is already set up"
-msgstr ""
+msgstr "多要素認証はすでに設定されています"
 
 #: src/pages/Auth/MFASetup.tsx:71
 msgid "Your account already has an authenticator app registered, but this session has not been verified with it."
-msgstr ""
+msgstr "アカウントには認証アプリがすでに登録されていますが、このセッションでは認証アプリによる確認が完了していません。"
 
 #: src/pages/Auth/MFASetup.tsx:77
 msgid "Log off and sign in again, then enter a code from your authenticator app."
-msgstr ""
+msgstr "ログアウトしてもう一度ログインし、認証アプリのコードを入力してください。"
 
 #: src/pages/Auth/MFASetup.tsx:92
 msgid "Email verification required"
-msgstr ""
+msgstr "メールアドレスの確認が必要です"
 
 #: src/pages/Auth/MFASetup.tsx:94
 msgid "Your email address must be verified before multi-factor authentication can be set up."
-msgstr ""
+msgstr "多要素認証を設定するには、先にメールアドレスを確認する必要があります。"
 
 #: src/pages/Auth/MFASetup.tsx:100
 msgid "Send a verification email, follow the link it contains, then return here and try again."
-msgstr ""
+msgstr "確認メールを送信し、メール内のリンクを開いてから、この画面に戻ってもう一度お試しください。"
 
 #: src/pages/Auth/MFASetup.tsx:112
 msgid "Send Verification Email"
-msgstr ""
+msgstr "確認メールを送信"
 
 #: src/pages/Auth/MFASetup.tsx:119
 #: src/pages/Auth/MFASetup.tsx:144
 msgid "Try Again"
-msgstr ""
+msgstr "再試行"
 
 #: src/pages/Auth/MFASetup.tsx:134
 msgid "The authenticator registration could not be started."
-msgstr ""
+msgstr "認証アプリの登録を開始できませんでした。"
 
 #: src/pages/Auth/MFASetup.tsx:154
 msgid "This server requires multi-factor authentication. Register an authenticator app to continue."
-msgstr ""
+msgstr "このサーバーでは多要素認証が必要です。続行するには、認証アプリを登録してください。"
 
 #: src/pages/Auth/MFASetup.tsx:163
 #~ msgid "Add TOTP"
@@ -7545,7 +7605,7 @@ msgstr ""
 #: src/pages/Auth/MFASetup.tsx:169
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:375
 msgid "Register Authenticator App"
-msgstr ""
+msgstr "認証アプリを登録"
 
 #: src/pages/Auth/ProviderSignup.tsx:44
 msgid "your provider"
@@ -7806,6 +7866,7 @@ msgid "Item already scanned"
 msgstr "スキャン済みアイテム"
 
 #: src/pages/Index/Scan.tsx:94
+#: src/tables/settings/ApiCallTable.tsx:44
 msgid "API Error"
 msgstr "APIエラー"
 
@@ -7827,11 +7888,11 @@ msgstr "スキャンエラー"
 
 #: src/pages/Index/Scan.tsx:202
 msgid "Failed to refresh selected items"
-msgstr ""
+msgstr "選択した項目を更新できませんでした"
 
 #: src/pages/Index/Scan.tsx:203
 msgid "Refresh Error"
-msgstr ""
+msgstr "更新エラー"
 
 #: src/pages/Index/Scan.tsx:217
 #~ msgid "Manual input"
@@ -8052,11 +8113,11 @@ msgstr "姓"
 
 #: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:87
 msgid "Regional Locale"
-msgstr ""
+msgstr "地域の表示形式"
 
 #: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:88
 msgid "System default"
-msgstr ""
+msgstr "システムの既定値"
 
 #: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:90
 #: src/pages/core/UserDetailsPanel.tsx:97
@@ -8163,7 +8224,7 @@ msgstr "ワンタイムパスワードトークンの削除に失敗しました
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:213
 msgid "Remove Authenticator App"
-msgstr ""
+msgstr "認証アプリを削除"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:214
 #~ msgid "Remove TOTP Token"
@@ -8171,7 +8232,7 @@ msgstr ""
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:222
 msgid "Remove the authenticator app from this account? Codes generated by the app will no longer be accepted."
-msgstr ""
+msgstr "このアカウントから認証アプリを削除しますか？ 削除すると、アプリで生成されたコードは使用できなくなります。"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:223
 #~ msgid "Confirm removal of TOTP code"
@@ -8187,11 +8248,11 @@ msgstr ""
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:285
 msgid "Authenticator App Already Registered"
-msgstr ""
+msgstr "認証アプリは登録済みです"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:286
 msgid "An authenticator app is already registered for this account."
-msgstr ""
+msgstr "このアカウントには、認証アプリがすでに登録されています。"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:299
 #~ msgid "Error Fetching TOTP Registration"
@@ -8199,7 +8260,7 @@ msgstr ""
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:301
 msgid "Error Fetching Authenticator App Registration"
-msgstr ""
+msgstr "認証アプリの登録情報の取得エラー"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:341
 #~ msgid "TOTP Registered"
@@ -8211,11 +8272,11 @@ msgstr ""
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:343
 msgid "Authenticator App Registered"
-msgstr ""
+msgstr "認証アプリの登録完了"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:344
 msgid "Authenticator app registered successfully."
-msgstr ""
+msgstr "認証アプリを登録しました。"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:351
 #~ msgid "Error registering TOTP token"
@@ -8223,7 +8284,7 @@ msgstr ""
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:354
 msgid "Error registering authenticator app"
-msgstr ""
+msgstr "認証アプリの登録中にエラーが発生しました"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:370
 #~ msgid "Register TOTP Token"
@@ -8239,11 +8300,11 @@ msgstr "復旧コードの取得に失敗しました"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:477
 msgid "Recovery Codes Generated"
-msgstr ""
+msgstr "復旧コードの生成完了"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:478
 msgid "Save your new recovery codes somewhere safe."
-msgstr ""
+msgstr "新しい復旧コードを安全な場所に保管してください。"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:481
 #~ msgid "An unexpected error occurred while fetching TOTP registration data."
@@ -8251,7 +8312,7 @@ msgstr ""
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:485
 msgid "Error generating recovery codes"
-msgstr ""
+msgstr "復旧コードの生成中にエラーが発生しました"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:498
 #~ msgid "There are no available recovery codes"
@@ -8266,7 +8327,7 @@ msgstr "復旧コード"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:522
 msgid "Each recovery code can be used once, in place of your authenticator app or security key. Store them somewhere safe."
-msgstr ""
+msgstr "各復旧コードは、認証アプリやセキュリティキーの代わりに1回だけ使用できます。安全な場所に保管してください。"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:540
 msgid "Copy recovery codes to clipboard"
@@ -8278,23 +8339,23 @@ msgstr "未使用のコードはありません"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:552
 msgid "All of your recovery codes have been used. Generate a new set to keep a backup login method."
-msgstr ""
+msgstr "復旧コードはすべて使用済みです。予備のログイン手段を確保するため、新しいコードを生成してください。"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:561
 msgid "No Recovery Codes"
-msgstr ""
+msgstr "復旧コードなし"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:563
 msgid "No recovery codes have been generated for this account yet."
-msgstr ""
+msgstr "このアカウントの復旧コードは、まだ生成されていません。"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:572
 msgid "Replace Recovery Codes"
-msgstr ""
+msgstr "復旧コードの置き換え"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:574
 msgid "Generating new codes replaces your current recovery codes. Any codes you have saved will stop working."
-msgstr ""
+msgstr "新しいコードを生成すると、現在の復旧コードは置き換えられます。保存済みのコードは使用できなくなります。"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:587
 #~ msgid "WebAuthn Registered"
@@ -8306,7 +8367,7 @@ msgstr ""
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:596
 msgid "Replace Codes"
-msgstr ""
+msgstr "コードを置き換える"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:597
 #~ msgid "Error registering WebAuthn credential"
@@ -8322,11 +8383,11 @@ msgstr ""
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:615
 msgid "Generate New Codes"
-msgstr ""
+msgstr "新しいコードを生成"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:617
 msgid "Generate Codes"
-msgstr ""
+msgstr "コードを生成"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:624
 #~ msgid "Error fetching WebAuthn registration"
@@ -8354,37 +8415,37 @@ msgstr ""
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:705
 msgid "Security Key or Passkey Registered"
-msgstr ""
+msgstr "セキュリティキーまたはパスキーの登録完了"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:706
 msgid "Security key or passkey registered successfully"
-msgstr ""
+msgstr "セキュリティキーまたはパスキーを登録しました"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:715
 msgid "Error registering security key or passkey"
-msgstr ""
+msgstr "セキュリティキーまたはパスキーの登録中にエラーが発生しました"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:718
 msgid "Security Key or Passkey Registration Failed"
-msgstr ""
+msgstr "セキュリティキーまたはパスキーの登録失敗"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:719
 msgid "Failed to register security key or passkey"
-msgstr ""
+msgstr "セキュリティキーまたはパスキーを登録できませんでした"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:742
 msgid "Error fetching security key or passkey registration"
-msgstr ""
+msgstr "セキュリティキーまたはパスキーの登録情報の取得中にエラーが発生しました"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:780
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:792
 msgid "Authenticator App"
-msgstr ""
+msgstr "認証アプリ"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:782
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:806
 msgid "Security Key or Passkey"
-msgstr ""
+msgstr "セキュリティキーまたはパスキー"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:786
 #~ msgid "No multi-factor tokens configured for this account"
@@ -8392,18 +8453,20 @@ msgstr ""
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:793
 msgid "Enter a six-digit code from an authenticator app (TOTP)"
-msgstr ""
+msgstr "認証アプリ（TOTP）の6桁のコードを入力します"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:800
 msgid "Single-use backup codes for when your other methods are unavailable."
-msgstr ""
+msgstr "ほかの認証方法が使えないときのための、1回限りの予備コードです。"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:807
 msgid "Use a hardware security key, your device's fingerprint or face unlock, or a passkey (WebAuthn)"
-msgstr ""
+msgstr "ハードウェアセキュリティキー、デバイスの指紋認証や顔認証、またはパスキー（WebAuthn）を使用します"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:894
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:177
+#: src/tables/settings/ApiCallTable.tsx:254
+#: src/tables/settings/ApiCallTable.tsx:327
 msgid "Method"
 msgstr "方法"
 
@@ -8423,7 +8486,7 @@ msgstr "未構成"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:916
 msgid "No multi-factor authentication methods are registered for this account"
-msgstr ""
+msgstr "このアカウントには多要素認証の方法が登録されていません"
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:925
 msgid "Register Authentication Method"
@@ -8439,7 +8502,7 @@ msgstr "設定可能な多要素認証方式はありません"
 
 #: src/pages/Index/Settings/AccountSettings/QrRegistrationForm.tsx:24
 msgid "Scan this QR code with an authenticator app, or enter the secret below manually."
-msgstr ""
+msgstr "認証アプリでこのQRコードをスキャンするか、下のシークレットを手動で入力してください。"
 
 #: src/pages/Index/Settings/AccountSettings/QrRegistrationForm.tsx:33
 msgid "Secret"
@@ -8463,7 +8526,7 @@ msgstr "TOTPコードを入力し、正しく登録されていることを確�
 
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:69
 msgid "About {title}"
-msgstr ""
+msgstr "{title}について"
 
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:69
 #~ msgid "Multifactor"
@@ -8487,11 +8550,11 @@ msgstr "E メールアドレス"
 
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:98
 msgid "Single Sign-On"
-msgstr ""
+msgstr "シングルサインオン"
 
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:99
 msgid "Single sign-on (SSO) lets you log in using an account from an external provider, such as your organization's identity service."
-msgstr ""
+msgstr "シングルサインオン（SSO）を使用すると、組織のIDサービスなど、外部プロバイダーのアカウントでログインできます。"
 
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:107
 msgid "Not enabled"
@@ -8499,11 +8562,11 @@ msgstr "有効になっていません"
 
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:110
 msgid "Single Sign-On is not enabled for this server"
-msgstr ""
+msgstr "このサーバーではシングルサインオンが有効になっていません"
 
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:118
 msgid "Multi-factor authentication (MFA) protects your account by asking for a second proof of identity after your password, such as a code from an authenticator app or a security key."
-msgstr ""
+msgstr "多要素認証（MFA）では、パスワードに加えて、認証アプリのコードやセキュリティキーなど、2つ目の本人確認を求めることでアカウントを保護します。"
 
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:126
 msgid "Access Tokens"
@@ -8511,7 +8574,7 @@ msgstr "アクセス・トークン"
 
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:127
 msgid "Access tokens let external apps connect to the InvenTree API on your behalf, with the same permissions as your account."
-msgstr ""
+msgstr "アクセストークンを使用すると、外部アプリがユーザーに代わって、ユーザーのアカウントと同じ権限でInvenTree APIに接続できます。"
 
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:138
 msgid "Session Information"
@@ -8726,6 +8789,18 @@ msgstr "ドット"
 #~ msgid "Advanced Amininistrative Options for InvenTree"
 #~ msgstr "Advanced Amininistrative Options for InvenTree"
 
+#: src/pages/Index/Settings/AdminCenter/ApiCallManagementPanel.tsx:32
+msgid "API call recording is disabled"
+msgstr "API呼び出しの記録は無効になっています"
+
+#: src/pages/Index/Settings/AdminCenter/ApiCallManagementPanel.tsx:35
+msgid "Calls made by plugins to external APIs are not recorded while the \"Record API Calls\" setting is disabled."
+msgstr "「API呼び出しを記録」の設定が無効になっている間、プラグインによる外部APIの呼び出しは記録されません。"
+
+#: src/pages/Index/Settings/AdminCenter/ApiCallManagementPanel.tsx:50
+msgid "API Call Settings"
+msgstr "API呼び出しの設定"
+
 #: src/pages/Index/Settings/AdminCenter/AuditLogManagementPanel.tsx:19
 msgid "Audit Log Disabled"
 msgstr "監査ログは無効です"
@@ -8735,7 +8810,7 @@ msgid "Changes are not currently being recorded in the audit log"
 msgstr "現在、変更内容は監査ログに記録されていません"
 
 #: src/pages/Index/Settings/AdminCenter/AuditLogManagementPanel.tsx:27
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:188
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:193
 msgid "Audit Log"
 msgstr "監査ログ"
 
@@ -8749,11 +8824,11 @@ msgstr "レート"
 
 #: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:47
 msgid "Exchange Rates"
-msgstr ""
+msgstr "為替レート"
 
 #: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:48
 msgid "Updating exchange rates"
-msgstr ""
+msgstr "為替レートを更新中"
 
 #: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:49
 #: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:84
@@ -8763,7 +8838,7 @@ msgstr "為替レート更新"
 #: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:50
 #: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:90
 msgid "Exchange rate update failed"
-msgstr ""
+msgstr "為替レートの更新に失敗しました"
 
 #: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:51
 #: src/pages/Index/Settings/AdminCenter/CurrencyManagementPanel.tsx:89
@@ -9079,13 +9154,15 @@ msgid "Register these URLs with your SAML identity provider."
 msgstr "これらのURLをSAML IDプロバイダーに登録してください。"
 
 #: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:537
+#: src/tables/settings/ApiCallTable.tsx:146
+#: src/tables/settings/ApiCallTable.tsx:259
+msgid "URL"
+msgstr "URL"
+
+#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:537
 #: src/tables/settings/BarcodeScanHistoryTable.tsx:87
 msgid "Endpoint"
 msgstr "エンドポイント"
-
-#: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:537
-msgid "URL"
-msgstr "URL"
 
 #: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:539
 msgid "ACS"
@@ -9236,35 +9313,35 @@ msgstr "OAuth2プロバイダー"
 #~ msgid "Templates"
 #~ msgstr "Templates"
 
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:137
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:142
 msgid "Home"
 msgstr "ホーム"
 
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:144
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:149
 msgid "Users / Access"
 msgstr "ユーザー／アクセス"
 
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:158
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:163
 msgid "Data Import"
 msgstr "データインポート"
 
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:164
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:169
 msgid "Data Export"
 msgstr "データエクスポート"
-
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:170
-msgid "Barcode Scans"
-msgstr "バーコードスキャン"
 
 #: src/pages/Index/Settings/AdminCenter/Index.tsx:170
 #~ msgid "Location types"
 #~ msgstr "Location types"
 
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:176
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:175
+msgid "Barcode Scans"
+msgstr "バーコードスキャン"
+
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:181
 msgid "Background Tasks"
 msgstr "バックグラウンドタスク"
 
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:182
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:187
 msgid "Error Reports"
 msgstr "エラーレポート"
 
@@ -9273,71 +9350,75 @@ msgstr "エラーレポート"
 #~ msgid "Part Parameters"
 #~ msgstr "Part Parameters"
 
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:205
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:210
 msgid "Currencies"
 msgstr "通貨"
-
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:222
-msgid "Custom States"
-msgstr "カスタム状態"
 
 #: src/pages/Index/Settings/AdminCenter/Index.tsx:226
 #~ msgid "Add a new user"
 #~ msgstr "Add a new user"
 
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:228
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:227
+msgid "Custom States"
+msgstr "カスタム状態"
+
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:233
 #: src/pages/Index/Settings/AdminCenter/UnitManagementPanel.tsx:57
 msgid "Custom Units"
 msgstr "カスタム単位"
 
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:255
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:260
 msgid "Category Parameters"
 msgstr "カテゴリー・パラメーター"
 
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:274
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:279
 msgid "Report Snippets"
 msgstr "レポートスニペット"
-
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:280
-msgid "Report Assets"
-msgstr "レポートアセット"
 
 #: src/pages/Index/Settings/AdminCenter/Index.tsx:283
 #~ msgid "Identity"
 #~ msgstr "Identity"
 
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:286
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:285
+msgid "Report Assets"
+msgstr "レポートアセット"
+
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:291
 #: src/pages/stock/LocationTypeDetail.tsx:118
 msgid "Location Types"
 msgstr "保管場所の種類"
 
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:307
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:319
 msgid "Identity Federation"
 msgstr "ID連携"
 
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:319
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:331
 msgid "Operations"
 msgstr "操作"
 
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:334
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:336
+msgid "Logs"
+msgstr "ログ"
+
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:349
 msgid "Data Management"
 msgstr "データ管理"
 
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:345
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:350
+#~ msgid "PLM"
+#~ msgstr "PLM"
+
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:367
 #: src/pages/Index/Settings/SystemSettings.tsx:203
 #: src/pages/Index/Settings/UserSettings.tsx:131
 msgid "Reporting"
 msgstr "レポート"
 
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:350
-msgid "PLM"
-msgstr "PLM"
-
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:362
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:372
 msgid "Extend / Integrate"
 msgstr "拡張／統合"
 
-#: src/pages/Index/Settings/AdminCenter/Index.tsx:376
+#: src/pages/Index/Settings/AdminCenter/Index.tsx:386
 msgid "Advanced Options"
 msgstr "高度なオプション"
 
@@ -10219,14 +10300,14 @@ msgstr "パック数量"
 #: src/pages/company/SupplierPartDetailsPanel.tsx:158
 #: src/tables/purchasing/SupplierPartTable.tsx:220
 msgid "Lead Time"
-msgstr ""
+msgstr "リードタイム"
 
 #. placeholder {0}: data.lead_time_days
 #. placeholder {0}: record.lead_time_days
 #: src/pages/company/SupplierPartDetailsPanel.tsx:159
 #: src/tables/purchasing/SupplierPartTable.tsx:226
 msgid "{0} days"
-msgstr ""
+msgstr "{0}日"
 
 #: src/pages/company/SupplierPartDetailsPanel.tsx:166
 msgid "Supplier Availability"
@@ -11543,7 +11624,7 @@ msgstr "保管場所の種類を削除"
 
 #: src/pages/stock/LocationTypeDetail.tsx:102
 msgid "Location Type Actions"
-msgstr ""
+msgstr "保管場所の種類の操作"
 
 #: src/pages/stock/StockDetail.tsx:155
 #~ msgid "Link custom barcode to stock item"
@@ -11692,11 +11773,11 @@ msgstr "オーダーに引き当てられていない数量"
 
 #: src/pages/stock/StockDetail.tsx:691
 msgid "Fully Allocated"
-msgstr ""
+msgstr "全数引当済み"
 
 #: src/pages/stock/StockDetail.tsx:698
 msgid "Over Allocated"
-msgstr ""
+msgstr "引当超過"
 
 #: src/pages/stock/StockDetail.tsx:698
 #: src/tables/stock/StockItemTable.tsx:481
@@ -11787,7 +11868,7 @@ msgstr "オーダーへの引当"
 
 #: src/pages/stock/StockDetailsPanel.tsx:246
 msgid "Owner (from location)"
-msgstr ""
+msgstr "所有者（保管場所から継承）"
 
 #: src/pages/stock/StockDetailsPanel.tsx:262
 msgid "Installed In"
@@ -11816,7 +11897,7 @@ msgstr "親の保管場所"
 
 #: src/pages/stock/StockLocationDetailsPanel.tsx:68
 msgid "Owner (from parent location)"
-msgstr ""
+msgstr "所有者（親の保管場所から継承）"
 
 #: src/pages/stock/StockLocationDetailsPanel.tsx:104
 #: src/tables/stock/StockItemTable.tsx:359
@@ -12111,12 +12192,12 @@ msgstr "価格情報がある項目を表示します"
 #: src/tables/bom/BomTable.tsx:636
 #: src/tables/build/BuildLineTable.tsx:285
 msgid "Has Substitutes"
-msgstr ""
+msgstr "代替部品あり"
 
 #: src/tables/bom/BomTable.tsx:637
 #: src/tables/build/BuildLineTable.tsx:286
 msgid "Show items which have substitute parts"
-msgstr ""
+msgstr "代替部品がある項目を表示します"
 
 #: src/tables/bom/BomTable.tsx:659
 msgid "Import BOM Data"
@@ -12717,7 +12798,7 @@ msgstr "連絡先の削除"
 msgid "Add contact"
 msgstr "連絡先を追加"
 
-#: src/tables/general/AttachmentTable.tsx:113
+#: src/tables/general/AttachmentTable.tsx:122
 msgid "Uploading file {filename}"
 msgstr "アップロード中のファイル {filename}"
 
@@ -12729,76 +12810,76 @@ msgstr "アップロード中のファイル {filename}"
 #~ msgid "File {0} uploaded successfully"
 #~ msgstr "File {0} uploaded successfully"
 
-#: src/tables/general/AttachmentTable.tsx:165
-#: src/tables/general/AttachmentTable.tsx:179
+#: src/tables/general/AttachmentTable.tsx:213
+#: src/tables/general/AttachmentTable.tsx:227
 msgid "Uploading File"
 msgstr "ファイルをアップロード中"
 
-#: src/tables/general/AttachmentTable.tsx:190
+#: src/tables/general/AttachmentTable.tsx:238
 msgid "File Uploaded"
 msgstr "ファイルアップロード完了"
 
-#: src/tables/general/AttachmentTable.tsx:191
+#: src/tables/general/AttachmentTable.tsx:239
 msgid "File {name} uploaded successfully"
 msgstr "ファイル{name}が正常にアップロードされました"
-
-#: src/tables/general/AttachmentTable.tsx:207
-msgid "File could not be uploaded"
-msgstr "ファイルをアップロードできませんでした。"
 
 #: src/tables/general/AttachmentTable.tsx:254
 #~ msgid "Upload attachment"
 #~ msgstr "Upload attachment"
 
-#: src/tables/general/AttachmentTable.tsx:267
+#: src/tables/general/AttachmentTable.tsx:255
+msgid "File could not be uploaded"
+msgstr "ファイルをアップロードできませんでした。"
+
+#: src/tables/general/AttachmentTable.tsx:315
 msgid "Upload Attachment"
 msgstr "添付ファイルのアップロード"
 
-#: src/tables/general/AttachmentTable.tsx:277
+#: src/tables/general/AttachmentTable.tsx:325
 msgid "Edit Attachment"
 msgstr "添付ファイルの編集"
 
-#: src/tables/general/AttachmentTable.tsx:291
+#: src/tables/general/AttachmentTable.tsx:339
 msgid "Delete Attachment"
 msgstr "添付ファイルを削除"
 
-#: src/tables/general/AttachmentTable.tsx:301
+#: src/tables/general/AttachmentTable.tsx:349
 msgid "Is Link"
 msgstr "リンク"
 
-#: src/tables/general/AttachmentTable.tsx:302
+#: src/tables/general/AttachmentTable.tsx:350
 msgid "Show link attachments"
 msgstr "リンクの添付ファイルを表示"
 
-#: src/tables/general/AttachmentTable.tsx:306
+#: src/tables/general/AttachmentTable.tsx:354
 msgid "Is File"
 msgstr "ファイル"
 
-#: src/tables/general/AttachmentTable.tsx:307
+#: src/tables/general/AttachmentTable.tsx:355
 msgid "Show file attachments"
 msgstr "添付ファイルの表示"
 
-#: src/tables/general/AttachmentTable.tsx:311
+#: src/tables/general/AttachmentTable.tsx:359
 msgid "Is Image"
 msgstr "画像"
 
-#: src/tables/general/AttachmentTable.tsx:312
+#: src/tables/general/AttachmentTable.tsx:360
 msgid "Show image attachments"
 msgstr "画像の添付ファイルを表示"
 
-#: src/tables/general/AttachmentTable.tsx:321
+#: src/tables/general/AttachmentTable.tsx:369
 msgid "Add attachment"
 msgstr "添付ファイルを追加"
 
-#: src/tables/general/AttachmentTable.tsx:332
+#: src/tables/general/AttachmentTable.tsx:380
 msgid "Add external link"
 msgstr "外部リンクの追加"
 
-#: src/tables/general/AttachmentTable.tsx:385
+#: src/tables/general/AttachmentTable.tsx:452
 msgid "No attachments found"
 msgstr "添付ファイルが見つかりません"
 
-#: src/tables/general/AttachmentTable.tsx:424
+#: src/tables/general/AttachmentTable.tsx:491
 msgid "Drag attachment file here to upload"
 msgstr "添付ファイルをここにドラッグしてアップロードしてください。"
 
@@ -12828,19 +12909,19 @@ msgstr "非表示"
 
 #: src/tables/general/AuditLogTable.tsx:314
 msgid "New Quantity"
-msgstr ""
+msgstr "変更後の数量"
 
 #: src/tables/general/AuditLogTable.tsx:316
 msgid "Previous Build Output"
-msgstr ""
+msgstr "変更前の製造品"
 
 #: src/tables/general/AuditLogTable.tsx:317
 msgid "Previous Quantity"
-msgstr ""
+msgstr "変更前の数量"
 
 #: src/tables/general/AuditLogTable.tsx:318
 msgid "Previous Shipment"
-msgstr ""
+msgstr "変更前の出荷"
 
 #: src/tables/general/AuditLogTable.tsx:432
 msgid "Object was deleted"
@@ -12917,8 +12998,8 @@ msgstr "割引"
 
 #: src/tables/general/ExtraLineItemTable.tsx:108
 #: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:317
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:417
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:418
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:420
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:421
 #: src/tables/sales/ReturnOrderLineItemTable.tsx:91
 #: src/tables/sales/ReturnOrderLineItemTable.tsx:239
 #: src/tables/sales/ReturnOrderLineItemTable.tsx:240
@@ -12949,7 +13030,7 @@ msgstr "明細を削除"
 #: src/tables/general/ExtraLineItemTable.tsx:152
 #: src/tables/general/ExtraLineItemTable.tsx:199
 #: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:111
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:419
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:422
 #: src/tables/sales/ReturnOrderLineItemTable.tsx:136
 #: src/tables/sales/ReturnOrderLineItemTable.tsx:241
 #: src/tables/sales/SalesOrderLineItemTable.tsx:106
@@ -13350,7 +13431,7 @@ msgid "Required Stock"
 msgstr "必要在庫"
 
 #: src/tables/part/PartBuildAllocationsTable.tsx:125
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:402
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:405
 msgid "View Build Order"
 msgstr "製造オーダーを表示"
 
@@ -13804,6 +13885,8 @@ msgid "Plugin is not installed"
 msgstr "プラグインがインストールされていません"
 
 #: src/tables/plugin/PluginListTable.tsx:81
+#: src/tables/settings/ApiCallTable.tsx:157
+#: src/tables/settings/ApiCallTable.tsx:241
 #: src/tables/settings/ExportSessionTable.tsx:33
 msgid "Plugin"
 msgstr "プラグイン"
@@ -14085,11 +14168,11 @@ msgstr "受領済みの品目を表示"
 #~ msgid "Add line item"
 #~ msgstr "Add line item"
 
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:371
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:374
 msgid "Receive line item"
 msgstr "明細を受領"
 
-#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:431
+#: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:434
 msgid "Receive items"
 msgstr "品目を受領"
 
@@ -14235,7 +14318,7 @@ msgstr "出荷を見る"
 
 #: src/tables/sales/SalesOrderAllocationTable.tsx:319
 msgid "Items which have already been shipped"
-msgstr ""
+msgstr "すでに出荷済みの品目"
 
 #: src/tables/sales/SalesOrderAllocationTable.tsx:329
 msgid "Assign to Shipment"
@@ -14243,7 +14326,7 @@ msgstr "出荷への割り当て"
 
 #: src/tables/sales/SalesOrderAllocationTable.tsx:332
 msgid "Assign the selected items to a shipment"
-msgstr ""
+msgstr "選択した品目を出荷に割り当てます"
 
 #: src/tables/sales/SalesOrderAllocationTable.tsx:351
 msgid "Assign to shipment"
@@ -14343,6 +14426,93 @@ msgstr "出荷済み貨物の表示"
 msgid "Show shipments which have been delivered"
 msgstr "配送済みの貨物の表示"
 
+#: src/tables/settings/ApiCallTable.tsx:43
+msgid "HTTP Error"
+msgstr "HTTPエラー"
+
+#: src/tables/settings/ApiCallTable.tsx:45
+msgid "Decode Error"
+msgstr "デコードエラー（Decode Error）"
+
+#: src/tables/settings/ApiCallTable.tsx:47
+msgid "Connection Error"
+msgstr "接続エラー"
+
+#: src/tables/settings/ApiCallTable.tsx:48
+msgid "Blocked"
+msgstr "ブロック"
+
+#: src/tables/settings/ApiCallTable.tsx:49
+msgid "Configuration Error"
+msgstr "設定エラー"
+
+#: src/tables/settings/ApiCallTable.tsx:50
+msgid "Exception"
+msgstr "例外"
+
+#: src/tables/settings/ApiCallTable.tsx:140
+msgid "Request"
+msgstr "リクエスト"
+
+#: src/tables/settings/ApiCallTable.tsx:164
+#: src/tables/settings/ApiCallTable.tsx:279
+msgid "Duration"
+msgstr "所要時間"
+
+#: src/tables/settings/ApiCallTable.tsx:167
+msgid "attempts"
+msgstr "回試行"
+
+#: src/tables/settings/ApiCallTable.tsx:189
+msgid "Request Headers"
+msgstr "リクエストヘッダー（Request Headers）"
+
+#: src/tables/settings/ApiCallTable.tsx:193
+msgid "Request Content"
+msgstr "リクエスト本文（Request Content）"
+
+#: src/tables/settings/ApiCallTable.tsx:197
+msgid "Response Headers"
+msgstr "レスポンスヘッダー（Response Headers）"
+
+#: src/tables/settings/ApiCallTable.tsx:201
+msgid "Response Content"
+msgstr "レスポンス本文（Response Content）"
+
+#: src/tables/settings/ApiCallTable.tsx:249
+msgid "Key"
+msgstr "キー"
+
+#: src/tables/settings/ApiCallTable.tsx:294
+#: src/tables/settings/FailedTasksTable.tsx:54
+msgid "Attempts"
+msgstr "試行"
+
+#: src/tables/settings/ApiCallTable.tsx:313
+#: src/tables/settings/EmailTable.tsx:29
+msgid "Failed"
+msgstr "失敗"
+
+#: src/tables/settings/ApiCallTable.tsx:314
+msgid "Show failed calls"
+msgstr "失敗した呼び出しを表示します"
+
+#: src/tables/settings/ApiCallTable.tsx:319
+msgid "Filter by call status"
+msgstr "呼び出しの状態で絞り込みます"
+
+#: src/tables/settings/ApiCallTable.tsx:328
+msgid "Filter by HTTP method"
+msgstr "HTTPメソッドで絞り込みます"
+
+#: src/tables/settings/ApiCallTable.tsx:340
+msgid "Delete API Call"
+msgstr "API呼び出しの記録を削除"
+
+#: src/tables/settings/ApiCallTable.tsx:367
+msgid "API Call"
+msgstr "API呼び出し"
+
 #: src/tables/settings/ApiTokenTable.tsx:52
 #: src/tables/settings/ApiTokenTable.tsx:71
 msgid "Generate Token"
@@ -14390,11 +14560,11 @@ msgstr "取消し"
 
 #: src/tables/settings/ApiTokenTable.tsx:217
 msgid "Token revoked"
-msgstr ""
+msgstr "トークンの失効"
 
 #: src/tables/settings/ApiTokenTable.tsx:218
 msgid "The token has been successfully revoked"
-msgstr ""
+msgstr "トークンを失効させました"
 
 #: src/tables/settings/ApiTokenTable.tsx:224
 msgid "Error revoking token"
@@ -14492,11 +14662,11 @@ msgstr "バーコードスキャンの履歴は記録されません。"
 
 #: src/tables/settings/BarcodeScanHistoryTable.tsx:281
 msgid "Scan History"
-msgstr ""
+msgstr "スキャン履歴"
 
 #: src/tables/settings/BarcodeScanHistoryTable.tsx:303
 msgid "Barcode Scan Settings"
-msgstr ""
+msgstr "バーコードスキャンの設定"
 
 #: src/tables/settings/CustomStateTable.tsx:63
 msgid "Status Group"
@@ -14545,10 +14715,6 @@ msgstr "発表されました"
 #: src/tables/settings/EmailTable.tsx:27
 msgid "Sent"
 msgstr "送信"
-
-#: src/tables/settings/EmailTable.tsx:29
-msgid "Failed"
-msgstr "失敗"
 
 #: src/tables/settings/EmailTable.tsx:33
 msgid "Read"
@@ -14655,10 +14821,6 @@ msgstr "タスクID"
 msgid "Started"
 msgstr "開始"
 
-#: src/tables/settings/FailedTasksTable.tsx:54
-msgid "Attempts"
-msgstr "試行"
-
 #: src/tables/settings/FailedTasksTable.tsx:93
 msgid "No Information"
 msgstr "情報がありません"
@@ -14673,23 +14835,23 @@ msgstr "このタスクに関するエラーの詳細はありません。"
 
 #: src/tables/settings/GroupTable.tsx:121
 msgid "User added"
-msgstr ""
+msgstr "ユーザーの追加完了"
 
 #: src/tables/settings/GroupTable.tsx:121
 msgid "User removed"
-msgstr ""
+msgstr "ユーザーの削除完了"
 
 #: src/tables/settings/GroupTable.tsx:122
 msgid "User added to group"
-msgstr ""
+msgstr "ユーザーをグループに追加しました"
 
 #: src/tables/settings/GroupTable.tsx:122
 msgid "User removed from group"
-msgstr ""
+msgstr "ユーザーをグループから削除しました"
 
 #: src/tables/settings/GroupTable.tsx:128
 msgid "Error updating group membership"
-msgstr ""
+msgstr "グループのメンバー更新エラー"
 
 #: src/tables/settings/GroupTable.tsx:152
 #: src/tables/settings/UserTable.tsx:465
@@ -14698,15 +14860,15 @@ msgstr "ユーザーを追加"
 
 #: src/tables/settings/GroupTable.tsx:153
 msgid "Select a user to add to this group"
-msgstr ""
+msgstr "このグループに追加するユーザーを選択"
 
 #: src/tables/settings/GroupTable.tsx:171
 msgid "No users in this group"
-msgstr ""
+msgstr "このグループにユーザーはいません"
 
 #: src/tables/settings/GroupTable.tsx:205
 msgid "Remove user from group"
-msgstr ""
+msgstr "ユーザーをグループから削除"
 
 #: src/tables/settings/GroupTable.tsx:213
 #~ msgid "Edit group"
@@ -14727,7 +14889,7 @@ msgstr "ユーザーグループ名"
 
 #: src/tables/settings/GroupTable.tsx:308
 msgid "Group Users"
-msgstr ""
+msgstr "グループのユーザー"
 
 #: src/tables/settings/GroupTable.tsx:373
 #: src/tables/settings/UserTable.tsx:317
@@ -15140,7 +15302,7 @@ msgstr "アイコン"
 
 #: src/tables/stock/StockItemTable.tsx:130
 msgid "Inherited from location"
-msgstr ""
+msgstr "保管場所から継承"
 
 #: src/tables/stock/StockItemTable.tsx:213
 msgid "Stocktake Date"
@@ -15281,7 +15443,7 @@ msgstr "在庫計算から除外された場所に項目を表示"
 
 #: src/tables/stock/StockItemTable.tsx:365
 msgid "Show stock items with an assigned project code"
-msgstr ""
+msgstr "プロジェクトコードが割り当てられた在庫品を表示します"
 
 #: src/tables/stock/StockItemTable.tsx:397
 #~ msgid "Serial Number LTE"
@@ -15459,7 +15621,7 @@ msgstr "保管場所の種類で絞り込みます"
 
 #: src/tables/stock/StockLocationTable.tsx:123
 msgid "Inherited from parent location"
-msgstr ""
+msgstr "親の保管場所から継承"
 
 #: src/tables/stock/StockLocationTable.tsx:130
 #: src/tables/stock/StockLocationTable.tsx:186

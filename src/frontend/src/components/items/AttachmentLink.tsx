@@ -93,7 +93,7 @@ export function AttachmentLink({
         {thumbnail ? (
           <Thumbnail src={thumbnail} hover size={16} />
         ) : external ? (
-          <IconLink />
+          <IconLink size={18} />
         ) : (
           attachmentIcon(attachment)
         )}

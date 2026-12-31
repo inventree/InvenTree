@@ -313,6 +313,7 @@ class PartBriefSerializer(
             'salable',
             'testable',
             'trackable',
+            'require_serial',
             'virtual',
             'consumable',
             'units',
@@ -544,6 +545,7 @@ class PartSerializer(
             'thumbnail',
             'testable',
             'trackable',
+            'require_serial',
             'units',
             'variant_of',
             'virtual',
@@ -1004,6 +1006,25 @@ class PartSerializer(
 
         return duplicate
 
+    def validate_initial_stock(self, initial_stock):
+        """Ensure the user has permission to create stock, if requested.
+
+        Creating initial stock generates a new StockItem record,
+        which requires the 'stock' role in addition to the 'part' role.
+
+        Note: No stock is created if the quantity is zero, so no permission is required.
+        """
+        if initial_stock and initial_stock['quantity'] > 0:
+            request = self.context.get('request')
+            user = getattr(request, 'user', None)
+
+            if not users.permissions.check_user_role(user, 'stock', 'add'):
+                raise PermissionDenied(
+                    _('You do not have permission to create initial stock')
+                )
+
+        return initial_stock
+
     def validate_existing_image(self, img):
         """Validate the selected image file."""
         if not img:
@@ -1064,6 +1085,9 @@ class PartSerializer(
             location = initial_stock.get('location', None) or instance.default_location
 
             if quantity > 0:
+                # Initial stock is created without a serial number
+                instance.validate_serial_required(None, field='initial_stock')
+
                 stockitem = stock.models.StockItem(
                     part=instance, quantity=quantity, location=location
                 )

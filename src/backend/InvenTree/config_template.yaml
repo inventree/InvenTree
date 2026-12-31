@@ -203,6 +203,9 @@ auth_methods:
   basic: false
   magic_link: false
 
+# Magic login links can only be used once
+magic_link_one_time: true
+
 # Remote / proxy login
 # These settings can introduce security problems if configured incorrectly. Please read
 # https://docs.djangoproject.com/en/4.2/howto/auth-remote-user/ for more details
