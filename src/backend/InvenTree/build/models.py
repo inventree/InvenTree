@@ -1006,10 +1006,12 @@ class Build(
                 ['quantity', 'consumed_by', 'location', 'belongs_to'],
             )
 
-        # Copy parameters across to the newly split items
-        stock.models.StockItem.bulk_copy_parameters([
+        # Copy test results and parameters across to the newly split items
+        split_pairs = [
             (source_item, new_item) for source_item, new_item, _quantity in split_items
-        ])
+        ]
+        stock.models.StockItem.bulk_copy_test_results(split_pairs)
+        stock.models.StockItem.bulk_copy_parameters(split_pairs)
 
         # Update build lines for "seen_build_lines"
         BuildLine.objects.bulk_update(seen_build_lines.values(), ['consumed'])

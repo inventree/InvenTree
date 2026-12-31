@@ -1459,6 +1459,41 @@ class StockSplitParameterTest(StockTestBase):
         self.assertEqual(count_queries(2), count_queries(20))
 
 
+class StockCopyTestResultsTest(StockTestBase):
+    """Tests for copying test results between stock items in bulk."""
+
+    def test_bulk_copy(self):
+        """Each target receives the results of its own source, in a fixed number of queries."""
+        part = Part.objects.create(name='Tested Part', description='x', testable=True)
+
+        sources = [StockItem.objects.create(part=part, quantity=100) for _ in range(2)]
+
+        for idx, source in enumerate(sources):
+            for value in range(3):
+                source.add_test_result(test_name='Voltage', value=f'{idx}-{value}')
+
+        def count_queries(n):
+            items = [
+                (source, StockItem.objects.create(part=part, quantity=1))
+                for source in sources
+                for _ in range(n)
+            ]
+
+            with CaptureQueriesContext(connection) as context:
+                StockItem.bulk_copy_test_results(items)
+
+            for source, target in items:
+                self.assertEqual(
+                    list(target.test_results.values_list('value', 'date')),
+                    list(source.test_results.values_list('value', 'date')),
+                )
+                self.assertEqual(target.test_results.count(), 3)
+
+            return len(context)
+
+        self.assertEqual(count_queries(1), count_queries(10))
+
+
 class TrackingEventBatchTests(StockTestBase):
     """Unit tests for batching stock tracking events (audit entries) via write_batched()."""
 

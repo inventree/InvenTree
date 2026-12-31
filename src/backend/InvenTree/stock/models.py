@@ -15,6 +15,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models, transaction
 from django.db.models import Q, QuerySet, Sum, UniqueConstraint
+from django.db.models.base import ModelState
 from django.db.models.functions import Coalesce
 from django.db.models.signals import post_delete, post_save
 from django.db.utils import IntegrityError, OperationalError
@@ -2781,6 +2782,38 @@ class StockItem(
             result.pk = None
             result.stock_item = self
             results_to_create.append(result)
+
+        StockItemTestResult.objects.bulk_create(results_to_create, batch_size=250)
+
+    @staticmethod
+    @transaction.atomic
+    def bulk_copy_test_results(items: list[tuple]) -> None:
+        """Copy test results between multiple stock items, in bulk.
+
+        Arguments:
+            items: A list of (source, target) StockItem instances
+
+        The number of lookup queries does not depend on the number of items.
+        """
+        if not items:
+            return
+
+        source_results = {}
+
+        for result in StockItemTestResult.objects.filter(
+            stock_item__in={source.pk for source, _target in items}
+        ).order_by('pk'):
+            source_results.setdefault(result.stock_item_id, []).append(result)
+
+        results_to_create = []
+
+        for source, target in items:
+            for result in source_results.get(source.pk, []):
+                new_result = copy.copy(result)
+                new_result._state = ModelState()
+                new_result.pk = None
+                new_result.stock_item = target
+                results_to_create.append(new_result)
 
         StockItemTestResult.objects.bulk_create(results_to_create, batch_size=250)
 

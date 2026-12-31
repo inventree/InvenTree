@@ -3324,10 +3324,12 @@ class SalesOrderShipment(
                 ['quantity', 'sales_order', 'customer', 'location'],
             )
 
-        # Copy parameters across to the newly split items
-        stock.models.StockItem.bulk_copy_parameters([
+        # Copy test results and parameters across to the newly split items
+        split_pairs = [
             (source_item, new_item) for source_item, new_item, _quantity in split_items
-        ])
+        ]
+        stock.models.StockItem.bulk_copy_test_results(split_pairs)
+        stock.models.StockItem.bulk_copy_parameters(split_pairs)
 
         # Update sales order lines for "seen_lines"
         audited_bulk_update(SalesOrderLineItem, list(seen_lines.values()), ['shipped'])

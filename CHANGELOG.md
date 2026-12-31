@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- [#11459](https://github.com/inventree/InvenTree/pull/11459) fixes a bug where test results were not copied to the new stock item when stock was split by consuming it against a build order, or shipping it against a sales order
+
 ### Removed
 
 ## 1.8.0 - 2026-12-29
