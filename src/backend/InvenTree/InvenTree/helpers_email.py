@@ -3,6 +3,7 @@
 from typing import Optional
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 
 import structlog
 from allauth.account.models import EmailAddress
@@ -126,6 +127,25 @@ def send_email(
         group='notification',
     )
     return True, None
+
+
+def is_email_in_use(email: str, exclude_user=None) -> bool:
+    """Check if an email address is associated with any user (case-insensitive).
+
+    This includes secondary and unverified addresses.
+
+    Arguments:
+        email: The email address to check
+        exclude_user: Ignore addresses which belong to this user (optional)
+    """
+    users = get_user_model().objects.filter(email__iexact=email)
+    addresses = EmailAddress.objects.filter(email__iexact=email)
+
+    if exclude_user is not None:
+        users = users.exclude(pk=exclude_user.pk)
+        addresses = addresses.exclude(user=exclude_user)
+
+    return users.exists() or addresses.exists()
 
 
 def get_email_for_user(user) -> Optional[str]:

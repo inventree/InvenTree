@@ -11,13 +11,15 @@ from django.conf import settings
 from django.contrib.auth.models import Group
 from django.contrib.sites.shortcuts import get_current_site
 from django.core.exceptions import PermissionDenied
+from django.dispatch import receiver
 from django.http import HttpResponseRedirect, JsonResponse
 from django.urls import URLPattern, URLResolver, reverse
 from django.utils.translation import gettext_lazy as _
 
 import structlog
-from allauth.account.adapter import DefaultAccountAdapter
+from allauth.account.adapter import DefaultAccountAdapter, get_adapter
 from allauth.account.forms import LoginForm, SignupForm, set_form_field_order
+from allauth.account.signals import _add_email
 from allauth.headless.adapter import DefaultHeadlessAdapter
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 
@@ -25,7 +27,7 @@ from common.settings import get_global_setting
 from InvenTree.exceptions import log_error
 
 from .helpers import build_trusted_absolute_uri, str2bool
-from .helpers_email import is_email_configured
+from .helpers_email import is_email_configured, is_email_in_use
 
 logger = structlog.get_logger('inventree')
 
@@ -90,6 +92,17 @@ class CustomSignupForm(SignupForm):
                 self.add_error('email2', _('You must type the same email each time.'))
 
         return cleaned_data
+
+
+@receiver(_add_email, dispatch_uid='reject_duplicate_email')
+def reject_duplicate_email(sender, email, user, **kwargs):
+    """Prevent a user from adding an email address which is in use by another user.
+
+    allauth skips this check if ACCOUNT_PREVENT_ENUMERATION is enabled. However, email
+    based flows (e.g. login link) require that an address belongs to a single user.
+    """
+    if is_email_in_use(email, exclude_user=user):
+        raise get_adapter().validation_error('email_taken')
 
 
 RegistrationKeys = Literal['LOGIN_ENABLE_REG', 'LOGIN_ENABLE_SSO_REG']
