@@ -2463,9 +2463,14 @@ class StockItemTest(StockAPITestCase):
         # Warm up any cached lookups
         count_queries(1, True)
 
-        # The number of queries does not depend on the number of new items
+        # The number of queries must not scale with the number of new items.
+        # Note: A few extra queries are allowed, as some databases (e.g. SQLite)
+        # limit the size of a query, and split a bulk insert into multiple batches.
+        # Any query performed for each new item would add (at least) 18 queries.
         for copy in [True, False]:
-            self.assertEqual(count_queries(2, copy), count_queries(20, copy))
+            with self.subTest(copy=copy):
+                extra = count_queries(20, copy) - count_queries(2, copy)
+                self.assertLess(extra, 5)
 
     def test_serialize_unique_parameters(self):
         """Test that a StockItem with 'unique' parameters cannot be serialized via the API."""
