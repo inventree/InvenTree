@@ -8,6 +8,7 @@ permissions:
   contents: read
 env:
   python_version: 3.12
+  node_version: 24
 
 jobs:
   stable:
@@ -127,6 +128,12 @@ jobs:
         run: |
           pip install --require-hashes --only-binary :all: -r contrib/dev_reqs/requirements.txt
           pip install --require-hashes --only-binary :all: -r docs/requirements.txt
+      - name: Fetch full git history
+        # The checkouts above are shallow, which can fail a strict documentation build
+        run: |
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+            git fetch --unshallow
+          fi
       - name: Build documentation
         run: |
           invoke build-docs --build
