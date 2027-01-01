@@ -567,7 +567,7 @@ It is also possible to use alternative storage backends for static and media fil
 
 ## Authentication
 
-InvenTree provides allowance for additional sign-in options. Unless otherwise specified, the following options are not enabled by default, and care must be taken by the system administrator when configuring these settings.
+InvenTree provides allowance for additional sign-in options. Refer to the [authentication overview](../concepts/authentication.md) for a summary of the available methods. Unless otherwise specified, the following options are not enabled by default, and care must be taken by the system administrator when configuring these settings.
 
 {{ configtable() }}
 {{ configsetting("INVENTREE_MFA_ENABLED") }} Enable multi-factor authentication support for the InvenTree server |

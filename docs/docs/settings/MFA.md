@@ -53,12 +53,12 @@ If a user's email address is still unverified (for example, if their account has
 
 ### Security Consideration
 
-Password based [basic authentication](../api/index.md#basic-auth) against the API is refused for users with MFA configured, and for all users while MFA is enforced. API clients should use tokens (generated in the user interface) or OAuth2 instead.
+Password based [basic authentication](../api/index.md#basic-auth) against the API is refused for users with MFA configured, and for all users while MFA is enforced. API clients should use tokens (generated in the user interface) or [OAuth2](../api/oidc.md) instead.
 
 While MFA is enforced:
 
 - Users without MFA must set it up before they can use the web interface or API with their session.
-- [API tokens](../api/index.md#tokens) cannot be requested until MFA is set up.
+- [API tokens](../api/token.md) cannot be requested until MFA is set up.
 - Existing API tokens of users without MFA are refused. They are not deleted, and work again once the user sets up MFA.
 - Existing OAuth2 credentials of users without MFA are refused, including refresh token exchanges. They are not revoked, and can work again once the user sets up MFA.
 

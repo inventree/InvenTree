@@ -29,7 +29,8 @@ The Admin Center is the main interface for managing InvenTree. It provides a use
 - [Users / Groups](../concepts/permissions.md#managing-users-and-groups)
 - Data import / export
 - Customisation (e.g. project codes, custom states, parameters and units)
-- Operational controls (e.g. background tasks, errors, currencies, identity federation controls)
+- Operational controls (e.g. background tasks, errors, currencies)
+- Identity federation ([SSO](./SSO.md), [SCIM](./SCIM.md) and [OAuth2 applications](../api/oidc.md#managing-applications))
 - Integration with external services (via machines and plugins)
 - Reporting and statistics
 
