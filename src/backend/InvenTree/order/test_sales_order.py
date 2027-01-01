@@ -346,6 +346,27 @@ class SalesOrderTest(InvenTreeAPITestCase):
         self.order.refresh_from_db()
         self.assertEqual(self.order.status, status.SalesOrderStatus.CANCELLED)
 
+    def test_shipment_copies_test_results(self):
+        """Test that test results are copied when a stock item is split on shipment."""
+        for item in [self.Sa, self.Sb]:
+            item.part.testable = True
+            item.part.save()
+
+        self.Sa.add_test_result(test_name='Voltage', result=True, value='12')
+        self.Sb.add_test_result(test_name='Voltage', result=False, value='3')
+
+        self.allocate_stock(True)
+        self.shipment.complete_shipment(None)
+
+        for item, result, value in [(self.Sa, True, '12'), (self.Sb, False, '3')]:
+            shipped = StockItem.objects.get(parent=item, sales_order=self.order)
+
+            # The original item retains its own test results
+            for stock_item in [item, shipped]:
+                test_result = stock_item.test_results.get()
+                self.assertEqual(test_result.result, result)
+                self.assertEqual(test_result.value, value)
+
     def test_complete_order(self):
         """Allocate line items, then ship the order."""
         # Assert some stuff before we run the test
