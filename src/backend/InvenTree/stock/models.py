@@ -51,6 +51,7 @@ from generic.models.modelmixins import (
     InvenTreeParameterMixin,
     InvenTreePathStringMixin,
     InvenTreePluginValidationMixin,
+    InvenTreeSharedFileMixin,
     InvenTreeTagsMixin,
 )
 from generic.states import StatusCodeMixin
@@ -3884,7 +3885,7 @@ def rename_stock_item_test_result_attachment(instance, filename):
     )
 
 
-class StockItemTestResult(InvenTreeMetadataModel):
+class StockItemTestResult(InvenTreeSharedFileMixin, InvenTreeMetadataModel):
     """A StockItemTestResult records results of custom tests against individual StockItem objects.
 
     This is useful for tracking unit acceptance tests, and particularly useful when integrated
@@ -3905,6 +3906,9 @@ class StockItemTestResult(InvenTreeMetadataModel):
         user: User who uploaded the test result
         date: Date the test result was recorded
     """
+
+    # Results copied to another StockItem reference the same file
+    SHARED_FILE_FIELDS = ['attachment']
 
     class Meta:
         """Meta data for the StockItemTestResult class."""
