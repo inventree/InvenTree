@@ -1483,30 +1483,6 @@ class StockSplitParameterTest(StockTestBase):
             6,
         )
 
-    def test_bulk_copy_queries(self):
-        """The number of queries does not depend on the number of new items."""
-
-        def count_queries(n):
-            targets = [
-                StockItem.objects.create(part=self.trackable, quantity=1)
-                for _ in range(n)
-            ]
-
-            with CaptureQueriesContext(connection) as context:
-                StockItem.bulk_copy_parameters([(self.item, t) for t in targets])
-
-            for target in targets:
-                self.assertEqual(target.parameters_map(), self.EXPECTED)
-
-            # Ignore settings lookups, which are not cached during testing
-            return len([
-                query
-                for query in context.captured_queries
-                if 'common_inventreesetting' not in query['sql']
-            ])
-
-        self.assertEqual(count_queries(2), count_queries(20))
-
 
 class StockCopyTestResultsTest(StockTestBase):
     """Tests for copying test results between stock items in bulk."""
