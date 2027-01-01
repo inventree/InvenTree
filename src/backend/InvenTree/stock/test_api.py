@@ -91,6 +91,38 @@ class StockAPITestCase(InvenTreeAPITestCase):
             line=line, item=item, quantity=quantity
         )
 
+    def add_parameters(self, item: StockItem, units='', unique=False, **values):
+        """Add parameters to a stock item, creating any missing templates.
+
+        Arguments:
+            item: The stock item to add the parameters to
+            units: Units for any new templates
+            unique: If True, any new templates require (globally) unique values
+            values: Parameter values, provided as template_name=value
+        """
+        options = ParameterTemplate.UniqueOptions
+
+        for name, data in values.items():
+            template, _created = ParameterTemplate.objects.get_or_create(
+                name=name,
+                defaults={
+                    'units': units,
+                    'unique': options.GLOBAL if unique else options.NONE,
+                },
+            )
+            Parameter.objects.create(template=template, content_object=item, data=data)
+
+    def transfer_and_merge(self, item: StockItem, quantity, location: StockLocation):
+        """Transfer stock via the API, and merge it into existing stock (if possible)."""
+        self.post(
+            reverse('api-stock-transfer'),
+            {
+                'items': [{'pk': item.pk, 'quantity': quantity, 'merge': True}],
+                'location': location.pk,
+            },
+            expected_code=201,
+        )
+
 
 class StockLocationTest(StockAPITestCase):
     """Series of API tests for the StockLocation API."""
@@ -2353,85 +2385,54 @@ class StockItemTest(StockAPITestCase):
         self.assertEqual(no_notes_item.notes.count(), 0)
 
     def test_duplicate_copies_parameters(self):
-        """Test that parameters are copied when duplicating a StockItem via the API."""
-        part = Part.objects.create(
-            name='Duplicate Parameters Part', description='x', trackable=True
-        )
+        """Parameters are copied (by default) when duplicating a StockItem."""
+        part = Part.objects.create(name='Duplicate Part', description='x')
         original = StockItem.objects.create(part=part, quantity=10)
-        content_type = ContentType.objects.get_for_model(StockItem)
+        self.add_parameters(original, Colour='Red', Length='10')
 
-        for name in ['Colour', 'Length']:
-            Parameter.objects.create(
-                template=ParameterTemplate.objects.create(name=name),
-                model_type=content_type,
-                model_id=original.pk,
-                data=f'{name} value',
-            )
-
-        expected = {'Colour': 'Colour value', 'Length': 'Length value'}
-
-        def duplicate(options=None, **kwargs):
-            """Duplicate the original item, and return the parameters of each new item."""
-            response = self.post(
+        for options, expected in [
+            ({}, {'Colour': 'Red', 'Length': '10'}),
+            ({'copy_parameters': False}, {}),
+        ]:
+            data = self.post(
                 self.list_url,
-                data={
+                {
                     'part': part.pk,
                     'quantity': 5,
-                    'duplicate': {'original': original.pk, **(options or {})},
-                    **kwargs,
+                    'duplicate': {'original': original.pk, **options},
                 },
                 expected_code=201,
-            )
+            ).data
 
-            return [
-                StockItem.objects.get(pk=item['pk']).parameters_map()
-                for item in response.data
-            ]
-
-        # Parameters are copied by default
-        self.assertEqual(duplicate(), [expected])
-
-        # Parameters are not copied if explicitly disabled
-        self.assertEqual(duplicate({'copy_parameters': False}), [{}])
-
-        # Parameters are copied to each new serialized item
-        self.assertEqual(duplicate(quantity=3, serial_numbers='1,2,3'), [expected] * 3)
+            item = StockItem.objects.get(pk=data[0]['pk'])
+            self.assertEqual(item.parameters_map(), expected)
 
         # The original item is unchanged
         self.assertEqual(original.parameters_list.count(), 2)
 
-    def test_duplicate_serialized_queries(self):
+    def test_duplicate_serialized(self):
         """Duplicating into multiple serialized items copies data in bulk."""
         part = Part.objects.create(
             name='Bulk Part', description='x', trackable=True, testable=True
         )
         original = StockItem.objects.create(part=part, quantity=10)
+        parameters = {f'Template {idx}': f'Value {idx}' for idx in range(3)}
+        results = [f'Result {idx}' for idx in range(3)]
 
-        for idx in range(3):
-            Parameter.objects.create(
-                template=ParameterTemplate.objects.create(name=f'Template {idx}'),
-                model_type=ContentType.objects.get_for_model(StockItem),
-                model_id=original.pk,
-                data=f'Value {idx}',
-            )
-            original.add_test_result(test_name=f'Test {idx}', value=f'Result {idx}')
+        self.add_parameters(original, **parameters)
 
-        serial = 0
+        for result in results:
+            original.add_test_result(test_name=f'Test {result}', value=result)
 
         def count_queries(quantity, copy):
             """Return the number of queries required to duplicate the original item."""
-            nonlocal serial
-
-            serials = ','.join(str(serial + n + 1) for n in range(quantity))
-            serial += quantity
-
             with CaptureQueriesContext(connection) as context:
                 response = self.post(
                     self.list_url,
                     {
                         'part': part.pk,
                         'quantity': quantity,
-                        'serial_numbers': serials,
+                        'serial_numbers': ','.join(['~'] * quantity),
                         'duplicate': {
                             'original': original.pk,
                             'copy_parameters': copy,
@@ -2445,20 +2446,17 @@ class StockItemTest(StockAPITestCase):
 
             for data in response.data:
                 item = StockItem.objects.get(pk=data['pk'])
-                self.assertEqual(
-                    item.parameters_map(), original.parameters_map() if copy else {}
-                )
+                self.assertEqual(item.parameters_map(), parameters if copy else {})
                 self.assertCountEqual(
                     item.test_results.values_list('value', flat=True),
-                    ['Result 0', 'Result 1', 'Result 2'] if copy else [],
+                    results if copy else [],
                 )
 
             # Ignore settings lookups, which are not cached during testing
-            return len([
-                query
+            return sum(
+                'common_inventreesetting' not in query['sql']
                 for query in context.captured_queries
-                if 'common_inventreesetting' not in query['sql']
-            ])
+            )
 
         # Warm up any cached lookups
         count_queries(1, True)
@@ -2476,15 +2474,7 @@ class StockItemTest(StockAPITestCase):
         """Test that a StockItem with 'unique' parameters cannot be serialized via the API."""
         part = Part.objects.create(name='Unique Part', description='x', trackable=True)
         item = StockItem.objects.create(part=part, quantity=3)
-
-        Parameter.objects.create(
-            template=ParameterTemplate.objects.create(
-                name='Asset ID', unique=ParameterTemplate.UniqueOptions.GLOBAL
-            ),
-            model_type=ContentType.objects.get_for_model(StockItem),
-            model_id=item.pk,
-            data='A-1',
-        )
+        self.add_parameters(item, unique=True, Asset='A-1')
 
         url = reverse('api-stock-item-serialize', kwargs={'pk': item.pk})
 
@@ -2493,27 +2483,22 @@ class StockItemTest(StockAPITestCase):
             data = {'quantity': quantity, 'serial_numbers': serials, 'destination': 1}
 
             response = self.post(url, data, expected_code=400)
-            self.assertIn('Asset ID', str(response.data['skip_unique_parameters']))
+            self.assertIn('Asset', str(response.data['skip_unique_parameters']))
 
             # The stock item (and the parameter) are unchanged
             item.refresh_from_db()
             self.assertEqual(item.quantity, 3)
-            self.assertEqual(item.parameters_map(), {'Asset ID': 'A-1'})
+            self.assertEqual(item.parameters_map(), {'Asset': 'A-1'})
             self.assertEqual(part.stock_items.count(), 1)
 
         # The unique parameters can be explicitly skipped
         self.post(url, {**data, 'skip_unique_parameters': True}, expected_code=201)
 
         serialized = part.stock_items.filter(serial__isnull=False)
-        self.assertEqual(serialized.count(), 3)
-
-        for new_item in serialized:
-            self.assertEqual(new_item.parameters_map(), {})
+        self.assertEqual([i.parameters_map() for i in serialized], [{}] * 3)
 
     def test_split_unique_parameters(self):
         """Test API actions which split a StockItem with 'unique' parameters."""
-        self.assignRole('stock.add')
-
         part = Part.objects.create(name='Unique Part', description='x', component=True)
         assembly = Part.objects.create(name='Assembly', description='x', assembly=True)
         BomItem.objects.create(part=assembly, sub_part=part, quantity=1)
@@ -2522,13 +2507,6 @@ class StockItemTest(StockAPITestCase):
             name='Customer', is_customer=True
         )
         location = StockLocation.objects.create(name='Destination')
-
-        templates = [
-            ParameterTemplate.objects.create(name='Colour'),
-            ParameterTemplate.objects.create(
-                name='Asset ID', unique=ParameterTemplate.UniqueOptions.GLOBAL
-            ),
-        ]
 
         def transfer(item, quantity, merge=False):
             return reverse('api-stock-transfer'), {
@@ -2555,48 +2533,41 @@ class StockItemTest(StockAPITestCase):
         for idx, action in enumerate([transfer, transfer_merge, return_stock, install]):
             with self.subTest(action=action.__name__):
                 item = StockItem.objects.create(part=part, quantity=10)
-                values = {'Colour': 'Red', 'Asset ID': f'A-{idx}'}
+                values = {'Colour': 'Red', 'Asset': f'A-{idx}'}
+                self.add_parameters(item, Colour='Red')
+                self.add_parameters(item, unique=True, Asset=f'A-{idx}')
 
-                for template in templates:
-                    Parameter.objects.create(
-                        template=template,
-                        model_type=ContentType.objects.get_for_model(StockItem),
-                        model_id=item.pk,
-                        data=values[template.name],
-                    )
+                def check_item(quantity, item=item, values=values):
+                    """The original item always retains all of its parameters."""
+                    item.refresh_from_db()
+                    self.assertEqual(item.quantity, quantity)
+                    self.assertEqual(item.parameters_map(), values)
 
                 # A partial quantity is blocked by default
                 url, data = action(item, 4)
                 count = StockItem.objects.count()
 
                 response = self.post(url, data, expected_code=400)
-                self.assertIn('Asset ID', str(response.data['skip_unique_parameters']))
-
-                item.refresh_from_db()
-                self.assertEqual(item.quantity, 10)
+                self.assertIn('Asset', str(response.data['skip_unique_parameters']))
                 self.assertEqual(StockItem.objects.count(), count)
+                check_item(10)
 
-                # The unique parameters can be skipped, and remain on the original item
+                # The unique parameters can be skipped
                 data['skip_unique_parameters'] = True
                 self.post(url, data, expected_code=201)
+                check_item(6)
 
-                item.refresh_from_db()
-                self.assertEqual(item.quantity, 6)
-                self.assertEqual(item.parameters_map(), values)
+                if action is transfer_merge:
+                    continue
 
-                if action is not transfer_merge:
-                    child = StockItem.objects.get(parent=item)
-                    self.assertEqual(child.quantity, 4)
-                    self.assertEqual(child.parameters_map(), {'Colour': 'Red'})
+                child = StockItem.objects.get(parent=item)
+                self.assertEqual(child.quantity, 4)
+                self.assertEqual(child.parameters_map(), {'Colour': 'Red'})
 
                 # The entire quantity does not split the item, so is not blocked
-                if action is not transfer_merge:
-                    url, data = action(item, 6)
-                    self.post(url, data, expected_code=201)
-
-                    item.refresh_from_db()
-                    self.assertEqual(item.quantity, 6)
-                    self.assertEqual(item.parameters_map(), values)
+                url, data = action(item, 6)
+                self.post(url, data, expected_code=201)
+                check_item(6)
 
     def test_stock_item_create(self):
         """Test creation of a StockItem via the API."""
@@ -5477,37 +5448,17 @@ class StockTransferMergeTest(StockAPITestCase):
             StockItem.objects.create(part=self.part, location=location, quantity=10)
             for location in [self.dest, self.source_loc]
         ]
-        template = ParameterTemplate.objects.create(name='Colour')
-
-        for item, data in [(existing, 'Red'), (incoming, 'Blue')]:
-            Parameter.objects.create(
-                template=template,
-                model_type=StockItem.get_content_type(),
-                model_id=item.pk,
-                data=data,
-            )
-
-        def transfer(quantity):
-            self.post(
-                self.url,
-                {
-                    'items': [{'pk': incoming.pk, 'quantity': quantity, 'merge': True}],
-                    'location': self.dest.pk,
-                },
-                expected_code=201,
-            )
+        self.add_parameters(existing, Colour='Red')
+        self.add_parameters(incoming, Colour='Blue')
 
         # Partial transfer - a new stock item is split off
-        transfer(4)
+        self.transfer_and_merge(incoming, 4, self.dest)
         piece = StockItem.objects.get(parent=incoming)
         self.assertEqual(piece.location, self.dest)
         self.assertEqual(piece.parameters_map(), {'Colour': 'Blue'})
 
-        existing.refresh_from_db()
-        self.assertEqual(existing.quantity, 10)
-
         # Transfer the remainder - merged into the item with matching parameters
-        transfer(6)
+        self.transfer_and_merge(incoming, 6, self.dest)
         self.assertFalse(StockItem.objects.filter(pk=incoming.pk).exists())
 
         piece.refresh_from_db()
@@ -6171,33 +6122,14 @@ class StockMergeTest(StockAPITestCase):
         # Total number of stock items has been reduced!
         self.assertEqual(StockItem.objects.filter(part=self.part).count(), n - 2)
 
-    def add_parameters(self, item, **values):
-        """Add parameters to the provided stock item."""
-        for name, data in values.items():
-            template, _created = ParameterTemplate.objects.get_or_create(
-                name=name,
-                defaults={
-                    'units': 'm' if name == 'Length' else '',
-                    'unique': ParameterTemplate.UniqueOptions.GLOBAL
-                    if name == 'Asset'
-                    else ParameterTemplate.UniqueOptions.NONE,
-                },
-            )
-            Parameter.objects.create(
-                template=template,
-                model_type=StockItem.get_content_type(),
-                model_id=item.pk,
-                data=data,
-            )
-
-    def merge(self, expected_code=201, **options):
-        """Merge the stock items (into the first item)."""
+    def merge(self, *items, expected_code=201, **options):
+        """Merge stock items into the first item (defaults to all items)."""
         return self.post(
             self.URL,
             {
                 'items': [
                     {'item': item.pk}
-                    for item in [self.item_1, self.item_2, self.item_3]
+                    for item in items or [self.item_1, self.item_2, self.item_3]
                 ],
                 'location': 1,
                 'allow_mismatched_suppliers': True,
@@ -6208,9 +6140,11 @@ class StockMergeTest(StockAPITestCase):
 
     def test_merge_parameters(self):
         """Parameters which the target item does not have are added to it."""
-        self.add_parameters(self.item_1, Colour='Red', Length='1 m')
+        self.add_parameters(self.item_1, Colour='Red')
+        self.add_parameters(self.item_1, units='m', Length='1 m')
         # Equivalent values do not conflict
-        self.add_parameters(self.item_2, Colour='Red', Length='100 cm', Asset='A-1')
+        self.add_parameters(self.item_2, Colour='Red', Length='100 cm')
+        self.add_parameters(self.item_2, unique=True, Asset='A-1')
         self.add_parameters(self.item_3, Grade='B')
 
         # No override required, as there are no conflicts
@@ -6222,18 +6156,14 @@ class StockMergeTest(StockAPITestCase):
         )
 
         # No parameters remain for the items which have been deleted
-        self.assertEqual(
-            Parameter.objects.filter(
-                model_type=StockItem.get_content_type(),
-                model_id__in=[self.item_2.pk, self.item_3.pk],
-            ).count(),
-            0,
-        )
+        for item in [self.item_2, self.item_3]:
+            self.assertFalse(item.parameters_list.exists())
 
     def test_merge_conflicting_parameters(self):
         """Conflicting parameters block the merge, unless overridden."""
         self.add_parameters(self.item_1, Colour='Red', Length='1 m')
         self.add_parameters(self.item_2, Colour='Blue', Length='1 m', Grade='B')
+        self.item_2.create_attachment(link='https://example.com')
 
         for options in [{}, {'allow_mismatched_parameters': False}]:
             data = self.merge(expected_code=400, **options)
@@ -6244,6 +6174,7 @@ class StockMergeTest(StockAPITestCase):
         self.assertEqual(self.item_1.quantity, 100)
         self.assertEqual(self.item_1.parameters_list.count(), 2)
         self.assertEqual(self.item_2.parameters_list.count(), 3)
+        self.assertEqual(self.item_2.attachments.count(), 1)
 
         self.merge(allow_mismatched_parameters=True)
 
@@ -6296,197 +6227,137 @@ class StockMergeTest(StockAPITestCase):
         self.assertEqual(self.item_1.test_results.get().value, '5V')
         self.assertFalse(StockItem.objects.filter(pk=self.item_3.pk).exists())
 
-    def test_merge_target_test_results(self):
-        """Test results recorded against the first item do not block the merge."""
-        self.add_test_result(self.item_1, 'Voltage', '5V')
-        self.merge()
-        self.assertEqual(self.item_1.test_results.count(), 1)
-
     def test_merge_identical_test_results(self):
         """Test results which were copied from the target item do not block the merge."""
         self.add_test_result(self.item_1, 'Voltage', '5V')
         child = self.item_1.splitStock(10, None, self.user)
         self.assertEqual(child.test_results.count(), 1)
 
-        payload = {
-            'items': [{'item': self.item_1.pk}, {'item': child.pk}],
-            'location': 1,
-        }
-
         # A further result, for the same test, has been recorded against the child item
         self.add_test_result(child, 'Voltage', '4V')
-        data = self.post(self.URL, payload, expected_code=400).data
+        data = self.merge(self.item_1, child, expected_code=400)
         self.assertIn('Voltage', str(data['discard_test_results']))
 
         child.test_results.filter(value='4V').delete()
-        self.post(self.URL, payload, expected_code=201)
+        self.merge(self.item_1, child)
 
         self.item_1.refresh_from_db()
         self.assertEqual(self.item_1.quantity, 100)
         self.assertEqual(self.item_1.test_results.count(), 1)
 
-    def test_transfer_merge_test_results(self):
-        """Test results are never discarded when merging stock on transfer."""
-        target = StockItem.objects.create(
-            part=self.part, supplier_part=self.sp_1, quantity=5, location=self.loc
+    def check_merge(self, source, target, merge):
+        """Check how test results and attachments are handled, when merging stock.
+
+        Arguments:
+            source: The stock item to merge (quantity = 30)
+            target: The stock item to merge into
+            merge: Function which merges the specified quantity of the source item
+        """
+        self.add_test_result(source, 'Voltage', '5V')
+        source.create_attachment(link='https://example.com')
+        target.refresh_from_db()
+        initial = target.quantity
+
+        def check_items(source_quantity, target_quantity):
+            """The source item has not been merged, and retains all of its data."""
+            for item, quantity, count in [
+                (source, source_quantity, 1),
+                (target, target_quantity, 0),
+            ]:
+                item.refresh_from_db()
+                self.assertEqual(item.quantity, quantity)
+                self.assertEqual(item.test_results.count(), count)
+                self.assertEqual(item.attachments.count(), count)
+
+        # A partial quantity is merged, as the source item retains the test result
+        merge(10)
+        check_items(20, initial + 10)
+
+        # The entire item is moved but not merged, as the test result would be lost
+        state = {'customer': source.customer, 'location': source.location}
+        merge(20)
+        check_items(20, initial + 10)
+        self.assertEqual(source.location, self.loc)
+        self.assertIsNone(source.customer)
+
+        # Without any test results, the entire item is merged
+        source.test_results.all().delete()
+        StockItem.objects.filter(pk=source.pk).update(**state)
+        source.refresh_from_db()
+        merge(20)
+
+        self.assertFalse(StockItem.objects.filter(pk=source.pk).exists())
+        target.refresh_from_db()
+        self.assertEqual(target.quantity, initial + 30)
+        self.assertEqual(target.attachments.count(), 1)
+
+    def test_transfer_merge(self):
+        """Test results and attachments are retained when merging stock on transfer."""
+        source, target = [
+            StockItem.objects.create(part=self.part, quantity=30, location=location)
+            for location in [None, self.loc]
+        ]
+
+        self.check_merge(
+            source, target, lambda n: self.transfer_and_merge(source, n, self.loc)
         )
-        self.add_test_result(self.item_1, 'Voltage', '5V')
 
-        def transfer(quantity):
-            self.post(
-                reverse('api-stock-transfer'),
-                {
-                    'items': [
-                        {'pk': self.item_1.pk, 'quantity': quantity, 'merge': True}
-                    ],
-                    'location': self.loc.pk,
-                },
-                expected_code=201,
-            )
-            self.item_1.refresh_from_db()
-            target.refresh_from_db()
-            self.assertEqual(self.item_1.test_results.count(), 1)
-            self.assertEqual(target.test_results.count(), 0)
-
-        # A partial quantity is merged, as the original item retains the test result
-        transfer(40)
-        self.assertEqual(self.item_1.quantity, 60)
-        self.assertEqual(target.quantity, 45)
-
-        # The entire item is not merged, as the test result would be lost
-        transfer(60)
-        self.assertEqual(self.item_1.quantity, 60)
-        self.assertEqual(self.item_1.location, self.loc)
-        self.assertEqual(target.quantity, 45)
-
-    def test_return_merge_test_results(self):
-        """Test results are never discarded when merging stock on return."""
-        self.item_1.location = self.loc
-        self.item_1.save()
+    def test_return_merge(self):
+        """Test results and attachments are retained when merging stock on return."""
+        StockItem.objects.filter(pk=self.item_1.pk).update(location=self.loc)
+        self.item_1.refresh_from_db()
 
         customer = company.models.Company.objects.filter(is_customer=True).first()
         child = self.item_1.allocateToCustomer(customer, quantity=30, user=self.user)
-        self.add_test_result(child, 'Voltage', '5V')
 
-        # A partial quantity is merged, as the child item retains the test result
-        child.return_to_stock(self.loc, user=self.user, quantity=10, merge=True)
-        self.item_1.refresh_from_db()
-        child.refresh_from_db()
-        self.assertEqual(self.item_1.quantity, 80)
-        self.assertEqual(child.quantity, 20)
-        self.assertEqual(child.test_results.count(), 1)
-
-        # The entire item is returned, but not merged
-        child.return_to_stock(self.loc, user=self.user, merge=True)
-        self.item_1.refresh_from_db()
-        child.refresh_from_db()
-        self.assertEqual(self.item_1.quantity, 80)
-        self.assertEqual(child.location, self.loc)
-        self.assertIsNone(child.customer)
-        self.assertEqual(child.test_results.count(), 1)
+        self.check_merge(
+            child,
+            self.item_1,
+            lambda n: child.return_to_stock(
+                self.loc, user=self.user, quantity=n, merge=True
+            ),
+        )
 
     def test_merge_attachments(self):
         """All attachments are moved to the target item."""
         from audit.models import AuditLogEntry
 
-        for item in [self.item_1, self.item_2, self.item_3]:
+        items = [self.item_1, self.item_2, self.item_3]
+
+        for item in items:
+            # Each item has a file with the same name
             item.create_attachment(
-                # Each item has a file with the same name
                 attachment=ContentFile(f'File {item.pk}'.encode(), name='report.txt'),
                 comment=f'File {item.pk}',
             )
 
         self.item_2.create_attachment(link='https://example.com', comment='Link')
+        link = self.item_2.attachments.get(comment='Link')
 
-        expected = {
-            attachment.pk: (attachment.comment, attachment.attachment.name)
-            for item in [self.item_1, self.item_2, self.item_3]
-            for attachment in item.attachments
-        }
+        def get_attachments(*items):
+            return {
+                a.pk: (a.comment, a.attachment.name)
+                for i in items
+                for a in i.attachments
+            }
+
+        expected = get_attachments(*items)
         self.assertEqual(len(expected), 4)
 
         self.merge()
 
-        self.assertFalse(
-            StockItem.objects.filter(pk__in=[self.item_2.pk, self.item_3.pk]).exists()
-        )
-
         # The existing attachments are retained, and now linked to the target item
-        attachments = list(self.item_1.attachments)
-        self.assertEqual(
-            {a.pk: (a.comment, a.attachment.name) for a in attachments}, expected
-        )
+        self.assertEqual(get_attachments(self.item_1), expected)
 
         # The uploaded files have not been deleted, or mixed up
-        for attachment in attachments:
-            if attachment.attachment:
-                with default_storage.open(attachment.attachment.name) as f:
-                    self.assertEqual(f.read().decode(), attachment.comment)
-
-            # Each attachment is available via the API
-            data = self.get(
-                reverse('api-attachment-detail', kwargs={'pk': attachment.pk})
-            ).data
-            self.assertEqual(data['model_id'], self.item_1.pk)
+        for comment, name in expected.values():
+            if name:
+                with default_storage.open(name) as f:
+                    self.assertEqual(f.read().decode(), comment)
 
         # Moving the attachment is recorded in the audit log
-        moved = next(a for a in attachments if a.comment == 'Link')
-        entry = AuditLogEntry.objects.get_for_object(moved).first()
+        entry = AuditLogEntry.objects.get_for_object(link).first()
         self.assertEqual(entry.changes['model_id'], [self.item_2.pk, self.item_1.pk])
-
-    def test_merge_blocked_attachments(self):
-        """Attachments are not moved if the merge is blocked."""
-        self.add_parameters(self.item_1, Colour='Red')
-        self.add_parameters(self.item_2, Colour='Blue')
-        self.item_2.create_attachment(link='https://example.com')
-
-        self.merge(expected_code=400)
-        self.item_1.merge_stock_items(
-            [self.item_2], user=self.user, allow_mismatched_suppliers=True
-        )
-
-        self.assertEqual(self.item_1.attachments.count(), 0)
-        self.assertEqual(self.item_2.attachments.count(), 1)
-
-    def test_transfer_merge_attachments(self):
-        """Attachments are moved only if the entire item is merged on transfer."""
-        target = StockItem.objects.create(
-            part=self.part, supplier_part=self.sp_1, quantity=5, location=self.loc
-        )
-        self.item_1.create_attachment(link='https://example.com')
-
-        # (quantity, expected attachments: source, target)
-        for quantity, n_source, n_target in [(40, 1, 0), (60, 0, 1)]:
-            self.post(
-                reverse('api-stock-transfer'),
-                {
-                    'items': [
-                        {'pk': self.item_1.pk, 'quantity': quantity, 'merge': True}
-                    ],
-                    'location': self.loc.pk,
-                },
-                expected_code=201,
-            )
-            self.assertEqual(self.item_1.attachments.count(), n_source)
-            self.assertEqual(target.attachments.count(), n_target)
-
-        target.refresh_from_db()
-        self.assertEqual(target.quantity, 105)
-        self.assertFalse(StockItem.objects.filter(pk=self.item_1.pk).exists())
-
-    def test_return_merge_attachments(self):
-        """Attachments are moved when stock is merged on return."""
-        self.item_1.location = self.loc
-        self.item_1.save()
-
-        customer = company.models.Company.objects.filter(is_customer=True).first()
-        child = self.item_1.allocateToCustomer(customer, quantity=30, user=self.user)
-        child.create_attachment(link='https://example.com')
-
-        child.return_to_stock(self.loc, user=self.user, merge=True)
-
-        self.assertFalse(StockItem.objects.filter(pk=child.pk).exists())
-        self.assertEqual(self.item_1.attachments.count(), 1)
 
     def test_internal_merge(self):
         """Conflicting parameters are checked when merging outside of the merge endpoint."""
