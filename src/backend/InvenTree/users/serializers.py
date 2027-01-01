@@ -468,17 +468,10 @@ class ExtendedUserSerializer(UserSerializer):
         if not value:
             return value
 
-        from allauth.account.models import EmailAddress
-
-        users = User.objects.filter(email__iexact=value)
-        addresses = EmailAddress.objects.filter(email__iexact=value)
+        from InvenTree.helpers_email import is_email_in_use
 
         # Ignore addresses which already belong to the user being updated
-        if self.instance is not None:
-            users = users.exclude(pk=self.instance.pk)
-            addresses = addresses.exclude(user=self.instance)
-
-        if users.exists() or addresses.exists():
+        if is_email_in_use(value, exclude_user=self.instance):
             raise serializers.ValidationError(
                 _('A user with this email address already exists')
             )
