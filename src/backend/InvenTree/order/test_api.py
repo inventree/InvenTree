@@ -3115,6 +3115,56 @@ class SalesOrderTest(OrderTest):
         # And the resource should no longer be available
         response = self.get(url, expected_code=404)
 
+    @override_settings(
+        SITE_URL='http://testserver', CSRF_TRUSTED_ORIGINS=['http://testserver']
+    )
+    def test_so_delete_shipped_stock(self):
+        """A SalesOrder with shipped stock cannot be deleted (via the API, or the admin interface)."""
+        customer = Company.objects.filter(is_customer=True).first()
+        shipped, empty = [
+            models.SalesOrder.objects.create(customer=customer, reference=ref)
+            for ref in ['SO-8801', 'SO-8802']
+        ]
+        StockItem.objects.create(
+            part=Part.objects.get(pk=25), quantity=5, consumed_by=shipped
+        )
+
+        self.assignRole('sales_order.delete')
+        url = reverse('api-so-detail', kwargs={'pk': shipped.pk})
+
+        response = self.delete(url, expected_code=400)
+        self.assertIn('stock has been shipped', str(response.data))
+
+        # Admin interface: single, and bulk deletion
+        self.user.is_staff = True
+        self.user.is_superuser = True
+        self.user.save()
+
+        response = self.client.post(
+            reverse('admin:order_salesorder_delete', args=[shipped.pk]), {'post': 'yes'}
+        )
+        self.assertContains(response, 'SO-8801')
+        self.assertTrue(response.context['protected'])
+
+        response = self.client.post(
+            reverse('admin:order_salesorder_changelist'),
+            {
+                'action': 'delete_selected',
+                '_selected_action': [shipped.pk, empty.pk],
+                'post': 'yes',
+            },
+        )
+        self.assertEqual(len(response.context['protected']), 1)
+
+        self.assertTrue(models.SalesOrder.objects.filter(pk=shipped.pk).exists())
+        self.assertTrue(models.SalesOrder.objects.filter(pk=empty.pk).exists())
+
+        # An order without shipped stock can be deleted
+        self.client.post(
+            reverse('admin:order_salesorder_delete', args=[empty.pk]), {'post': 'yes'}
+        )
+        self.assertFalse(models.SalesOrder.objects.filter(pk=empty.pk).exists())
+
     def test_so_create(self):
         """Test that we can create a new SalesOrder via the API."""
         self.assignRole('sales_order.add')
@@ -4797,7 +4847,7 @@ class ReturnOrderTests(InvenTreeAPITestCase):
         part = Part.objects.get(pk=25)
         for idx in range(3):
             stock_item = StockItem.objects.create(
-                part=part, customer=customer, quantity=1, serial=idx
+                part=part, consumed_by=customer, quantity=1, serial=idx
             )
 
             line_item = models.ReturnOrderLineItem.objects.create(
@@ -4874,8 +4924,11 @@ class ReturnOrderTests(InvenTreeAPITestCase):
 
         # Field changes are recorded as such (and not duplicated in the deltas)
         self.assertEqual(entry.changes_dict['status'][1], StockStatus.QUARANTINED)
-        self.assertEqual(entry.changes_dict['customer'], [customer.pk, None])
+        self.assertEqual(
+            entry.changes_dict['consumed_by_model_id'], [customer.pk, None]
+        )
         self.assertEqual(entry.changes_dict['location'][1], 1)
+        self.assertEqual(entry.additional_data['deltas']['customer']['pk'], customer.pk)
         self.assertEqual(entry.additional_data['deltas']['returnorder']['pk'], rma.pk)
 
     def test_receive_untracked(self):
@@ -4900,7 +4953,7 @@ class ReturnOrderTests(InvenTreeAPITestCase):
 
         for idx in range(2):
             stock_item = StockItem.objects.create(
-                part=part, customer=company, quantity=10
+                part=part, consumed_by=company, quantity=10
             )
 
             models.ReturnOrderLineItem.objects.create(
@@ -4963,7 +5016,9 @@ class ReturnOrderTests(InvenTreeAPITestCase):
 
         # An untracked item, where only part of the quantity is returned
         # (forces the stock item to be split on receipt)
-        stock_item = StockItem.objects.create(part=part, customer=company, quantity=10)
+        stock_item = StockItem.objects.create(
+            part=part, consumed_by=company, quantity=10
+        )
         line = models.ReturnOrderLineItem.objects.create(
             order=rma, item=stock_item, quantity=4
         )
@@ -5017,8 +5072,10 @@ class ReturnOrderTests(InvenTreeAPITestCase):
 
         part = Part.objects.get(pk=25)
 
-        own_item = StockItem.objects.create(part=part, customer=customer, quantity=10)
-        other_item = StockItem.objects.create(part=part, customer=other, quantity=10)
+        own_item = StockItem.objects.create(
+            part=part, consumed_by=customer, quantity=10
+        )
+        other_item = StockItem.objects.create(part=part, consumed_by=other, quantity=10)
         warehouse_item = StockItem.objects.create(part=part, quantity=10)
 
         self.assignRole('return_order.add')
@@ -5072,13 +5129,15 @@ class ReturnOrderTests(InvenTreeAPITestCase):
         part = Part.objects.get(pk=25)
         location = StockLocation.objects.get(pk=1)
 
-        stock_item = StockItem.objects.create(part=part, customer=customer, quantity=10)
+        stock_item = StockItem.objects.create(
+            part=part, consumed_by=customer, quantity=10
+        )
         line = models.ReturnOrderLineItem.objects.create(
             order=rma, item=stock_item, quantity=4
         )
 
         # The stock item is reassigned after the line was added
-        stock_item.customer = other
+        stock_item.consumed_by = other
         stock_item.save()
 
         n_items = StockItem.objects.count()
@@ -5120,7 +5179,9 @@ class ReturnOrderTests(InvenTreeAPITestCase):
         rma_b.issue_order()
 
         part = Part.objects.get(pk=25)
-        stock_item = StockItem.objects.create(part=part, customer=customer, quantity=1)
+        stock_item = StockItem.objects.create(
+            part=part, consumed_by=customer, quantity=1
+        )
         line = models.ReturnOrderLineItem.objects.create(order=rma_b, item=stock_item)
 
         self.assignRole('return_order.add')
@@ -6061,6 +6122,36 @@ class TransferOrderTest(OrderTest):
         # Now, we make sure the affected stock was 'consumed', reducing available quantity
         item.refresh_from_db()
         self.assertEqual(item.quantity, 90)
+        self.assertFalse(item.is_consumed)
+
+        # The consumed quantity is retained as a separate item, consumed by the order
+        consumed = to.get_consumed_stock().get()
+        self.assertEqual(consumed.quantity, 10)
+        self.assertEqual(consumed.parent, item)
+        self.assertIsNone(consumed.location)
+        self.assertFalse(consumed.in_stock)
+
+        # The allocation is retained, and refers to the consumed item
+        self.assertEqual(to.allocations().get().item, consumed)
+
+        line.refresh_from_db()
+        self.assertEqual(line.transferred, 10)
+
+        # The consumer is available via the API
+        self.assignRole('stock.view')
+        response = self.get(
+            reverse('api-stock-list'),
+            {
+                'consumed_by_model_type': 'transferorder',
+                'consumed_by_model_id': to.pk,
+                'consumed_by_detail': True,
+            },
+            expected_code=200,
+        )
+        self.assertEqual([row['pk'] for row in response.data], [consumed.pk])
+        detail = response.data[0]['consumed_by_detail']
+        self.assertEqual(detail['name'], to.reference)
+        self.assertEqual(detail['url'], to.get_absolute_url())
 
         # and that it wasn't transferred to the destination
         with self.assertRaises(StockItem.DoesNotExist):
@@ -6150,7 +6241,7 @@ class TransferOrderTest(OrderTest):
         self.post(url, {}, expected_code=201)
 
         item = StockItem.objects.create(
-            part=part, quantity=100, batch='to-consume', delete_on_deplete=False
+            part=part, quantity=100, batch='to-consume', delete_on_deplete=True
         )
 
         models.TransferOrderAllocation.objects.create(quantity=10, line=line, item=item)
@@ -6169,7 +6260,10 @@ class TransferOrderTest(OrderTest):
         line.refresh_from_db()
         item.refresh_from_db()
         self.assertEqual(line.transferred, 4)
-        self.assertEqual(item.quantity, 0)
+
+        # The entire item is consumed by the order (and is not deleted)
+        self.assertEqual(item.quantity, 4)
+        self.assertEqual(item.consumed_by, to)
 
     def test_transfer_order_partial_allocation_stale_item_instance(self):
         """A partial allocation must not fail completion if stock is reduced concurrently.

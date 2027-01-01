@@ -3187,7 +3187,7 @@ class BuildConsumeTest(BuildAPITest):
 
                 # A new stock item should have been split off, and consumed by the build
                 consumed_items = StockItem.objects.filter(
-                    part=component, consumed_by=build
+                    StockItem.consumed_by_filter(build), part=component
                 )
                 self.assertEqual(consumed_items.count(), 1)
                 consumed_item = consumed_items.first()
@@ -3341,7 +3341,8 @@ class BuildConsumeTest(BuildAPITest):
             task
             for task in OrmQ.objects.all()
             if task.func() == 'plugin.base.event.events.register_event'
-            and task.args() == (StockEvents.ITEM_INSTALLED_INTO_ASSEMBLY,)
+            and task.args() == (StockEvents.ITEM_CONSUMED,)
+            and task.kwargs().get('consumer_model_type') == 'stockitem'
         ]
         self.assertEqual(len(install_event_tasks), len(serials))
 
@@ -3351,22 +3352,16 @@ class BuildConsumeTest(BuildAPITest):
 
             component_item.refresh_from_db()
 
-            # The component is now installed into (and consumed by) the output
+            # The component is now installed into (consumed by) the output,
+            # and the build order is derived from the output
             self.assertEqual(component_item.belongs_to, output_item)
-            self.assertEqual(component_item.consumed_by, tracked_build)
+            self.assertEqual(component_item.consumed_by, output_item)
+            self.assertEqual(component_item.belongs_to.build, tracked_build)
 
             self.assertTrue(
                 any(
-                    {
-                        k: v
-                        for k, v in task.kwargs().items()
-                        if k not in {'timestamp', 'event_id'}
-                    }
-                    == {
-                        'id': component_item.pk,
-                        'assembly_id': output_item.pk,
-                        'user_id': self.user.pk,
-                    }
+                    task.kwargs()['id'] == component_item.pk
+                    and task.kwargs()['consumer_id'] == output_item.pk
                     for task in install_event_tasks
                 )
             )

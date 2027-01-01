@@ -40,6 +40,7 @@ import NavigationTree from '../../components/nav/NavigationTree';
 import { PageDetail } from '../../components/nav/PageDetail';
 import { PanelGroup } from '../../components/panels/PanelGroup';
 import LocateItemButton from '../../components/plugins/LocateItemButton';
+import { consumerSummary } from '../../components/render/Consumer';
 import { StatusRenderer } from '../../components/render/StatusRenderer';
 import OrderPartsWizard from '../../components/wizards/OrderPartsWizard';
 import { useApi } from '../../contexts/ApiContext';
@@ -97,6 +98,7 @@ export default function StockDetail() {
       part_detail: true,
       location_detail: true,
       path_detail: true,
+      consumed_by_detail: true,
       tags: true
     }
   });
@@ -112,9 +114,8 @@ export default function StockDetail() {
     // Determine if "build allocations" should be shown for this stock item
     return (
       stockitem?.part_detail?.component && // Must be a "component"
-      !stockitem?.sales_order && // Must not be assigned to a sales order
-      !stockitem?.belongs_to
-    ); // Must not be installed into another item
+      !stockitem?.consumed_by_model_type
+    ); // Must not be consumed (e.g. shipped, or installed into another item)
   }, [stockitem]);
 
   const showSalesAllocations: boolean = useMemo(() => {
@@ -284,7 +285,7 @@ export default function StockDetail() {
         content: stockitem?.pk ? (
           <StockItemTable
             tableName='child-stock'
-            showConsumedBy
+            consumedByVisible
             defaultInStock={null}
             params={{ parent: stockitem.pk }}
           />
@@ -443,7 +444,7 @@ export default function StockDetail() {
     add: !stockitem.serial,
     remove: !stockitem.serial,
     assign: !!stockitem.in_stock && stockitem.part_detail?.salable,
-    return: !!stockitem.consumed_by || !!stockitem.customer,
+    return: !!stockitem.consumed_by_model_type,
     merge: false
   });
 
@@ -729,6 +730,13 @@ export default function StockDetail() {
             tooltip={t`This stock item has passed its expiry date`}
             visible={enableExpiry && stockitem.expired}
             key='expired'
+          />,
+          <DetailsBadge
+            color='grape'
+            label={t`Consumed`}
+            tooltip={consumerSummary(stockitem)}
+            visible={!!stockitem.consumed_by_model_type}
+            key='consumed'
           />,
           <DetailsBadge
             color='red'

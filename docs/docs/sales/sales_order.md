@@ -192,6 +192,8 @@ To complete a shipment, click on the <span class="badge inventree nav side">{{ i
 
 Fill out the "Complete Shipment" form then click on <span class="badge inventree confirm">Submit</span>.
 
+When a shipment is completed, the allocated stock items are [consumed](../stock/consumption.md) by the sales order: they are removed from stock, and are linked to the sales order (and so to its customer). If only part of a stock item was allocated, the shipped quantity is split off into a new stock item, and the remainder stays in stock.
+
 To view all the completed shipment, click on the <span class="badge inventree nav side">{{ icon("truck-delivery") }} Completed Shipments</span> tab. In the completed shipments table, click on each shipment to view the shipment details.
 
 ## Complete Order
@@ -201,6 +203,10 @@ Once all items in the sales order have been shipped, click on <span class="badge
 ## Cancel Order
 
 To cancel the order, click on the {{ icon("tools") }} menu button next to the <span class="badge inventree add">{{ icon("circle-check", color="green") }} Complete Order</span> button, then click on the "{{ icon("tools") }} Cancel Order" menu option. Confirm then click on the <span class="badge inventree confirm">Submit</span> to cancel the order.
+
+## Delete Order
+
+A sales order cannot be deleted while any stock is shipped against it, as the order records which customer the stock was sent to. Any shipped stock must first be [returned](../stock/consumption.md#returning-consumed-stock).
 
 ## Order Scheduling
 

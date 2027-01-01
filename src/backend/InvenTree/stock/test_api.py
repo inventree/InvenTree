@@ -1234,12 +1234,20 @@ class StockItemListTest(StockAPITestCase):
         self.assertEqual(len(response), 1)
 
     def test_filter_installed(self):
-        """Filter StockItem by installed."""
-        response = self.get_stock(installed=True)
+        """Filter StockItem by the item it is installed in (and by consumer type)."""
+        response = self.get_stock(installed_in=105)
         self.assertEqual(len(response), 1)
 
-        response = self.get_stock(installed=False)
-        self.assertEqual(len(response), 28)
+        response = self.get_stock(consumed_by_model_type='stockitem')
+        self.assertEqual(len(response), 1)
+
+        response = self.get_stock(
+            consumed_by_model_type='stockitem', consumed_by_model_id=105
+        )
+        self.assertEqual(len(response), 1)
+
+        response = self.get_stock(installed_in=1)
+        self.assertEqual(len(response), 0)
 
     def test_filter_has_installed(self):
         """Filter StockItem by has_installed."""
@@ -1255,15 +1263,22 @@ class StockItemListTest(StockAPITestCase):
         self.assertEqual(len(response), 1)
 
         response = self.get_stock(has_child_items=False)
-        self.assertEqual(len(response), 28)  # TODO: adjust test dataset (belongs_to)
+        self.assertEqual(len(response), 28)
 
-    def test_filter_sent_to_customer(self):
-        """Filter StockItem by sent_to_customer."""
-        response = self.get_stock(sent_to_customer=True)
+    def test_filter_consumed(self):
+        """Filter StockItem by whether it has been consumed (by anything)."""
+        response = self.get_stock(consumed=True)
+        self.assertEqual(len(response), 1)
+
+        response = self.get_stock(consumed=False)
+        self.assertEqual(len(response), 28)
+
+        # No stock has been sent to a customer in the test dataset
+        response = self.get_stock(consumed_by_model_type='salesorder')
         self.assertEqual(len(response), 0)
 
-        response = self.get_stock(sent_to_customer=False)
-        self.assertEqual(len(response), 29)  # TODO: adjust test dataset
+        # Invalid consumer type
+        self.get(self.list_url, {'consumed_by_model_type': 'part'}, expected_code=400)
 
     def test_filter_has_purchase_price(self):
         """Filter StockItem by has_purchase_price."""
@@ -1608,7 +1623,7 @@ class StockItemListTest(StockAPITestCase):
         self.assertIn(stock_2.pk, ids)
 
     def test_consumed_by_detail(self):
-        """Consuming build details are optional, nullable, and read-only."""
+        """Consumer details are optional, nullable, read-only, and permission-gated per model."""
         self.assignRole('build.view')
         assembly = Part.objects.create(name='Reference assembly', assembly=True)
         part = Part.objects.first()
@@ -1630,52 +1645,153 @@ class StockItemListTest(StockAPITestCase):
         for options in [params, {**params, 'consumed_by_detail': False}]:
             for record in self.get(self.list_url, options).data:
                 self.assertNotIn('consumed_by_detail', record)
-                self.assertNotIn('consumed_by_reference', record)
 
         response = self.get(self.list_url, {**params, 'consumed_by_detail': True})
         records = {item['pk']: item for item in response.data}
         self.assertEqual(set(records), {item.pk for item in children})
         for item, build_order in zip(children, consuming_builds, strict=True):
-            detail = records[item.pk]['consumed_by_detail']
-            self.assertEqual(
-                records[item.pk]['consumed_by'], build_order.pk if build_order else None
-            )
+            record = records[item.pk]
+            detail = record['consumed_by_detail']
+
             if build_order:
+                self.assertEqual(record['consumed_by_model_type'], 'build')
+                self.assertEqual(record['consumed_by_model_id'], build_order.pk)
+                self.assertEqual(detail['model_type'], 'build')
                 self.assertEqual(detail['pk'], build_order.pk)
-                self.assertEqual(detail['reference'], build_order.reference)
-                self.assertEqual(detail['title'], build_order.title)
-                self.assertEqual(detail['status'], build_order.status)
+                self.assertEqual(detail['name'], build_order.reference)
+                self.assertEqual(detail['url'], build_order.get_absolute_url())
+                self.assertFalse(detail['deleted'])
             else:
+                self.assertIsNone(record['consumed_by_model_type'])
+                self.assertIsNone(record['consumed_by_model_id'])
                 self.assertIsNone(detail)
+
+            # The legacy fields are no longer provided
+            for field in [
+                'belongs_to',
+                'consumed_by',
+                'sales_order',
+                'sales_order_reference',
+            ]:
+                self.assertNotIn(field, record)
 
         detail_url = reverse('api-stock-detail', kwargs={'pk': children[0].pk})
         self.assertNotIn('consumed_by_detail', self.get(detail_url).data)
         detail = self.get(detail_url, {'consumed_by_detail': True}).data
-        self.assertEqual(detail['consumed_by_detail']['reference'], builds[0].reference)
+        self.assertEqual(detail['consumed_by_detail']['name'], builds[0].reference)
 
-        original_reference = builds[0].reference
+        # The consumer cannot be changed via the API
         self.patch(
-            detail_url, {'consumed_by_detail': {'reference': 'Cannot overwrite'}}
+            detail_url,
+            {
+                'consumed_by_detail': {'name': 'Cannot overwrite'},
+                'consumed_by_model_id': builds[1].pk,
+            },
         )
         builds[0].refresh_from_db()
-        self.assertEqual(builds[0].reference, original_reference)
         self.assertEqual(
-            StockItem.objects.get(pk=children[0].pk).consumed_by_id, builds[0].pk
+            StockItem.objects.get(pk=children[0].pk).consumed_by_build, builds[0]
         )
 
-        # Requesting the field must not bypass build view permissions.
+        # Requesting the detail must not bypass build view permissions
         self.clearRoles()
         self.assignRole('stock.view')
         response = self.get(self.list_url, {**params, 'consumed_by_detail': True})
         for record in response.data:
-            self.assertNotIn('consumed_by_detail', record)
-        self.assertNotIn(
-            'consumed_by_detail',
-            self.get(detail_url, {'consumed_by_detail': True}).data,
+            self.assertIsNone(record['consumed_by_detail'])
+        self.assertIsNone(
+            self.get(detail_url, {'consumed_by_detail': True}).data[
+                'consumed_by_detail'
+            ]
+        )
+
+    def test_consumed_by_detail_types(self):
+        """The consumer detail renders each type of consumer (and a deleted consumer)."""
+        from company.models import Company
+        from order.models import SalesOrder
+        from stock.serializers import ConsumedByDetailSerializer
+
+        self.assignRole('build.view')
+        self.assignRole('sales_order.view')
+        self.assignRole('purchase_order.view')
+
+        part = Part.objects.first()
+        assembly = Part.objects.create(name='Detail assembly', assembly=True)
+        customer = Company.objects.create(name='Detail Customer', is_customer=True)
+        deleted = Company.objects.create(name='Deleted Customer', is_customer=True)
+        so = SalesOrder.objects.create(customer=customer, reference='SO-DETAIL')
+        bo = build.models.Build.objects.create(part=assembly, quantity=1)
+        parent = StockItem.objects.create(part=part, quantity=1)
+
+        consumers = {
+            'build': bo,
+            'salesorder': so,
+            'company': customer,
+            'stockitem': parent,
+        }
+
+        items = {
+            key: StockItem.objects.create(part=part, quantity=1, consumed_by=consumer)
+            for key, consumer in consumers.items()
+        }
+
+        items['deleted'] = StockItem.objects.create(
+            part=part, quantity=1, consumed_by=deleted
+        )
+        deleted_pk = deleted.pk
+        deleted.delete()
+
+        response = self.get(
+            self.list_url,
+            {'consumed': True, 'consumed_by_detail': True, 'customer_detail': True},
+            max_query_count=40,
+        )
+        records = {item['pk']: item for item in response.data}
+
+        for key, consumer in consumers.items():
+            record = records[items[key].pk]
+            detail = record['consumed_by_detail']
+            self.assertEqual(record['consumed_by_model_type'], key)
+            self.assertEqual(detail['model_type'], key)
+            self.assertEqual(detail['pk'], consumer.pk)
+            self.assertEqual(
+                detail['name'], ConsumedByDetailSerializer.consumer_name(consumer)
+            )
+            self.assertFalse(detail['deleted'])
+
+        self.assertEqual(
+            records[items['salesorder'].pk]['consumed_by_detail']['name'], so.reference
+        )
+        self.assertEqual(
+            records[items['company'].pk]['consumed_by_detail']['name'], customer.name
+        )
+
+        # The customer is derived from a SalesOrder or Company consumer
+        self.assertEqual(records[items['salesorder'].pk]['customer'], customer.pk)
+        self.assertEqual(records[items['company'].pk]['customer'], customer.pk)
+        self.assertEqual(
+            records[items['company'].pk]['customer_detail']['name'], customer.name
+        )
+        self.assertIsNone(records[items['build'].pk]['customer'])
+        self.assertIsNone(records[items['stockitem'].pk]['customer_detail'])
+
+        # A deleted consumer is still reported (by type and primary key)
+        record = records[items['deleted'].pk]
+        self.assertEqual(record['consumed_by_model_type'], 'company')
+        self.assertEqual(record['consumed_by_model_id'], deleted_pk)
+        self.assertTrue(record['consumed_by_detail']['deleted'])
+        self.assertIsNone(record['consumed_by_detail']['name'])
+        self.assertIsNone(record['customer'])
+
+        # Filter by customer (directly, or via a sales order)
+        response = self.get(self.list_url, {'customer': customer.pk})
+        self.assertEqual(
+            {item['pk'] for item in response.data},
+            {items['salesorder'].pk, items['company'].pk},
         )
 
     def test_consumed_by_detail_export(self):
-        """Export consuming references only when requested and permitted."""
+        """Export consumer details only when requested."""
         self.assignRole('build.view')
         assembly = Part.objects.create(name='Export assembly', assembly=True)
         build_order = build.models.Build.objects.create(part=assembly, quantity=1)
@@ -1687,7 +1803,7 @@ class StockItemListTest(StockAPITestCase):
         unconsumed = StockItem.objects.create(part=part, quantity=1, parent=parent)
         filters = {'parent': parent.pk}
         params = {**filters, 'consumed_by_detail': True}
-        header = 'Consumed By.Reference'
+        header = 'Consumed By.Name'
 
         with self.export_data(self.list_url, params=params) as data_file:
             rows = self.process_csv(data_file, required_cols=[header], required_rows=2)
@@ -1698,35 +1814,6 @@ class StockItemListTest(StockAPITestCase):
         for options in [filters, {**filters, 'consumed_by_detail': False}]:
             with self.export_data(self.list_url, params=options) as data_file:
                 self.process_csv(data_file, excluded_cols=[header], required_rows=2)
-
-        self.clearRoles()
-        self.assignRole('stock.view')
-        with self.export_data(self.list_url, params=params) as data_file:
-            self.process_csv(data_file, excluded_cols=[header], required_rows=2)
-
-    def test_consumed_by_detail_prefetch(self):
-        """Optional details prefetch builds even without StockApiMixin annotations."""
-        from stock.serializers import StockItemSerializer
-
-        assembly = Part.objects.create(name='Prefetch assembly', assembly=True)
-        builds = [
-            build.models.Build.objects.create(part=assembly, quantity=1)
-            for _ in range(10)
-        ]
-        StockItem.objects.bulk_create([
-            StockItem(part=assembly, quantity=1, consumed_by=build_order)
-            for build_order in builds
-        ])
-        queryset = StockItem.objects.filter(consumed_by__in=builds)
-        serializer = StockItemSerializer(consumed_by_detail=True)
-        self.assertIn('consumed_by', serializer.prefetch_list)
-        self.assertNotIn('consumed_by', StockItemSerializer().prefetch_list)
-        with self.assertNumQueries(2):
-            prefetched = list(serializer.prefetch_queryset(queryset))
-            references = [item.consumed_by.reference for item in prefetched]
-        self.assertCountEqual(
-            references, [build_order.reference for build_order in builds]
-        )
 
     def test_query_count(self):
         """Test that the number of queries required to fetch stock items is reasonable."""
@@ -3171,7 +3258,7 @@ class StockItemTest(StockAPITestCase):
         item = StockItem.objects.get(pk=521)
         customer = company.models.Company.objects.get(pk=4)
 
-        item.customer = customer
+        item.consumed_by = customer
         item.save()
 
         n_entries = stock_events(item).count()
@@ -3920,7 +4007,7 @@ class StockItemDisassembleTest(StockAPITestCase):
         return StockItem.objects.create(
             part=part.models.Part.objects.get(pk=part_pk),
             quantity=quantity,
-            belongs_to=self.item,
+            consumed_by=self.item,
             location=None,
             **kwargs,
         )
@@ -4339,7 +4426,7 @@ class StocktakeTest(StockAPITestCase):
         stock_item = StockItem.objects.get(pk=1234)
 
         # Mark the item as 'out of stock' by assigning a customer
-        stock_item.customer = company.models.Company.objects.first()
+        stock_item.consumed_by = company.models.Company.objects.first()
         stock_item.save()
 
         InvenTreeSetting.set_setting('STOCK_ALLOW_OUT_OF_STOCK_TRANSFER', False)
@@ -5769,7 +5856,7 @@ class StockAssignTest(StockAPITestCase):
 
         customer = company.models.Company.objects.get(pk=4)
 
-        self.assertEqual(customer.assigned_stock.count(), 0)
+        self.assertEqual(customer.consumed_stock.count(), 0)
 
         response = self.post(
             self.URL, data={'items': stock_items, 'customer': 4}, expected_code=201
@@ -5778,7 +5865,39 @@ class StockAssignTest(StockAPITestCase):
         self.assertEqual(response.data['customer'], 4)
 
         # 5 stock items should now have been assigned to this customer
-        self.assertEqual(customer.assigned_stock.count(), 5)
+        self.assertEqual(customer.consumed_stock.count(), 5)
+
+    def test_batched(self):
+        """Assigning multiple items consumes them all in a single consume_stock() call."""
+        from unittest import mock
+
+        import stock.consume
+
+        items = [
+            StockItem.objects.create(
+                part=part.models.Part.objects.get(pk=25), quantity=i + 1
+            )
+            for i in range(3)
+        ]
+
+        with mock.patch.object(
+            stock.consume, 'consume_stock', wraps=stock.consume.consume_stock
+        ) as consume:
+            self.post(
+                self.URL,
+                data={'items': [{'item': item.pk} for item in items], 'customer': 4},
+                expected_code=201,
+            )
+
+        self.assertEqual(consume.call_count, 1)
+        self.assertEqual(len(consume.call_args.args[0]), 3)
+
+        customer = company.models.Company.objects.get(pk=4)
+
+        for item in items:
+            item.refresh_from_db()
+            self.assertEqual(item.consumed_by, customer)
+            self.assertIsNone(item.location)
 
 
 class StockMergeTest(StockAPITestCase):

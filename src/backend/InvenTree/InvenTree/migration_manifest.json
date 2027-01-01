@@ -18,7 +18,8 @@
       "0016_auto_20200426_0551",
       "0017_auto_20200426_0612_squashed_0058_buildline_consumed",
       "0059_build_tags",
-      "0060_remove_build_notes"
+      "0060_remove_build_notes",
+      "0061_alter_builditem_stock_item"
     ],
     "common": [
       "0001_squashed_0007_colortheme",
@@ -95,7 +96,8 @@
       "0121_add_line_item_discount",
       "0122_remove_purchaseorder_notes_remove_returnorder_notes_and_more",
       "0123_salesordershipment_contact",
-      "0124_purchaseorder_delivery_address"
+      "0124_purchaseorder_delivery_address",
+      "0125_alter_salesorderallocation_item_and_more"
     ],
     "part": [
       "0001_initial",
@@ -222,7 +224,10 @@
       "0130_delete_stockitemtracking",
       "0131_stocklocation_exclude_from_stock",
       "0132_upload_size_validator",
-      "0133_stockitem_project_code"
+      "0133_stockitem_project_code",
+      "0134_stockitem_consumed_by_generic",
+      "0135_migrate_consumed_by",
+      "0136_remove_legacy_consumed_fields"
     ],
     "users": [
       "0001_squashed_0015_alter_userprofile_type",

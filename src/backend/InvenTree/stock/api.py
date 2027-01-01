@@ -3,6 +3,7 @@
 from collections import OrderedDict
 from datetime import timedelta
 
+from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.db.models import F, Model, Q
@@ -682,15 +683,66 @@ class StockFilter(FilterSet):
         fields = [
             'supplier_part',
             'parent',
-            'belongs_to',
             'build',
-            'customer',
-            'consumed_by',
-            'sales_order',
             'purchase_order',
             'tags__name',
             'tags__slug',
         ]
+
+    # Consumer filters (stock items consumed by a particular object)
+    consumed = rest_filters.BooleanFilter(label=_('Consumed'), method='filter_consumed')
+
+    def filter_consumed(self, queryset, name, value):
+        """Filter by whether the stock item has been consumed (by any consumer)."""
+        if str2bool(value):
+            return queryset.exclude(consumed_by_model_type=None)
+        return queryset.filter(consumed_by_model_type=None)
+
+    consumed_by_model_type = rest_filters.ChoiceFilter(
+        label=_('Consumer Type'),
+        method='filter_consumed_by_model_type',
+        choices=StockSerializers.ConsumedByDetailSerializer.consumer_type_choices,
+    )
+
+    def filter_consumed_by_model_type(self, queryset, name, value):
+        """Filter by the type of the object which consumed the stock item."""
+        return queryset.filter(consumed_by_model_type__model=value)
+
+    consumed_by_model_id = rest_filters.NumberFilter(
+        label=_('Consumer ID'), field_name='consumed_by_model_id'
+    )
+
+    build_consumed = rest_filters.NumberFilter(
+        label=_('Consumed by Build Order'), method='filter_build_consumed'
+    )
+
+    def filter_build_consumed(self, queryset, name, value):
+        """Filter by stock consumed by a build order (including stock installed into its outputs)."""
+        build_order = Build.objects.filter(pk=value).first()
+
+        if build_order is None:
+            return queryset.none()
+
+        return queryset.filter(
+            pk__in=build_order.get_consumed_stock(include_installed=True).values('pk')
+        )
+
+    installed_in = rest_filters.NumberFilter(
+        label=_('Installed In'), method='filter_installed_in'
+    )
+
+    def filter_installed_in(self, queryset, name, value):
+        """Filter by the stock item which the stock is installed in."""
+        return queryset.filter(
+            consumed_by_model_type=ContentType.objects.get_for_model(StockItem),
+            consumed_by_model_id=value,
+        )
+
+    customer = rest_filters.NumberFilter(label=_('Customer'), method='filter_customer')
+
+    def filter_customer(self, queryset, name, value):
+        """Filter by the customer which the stock was sent to (directly, or via a sales order)."""
+        return queryset.filter(StockItem.customer_filter(value))
 
     # Relationship filters
     owner = rest_filters.ModelChoiceFilter(
@@ -1003,32 +1055,12 @@ class StockFilter(FilterSet):
 
         return queryset.filter(q_batch).filter(q_serial).distinct()
 
-    consumed = rest_filters.BooleanFilter(
-        label=_('Consumed by Build Order'), method='filter_consumed'
-    )
-
-    def filter_consumed(self, queryset, name, value):
-        """Filter by whether the stock item has been consumed by a build order."""
-        if str2bool(value):
-            return queryset.filter(consumed_by__isnull=False)
-        return queryset.filter(consumed_by__isnull=True)
-
-    installed = rest_filters.BooleanFilter(
-        label=_('Installed in other stock item'), method='filter_installed'
-    )
-
-    def filter_installed(self, queryset, name, value):
-        """Filter stock items by "belongs_to" field being empty."""
-        if str2bool(value):
-            return queryset.exclude(belongs_to=None)
-        return queryset.filter(belongs_to=None)
-
     has_installed_items = rest_filters.BooleanFilter(
         label='Has installed items', method='filter_has_installed'
     )
 
     def filter_has_installed(self, queryset, name, value):
-        """Filter stock items by "belongs_to" field being empty."""
+        """Filter stock items by whether other items are installed in them."""
         if str2bool(value):
             return queryset.filter(installed_items__gt=0)
         return queryset.filter(installed_items=0)
@@ -1038,20 +1070,10 @@ class StockFilter(FilterSet):
     )
 
     def filter_has_child_items(self, queryset, name, value):
-        """Filter stock items by "belongs_to" field being empty."""
+        """Filter stock items by whether they have child (split) items."""
         if str2bool(value):
             return queryset.filter(child_items__gt=0)
         return queryset.filter(child_items=0)
-
-    sent_to_customer = rest_filters.BooleanFilter(
-        label='Sent to customer', method='filter_sent_to_customer'
-    )
-
-    def filter_sent_to_customer(self, queryset, name, value):
-        """Filter by sent to customer."""
-        if str2bool(value):
-            return queryset.exclude(customer=None)
-        return queryset.filter(customer=None)
 
     depleted = rest_filters.BooleanFilter(label='Depleted', method='filter_depleted')
 

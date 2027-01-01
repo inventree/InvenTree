@@ -8,7 +8,7 @@ from typing import Any, Optional
 from django.contrib.contenttypes.fields import GenericRelation
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
-from django.db import models, transaction
+from django.db import DEFAULT_DB_ALIAS, models, transaction
 from django.db.models import QuerySet
 from django.urls import resolve
 from django.utils.translation import gettext_lazy as _
@@ -877,6 +877,103 @@ class InvenTreeNoteMixin(
         """Run a check to determine if the provided note can be saved.
 
         The default implementation always returns True, but this can be overridden in the implementing class.
+        """
+        return True
+
+
+class ConsumedStockPolicy(models.TextChoices):
+    """What happens to consumed stock when its consumer is deleted.
+
+    KEEP: The consumed stock items are left in place, still consumed and referencing
+          the (now deleted) consumer. The audit log retains a record of the consumer.
+    CASCADE: The consumed stock items are deleted along with the consumer
+    """
+
+    KEEP = 'keep', _('Keep')
+    CASCADE = 'cascade', _('Cascade')
+
+
+class ConsumedStockRelation(GenericRelation):
+    """Reverse generic relation from a stock consumer to the StockItem objects it has consumed.
+
+    Applies the CONSUMED_STOCK_ON_DELETE policy of the consumer model when it is deleted:
+    - KEEP: No related objects are reported to the deletion Collector, so consumed
+      stock items are left untouched (the generic reference is left dangling)
+    - CASCADE: The consumed stock items are deleted along with the consumer
+
+    A generic reference has no database constraint, so a dangling reference is valid:
+    StockItem.consumed_by resolves to None, while the item remains consumed.
+    """
+
+    def bulk_related_objects(self, objs, using=DEFAULT_DB_ALIAS):
+        """Return the consumed stock items to cascade-delete (if any)."""
+        queryset = super().bulk_related_objects(objs, using=using)
+
+        policy = getattr(self.model, 'CONSUMED_STOCK_ON_DELETE', None)
+
+        if policy == ConsumedStockPolicy.CASCADE:
+            return queryset
+
+        return queryset.none()
+
+
+class StockConsumerMixin(ModelFeatureMixin, models.Model):
+    """Marks a model as able to "consume" stock items.
+
+    A consumed StockItem references its consumer via a generic relation
+    (StockItem.consumed_by_model_type / consumed_by_model_id), and is no longer
+    available stock. Consumption is performed via stock.consume.consume_stock().
+
+    Implementing classes declare:
+    - CONSUMED_STOCK_ON_DELETE: The ConsumedStockPolicy applied when the consumer is deleted
+    - STOCK_CONSUMED_EVENT: Name of the StockHistoryCode recorded when stock is consumed
+    - STOCK_CONSUMED_DELTA_KEY: Key under which the consumer is recorded in the audit deltas
+
+    The delete policy is applied by the ConsumedStockRelation field.
+    """
+
+    MODEL_FEATURE = 'org.inventree.i.modelfeatures.consumes_stock'
+
+    CONSUMED_STOCK_ON_DELETE: ConsumedStockPolicy = ConsumedStockPolicy.KEEP
+    STOCK_CONSUMED_EVENT: Optional[str] = None
+    STOCK_CONSUMED_DELTA_KEY: Optional[str] = None
+
+    class Meta:
+        """Metaclass options for StockConsumerMixin."""
+
+        abstract = True
+
+    # Reverse relation to the StockItem objects consumed by this instance
+    consumed_stock = ConsumedStockRelation(
+        'stock.StockItem',
+        content_type_field='consumed_by_model_type',
+        object_id_field='consumed_by_model_id',
+    )
+
+    def get_consumed_stock(self) -> QuerySet:
+        """Return a queryset of all StockItem objects consumed by this instance."""
+        return self.consumed_stock.all()
+
+    def get_consuming_customer(self):
+        """Return the customer (Company) which receives stock consumed by this instance.
+
+        Only direct consumers are considered - there is no recursion
+        through stock items installed in other stock items.
+        """
+        return None
+
+    def get_consuming_customer_id(self) -> Optional[int]:
+        """Return the primary key of the customer which receives stock consumed by this instance.
+
+        Implementing classes may override this to avoid a database query.
+        """
+        customer = self.get_consuming_customer()
+        return customer.pk if customer else None
+
+    def can_consume_stock(self, stock_item) -> bool:
+        """Return True if this instance can consume the provided stock item.
+
+        Override in the implementing class to add consumer-specific checks.
         """
         return True
 

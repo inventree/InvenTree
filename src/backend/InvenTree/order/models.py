@@ -1,7 +1,5 @@
 """Order model definitions."""
 
-import copy
-from contextlib import ExitStack
 from decimal import Decimal
 from typing import Any, Optional, TypedDict
 
@@ -10,7 +8,6 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.db.models import F, Q, QuerySet, Sum
-from django.db.models.base import ModelState
 from django.db.models.functions import Coalesce
 from django.db.models.signals import post_delete, post_save
 from django.dispatch.dispatcher import receiver
@@ -33,13 +30,7 @@ import order.validators
 import report.mixins
 import stock.models
 import users.models as UserModels
-from audit.helpers import (
-    audit_event,
-    audited_bulk_update,
-    copy_related_cache,
-    record_created,
-    write_batched,
-)
+from audit.helpers import audited_bulk_update, copy_related_cache
 from build.status_codes import BuildStatus
 from common.currency import currency_code_default
 from common.notifications import InvenTreeNotificationBodies
@@ -54,6 +45,7 @@ from company.models import (
 from generic.modelfeatures import ModelFeatureToggleMixin
 from generic.models.base import InvenTreeMetadataModel
 from generic.models.modelmixins import (
+    ConsumedStockPolicy,
     InvenTreeAttachmentMixin,
     InvenTreeAuditMixin,
     InvenTreeBarcodeMixin,
@@ -62,6 +54,7 @@ from generic.models.modelmixins import (
     InvenTreeParameterMixin,
     InvenTreeReferenceIndexingMixin,
     InvenTreeTagsMixin,
+    StockConsumerMixin,
 )
 from generic.states import (
     RETURN_VALUE,
@@ -101,9 +94,8 @@ from order.status_codes import (
 )
 from part import models as PartModels
 from plugin.base.integration.AllocateMixin import apply_allocate_mixin
-from plugin.events import bulk_trigger_event, trigger_event
+from plugin.events import trigger_event
 from stock.allocations import record_allocations_created
-from stock.events import StockEvents
 from stock.status_codes import StockHistoryCode, StockStatus
 from users.ruleset import RuleSetEnum
 
@@ -1566,8 +1558,19 @@ SERIALIZED_STOCK_CHOICES = [
 SERIALIZED_STOCK_DEFAULT = 'any'
 
 
-class SalesOrder(SalesOrderFeatureMixin, AuditedOrderMixin, TotalPriceMixin, Order):
+class SalesOrder(
+    StockConsumerMixin,
+    SalesOrderFeatureMixin,
+    AuditedOrderMixin,
+    TotalPriceMixin,
+    Order,
+):
     """A SalesOrder represents a list of goods shipped outwards to a customer."""
+
+    # Stock shipped against a SalesOrder is consumed by the order
+    CONSUMED_STOCK_ON_DELETE = ConsumedStockPolicy.KEEP
+    STOCK_CONSUMED_EVENT = 'SHIPPED_AGAINST_SALES_ORDER'
+    STOCK_CONSUMED_DELTA_KEY = 'salesorder'
 
     REFERENCE_PATTERN_SETTING = 'SALESORDER_REFERENCE_PATTERN'
     REQUIRE_RESPONSIBLE_SETTING = 'SALESORDER_REQUIRE_RESPONSIBLE'
@@ -1578,6 +1581,36 @@ class SalesOrder(SalesOrderFeatureMixin, AuditedOrderMixin, TotalPriceMixin, Ord
         """Model meta options."""
 
         verbose_name = _('Sales Order')
+
+    @transaction.atomic
+    def delete(self, *args, **kwargs):
+        """Prevent deletion of a SalesOrder which has shipped stock.
+
+        The customer of a shipped stock item is derived from the order,
+        and could not be determined once the order has been deleted.
+
+        Raises:
+            ValidationError: If any stock is currently shipped against this order
+        """
+        # Lock the shipments (as done when completing a shipment), so that stock
+        # cannot be shipped between this check and the deletion of the order
+        list(
+            self.shipments
+            .select_for_update()
+            .order_by('pk')
+            .values_list('pk', flat=True)
+        )
+
+        if self.has_shipped_stock():
+            raise ValidationError(
+                _('Sales order cannot be deleted as stock has been shipped against it')
+            )
+
+        return super().delete(*args, **kwargs)
+
+    def has_shipped_stock(self) -> bool:
+        """Return True if any stock is currently shipped against (consumed by) this order."""
+        return self.get_consumed_stock().exists()
 
     def clean_line_item(self, line):
         """Clean a line item for this SalesOrder."""
@@ -1590,6 +1623,14 @@ class SalesOrder(SalesOrderFeatureMixin, AuditedOrderMixin, TotalPriceMixin, Ord
 
         return_ctx.update({'customer': self.customer})
         return return_ctx
+
+    def get_consuming_customer(self):
+        """Stock shipped against this order is received by the order customer."""
+        return self.customer
+
+    def get_consuming_customer_id(self):
+        """Return the primary key of the order customer (without a database query)."""
+        return self.customer_id
 
     def get_absolute_url(self) -> str:
         """Get the 'web' URL for this order."""
@@ -2822,7 +2863,7 @@ class SalesOrderLineItem(SalesOrderFeatureMixin, AuditedLineItemMixin, OrderLine
         if not self.pk:
             return 0
 
-        query = self.order.stock_items.filter(part=self.part).aggregate(
+        query = self.order.consumed_stock.filter(part=self.part).aggregate(
             fulfilled=Coalesce(Sum('quantity'), Decimal(0))
         )
 
@@ -3130,32 +3171,19 @@ class SalesOrderShipment(
             user: The user completing the allocations
 
         Notes:
-            This unrolls what would otherwise be a per-allocation call, so that the underlying
-            StockItem, audit log, SalesOrderLineItem and SalesOrderAllocation writes can
-            be batched into a handful of bulk queries instead of several per allocation.
+            The stock is consumed via stock.consume.consume_stock() (batched), and the
+            SalesOrderLineItem and SalesOrderAllocation writes are likewise batched.
         """
-        import part.tasks
+        from stock.consume import ConsumeRequest, consume_stock
 
         order = self.order
         customer = order.customer
 
         # Preselect related fields to avoid per-row database queries below
-        allocations = list(allocations.select_related('line', 'item', 'item__part'))
+        allocations = list(allocations.select_related('line', 'item'))
 
-        # Lock the distinct StockItem rows (in pk order, to avoid deadlocks) and
-        # re-read their quantities, so the arithmetic below operates on the
-        # current committed values. Stock adjustments elsewhere lock these
-        # same rows, so concurrent adjustments cannot be silently overwritten.
-        locked_quantities = dict(
-            stock.models.StockItem.objects
-            .select_for_update()
-            .filter(pk__in={allocation.item_id for allocation in allocations})
-            .order_by('pk')
-            .values_list('pk', 'quantity')
-        )
-
-        # Likewise, lock the distinct SalesOrderLineItem rows and re-read their
-        # 'shipped' quantities: another shipment against the same line may be
+        # Lock the distinct SalesOrderLineItem rows and re-read their 'shipped'
+        # quantities: another shipment against the same line may be
         # completed concurrently, and each must add to the latest value
         locked_shipped = dict(
             SalesOrderLineItem.objects
@@ -3165,12 +3193,31 @@ class SalesOrderShipment(
             .values_list('pk', 'shipped')
         )
 
-        split_items = []  # (source_item, new_item, quantity) - stock to split off
-        shipped_items = []  # (target_item, quantity) - stock to mark as shipped
+        # The stock is consumed by the SalesOrder (the customer is derived from the order).
+        # The shipment is only linked via the allocation (which may later be deleted),
+        # so record it in the audit log
+        deltas = {'shipment': self}
 
-        # Canonical (mutable) copy of each distinct StockItem being drawn from - multiple
-        # allocations may draw from the same StockItem, so track running state
-        seen_stock_items: dict = {}
+        if customer:
+            deltas['customer'] = customer
+
+        results = consume_stock(
+            [
+                ConsumeRequest(
+                    allocation.item,
+                    allocation.quantity,
+                    order,
+                    deltas=deltas,
+                    ref=allocation,
+                )
+                for allocation in allocations
+            ],
+            user=user,
+        )
+
+        # Nothing to do?
+        if not results:
+            return
 
         # Track the lines which have already been processed, to avoid double counting
         seen_lines: dict = {}
@@ -3178,47 +3225,12 @@ class SalesOrderShipment(
         # Allocations whose 'item' now points at a newly-split-off StockItem
         allocations_to_update = []
 
-        for allocation in allocations:
-            stock_item = seen_stock_items.get(allocation.item_id) or allocation.item
+        for result in results:
+            allocation = result.ref
 
-            if (locked_qty := locked_quantities.pop(stock_item.pk, None)) is not None:
-                # First encounter: refresh the quantity from the locked database row
-                stock_item.quantity = locked_qty
-            elif stock_item.pk not in seen_stock_items:
-                # The stock item no longer exists in the database - skip
-                continue
-
-            seen_stock_items[stock_item.pk] = stock_item
-            quantity = min(allocation.quantity, stock_item.quantity)
-
-            if quantity <= 0:
-                continue
-
-            if quantity < stock_item.quantity:
-                # Split off exactly the shipped quantity into a new StockItem,
-                # leaving the remainder in place as available stock
-                new_item = copy.copy(stock_item)
-                new_item._state = ModelState()
-                new_item.pk = None
-                new_item.quantity = quantity
-                new_item.parent = stock_item
-
-                stock_item.quantity -= quantity
-
-                target_item = new_item
-                split_items.append((stock_item, new_item, quantity))
-
-                allocation.item = new_item
+            if result.item.pk != allocation.item_id:
+                allocation.item = result.item
                 allocations_to_update.append(allocation)
-            else:
-                target_item = stock_item
-
-            # Resolve the final resting state of the target item now
-            target_item.sales_order = order
-            target_item.customer = customer
-            target_item.location = None
-
-            shipped_items.append((target_item, quantity))
 
             # Increase the "shipped" quantity for the associated line
             line = seen_lines.get(allocation.line_id)
@@ -3228,101 +3240,8 @@ class SalesOrderShipment(
                 line = allocation.line
                 line.shipped = locked_shipped.get(line.pk, line.shipped)
 
-            line.shipped += quantity
+            line.shipped += result.quantity
             seen_lines[line.pk] = line
-
-        # Nothing to do?
-        if not seen_stock_items:
-            return
-
-        # Bulk-create the newly split-off stock items - this resolves their primary keys,
-        # which the tracking entries below need
-        new_stock_item_data = [new_item for _, new_item, _ in split_items]
-
-        # Evaluate the queryset immediately (into a list) - otherwise, indexing into it
-        # below would re-query the database once per split item
-        new_stock_items = list(
-            bulk_create_and_fetch(stock.models.StockItem, new_stock_item_data)
-        )
-
-        # Backfill the newly created StockItem objects into the split_items list,
-        # then repoint every other reference to a placeholder (pk=None) copy at the
-        # newly persisted instance instead - shipped_items and allocations_to_update
-        # were populated with the pre-creation copies, which never gain a primary key
-        split_item_map = {}
-
-        for i, (source, placeholder, quantity) in enumerate(split_items):
-            persisted = new_stock_items[i]
-
-            # Retain the cached related objects (avoid per-item lookups)
-            copy_related_cache(source, persisted)
-
-            split_item_map[id(placeholder)] = persisted
-            split_items[i] = (source, persisted, quantity)
-
-        shipped_items = [
-            (split_item_map.get(id(item), item), quantity)
-            for item, quantity in shipped_items
-        ]
-
-        for allocation in allocations_to_update:
-            allocation.item = split_item_map[id(allocation.item)]
-
-        user_id = user.pk if user else None
-
-        split_events = [
-            ((), {'id': new_item.pk, 'parent': source_item.pk, 'user_id': user_id})
-            for source_item, new_item, _quantity in split_items
-        ]
-
-        customer_events = [
-            (
-                (),
-                {
-                    'id': target_item.pk,
-                    'customer': customer.pk if customer else None,
-                    'user_id': user_id,
-                },
-            )
-            for target_item, _quantity in shipped_items
-        ]
-
-        # Record the operation in the audit log - a single entry for each stock item
-        with write_batched(), ExitStack() as events:
-
-            def audit(item, code, deltas):
-                """Record a named event against the provided stock item."""
-                events.enter_context(audit_event(item, code, deltas=deltas, actor=user))
-
-            for source_item, new_item, quantity in split_items:
-                audit(
-                    source_item,
-                    StockHistoryCode.SPLIT_CHILD_ITEM,
-                    {
-                        'stockitem': new_item,
-                        'removed': quantity,
-                        'quantity': source_item.quantity,
-                    },
-                )
-
-            for target_item, quantity in shipped_items:
-                audit(
-                    target_item,
-                    StockHistoryCode.SHIPPED_AGAINST_SALES_ORDER,
-                    {'quantity': quantity, 'salesorder': order, 'customer': customer},
-                )
-
-            # Newly split items are recorded as created (with the shipment event)
-            record_created(stock.models.StockItem, new_stock_items)
-
-            # Flush all StockItem field changes (quantity reductions, and shipment details)
-            # Note: Newly split items were created with their final state (no update required),
-            # and any other shipped item is one of the (existing) items drawn from
-            audited_bulk_update(
-                stock.models.StockItem,
-                list(seen_stock_items.values()),
-                ['quantity', 'sales_order', 'customer', 'location'],
-            )
 
         # Update sales order lines for "seen_lines"
         audited_bulk_update(SalesOrderLineItem, list(seen_lines.values()), ['shipped'])
@@ -3330,23 +3249,6 @@ class SalesOrderShipment(
         # Repoint allocations onto their (possibly newly split) StockItem
         if allocations_to_update:
             SalesOrderAllocation.objects.bulk_update(allocations_to_update, ['item'])
-
-        # Queue the ITEM_SPLIT / ITEM_ASSIGNED_TO_CUSTOMER plugin events in bulk,
-        # rather than one offload_task() call (and one OrmQ insert) per item
-        bulk_trigger_event(StockEvents.ITEM_SPLIT, split_events)
-        bulk_trigger_event(StockEvents.ITEM_ASSIGNED_TO_CUSTOMER, customer_events)
-
-        # bulk_update()/bulk_create() above do not fire StockItem's post_save signal,
-        # which normally triggers a low-stock check for the affected part - so queue
-        # that check explicitly, once per distinct part touched by this call
-        touched_part_ids = {item.part_id for item in seen_stock_items.values()}
-
-        InvenTree.tasks.bulk_offload_task(
-            part.tasks.notify_low_stock_if_required,
-            [((part_id,), {}) for part_id in touched_part_ids],
-            group='notification',
-            force_async=True,
-        )
 
     @transaction.atomic
     def complete_shipment(self, user, **kwargs):
@@ -3548,8 +3450,7 @@ class SalesOrderAllocation(SalesOrderFeatureMixin, models.Model):
         limit_choices_to={
             'part__salable': True,
             'part__virtual': False,
-            'belongs_to': None,
-            'sales_order': None,
+            'consumed_by_model_type': None,
         },
         verbose_name=_('Item'),
         help_text=_('Select stock item to allocate'),
@@ -3839,7 +3740,7 @@ class ReturnOrder(ReturnOrderFeatureMixin, AuditedOrderMixin, TotalPriceMixin, O
             - Transfers the StockItem to the specified location
             - Marks the StockItem as "quarantined"
             - Adds a tracking entry to the StockItem
-            - Removes the 'customer' reference from the StockItem
+            - Releases the StockItem from its consumer (e.g. the customer or sales order)
         """
         # Lock the line item row against concurrent receipt, and re-read it
         # from the database. Without this, two simultaneous receipt requests
@@ -3873,31 +3774,44 @@ class ReturnOrder(ReturnOrderFeatureMixin, AuditedOrderMixin, TotalPriceMixin, O
         if status is None:
             status = StockStatus.QUARANTINED.value
 
-        deltas = {
-            'status': status,
-            'returnorder': self,
-            'location': location,
-            'quantity': float(line.quantity),
-        }
+        notes = kwargs.get('note', '')
 
-        if stock_item.customer:
-            deltas['customer'] = stock_item.customer
+        if stock_item.is_consumed:
+            # Return the stock item from its consumer (e.g. the customer), back into stock
+            # (a partial quantity has already been split off, above)
+            from stock.consume import release_stock
 
-        # Update the StockItem
-        stock_item.set_status(status)
-        stock_item.location = location
-        stock_item.customer = None
-        stock_item.sales_order = None
+            release_stock(
+                stock_item,
+                location,
+                user=user,
+                status=status,
+                code=StockHistoryCode.RETURNED_AGAINST_RETURN_ORDER,
+                notes=notes,
+                deltas={'returnorder': self},
+            )
+        else:
+            deltas = {
+                'status': status,
+                'returnorder': self,
+                'location': location,
+                'quantity': float(line.quantity),
+            }
 
-        with stock_item.tracking_event(
-            StockHistoryCode.RETURNED_AGAINST_RETURN_ORDER,
-            user,
-            notes=kwargs.get('note', ''),
-            deltas=deltas,
-        ):
-            stock_item.save(add_note=False)
+            # Update the StockItem
+            stock_item.set_status(status)
+            stock_item.location = location
 
-        stock_item.clearAllocations()
+            with stock_item.tracking_event(
+                StockHistoryCode.RETURNED_AGAINST_RETURN_ORDER,
+                user,
+                notes=notes,
+                deltas=deltas,
+            ):
+                stock_item.save(add_note=False)
+
+            # Note: release_stock() also clears allocations
+            stock_item.clearAllocations()
 
         # Update the LineItem
         line.received_date = InvenTree.helpers.current_date()
@@ -4072,7 +3986,9 @@ class ReturnOrderExtraLine(
     )
 
 
-class TransferOrder(TransferOrderFeatureMixin, AuditedOrderMixin, Order):
+class TransferOrder(
+    StockConsumerMixin, TransferOrderFeatureMixin, AuditedOrderMixin, Order
+):
     """A Transfer Order represents a request to transfer stock from one location to another. It provides a place to queue and review changes before execution.
 
     Attributes:
@@ -4080,6 +3996,11 @@ class TransferOrder(TransferOrderFeatureMixin, AuditedOrderMixin, Order):
         destination: The stock location to move items to
         consume: Rather than move the stock, "consume" it. Helpful if you want to queue up removing stock from inventory
     """
+
+    # If the 'consume' option is set, the allocated stock is consumed by the order
+    CONSUMED_STOCK_ON_DELETE = ConsumedStockPolicy.KEEP
+    STOCK_CONSUMED_EVENT = 'TRANSFER_ORDER_CONSUMED'
+    STOCK_CONSUMED_DELTA_KEY = 'transferorder'
 
     # Global setting for specifying reference pattern
     REFERENCE_PATTERN_SETTING = 'TRANSFERORDER_REFERENCE_PATTERN'
@@ -4332,8 +4253,11 @@ class TransferOrder(TransferOrderFeatureMixin, AuditedOrderMixin, Order):
 
         self.can_complete(raise_error=True, **kwargs)
 
-        for allocation in self.allocations():
-            allocation.complete_allocation(user)
+        if self.consume:
+            self.consume_allocations(self.allocations(), user=user)
+        else:
+            for allocation in self.allocations():
+                allocation.complete_allocation(user)
 
         self.complete_date = InvenTree.helpers.current_date()
 
@@ -4402,6 +4326,74 @@ class TransferOrder(TransferOrderFeatureMixin, AuditedOrderMixin, Order):
     def allocations(self) -> QuerySet:
         """Return a queryset of all allocations for this order."""
         return TransferOrderAllocation.objects.filter(line__order=self)
+
+    @transaction.atomic
+    def consume_allocations(
+        self, allocations: QuerySet, user: Optional[User] = None
+    ) -> None:
+        """Consume the stock allocated to this order (if the 'consume' option is set).
+
+        Arguments:
+            allocations: QuerySet of TransferOrderAllocation objects to consume
+            user: The user completing the allocations
+
+        Notes:
+            - The stock is consumed via stock.consume.consume_stock() (batched)
+            - Only the quantity which is actually available is consumed, and an
+              allocation against a depleted stock item is skipped
+            - Each allocation is retained, and refers to the consumed stock item
+        """
+        from stock.consume import ConsumeRequest, consume_stock
+
+        allocations = list(allocations.select_related('line', 'item'))
+
+        # Lock the line items, and re-read the 'transferred' quantities
+        locked_transferred = dict(
+            TransferOrderLineItem.objects
+            .select_for_update()
+            .filter(pk__in={allocation.line_id for allocation in allocations})
+            .order_by('pk')
+            .values_list('pk', 'transferred')
+        )
+
+        results = consume_stock(
+            [
+                ConsumeRequest(
+                    allocation.item, allocation.quantity, self, ref=allocation
+                )
+                for allocation in allocations
+            ],
+            user=user,
+        )
+
+        lines: dict[int, TransferOrderLineItem] = {}
+        allocations_to_update = []
+
+        for result in results:
+            allocation = result.ref
+
+            if result.item.pk != allocation.item_id:
+                # The consumed quantity was split off into a new stock item
+                allocation.item = result.item
+                allocations_to_update.append(allocation)
+
+            line = lines.get(allocation.line_id)
+
+            if line is None:
+                line = lines[allocation.line_id] = allocation.line
+                line.transferred = locked_transferred[line.pk]
+
+            line.transferred += result.quantity
+
+        if lines:
+            audited_bulk_update(
+                TransferOrderLineItem, list(lines.values()), ['transferred']
+            )
+
+        # Note: bulk_update() does not record allocation audit events,
+        # as the consumption of the stock has already been recorded
+        if allocations_to_update:
+            TransferOrderAllocation.objects.bulk_update(allocations_to_update, ['item'])
 
 
 class TransferOrderLineItem(
@@ -4603,11 +4595,7 @@ class TransferOrderAllocation(TransferOrderFeatureMixin, models.Model):
         'stock.StockItem',
         on_delete=models.CASCADE,
         related_name='transfer_order_allocations',
-        limit_choices_to={
-            'part__virtual': False,
-            'belongs_to': None,
-            'sales_order': None,
-        },
+        limit_choices_to={'part__virtual': False, 'consumed_by_model_type': None},
         verbose_name=_('Item'),
         help_text=_('Select stock item to allocate'),
     )
@@ -4636,7 +4624,8 @@ class TransferOrderAllocation(TransferOrderFeatureMixin, models.Model):
         - Determine if the referenced StockItem needs to be "split" (if allocated quantity != stock quantity)
         - Move the StockItem to the new location
         - Updates the transferred qty
-        - If order is marked as "consume", reduce quantity rather than move
+        - If the order is marked as "consume", the stock is consumed by the order rather
+          than moved (see TransferOrder.consume_allocations)
 
         Raises:
             ValidationError: If the stock operation fails - the 'transferred' quantity
@@ -4646,8 +4635,15 @@ class TransferOrderAllocation(TransferOrderFeatureMixin, models.Model):
         self.item: stock.models.StockItem  # for type hints
         self.line: TransferOrderLineItem  # for type hints
 
+        if order.consume:
+            order.consume_allocations(
+                TransferOrderAllocation.objects.filter(pk=self.pk), user=user
+            )
+            self.refresh_from_db()
+            return
+
         # Lock the stock item's row and refresh its quantity, so the branch
-        # selected below (consume / split / move) is chosen using the current
+        # selected below (split / move) is chosen using the current
         # committed quantity rather than a stale in-memory copy
         if not self.item.lock_quantity():
             raise ValidationError(_('Stock item no longer exists'))
@@ -4665,21 +4661,7 @@ class TransferOrderAllocation(TransferOrderFeatureMixin, models.Model):
             # Nothing available to transfer (e.g. the item has since been depleted)
             return
 
-        if order.consume:
-            # rather than transferring the stock, we simply reduce its quantity to release it from tracked inventory
-            # NOTE: if delete_on_deplete is enabled, this will result in the "transferred stock" panel being empty
-            #       after completion. A more sophisticated immutable tracking that doesn't rely on allocations
-            #       would be helpful here
-            if not self.item.take_stock(
-                quantity=transfer_quantity,
-                user=user,
-                code=StockHistoryCode.STOCK_REMOVE,
-                transferorder=order,
-            ):
-                raise ValidationError(
-                    _('Failed to consume stock item against transfer order')
-                )
-        elif transfer_quantity < self.item.quantity:
+        if transfer_quantity < self.item.quantity:
             new_item = self.item.splitStock(
                 quantity=transfer_quantity,
                 location=order.destination,

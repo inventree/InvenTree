@@ -101,13 +101,21 @@ def _bulk_create_and_fetch_by_metadata(
 
     # ...and in the database, for any items which provided their own metadata.
     # Note: pks are in insertion order, so correspond positionally with the input items
-    restored = [
-        model(pk=pk, metadata=original)
+    restore = {
+        pk: original
         for pk, original in zip(pks, original_metadata, strict=True)
         if original is not None
-    ]
+    }
 
-    if restored:
+    if restore:
+        # Load the existing rows, rather than constructing new instances:
+        # evaluating the default field values may be expensive, or have side effects
+        # (e.g. StockItem.batch runs the batch code generator, including any plugins)
+        restored = list(model.objects.filter(pk__in=restore))
+
+        for instance in restored:
+            instance.metadata = restore[instance.pk]
+
         model.objects.bulk_update(restored, ['metadata'], batch_size=500)
 
     # Fetch the newly created items (by primary key, as the metadata filter no longer matches)
