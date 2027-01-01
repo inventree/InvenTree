@@ -25,7 +25,7 @@ The *Security* screen contains the sign-in and access options for your user acco
 | Email Addresses | Add and remove email addresses, re-send verification emails, and choose the primary address for your account. |
 | Single Sign-On | Connect or remove accounts from external [Single Sign-On](./SSO.md) providers, which can then be used to log in. If SSO is not enabled on the server, this section says so. |
 | Multi-Factor Authentication | Register and remove [multi-factor authentication](./MFA.md) methods - authenticator app, security key or passkey, and recovery codes. |
-| Access Tokens | Create and revoke access tokens (API tokens), used by scripts, integrations and apps to connect to the [API](../api/index.md#tokens) on your behalf. |
+| Access Tokens | Create and revoke access tokens (API tokens), used by scripts, integrations and apps to connect to the [API](../api/token.md) on your behalf. |
 | Session Information | Technical details of the current login session. Only shown to superusers. |
 
 !!! warning "Access tokens and MFA"

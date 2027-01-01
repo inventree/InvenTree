@@ -68,7 +68,7 @@ The plugin also provides the following properties:
 
 Requests to plugin URLs pass through the standard InvenTree middleware:
 
-- **Login required**: Unauthenticated requests are rejected with a `401` response. A user may authenticate with a browser session, or with an [API token](../../api/index.md#tokens) in the `Authorization` header.
+- **Login required**: Unauthenticated requests are rejected with a `401` response. A user may authenticate with a browser session, or with an [API token](../../api/token.md) in the `Authorization` header.
 - **Opt out**: A view decorated with `InvenTree.permissions.auth_exempt` is available *without* authentication. Use this with care, and only for endpoints which do not expose any sensitive data.
 - **CSRF**: Django [CSRF protection]({% include "django.html" %}/ref/csrf/) applies to all unsafe requests (e.g. `POST`, `PUT`, `DELETE`), including token-authenticated requests from external clients. A view which needs to accept such requests from outside the browser must be decorated with `csrf_exempt`.
 - **No role checks**: Plugin views do not apply any [role or permission](../../concepts/permissions.md) checks - *any* authenticated user can access them. A view which reads or modifies data must check the permissions of `request.user` itself.

@@ -106,6 +106,7 @@ nav:
       - Preview Panels: concepts/ui/preview_panels.md
       - Forms: concepts/ui/forms.md
       - Global Search: concepts/ui/global_search.md
+    - Authentication: concepts/authentication.md
     - User Permissions: concepts/permissions.md
     - Physical Units: concepts/units.md
     - Companies: concepts/company.md
@@ -304,6 +305,8 @@ nav:
     - Suggestions: app/issues.md
   - API:
     - Overview: api/index.md
+    - API Tokens: api/token.md
+    - OAuth2 and OIDC: api/oidc.md
     - API Schema: api/schema.md
     - Model Metadata: api/metadata.md
     - Download Data: api/download.md
