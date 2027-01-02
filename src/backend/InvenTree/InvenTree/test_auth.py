@@ -9,6 +9,7 @@ from django.test import RequestFactory, override_settings
 from django.test.testcases import TransactionTestCase
 from django.urls import reverse
 
+from allauth.account.models import EmailAddress
 from allauth.socialaccount.models import SocialAccount, SocialLogin
 
 from common.models import InvenTreeSetting
@@ -416,6 +417,112 @@ class TestAuth(InvenTreeAPITestCase):
         InvenTreeSetting.set_setting('LOGIN_ENABLE_SSO', False)
         resp = self.get(url, expected_code=200)
         self.assertFalse(resp.json()['settings']['sso_enabled'])
+
+
+# Disable rate limiting, as each test may send multiple requests
+@override_settings(ACCOUNT_RATE_LIMITS=False)
+class ManageEmailTest(InvenTreeAPITestCase):
+    """Tests for the (allauth) endpoint which manages the email addresses of a user."""
+
+    url = '/api/auth/v1/account/email'
+    victim_email = 'victim@example.com'
+
+    def setUp(self):
+        """Create another user, whose email address must not be claimed."""
+        super().setUp()
+
+        self.victim = User.objects.create_user(
+            username='victim', email=self.victim_email, password='password'
+        )
+        EmailAddress.objects.update_or_create(
+            user=self.victim, email=self.victim_email, defaults={'primary': True}
+        )
+
+        # Start with a single verified address
+        EmailAddress.objects.filter(user=self.user).delete()
+        EmailAddress.objects.create(
+            user=self.user, email=self.user.email, verified=True, primary=True
+        )
+
+    def assert_email_taken(self, response):
+        """Check that the request was rejected as the address is in use."""
+        self.assertEqual(response.json()['errors'][0]['code'], 'email_taken')
+
+    def assert_not_claimed(self):
+        """Check that only the victim is associated with the address."""
+        self.user.refresh_from_db()
+        self.assertNotEqual(self.user.email, self.victim_email)
+        self.assertFalse(
+            EmailAddress.objects.filter(
+                user=self.user, email__iexact=self.victim_email
+            ).exists()
+        )
+
+    def test_add_duplicate(self):
+        """An address which is in use by another user cannot be added."""
+        # A secondary address, which is not stored against the user directly
+        EmailAddress.objects.create(user=self.victim, email='victim.alt@example.com')
+
+        for verified in [False, True]:
+            EmailAddress.objects.filter(
+                user=self.victim, email=self.victim_email
+            ).update(verified=verified)
+
+            for email in [
+                self.victim_email,
+                'VICTIM@Example.com',
+                'victim.alt@example.com',
+            ]:
+                with self.subTest(email=email, verified=verified):
+                    response = self.post(self.url, {'email': email}, expected_code=400)
+                    self.assert_email_taken(response)
+
+        self.assert_not_claimed()
+        self.assertEqual(EmailAddress.objects.filter(user=self.user).count(), 1)
+
+        # An address which is only stored against the user (no allauth record)
+        EmailAddress.objects.filter(user=self.victim).delete()
+        response = self.post(self.url, {'email': self.victim_email}, expected_code=400)
+        self.assert_email_taken(response)
+
+    def test_add_duplicate_without_verified_address(self):
+        """Removing the verified address must not allow another address to be claimed."""
+        self.delete(self.url, {'email': self.user.email}, expected_code=200)
+
+        response = self.post(self.url, {'email': self.victim_email}, expected_code=400)
+        self.assert_email_taken(response)
+        self.patch(
+            self.url, {'email': self.victim_email, 'primary': True}, expected_code=400
+        )
+        self.assert_not_claimed()
+
+    def test_unique_address(self):
+        """A user can still add, promote and remove their own addresses."""
+        email = 'new@example.com'
+
+        self.post(self.url, {'email': email}, expected_code=200)
+        address = EmailAddress.objects.get(user=self.user, email=email)
+        self.assertFalse(address.verified)
+
+        # Address is already associated with this user
+        response = self.post(self.url, {'email': email}, expected_code=400)
+        self.assertEqual(response.json()['errors'][0]['code'], 'duplicate_email')
+
+        address.verified = True
+        address.save()
+
+        self.patch(self.url, {'email': email, 'primary': True}, expected_code=200)
+        original_email = self.user.email
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, email)
+
+        self.delete(self.url, {'email': original_email}, expected_code=200)
+        self.assertEqual(EmailAddress.objects.filter(user=self.user).count(), 1)
+
+    def test_requires_authentication(self):
+        """Anonymous users cannot manage email addresses."""
+        self.logout()
+        self.get(self.url, expected_code=401)
 
 
 class LoginViewTest(InvenTreeAPITestCase):

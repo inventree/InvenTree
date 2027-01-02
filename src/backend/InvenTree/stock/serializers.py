@@ -1045,11 +1045,29 @@ class InstallStockItemSerializer(serializers.Serializer):
 
         return data
 
+    @transaction.atomic
     def save(self):
         """Install the selected stock item into this one."""
         data = self.validated_data
 
         stock_item = data['stock_item']
+
+        # Another request may have installed or reserved the component since
+        # validation. Lock it and recheck both availability and quantity.
+        try:
+            stock_item.refresh_from_db(
+                from_queryset=StockItem.objects.select_for_update()
+            )
+        except StockItem.DoesNotExist:
+            raise ValidationError({'stock_item': _('Stock item no longer exists')})
+
+        try:
+            self.validate_stock_item(stock_item)
+        except ValidationError as exc:
+            raise ValidationError({'stock_item': exc.detail}) from exc
+
+        self.validate(data)
+
         quantity_to_install = data.get('quantity', stock_item.quantity)
         note = data.get('note', '')
 

@@ -383,10 +383,7 @@ class SalesOrderTest(InvenTreeAPITestCase):
             )
 
     def test_shipment_copies_test_results(self):
-        """Test results are copied when a stock item is split on shipment.
-
-        Regression test: splitting stock in bulk did not copy the test results.
-        """
+        """Test that test results are copied when a stock item is split on shipment."""
         for item in [self.Sa, self.Sb]:
             item.part.testable = True
             item.part.save()

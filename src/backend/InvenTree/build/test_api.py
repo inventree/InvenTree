@@ -2893,10 +2893,7 @@ class BuildConsumeTest(BuildAPITest):
             )
 
     def test_consume_copies_test_results(self):
-        """Test results are copied when a stock item is split on consumption.
-
-        Regression test: splitting stock in bulk did not copy the test results.
-        """
+        """Test results are correctly copied when a stock item is split on consumption."""
         for idx, item in enumerate(self.stock_items):
             item.part.testable = True
             item.part.save()

@@ -754,7 +754,7 @@ def extract_serial_numbers(
     serial_max_length = int(StockItem._meta.get_field('serial').max_length)
 
     # Split input string by whitespace or comma (,) characters
-    groups = re.split(r'[\s,]+', input_string)
+    groups = [group for group in re.split(r'[\s,]+', input_string) if group]
 
     serials = []
     errors = []
@@ -783,7 +783,7 @@ def extract_serial_numbers(
             serials.append(serial)
 
     # If the user has supplied the correct number of serials, do not split into groups
-    if len(groups) == expected_quantity:
+    if groups and len(groups) == expected_quantity:
         for group in groups:
             add_serial(group)
 

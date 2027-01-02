@@ -25,6 +25,7 @@ from django.utils import timezone
 
 import pint.errors
 import requests_mock
+from allauth.account.models import EmailAddress
 from allauth.mfa.models import Authenticator
 from djmoney.contrib.exchange.exceptions import MissingRate
 from djmoney.contrib.exchange.models import Rate, convert_money
@@ -1109,6 +1110,23 @@ class TestSerialNumberExtraction(TestCase):
         self.assertEqual(len(sn), 4)
         self.assertEqual(sn, ['5', '6', '7', '8'])
 
+    def test_empty_serial_groups(self):
+        """Ignore empty groups when counting supplied serial numbers."""
+        e = helpers.extract_serial_numbers
+
+        for value in ('101,', ',101'):
+            with (
+                self.subTest(value=value),
+                self.assertRaisesRegex(ValidationError, 'must match quantity'),
+            ):
+                e(value, 2)
+
+        with self.assertRaisesRegex(ValidationError, 'No serial numbers found'):
+            e(',', 2)
+
+        self.assertEqual(e('1-2,', 2), ['1', '2'])
+        self.assertEqual(e('101,102,', 2), ['101', '102'])
+
     def test_failures(self):
         """Test wrong serial numbers."""
         e = helpers.extract_serial_numbers
@@ -2117,6 +2135,17 @@ class MagicLoginTest(InvenTreeTestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.data, {'status': 'ok'})
         self.assertEqual(len(mail.outbox), 0)
+
+        # The link is sent to the user who has verified the address
+        EmailAddress.objects.update_or_create(
+            user=self.user, email=self.user.email, defaults={'verified': True}
+        )
+
+        resp = self.client.post(reverse('sesame-generate'), {'email': self.user.email})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+        token = mail.outbox[0].body.split('/')[-1].split('\n')[0][8:]
+        self.assertEqual(get_user(token, update_last_login=False), self.user)
 
     @override_settings(MAGIC_LINK_ENABLED=True)
     def test_forged_host_header(self):

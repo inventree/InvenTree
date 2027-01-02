@@ -52,6 +52,7 @@ from generic.models.modelmixins import (
     InvenTreeParameterMixin,
     InvenTreePathStringMixin,
     InvenTreePluginValidationMixin,
+    InvenTreeSharedFileMixin,
     InvenTreeTagsMixin,
 )
 from generic.states import StatusCodeMixin
@@ -2829,12 +2830,10 @@ class StockItem(
     @staticmethod
     @transaction.atomic
     def bulk_copy_test_results(items: list[tuple]) -> None:
-        """Copy test results between multiple stock items, in bulk.
+        """Copy test results between multiple stock item pairs.
 
         Arguments:
             items: A list of (source, target) StockItem instances
-
-        The number of lookup queries does not depend on the number of items.
         """
         if not items:
             return
@@ -4161,7 +4160,7 @@ def rename_stock_item_test_result_attachment(instance, filename):
     )
 
 
-class StockItemTestResult(InvenTreeMetadataModel):
+class StockItemTestResult(InvenTreeSharedFileMixin, InvenTreeMetadataModel):
     """A StockItemTestResult records results of custom tests against individual StockItem objects.
 
     This is useful for tracking unit acceptance tests, and particularly useful when integrated
@@ -4182,6 +4181,9 @@ class StockItemTestResult(InvenTreeMetadataModel):
         user: User who uploaded the test result
         date: Date the test result was recorded
     """
+
+    # Results copied to another StockItem reference the same file
+    SHARED_FILE_FIELDS = ['attachment']
 
     class Meta:
         """Meta data for the StockItemTestResult class."""

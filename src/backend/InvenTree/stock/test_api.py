@@ -3,6 +3,7 @@
 import os
 from datetime import datetime, timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.contrib.contenttypes.models import ContentType
@@ -17,6 +18,7 @@ from django.urls import reverse
 import pytest
 from djmoney.money import Money
 from rest_framework import status
+from rest_framework.exceptions import ValidationError as DRFValidationError
 
 import build.models
 import company.models
@@ -45,7 +47,7 @@ from stock.models import (
     StockLocation,
     StockLocationType,
 )
-from stock.serializers import StockItemSerializer
+from stock.serializers import InstallStockItemSerializer, StockItemSerializer
 from stock.status_codes import StockHistoryCode, StockStatus
 
 
@@ -3373,6 +3375,58 @@ class StockItemTest(StockAPITestCase):
 
         response = self.post(url, {'stock_item': serialized.pk}, expected_code=400)
         self.assertIn('unallocated quantity (0)', str(response.data['quantity']))
+
+    def prepare_installation(self, parent, quantity):
+        """Validate an installation while the entire batch is still available."""
+        component = Part.objects.get(pk=25)
+        part.models.BomItem.objects.create(
+            part=parent.part, sub_part=component, quantity=quantity
+        )
+        stock = StockItem.objects.create(
+            part=component, batch='INSTALL-1', quantity=10, location_id=1
+        )
+        serializer = InstallStockItemSerializer(
+            data={'stock_item': stock.pk, 'quantity': quantity},
+            context={'item': parent, 'request': SimpleNamespace(user=self.user)},
+        )
+        serializer.is_valid(raise_exception=True)
+        return stock, serializer
+
+    def test_install_rechecks_allocation_after_validation(self):
+        """An installation must respect stock reserved after initial validation."""
+        parent = StockItem.objects.create(part_id=100, serial='ALLOC-3', quantity=1)
+        stock, serializer = self.prepare_installation(parent, 7)
+
+        # A sales order reserves four units before the installation is saved.
+        self.allocate_to_sales_order(stock, 4)
+        with self.assertRaises(DRFValidationError) as error:
+            serializer.save()
+
+        self.assertIn('quantity', error.exception.detail)
+        stock.refresh_from_db()
+        self.assertEqual(stock.quantity, 10)
+        self.assertEqual(stock.unallocated_quantity(), 6)
+        self.assertFalse(StockItem.objects.filter(belongs_to=parent).exists())
+
+    def test_install_rejects_batch_already_installed_elsewhere(self):
+        """A stale partial installation must not split an already installed batch."""
+        first = StockItem.objects.create(part_id=100, serial='FIRST', quantity=1)
+        second = StockItem.objects.create(part_id=100, serial='SECOND', quantity=1)
+        stock, serializer = self.prepare_installation(second, 4)
+
+        self.post(
+            reverse('api-stock-item-install', kwargs={'pk': first.pk}),
+            {'stock_item': stock.pk, 'quantity': 10},
+            expected_code=201,
+        )
+        with self.assertRaises(DRFValidationError) as error:
+            serializer.save()
+
+        self.assertIn('stock_item', error.exception.detail)
+        stock.refresh_from_db()
+        self.assertEqual(stock.belongs_to_id, first.pk)
+        self.assertEqual(stock.quantity, 10)
+        self.assertFalse(StockItem.objects.filter(belongs_to=second).exists())
 
     def test_return_from_customer(self):
         """Test that we can return a StockItem from a customer, via the API."""
