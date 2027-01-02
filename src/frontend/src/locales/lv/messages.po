@@ -8,7 +8,7 @@ msgstr ""
 "Language: lv\n"
 "Project-Id-Version: inventree\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2026-12-28 07:39\n"
+"PO-Revision-Date: 2027-01-02 04:56\n"
 "Last-Translator: \n"
 "Language-Team: Latvian\n"
 "Plural-Forms: nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n != 0 ? 1 : 2;\n"
@@ -98,14 +98,14 @@ msgstr ""
 
 #: lib/components/RowActions.tsx:149
 #: src/components/nav/NavigationDrawer.tsx:187
-#: src/forms/PurchaseOrderForms.tsx:1062
-#: src/forms/StockForms.tsx:967
-#: src/forms/StockForms.tsx:1535
-#: src/forms/StockForms.tsx:1580
-#: src/forms/StockForms.tsx:1646
-#: src/forms/StockForms.tsx:1692
-#: src/forms/StockForms.tsx:1731
-#: src/forms/StockForms.tsx:1846
+#: src/forms/PurchaseOrderForms.tsx:1063
+#: src/forms/StockForms.tsx:968
+#: src/forms/StockForms.tsx:1536
+#: src/forms/StockForms.tsx:1581
+#: src/forms/StockForms.tsx:1647
+#: src/forms/StockForms.tsx:1693
+#: src/forms/StockForms.tsx:1732
+#: src/forms/StockForms.tsx:1847
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:903
 msgid "Actions"
 msgstr ""
@@ -164,27 +164,27 @@ msgstr ""
 #: src/components/previews/models/PartPreview.tsx:13
 #: src/components/tables/ColumnRenderers.tsx:84
 #: src/components/wizards/OrderPartsWizard.tsx:291
-#: src/forms/BuildForms.tsx:409
-#: src/forms/BuildForms.tsx:536
-#: src/forms/BuildForms.tsx:612
-#: src/forms/BuildForms.tsx:831
-#: src/forms/BuildForms.tsx:1005
-#: src/forms/BuildForms.tsx:1107
-#: src/forms/PurchaseOrderForms.tsx:1058
-#: src/forms/ReturnOrderForms.tsx:256
-#: src/forms/SalesOrderForms.tsx:453
-#: src/forms/StockForms.tsx:449
-#: src/forms/StockForms.tsx:1530
-#: src/forms/StockForms.tsx:1575
-#: src/forms/StockForms.tsx:1641
-#: src/forms/StockForms.tsx:1687
-#: src/forms/StockForms.tsx:1726
-#: src/forms/StockForms.tsx:1775
-#: src/forms/StockForms.tsx:1842
-#: src/forms/StockForms.tsx:1889
-#: src/forms/StockForms.tsx:1933
-#: src/forms/TransferOrderForms.tsx:257
-#: src/pages/build/BuildOrderDetailsPanel.tsx:45
+#: src/forms/BuildForms.tsx:410
+#: src/forms/BuildForms.tsx:537
+#: src/forms/BuildForms.tsx:613
+#: src/forms/BuildForms.tsx:832
+#: src/forms/BuildForms.tsx:1006
+#: src/forms/BuildForms.tsx:1108
+#: src/forms/PurchaseOrderForms.tsx:1059
+#: src/forms/ReturnOrderForms.tsx:257
+#: src/forms/SalesOrderForms.tsx:454
+#: src/forms/StockForms.tsx:450
+#: src/forms/StockForms.tsx:1531
+#: src/forms/StockForms.tsx:1576
+#: src/forms/StockForms.tsx:1642
+#: src/forms/StockForms.tsx:1688
+#: src/forms/StockForms.tsx:1727
+#: src/forms/StockForms.tsx:1776
+#: src/forms/StockForms.tsx:1843
+#: src/forms/StockForms.tsx:1890
+#: src/forms/StockForms.tsx:1934
+#: src/forms/TransferOrderForms.tsx:258
+#: src/pages/build/BuildOrderDetailsPanel.tsx:46
 #: src/pages/part/PartDetail.tsx:784
 #: src/pages/part/bom/BomCompare.tsx:203
 #: src/tables/build/BuildOrderParametricTable.tsx:29
@@ -241,13 +241,13 @@ msgstr ""
 #: lib/enums/ModelInformation.tsx:88
 #: src/components/previews/models/SupplierPartPreview.tsx:15
 #: src/components/wizards/OrderPartsWizard.tsx:303
-#: src/pages/company/SupplierPartDetail.tsx:249
-#: src/pages/stock/StockDetailsPanel.tsx:225
+#: src/pages/company/SupplierPartDetail.tsx:373
+#: src/pages/stock/StockDetailsPanel.tsx:226
 #: src/tables/build/BuildAllocatedStockTable.tsx:155
 #: src/tables/part/PartPurchaseOrdersTable.tsx:59
 #: src/tables/purchasing/SupplierPartParametricTable.tsx:32
 #: src/tables/purchasing/SupplierPartTable.tsx:111
-#: src/tables/stock/StockItemTable.tsx:146
+#: src/tables/stock/StockItemTable.tsx:125
 msgid "Supplier Part"
 msgstr ""
 
@@ -259,9 +259,9 @@ msgstr ""
 #: lib/enums/ModelInformation.tsx:102
 #: src/components/previews/models/ManufacturerPartPreview.tsx:16
 #: src/pages/company/ManufacturerPartDetail.tsx:202
-#: src/pages/company/SupplierPartDetailsPanel.tsx:115
+#: src/pages/company/SupplierPartDetailsPanel.tsx:116
 #: src/tables/part/PartPurchaseOrdersTable.tsx:65
-#: src/tables/stock/StockItemTable.tsx:153
+#: src/tables/stock/StockItemTable.tsx:132
 msgid "Manufacturer Part"
 msgstr ""
 
@@ -288,11 +288,11 @@ msgstr ""
 #: lib/enums/ModelInformation.tsx:121
 #: src/components/previews/models/StockPreview.tsx:15
 #: src/components/tables/ColumnRenderers.tsx:142
-#: src/forms/BuildForms.tsx:613
-#: src/forms/BuildForms.tsx:834
-#: src/forms/BuildForms.tsx:1006
-#: src/forms/SalesOrderForms.tsx:455
-#: src/forms/TransferOrderForms.tsx:259
+#: src/forms/BuildForms.tsx:614
+#: src/forms/BuildForms.tsx:835
+#: src/forms/BuildForms.tsx:1007
+#: src/forms/SalesOrderForms.tsx:456
+#: src/forms/TransferOrderForms.tsx:260
 #: src/pages/stock/StockDetail.tsx:765
 #: src/tables/general/AuditLogTable.tsx:325
 #: src/tables/part/PartTestResultTable.tsx:260
@@ -355,7 +355,7 @@ msgstr ""
 #: lib/enums/ModelInformation.tsx:154
 #: src/components/previews/models/BuildOrderPreview.tsx:15
 #: src/pages/build/BuildDetail.tsx:566
-#: src/pages/stock/StockDetailsPanel.tsx:298
+#: src/pages/stock/StockDetailsPanel.tsx:299
 #: src/tables/build/BuildAllocatedStockTable.tsx:88
 #: src/tables/general/AuditLogTable.tsx:309
 #: src/tables/general/AuditLogTable.tsx:311
@@ -367,7 +367,7 @@ msgstr ""
 #: lib/enums/ModelInformation.tsx:155
 #: lib/enums/Roles.tsx:36
 #: src/defaults/actions.tsx:182
-#: src/pages/Index/Settings/SystemSettings.tsx:324
+#: src/pages/Index/Settings/SystemSettings.tsx:329
 #: src/pages/build/BuildIndex.tsx:87
 #: src/pages/part/PartDetail.tsx:424
 #: src/pages/sales/SalesOrderDetail.tsx:214
@@ -410,13 +410,13 @@ msgstr ""
 #: src/components/tables/Filter.tsx:366
 #: src/components/tables/TableHoverCard.tsx:103
 #: src/forms/CommonFields.tsx:49
-#: src/forms/PurchaseOrderForms.tsx:957
-#: src/pages/build/BuildOrderDetailsPanel.tsx:170
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:184
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:170
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:172
-#: src/pages/stock/StockDetailsPanel.tsx:254
-#: src/pages/stock/TransferOrderDetailsPanel.tsx:101
+#: src/forms/PurchaseOrderForms.tsx:958
+#: src/pages/build/BuildOrderDetailsPanel.tsx:171
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:185
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:171
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:173
+#: src/pages/stock/StockDetailsPanel.tsx:255
+#: src/pages/stock/TransferOrderDetailsPanel.tsx:102
 msgid "Project Code"
 msgstr ""
 
@@ -430,19 +430,19 @@ msgstr ""
 #: src/components/wizards/OrderPartsWizard.tsx:356
 #: src/pages/part/pricing/PurchaseHistoryPanel.tsx:34
 #: src/pages/purchasing/PurchaseOrderDetail.tsx:346
-#: src/pages/stock/StockDetailsPanel.tsx:306
+#: src/pages/stock/StockDetailsPanel.tsx:307
 #: src/tables/general/AuditLogTable.tsx:319
 #: src/tables/part/PartPurchaseOrdersTable.tsx:40
-#: src/tables/stock/StockItemTable.tsx:138
+#: src/tables/stock/StockItemTable.tsx:117
 msgid "Purchase Order"
 msgstr ""
 
 #: lib/enums/ModelInformation.tsx:192
 #: lib/enums/Roles.tsx:44
 #: src/defaults/actions.tsx:133
-#: src/pages/Index/Settings/SystemSettings.tsx:352
+#: src/pages/Index/Settings/SystemSettings.tsx:358
 #: src/pages/company/CompanyDetail.tsx:120
-#: src/pages/company/SupplierPartDetail.tsx:97
+#: src/pages/company/SupplierPartDetail.tsx:104
 #: src/pages/part/PartDetail.tsx:394
 #: src/pages/purchasing/PurchasingIndex.tsx:95
 msgid "Purchase Orders"
@@ -458,12 +458,12 @@ msgstr ""
 
 #: lib/enums/ModelInformation.tsx:207
 #: src/components/previews/models/SalesOrderPreview.tsx:15
-#: src/pages/build/BuildOrderDetailsPanel.tsx:143
+#: src/pages/build/BuildOrderDetailsPanel.tsx:144
 #: src/pages/part/pricing/SaleHistoryPanel.tsx:25
 #: src/pages/sales/SalesOrderDetail.tsx:396
 #: src/pages/sales/SalesOrderShipmentDetail.tsx:254
-#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:58
-#: src/pages/stock/StockDetailsPanel.tsx:315
+#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:59
+#: src/pages/stock/StockDetailsPanel.tsx:316
 #: src/tables/general/AuditLogTable.tsx:323
 #: src/tables/part/PartSalesAllocationsTable.tsx:43
 #: src/tables/part/PartSalesOrdersTable.tsx:39
@@ -475,7 +475,7 @@ msgstr ""
 #: lib/enums/ModelInformation.tsx:208
 #: lib/enums/Roles.tsx:50
 #: src/defaults/actions.tsx:143
-#: src/pages/Index/Settings/SystemSettings.tsx:373
+#: src/pages/Index/Settings/SystemSettings.tsx:380
 #: src/pages/company/CompanyDetail.tsx:142
 #: src/pages/part/PartDetail.tsx:406
 #: src/pages/sales/SalesIndex.tsx:109
@@ -501,7 +501,7 @@ msgstr ""
 #: lib/enums/ModelInformation.tsx:228
 #: lib/enums/Roles.tsx:46
 #: src/defaults/actions.tsx:163
-#: src/pages/Index/Settings/SystemSettings.tsx:386
+#: src/pages/Index/Settings/SystemSettings.tsx:393
 #: src/pages/company/CompanyDetail.tsx:150
 #: src/pages/part/PartDetail.tsx:417
 #: src/pages/sales/SalesIndex.tsx:150
@@ -527,7 +527,7 @@ msgstr ""
 #: lib/enums/ModelInformation.tsx:244
 #: lib/enums/Roles.tsx:48
 #: src/defaults/actions.tsx:153
-#: src/pages/Index/Settings/SystemSettings.tsx:306
+#: src/pages/Index/Settings/SystemSettings.tsx:309
 #: src/pages/part/PartDetail.tsx:431
 #: src/pages/stock/LocationDetail.tsx:166
 msgid "Transfer Orders"
@@ -554,10 +554,10 @@ msgstr ""
 #: lib/enums/ModelInformation.tsx:264
 #: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:94
 #: src/pages/core/UserDetailsPanel.tsx:113
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:160
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:146
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:148
-#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:131
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:161
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:147
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:149
+#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:132
 #: src/tables/sales/SalesOrderShipmentTable.tsx:162
 msgid "Contact"
 msgstr ""
@@ -572,7 +572,7 @@ msgstr ""
 #: src/components/tables/ColumnRenderers.tsx:663
 #: src/components/tables/ColumnRenderers.tsx:731
 #: src/components/tables/Filter.tsx:413
-#: src/pages/stock/StockDetailsPanel.tsx:246
+#: src/pages/stock/StockDetailsPanel.tsx:247
 #: src/pages/stock/StockLocationDetailsPanel.tsx:68
 msgid "Owner"
 msgstr ""
@@ -589,8 +589,8 @@ msgstr ""
 #: src/pages/core/UserDetail.tsx:77
 #: src/tables/general/AuditLogTable.tsx:609
 #: src/tables/general/AuditLogTable.tsx:699
-#: src/tables/settings/ApiCallTable.tsx:172
-#: src/tables/settings/ApiCallTable.tsx:300
+#: src/tables/settings/ApiCallTable.tsx:173
+#: src/tables/settings/ApiCallTable.tsx:301
 #: src/tables/settings/ApiTokenTable.tsx:153
 #: src/tables/settings/ApiTokenTable.tsx:173
 #: src/tables/settings/BarcodeScanHistoryTable.tsx:81
@@ -704,13 +704,13 @@ msgstr ""
 #: src/components/nav/NavigationTree.tsx:441
 #: src/components/nav/NotificationDrawer.tsx:259
 #: src/components/nav/SearchDrawer.tsx:614
-#: src/components/settings/SettingList.tsx:160
+#: src/components/settings/SettingList.tsx:245
 #: src/components/tables/InvenTreeTableHeader.tsx:203
 #: src/components/wizards/ImportPartWizard.tsx:574
 #: src/components/wizards/ImportPartWizard.tsx:719
 #: src/forms/BomForms.tsx:92
-#: src/functions/auth.tsx:686
-#: src/functions/auth.tsx:803
+#: src/functions/auth.tsx:731
+#: src/functions/auth.tsx:848
 #: src/hooks/UseAdminMessages.tsx:58
 #: src/pages/ErrorPage.tsx:11
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:134
@@ -723,8 +723,8 @@ msgstr ""
 #: src/states/IconState.tsx:46
 #: src/states/IconState.tsx:76
 #: src/tables/bom/BomTable.tsx:720
-#: src/tables/settings/ApiCallTable.tsx:178
-#: src/tables/settings/ApiCallTable.tsx:285
+#: src/tables/settings/ApiCallTable.tsx:179
+#: src/tables/settings/ApiCallTable.tsx:286
 #: src/tables/settings/EmailTable.tsx:109
 #: src/tables/stock/StockItemTestResultTable.tsx:342
 msgid "Error"
@@ -761,7 +761,7 @@ msgid "Admin"
 msgstr ""
 
 #: lib/enums/Roles.tsx:42
-#: src/pages/Index/Settings/SystemSettings.tsx:167
+#: src/pages/Index/Settings/SystemSettings.tsx:169
 msgid "Pricing"
 msgstr ""
 
@@ -891,8 +891,8 @@ msgstr ""
 #: src/components/barcodes/BarcodeScanDialog.tsx:59
 #: src/components/buttons/ScanButton.tsx:58
 #: src/components/nav/NavigationDrawer.tsx:124
-#: src/forms/PurchaseOrderForms.tsx:604
-#: src/forms/PurchaseOrderForms.tsx:760
+#: src/forms/PurchaseOrderForms.tsx:605
+#: src/forms/PurchaseOrderForms.tsx:761
 msgid "Scan Barcode"
 msgstr ""
 
@@ -971,13 +971,14 @@ msgid "Failed to link barcode"
 msgstr ""
 
 #: src/components/barcodes/QRCode.tsx:189
-#: src/pages/part/PartDetailsPanel.tsx:160
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:153
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:127
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:129
-#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:75
-#: src/pages/stock/StockDetailsPanel.tsx:121
-#: src/pages/stock/TransferOrderDetailsPanel.tsx:94
+#: src/pages/build/BuildOrderDetailsPanel.tsx:212
+#: src/pages/part/PartDetailsPanel.tsx:161
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:154
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:128
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:130
+#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:76
+#: src/pages/stock/StockDetailsPanel.tsx:122
+#: src/pages/stock/TransferOrderDetailsPanel.tsx:95
 msgid "Link"
 msgstr ""
 
@@ -987,7 +988,7 @@ msgstr ""
 
 #: src/components/barcodes/QRCode.tsx:215
 #: src/components/items/ActionDropdown.tsx:197
-#: src/forms/PurchaseOrderForms.tsx:750
+#: src/forms/PurchaseOrderForms.tsx:751
 msgid "Unlink Barcode"
 msgstr ""
 
@@ -1172,21 +1173,21 @@ msgstr ""
 
 #: src/components/calendar/OrderCalendarToolTip.tsx:58
 #: src/components/tables/ColumnRenderers.tsx:779
-#: src/pages/build/BuildOrderDetailsPanel.tsx:221
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:225
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:212
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:213
-#: src/pages/stock/TransferOrderDetailsPanel.tsx:135
+#: src/pages/build/BuildOrderDetailsPanel.tsx:230
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:226
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:213
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:214
+#: src/pages/stock/TransferOrderDetailsPanel.tsx:136
 msgid "Start Date"
 msgstr ""
 
 #: src/components/calendar/OrderCalendarToolTip.tsx:64
 #: src/components/tables/ColumnRenderers.tsx:788
-#: src/pages/build/BuildOrderDetailsPanel.tsx:229
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:233
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:220
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:221
-#: src/pages/stock/TransferOrderDetailsPanel.tsx:143
+#: src/pages/build/BuildOrderDetailsPanel.tsx:238
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:234
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:221
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:222
+#: src/pages/stock/TransferOrderDetailsPanel.tsx:144
 #: src/tables/part/PartPurchaseOrdersTable.tsx:110
 #: src/tables/part/PartSalesOrdersTable.tsx:72
 #: src/tables/sales/ReturnOrderLineItemTable.tsx:206
@@ -1198,12 +1199,12 @@ msgstr ""
 #: src/components/calendar/OrderCalendarToolTip.tsx:75
 #: src/components/tables/ColumnRenderers.tsx:755
 #: src/components/tables/Filter.tsx:402
-#: src/pages/build/BuildOrderDetailsPanel.tsx:163
-#: src/pages/part/PartDetailsPanel.tsx:303
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:192
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:178
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:180
-#: src/pages/stock/TransferOrderDetailsPanel.tsx:109
+#: src/pages/build/BuildOrderDetailsPanel.tsx:164
+#: src/pages/part/PartDetailsPanel.tsx:311
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:193
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:179
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:181
+#: src/pages/stock/TransferOrderDetailsPanel.tsx:110
 msgid "Responsible"
 msgstr ""
 
@@ -1539,6 +1540,11 @@ msgstr ""
 msgid "Generate a new stocktake report"
 msgstr ""
 
+#: src/components/details/AttachmentDetailsTable.tsx:52
+#: src/components/panels/AttachmentPanel.tsx:20
+msgid "Attachments"
+msgstr ""
+
 #: src/components/details/Details.tsx:76
 #: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:77
 #: src/pages/core/UserDetail.tsx:58
@@ -1562,7 +1568,7 @@ msgstr ""
 #: src/components/render/User.tsx:37
 #: src/components/tables/ColumnRenderers.tsx:628
 #: src/pages/company/CompanyDetail.tsx:255
-#: src/pages/company/SupplierPartDetail.tsx:203
+#: src/pages/company/SupplierPartDetail.tsx:326
 #: src/pages/core/UserDetail.tsx:66
 #: src/pages/part/PartDetail.tsx:596
 msgid "Inactive"
@@ -1596,7 +1602,7 @@ msgid "Remove the associated image from this item?"
 msgstr ""
 
 #: src/components/details/DetailsImage.tsx:83
-#: src/forms/StockForms.tsx:1645
+#: src/forms/StockForms.tsx:1646
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:143
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:237
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:831
@@ -1642,7 +1648,7 @@ msgid "Image has been uploaded successfully"
 msgstr ""
 
 #: src/components/details/DetailsImage.tsx:230
-#: src/tables/general/AttachmentTable.tsx:254
+#: src/tables/general/AttachmentTable.tsx:205
 msgid "Upload Error"
 msgstr ""
 
@@ -1745,7 +1751,7 @@ msgstr ""
 #: src/pages/part/pricing/VariantPricingPanel.tsx:54
 #: src/tables/general/AuditLogTable.tsx:83
 #: src/tables/general/AuditLogTable.tsx:603
-#: src/tables/purchasing/SupplierPartTable.tsx:210
+#: src/tables/purchasing/SupplierPartTable.tsx:207
 msgid "Updated"
 msgstr ""
 
@@ -1795,7 +1801,7 @@ msgstr ""
 
 #: src/components/editors/NotesEditor.tsx:320
 #: src/components/editors/NotesEditor.tsx:724
-#: src/forms/PurchaseOrderForms.tsx:730
+#: src/forms/PurchaseOrderForms.tsx:731
 msgid "Add Note"
 msgstr ""
 
@@ -1905,7 +1911,7 @@ msgstr ""
 
 #: src/components/editors/NotesEditor.tsx:705
 #: src/components/panels/NotesPanel.tsx:24
-#: src/forms/StockForms.tsx:1600
+#: src/forms/StockForms.tsx:1601
 #: src/tables/part/PartTestResultTable.tsx:218
 msgid "Notes"
 msgstr ""
@@ -2053,7 +2059,7 @@ msgid "Client error occurred"
 msgstr ""
 
 #: src/components/errors/GenericErrorPage.tsx:50
-#: src/tables/settings/ApiCallTable.tsx:274
+#: src/tables/settings/ApiCallTable.tsx:275
 msgid "Status Code"
 msgstr ""
 
@@ -2094,7 +2100,7 @@ msgid "Error loading file viewer"
 msgstr ""
 
 #: src/components/files/FileViewer.tsx:149
-#: src/tables/general/AttachmentTable.tsx:404
+#: src/tables/general/AttachmentTable.tsx:355
 msgid "Download"
 msgstr ""
 
@@ -2173,85 +2179,85 @@ msgstr ""
 #~ msgid "Mail delivery successfull"
 #~ msgstr "Mail delivery successfull"
 
-#: src/components/forms/AuthenticationForm.tsx:73
+#: src/components/forms/AuthenticationForm.tsx:78
 msgid "Login successful"
 msgstr ""
 
-#: src/components/forms/AuthenticationForm.tsx:74
+#: src/components/forms/AuthenticationForm.tsx:79
 msgid "Logged in successfully"
 msgstr ""
 
-#: src/components/forms/AuthenticationForm.tsx:81
-#: src/components/forms/AuthenticationForm.tsx:89
-#: src/functions/auth.tsx:144
-#: src/functions/auth.tsx:153
+#: src/components/forms/AuthenticationForm.tsx:86
+#: src/components/forms/AuthenticationForm.tsx:94
+#: src/functions/auth.tsx:152
+#: src/functions/auth.tsx:161
 msgid "Login failed"
 msgstr ""
 
-#: src/components/forms/AuthenticationForm.tsx:82
-#: src/components/forms/AuthenticationForm.tsx:90
-#: src/components/forms/AuthenticationForm.tsx:106
-#: src/functions/auth.tsx:130
-#: src/functions/auth.tsx:359
-#: src/pages/Auth/ProviderSignup.tsx:103
+#: src/components/forms/AuthenticationForm.tsx:87
+#: src/components/forms/AuthenticationForm.tsx:95
+#: src/components/forms/AuthenticationForm.tsx:111
+#: src/functions/auth.tsx:138
+#: src/functions/auth.tsx:391
+#: src/pages/Auth/ProviderSignup.tsx:105
 msgid "Check your input and try again."
 msgstr ""
 
-#: src/components/forms/AuthenticationForm.tsx:100
-#: src/functions/auth.tsx:369
+#: src/components/forms/AuthenticationForm.tsx:105
+#: src/functions/auth.tsx:401
 msgid "Mail delivery successful"
 msgstr ""
 
-#: src/components/forms/AuthenticationForm.tsx:101
+#: src/components/forms/AuthenticationForm.tsx:106
 msgid "Check your inbox for the login link. If you have an account, you will receive a login link. Check in spam too."
 msgstr ""
 
-#: src/components/forms/AuthenticationForm.tsx:105
+#: src/components/forms/AuthenticationForm.tsx:110
 msgid "Mail delivery failed"
 msgstr ""
 
-#: src/components/forms/AuthenticationForm.tsx:125
+#: src/components/forms/AuthenticationForm.tsx:130
 msgid "Or continue with other methods"
-msgstr ""
-
-#: src/components/forms/AuthenticationForm.tsx:136
-#: src/components/forms/AuthenticationForm.tsx:296
-#: src/pages/Auth/ProviderSignup.tsx:129
-#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:65
-#: src/pages/core/UserDetailsPanel.tsx:23
-#: src/tables/settings/GroupTable.tsx:178
-msgid "Username"
 msgstr ""
 
 #: src/components/forms/AuthenticationForm.tsx:136
 #~ msgid "I will use username and password"
 #~ msgstr "I will use username and password"
 
-#: src/components/forms/AuthenticationForm.tsx:138
-#: src/components/forms/AuthenticationForm.tsx:298
+#: src/components/forms/AuthenticationForm.tsx:141
+#: src/components/forms/AuthenticationForm.tsx:305
 #: src/pages/Auth/ProviderSignup.tsx:131
-msgid "Your username"
+#: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:65
+#: src/pages/core/UserDetailsPanel.tsx:23
+#: src/tables/settings/GroupTable.tsx:178
+msgid "Username"
 msgstr ""
 
 #: src/components/forms/AuthenticationForm.tsx:143
-#: src/components/forms/AuthenticationForm.tsx:311
+#: src/components/forms/AuthenticationForm.tsx:307
+#: src/pages/Auth/ProviderSignup.tsx:133
+msgid "Your username"
+msgstr ""
+
+#: src/components/forms/AuthenticationForm.tsx:148
+#: src/components/forms/AuthenticationForm.tsx:320
 #: src/components/modals/ReauthenticateModal.tsx:187
 #: src/pages/Auth/ResetPassword.tsx:34
 msgid "Password"
 msgstr ""
 
-#: src/components/forms/AuthenticationForm.tsx:145
-#: src/components/forms/AuthenticationForm.tsx:313
+#: src/components/forms/AuthenticationForm.tsx:150
+#: src/components/forms/AuthenticationForm.tsx:322
 msgid "Your password"
 msgstr ""
 
-#: src/components/forms/AuthenticationForm.tsx:164
+#: src/components/forms/AuthenticationForm.tsx:168
 msgid "Reset password"
 msgstr ""
 
-#: src/components/forms/AuthenticationForm.tsx:173
-#: src/components/forms/AuthenticationForm.tsx:303
-#: src/pages/Auth/ProviderSignup.tsx:135
+#: src/components/forms/AuthenticationForm.tsx:177
+#: src/components/forms/AuthenticationForm.tsx:312
+#: src/pages/Auth/ProviderSignup.tsx:137
 #: src/pages/Auth/Reset.tsx:17
 #: src/pages/Index/Settings/AdminCenter/Index.tsx:156
 #: src/pages/core/UserDetailsPanel.tsx:46
@@ -2259,75 +2265,75 @@ msgstr ""
 msgid "Email"
 msgstr ""
 
-#: src/components/forms/AuthenticationForm.tsx:174
+#: src/components/forms/AuthenticationForm.tsx:178
 #: src/pages/Auth/Reset.tsx:18
 msgid "We will send you a link to login - if you are registered"
 msgstr ""
 
-#: src/components/forms/AuthenticationForm.tsx:190
+#: src/components/forms/AuthenticationForm.tsx:198
 msgid "Send me an email"
 msgstr ""
 
-#: src/components/forms/AuthenticationForm.tsx:192
+#: src/components/forms/AuthenticationForm.tsx:200
 msgid "Use username and password"
 msgstr ""
 
-#: src/components/forms/AuthenticationForm.tsx:201
+#: src/components/forms/AuthenticationForm.tsx:210
 msgid "Log In"
 msgstr ""
 
-#: src/components/forms/AuthenticationForm.tsx:203
+#: src/components/forms/AuthenticationForm.tsx:212
 #: src/pages/Auth/Reset.tsx:26
 msgid "Send Email"
 msgstr ""
 
-#: src/components/forms/AuthenticationForm.tsx:239
+#: src/components/forms/AuthenticationForm.tsx:248
 msgid "Passwords do not match"
 msgstr ""
 
-#: src/components/forms/AuthenticationForm.tsx:256
+#: src/components/forms/AuthenticationForm.tsx:265
 msgid "Registration successful"
 msgstr ""
 
-#: src/components/forms/AuthenticationForm.tsx:257
+#: src/components/forms/AuthenticationForm.tsx:266
 msgid "Please confirm your email address to complete the registration"
 msgstr ""
 
-#: src/components/forms/AuthenticationForm.tsx:280
+#: src/components/forms/AuthenticationForm.tsx:289
 msgid "Input error"
 msgstr ""
 
-#: src/components/forms/AuthenticationForm.tsx:281
+#: src/components/forms/AuthenticationForm.tsx:290
 msgid "Check your input and try again. "
 msgstr ""
 
-#: src/components/forms/AuthenticationForm.tsx:305
+#: src/components/forms/AuthenticationForm.tsx:314
 msgid "This will be used for a confirmation"
 msgstr ""
 
-#: src/components/forms/AuthenticationForm.tsx:318
+#: src/components/forms/AuthenticationForm.tsx:327
 msgid "Password repeat"
 msgstr ""
 
-#: src/components/forms/AuthenticationForm.tsx:320
+#: src/components/forms/AuthenticationForm.tsx:329
 msgid "Repeat password"
 msgstr ""
 
-#: src/components/forms/AuthenticationForm.tsx:332
-#: src/pages/Auth/Login.tsx:136
+#: src/components/forms/AuthenticationForm.tsx:341
+#: src/pages/Auth/Login.tsx:143
 #: src/pages/Auth/Register.tsx:13
 msgid "Register"
 msgstr ""
 
-#: src/components/forms/AuthenticationForm.tsx:338
+#: src/components/forms/AuthenticationForm.tsx:347
 msgid "Or use SSO"
 msgstr ""
 
-#: src/components/forms/AuthenticationForm.tsx:348
+#: src/components/forms/AuthenticationForm.tsx:357
 msgid "Registration not active"
 msgstr ""
 
-#: src/components/forms/AuthenticationForm.tsx:349
+#: src/components/forms/AuthenticationForm.tsx:358
 msgid "This might be related to missing mail settings or could be a deliberate decision."
 msgstr ""
 
@@ -2350,7 +2356,7 @@ msgstr ""
 #: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:745
 #: src/pages/Index/Settings/AdminCenter/UnitManagementPanel.tsx:19
 #: src/pages/part/PartCategoryDetailsPanel.tsx:22
-#: src/pages/part/PartDetailsPanel.tsx:79
+#: src/pages/part/PartDetailsPanel.tsx:80
 #: src/pages/stock/LocationTypeDetailsPanel.tsx:11
 #: src/pages/stock/StockLocationDetailsPanel.tsx:28
 #: src/tables/machine/MachineTypeTable.tsx:69
@@ -2435,7 +2441,7 @@ msgstr ""
 #: src/defaults/actions.tsx:230
 #: src/pages/Index/Settings/AdminCenter/Index.tsx:298
 #: src/pages/Index/Settings/AdminCenter/PluginManagementPanel.tsx:56
-#: src/pages/Index/Settings/SystemSettings.tsx:399
+#: src/pages/Index/Settings/SystemSettings.tsx:407
 msgid "Plugins"
 msgstr ""
 
@@ -2576,7 +2582,7 @@ msgstr ""
 
 #: src/components/forms/fields/TreeField.tsx:419
 #: src/components/wizards/ImportPartWizard.tsx:221
-#: src/forms/StockForms.tsx:1324
+#: src/forms/StockForms.tsx:1325
 msgid "Loading..."
 msgstr ""
 
@@ -2662,7 +2668,7 @@ msgstr ""
 #: src/components/importer/ImporterColumnSelector.tsx:309
 #: src/components/items/ErrorItem.tsx:11
 #: src/functions/api.tsx:75
-#: src/functions/auth.tsx:422
+#: src/functions/auth.tsx:454
 msgid "An error occurred"
 msgstr ""
 
@@ -2908,9 +2914,9 @@ msgid "This information is only available for administrative users"
 msgstr ""
 
 #: src/components/items/OrderTotal.tsx:13
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:139
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:113
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:116
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:140
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:114
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:117
 msgid "Total Cost"
 msgstr ""
 
@@ -2920,7 +2926,7 @@ msgstr ""
 
 #: src/components/items/PartCreationMenu.tsx:62
 #: src/pages/part/PartDetail.tsx:639
-#: src/tables/part/PartTable.tsx:203
+#: src/tables/part/PartTable.tsx:204
 msgid "Add Part"
 msgstr ""
 
@@ -2980,7 +2986,7 @@ msgstr ""
 
 #: src/components/items/RoleTable.tsx:139
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:839
-#: src/tables/general/AttachmentTable.tsx:397
+#: src/tables/general/AttachmentTable.tsx:348
 msgid "View"
 msgstr ""
 
@@ -2989,7 +2995,7 @@ msgid "Change"
 msgstr ""
 
 #: src/components/items/RoleTable.tsx:149
-#: src/forms/StockForms.tsx:1691
+#: src/forms/StockForms.tsx:1692
 #: src/tables/stock/StockItemTestResultTable.tsx:372
 msgid "Add"
 msgstr ""
@@ -3016,10 +3022,10 @@ msgstr ""
 #: src/components/tables/PartStockCell.tsx:85
 #: src/pages/part/PartDetail.tsx:544
 #: src/pages/stock/StockDetail.tsx:673
-#: src/pages/stock/StockDetailsPanel.tsx:201
+#: src/pages/stock/StockDetailsPanel.tsx:202
 #: src/tables/build/BuildAllocatedStockTable.tsx:128
 #: src/tables/build/BuildLineTable.tsx:255
-#: src/tables/stock/StockItemTable.tsx:252
+#: src/tables/stock/StockItemTableFilters.tsx:59
 msgid "Available"
 msgstr ""
 
@@ -3397,7 +3403,7 @@ msgstr ""
 #: src/components/nav/Header.tsx:212
 #: src/components/nav/NavigationDrawer.tsx:136
 #: src/components/nav/NotificationDrawer.tsx:205
-#: src/pages/Index/Settings/SystemSettings.tsx:155
+#: src/pages/Index/Settings/SystemSettings.tsx:157
 #: src/pages/Index/Settings/UserSettings.tsx:113
 #: src/pages/Notifications.tsx:45
 #: src/pages/Notifications.tsx:130
@@ -3528,8 +3534,8 @@ msgstr ""
 #: src/components/nav/NavigationDrawer.tsx:148
 #: src/components/nav/SettingsHeader.tsx:41
 #: src/defaults/actions.tsx:191
-#: src/pages/Index/Settings/SystemSettings.tsx:418
-#: src/pages/Index/Settings/SystemSettings.tsx:423
+#: src/pages/Index/Settings/SystemSettings.tsx:426
+#: src/pages/Index/Settings/SystemSettings.tsx:431
 msgid "System Settings"
 msgstr ""
 
@@ -3558,21 +3564,21 @@ msgstr ""
 #: src/components/render/Part.tsx:36
 #: src/components/wizards/ImportPartWizard.tsx:808
 #: src/defaults/links.tsx:47
-#: src/forms/StockForms.tsx:1533
-#: src/pages/Index/Settings/SystemSettings.tsx:268
+#: src/forms/StockForms.tsx:1534
+#: src/pages/Index/Settings/SystemSettings.tsx:270
 #: src/pages/part/PartDetail.tsx:308
 #: src/pages/stock/LocationDetail.tsx:389
 #: src/pages/stock/LocationDetail.tsx:434
 #: src/pages/stock/LocationTypeDetail.tsx:114
 #: src/pages/stock/StockDetail.tsx:307
 #: src/pages/stock/TransferOrderDetail.tsx:354
-#: src/tables/stock/StockItemTable.tsx:92
+#: src/tables/stock/StockItemTable.tsx:71
 msgid "Stock"
 msgstr ""
 
 #: src/components/nav/NavigationDrawer.tsx:84
 #: src/defaults/links.tsx:56
-#: src/pages/Index/Settings/SystemSettings.tsx:319
+#: src/pages/Index/Settings/SystemSettings.tsx:323
 #: src/pages/build/BuildDetail.tsx:576
 #: src/pages/build/BuildIndex.tsx:123
 msgid "Manufacturing"
@@ -3580,11 +3586,11 @@ msgstr ""
 
 #: src/components/nav/NavigationDrawer.tsx:91
 #: src/defaults/links.tsx:62
-#: src/pages/Index/Settings/SystemSettings.tsx:348
+#: src/pages/Index/Settings/SystemSettings.tsx:354
 #: src/pages/company/ManufacturerDetail.tsx:9
 #: src/pages/company/ManufacturerPartDetail.tsx:179
 #: src/pages/company/SupplierDetail.tsx:9
-#: src/pages/company/SupplierPartDetail.tsx:190
+#: src/pages/company/SupplierPartDetail.tsx:313
 #: src/pages/purchasing/PurchaseOrderDetail.tsx:349
 #: src/pages/purchasing/PurchasingIndex.tsx:237
 msgid "Purchasing"
@@ -3592,7 +3598,7 @@ msgstr ""
 
 #: src/components/nav/NavigationDrawer.tsx:98
 #: src/defaults/links.tsx:68
-#: src/pages/Index/Settings/SystemSettings.tsx:368
+#: src/pages/Index/Settings/SystemSettings.tsx:374
 #: src/pages/company/CustomerDetail.tsx:9
 #: src/pages/sales/ReturnOrderDetail.tsx:333
 #: src/pages/sales/SalesIndex.tsx:219
@@ -3622,6 +3628,7 @@ msgid "Filter {title}..."
 msgstr ""
 
 #: src/components/nav/NavigationTree.tsx:431
+#: src/components/settings/SettingList.tsx:308
 msgid "Clear search"
 msgstr ""
 
@@ -3650,7 +3657,7 @@ msgstr ""
 #~ msgid "Edit {title}"
 #~ msgstr "Edit {title}"
 
-#: src/components/nav/PageDetail.tsx:289
+#: src/components/nav/PageDetail.tsx:288
 msgid "Primary Action"
 msgstr ""
 
@@ -3735,10 +3742,6 @@ msgstr ""
 msgid "No results available for search query"
 msgstr ""
 
-#: src/components/panels/AttachmentPanel.tsx:20
-msgid "Attachments"
-msgstr ""
-
 #: src/components/panels/HistoryPanel.tsx:23
 #: src/pages/Notifications.tsx:83
 msgid "History"
@@ -3816,19 +3819,19 @@ msgstr ""
 
 #: src/components/plugins/PluginDrawer.tsx:106
 #: src/components/tables/ColumnRenderers.tsx:488
-#: src/pages/build/BuildOrderDetailsPanel.tsx:104
-#: src/pages/company/CompanyDetailsPanel.tsx:29
-#: src/pages/company/ManufacturerPartDetailsPanel.tsx:46
-#: src/pages/company/ManufacturerPartDetailsPanel.tsx:73
-#: src/pages/company/SupplierPartDetailsPanel.tsx:99
+#: src/pages/build/BuildOrderDetailsPanel.tsx:105
+#: src/pages/company/CompanyDetailsPanel.tsx:31
+#: src/pages/company/ManufacturerPartDetailsPanel.tsx:47
+#: src/pages/company/ManufacturerPartDetailsPanel.tsx:74
+#: src/pages/company/SupplierPartDetailsPanel.tsx:100
 #: src/pages/part/PartCategoryDetailsPanel.tsx:42
-#: src/pages/part/PartDetailsPanel.tsx:87
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:67
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:67
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:67
+#: src/pages/part/PartDetailsPanel.tsx:88
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:68
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:68
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:68
 #: src/pages/stock/LocationTypeDetailsPanel.tsx:12
 #: src/pages/stock/StockLocationDetailsPanel.tsx:48
-#: src/pages/stock/TransferOrderDetailsPanel.tsx:45
+#: src/pages/stock/TransferOrderDetailsPanel.tsx:46
 #: src/tables/build/BuildAllocatedStockTable.tsx:94
 #: src/tables/machine/MachineTypeTable.tsx:160
 #: src/tables/machine/MachineTypeTable.tsx:255
@@ -3846,8 +3849,8 @@ msgstr ""
 #: src/pages/part/pricing/SaleHistoryPanel.tsx:39
 #: src/tables/general/AuditLogTable.tsx:642
 #: src/tables/part/PartTestResultTable.tsx:226
-#: src/tables/settings/ApiCallTable.tsx:118
-#: src/tables/settings/ApiCallTable.tsx:232
+#: src/tables/settings/ApiCallTable.tsx:119
+#: src/tables/settings/ApiCallTable.tsx:233
 msgid "Date"
 msgstr ""
 
@@ -3855,7 +3858,7 @@ msgstr ""
 #: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:69
 #: src/pages/core/UserDetail.tsx:64
 #: src/pages/core/UserDetailsPanel.tsx:56
-#: src/pages/part/PartDetailsPanel.tsx:256
+#: src/pages/part/PartDetailsPanel.tsx:257
 #: src/tables/bom/UsedInTable.tsx:107
 #: src/tables/company/CompanyTable.tsx:85
 #: src/tables/company/CompanyTable.tsx:156
@@ -3867,16 +3870,16 @@ msgstr ""
 #: src/tables/plugin/PluginListTable.tsx:101
 #: src/tables/plugin/PluginListTable.tsx:431
 #: src/tables/purchasing/SupplierPartTable.tsx:140
-#: src/tables/purchasing/SupplierPartTable.tsx:283
+#: src/tables/purchasing/SupplierPartTable.tsx:286
 #: src/tables/settings/ApiTokenTable.tsx:89
 #: src/tables/settings/ProjectCodeTable.tsx:104
 #: src/tables/settings/UserTable.tsx:402
-#: src/tables/stock/StockItemTable.tsx:231
+#: src/tables/stock/StockItemTableFilters.tsx:38
 msgid "Active"
 msgstr ""
 
 #: src/components/plugins/PluginDrawer.tsx:132
-#: src/pages/company/CompanyDetailsPanel.tsx:35
+#: src/pages/company/CompanyDetailsPanel.tsx:37
 #: src/tables/plugin/PluginListTable.tsx:147
 msgid "Website"
 msgstr ""
@@ -3909,7 +3912,7 @@ msgid "Plugin Settings"
 msgstr ""
 
 #: src/components/plugins/PluginDrawer.tsx:186
-#: src/pages/Index/Settings/AdminCenter/ApiCallManagementPanel.tsx:42
+#: src/pages/Index/Settings/AdminCenter/ApiCallManagementPanel.tsx:43
 #: src/pages/Index/Settings/AdminCenter/Index.tsx:305
 msgid "API Calls"
 msgstr ""
@@ -3996,7 +3999,7 @@ msgstr ""
 
 #: src/components/render/Company.tsx:95
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:270
-#: src/tables/purchasing/SupplierPartTable.tsx:288
+#: src/tables/purchasing/SupplierPartTable.tsx:291
 msgid "Primary"
 msgstr ""
 
@@ -4045,26 +4048,26 @@ msgstr ""
 #: src/components/render/Part.tsx:51
 #: src/components/tables/PartStockCell.tsx:53
 #: src/components/wizards/OrderPartsWizard.tsx:141
-#: src/pages/company/SupplierPartDetail.tsx:227
-#: src/pages/company/SupplierPartDetailsPanel.tsx:151
+#: src/pages/company/SupplierPartDetail.tsx:350
+#: src/pages/company/SupplierPartDetailsPanel.tsx:152
 #: src/pages/part/PartDetail.tsx:575
-#: src/pages/part/PartDetailsPanel.tsx:186
+#: src/pages/part/PartDetailsPanel.tsx:187
 #: src/tables/bom/BomTable.tsx:601
 #: src/tables/build/BuildLineTable.tsx:290
 #: src/tables/part/PartTable.tsx:82
 #: src/tables/part/PartTableFilters.tsx:149
 #: src/tables/purchasing/SupplierPartTable.tsx:152
-#: src/tables/purchasing/SupplierPartTable.tsx:308
+#: src/tables/purchasing/SupplierPartTable.tsx:311
 msgid "On Order"
 msgstr ""
 
 #: src/components/render/Part.tsx:59
 #: src/components/wizards/OrderPartsWizard.tsx:147
 #: src/pages/part/PartDetail.tsx:582
-#: src/pages/part/PartDetailsPanel.tsx:225
+#: src/pages/part/PartDetailsPanel.tsx:226
 #: src/pages/stock/StockDetail.tsx:653
 #: src/tables/part/PartTestResultTable.tsx:316
-#: src/tables/stock/StockItemTable.tsx:268
+#: src/tables/stock/StockItemTableFilters.tsx:75
 msgid "In Production"
 msgstr ""
 
@@ -4077,7 +4080,7 @@ msgstr ""
 #: src/components/tables/ColumnRenderers.tsx:426
 #: src/components/tables/ColumnRenderers.tsx:435
 #: src/components/wizards/ImportPartWizard.tsx:807
-#: src/pages/part/PartDetailsPanel.tsx:114
+#: src/pages/part/PartDetailsPanel.tsx:115
 #: src/tables/notifications/NotificationTable.tsx:31
 #: src/tables/part/PartCategoryTemplateTable.tsx:87
 msgid "Category"
@@ -4089,30 +4092,30 @@ msgstr ""
 #: src/components/tables/ColumnRenderers.tsx:378
 #: src/components/tables/ColumnRenderers.tsx:387
 #: src/components/tables/Filter.tsx:531
-#: src/forms/BuildForms.tsx:1007
-#: src/forms/PurchaseOrderForms.tsx:793
-#: src/forms/StockForms.tsx:691
-#: src/forms/StockForms.tsx:729
-#: src/forms/StockForms.tsx:1531
-#: src/forms/StockForms.tsx:1576
-#: src/forms/StockForms.tsx:1642
-#: src/forms/StockForms.tsx:1688
-#: src/forms/StockForms.tsx:1727
-#: src/forms/StockForms.tsx:1776
-#: src/forms/StockForms.tsx:1843
-#: src/forms/StockForms.tsx:1890
-#: src/forms/StockForms.tsx:1934
+#: src/forms/BuildForms.tsx:1008
+#: src/forms/PurchaseOrderForms.tsx:794
+#: src/forms/StockForms.tsx:692
+#: src/forms/StockForms.tsx:730
+#: src/forms/StockForms.tsx:1532
+#: src/forms/StockForms.tsx:1577
+#: src/forms/StockForms.tsx:1643
+#: src/forms/StockForms.tsx:1689
+#: src/forms/StockForms.tsx:1728
+#: src/forms/StockForms.tsx:1777
+#: src/forms/StockForms.tsx:1844
+#: src/forms/StockForms.tsx:1891
+#: src/forms/StockForms.tsx:1935
 #: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:93
 #: src/pages/core/UserDetailsPanel.tsx:136
-#: src/pages/stock/StockDetailsPanel.tsx:234
+#: src/pages/stock/StockDetailsPanel.tsx:235
 #: src/tables/general/AuditLogTable.tsx:313
 msgid "Location"
 msgstr ""
 
 #: src/components/render/Stock.tsx:95
-#: src/forms/StockForms.tsx:736
+#: src/forms/StockForms.tsx:737
 #: src/pages/stock/StockDetail.tsx:659
-#: src/pages/stock/StockDetailsPanel.tsx:132
+#: src/pages/stock/StockDetailsPanel.tsx:133
 #: src/tables/build/BuildOutputTable.tsx:110
 #: src/tables/sales/SalesOrderAllocationTable.tsx:149
 #: src/tables/stock/TransferOrderAllocationTable.tsx:130
@@ -4122,16 +4125,16 @@ msgstr ""
 #: src/components/render/Stock.tsx:100
 #: src/components/wizards/OrderPartsWizard.tsx:395
 #: src/forms/BomForms.tsx:47
-#: src/forms/BuildForms.tsx:310
-#: src/forms/BuildForms.tsx:835
-#: src/forms/BuildForms.tsx:1009
-#: src/forms/PurchaseOrderForms.tsx:1061
-#: src/forms/ReturnOrderForms.tsx:257
-#: src/forms/SalesOrderForms.tsx:456
-#: src/forms/StockForms.tsx:741
-#: src/forms/StockForms.tsx:965
-#: src/forms/StockForms.tsx:1578
-#: src/forms/TransferOrderForms.tsx:260
+#: src/forms/BuildForms.tsx:311
+#: src/forms/BuildForms.tsx:836
+#: src/forms/BuildForms.tsx:1010
+#: src/forms/PurchaseOrderForms.tsx:1062
+#: src/forms/ReturnOrderForms.tsx:258
+#: src/forms/SalesOrderForms.tsx:457
+#: src/forms/StockForms.tsx:742
+#: src/forms/StockForms.tsx:966
+#: src/forms/StockForms.tsx:1579
+#: src/forms/TransferOrderForms.tsx:261
 #: src/pages/build/BuildIndex.tsx:47
 #: src/pages/part/PartStockHistoryDetail.tsx:63
 #: src/pages/part/PartStockHistoryDetail.tsx:243
@@ -4142,7 +4145,7 @@ msgstr ""
 #: src/pages/part/pricing/PriceBreakPanel.tsx:89
 #: src/pages/part/pricing/PriceBreakPanel.tsx:173
 #: src/pages/stock/StockDetail.tsx:666
-#: src/pages/stock/StockDetailsPanel.tsx:194
+#: src/pages/stock/StockDetailsPanel.tsx:195
 #: src/tables/build/BuildLineTable.tsx:143
 #: src/tables/general/AuditLogTable.tsx:320
 #: src/tables/part/PartPurchaseOrdersTable.tsx:103
@@ -4154,18 +4157,18 @@ msgid "Quantity"
 msgstr ""
 
 #: src/components/render/Stock.tsx:115
-#: src/forms/BuildForms.tsx:412
-#: src/forms/BuildForms.tsx:539
-#: src/forms/BuildForms.tsx:614
-#: src/forms/StockForms.tsx:1532
-#: src/forms/StockForms.tsx:1577
-#: src/forms/StockForms.tsx:1643
-#: src/forms/StockForms.tsx:1689
-#: src/forms/StockForms.tsx:1728
-#: src/forms/StockForms.tsx:1777
-#: src/forms/StockForms.tsx:1844
-#: src/forms/StockForms.tsx:1891
-#: src/forms/StockForms.tsx:1935
+#: src/forms/BuildForms.tsx:413
+#: src/forms/BuildForms.tsx:540
+#: src/forms/BuildForms.tsx:615
+#: src/forms/StockForms.tsx:1533
+#: src/forms/StockForms.tsx:1578
+#: src/forms/StockForms.tsx:1644
+#: src/forms/StockForms.tsx:1690
+#: src/forms/StockForms.tsx:1729
+#: src/forms/StockForms.tsx:1778
+#: src/forms/StockForms.tsx:1845
+#: src/forms/StockForms.tsx:1892
+#: src/forms/StockForms.tsx:1936
 #: src/tables/build/BuildLineTable.tsx:153
 msgid "Batch"
 msgstr ""
@@ -4273,41 +4276,54 @@ msgstr ""
 msgid "This setting requires confirmation"
 msgstr ""
 
-#: src/components/settings/SettingList.tsx:87
+#: src/components/settings/SettingList.tsx:172
 msgid "Edit Setting"
 msgstr ""
 
-#: src/components/settings/SettingList.tsx:102
+#: src/components/settings/SettingList.tsx:187
 msgid "Setting {key} updated successfully"
 msgstr ""
 
-#: src/components/settings/SettingList.tsx:135
+#: src/components/settings/SettingList.tsx:212
+#~ msgid "No settings specified"
+#~ msgstr "No settings specified"
+
+#: src/components/settings/SettingList.tsx:220
 msgid "Setting updated"
 msgstr ""
 
 #. placeholder {0}: setting.key
-#: src/components/settings/SettingList.tsx:136
+#: src/components/settings/SettingList.tsx:221
 msgid "Setting {0} updated successfully"
 msgstr ""
 
-#: src/components/settings/SettingList.tsx:145
+#: src/components/settings/SettingList.tsx:230
 msgid "Error editing setting"
 msgstr ""
 
-#: src/components/settings/SettingList.tsx:161
+#: src/components/settings/SettingList.tsx:246
 msgid "Error loading settings"
 msgstr ""
 
-#: src/components/settings/SettingList.tsx:172
+#: src/components/settings/SettingList.tsx:257
 msgid "No Settings"
 msgstr ""
 
-#: src/components/settings/SettingList.tsx:173
+#: src/components/settings/SettingList.tsx:258
 msgid "There are no configurable settings available"
 msgstr ""
 
-#: src/components/settings/SettingList.tsx:212
-msgid "No settings specified"
+#: src/components/settings/SettingList.tsx:272
+msgid "Close search"
+msgstr ""
+
+#: src/components/settings/SettingList.tsx:272
+#: src/components/settings/SettingList.tsx:293
+msgid "Search settings"
+msgstr ""
+
+#: src/components/settings/SettingList.tsx:357
+msgid "No matching settings"
 msgstr ""
 
 #: src/components/tables/ColumnRenderers.tsx:61
@@ -4325,12 +4341,12 @@ msgid "You are subscribed to notifications for this part"
 msgstr ""
 
 #: src/components/tables/ColumnRenderers.tsx:116
-#: src/forms/BuildForms.tsx:832
-#: src/pages/build/BuildOrderDetailsPanel.tsx:52
-#: src/pages/company/ManufacturerPartDetailsPanel.tsx:38
-#: src/pages/company/SupplierPartDetailsPanel.tsx:50
-#: src/pages/part/PartDetailsPanel.tsx:83
-#: src/pages/stock/StockDetailsPanel.tsx:88
+#: src/forms/BuildForms.tsx:833
+#: src/pages/build/BuildOrderDetailsPanel.tsx:53
+#: src/pages/company/ManufacturerPartDetailsPanel.tsx:39
+#: src/pages/company/SupplierPartDetailsPanel.tsx:51
+#: src/pages/part/PartDetailsPanel.tsx:84
+#: src/pages/stock/StockDetailsPanel.tsx:89
 #: src/tables/part/RelatedPartTable.tsx:68
 #: src/tables/stock/TransferOrderAllocationTable.tsx:123
 #: src/tables/stock/TransferOrderLineItemTable.tsx:98
@@ -4338,13 +4354,13 @@ msgid "IPN"
 msgstr ""
 
 #: src/components/tables/ColumnRenderers.tsx:128
-#: src/pages/build/BuildOrderDetailsPanel.tsx:60
-#: src/pages/part/PartDetailsPanel.tsx:107
-#: src/pages/stock/StockDetailsPanel.tsx:96
+#: src/pages/build/BuildOrderDetailsPanel.tsx:61
+#: src/pages/part/PartDetailsPanel.tsx:108
+#: src/pages/stock/StockDetailsPanel.tsx:97
 #: src/tables/bom/BomTable.tsx:195
 #: src/tables/bom/UsedInTable.tsx:56
 #: src/tables/build/BuildOrderTable.tsx:66
-#: src/tables/stock/StockItemTable.tsx:83
+#: src/tables/stock/StockItemTable.tsx:62
 msgid "Revision"
 msgstr ""
 
@@ -4421,25 +4437,25 @@ msgstr ""
 
 #: src/components/tables/ColumnRenderers.tsx:402
 #: src/components/tables/ColumnRenderers.tsx:411
-#: src/pages/part/PartDetailsPanel.tsx:124
+#: src/pages/part/PartDetailsPanel.tsx:125
 msgid "Default Location"
 msgstr ""
 
 #: src/components/tables/ColumnRenderers.tsx:513
-#: src/pages/build/BuildOrderDetailsPanel.tsx:98
+#: src/pages/build/BuildOrderDetailsPanel.tsx:99
 #: src/pages/part/bom/BomCompare.tsx:34
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:46
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:46
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:46
-#: src/pages/stock/TransferOrderDetailsPanel.tsx:25
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:47
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:47
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:47
+#: src/pages/stock/TransferOrderDetailsPanel.tsx:26
 #: src/tables/build/BuildAllocatedStockTable.tsx:113
 #: src/tables/build/BuildLineTable.tsx:423
 msgid "Reference"
 msgstr ""
 
 #: src/components/tables/ColumnRenderers.tsx:525
-#: src/forms/PurchaseOrderForms.tsx:939
-#: src/pages/company/SupplierPartDetailsPanel.tsx:74
+#: src/forms/PurchaseOrderForms.tsx:940
+#: src/pages/company/SupplierPartDetailsPanel.tsx:75
 msgid "Note"
 msgstr ""
 
@@ -4455,33 +4471,33 @@ msgstr ""
 
 #: src/components/tables/ColumnRenderers.tsx:653
 #: src/components/tables/Filter.tsx:504
-#: src/pages/part/PartDetailsPanel.tsx:295
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:199
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:185
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:187
+#: src/pages/part/PartDetailsPanel.tsx:303
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:200
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:186
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:188
 msgid "Created By"
 msgstr ""
 
 #: src/components/tables/ColumnRenderers.tsx:797
-#: src/pages/part/PartDetailsPanel.tsx:290
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:210
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:196
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:198
-#: src/pages/stock/TransferOrderDetailsPanel.tsx:119
+#: src/pages/part/PartDetailsPanel.tsx:298
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:211
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:197
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:199
+#: src/pages/stock/TransferOrderDetailsPanel.tsx:120
 msgid "Creation Date"
 msgstr ""
 
 #: src/components/tables/ColumnRenderers.tsx:806
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:242
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:228
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:228
-#: src/pages/stock/TransferOrderDetailsPanel.tsx:151
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:243
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:229
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:229
+#: src/pages/stock/TransferOrderDetailsPanel.tsx:152
 #: src/tables/part/PartPurchaseOrdersTable.tsx:115
 msgid "Completion Date"
 msgstr ""
 
 #: src/components/tables/ColumnRenderers.tsx:815
-#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:160
+#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:161
 #: src/tables/part/PartSalesOrdersTable.tsx:77
 #: src/tables/sales/SalesOrderAllocationTable.tsx:191
 #: src/tables/sales/SalesOrderShipmentTable.tsx:192
@@ -4519,11 +4535,11 @@ msgid "Show items which have a batch code"
 msgstr ""
 
 #: src/components/tables/Filter.tsx:125
-#: src/forms/PurchaseOrderForms.tsx:863
-#: src/forms/StockForms.tsx:748
-#: src/pages/build/BuildOrderDetailsPanel.tsx:203
+#: src/forms/PurchaseOrderForms.tsx:864
+#: src/forms/StockForms.tsx:749
+#: src/pages/build/BuildOrderDetailsPanel.tsx:204
 #: src/pages/stock/StockDetail.tsx:705
-#: src/pages/stock/StockDetailsPanel.tsx:217
+#: src/pages/stock/StockDetailsPanel.tsx:218
 #: src/tables/build/BuildAllocatedStockTable.tsx:119
 #: src/tables/build/BuildOutputTable.tsx:115
 #: src/tables/part/PartTestResultTable.tsx:273
@@ -4539,18 +4555,18 @@ msgstr ""
 
 #: src/components/tables/Filter.tsx:134
 #: src/components/wizards/OrderPartsWizard.tsx:135
-#: src/forms/StockForms.tsx:1644
-#: src/forms/StockForms.tsx:1690
-#: src/forms/StockForms.tsx:1729
-#: src/forms/StockForms.tsx:1778
-#: src/forms/StockForms.tsx:1845
-#: src/forms/StockForms.tsx:1892
-#: src/forms/StockForms.tsx:1936
-#: src/pages/company/SupplierPartDetail.tsx:209
-#: src/pages/company/SupplierPartDetailsPanel.tsx:144
+#: src/forms/StockForms.tsx:1645
+#: src/forms/StockForms.tsx:1691
+#: src/forms/StockForms.tsx:1730
+#: src/forms/StockForms.tsx:1779
+#: src/forms/StockForms.tsx:1846
+#: src/forms/StockForms.tsx:1893
+#: src/forms/StockForms.tsx:1937
+#: src/pages/company/SupplierPartDetail.tsx:332
+#: src/pages/company/SupplierPartDetailsPanel.tsx:145
 #: src/pages/part/PartDetail.tsx:537
-#: src/pages/part/PartDetailsPanel.tsx:172
-#: src/tables/purchasing/SupplierPartTable.tsx:303
+#: src/pages/part/PartDetailsPanel.tsx:173
+#: src/tables/purchasing/SupplierPartTable.tsx:306
 msgid "In Stock"
 msgstr ""
 
@@ -4745,23 +4761,23 @@ msgid "Include results for part variants"
 msgstr ""
 
 #: src/components/tables/Filter.tsx:354
-#: src/forms/BuildForms.tsx:413
-#: src/forms/BuildForms.tsx:540
-#: src/forms/BuildForms.tsx:615
-#: src/forms/PurchaseOrderForms.tsx:929
-#: src/forms/ReturnOrderForms.tsx:199
-#: src/forms/ReturnOrderForms.tsx:258
-#: src/forms/StockForms.tsx:706
-#: src/forms/StockForms.tsx:1445
+#: src/forms/BuildForms.tsx:414
+#: src/forms/BuildForms.tsx:541
+#: src/forms/BuildForms.tsx:616
+#: src/forms/PurchaseOrderForms.tsx:930
+#: src/forms/ReturnOrderForms.tsx:200
+#: src/forms/ReturnOrderForms.tsx:259
+#: src/forms/StockForms.tsx:707
+#: src/forms/StockForms.tsx:1446
 #: src/pages/Index/Settings/AccountSettings/AccountDetailPanel.tsx:92
 #: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:104
-#: src/pages/build/BuildOrderDetailsPanel.tsx:75
+#: src/pages/build/BuildOrderDetailsPanel.tsx:76
 #: src/pages/core/UserDetailsPanel.tsx:129
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:73
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:73
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:73
-#: src/pages/stock/StockDetailsPanel.tsx:105
-#: src/pages/stock/TransferOrderDetailsPanel.tsx:51
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:74
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:74
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:74
+#: src/pages/stock/StockDetailsPanel.tsx:106
+#: src/pages/stock/TransferOrderDetailsPanel.tsx:52
 #: src/tables/build/BuildOutputTable.tsx:498
 #: src/tables/machine/MachineListTable.tsx:387
 #: src/tables/part/PartPurchaseOrdersTable.tsx:46
@@ -4769,13 +4785,13 @@ msgstr ""
 #: src/tables/part/PartTestResultTable.tsx:328
 #: src/tables/sales/ReturnOrderLineItemTable.tsx:185
 #: src/tables/sales/ReturnOrderLineItemTable.tsx:228
-#: src/tables/settings/ApiCallTable.tsx:129
-#: src/tables/settings/ApiCallTable.tsx:268
-#: src/tables/settings/ApiCallTable.tsx:318
+#: src/tables/settings/ApiCallTable.tsx:130
+#: src/tables/settings/ApiCallTable.tsx:269
+#: src/tables/settings/ApiCallTable.tsx:319
 #: src/tables/settings/CustomStateTable.tsx:79
 #: src/tables/settings/EmailTable.tsx:95
 #: src/tables/settings/ImportSessionTable.tsx:135
-#: src/tables/stock/StockItemTable.tsx:236
+#: src/tables/stock/StockItemTableFilters.tsx:43
 msgid "Status"
 msgstr ""
 
@@ -4820,11 +4836,11 @@ msgid "Filter by user"
 msgstr ""
 
 #: src/components/tables/Filter.tsx:478
-#: src/pages/company/CompanyDetailsPanel.tsx:78
+#: src/pages/company/CompanyDetailsPanel.tsx:88
 #: src/pages/company/ManufacturerDetail.tsx:8
 #: src/pages/company/ManufacturerPartDetail.tsx:183
-#: src/pages/company/ManufacturerPartDetailsPanel.tsx:57
-#: src/pages/company/SupplierPartDetailsPanel.tsx:106
+#: src/pages/company/ManufacturerPartDetailsPanel.tsx:58
+#: src/pages/company/SupplierPartDetailsPanel.tsx:107
 #: src/tables/company/CompanyTable.tsx:101
 #: src/tables/company/CompanyTable.tsx:166
 #: src/tables/purchasing/SupplierPartTable.tsx:118
@@ -4837,12 +4853,12 @@ msgstr ""
 
 #: src/components/tables/Filter.tsx:491
 #: src/components/wizards/ImportPartWizard.tsx:205
-#: src/pages/company/CompanyDetailsPanel.tsx:72
+#: src/pages/company/CompanyDetailsPanel.tsx:82
 #: src/pages/company/SupplierDetail.tsx:8
-#: src/pages/company/SupplierPartDetail.tsx:194
-#: src/pages/company/SupplierPartDetailsPanel.tsx:84
-#: src/pages/company/SupplierPartDetailsPanel.tsx:191
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:61
+#: src/pages/company/SupplierPartDetail.tsx:317
+#: src/pages/company/SupplierPartDetailsPanel.tsx:85
+#: src/pages/company/SupplierPartDetailsPanel.tsx:192
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:62
 #: src/tables/company/CompanyTable.tsx:92
 #: src/tables/company/CompanyTable.tsx:161
 #: src/tables/part/PartPurchaseOrdersTable.tsx:52
@@ -4861,7 +4877,7 @@ msgid "Filter by user who created the order"
 msgstr ""
 
 #: src/components/tables/Filter.tsx:512
-#: src/pages/build/BuildOrderDetailsPanel.tsx:155
+#: src/pages/build/BuildOrderDetailsPanel.tsx:156
 #: src/tables/build/BuildOrderTable.tsx:130
 #: src/tables/settings/ApiTokenTable.tsx:129
 #: src/tables/settings/ApiTokenTable.tsx:178
@@ -5615,8 +5631,8 @@ msgid "New Supplier Part"
 msgstr ""
 
 #: src/components/wizards/OrderPartsWizard.tsx:229
-#: src/tables/purchasing/SupplierPartTable.tsx:247
-#: src/tables/purchasing/SupplierPartTable.tsx:345
+#: src/tables/purchasing/SupplierPartTable.tsx:250
+#: src/tables/purchasing/SupplierPartTable.tsx:348
 msgid "Supplier part created"
 msgstr ""
 
@@ -5691,7 +5707,7 @@ msgstr ""
 
 #: src/components/wizards/OrderPartsWizard.tsx:642
 #: src/tables/build/BuildLineTable.tsx:990
-#: src/tables/part/PartTable.tsx:271
+#: src/tables/part/PartTable.tsx:272
 #: src/tables/sales/SalesOrderLineItemTable.tsx:461
 #: src/tables/stock/TransferOrderLineItemTable.tsx:331
 msgid "Order Parts"
@@ -6286,9 +6302,9 @@ msgstr ""
 #~ msgid "Selected build outputs will be deleted"
 #~ msgstr "Selected build outputs will be deleted"
 
-#: src/forms/BuildForms.tsx:410
-#: src/forms/BuildForms.tsx:537
-#: src/forms/BuildForms.tsx:894
+#: src/forms/BuildForms.tsx:411
+#: src/forms/BuildForms.tsx:538
+#: src/forms/BuildForms.tsx:895
 #: src/tables/build/BuildAllocatedStockTable.tsx:150
 #: src/tables/build/BuildOutputTable.tsx:689
 #: src/tables/general/AuditLogTable.tsx:310
@@ -6296,11 +6312,11 @@ msgstr ""
 msgid "Build Output"
 msgstr ""
 
-#: src/forms/BuildForms.tsx:411
+#: src/forms/BuildForms.tsx:412
 msgid "Quantity to Complete"
 msgstr ""
 
-#: src/forms/BuildForms.tsx:467
+#: src/forms/BuildForms.tsx:468
 #: src/tables/build/BuildLineTable.tsx:701
 #: src/tables/build/BuildLineTable.tsx:709
 #: src/tables/build/BuildLineTable.tsx:971
@@ -6311,11 +6327,11 @@ msgstr ""
 msgid "Auto Allocate Stock"
 msgstr ""
 
-#: src/forms/BuildForms.tsx:468
+#: src/forms/BuildForms.tsx:469
 msgid "Untracked stock will be automatically allocated to this build order for the completed quantity."
 msgstr ""
 
-#: src/forms/BuildForms.tsx:469
+#: src/forms/BuildForms.tsx:470
 msgid "If stock has already been allocated for these build outputs, this may result in over-allocation."
 msgstr ""
 
@@ -6323,64 +6339,64 @@ msgstr ""
 #~ msgid "Remove line"
 #~ msgstr "Remove line"
 
-#: src/forms/BuildForms.tsx:477
+#: src/forms/BuildForms.tsx:478
 msgid "Complete Build Outputs"
 msgstr ""
 
-#: src/forms/BuildForms.tsx:538
+#: src/forms/BuildForms.tsx:539
 msgid "Quantity to Scrap"
 msgstr ""
 
-#: src/forms/BuildForms.tsx:558
-#: src/forms/BuildForms.tsx:560
+#: src/forms/BuildForms.tsx:559
+#: src/forms/BuildForms.tsx:561
 msgid "Scrap Build Outputs"
 msgstr ""
 
-#: src/forms/BuildForms.tsx:563
+#: src/forms/BuildForms.tsx:564
 msgid "Selected build outputs will be completed, but marked as scrapped"
 msgstr ""
 
-#: src/forms/BuildForms.tsx:565
+#: src/forms/BuildForms.tsx:566
 msgid "Allocated stock items will be consumed"
 msgstr ""
 
-#: src/forms/BuildForms.tsx:625
-#: src/forms/BuildForms.tsx:627
+#: src/forms/BuildForms.tsx:626
+#: src/forms/BuildForms.tsx:628
 msgid "Cancel Build Outputs"
 msgstr ""
 
-#: src/forms/BuildForms.tsx:629
+#: src/forms/BuildForms.tsx:630
 msgid "Selected build outputs will be removed"
 msgstr ""
 
-#: src/forms/BuildForms.tsx:631
+#: src/forms/BuildForms.tsx:632
 msgid "Allocated stock items will be returned to stock"
 msgstr ""
 
-#: src/forms/BuildForms.tsx:746
-#: src/forms/BuildForms.tsx:1064
+#: src/forms/BuildForms.tsx:747
+#: src/forms/BuildForms.tsx:1065
 #: src/tables/build/BuildLineTable.tsx:622
 #: src/tables/part/PartBuildAllocationsTable.tsx:102
 msgid "Fully consumed"
 msgstr ""
 
-#: src/forms/BuildForms.tsx:746
-#: src/forms/SalesOrderForms.tsx:376
-#: src/forms/TransferOrderForms.tsx:172
+#: src/forms/BuildForms.tsx:747
+#: src/forms/SalesOrderForms.tsx:377
+#: src/forms/TransferOrderForms.tsx:173
 #: src/tables/build/BuildLineTable.tsx:623
 #: src/tables/part/PartBuildAllocationsTable.tsx:103
 msgid "Fully allocated"
 msgstr ""
 
-#: src/forms/BuildForms.tsx:801
+#: src/forms/BuildForms.tsx:802
 msgid "Consumable items"
 msgstr ""
 
-#: src/forms/BuildForms.tsx:804
+#: src/forms/BuildForms.tsx:805
 msgid "Untracked parts, which are allocated against the build order"
 msgstr ""
 
-#: src/forms/BuildForms.tsx:808
+#: src/forms/BuildForms.tsx:809
 msgid "Tracked parts, which are allocated against individual build outputs"
 msgstr ""
 
@@ -6389,17 +6405,17 @@ msgstr ""
 #~ msgid "Stock items consumed"
 #~ msgstr "Stock items consumed"
 
-#: src/forms/BuildForms.tsx:833
-#: src/forms/BuildForms.tsx:1008
-#: src/forms/BuildForms.tsx:1108
-#: src/forms/SalesOrderForms.tsx:454
-#: src/forms/TransferOrderForms.tsx:258
+#: src/forms/BuildForms.tsx:834
+#: src/forms/BuildForms.tsx:1009
+#: src/forms/BuildForms.tsx:1109
+#: src/forms/SalesOrderForms.tsx:455
+#: src/forms/TransferOrderForms.tsx:259
 #: src/pages/part/PartDetail.tsx:561
 #: src/pages/stock/StockDetail.tsx:684
 #: src/tables/build/BuildAllocatedStockTable.tsx:132
 #: src/tables/build/BuildLineTable.tsx:245
 #: src/tables/sales/SalesOrderLineItemTable.tsx:430
-#: src/tables/stock/StockItemTable.tsx:247
+#: src/tables/stock/StockItemTableFilters.tsx:54
 #: src/tables/stock/TransferOrderLineItemTable.tsx:489
 msgid "Allocated"
 msgstr ""
@@ -6409,25 +6425,25 @@ msgstr ""
 #~ msgid "Stock items scheduled to be consumed"
 #~ msgstr "Stock items scheduled to be consumed"
 
-#: src/forms/BuildForms.tsx:870
-#: src/forms/SalesOrderForms.tsx:443
-#: src/forms/TransferOrderForms.tsx:247
+#: src/forms/BuildForms.tsx:871
+#: src/forms/SalesOrderForms.tsx:444
+#: src/forms/TransferOrderForms.tsx:248
 #: src/pages/build/BuildDetail.tsx:118
-#: src/pages/build/BuildOrderDetailsPanel.tsx:185
-#: src/pages/stock/TransferOrderDetailsPanel.tsx:32
+#: src/pages/build/BuildOrderDetailsPanel.tsx:186
+#: src/pages/stock/TransferOrderDetailsPanel.tsx:33
 #: src/tables/stock/TransferOrderTable.tsx:49
 msgid "Source Location"
 msgstr ""
 
-#: src/forms/BuildForms.tsx:871
-#: src/forms/SalesOrderForms.tsx:444
-#: src/forms/TransferOrderForms.tsx:248
+#: src/forms/BuildForms.tsx:872
+#: src/forms/SalesOrderForms.tsx:445
+#: src/forms/TransferOrderForms.tsx:249
 msgid "Select the source location for the stock allocation"
 msgstr ""
 
-#: src/forms/BuildForms.tsx:911
-#: src/forms/SalesOrderForms.tsx:487
-#: src/forms/TransferOrderForms.tsx:283
+#: src/forms/BuildForms.tsx:912
+#: src/forms/SalesOrderForms.tsx:488
+#: src/forms/TransferOrderForms.tsx:284
 #: src/tables/build/BuildLineTable.tsx:718
 #: src/tables/build/BuildLineTable.tsx:894
 #: src/tables/build/BuildLineTable.tsx:899
@@ -6440,19 +6456,19 @@ msgstr ""
 msgid "Allocate Stock"
 msgstr ""
 
-#: src/forms/BuildForms.tsx:914
-#: src/forms/SalesOrderForms.tsx:500
-#: src/forms/TransferOrderForms.tsx:296
+#: src/forms/BuildForms.tsx:915
+#: src/forms/SalesOrderForms.tsx:501
+#: src/forms/TransferOrderForms.tsx:297
 msgid "Stock items allocated"
 msgstr ""
 
-#: src/forms/BuildForms.tsx:935
+#: src/forms/BuildForms.tsx:936
 msgid "Tracked parts, which are consumed when build outputs are completed"
 msgstr ""
 
-#: src/forms/BuildForms.tsx:1028
-#: src/forms/BuildForms.tsx:1128
-#: src/pages/stock/TransferOrderDetailsPanel.tsx:71
+#: src/forms/BuildForms.tsx:1029
+#: src/forms/BuildForms.tsx:1129
+#: src/pages/stock/TransferOrderDetailsPanel.tsx:72
 #: src/tables/build/BuildAllocatedStockTable.tsx:259
 #: src/tables/build/BuildAllocatedStockTable.tsx:295
 #: src/tables/build/BuildLineTable.tsx:908
@@ -6461,9 +6477,9 @@ msgstr ""
 msgid "Consume Stock"
 msgstr ""
 
-#: src/forms/BuildForms.tsx:1109
+#: src/forms/BuildForms.tsx:1110
 #: src/tables/build/BuildLineTable.tsx:250
-#: src/tables/stock/StockItemTable.tsx:276
+#: src/tables/stock/StockItemTableFilters.tsx:83
 msgid "Consumed"
 msgstr ""
 
@@ -6515,24 +6531,24 @@ msgstr ""
 #~ msgid "Part updated"
 #~ msgstr "Part updated"
 
-#: src/forms/PartForms.tsx:153
-#: src/forms/PartForms.tsx:306
+#: src/forms/PartForms.tsx:156
+#: src/forms/PartForms.tsx:310
 #: src/pages/part/PartCategoryDetailsPanel.tsx:62
-#: src/pages/part/PartDetailsPanel.tsx:282
+#: src/pages/part/PartDetailsPanel.tsx:290
 #: src/tables/part/PartCategoryTable.tsx:95
 #: src/tables/part/PartTableFilters.tsx:155
 msgid "Subscribed"
 msgstr ""
 
-#: src/forms/PartForms.tsx:154
+#: src/forms/PartForms.tsx:157
 msgid "Subscribe to notifications for this part"
 msgstr ""
 
-#: src/forms/PartForms.tsx:292
+#: src/forms/PartForms.tsx:296
 msgid "Parent part category"
 msgstr ""
 
-#: src/forms/PartForms.tsx:307
+#: src/forms/PartForms.tsx:311
 msgid "Subscribe to notifications for this category"
 msgstr ""
 
@@ -6549,11 +6565,11 @@ msgstr ""
 #~ msgid "Remove item from list"
 #~ msgstr "Remove item from list"
 
-#: src/forms/PurchaseOrderForms.tsx:551
+#: src/forms/PurchaseOrderForms.tsx:552
 msgid "Choose Location"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:559
+#: src/forms/PurchaseOrderForms.tsx:560
 msgid "Item Destination selected"
 msgstr ""
 
@@ -6561,11 +6577,11 @@ msgstr ""
 #~ msgid "Serial numbers"
 #~ msgstr "Serial numbers"
 
-#: src/forms/PurchaseOrderForms.tsx:569
+#: src/forms/PurchaseOrderForms.tsx:570
 msgid "Part category default location selected"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:579
+#: src/forms/PurchaseOrderForms.tsx:580
 msgid "Received stock location selected"
 msgstr ""
 
@@ -6573,22 +6589,22 @@ msgstr ""
 #~ msgid "Store at line item destination"
 #~ msgstr "Store at line item destination"
 
-#: src/forms/PurchaseOrderForms.tsx:587
+#: src/forms/PurchaseOrderForms.tsx:588
 msgid "Default location selected"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:634
-#: src/pages/part/PartDetailsPanel.tsx:280
+#: src/forms/PurchaseOrderForms.tsx:635
+#: src/pages/part/PartDetailsPanel.tsx:288
 #: src/tables/bom/BomTable.tsx:340
 #: src/tables/bom/BomTable.tsx:591
 msgid "Virtual Part"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:635
+#: src/forms/PurchaseOrderForms.tsx:636
 msgid "This part is virtual, no physical stock will be received."
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:651
+#: src/forms/PurchaseOrderForms.tsx:652
 msgid "Fully received"
 msgstr ""
 
@@ -6596,100 +6612,100 @@ msgstr ""
 #~ msgid "Receive line items"
 #~ msgstr "Receive line items"
 
-#: src/forms/PurchaseOrderForms.tsx:674
-#: src/forms/StockForms.tsx:633
+#: src/forms/PurchaseOrderForms.tsx:675
+#: src/forms/StockForms.tsx:634
 msgid "Set Location"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:683
+#: src/forms/PurchaseOrderForms.tsx:684
 msgid "Assign Batch Code"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:693
+#: src/forms/PurchaseOrderForms.tsx:694
 msgid "Assign Serial Numbers"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:705
+#: src/forms/PurchaseOrderForms.tsx:706
 msgid "Set Expiry Date"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:714
-#: src/forms/StockForms.tsx:1415
+#: src/forms/PurchaseOrderForms.tsx:715
+#: src/forms/StockForms.tsx:1416
 msgid "Adjust Packaging"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:723
-#: src/forms/StockForms.tsx:641
-#: src/forms/StockForms.tsx:1406
+#: src/forms/PurchaseOrderForms.tsx:724
+#: src/forms/StockForms.tsx:642
+#: src/forms/StockForms.tsx:1407
 #: src/hooks/UseStockAdjustActions.tsx:152
 msgid "Change Status"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:740
+#: src/forms/PurchaseOrderForms.tsx:741
 msgid "Assign Project Code"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:808
+#: src/forms/PurchaseOrderForms.tsx:809
 msgid "Store at default location"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:823
+#: src/forms/PurchaseOrderForms.tsx:824
 msgid "Store at line item destination "
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:839
+#: src/forms/PurchaseOrderForms.tsx:840
 msgid "Store with already received stock"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:865
+#: src/forms/PurchaseOrderForms.tsx:866
 msgid "Overrides the top-level batch code (\"{topLevelBatchCode}\") for this line item"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:866
+#: src/forms/PurchaseOrderForms.tsx:867
 msgid "Enter batch code for received items"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:882
+#: src/forms/PurchaseOrderForms.tsx:883
 #: src/forms/StockForms.tsx:274
 msgid "Serial Numbers"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:883
+#: src/forms/PurchaseOrderForms.tsx:884
 msgid "Enter serial numbers for received items"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:900
-#: src/pages/stock/StockDetailsPanel.tsx:334
-#: src/tables/stock/StockItemTable.tsx:205
+#: src/forms/PurchaseOrderForms.tsx:901
+#: src/pages/stock/StockDetailsPanel.tsx:335
+#: src/tables/stock/StockItemTable.tsx:184
 msgid "Expiry Date"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:901
+#: src/forms/PurchaseOrderForms.tsx:902
 msgid "Enter an expiry date for received items"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:915
-#: src/forms/StockForms.tsx:1461
-#: src/pages/company/SupplierPartDetailsPanel.tsx:126
-#: src/pages/company/SupplierPartDetailsPanel.tsx:192
-#: src/pages/stock/StockDetailsPanel.tsx:368
+#: src/forms/PurchaseOrderForms.tsx:916
+#: src/forms/StockForms.tsx:1462
+#: src/pages/company/SupplierPartDetailsPanel.tsx:127
+#: src/pages/company/SupplierPartDetailsPanel.tsx:193
+#: src/pages/stock/StockDetailsPanel.tsx:369
 #: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:238
 msgid "Packaging"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:958
+#: src/forms/PurchaseOrderForms.tsx:959
 msgid "Select project code for received items"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:1059
-#: src/pages/company/SupplierPartDetailsPanel.tsx:92
+#: src/forms/PurchaseOrderForms.tsx:1060
+#: src/pages/company/SupplierPartDetailsPanel.tsx:93
 #: src/tables/purchasing/SupplierPriceBreakTable.tsx:58
 msgid "SKU"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:1060
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:295
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:281
+#: src/forms/PurchaseOrderForms.tsx:1061
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:302
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:288
 #: src/tables/part/PartPurchaseOrdersTable.tsx:136
 #: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:225
 #: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:300
@@ -6697,86 +6713,86 @@ msgstr ""
 msgid "Received"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:1100
+#: src/forms/PurchaseOrderForms.tsx:1101
 msgid "Receive Line Items"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:1108
+#: src/forms/PurchaseOrderForms.tsx:1109
 msgid "Fully Received Lines"
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:1110
+#: src/forms/PurchaseOrderForms.tsx:1111
 msgid "Some of the selected lines have already been fully received. Lines with a quantity of zero will be skipped - enter a quantity to receive additional stock."
 msgstr ""
 
-#: src/forms/PurchaseOrderForms.tsx:1118
+#: src/forms/PurchaseOrderForms.tsx:1119
 msgid "Items received"
 msgstr ""
 
-#: src/forms/ReturnOrderForms.tsx:224
+#: src/forms/ReturnOrderForms.tsx:225
 msgid "Items which have already been received"
 msgstr ""
 
-#: src/forms/ReturnOrderForms.tsx:271
+#: src/forms/ReturnOrderForms.tsx:272
 msgid "Receive Items"
 msgstr ""
 
-#: src/forms/ReturnOrderForms.tsx:279
+#: src/forms/ReturnOrderForms.tsx:280
 msgid "Item received into stock"
 msgstr ""
 
 #. placeholder {0}: salePrice ? `; suggested: (${salePrice})` : '.'
-#: src/forms/SalesOrderForms.tsx:201
+#: src/forms/SalesOrderForms.tsx:202
 msgid "Price based on part and quantity differs{0}"
 msgstr ""
 
-#: src/forms/SalesOrderForms.tsx:231
-#: src/forms/SalesOrderForms.tsx:233
+#: src/forms/SalesOrderForms.tsx:232
+#: src/forms/SalesOrderForms.tsx:234
 #: src/tables/sales/SalesOrderShipmentTable.tsx:218
 msgid "Check Shipment"
 msgstr ""
 
-#: src/forms/SalesOrderForms.tsx:234
+#: src/forms/SalesOrderForms.tsx:235
 msgid "Marking the shipment as checked indicates that you have verified that all items included in this shipment are correct"
 msgstr ""
 
-#: src/forms/SalesOrderForms.tsx:244
+#: src/forms/SalesOrderForms.tsx:245
 msgid "Shipment marked as checked"
 msgstr ""
 
-#: src/forms/SalesOrderForms.tsx:259
-#: src/forms/SalesOrderForms.tsx:261
+#: src/forms/SalesOrderForms.tsx:260
+#: src/forms/SalesOrderForms.tsx:262
 #: src/tables/sales/SalesOrderShipmentTable.tsx:231
 msgid "Uncheck Shipment"
 msgstr ""
 
-#: src/forms/SalesOrderForms.tsx:262
+#: src/forms/SalesOrderForms.tsx:263
 msgid "Marking the shipment as unchecked indicates that the shipment requires further verification"
 msgstr ""
 
-#: src/forms/SalesOrderForms.tsx:272
+#: src/forms/SalesOrderForms.tsx:273
 msgid "Shipment marked as unchecked"
 msgstr ""
 
-#: src/forms/SalesOrderForms.tsx:290
+#: src/forms/SalesOrderForms.tsx:291
 msgid "Completing shipment"
 msgstr ""
 
-#: src/forms/SalesOrderForms.tsx:291
+#: src/forms/SalesOrderForms.tsx:292
 msgid "Shipment completed successfully"
 msgstr ""
 
-#: src/forms/SalesOrderForms.tsx:298
+#: src/forms/SalesOrderForms.tsx:299
 #: src/tables/sales/SalesOrderShipmentTable.tsx:241
 msgid "Complete Shipment"
 msgstr ""
 
-#: src/forms/SalesOrderForms.tsx:420
-#: src/forms/TransferOrderForms.tsx:220
+#: src/forms/SalesOrderForms.tsx:421
+#: src/forms/TransferOrderForms.tsx:221
 msgid "Virtual parts"
 msgstr ""
 
-#: src/forms/SalesOrderForms.tsx:578
+#: src/forms/SalesOrderForms.tsx:579
 msgid "Leave blank to use the order address"
 msgstr ""
 
@@ -6804,55 +6820,55 @@ msgstr ""
 msgid "Stock Status"
 msgstr ""
 
-#: src/forms/StockForms.tsx:405
+#: src/forms/StockForms.tsx:406
 #: src/pages/stock/StockDetail.tsx:373
-#: src/tables/stock/StockItemTable.tsx:473
-#: src/tables/stock/StockItemTable.tsx:517
+#: src/tables/stock/StockItemTable.tsx:300
+#: src/tables/stock/StockItemTable.tsx:344
 msgid "Add Stock Item"
 msgstr ""
 
-#: src/forms/StockForms.tsx:450
+#: src/forms/StockForms.tsx:451
 msgid "Select the part to install"
 msgstr ""
 
-#: src/forms/StockForms.tsx:582
+#: src/forms/StockForms.tsx:583
 #: src/pages/stock/StockDetail.tsx:274
 msgid "Installed Items"
 msgstr ""
 
-#: src/forms/StockForms.tsx:613
+#: src/forms/StockForms.tsx:614
 msgid "Automatic"
 msgstr ""
 
-#: src/forms/StockForms.tsx:653
+#: src/forms/StockForms.tsx:654
 msgid "This row cannot be removed as it has installed items"
 msgstr ""
 
-#: src/forms/StockForms.tsx:666
+#: src/forms/StockForms.tsx:667
 msgid "The following installed items will be uninstalled during disassembly"
 msgstr ""
 
-#: src/forms/StockForms.tsx:692
+#: src/forms/StockForms.tsx:693
 msgid "Custom location for the component items"
 msgstr ""
 
-#: src/forms/StockForms.tsx:707
+#: src/forms/StockForms.tsx:708
 msgid "Status for the component items"
 msgstr ""
 
-#: src/forms/StockForms.tsx:730
+#: src/forms/StockForms.tsx:731
 msgid "No location set"
 msgstr ""
 
-#: src/forms/StockForms.tsx:814
+#: src/forms/StockForms.tsx:815
 msgid "Additional Installed Items"
 msgstr ""
 
-#: src/forms/StockForms.tsx:818
+#: src/forms/StockForms.tsx:819
 msgid "The following items are installed within this stock item, but do not match a listed component. They will be uninstalled during disassembly."
 msgstr ""
 
-#: src/forms/StockForms.tsx:963
+#: src/forms/StockForms.tsx:964
 #: src/pages/part/pricing/BomPricingPanel.tsx:83
 #: src/pages/part/pricing/BomPricingPanel.tsx:107
 #: src/tables/bom/UsedInTable.tsx:66
@@ -6860,236 +6876,236 @@ msgstr ""
 msgid "Component"
 msgstr ""
 
-#: src/forms/StockForms.tsx:964
+#: src/forms/StockForms.tsx:965
 #: src/tables/build/BuildLineTable.tsx:489
 msgid "Unit Quantity"
 msgstr ""
 
-#: src/forms/StockForms.tsx:966
+#: src/forms/StockForms.tsx:967
 #: src/pages/part/pricing/BomPricingPanel.tsx:135
 #: src/pages/part/pricing/PriceBreakPanel.tsx:174
 #: src/pages/part/pricing/PurchaseHistoryPanel.tsx:72
 #: src/pages/part/pricing/PurchaseHistoryPanel.tsx:129
 #: src/pages/part/pricing/SupplierPricingPanel.tsx:67
-#: src/pages/stock/StockDetailsPanel.tsx:341
+#: src/pages/stock/StockDetailsPanel.tsx:342
 #: src/tables/bom/BomTable.tsx:364
 #: src/tables/general/ExtraLineItemTable.tsx:73
 #: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:270
 #: src/tables/purchasing/SupplierPriceBreakTable.tsx:93
-#: src/tables/stock/StockItemTable.tsx:160
+#: src/tables/stock/StockItemTable.tsx:139
 msgid "Unit Price"
 msgstr ""
 
-#: src/forms/StockForms.tsx:985
+#: src/forms/StockForms.tsx:986
 msgid "Disassemble Stock Item"
 msgstr ""
 
-#: src/forms/StockForms.tsx:994
+#: src/forms/StockForms.tsx:995
 msgid "Stock item disassembled"
 msgstr ""
 
-#: src/forms/StockForms.tsx:1077
+#: src/forms/StockForms.tsx:1078
 msgid "Confirm Stock Transfer"
 msgstr ""
 
-#: src/forms/StockForms.tsx:1199
+#: src/forms/StockForms.tsx:1200
 msgid "Confirm Stock Return"
 msgstr ""
 
-#: src/forms/StockForms.tsx:1211
-#: src/forms/StockForms.tsx:1394
+#: src/forms/StockForms.tsx:1212
+#: src/forms/StockForms.tsx:1395
 msgid "Move to default location"
 msgstr ""
 
-#: src/forms/StockForms.tsx:1424
-#: src/forms/StockForms.tsx:1594
+#: src/forms/StockForms.tsx:1425
+#: src/forms/StockForms.tsx:1595
 msgid "Merge into existing stock"
 msgstr ""
 
-#: src/forms/StockForms.tsx:1534
+#: src/forms/StockForms.tsx:1535
 msgid "Move"
 msgstr ""
 
-#: src/forms/StockForms.tsx:1579
+#: src/forms/StockForms.tsx:1580
 msgid "Return"
 msgstr ""
 
-#: src/forms/StockForms.tsx:1595
+#: src/forms/StockForms.tsx:1596
 msgid "Merge returned items into existing stock items if possible"
 msgstr ""
 
-#: src/forms/StockForms.tsx:1601
+#: src/forms/StockForms.tsx:1602
 msgid "Stock transaction notes"
 msgstr ""
 
-#: src/forms/StockForms.tsx:1730
+#: src/forms/StockForms.tsx:1731
 msgid "Count"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2020
+#: src/forms/StockForms.tsx:2021
 msgid "Serialized stock items"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2031
+#: src/forms/StockForms.tsx:2032
 #: src/hooks/UseStockAdjustActions.tsx:112
 msgid "Add Stock"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2032
+#: src/forms/StockForms.tsx:2033
 msgid "Stock added"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2035
+#: src/forms/StockForms.tsx:2036
 msgid "Increase the quantity of the selected stock items by a given amount."
 msgstr ""
 
-#: src/forms/StockForms.tsx:2048
+#: src/forms/StockForms.tsx:2049
 msgid "Stock items with no remaining quantity"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2053
+#: src/forms/StockForms.tsx:2054
 #: src/hooks/UseStockAdjustActions.tsx:122
 msgid "Remove Stock"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2054
+#: src/forms/StockForms.tsx:2055
 msgid "Stock removed"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2057
+#: src/forms/StockForms.tsx:2058
 msgid "Decrease the quantity of the selected stock items by a given amount."
 msgstr ""
 
-#: src/forms/StockForms.tsx:2079
+#: src/forms/StockForms.tsx:2080
 #: src/hooks/UseStockAdjustActions.tsx:132
 msgid "Transfer Stock"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2080
+#: src/forms/StockForms.tsx:2081
 msgid "Stock transferred"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2083
+#: src/forms/StockForms.tsx:2084
 msgid "Transfer selected items to the specified location."
 msgstr ""
 
-#: src/forms/StockForms.tsx:2095
+#: src/forms/StockForms.tsx:2096
 msgid "Items which are already in stock"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2100
+#: src/forms/StockForms.tsx:2101
 #: src/hooks/UseStockAdjustActions.tsx:182
 msgid "Return Stock"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2101
+#: src/forms/StockForms.tsx:2102
 msgid "Stock returned"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2104
+#: src/forms/StockForms.tsx:2105
 msgid "Return selected items into stock, to the specified location."
 msgstr ""
 
-#: src/forms/StockForms.tsx:2120
+#: src/forms/StockForms.tsx:2121
 #: src/hooks/UseStockAdjustActions.tsx:102
 msgid "Count Stock"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2121
+#: src/forms/StockForms.tsx:2122
 msgid "Stock counted"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2124
+#: src/forms/StockForms.tsx:2125
 msgid "Count the selected stock items, and adjust the quantity accordingly."
 msgstr ""
 
-#: src/forms/StockForms.tsx:2135
+#: src/forms/StockForms.tsx:2136
 msgid "Change Stock Status"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2136
+#: src/forms/StockForms.tsx:2137
 msgid "Stock status changed"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2139
+#: src/forms/StockForms.tsx:2140
 msgid "Change the status of the selected stock items."
 msgstr ""
 
-#: src/forms/StockForms.tsx:2162
+#: src/forms/StockForms.tsx:2163
 #: src/hooks/UseStockAdjustActions.tsx:162
 msgid "Change Batch Code"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2165
+#: src/forms/StockForms.tsx:2166
 msgid "Change batch code for the selected stock items"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2183
+#: src/forms/StockForms.tsx:2184
 #: src/hooks/UseStockAdjustActions.tsx:142
 msgid "Merge Stock"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2184
+#: src/forms/StockForms.tsx:2185
 msgid "Stock merged"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2186
+#: src/forms/StockForms.tsx:2187
 msgid "Merge Stock Items"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2188
+#: src/forms/StockForms.tsx:2189
 msgid "Merge operation cannot be reversed"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2189
+#: src/forms/StockForms.tsx:2190
 msgid "Tracking information may be lost when merging items"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2190
+#: src/forms/StockForms.tsx:2191
 msgid "Supplier information may be lost when merging items"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2203
+#: src/forms/StockForms.tsx:2204
 msgid "Parts which are not salable"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2208
+#: src/forms/StockForms.tsx:2209
 msgid "Assign Stock to Customer"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2209
+#: src/forms/StockForms.tsx:2210
 msgid "Stock assigned to customer"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2219
+#: src/forms/StockForms.tsx:2220
 msgid "Delete Stock Items"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2220
+#: src/forms/StockForms.tsx:2221
 msgid "Stock deleted"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2223
+#: src/forms/StockForms.tsx:2224
 msgid "This operation will permanently delete the selected stock items."
 msgstr ""
 
-#: src/forms/StockForms.tsx:2232
+#: src/forms/StockForms.tsx:2233
 msgid "Parent stock location"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2373
+#: src/forms/StockForms.tsx:2374
 msgid "Find Serial Number"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2384
+#: src/forms/StockForms.tsx:2385
 msgid "No matching items"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2390
+#: src/forms/StockForms.tsx:2391
 msgid "Multiple matching items"
 msgstr ""
 
-#: src/forms/StockForms.tsx:2399
+#: src/forms/StockForms.tsx:2400
 msgid "Invalid response from server"
 msgstr ""
 
@@ -7149,12 +7165,12 @@ msgstr ""
 #~ msgid "You have been logged out"
 #~ msgstr "You have been logged out"
 
-#: src/functions/auth.tsx:120
-#: src/functions/auth.tsx:231
+#: src/functions/auth.tsx:128
+#: src/functions/auth.tsx:239
 msgid "Logged Out"
 msgstr ""
 
-#: src/functions/auth.tsx:121
+#: src/functions/auth.tsx:129
 msgid "There was a conflicting session for this browser, which has been logged out."
 msgstr ""
 
@@ -7166,114 +7182,114 @@ msgstr ""
 #~ msgid "Found an existing login - welcome back!"
 #~ msgstr "Found an existing login - welcome back!"
 
-#: src/functions/auth.tsx:154
+#: src/functions/auth.tsx:162
 msgid "No response from server."
 msgstr ""
 
-#: src/functions/auth.tsx:197
+#: src/functions/auth.tsx:205
 msgid "MFA Login successful"
 msgstr ""
 
-#: src/functions/auth.tsx:198
+#: src/functions/auth.tsx:206
 msgid "MFA details were automatically provided in the browser"
 msgstr ""
 
-#: src/functions/auth.tsx:232
+#: src/functions/auth.tsx:240
 msgid "Successfully logged out"
 msgstr ""
 
-#: src/functions/auth.tsx:300
+#: src/functions/auth.tsx:315
 msgid "Language changed"
 msgstr ""
 
-#: src/functions/auth.tsx:301
+#: src/functions/auth.tsx:316
 msgid "Your active language has been changed to the one set in your profile"
 msgstr ""
 
-#: src/functions/auth.tsx:322
+#: src/functions/auth.tsx:337
 msgid "Theme changed"
 msgstr ""
 
-#: src/functions/auth.tsx:323
+#: src/functions/auth.tsx:338
 msgid "Your active theme has been changed to the one set in your profile"
 msgstr ""
 
-#: src/functions/auth.tsx:358
-#: src/functions/auth.tsx:729
+#: src/functions/auth.tsx:390
+#: src/functions/auth.tsx:774
 msgid "Reset failed"
 msgstr ""
 
-#: src/functions/auth.tsx:370
+#: src/functions/auth.tsx:402
 msgid "Check your inbox for a reset link. This only works if you have an account. Check in spam too."
 msgstr ""
 
-#: src/functions/auth.tsx:401
+#: src/functions/auth.tsx:433
 msgid "Already logged in"
 msgstr ""
 
-#: src/functions/auth.tsx:402
+#: src/functions/auth.tsx:434
 msgid "There is a conflicting session on the server for this browser. Please logout of that first."
 msgstr ""
 
-#: src/functions/auth.tsx:460
+#: src/functions/auth.tsx:492
 msgid "Logged In"
 msgstr ""
 
-#: src/functions/auth.tsx:461
+#: src/functions/auth.tsx:493
 msgid "Successfully logged in"
 msgstr ""
 
-#: src/functions/auth.tsx:655
+#: src/functions/auth.tsx:700
 #: src/pages/Auth/MFASetup.tsx:132
 msgid "Failed to set up MFA"
-msgstr ""
-
-#: src/functions/auth.tsx:656
-msgid "An unknown error occurred"
-msgstr ""
-
-#: src/functions/auth.tsx:680
-msgid "Verification email sent"
-msgstr ""
-
-#: src/functions/auth.tsx:681
-msgid "Check your inbox for a link to verify your email address"
-msgstr ""
-
-#: src/functions/auth.tsx:687
-msgid "Verification email could not be sent"
 msgstr ""
 
 #: src/functions/auth.tsx:700
 #~ msgid "MFA via TOTP has been set up successfully; you will need to login again."
 #~ msgstr "MFA via TOTP has been set up successfully; you will need to login again."
 
-#: src/functions/auth.tsx:703
+#: src/functions/auth.tsx:701
+msgid "An unknown error occurred"
+msgstr ""
+
+#: src/functions/auth.tsx:725
+msgid "Verification email sent"
+msgstr ""
+
+#: src/functions/auth.tsx:726
+msgid "Check your inbox for a link to verify your email address"
+msgstr ""
+
+#: src/functions/auth.tsx:732
+msgid "Verification email could not be sent"
+msgstr ""
+
+#: src/functions/auth.tsx:748
 msgid "MFA Setup successful"
 msgstr ""
 
-#: src/functions/auth.tsx:704
+#: src/functions/auth.tsx:749
 msgid "Authenticator app registered successfully; you will need to log in again."
 msgstr ""
 
-#: src/functions/auth.tsx:719
+#: src/functions/auth.tsx:764
 msgid "Password set"
 msgstr ""
 
-#: src/functions/auth.tsx:720
-#: src/functions/auth.tsx:829
+#: src/functions/auth.tsx:765
+#: src/functions/auth.tsx:874
 msgid "The password was set successfully. You can now login with your new password"
 msgstr ""
 
-#: src/functions/auth.tsx:794
+#: src/functions/auth.tsx:839
 msgid "Password could not be changed"
 msgstr ""
 
-#: src/functions/auth.tsx:812
+#: src/functions/auth.tsx:857
 msgid "The two password fields didn’t match"
 msgstr ""
 
-#: src/functions/auth.tsx:828
+#: src/functions/auth.tsx:873
 msgid "Password Changed"
 msgstr ""
 
@@ -7495,15 +7511,15 @@ msgstr ""
 #~ msgid "Register below"
 #~ msgstr "Register below"
 
-#: src/pages/Auth/Login.tsx:115
+#: src/pages/Auth/Login.tsx:122
 msgid "Login"
 msgstr ""
 
-#: src/pages/Auth/Login.tsx:121
+#: src/pages/Auth/Login.tsx:128
 msgid "Logging you in"
 msgstr ""
 
-#: src/pages/Auth/Login.tsx:128
+#: src/pages/Auth/Login.tsx:135
 msgid "Don't have an account?"
 msgstr ""
 
@@ -7607,38 +7623,38 @@ msgstr ""
 msgid "Register Authenticator App"
 msgstr ""
 
-#: src/pages/Auth/ProviderSignup.tsx:44
+#: src/pages/Auth/ProviderSignup.tsx:46
 msgid "your provider"
 msgstr ""
 
-#: src/pages/Auth/ProviderSignup.tsx:53
-#: src/pages/Auth/ProviderSignup.tsx:61
-#: src/pages/Auth/ProviderSignup.tsx:67
+#: src/pages/Auth/ProviderSignup.tsx:55
+#: src/pages/Auth/ProviderSignup.tsx:63
+#: src/pages/Auth/ProviderSignup.tsx:69
 msgid "Registration Failed"
 msgstr ""
 
-#: src/pages/Auth/ProviderSignup.tsx:54
+#: src/pages/Auth/ProviderSignup.tsx:56
 msgid "SSO registration is currently disabled."
 msgstr ""
 
-#: src/pages/Auth/ProviderSignup.tsx:62
+#: src/pages/Auth/ProviderSignup.tsx:64
 msgid "Your SSO sign-in session has expired. Please try logging in again."
 msgstr ""
 
-#: src/pages/Auth/ProviderSignup.tsx:68
+#: src/pages/Auth/ProviderSignup.tsx:70
 msgid "An error occurred while completing SSO registration. Please try logging in again."
 msgstr ""
 
-#: src/pages/Auth/ProviderSignup.tsx:109
-#: src/pages/Auth/ProviderSignup.tsx:113
+#: src/pages/Auth/ProviderSignup.tsx:111
+#: src/pages/Auth/ProviderSignup.tsx:115
 msgid "Complete Your Registration"
 msgstr ""
 
-#: src/pages/Auth/ProviderSignup.tsx:117
+#: src/pages/Auth/ProviderSignup.tsx:119
 msgid "You have signed in with {providerName}, but no matching account exists yet. Confirm your details below to create one."
 msgstr ""
 
-#: src/pages/Auth/ProviderSignup.tsx:143
+#: src/pages/Auth/ProviderSignup.tsx:145
 msgid "Complete Registration"
 msgstr ""
 
@@ -8465,8 +8481,8 @@ msgstr ""
 
 #: src/pages/Index/Settings/AccountSettings/MFASettings.tsx:894
 #: src/pages/Index/Settings/AccountSettings/SecurityContent.tsx:177
-#: src/tables/settings/ApiCallTable.tsx:254
-#: src/tables/settings/ApiCallTable.tsx:327
+#: src/tables/settings/ApiCallTable.tsx:255
+#: src/tables/settings/ApiCallTable.tsx:328
 msgid "Method"
 msgstr ""
 
@@ -8789,15 +8805,15 @@ msgstr ""
 #~ msgid "Advanced Amininistrative Options for InvenTree"
 #~ msgstr "Advanced Amininistrative Options for InvenTree"
 
-#: src/pages/Index/Settings/AdminCenter/ApiCallManagementPanel.tsx:32
+#: src/pages/Index/Settings/AdminCenter/ApiCallManagementPanel.tsx:33
 msgid "API call recording is disabled"
 msgstr ""
 
-#: src/pages/Index/Settings/AdminCenter/ApiCallManagementPanel.tsx:35
+#: src/pages/Index/Settings/AdminCenter/ApiCallManagementPanel.tsx:36
 msgid "Calls made by plugins to external APIs are not recorded while the \"Record API Calls\" setting is disabled."
 msgstr ""
 
-#: src/pages/Index/Settings/AdminCenter/ApiCallManagementPanel.tsx:50
+#: src/pages/Index/Settings/AdminCenter/ApiCallManagementPanel.tsx:51
 msgid "API Call Settings"
 msgstr ""
 
@@ -9154,8 +9170,8 @@ msgid "Register these URLs with your SAML identity provider."
 msgstr ""
 
 #: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:537
-#: src/tables/settings/ApiCallTable.tsx:146
-#: src/tables/settings/ApiCallTable.tsx:259
+#: src/tables/settings/ApiCallTable.tsx:147
+#: src/tables/settings/ApiCallTable.tsx:260
 msgid "URL"
 msgstr ""
 
@@ -9177,7 +9193,7 @@ msgid "Metadata"
 msgstr ""
 
 #: src/pages/Index/Settings/AdminCenter/IdentityManagementPanel.tsx:567
-#: src/pages/Index/Settings/SystemSettings.tsx:97
+#: src/pages/Index/Settings/SystemSettings.tsx:98
 msgid "Single Sign-On (SSO) Settings"
 msgstr ""
 
@@ -9622,7 +9638,7 @@ msgstr ""
 msgid "Authentication"
 msgstr ""
 
-#: src/pages/Index/Settings/SystemSettings.tsx:115
+#: src/pages/Index/Settings/SystemSettings.tsx:117
 msgid "Barcodes"
 msgstr ""
 
@@ -9634,11 +9650,11 @@ msgstr ""
 #~ msgid "This panel is a placeholder."
 #~ msgstr "This panel is a placeholder."
 
-#: src/pages/Index/Settings/SystemSettings.tsx:132
+#: src/pages/Index/Settings/SystemSettings.tsx:134
 msgid "Display"
 msgstr ""
 
-#: src/pages/Index/Settings/SystemSettings.tsx:161
+#: src/pages/Index/Settings/SystemSettings.tsx:163
 #: src/pages/Index/Settings/UserSettings.tsx:124
 msgid "The settings below are specific to each available notification method"
 msgstr ""
@@ -9647,15 +9663,15 @@ msgstr ""
 #~ msgid "Labels"
 #~ msgstr "Labels"
 
-#: src/pages/Index/Settings/SystemSettings.tsx:246
+#: src/pages/Index/Settings/SystemSettings.tsx:247
 msgid "Part Creation"
 msgstr ""
 
-#: src/pages/Index/Settings/SystemSettings.tsx:287
+#: src/pages/Index/Settings/SystemSettings.tsx:290
 msgid "Stock Expiry"
 msgstr ""
 
-#: src/pages/Index/Settings/SystemSettings.tsx:296
+#: src/pages/Index/Settings/SystemSettings.tsx:299
 msgid "Part Stocktake"
 msgstr ""
 
@@ -9669,7 +9685,7 @@ msgstr ""
 #~ msgid "Switch to User Setting"
 #~ msgstr "Switch to User Setting"
 
-#: src/pages/Index/Settings/SystemSettings.tsx:337
+#: src/pages/Index/Settings/SystemSettings.tsx:342
 msgid "External Build Orders"
 msgstr ""
 
@@ -9798,7 +9814,7 @@ msgid "Incomplete Outputs"
 msgstr ""
 
 #: src/pages/build/BuildDetail.tsx:305
-#: src/pages/build/BuildOrderDetailsPanel.tsx:138
+#: src/pages/build/BuildOrderDetailsPanel.tsx:139
 msgid "Completed Outputs"
 msgstr ""
 
@@ -9974,7 +9990,7 @@ msgid "Cancel order"
 msgstr ""
 
 #: src/pages/build/BuildDetail.tsx:544
-#: src/pages/build/BuildOrderDetailsPanel.tsx:91
+#: src/pages/build/BuildOrderDetailsPanel.tsx:92
 #: src/pages/stock/StockLocationDetailsPanel.tsx:99
 #: src/tables/build/BuildOrderFilters.tsx:78
 #: src/tables/build/BuildOrderTable.tsx:112
@@ -10032,58 +10048,58 @@ msgstr ""
 msgid "Parametric View"
 msgstr ""
 
-#: src/pages/build/BuildOrderDetailsPanel.tsx:68
-#: src/pages/company/SupplierPartDetailsPanel.tsx:58
+#: src/pages/build/BuildOrderDetailsPanel.tsx:69
+#: src/pages/company/SupplierPartDetailsPanel.tsx:59
 #: src/tables/build/BuildOrderTable.tsx:72
 #: src/tables/part/RelatedPartTable.tsx:78
 msgid "Part Description"
 msgstr ""
 
-#: src/pages/build/BuildOrderDetailsPanel.tsx:81
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:79
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:79
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:79
-#: src/pages/stock/StockDetailsPanel.tsx:111
-#: src/pages/stock/TransferOrderDetailsPanel.tsx:57
+#: src/pages/build/BuildOrderDetailsPanel.tsx:82
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:80
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:80
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:80
+#: src/pages/stock/StockDetailsPanel.tsx:112
+#: src/pages/stock/TransferOrderDetailsPanel.tsx:58
 msgid "Custom Status"
 msgstr ""
 
-#: src/pages/build/BuildOrderDetailsPanel.tsx:112
+#: src/pages/build/BuildOrderDetailsPanel.tsx:113
 msgid "Parent Build"
 msgstr ""
 
-#: src/pages/build/BuildOrderDetailsPanel.tsx:123
+#: src/pages/build/BuildOrderDetailsPanel.tsx:124
 msgid "Build Quantity"
 msgstr ""
 
-#: src/pages/build/BuildOrderDetailsPanel.tsx:129
-#: src/pages/part/PartDetailsPanel.tsx:236
+#: src/pages/build/BuildOrderDetailsPanel.tsx:130
+#: src/pages/part/PartDetailsPanel.tsx:237
 #: src/tables/bom/BomTable.tsx:495
 #: src/tables/bom/BomTable.tsx:558
 msgid "Can Build"
 msgstr ""
 
-#: src/pages/build/BuildOrderDetailsPanel.tsx:186
+#: src/pages/build/BuildOrderDetailsPanel.tsx:187
 msgid "Any location"
 msgstr ""
 
-#: src/pages/build/BuildOrderDetailsPanel.tsx:197
-#: src/pages/stock/TransferOrderDetailsPanel.tsx:39
+#: src/pages/build/BuildOrderDetailsPanel.tsx:198
+#: src/pages/stock/TransferOrderDetailsPanel.tsx:40
 #: src/tables/stock/TransferOrderTable.tsx:53
 msgid "Destination Location"
 msgstr ""
 
-#: src/pages/build/BuildOrderDetailsPanel.tsx:213
-#: src/pages/stock/StockDetailsPanel.tsx:375
+#: src/pages/build/BuildOrderDetailsPanel.tsx:222
+#: src/pages/stock/StockDetailsPanel.tsx:376
 #: src/tables/general/AuditLogTable.tsx:81
 #: src/tables/general/AuditLogTable.tsx:602
 #: src/tables/settings/ApiTokenTable.tsx:124
 #: src/tables/settings/PendingTasksTable.tsx:41
-#: src/tables/stock/StockItemTable.tsx:194
+#: src/tables/stock/StockItemTable.tsx:173
 msgid "Created"
 msgstr ""
 
-#: src/pages/build/BuildOrderDetailsPanel.tsx:237
+#: src/pages/build/BuildOrderDetailsPanel.tsx:246
 #: src/tables/build/BuildOrderTable.tsx:82
 #: src/tables/part/PartSalesOrdersTable.tsx:98
 #: src/tables/sales/SalesOrderLineItemTable.tsx:435
@@ -10136,29 +10152,35 @@ msgstr ""
 msgid "This company is inactive"
 msgstr ""
 
-#: src/pages/company/CompanyDetailsPanel.tsx:43
+#: src/pages/company/CompanyDetailsPanel.tsx:45
+#: src/pages/company/ManufacturerPartDetailsPanel.tsx:83
+#: src/pages/company/SupplierPartDetailsPanel.tsx:68
+msgid "External Link"
+msgstr ""
+
+#: src/pages/company/CompanyDetailsPanel.tsx:53
 msgid "Phone Number"
 msgstr ""
 
-#: src/pages/company/CompanyDetailsPanel.tsx:50
+#: src/pages/company/CompanyDetailsPanel.tsx:60
 msgid "Email Address"
 msgstr ""
 
-#: src/pages/company/CompanyDetailsPanel.tsx:57
+#: src/pages/company/CompanyDetailsPanel.tsx:67
 msgid "Tax ID"
 msgstr ""
 
-#: src/pages/company/CompanyDetailsPanel.tsx:67
+#: src/pages/company/CompanyDetailsPanel.tsx:77
 msgid "Default Currency"
 msgstr ""
 
-#: src/pages/company/CompanyDetailsPanel.tsx:84
+#: src/pages/company/CompanyDetailsPanel.tsx:94
 #: src/pages/company/CustomerDetail.tsx:8
 #: src/pages/part/pricing/SaleHistoryPanel.tsx:32
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:61
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:61
-#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:66
-#: src/pages/stock/StockDetailsPanel.tsx:324
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:62
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:62
+#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:67
+#: src/pages/stock/StockDetailsPanel.tsx:325
 #: src/tables/company/CompanyTable.tsx:110
 #: src/tables/company/CompanyTable.tsx:171
 #: src/tables/general/AuditLogTable.tsx:312
@@ -10171,7 +10193,7 @@ msgstr ""
 msgid "Customer"
 msgstr ""
 
-#: src/pages/company/CompanyDetailsPanel.tsx:90
+#: src/pages/company/CompanyDetailsPanel.tsx:100
 #: src/tables/company/CompanyTable.tsx:119
 #: src/tables/company/CompanyTable.tsx:176
 msgid "Internal"
@@ -10182,7 +10204,7 @@ msgid "Manufacturer Part Details"
 msgstr ""
 
 #: src/pages/company/ManufacturerPartDetail.tsx:76
-#: src/pages/company/SupplierPartDetail.tsx:83
+#: src/pages/company/SupplierPartDetail.tsx:90
 #: src/pages/purchasing/PurchaseOrderDetail.tsx:188
 msgid "Received Stock"
 msgstr ""
@@ -10212,84 +10234,130 @@ msgstr ""
 #~ msgid "ManufacturerPart"
 #~ msgstr "ManufacturerPart"
 
-#: src/pages/company/ManufacturerPartDetailsPanel.tsx:31
-#: src/pages/company/SupplierPartDetailsPanel.tsx:43
+#: src/pages/company/ManufacturerPartDetailsPanel.tsx:32
+#: src/pages/company/SupplierPartDetailsPanel.tsx:44
 msgid "Internal Part"
 msgstr ""
 
-#: src/pages/company/ManufacturerPartDetailsPanel.tsx:65
+#: src/pages/company/ManufacturerPartDetailsPanel.tsx:66
 msgid "Manufacturer Part Number"
 msgstr ""
 
-#: src/pages/company/ManufacturerPartDetailsPanel.tsx:82
-#: src/pages/company/SupplierPartDetailsPanel.tsx:67
-msgid "External Link"
-msgstr ""
-
-#: src/pages/company/ManufacturerPartDetailsPanel.tsx:98
+#: src/pages/company/ManufacturerPartDetailsPanel.tsx:99
 msgid "Manufacturer Details"
 msgstr ""
 
-#: src/pages/company/ManufacturerPartDetailsPanel.tsx:112
-#: src/pages/company/SupplierPartDetailsPanel.tsx:207
+#: src/pages/company/ManufacturerPartDetailsPanel.tsx:119
+#: src/pages/company/SupplierPartDetailsPanel.tsx:214
 #: src/pages/part/PartDetail.tsx:295
 msgid "Part Details"
 msgstr ""
 
-#: src/pages/company/SupplierPartDetail.tsx:71
+#: src/pages/company/SupplierPartDetail.tsx:78
 msgid "Supplier Part Details"
 msgstr ""
 
-#: src/pages/company/SupplierPartDetail.tsx:110
+#: src/pages/company/SupplierPartDetail.tsx:117
 #: src/pages/part/PartPricingPanel.tsx:113
 #: src/pages/part/pricing/PricingOverviewPanel.tsx:248
 #: src/tables/purchasing/SupplierPriceBreakTable.tsx:160
 msgid "Supplier Pricing"
 msgstr ""
 
-#: src/pages/company/SupplierPartDetail.tsx:134
+#: src/pages/company/SupplierPartDetail.tsx:158
+msgid "Updating supplier part from supplier"
+msgstr ""
+
+#: src/pages/company/SupplierPartDetail.tsx:159
+#: src/pages/company/SupplierPartDetail.tsx:192
+msgid "Supplier part updated"
+msgstr ""
+
+#: src/pages/company/SupplierPartDetail.tsx:160
+#: src/pages/company/SupplierPartDetail.tsx:193
+msgid "Supplier part could not be updated"
+msgstr ""
+
+#: src/pages/company/SupplierPartDetail.tsx:161
+msgid "Could not check the update status"
+msgstr ""
+
+#: src/pages/company/SupplierPartDetail.tsx:195
+msgid "Data was updated from the supplier"
+msgstr ""
+
+#: src/pages/company/SupplierPartDetail.tsx:196
+msgid "Check the server log for details"
+msgstr ""
+
+#: src/pages/company/SupplierPartDetail.tsx:206
+msgid "Update failed"
+msgstr ""
+
+#: src/pages/company/SupplierPartDetail.tsx:217
 msgid "Supplier Part Actions"
 msgstr ""
 
-#: src/pages/company/SupplierPartDetail.tsx:158
-#: src/tables/purchasing/SupplierPartTable.tsx:322
+#: src/pages/company/SupplierPartDetail.tsx:228
+#: src/pages/company/SupplierPartDetail.tsx:278
+msgid "Update Availability"
+msgstr ""
+
+#: src/pages/company/SupplierPartDetail.tsx:229
+msgid "Manually record the quantity available from the supplier"
+msgstr ""
+
+#: src/pages/company/SupplierPartDetail.tsx:239
+msgid "Update from Supplier"
+msgstr ""
+
+#: src/pages/company/SupplierPartDetail.tsx:240
+msgid "Fetch the latest stock and pricing data from the supplier"
+msgstr ""
+
+#: src/pages/company/SupplierPartDetail.tsx:269
+#: src/tables/purchasing/SupplierPartTable.tsx:325
 msgid "Edit Supplier Part"
 msgstr ""
 
-#: src/pages/company/SupplierPartDetail.tsx:166
-#: src/tables/purchasing/SupplierPartTable.tsx:351
+#: src/pages/company/SupplierPartDetail.tsx:282
+msgid "Availability updated"
+msgstr ""
+
+#: src/pages/company/SupplierPartDetail.tsx:289
+#: src/tables/purchasing/SupplierPartTable.tsx:354
 msgid "Delete Supplier Part"
 msgstr ""
 
-#: src/pages/company/SupplierPartDetail.tsx:178
-#: src/tables/purchasing/SupplierPartTable.tsx:237
-#: src/tables/purchasing/SupplierPartTable.tsx:335
+#: src/pages/company/SupplierPartDetail.tsx:301
+#: src/tables/purchasing/SupplierPartTable.tsx:240
+#: src/tables/purchasing/SupplierPartTable.tsx:338
 msgid "Add Supplier Part"
 msgstr ""
 
-#: src/pages/company/SupplierPartDetail.tsx:204
+#: src/pages/company/SupplierPartDetail.tsx:327
 msgid "This supplier part is inactive"
 msgstr ""
 
-#: src/pages/company/SupplierPartDetail.tsx:210
+#: src/pages/company/SupplierPartDetail.tsx:333
 msgid "Quantity of this supplier part in stock"
 msgstr ""
 
-#: src/pages/company/SupplierPartDetail.tsx:220
+#: src/pages/company/SupplierPartDetail.tsx:343
 #: src/pages/part/PartDetail.tsx:554
 msgid "No Stock"
 msgstr ""
 
-#: src/pages/company/SupplierPartDetail.tsx:221
+#: src/pages/company/SupplierPartDetail.tsx:344
 msgid "There is no stock available for this supplier part"
 msgstr ""
 
-#: src/pages/company/SupplierPartDetail.tsx:228
+#: src/pages/company/SupplierPartDetail.tsx:351
 #: src/pages/part/PartDetail.tsx:576
 msgid "Quantity on order from outstanding purchase orders"
 msgstr ""
 
-#: src/pages/company/SupplierPartDetailsPanel.tsx:133
+#: src/pages/company/SupplierPartDetailsPanel.tsx:134
 #: src/tables/part/PartPurchaseOrdersTable.tsx:82
 #: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:203
 #: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:244
@@ -10297,27 +10365,28 @@ msgstr ""
 msgid "Pack Quantity"
 msgstr ""
 
-#: src/pages/company/SupplierPartDetailsPanel.tsx:158
-#: src/tables/purchasing/SupplierPartTable.tsx:220
+#: src/pages/company/SupplierPartDetailsPanel.tsx:159
+#: src/tables/purchasing/SupplierPartTable.tsx:223
 msgid "Lead Time"
 msgstr ""
 
 #. placeholder {0}: data.lead_time_days
 #. placeholder {0}: record.lead_time_days
-#: src/pages/company/SupplierPartDetailsPanel.tsx:159
-#: src/tables/purchasing/SupplierPartTable.tsx:226
+#: src/pages/company/SupplierPartDetailsPanel.tsx:160
+#: src/tables/purchasing/SupplierPartTable.tsx:229
 msgid "{0} days"
 msgstr ""
 
-#: src/pages/company/SupplierPartDetailsPanel.tsx:166
+#: src/pages/company/SupplierPartDetailsPanel.tsx:167
+#: src/tables/purchasing/SupplierPartTable.tsx:214
 msgid "Supplier Availability"
 msgstr ""
 
-#: src/pages/company/SupplierPartDetailsPanel.tsx:174
+#: src/pages/company/SupplierPartDetailsPanel.tsx:175
 msgid "Availability Updated"
 msgstr ""
 
-#: src/pages/company/SupplierPartDetailsPanel.tsx:193
+#: src/pages/company/SupplierPartDetailsPanel.tsx:194
 msgid "Availability"
 msgstr ""
 
@@ -10590,7 +10659,7 @@ msgstr ""
 
 #: src/pages/part/PartDetail.tsx:738
 #: src/tables/bom/BomTable.tsx:807
-#: src/tables/part/PartTable.tsx:255
+#: src/tables/part/PartTable.tsx:256
 msgid "Part Actions"
 msgstr ""
 
@@ -10610,28 +10679,28 @@ msgstr ""
 #~ msgid "Transfer part stock"
 #~ msgstr "Transfer part stock"
 
-#: src/pages/part/PartDetailsPanel.tsx:91
+#: src/pages/part/PartDetailsPanel.tsx:92
 msgid "Variant of"
 msgstr ""
 
-#: src/pages/part/PartDetailsPanel.tsx:99
+#: src/pages/part/PartDetailsPanel.tsx:100
 msgid "Revision of"
 msgstr ""
 
-#: src/pages/part/PartDetailsPanel.tsx:135
+#: src/pages/part/PartDetailsPanel.tsx:136
 msgid "Category Default Location"
 msgstr ""
 
-#: src/pages/part/PartDetailsPanel.tsx:146
+#: src/pages/part/PartDetailsPanel.tsx:147
 msgid "Units"
 msgstr ""
 
-#: src/pages/part/PartDetailsPanel.tsx:153
+#: src/pages/part/PartDetailsPanel.tsx:154
 #: src/tables/settings/PendingTasksTable.tsx:51
 msgid "Keywords"
 msgstr ""
 
-#: src/pages/part/PartDetailsPanel.tsx:180
+#: src/pages/part/PartDetailsPanel.tsx:181
 #: src/tables/bom/BomTable.tsx:596
 #: src/tables/build/BuildLineTable.tsx:374
 #: src/tables/part/PartTableFilters.tsx:143
@@ -10640,84 +10709,88 @@ msgstr ""
 msgid "Available Stock"
 msgstr ""
 
-#: src/pages/part/PartDetailsPanel.tsx:193
+#: src/pages/part/PartDetailsPanel.tsx:194
 msgid "Required for Orders"
 msgstr ""
 
-#: src/pages/part/PartDetailsPanel.tsx:204
+#: src/pages/part/PartDetailsPanel.tsx:205
 msgid "Allocated to Build Orders"
 msgstr ""
 
-#: src/pages/part/PartDetailsPanel.tsx:216
+#: src/pages/part/PartDetailsPanel.tsx:217
 msgid "Allocated to Sales Orders"
 msgstr ""
 
-#: src/pages/part/PartDetailsPanel.tsx:243
+#: src/pages/part/PartDetailsPanel.tsx:244
 msgid "Minimum Stock"
 msgstr ""
 
-#: src/pages/part/PartDetailsPanel.tsx:250
+#: src/pages/part/PartDetailsPanel.tsx:251
 msgid "Maximum Stock"
 msgstr ""
 
-#: src/pages/part/PartDetailsPanel.tsx:257
+#: src/pages/part/PartDetailsPanel.tsx:258
 #: src/tables/bom/UsedInTable.tsx:97
 #: src/tables/part/PartTableFilters.tsx:19
 #: src/tables/settings/SelectionListDrawer.tsx:174
 msgid "Locked"
 msgstr ""
 
-#: src/pages/part/PartDetailsPanel.tsx:262
+#: src/pages/part/PartDetailsPanel.tsx:263
 msgid "Template Part"
 msgstr ""
 
-#: src/pages/part/PartDetailsPanel.tsx:264
+#: src/pages/part/PartDetailsPanel.tsx:265
 #: src/tables/bom/BomTable.tsx:586
 msgid "Assembled Part"
 msgstr ""
 
-#: src/pages/part/PartDetailsPanel.tsx:265
+#: src/pages/part/PartDetailsPanel.tsx:266
 msgid "Component Part"
 msgstr ""
 
-#: src/pages/part/PartDetailsPanel.tsx:269
+#: src/pages/part/PartDetailsPanel.tsx:270
 #: src/tables/bom/BomTable.tsx:571
 msgid "Testable Part"
 msgstr ""
 
-#: src/pages/part/PartDetailsPanel.tsx:272
+#: src/pages/part/PartDetailsPanel.tsx:273
 #: src/tables/bom/BomTable.tsx:576
 msgid "Trackable Part"
 msgstr ""
 
-#: src/pages/part/PartDetailsPanel.tsx:273
-msgid "Purchaseable Part"
-msgstr ""
-
-#: src/pages/part/PartDetailsPanel.tsx:278
-msgid "Saleable Part"
+#: src/pages/part/PartDetailsPanel.tsx:277
+msgid "Serial Numbers Required"
 msgstr ""
 
 #: src/pages/part/PartDetailsPanel.tsx:281
+msgid "Purchaseable Part"
+msgstr ""
+
+#: src/pages/part/PartDetailsPanel.tsx:286
+msgid "Saleable Part"
+msgstr ""
+
+#: src/pages/part/PartDetailsPanel.tsx:289
 msgid "Consumable Part"
 msgstr ""
 
-#: src/pages/part/PartDetailsPanel.tsx:309
+#: src/pages/part/PartDetailsPanel.tsx:317
 msgid "Default Expiry"
 msgstr ""
 
-#: src/pages/part/PartDetailsPanel.tsx:313
+#: src/pages/part/PartDetailsPanel.tsx:321
 msgid "days"
 msgstr ""
 
-#: src/pages/part/PartDetailsPanel.tsx:321
+#: src/pages/part/PartDetailsPanel.tsx:329
 #: src/pages/part/pricing/BomPricingPanel.tsx:84
 #: src/pages/part/pricing/VariantPricingPanel.tsx:98
 #: src/tables/part/PartTable.tsx:89
 msgid "Price Range"
 msgstr ""
 
-#: src/pages/part/PartDetailsPanel.tsx:330
+#: src/pages/part/PartDetailsPanel.tsx:338
 msgid "Latest Serial Number"
 msgstr ""
 
@@ -10814,8 +10887,8 @@ msgstr ""
 
 #: src/pages/part/PartStockHistoryDetail.tsx:131
 #: src/pages/part/PartStockHistoryDetail.tsx:244
-#: src/pages/stock/StockDetailsPanel.tsx:352
-#: src/tables/stock/StockItemTable.tsx:172
+#: src/pages/stock/StockDetailsPanel.tsx:353
+#: src/tables/stock/StockItemTable.tsx:151
 msgid "Stock Value"
 msgstr ""
 
@@ -11080,14 +11153,14 @@ msgid "Purchase Pricing"
 msgstr ""
 
 #: src/pages/part/pricing/PricingOverviewPanel.tsx:297
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:249
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:235
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:235
-#: src/pages/stock/StockDetailsPanel.tsx:382
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:250
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:236
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:236
+#: src/pages/stock/StockDetailsPanel.tsx:383
 #: src/tables/general/ParameterTable.tsx:102
 #: src/tables/general/ParametricDataTable.tsx:100
 #: src/tables/settings/TemplateTable.tsx:269
-#: src/tables/stock/StockItemTable.tsx:200
+#: src/tables/stock/StockItemTable.tsx:179
 msgid "Last Updated"
 msgstr ""
 
@@ -11181,17 +11254,17 @@ msgstr ""
 
 #: src/pages/purchasing/PurchaseOrderDetail.tsx:142
 #: src/pages/purchasing/PurchaseOrderDetail.tsx:154
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:292
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:299
 #: src/pages/sales/ReturnOrderDetail.tsx:106
 #: src/pages/sales/ReturnOrderDetail.tsx:115
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:92
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:278
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:93
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:285
 #: src/pages/sales/SalesOrderDetail.tsx:144
 #: src/pages/sales/SalesOrderDetail.tsx:156
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:278
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:285
 #: src/pages/stock/TransferOrderDetail.tsx:102
-#: src/pages/stock/TransferOrderDetailsPanel.tsx:76
-#: src/pages/stock/TransferOrderDetailsPanel.tsx:182
+#: src/pages/stock/TransferOrderDetailsPanel.tsx:77
+#: src/pages/stock/TransferOrderDetailsPanel.tsx:189
 msgid "Line Items"
 msgstr ""
 
@@ -11236,59 +11309,59 @@ msgstr ""
 msgid "Order Actions"
 msgstr ""
 
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:52
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:53
 msgid "Supplier Reference"
 msgstr ""
 
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:93
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:99
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:93
-#: src/pages/stock/TransferOrderDetailsPanel.tsx:83
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:94
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:100
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:94
+#: src/pages/stock/TransferOrderDetailsPanel.tsx:84
 msgid "Completed Line Items"
 msgstr ""
 
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:102
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:103
 #: src/tables/purchasing/PurchaseOrderLineItemTable.tsx:289
 msgid "Destination"
 msgstr ""
 
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:113
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:114
 msgid "Receiving Company"
 msgstr ""
 
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:120
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:121
 msgid "Delivery Address"
 msgstr ""
 
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:127
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:140
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:142
-#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:125
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:128
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:141
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:143
+#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:126
 msgid "Not specified"
 msgstr ""
 
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:133
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:106
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:110
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:134
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:107
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:111
 msgid "Order Currency"
 msgstr ""
 
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:168
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:154
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:156
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:169
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:155
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:157
 msgid "Contact Email"
 msgstr ""
 
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:176
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:162
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:164
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:177
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:163
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:165
 msgid "Contact Phone"
 msgstr ""
 
-#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:217
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:204
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:205
-#: src/pages/stock/TransferOrderDetailsPanel.tsx:127
+#: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:218
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:205
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:206
+#: src/pages/stock/TransferOrderDetailsPanel.tsx:128
 msgid "Issue Date"
 msgstr ""
 
@@ -11322,14 +11395,14 @@ msgstr ""
 #~ msgid "Order canceled"
 #~ msgstr "Order canceled"
 
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:52
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:52
-#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:86
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:53
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:53
+#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:87
 #: src/tables/sales/SalesOrderTable.tsx:95
 msgid "Customer Reference"
 msgstr ""
 
-#: src/pages/sales/ReturnOrderDetailsPanel.tsx:134
+#: src/pages/sales/ReturnOrderDetailsPanel.tsx:135
 msgid "Return Address"
 msgstr ""
 
@@ -11380,16 +11453,16 @@ msgstr ""
 msgid "Ship Order"
 msgstr ""
 
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:102
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:103
 msgid "Completed Shipments"
 msgstr ""
 
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:136
-#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:119
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:137
+#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:120
 msgid "Shipping Address"
 msgstr ""
 
-#: src/pages/sales/SalesOrderDetailsPanel.tsx:281
+#: src/pages/sales/SalesOrderDetailsPanel.tsx:288
 #: src/pages/sales/SalesOrderShipmentDetail.tsx:165
 #: src/tables/sales/SalesOrderShipmentTable.tsx:176
 #: src/tables/sales/SalesOrderShipmentTable.tsx:307
@@ -11482,32 +11555,32 @@ msgstr ""
 msgid "Mark shipment as unchecked"
 msgstr ""
 
-#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:94
+#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:95
 #: src/tables/sales/SalesOrderShipmentTable.tsx:149
 msgid "Shipment Reference"
 msgstr ""
 
-#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:100
+#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:101
 msgid "Tracking Number"
 msgstr ""
 
-#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:108
+#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:109
 msgid "Invoice Number"
 msgstr ""
 
-#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:143
+#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:144
 msgid "Allocated Items"
 msgstr ""
 
-#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:148
+#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:149
 msgid "Checked By"
 msgstr ""
 
-#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:154
+#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:155
 msgid "Not checked"
 msgstr ""
 
-#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:168
+#: src/pages/sales/SalesOrderShipmentDetailsPanel.tsx:169
 #: src/tables/sales/SalesOrderShipmentTable.tsx:196
 msgid "Delivery Date"
 msgstr ""
@@ -11789,7 +11862,7 @@ msgid "Batch code of this stock item"
 msgstr ""
 
 #: src/pages/stock/StockDetail.tsx:721
-#: src/tables/stock/StockItemTable.tsx:313
+#: src/tables/stock/StockItemTableFilters.tsx:120
 msgid "Stale"
 msgstr ""
 
@@ -11798,7 +11871,7 @@ msgid "This stock item is approaching its expiry date"
 msgstr ""
 
 #: src/pages/stock/StockDetail.tsx:728
-#: src/tables/stock/StockItemTable.tsx:307
+#: src/tables/stock/StockItemTableFilters.tsx:114
 msgid "Expired"
 msgstr ""
 
@@ -11846,48 +11919,48 @@ msgstr ""
 #~ msgid "Assign to a customer"
 #~ msgstr "Assign to a customer"
 
-#: src/pages/stock/StockDetailsPanel.tsx:82
+#: src/pages/stock/StockDetailsPanel.tsx:83
 msgid "Base Part"
 msgstr ""
 
-#: src/pages/stock/StockDetailsPanel.tsx:141
+#: src/pages/stock/StockDetailsPanel.tsx:142
 msgid "Previous serial number"
 msgstr ""
 
-#: src/pages/stock/StockDetailsPanel.tsx:163
+#: src/pages/stock/StockDetailsPanel.tsx:164
 msgid "Find serial number"
 msgstr ""
 
-#: src/pages/stock/StockDetailsPanel.tsx:169
+#: src/pages/stock/StockDetailsPanel.tsx:170
 msgid "Next serial number"
 msgstr ""
 
-#: src/pages/stock/StockDetailsPanel.tsx:209
+#: src/pages/stock/StockDetailsPanel.tsx:210
 msgid "Allocated to Orders"
 msgstr ""
 
-#: src/pages/stock/StockDetailsPanel.tsx:246
+#: src/pages/stock/StockDetailsPanel.tsx:247
 msgid "Owner (from location)"
 msgstr ""
 
-#: src/pages/stock/StockDetailsPanel.tsx:262
+#: src/pages/stock/StockDetailsPanel.tsx:263
 msgid "Installed In"
 msgstr ""
 
-#: src/pages/stock/StockDetailsPanel.tsx:281
+#: src/pages/stock/StockDetailsPanel.tsx:282
 msgid "Parent Item"
 msgstr ""
 
-#: src/pages/stock/StockDetailsPanel.tsx:284
+#: src/pages/stock/StockDetailsPanel.tsx:285
 msgid "Parent stock item"
 msgstr ""
 
-#: src/pages/stock/StockDetailsPanel.tsx:289
-#: src/tables/stock/StockItemTable.tsx:107
+#: src/pages/stock/StockDetailsPanel.tsx:290
+#: src/tables/stock/StockItemTable.tsx:86
 msgid "Consumed By"
 msgstr ""
 
-#: src/pages/stock/StockDetailsPanel.tsx:388
+#: src/pages/stock/StockDetailsPanel.tsx:389
 msgid "Last Stocktake"
 msgstr ""
 
@@ -11900,7 +11973,7 @@ msgid "Owner (from parent location)"
 msgstr ""
 
 #: src/pages/stock/StockLocationDetailsPanel.tsx:104
-#: src/tables/stock/StockItemTable.tsx:359
+#: src/tables/stock/StockItemTableFilters.tsx:166
 #: src/tables/stock/StockLocationTable.tsx:61
 msgid "Exclude from Stock"
 msgstr ""
@@ -11940,7 +12013,7 @@ msgstr ""
 msgid "Complete Transfer Order"
 msgstr ""
 
-#: src/pages/stock/TransferOrderDetailsPanel.tsx:185
+#: src/pages/stock/TransferOrderDetailsPanel.tsx:192
 #: src/tables/stock/TransferOrderLineItemTable.tsx:197
 msgid "Transferred"
 msgstr ""
@@ -12128,7 +12201,7 @@ msgstr ""
 #: src/tables/bom/BomTable.tsx:581
 #: src/tables/purchasing/ManufacturerPartParametricTable.tsx:46
 #: src/tables/purchasing/ManufacturerPartTable.tsx:161
-#: src/tables/purchasing/SupplierPartTable.tsx:293
+#: src/tables/purchasing/SupplierPartTable.tsx:296
 msgid "Active Part"
 msgstr ""
 
@@ -12251,7 +12324,7 @@ msgid "Edit Substitutes"
 msgstr ""
 
 #: src/tables/bom/BomTable.tsx:816
-#: src/tables/part/PartTable.tsx:273
+#: src/tables/part/PartTable.tsx:274
 msgid "Order selected parts"
 msgstr ""
 
@@ -12283,7 +12356,7 @@ msgstr ""
 #: src/tables/build/BuildLineTable.tsx:270
 #: src/tables/part/PartBuildAllocationsTable.tsx:61
 #: src/tables/part/PartTableFilters.tsx:25
-#: src/tables/stock/StockItemTable.tsx:242
+#: src/tables/stock/StockItemTableFilters.tsx:49
 msgid "Assembly"
 msgstr ""
 
@@ -12454,7 +12527,7 @@ msgid "Testable"
 msgstr ""
 
 #: src/tables/build/BuildLineTable.tsx:280
-#: src/tables/stock/StockItemTable.tsx:297
+#: src/tables/stock/StockItemTableFilters.tsx:104
 msgid "Tracked"
 msgstr ""
 
@@ -12667,7 +12740,7 @@ msgstr ""
 
 #: src/tables/build/BuildOutputTable.tsx:499
 #: src/tables/part/PartTestResultTable.tsx:329
-#: src/tables/stock/StockItemTable.tsx:237
+#: src/tables/stock/StockItemTableFilters.tsx:44
 msgid "Filter by stock status"
 msgstr ""
 
@@ -12798,7 +12871,7 @@ msgstr ""
 msgid "Add contact"
 msgstr ""
 
-#: src/tables/general/AttachmentTable.tsx:122
+#: src/tables/general/AttachmentTable.tsx:104
 msgid "Uploading file {filename}"
 msgstr ""
 
@@ -12810,76 +12883,76 @@ msgstr ""
 #~ msgid "File {0} uploaded successfully"
 #~ msgstr "File {0} uploaded successfully"
 
-#: src/tables/general/AttachmentTable.tsx:213
-#: src/tables/general/AttachmentTable.tsx:227
+#: src/tables/general/AttachmentTable.tsx:164
+#: src/tables/general/AttachmentTable.tsx:178
 msgid "Uploading File"
 msgstr ""
 
-#: src/tables/general/AttachmentTable.tsx:238
+#: src/tables/general/AttachmentTable.tsx:189
 msgid "File Uploaded"
 msgstr ""
 
-#: src/tables/general/AttachmentTable.tsx:239
+#: src/tables/general/AttachmentTable.tsx:190
 msgid "File {name} uploaded successfully"
+msgstr ""
+
+#: src/tables/general/AttachmentTable.tsx:206
+msgid "File could not be uploaded"
 msgstr ""
 
 #: src/tables/general/AttachmentTable.tsx:254
 #~ msgid "Upload attachment"
 #~ msgstr "Upload attachment"
 
-#: src/tables/general/AttachmentTable.tsx:255
-msgid "File could not be uploaded"
-msgstr ""
-
-#: src/tables/general/AttachmentTable.tsx:315
+#: src/tables/general/AttachmentTable.tsx:266
 msgid "Upload Attachment"
 msgstr ""
 
-#: src/tables/general/AttachmentTable.tsx:325
+#: src/tables/general/AttachmentTable.tsx:276
 msgid "Edit Attachment"
 msgstr ""
 
-#: src/tables/general/AttachmentTable.tsx:339
+#: src/tables/general/AttachmentTable.tsx:290
 msgid "Delete Attachment"
 msgstr ""
 
-#: src/tables/general/AttachmentTable.tsx:349
+#: src/tables/general/AttachmentTable.tsx:300
 msgid "Is Link"
 msgstr ""
 
-#: src/tables/general/AttachmentTable.tsx:350
+#: src/tables/general/AttachmentTable.tsx:301
 msgid "Show link attachments"
 msgstr ""
 
-#: src/tables/general/AttachmentTable.tsx:354
+#: src/tables/general/AttachmentTable.tsx:305
 msgid "Is File"
 msgstr ""
 
-#: src/tables/general/AttachmentTable.tsx:355
+#: src/tables/general/AttachmentTable.tsx:306
 msgid "Show file attachments"
 msgstr ""
 
-#: src/tables/general/AttachmentTable.tsx:359
+#: src/tables/general/AttachmentTable.tsx:310
 msgid "Is Image"
 msgstr ""
 
-#: src/tables/general/AttachmentTable.tsx:360
+#: src/tables/general/AttachmentTable.tsx:311
 msgid "Show image attachments"
 msgstr ""
 
-#: src/tables/general/AttachmentTable.tsx:369
+#: src/tables/general/AttachmentTable.tsx:320
 msgid "Add attachment"
 msgstr ""
 
-#: src/tables/general/AttachmentTable.tsx:380
+#: src/tables/general/AttachmentTable.tsx:331
 msgid "Add external link"
 msgstr ""
 
-#: src/tables/general/AttachmentTable.tsx:452
+#: src/tables/general/AttachmentTable.tsx:403
 msgid "No attachments found"
 msgstr ""
 
-#: src/tables/general/AttachmentTable.tsx:491
+#: src/tables/general/AttachmentTable.tsx:442
 msgid "Drag attachment file here to upload"
 msgstr ""
 
@@ -13545,12 +13618,12 @@ msgstr ""
 msgid "Show completed line items"
 msgstr ""
 
-#: src/tables/part/PartTable.tsx:218
-#: src/tables/part/PartTable.tsx:261
+#: src/tables/part/PartTable.tsx:219
+#: src/tables/part/PartTable.tsx:262
 msgid "Set Category"
 msgstr ""
 
-#: src/tables/part/PartTable.tsx:263
+#: src/tables/part/PartTable.tsx:264
 msgid "Set category for selected parts"
 msgstr ""
 
@@ -13885,8 +13958,8 @@ msgid "Plugin is not installed"
 msgstr ""
 
 #: src/tables/plugin/PluginListTable.tsx:81
-#: src/tables/settings/ApiCallTable.tsx:157
-#: src/tables/settings/ApiCallTable.tsx:241
+#: src/tables/settings/ApiCallTable.tsx:158
+#: src/tables/settings/ApiCallTable.tsx:242
 #: src/tables/settings/ExportSessionTable.tsx:33
 msgid "Plugin"
 msgstr ""
@@ -14089,7 +14162,7 @@ msgid "Sample"
 msgstr ""
 
 #: src/tables/plugin/PluginListTable.tsx:451
-#: src/tables/stock/StockItemTable.tsx:281
+#: src/tables/stock/StockItemTableFilters.tsx:88
 msgid "Installed"
 msgstr ""
 
@@ -14180,10 +14253,6 @@ msgstr ""
 msgid "Base units"
 msgstr ""
 
-#: src/tables/purchasing/SupplierPartTable.tsx:193
-#~ msgid "Supplier part updated"
-#~ msgstr "Supplier part updated"
-
 #: src/tables/purchasing/SupplierPartTable.tsx:205
 #~ msgid "Supplier part deleted"
 #~ msgstr "Supplier part deleted"
@@ -14192,39 +14261,39 @@ msgstr ""
 #~ msgid "Are you sure you want to remove this supplier part?"
 #~ msgstr "Are you sure you want to remove this supplier part?"
 
-#: src/tables/purchasing/SupplierPartTable.tsx:260
+#: src/tables/purchasing/SupplierPartTable.tsx:263
 msgid "Add supplier part"
 msgstr ""
 
-#: src/tables/purchasing/SupplierPartTable.tsx:268
+#: src/tables/purchasing/SupplierPartTable.tsx:271
 msgid "Import supplier part"
 msgstr ""
 
-#: src/tables/purchasing/SupplierPartTable.tsx:284
+#: src/tables/purchasing/SupplierPartTable.tsx:287
 msgid "Show active supplier parts"
 msgstr ""
 
-#: src/tables/purchasing/SupplierPartTable.tsx:289
+#: src/tables/purchasing/SupplierPartTable.tsx:292
 msgid "Show primary supplier parts"
 msgstr ""
 
-#: src/tables/purchasing/SupplierPartTable.tsx:294
+#: src/tables/purchasing/SupplierPartTable.tsx:297
 msgid "Show active internal parts"
 msgstr ""
 
-#: src/tables/purchasing/SupplierPartTable.tsx:298
+#: src/tables/purchasing/SupplierPartTable.tsx:301
 msgid "Active Supplier"
 msgstr ""
 
-#: src/tables/purchasing/SupplierPartTable.tsx:299
+#: src/tables/purchasing/SupplierPartTable.tsx:302
 msgid "Show active suppliers"
 msgstr ""
 
-#: src/tables/purchasing/SupplierPartTable.tsx:304
+#: src/tables/purchasing/SupplierPartTable.tsx:307
 msgid "Show supplier parts with stock"
 msgstr ""
 
-#: src/tables/purchasing/SupplierPartTable.tsx:309
+#: src/tables/purchasing/SupplierPartTable.tsx:312
 msgid "Show supplier parts on order"
 msgstr ""
 
@@ -14443,73 +14512,77 @@ msgid "Blocked"
 msgstr ""
 
 #: src/tables/settings/ApiCallTable.tsx:49
-msgid "Configuration Error"
+msgid "Rate Limited"
 msgstr ""
 
 #: src/tables/settings/ApiCallTable.tsx:50
+msgid "Configuration Error"
+msgstr ""
+
+#: src/tables/settings/ApiCallTable.tsx:51
 msgid "Exception"
 msgstr ""
 
-#: src/tables/settings/ApiCallTable.tsx:140
+#: src/tables/settings/ApiCallTable.tsx:141
 msgid "Request"
 msgstr ""
 
-#: src/tables/settings/ApiCallTable.tsx:164
-#: src/tables/settings/ApiCallTable.tsx:279
+#: src/tables/settings/ApiCallTable.tsx:165
+#: src/tables/settings/ApiCallTable.tsx:280
 msgid "Duration"
 msgstr ""
 
-#: src/tables/settings/ApiCallTable.tsx:167
+#: src/tables/settings/ApiCallTable.tsx:168
 msgid "attempts"
 msgstr ""
 
-#: src/tables/settings/ApiCallTable.tsx:189
+#: src/tables/settings/ApiCallTable.tsx:190
 msgid "Request Headers"
 msgstr ""
 
-#: src/tables/settings/ApiCallTable.tsx:193
+#: src/tables/settings/ApiCallTable.tsx:194
 msgid "Request Content"
 msgstr ""
 
-#: src/tables/settings/ApiCallTable.tsx:197
+#: src/tables/settings/ApiCallTable.tsx:198
 msgid "Response Headers"
 msgstr ""
 
-#: src/tables/settings/ApiCallTable.tsx:201
+#: src/tables/settings/ApiCallTable.tsx:202
 msgid "Response Content"
 msgstr ""
 
-#: src/tables/settings/ApiCallTable.tsx:249
+#: src/tables/settings/ApiCallTable.tsx:250
 msgid "Key"
 msgstr ""
 
-#: src/tables/settings/ApiCallTable.tsx:294
+#: src/tables/settings/ApiCallTable.tsx:295
 #: src/tables/settings/FailedTasksTable.tsx:54
 msgid "Attempts"
 msgstr ""
 
-#: src/tables/settings/ApiCallTable.tsx:313
+#: src/tables/settings/ApiCallTable.tsx:314
 #: src/tables/settings/EmailTable.tsx:29
 msgid "Failed"
 msgstr ""
 
-#: src/tables/settings/ApiCallTable.tsx:314
+#: src/tables/settings/ApiCallTable.tsx:315
 msgid "Show failed calls"
 msgstr ""
 
-#: src/tables/settings/ApiCallTable.tsx:319
+#: src/tables/settings/ApiCallTable.tsx:320
 msgid "Filter by call status"
 msgstr ""
 
-#: src/tables/settings/ApiCallTable.tsx:328
+#: src/tables/settings/ApiCallTable.tsx:329
 msgid "Filter by HTTP method"
 msgstr ""
 
-#: src/tables/settings/ApiCallTable.tsx:340
+#: src/tables/settings/ApiCallTable.tsx:341
 msgid "Delete API Call"
 msgstr ""
 
-#: src/tables/settings/ApiCallTable.tsx:367
+#: src/tables/settings/ApiCallTable.tsx:368
 msgid "API Call"
 msgstr ""
 
@@ -15300,150 +15373,29 @@ msgstr ""
 msgid "Icon"
 msgstr ""
 
-#: src/tables/stock/StockItemTable.tsx:130
+#: src/tables/stock/StockItemTable.tsx:109
 msgid "Inherited from location"
 msgstr ""
 
-#: src/tables/stock/StockItemTable.tsx:213
+#: src/tables/stock/StockItemTable.tsx:192
 msgid "Stocktake Date"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:232
-msgid "Show stock for active parts"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:243
-msgid "Show stock for assembled parts"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:248
-msgid "Show items which have been allocated"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:253
-msgid "Show items which are available"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:257
-#: src/tables/stock/StockLocationTable.tsx:46
-msgid "Include Sublocations"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:258
-msgid "Include stock in sublocations"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:262
-msgid "Depleted"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:263
-msgid "Show depleted stock items"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:269
-msgid "Show items which are in production"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:277
-msgid "Show items which have been consumed by a build order"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:282
-msgid "Show stock items which are installed in other items"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:286
-msgid "Sent to Customer"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:287
-msgid "Show items which have been sent to a customer"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:298
-msgid "Show tracked items"
 msgstr ""
 
 #: src/tables/stock/StockItemTable.tsx:301
 #~ msgid "Show stock for assmebled parts"
 #~ msgstr "Show stock for assmebled parts"
 
-#: src/tables/stock/StockItemTable.tsx:302
-msgid "Has Purchase Price"
+#: src/tables/stock/StockItemTable.tsx:309
+msgid "Stock item created"
 msgstr ""
 
-#: src/tables/stock/StockItemTable.tsx:303
-msgid "Show items which have a purchase price"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:308
-msgid "Show items which have expired"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:314
-msgid "Show items which are stale"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:319
-msgid "Expired Before"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:320
-msgid "Show items which expired before this date"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:326
-msgid "Expired After"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:327
-msgid "Show items which expired after this date"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:337
-msgid "Stocktake Before"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:338
-msgid "Show items counted before this date"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:343
-msgid "Stocktake After"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:344
-msgid "Show items counted after this date"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:349
-msgid "Has Stocktake Date"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:350
-msgid "Show items which have a stocktake date"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:354
-msgid "External Location"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:355
-msgid "Show items in an external location"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:360
-msgid "Show items in a location excluded from stock calculations"
+#: src/tables/stock/StockItemTable.tsx:331
+msgid "Order items"
 msgstr ""
 
 #: src/tables/stock/StockItemTable.tsx:362
 #~ msgid "Include stock items for variant parts"
 #~ msgstr "Include stock items for variant parts"
-
-#: src/tables/stock/StockItemTable.tsx:365
-msgid "Show stock items with an assigned project code"
-msgstr ""
 
 #: src/tables/stock/StockItemTable.tsx:397
 #~ msgid "Serial Number LTE"
@@ -15452,14 +15404,6 @@ msgstr ""
 #: src/tables/stock/StockItemTable.tsx:403
 #~ msgid "Serial Number GTE"
 #~ msgstr "Serial Number GTE"
-
-#: src/tables/stock/StockItemTable.tsx:482
-msgid "Stock item created"
-msgstr ""
-
-#: src/tables/stock/StockItemTable.tsx:504
-msgid "Order items"
-msgstr ""
 
 #: src/tables/stock/StockItemTable.tsx:528
 #~ msgid "Delete stock items"
@@ -15508,6 +15452,135 @@ msgstr ""
 #: src/tables/stock/StockItemTable.tsx:662
 #~ msgid "Delete stock"
 #~ msgstr "Delete stock"
+
+#: src/tables/stock/StockItemTableFilters.tsx:39
+msgid "Show stock for active parts"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:50
+msgid "Show stock for assembled parts"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:55
+msgid "Show items which have been allocated"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:60
+msgid "Show items which are available"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:64
+#: src/tables/stock/StockLocationTable.tsx:46
+msgid "Include Sublocations"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:65
+msgid "Include stock in sublocations"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:69
+msgid "Depleted"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:70
+msgid "Show depleted stock items"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:76
+msgid "Show items which are in production"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:84
+msgid "Show items which have been consumed by a build order"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:89
+msgid "Show stock items which are installed in other items"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:93
+msgid "Sent to Customer"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:94
+msgid "Show items which have been sent to a customer"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:105
+msgid "Show tracked items"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:109
+msgid "Has Purchase Price"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:110
+msgid "Show items which have a purchase price"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:115
+msgid "Show items which have expired"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:121
+msgid "Show items which are stale"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:126
+msgid "Expired Before"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:127
+msgid "Show items which expired before this date"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:133
+msgid "Expired After"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:134
+msgid "Show items which expired after this date"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:144
+msgid "Stocktake Before"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:145
+msgid "Show items counted before this date"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:150
+msgid "Stocktake After"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:151
+msgid "Show items counted after this date"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:156
+msgid "Has Stocktake Date"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:157
+msgid "Show items which have a stocktake date"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:161
+msgid "External Location"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:162
+msgid "Show items in an external location"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:167
+msgid "Show items in a location excluded from stock calculations"
+msgstr ""
+
+#: src/tables/stock/StockItemTableFilters.tsx:172
+msgid "Show stock items with an assigned project code"
+msgstr ""
 
 #: src/tables/stock/StockItemTestResultTable.tsx:147
 msgid "Test"
