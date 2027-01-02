@@ -32,6 +32,20 @@ Plugin migrations should be generated against the same version of InvenTree that
 
 This mixin allows you to define [custom database models](../models.md) within your plugin. These models will be automatically registered with the InvenTree server, and will be available for use within your plugin code.
 
+### File Fields
+
+If a plugin model has any file fields, use the `InvenTreeSharedFileMixin` class, and list *every* file field on the model in `SHARED_FILE_FIELDS`. When an instance is deleted, or its file is replaced, the old file is deleted automatically - unless another instance of the same model is still using it.
+
+```python
+from django.db import models
+from generic.models.modelmixins import InvenTreeSharedFileMixin
+
+class MyCustomModel(InvenTreeSharedFileMixin, models.Model):
+    SHARED_FILE_FIELDS = ['document']
+
+    document = models.FileField(upload_to='my_plugin')
+```
+
 ### Model Permissions
 
 Some database operations within the InvenTree ecosystem may require custom permissions checks - to determine which actions a user can perform against a given model. As models defined by plugins are not part of the InvenTree [role system](../../concepts/permissions.md), you may need to implement a custom permission check method on your model class.

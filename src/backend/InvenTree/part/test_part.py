@@ -1,11 +1,16 @@
 """Tests for the Part model."""
 
 import os
+from io import BytesIO
 
 from django.conf import settings
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 from django.test import TestCase
+
+from PIL import Image
 
 import part.settings
 from common.models import NotificationEntry, NotificationMessage
@@ -271,6 +276,24 @@ class PartTest(TestCase):
         """Test that an image can be renamed."""
         img = rename_part_image(self.r1, 'hello.png')
         self.assertEqual(img, os.path.join('part_images', 'hello.png'))
+
+    def test_shared_image(self):
+        """An image is deleted (with its thumbnail) along with the last part using it."""
+        buffer = BytesIO()
+        Image.new('RGB', (8, 8)).save(buffer, format='PNG')
+        self.r1.image.save('shared.png', ContentFile(buffer.getvalue()))
+
+        self.r2.image = self.r1.image.name
+        self.r2.save()
+
+        files = [self.r1.image.name, self.r1.image.thumbnail.name]
+
+        for item, exists in [(self.r1, True), (self.r2, False)]:
+            with self.captureOnCommitCallbacks(execute=True):
+                Part.objects.filter(pk=item.pk).delete()
+
+            for file in files:
+                self.assertEqual(default_storage.exists(file), exists)
 
     def test_stock(self):
         """Test case where there is zero stock."""
