@@ -9,7 +9,7 @@ from unittest import mock
 from django.contrib.auth.models import User
 from django.core.files.base import ContentFile
 from django.db import connection
-from django.test import TransactionTestCase, skipUnlessDBFeature
+from django.test import TransactionTestCase, skipUnlessDBFeature, tag
 from django.urls import reverse
 
 import InvenTree.tasks
@@ -2479,6 +2479,119 @@ class ImportRowsTaskTest(ImporterMixin, InvenTreeAPITestCase):
         parameter = Parameter.objects.get(template=template, model_id=part.pk)
         self.assertEqual(parameter.data, '123')
         self.assertEqual(parameter.updated_by, self.user)
+
+
+class LargeImportTest(ImporterMixin, InvenTreeTestCase):
+    """Regression tests for importing a very large data file.
+
+    The data file simply updates the 'link' field of existing parts.
+    """
+
+    DATA_FILE = 'part_links_large.csv'
+
+    # ID of the first part in the data file
+    FIRST_ID = 1_000_001
+
+    # Upper limit on the number of database queries required to import each row
+    MAX_QUERIES_PER_ROW = 20
+
+    def helper_import(self, n_rows: int):
+        """Import the first n_rows of the data file, and check the results.
+
+        Returns:
+            The list of database queries executed by the background task
+        """
+        from common.models import DataOutput
+        from importer.tasks import import_rows
+        from part.models import Part
+
+        lines = self.helper_file(self.DATA_FILE).read().splitlines()
+        data = '\n'.join(lines[: n_rows + 1])
+        expected = dict(line.split(',') for line in lines[1 : n_rows + 1])
+        self.assertEqual(len(expected), n_rows)
+
+        Part.objects.bulk_create([
+            Part(
+                pk=self.FIRST_ID + idx,
+                name=f'Large import {idx}',
+                description='Large import test',
+                tree_id=self.FIRST_ID + idx,
+                level=0,
+                lft=1,
+                rght=2,
+            )
+            for idx in range(n_rows)
+        ])
+
+        session = DataImportSession.objects.create(
+            data_file=ContentFile(data, self.DATA_FILE),
+            model_type='part',
+            user=self.user,
+            update_records=True,
+        )
+        session.import_data()
+        self.assertEqual(session.rows.filter(valid=True).count(), n_rows)
+
+        row_ids = list(session.rows.order_by('row_index').values_list('pk', flat=True))
+        output = DataOutput.objects.create(user=self.user, total=n_rows)
+
+        # Note: Django only retains a limited number of queries (see queries_limit),
+        # so the queries are counted with a wrapper, rather than CaptureQueriesContext
+        queries = []
+
+        def record_query(execute, sql, params, many, context):
+            queries.append(sql)
+            return execute(sql, params, many, context)
+
+        with connection.execute_wrapper(record_query):
+            import_rows(session.pk, row_ids, output.pk, self.user.pk)
+
+        output.refresh_from_db()
+        self.assertTrue(output.complete, output.errors)
+        self.assertEqual(output.progress, n_rows)
+
+        session.refresh_from_db()
+        self.assertEqual(session.status, DataImportStatusCode.COMPLETE.value)
+        self.assertEqual(session.completed_row_count_history, n_rows)
+
+        # Every part has been updated with the matching link
+        links = Part.objects.filter(pk__gte=self.FIRST_ID).values_list('pk', 'link')
+        self.assertEqual({str(pk): link for pk, link in links}, expected)
+
+        return queries
+
+    def helper_check_queries(self, queries: list, n_rows: int):
+        """Check that the number of database queries is acceptable."""
+        self.assertLess(len(queries), n_rows * self.MAX_QUERIES_PER_ROW)
+
+        # Data which is common to every row must not be fetched again for each row
+        for table in ['plugin_pluginconfig', 'importer_dataimportsession']:
+            n = len([q for q in queries if f'FROM "{table}"' in q.replace('`', '"')])
+            self.assertLess(n, 10, f'{n} queries against {table}')
+
+    def test_data_file(self):
+        """The data file contains the maximum number of rows, and can be loaded."""
+        from importer.operations import load_data_file
+        from importer.validators import IMPORTER_MAX_ROWS
+
+        dataset = load_data_file(self.helper_file(self.DATA_FILE))
+
+        self.assertEqual(dataset.headers, ['id', 'link'])
+        self.assertEqual(len(dataset), IMPORTER_MAX_ROWS)
+
+    def test_query_count(self):
+        """The number of queries per row is limited (using part of the data file)."""
+        n_rows = 100
+        self.helper_check_queries(self.helper_import(n_rows), n_rows)
+
+    @tag('performance_test')
+    def test_full_import(self):
+        """Import the entire data file."""
+        from importer.validators import IMPORTER_MAX_ROWS
+
+        self.helper_check_queries(
+            self.helper_import(IMPORTER_MAX_ROWS), IMPORTER_MAX_ROWS
+        )
 
 
 class ImportPermissionTest(ImporterMixin, InvenTreeAPITestCase):
