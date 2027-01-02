@@ -9,6 +9,8 @@ from unittest import mock
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 from django.db import connection, transaction
 from django.db.models import Sum
 from django.test import TransactionTestCase, override_settings, skipUnlessDBFeature
@@ -2080,6 +2082,45 @@ class TestResultTest(StockTestBase):
         tests = item.testResultMap(include_installed=False)
         self.assertEqual(len(tests), 3)
         self.assertNotIn('somenewtest', tests)
+
+    def test_shared_attachment(self):
+        """A file shared by copied test results is only deleted with its last user."""
+        items = [
+            StockItem.objects.create(part=Part.objects.get(pk=25)) for _ in range(3)
+        ]
+        items[0].add_test_result(
+            test_name='Shared', attachment=ContentFile(b'a', name='shared.txt')
+        )
+        shared = items[0].test_results.get().attachment.name
+
+        for item in items[1:]:
+            item.copyTestResultsFrom(items[0])
+
+        first, last = (item.test_results.get() for item in items[1:])
+
+        def check(action, exists):
+            """Perform an action, and check if the shared file still exists."""
+            with self.captureOnCommitCallbacks(execute=True):
+                action()
+
+            self.assertEqual(default_storage.exists(shared), exists)
+
+        def replace_file(result):
+            """Upload a new file against the provided test result."""
+            result.attachment = ContentFile(b'b', name='new.txt')
+            result.save()
+
+        check(lambda: replace_file(first), True)
+        check(items[0].delete, True)
+        check(lambda: replace_file(last), False)
+
+        # Files which are not shared are deleted along with the test result
+        names = [first.attachment.name, last.attachment.name]
+        self.assertTrue(all(map(default_storage.exists, names)))
+        check(
+            StockItemTestResult.objects.filter(pk__in=[first.pk, last.pk]).delete, False
+        )
+        self.assertFalse(any(map(default_storage.exists, names)))
 
 
 class StockLocationTest(InvenTreeTestCase):
