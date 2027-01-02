@@ -372,7 +372,8 @@ export function usePurchaseOrderFields({
           copy_lines: {},
           copy_extra_lines: {},
           copy_parameters: {},
-          copy_notes: {}
+          copy_notes: {},
+          copy_attachments: {}
         }
       };
     }

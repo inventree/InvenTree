@@ -1,10 +1,13 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 617
+INVENTREE_API_VERSION = 618
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v618 -> 2027-01-02 : https://github.com/inventree/InvenTree/pull/13766
+    - Adds "copy_attachments" option (default = False) when duplicating parts, stock items, companies, supplier parts, manufacturer parts, build orders, shipments, and all order types
 
 v617 -> 2026-12-30 : https://github.com/inventree/InvenTree/pull/13711
     - Adds /api/supplier/update/<pk>/ endpoint: GET reports whether an active plugin can update the supplier part, POST starts the update in the background worker

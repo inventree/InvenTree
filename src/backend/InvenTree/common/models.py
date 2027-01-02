@@ -72,6 +72,7 @@ from generic.models.modelmixins import (
     InvenTreeAuditMixin,
     InvenTreeNoteMixin,
     InvenTreeParameterMixin,
+    InvenTreeSharedFileMixin,
     InvenTreeTagsMixin,
 )
 from generic.states import ColorEnum
@@ -2048,7 +2049,12 @@ def rename_attachment(instance, filename: str):
     )
 
 
-class Attachment(InvenTreeAuditMixin, InvenTreeTagsMixin, InvenTreeMetadataModel):
+class Attachment(
+    InvenTreeAuditMixin,
+    InvenTreeTagsMixin,
+    InvenTreeSharedFileMixin,
+    InvenTreeMetadataModel,
+):
     """Class which represents an uploaded file attachment.
 
     An attachment can be either an uploaded file, or an external URL.
@@ -2070,6 +2076,9 @@ class Attachment(InvenTreeAuditMixin, InvenTreeTagsMixin, InvenTreeMetadataModel
 
     THUMBNAIL_SIZE = 256
 
+    # Attachments copied to another object reference the same files
+    SHARED_FILE_FIELDS = ['attachment', 'thumbnail']
+
     # Derived values, updated automatically after upload (and by the thumbnail task)
     AUDIT_EXCLUDE_FIELDS = ('thumbnail', 'is_image', 'file_size')
 
@@ -2085,31 +2094,6 @@ class Attachment(InvenTreeAuditMixin, InvenTreeTagsMixin, InvenTreeMetadataModel
         """Model choices for attachments."""
 
         choice_fnc = common.validators.attachment_model_options
-
-    def delete(self, *args, **kwargs):
-        """Custom delete method for the Attachment model.
-
-        - Ensure that the attached file is deleted from storage when the database entry is removed
-        """
-        attachment = self.attachment
-        thumbnail = self.thumbnail
-
-        super().delete(*args, **kwargs)
-
-        # Delete the associated files from storage (if they exist)W
-        if attachment and default_storage.exists(attachment.name):
-            try:
-                # Remove the attached file from storage
-                default_storage.delete(attachment.name)
-            except Exception:  # pragma: no cover
-                pass
-
-        if thumbnail and default_storage.exists(thumbnail.name):
-            try:
-                # Remove the thumbnail file from storage
-                default_storage.delete(thumbnail.name)
-            except Exception:  # pragma: no cover
-                pass
 
     def save(self, *args, **kwargs):
         """Custom 'save' method for the Attachment model.
@@ -2226,7 +2210,8 @@ class Attachment(InvenTreeAuditMixin, InvenTreeTagsMixin, InvenTreeMetadataModel
         if default_storage.exists(new_path):
             raise ValidationError(_('A file with this name already exists'))
 
-        # Create a new file with the new name, and delete the old file
+        # Create a new file with the new name
+        # The old file is deleted on save, unless it is used by another attachment
         new_path = default_storage.save(new_path, self.attachment.file)
 
         # Ensure that the new file exists
@@ -2236,9 +2221,6 @@ class Attachment(InvenTreeAuditMixin, InvenTreeTagsMixin, InvenTreeMetadataModel
         # Update the database file path
         self.attachment.name = new_path
         self.save()
-
-        # Remove the old path
-        default_storage.delete(old_path)
 
     model_type = models.CharField(
         max_length=100,
@@ -2373,9 +2355,9 @@ class Attachment(InvenTreeAuditMixin, InvenTreeTagsMixin, InvenTreeMetadataModel
 
     def generate_thumbnail(self):
         """Generate a thumbnail for the attached image."""
-        # Remove any existing thumbnail
-        if self.thumbnail:
-            self.thumbnail.delete(save=False)
+        # Clear any existing thumbnail
+        # The old file is deleted on save, unless it is used by another attachment
+        self.thumbnail = None
 
         if not self.attachment:
             return

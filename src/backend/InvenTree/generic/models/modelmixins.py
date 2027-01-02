@@ -920,6 +920,35 @@ class InvenTreeAttachmentMixin(ModelFeatureMixin, InvenTreePermissionCheckMixin)
         model_type = self.__class__.__name__.lower()
         return Attachment.objects.filter(model_type=model_type)
 
+    @transaction.atomic
+    def copy_attachments_from(self, other, **kwargs) -> None:
+        """Copy all attachments from another model instance.
+
+        Files are not duplicated:
+            - each new attachment references the original file.
+            - the original file is only deleted when the last reference is removed.
+
+        Arguments:
+            other: The other model instance to copy attachments from
+        """
+        from audit.helpers import audited_bulk_create
+        from common.models import Attachment
+
+        attachments = list(other.attachments.prefetch_related('tags').order_by('pk'))
+        tags = [list(attachment.tags.all()) for attachment in attachments]
+
+        for attachment in attachments:
+            attachment.pk = None
+            attachment.model_type = self.__class__.__name__.lower()
+            attachment.model_id = self.pk
+
+        # Use the returned instances, which do not have any cached tags
+        created = audited_bulk_create(Attachment, attachments)
+
+        for attachment, attachment_tags in zip(created, tags, strict=True):
+            if attachment_tags:
+                attachment.tags.set(attachment_tags)
+
     def create_attachment(self, attachment=None, link=None, comment='', **kwargs):
         """Create an attachment / link for this model."""
         from common.models import Attachment

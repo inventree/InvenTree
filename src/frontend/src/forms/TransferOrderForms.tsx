@@ -67,7 +67,8 @@ export function useTransferOrderFields({
           },
           copy_lines: {},
           copy_parameters: {},
-          copy_notes: {}
+          copy_notes: {},
+          copy_attachments: {}
         }
       };
     }

@@ -67,6 +67,12 @@ Link attachments allow users to associate external URLs with an object. This can
 
 To add an attachment to an object, navigate to the object's detail page and click on the "Attachments" tab. From there, you can click the "Add attachment" button to upload a file or the "Add external link" button to add a link.
 
+### Copying Attachments
+
+When duplicating an object which supports attachments, enable the *Copy Attachments* option to copy its attachments to the new object. This option is disabled by default.
+
+The uploaded files are not duplicated - the copied attachments share the original files. Each attachment can still be renamed or deleted without affecting the others, and a file is only deleted when there are no references to it.
+
 ### Renaming Attachments
 
 Once a file attachment has been uploaded, it can be renamed by clicking the "Edit" action associated with the attachment. This allows you to change the filename without needing to re-upload the file. The system will handle renaming the file on the server and updating the database record accordingly.

@@ -276,6 +276,49 @@ class AttachmentTest(InvenTreeAPITestCase):
             if default_storage.exists(path):
                 default_storage.delete(path)
 
+    def test_copy_attachments(self):
+        """Copied attachments share files, which are deleted with the last reference."""
+        source, target = Part.objects.all()[:2]
+
+        with io.BytesIO() as buf:
+            Image.new('RGB', (10, 10)).save(buf, format='PNG')
+            source.create_attachment(attachment=ContentFile(buf.getvalue(), 'copy.png'))
+
+        source.create_attachment(link='https://www.example.org', comment='A link')
+        original = source.attachments.get(link=None)
+        original.tags.set(['first', 'second'])
+
+        target.copy_attachments_from(source)
+        self.assertFalse(target.attachments.get(comment='A link').attachment)
+
+        copy = target.attachments.get(link=None)
+        self.assertEqual(copy.file_size, original.file_size)
+        self.assertEqual(set(copy.tags.names()), {'first', 'second'})
+
+        files = [original.attachment.name, original.thumbnail.name]
+        self.assertEqual([copy.attachment.name, copy.thumbnail.name], files)
+
+        def check(action, exists):
+            """Perform an action, and check if the original files still exist."""
+            with self.captureOnCommitCallbacks(execute=True):
+                action()
+
+            for file in files:
+                self.assertEqual(default_storage.exists(file), exists)
+
+        # Renaming the copy also generates a new thumbnail for it
+        check(lambda: copy.rename('renamed.png'), True)
+        copy.refresh_from_db()
+        self.assertNotIn(copy.attachment.name, files)
+        self.assertNotIn(copy.thumbnail.name, files)
+
+        # Copy again, so that the files are still in use when the original is deleted
+        target.copy_attachments_from(source)
+        check(original.delete, True)
+        check(target.attachments.all().delete, False)
+        self.assertFalse(default_storage.exists(copy.attachment.name))
+        self.assertFalse(default_storage.exists(copy.thumbnail.name))
+
     def test_str_representation(self):
         """Test the __str__ method of the Attachment model.
 

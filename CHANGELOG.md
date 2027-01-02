@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - [#13742](https://github.com/inventree/InvenTree/pull/13742) Adds a read-only attachments table to the details panel, for all models which support attachments.
+- [#13766](https://github.com/inventree/InvenTree/pull/13766) Adds a *Copy Attachments* option (`copy_attachments` in the API) when duplicating any item which supports attachments. It is disabled by default. The copied attachments share the original files, which are only deleted once no attachment is using them.
 
 ### Changed
 

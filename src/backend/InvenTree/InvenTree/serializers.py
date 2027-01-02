@@ -1339,18 +1339,32 @@ class DuplicateOptionsSerializer(serializers.Serializer):
     """
 
     # Special 'shortcut' fields which are used for multiple models
+    # (name, label, help_text, default)
     DEFAULT_FIELDS = [
         (
             'copy_parameters',
             _('Copy Parameters'),
             _('Copy parameters from the original item'),
+            True,
         ),
-        ('copy_notes', _('Copy Notes'), _('Copy notes from the original item')),
-        ('copy_lines', _('Copy Lines'), _('Copy line items from the original order')),
+        ('copy_notes', _('Copy Notes'), _('Copy notes from the original item'), True),
+        (
+            'copy_attachments',
+            _('Copy Attachments'),
+            _('Copy attachments from the original item'),
+            False,
+        ),
+        (
+            'copy_lines',
+            _('Copy Lines'),
+            _('Copy line items from the original order'),
+            True,
+        ),
         (
             'copy_extra_lines',
             _('Copy Extra Lines'),
             _('Copy extra line items from the original order'),
+            True,
         ),
     ]
 
@@ -1384,7 +1398,7 @@ class DuplicateOptionsSerializer(serializers.Serializer):
         copy_field_names = [spec['name'] for spec in copy_fields]
 
         # Apply "default" fields
-        for name, label, help_text in self.DEFAULT_FIELDS:
+        for name, label, help_text, default in self.DEFAULT_FIELDS:
             popped_value = kwargs.pop(name, False)
 
             if name in copy_field_names:
@@ -1396,7 +1410,7 @@ class DuplicateOptionsSerializer(serializers.Serializer):
                     'name': name,
                     'label': label,
                     'help_text': help_text,
-                    'default': True,
+                    'default': default,
                 })
 
         super().__init__(*args, **kwargs)
@@ -1431,16 +1445,8 @@ def apply_duplicate_copy_options(
 ) -> None:
     """Apply the standard 'copy_<x>' duplicate-options onto a newly duplicated instance.
 
-    Many serializers which support duplication (Part/Company/ManufacturerPart/SupplierPart/
-    Build/PurchaseOrder/SalesOrder/ReturnOrder/TransferOrder/SalesOrderShipment) expose a set
-    of 'copy_<x>' boolean flags (e.g. copy_notes, copy_parameters) which each map onto an
-    identically-named `instance.copy_<x>_from(original)` method. This is the shared dispatch
-    for that convention, so adding a new flag - e.g. a future copy_attachments, once
-    InvenTreeAttachmentMixin grows a copy_attachments_from() method - is a one-line addition
-    at each call site rather than a new copy-pasted `if duplicate.get(...): instance.copy_..._
-    from(...)` block. Any duplicate flag whose target method doesn't follow the
-    copy_<x>_from() naming convention (e.g. Part's copy_bom/copy_image/copy_tests, or
-    StockItem's copy_tests) must still be handled separately by the caller.
+    Many serializers which support duplication expose a set of 'copy_<x>' boolean flags
+    (e.g. copy_notes, copy_parameters) which each map onto an identically-named method.
 
     Arguments:
         instance: The newly created instance to copy data onto

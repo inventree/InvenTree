@@ -201,7 +201,10 @@ class CompanySerializer(
     parameters = common.filters.enable_parameters_filter()
 
     duplicate = DuplicateOptionsSerializer(
-        Company.objects.all(), copy_parameters=True, copy_notes=True
+        Company.objects.all(),
+        copy_parameters=True,
+        copy_notes=True,
+        copy_attachments=True,
     )
 
     @transaction.atomic
@@ -218,6 +221,7 @@ class CompanySerializer(
                 duplicate['original'],
                 copy_notes=True,
                 copy_parameters=True,
+                copy_attachments=False,
             )
 
         return instance
@@ -277,7 +281,10 @@ class ManufacturerPartSerializer(
     parameters = common.filters.enable_parameters_filter()
 
     duplicate = DuplicateOptionsSerializer(
-        ManufacturerPart.objects.all(), copy_parameters=True, copy_notes=True
+        ManufacturerPart.objects.all(),
+        copy_parameters=True,
+        copy_notes=True,
+        copy_attachments=True,
     )
 
     @transaction.atomic
@@ -294,6 +301,7 @@ class ManufacturerPartSerializer(
                 duplicate['original'],
                 copy_notes=True,
                 copy_parameters=True,
+                copy_attachments=False,
             )
 
         return instance
@@ -554,7 +562,10 @@ class SupplierPartSerializer(
     updated = serializers.DateTimeField(allow_null=True, read_only=True)
 
     duplicate = DuplicateOptionsSerializer(
-        SupplierPart.objects.all(), copy_parameters=True, copy_notes=True
+        SupplierPart.objects.all(),
+        copy_parameters=True,
+        copy_notes=True,
+        copy_attachments=True,
     )
 
     @staticmethod
@@ -614,6 +625,7 @@ class SupplierPartSerializer(
                 duplicate['original'],
                 copy_notes=True,
                 copy_parameters=True,
+                copy_attachments=False,
             )
 
         return supplier_part

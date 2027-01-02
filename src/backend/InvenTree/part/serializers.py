@@ -916,6 +916,7 @@ class PartSerializer(
         label=_('Duplicate Part'),
         help_text=_('Copy initial data from another Part'),
         copy_parameters=True,
+        copy_attachments=True,
         copy_fields=[
             {
                 'name': 'copy_image',
@@ -1064,7 +1065,12 @@ class PartSerializer(
                 instance.copy_bom_from(original)
 
             InvenTree.serializers.apply_duplicate_copy_options(
-                instance, duplicate, original, copy_notes=False, copy_parameters=False
+                instance,
+                duplicate,
+                original,
+                copy_notes=False,
+                copy_parameters=False,
+                copy_attachments=False,
             )
 
             if duplicate.get('copy_image', False):
