@@ -28,7 +28,8 @@ import {
   IconShieldLock,
   IconSitemap,
   IconTags,
-  IconUsersGroup
+  IconUsersGroup,
+  IconWebhook
 } from '@tabler/icons-react';
 import { lazy, useMemo } from 'react';
 import PermissionDenied from '../../../../components/errors/PermissionDenied';
@@ -72,6 +73,10 @@ const UnitManagementPanel = Loadable(
 
 const PluginManagementPanel = Loadable(
   lazy(() => import('./PluginManagementPanel'))
+);
+
+const WebhookManagementPanel = Loadable(
+  lazy(() => import('./WebhookManagementPanel'))
 );
 
 const ApiCallManagementPanel = Loadable(
@@ -301,6 +306,13 @@ export default function AdminCenter() {
         hidden: !user.hasViewRole(UserRoles.admin)
       },
       {
+        name: 'webhooks',
+        label: t`Webhooks`,
+        icon: <IconWebhook />,
+        content: <WebhookManagementPanel />,
+        hidden: !user.hasViewRole(UserRoles.admin)
+      },
+      {
         name: 'api-calls',
         label: t`API Calls`,
         icon: <IconNetwork />,
@@ -370,7 +382,7 @@ export default function AdminCenter() {
       {
         id: 'extend',
         label: t`Extend / Integrate`,
-        panelIDs: ['plugin', 'machine']
+        panelIDs: ['plugin', 'webhooks', 'machine']
       }
     ];
   }, []);

@@ -86,6 +86,7 @@ class PluginMixinEnum(StringEnum):
     URLS = 'urls'
     USER_INTERFACE = 'ui'
     VALIDATION = 'validation'
+    WEBHOOK = 'webhook'
     WELLKNOWN = 'well-known'
 
 

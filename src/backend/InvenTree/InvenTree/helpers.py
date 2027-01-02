@@ -1283,6 +1283,7 @@ def plugins_disabled_mixins() -> list[dict]:
         PluginMixinEnum.SCHEDULE: 'ENABLE_PLUGINS_SCHEDULE',
         PluginMixinEnum.URLS: 'ENABLE_PLUGINS_URL',
         PluginMixinEnum.USER_INTERFACE: 'ENABLE_PLUGINS_INTERFACE',
+        PluginMixinEnum.WEBHOOK: 'ENABLE_PLUGINS_WEBHOOK',
     }
 
     # Use the "effective" setting value (which respects any overrides),

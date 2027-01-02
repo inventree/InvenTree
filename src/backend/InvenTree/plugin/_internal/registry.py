@@ -1294,6 +1294,7 @@ class PluginsRegistry:
             'ENABLE_PLUGINS_SCHEDULE',
             'ENABLE_PLUGINS_URL',
             'ENABLE_PLUGINS_MAILS',
+            'ENABLE_PLUGINS_WEBHOOK',
         ]
 
     def calculate_plugin_hash(self):

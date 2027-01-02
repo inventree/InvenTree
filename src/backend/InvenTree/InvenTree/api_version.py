@@ -1,10 +1,15 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 617
+INVENTREE_API_VERSION = 618
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v618 -> 2026-12-31 : https://github.com/inventree/InvenTree/pull/xxxxx
+    - Webhook support reworked into the WebhookMixin plugin mixin; existing webhook endpoints are removed
+    - The /api/webhook/<endpoint>/ receiver now verifies, stores and queues messages for the owning plugin
+    - Adds /api/webhooks/endpoints/ and /api/webhooks/messages/ management endpoints
 
 v617 -> 2026-12-30 : https://github.com/inventree/InvenTree/pull/13711
     - Adds /api/supplier/update/<pk>/ endpoint: GET reports whether an active plugin can update the supplier part, POST starts the update in the background worker
@@ -79,7 +84,7 @@ v600 -> 2026-12-15 : https://github.com/inventree/InvenTree/pull/13538
 v599 -> 2026-12-13 : https://github.com/inventree/InvenTree/pull/13526
     - more reauth functions provided by allauth
 
-v598 -> 2026-12-13
+v598 -> 2026-12-13 : https://github.com/inventree/InvenTree/pull/13451
     - Adds "context" field to AuditLogEntry API responses for point-in-time field snapshots (e.g. StockItem quantity)
     - Merges custom status changes into a single "status" change detail row with "status_class" and display labels
 

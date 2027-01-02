@@ -206,3 +206,24 @@ def validate_locale(value: str):
         return
 
     normalize_locale(value)
+
+
+THROTTLE_RATE_REGEX = re.compile(
+    r'^\s*\d+\s*/\s*(s|sec|second|m|min|minute|h|hour|d|day)\s*$', re.IGNORECASE
+)
+
+
+def validate_throttle_rate(value):
+    """Validate a request throttle rate, such as '120/min'.
+
+    A blank value is valid, and disables throttling.
+    """
+    value = str(value or '').strip()
+
+    if not value:
+        return
+
+    if not THROTTLE_RATE_REGEX.match(value):
+        raise ValidationError(
+            _('Invalid rate - use the form <number>/<period>, e.g. 120/min')
+        )

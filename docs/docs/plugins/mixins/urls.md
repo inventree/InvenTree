@@ -76,6 +76,9 @@ Requests to plugin URLs pass through the standard InvenTree middleware:
 !!! warning "Security"
     Plugin views are not part of the InvenTree API. The plugin is responsible for checking that the user is allowed to perform the requested action.
 
+!!! tip "Receiving webhooks"
+    To receive webhooks from an external service, use the [WebhookMixin](./webhook.md), which handles secrets, signature verification, storage and retries. A custom view from the `UrlsMixin` is only needed for calls which do not fit that model, such as a service which expects InvenTree data in a synchronous response. Such a view is responsible for its own authentication and verification.
+
 ### Views
 
 If your plugin will implement and host another webpage, familiarize yourself with Django views. Implementation is exactly the same.

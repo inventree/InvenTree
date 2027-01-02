@@ -1,7 +1,5 @@
 """Provides a JSON API for common components."""
 
-import json
-import json.decoder
 from datetime import timedelta
 
 from django.conf import settings
@@ -9,17 +7,14 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import FieldDoesNotExist, ValidationError
 from django.db.models import Count, Max, Q
 from django.http import JsonResponse
-from django.http.response import HttpResponse
 from django.urls import include, path, re_path
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import cache_control
-from django.views.decorators.csrf import csrf_exempt
 
 import django_filters.rest_framework.filters as rest_filters
 import django_q.models
-import django_q.tasks
 import structlog
 from allauth.socialaccount import providers
 from allauth.socialaccount.models import SocialApp
@@ -36,9 +31,9 @@ from oauth2_provider.generators import generate_client_secret
 from oauth2_provider.models import Application
 from opentelemetry import trace
 from pint._typing import UnitLike
-from rest_framework import serializers, viewsets
+from rest_framework import mixins, serializers, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import NotAcceptable, NotFound, PermissionDenied
+from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -48,6 +43,7 @@ from taggit.models import Tag
 import common.filters
 import common.models
 import common.serializers
+import common.webhooks
 import InvenTree.conversion
 import InvenTree.ready
 from common.icons import get_icon_packs
@@ -67,15 +63,17 @@ from InvenTree.api import (
 from InvenTree.apps import DEFAULT_OIDC_APP_ID
 from InvenTree.config import CONFIG_LOOKUPS
 from InvenTree.filters import ORDER_FILTER, SEARCH_ORDER_FILTER
-from InvenTree.helpers import inheritors, str2bool
+from InvenTree.helpers import str2bool
 from InvenTree.helpers_api import (
     CleanModelViewSet,
     InvenTreeApiRouter,
     RetrieveDestroyModelViewSet,
     RetrieveUpdateDestroyModelViewSet,
+    ViewSetCleanMixin,
 )
 from InvenTree.helpers_email import send_email
 from InvenTree.mixins import (
+    CleanUpdateOnlyMixin,
     CreateAPI,
     ListAPI,
     ListCreateAPI,
@@ -102,88 +100,6 @@ logger = structlog.get_logger('inventree')
 
 admin_router = InvenTreeApiRouter()
 common_router = InvenTreeApiRouter()
-
-
-class CsrfExemptMixin:
-    """Exempts the view from CSRF requirements."""
-
-    @method_decorator(csrf_exempt)
-    def dispatch(self, *args, **kwargs):
-        """Overwrites dispatch to be exempt from CSRF checks."""
-        return super().dispatch(*args, **kwargs)
-
-
-class WebhookView(CsrfExemptMixin, APIView):
-    """Endpoint for receiving webhooks."""
-
-    authentication_classes = []
-    permission_classes = []
-    model_class = common.models.WebhookEndpoint
-    run_async = False
-    serializer_class = None
-
-    @extend_schema(
-        responses={
-            200: OpenApiResponse(
-                description='Any data can be posted to the endpoint - everything will be passed to the WebhookEndpoint model.'
-            )
-        }
-    )
-    def post(self, request, endpoint, *args, **kwargs):
-        """Process incoming webhook."""
-        # get webhook definition
-        self._get_webhook(endpoint, request, *args, **kwargs)
-
-        # check headers
-        headers = request.headers
-        try:
-            payload = json.loads(request.body)
-        except json.decoder.JSONDecodeError as error:
-            raise NotAcceptable(error.msg)
-
-        # validate
-        self.webhook.validate_token(payload, headers, request)
-        # process data
-        message = self.webhook.save_data(payload, headers, request)
-        if self.run_async:
-            django_q.tasks.async_task(self._process_payload, message.id)
-        else:
-            self._process_result(
-                self.webhook.process_payload(message, payload, headers), message
-            )
-
-        data = self.webhook.get_return(payload, headers, request)
-        return HttpResponse(data)
-
-    def _process_payload(self, message_id):
-        message = common.models.WebhookMessage.objects.get(message_id=message_id)
-        self._process_result(
-            self.webhook.process_payload(message, message.body, message.header), message
-        )
-
-    def _process_result(self, result, message):
-        if result:
-            message.worked_on = result
-            message.save()
-        else:
-            message.delete()
-
-    def _escalate_object(self, obj):
-        classes = inheritors(obj.__class__)
-        for cls in classes:
-            mdl_name = cls._meta.model_name
-            if hasattr(obj, mdl_name):
-                return getattr(obj, mdl_name)
-        return obj
-
-    def _get_webhook(self, endpoint, request, *args, **kwargs):
-        try:
-            webhook = self.model_class.objects.get(endpoint_id=endpoint)
-            self.webhook = self._escalate_object(webhook)
-            self.webhook.init(request, *args, **kwargs)
-            return self.webhook.process_webhook()
-        except self.model_class.DoesNotExist:
-            raise NotFound()
 
 
 class CurrencyViewSet(viewsets.GenericViewSet):
@@ -710,6 +626,229 @@ class ErrorMessageViewSet(BulkDeleteViewsetMixin, RetrieveUpdateDestroyModelView
 
 
 common_router.register('error-report', ErrorMessageViewSet, basename='api-error')
+
+
+class WebhookEndpointViewSet(
+    CleanUpdateOnlyMixin,
+    ViewSetCleanMixin,
+    mixins.RetrieveModelMixin,
+    mixins.UpdateModelMixin,
+    mixins.ListModelMixin,
+    viewsets.GenericViewSet,
+):
+    """Management API for webhook endpoints.
+
+    - Every action requires a staff user with the 'admin' role
+      (OAuth2 tokens need the 'a:staff' scope and the matching 'r:<action>:admin' scope)
+    - Endpoints are created by plugins, so they cannot be created or deleted here
+    """
+
+    serializer_class = common.serializers.WebhookEndpointSerializer
+    permission_classes = [
+        IsAuthenticatedOrReadScope,
+        IsAdminOrAdminScope,
+        RolePermission,
+    ]
+    role_required = 'admin'
+    rolemap = {'POST': 'change'}
+    http_method_names = ['get', 'put', 'patch', 'post', 'head', 'options']
+
+    filter_backends = SEARCH_ORDER_FILTER
+    filterset_fields = ['plugin', 'key', 'active']
+    ordering_fields = ['plugin', 'key', 'name', 'active', 'created', 'last_received']
+    ordering = ['plugin', 'key']
+    search_fields = ['name', 'plugin', 'key', 'endpoint_id']
+
+    def get_queryset(self):
+        """Annotate message counts."""
+        return common.models.WebhookEndpoint.objects.select_related('user').annotate(
+            messages_total=Count('messages'),
+            messages_failed=Count(
+                'messages',
+                filter=Q(messages__status=common.models.WebhookMessage.Status.FAILED),
+            ),
+        )
+
+    def endpoint_data(self, request) -> dict:
+        """Serialize the (updated) endpoint, for the response of a secret action."""
+        return common.serializers.WebhookEndpointSerializer(
+            self.get_object(), context=self.get_serializer_context()
+        ).data
+
+    @extend_schema(
+        request=None, responses={200: common.serializers.WebhookSecretsSerializer}
+    )
+    @action(detail=True, methods=['post'], url_path='reveal-secret')
+    def reveal_secret(self, request, pk=None):
+        """Return the secrets of this endpoint."""
+        endpoint = self.get_object()
+
+        logger.info(
+            "Webhook secret revealed for '%s' by user '%s'",
+            endpoint,
+            request.user.username,
+        )
+
+        return Response({'secrets': list(endpoint.secrets or [])})
+
+    @extend_schema(
+        request=None, responses={200: common.serializers.WebhookSecretsSerializer}
+    )
+    @action(detail=True, methods=['post'], url_path='rotate-secret')
+    def rotate_secret(self, request, pk=None):
+        """Add a new generated secret, keeping existing secrets valid."""
+        endpoint = self.get_object()
+
+        webhook = endpoint.get_webhook()
+        generate = (
+            webhook.verify.generate_secret
+            if webhook
+            else common.models.WebhookEndpoint.generate_secret
+        )
+
+        secret = endpoint.add_secret(generate())
+
+        logger.info(
+            "Webhook secret rotated for '%s' by user '%s'",
+            endpoint,
+            request.user.username,
+        )
+
+        return Response({'secrets': [secret]})
+
+    @extend_schema(
+        request=common.serializers.WebhookSecretSerializer,
+        responses={200: common.serializers.WebhookEndpointSerializer},
+    )
+    @action(
+        detail=True,
+        methods=['post'],
+        url_path='set-secret',
+        serializer_class=common.serializers.WebhookSecretSerializer,
+    )
+    def set_secret(self, request, pk=None):
+        """Replace the secrets of this endpoint with a sender-issued secret."""
+        endpoint = self.get_object()
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        endpoint.set_secret(serializer.validated_data['secret'])
+
+        logger.info(
+            "Webhook secret set for '%s' by user '%s'", endpoint, request.user.username
+        )
+
+        return Response(self.endpoint_data(request))
+
+    @extend_schema(
+        request=common.serializers.WebhookSecretSerializer,
+        responses={200: common.serializers.WebhookEndpointSerializer},
+    )
+    @action(
+        detail=True,
+        methods=['post'],
+        url_path='remove-secret',
+        serializer_class=common.serializers.WebhookSecretSerializer,
+    )
+    def remove_secret(self, request, pk=None):
+        """Remove one secret from this endpoint, e.g. after rotation."""
+        endpoint = self.get_object()
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        secret = serializer.validated_data['secret']
+        current = list(endpoint.secrets or [])
+
+        if secret not in current:
+            raise serializers.ValidationError({'secret': _('Secret not found')})
+
+        if len(current) <= 1:
+            raise serializers.ValidationError({
+                'secret': _('Cannot remove the last secret')
+            })
+
+        current.remove(secret)
+        endpoint.secrets = current
+        endpoint.save()
+
+        return Response(self.endpoint_data(request))
+
+
+common_router.register(
+    'webhooks/endpoints', WebhookEndpointViewSet, basename='api-webhook-endpoint'
+)
+
+
+class WebhookMessageFilter(FilterSet):
+    """Filters for the webhook message list."""
+
+    class Meta:
+        """Metaclass options."""
+
+        model = common.models.WebhookMessage
+        fields = ['endpoint', 'status']
+
+    plugin = rest_filters.CharFilter(
+        field_name='endpoint__plugin', label=_('Plugin'), lookup_expr='iexact'
+    )
+
+    received_after = rest_filters.DateTimeFilter(
+        field_name='received_at', lookup_expr='gte', label=_('Received after')
+    )
+
+    received_before = rest_filters.DateTimeFilter(
+        field_name='received_at', lookup_expr='lte', label=_('Received before')
+    )
+
+
+class WebhookMessageViewSet(BulkDeleteViewsetMixin, RetrieveDestroyModelViewSet):
+    """Management API for received webhook messages (staff users with the 'admin' role)."""
+
+    queryset = common.models.WebhookMessage.objects.select_related('endpoint')
+    permission_classes = [
+        IsAuthenticatedOrReadScope,
+        IsAdminOrAdminScope,
+        RolePermission,
+    ]
+    role_required = 'admin'
+    rolemap = {'POST': 'change'}
+
+    filter_backends = SEARCH_ORDER_FILTER
+    filterset_class = WebhookMessageFilter
+    ordering_fields = ['received_at', 'processed_at', 'status', 'attempts']
+    ordering = '-received_at'
+    search_fields = ['delivery_id', 'error', 'endpoint__plugin', 'endpoint__key']
+
+    def get_serializer_class(self):
+        """Include the message content in the detail view only."""
+        if self.action == 'retrieve':
+            return common.serializers.WebhookMessageDetailSerializer
+        return common.serializers.WebhookMessageSerializer
+
+    @extend_schema(
+        request=None, responses={200: common.serializers.WebhookMessageSerializer}
+    )
+    @action(detail=True, methods=['post'])
+    def replay(self, request, pk=None):
+        """Queue this message for processing again, whatever its status."""
+        message = self.get_object()
+
+        common.webhooks.replay_message(message)
+
+        logger.info(
+            "Webhook message '%s' replayed by user '%s'",
+            message.pk,
+            request.user.username,
+        )
+
+        return Response(common.serializers.WebhookMessageSerializer(message).data)
+
+
+common_router.register(
+    'webhooks/messages', WebhookMessageViewSet, basename='api-webhook-message'
+)
 
 
 class ApiCallRecordFilter(FilterSet):
@@ -2199,7 +2338,11 @@ settings_api_urls = [
 
 common_api_urls = [
     # Webhooks
-    path('webhook/<slug:endpoint>/', WebhookView.as_view(), name='api-webhook'),
+    path(
+        'webhook/<slug:endpoint>/',
+        common.webhooks.WebhookView.as_view(),
+        name='api-webhook',
+    ),
     # Background task information
     path(
         'background-task/',

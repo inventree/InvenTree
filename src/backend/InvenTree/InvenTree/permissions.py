@@ -184,7 +184,15 @@ class InvenTreeRoleScopeMixin(OASTokenMixin):
             if '.' in role:
                 role, permission = role.split('.')
                 return map_scope(roles=[role], override_all_actions=permission)
-            return map_scope(roles=[role])
+
+            scopes = map_scope(roles=[role])
+
+            # Follow a custom rolemap of the view (see RolePermission)
+            for method, action in getattr(view, 'rolemap', {}).items():
+                if method in scopes and method != 'OPTIONS':
+                    scopes[method] = [[get_granular_scope(action, role)]]
+
+            return scopes
 
         if roles := get_roles_for_view(view):
             return map_scope(roles=roles)

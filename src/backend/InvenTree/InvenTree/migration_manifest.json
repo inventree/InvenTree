@@ -39,7 +39,9 @@
       "0053_inventreesetting_touched_inventreesetting_updated_and_more",
       "0054_upload_size_validator",
       "0055_data_output_subdir",
-      "0056_api_call_record"
+      "0056_api_call_record",
+      "0057_delete_legacy_webhooks",
+      "0058_webhook_mixin"
     ],
     "company": [
       "0001_initial",

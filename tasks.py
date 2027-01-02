@@ -425,6 +425,7 @@ def content_excludes(
         'common.newsfeedentry',
         'common.notificationentry',
         'common.notificationmessage',
+        'common.webhookmessage',
         'importer.dataimportsession',
         'importer.dataimportcolumnmap',
         'importer.dataimportrow',
@@ -444,7 +445,7 @@ def content_excludes(
 
     # Optionally exclude user token information
     if not allow_tokens:
-        excludes.extend(['users.apitoken'])
+        excludes.extend(['users.apitoken', 'common.webhookendpoint'])
 
     # Optionally exclude plugin information
     if not allow_plugins:

@@ -617,6 +617,40 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
         'after_save': reload_plugin_registry,
         'flags': [SettingFlag.TOGGLE],
     },
+    'ENABLE_PLUGINS_WEBHOOK': {
+        'name': _('Enable webhook integration'),
+        'description': _('Enable plugins to receive webhooks from external services'),
+        'default': False,
+        'validator': bool,
+        'after_save': reload_plugin_registry,
+        'flags': [SettingFlag.TOGGLE],
+    },
+    'WEBHOOK_RETENTION_DAYS': {
+        'name': _('Webhook Message Retention'),
+        'description': _(
+            'Received webhook messages are deleted after this number of days (0 = keep forever)'
+        ),
+        'default': 10,
+        'units': _('days'),
+        'validator': [int, MinValueValidator(0)],
+    },
+    'WEBHOOK_MAX_BODY_SIZE': {
+        'name': _('Webhook Maximum Body Size'),
+        'description': _(
+            'Largest webhook message body accepted, unless the webhook sets its own limit'
+        ),
+        'default': 1024,
+        'units': 'KiB',
+        'validator': [int, MinValueValidator(1)],
+    },
+    'WEBHOOK_THROTTLE_RATE': {
+        'name': _('Webhook Throttle Rate'),
+        'description': _(
+            'Maximum rate of requests to each webhook endpoint, e.g. 120/min (leave blank to disable)'
+        ),
+        'default': '',
+        'validator': common.validators.validate_throttle_rate,
+    },
     'API_CALL_LOGGING': {
         'name': _('Record API Calls'),
         'description': _('Record calls made by plugins to external APIs'),

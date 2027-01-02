@@ -284,6 +284,7 @@ Refer to the [return order settings](../sales/return_order.md#return-order-setti
 {{ globalsetting("ENABLE_PLUGINS_URL") }}
 {{ globalsetting("ENABLE_PLUGINS_APP") }}
 {{ globalsetting("ENABLE_PLUGINS_MAILS") }}
+{{ globalsetting("ENABLE_PLUGINS_WEBHOOK") }}
 {{ globalsetting("PLUGIN_ON_STARTUP") }}
 
 #### API Call Settings
@@ -325,6 +326,16 @@ After a list of parameters is added to a part category and upon creation of a ne
 ### Project Codes
 
 Refer to the [project code settings](../concepts/project_codes.md).
+
+### Webhook Settings
+
+Refer to the [webhook mixin](../plugins/mixins/webhook.md) for more information.
+
+| Name | Description | Default | Units |
+| ---- | ----------- | ------- | ----- |
+{{ globalsetting("WEBHOOK_RETENTION_DAYS") }}
+{{ globalsetting("WEBHOOK_MAX_BODY_SIZE") }}
+{{ globalsetting("WEBHOOK_THROTTLE_RATE") }}
 
 ## Override Global Settings
 

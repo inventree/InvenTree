@@ -282,7 +282,7 @@ For the package installer and bare metal installations, also [change the site ad
 
 ### Background Worker
 
-The InvenTree background worker is responsible for handling [asynchronous tasks](../settings/tasks.md) which are not suitable for the main web server process. This includes tasks such as sending emails, generating reports, and other long-running tasks.
+The InvenTree background worker is responsible for handling [asynchronous tasks](../settings/tasks.md) which are not suitable for the main web server process. This includes tasks such as sending emails, generating reports, processing received [plugin webhooks](../plugins/mixins/webhook.md), and other long-running tasks.
 
 InvenTree uses the [django-q2](https://django-q2.readthedocs.io/en/master/) package to manage background tasks.
 

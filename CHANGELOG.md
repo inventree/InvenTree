@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking Changes
 
+- [#xxxxx](https://github.com/inventree/InvenTree/pull/xxxxx) Replaces the legacy webhook implementation with the `WebhookMixin` plugin class. All existing webhook endpoints and messages are deleted when upgrading, so any service which sends messages to a `/api/webhook/<endpoint_id>/` URL must be configured again with the URL and secret of a new endpoint. Plugins which subclassed the `WebhookEndpoint` model must be rewritten to use the `WebhookMixin` - refer to the [migration guide](https://docs.inventree.org/en/latest/plugins/mixins/webhook/#migrating-from-legacy-webhooks). Webhooks must be enabled with the new `ENABLE_PLUGINS_WEBHOOK` setting.
+
 ### Added
 
 - [#13742](https://github.com/inventree/InvenTree/pull/13742) Adds a read-only attachments table to the details panel, for all models which support attachments.

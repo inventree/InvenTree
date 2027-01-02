@@ -5,7 +5,6 @@ import json
 import os
 import uuid
 from datetime import timedelta
-from http import HTTPStatus
 from unittest import mock
 
 from django.contrib.auth import get_user_model
@@ -17,7 +16,7 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import transaction
-from django.test import Client, TestCase
+from django.test import TestCase
 from django.test.utils import override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -39,7 +38,6 @@ from InvenTree.unit_test import (
 from part.models import Part
 from plugin import registry
 
-from .api import WebhookView
 from .models import (
     Attachment,
     CustomUnit,
@@ -54,8 +52,6 @@ from .models import (
     ProjectCode,
     SelectionList,
     SelectionListEntry,
-    WebhookEndpoint,
-    WebhookMessage,
 )
 from .tasks import delete_old_notes_images
 
@@ -1311,128 +1307,6 @@ class TaskListApiTests(InvenTreeAPITestCase):
         self.assertFalse(data['pending'])
         self.assertFalse(data['complete'])
         self.assertFalse(data['success'])
-
-
-class WebhookMessageTests(TestCase):
-    """Tests for webhooks."""
-
-    def setUp(self):
-        """Setup for all tests."""
-        self.endpoint_def = WebhookEndpoint.objects.create()
-        self.url = f'/api/webhook/{self.endpoint_def.endpoint_id}/'
-        self.client = Client(enforce_csrf_checks=True)
-
-    def test_bad_method(self):
-        """Test that a wrong HTTP method does not work."""
-        response = self.client.get(self.url)
-        assert response.status_code == HTTPStatus.METHOD_NOT_ALLOWED
-
-    def test_missing_token(self):
-        """Tests that token checks work."""
-        response = self.client.post(self.url, content_type=CONTENT_TYPE_JSON)
-
-        assert response.status_code == HTTPStatus.FORBIDDEN
-        assert (
-            json.loads(response.content)['detail']
-            == WebhookView.model_class.MESSAGE_TOKEN_ERROR
-        )
-
-    def test_bad_token(self):
-        """Test that a wrong token is not working."""
-        response = self.client.post(
-            self.url, content_type=CONTENT_TYPE_JSON, headers={'token': '1234567fghj'}
-        )
-
-        assert response.status_code == HTTPStatus.FORBIDDEN
-        assert (
-            json.loads(response.content)['detail']
-            == WebhookView.model_class.MESSAGE_TOKEN_ERROR
-        )
-
-    def test_bad_url(self):
-        """Test that a wrongly formed url is not working."""
-        response = self.client.post(
-            '/api/webhook/1234/', content_type=CONTENT_TYPE_JSON
-        )
-
-        assert response.status_code == HTTPStatus.NOT_FOUND
-
-    def test_bad_json(self):
-        """Test that malformed JSON is not accepted."""
-        response = self.client.post(
-            self.url,
-            data="{'this': 123}",
-            content_type=CONTENT_TYPE_JSON,
-            headers={'token': str(self.endpoint_def.token)},
-        )
-
-        assert response.status_code == HTTPStatus.NOT_ACCEPTABLE
-        assert (
-            json.loads(response.content)['detail']
-            == 'Expecting property name enclosed in double quotes'
-        )
-
-    def test_success_no_token_check(self):
-        """Test that a endpoint without a token set does not require one."""
-        # delete token
-        self.endpoint_def.token = ''
-        self.endpoint_def.save()
-
-        # check
-        response = self.client.post(self.url, content_type=CONTENT_TYPE_JSON)
-
-        assert response.status_code == HTTPStatus.OK
-        assert str(response.content, 'utf-8') == WebhookView.model_class.MESSAGE_OK
-
-    def test_bad_hmac(self):
-        """Test that a malformed HMAC does not pass."""
-        # delete token
-        self.endpoint_def.token = ''
-        self.endpoint_def.secret = '123abc'
-        self.endpoint_def.save()
-
-        # check
-        response = self.client.post(self.url, content_type=CONTENT_TYPE_JSON)
-
-        assert response.status_code == HTTPStatus.FORBIDDEN
-        assert (
-            json.loads(response.content)['detail']
-            == WebhookView.model_class.MESSAGE_TOKEN_ERROR
-        )
-
-    def test_success_hmac(self):
-        """Test with a valid HMAC provided."""
-        # delete token
-        self.endpoint_def.token = ''
-        self.endpoint_def.secret = '123abc'
-        self.endpoint_def.save()
-
-        # check
-        response = self.client.post(
-            self.url,
-            content_type=CONTENT_TYPE_JSON,
-            headers={'token': '68MXtc/OiXdA5e2Nq9hATEVrZFpLb3Zb0oau7n8s31I='},
-        )
-
-        assert response.status_code == HTTPStatus.OK
-        assert str(response.content, 'utf-8') == WebhookView.model_class.MESSAGE_OK
-
-    def test_success(self):
-        """Test full e2e webhook call.
-
-        The message should go through and save the json payload.
-        """
-        response = self.client.post(
-            self.url,
-            data={'this': 'is a message'},
-            content_type=CONTENT_TYPE_JSON,
-            headers={'token': str(self.endpoint_def.token)},
-        )
-
-        assert response.status_code == HTTPStatus.OK
-        assert str(response.content, 'utf-8') == WebhookView.model_class.MESSAGE_OK
-        message = WebhookMessage.objects.get()
-        assert message.body == {'this': 'is a message'}
 
 
 class NotificationTest(InvenTreeAPITestCase):
