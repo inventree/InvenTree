@@ -132,6 +132,7 @@ def import_rows(session_id: int, row_ids: list[int], output_id: int, user_id: in
 
     import importer.models
     from common.models import DataOutput
+    from InvenTree.cache import temporary_session_cache
     from InvenTree.exceptions import log_error
 
     if (output := DataOutput.objects.filter(pk=output_id).first()) is None:
@@ -167,7 +168,7 @@ def import_rows(session_id: int, row_ids: list[int], output_id: int, user_id: in
         # The batch is flushed once all rows have been processed.
         # Note: Tasks triggered by a row which is later rolled back are still offloaded;
         # such tasks re-read the database state when they run, so this is harmless.
-        with InvenTree.tasks.batch_offload_tasks():
+        with InvenTree.tasks.batch_offload_tasks(), temporary_session_cache():
             for idx, row_id in enumerate(row_ids):
                 with transaction.atomic():
                     row = (
@@ -179,6 +180,8 @@ def import_rows(session_id: int, row_ids: list[int], output_id: int, user_id: in
 
                     # Rows may have already been imported (or removed) in the meantime
                     if row is not None and row.valid and not row.complete:
+                        # Share the session, rather than fetching it again for each row
+                        row.session = session
                         row.validate(commit=True, request=request, check_complete=False)
 
                 DataOutput.objects.filter(pk=output.pk).update(progress=idx + 1)
