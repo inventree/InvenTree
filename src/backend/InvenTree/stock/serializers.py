@@ -483,6 +483,7 @@ class StockItemSerializer(
         label=_('Duplicate Stock Item'),
         help_text=_('Copy initial data from another stock item'),
         copy_notes=True,
+        copy_attachments=True,
         copy_fields=[
             {
                 'name': 'copy_tests',

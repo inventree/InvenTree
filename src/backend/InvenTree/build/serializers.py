@@ -188,7 +188,10 @@ class BuildSerializer(
         return queryset
 
     duplicate = DuplicateOptionsSerializer(
-        Build.objects.all(), copy_parameters=True, copy_notes=True
+        Build.objects.all(),
+        copy_parameters=True,
+        copy_notes=True,
+        copy_attachments=True,
     )
 
     def __init__(self, *args, **kwargs):
@@ -215,6 +218,7 @@ class BuildSerializer(
                 duplicate['original'],
                 copy_notes=True,
                 copy_parameters=True,
+                copy_attachments=False,
             )
 
         return instance

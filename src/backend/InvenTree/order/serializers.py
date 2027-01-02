@@ -287,7 +287,12 @@ class AbstractOrderSerializer(
                     line.save()
 
             apply_duplicate_copy_options(
-                instance, duplicate, original, copy_notes=False, copy_parameters=False
+                instance,
+                duplicate,
+                original,
+                copy_notes=False,
+                copy_parameters=False,
+                copy_attachments=False,
             )
 
         return instance
@@ -456,6 +461,7 @@ class PurchaseOrderSerializer(
         copy_extra_lines=True,
         copy_parameters=True,
         copy_notes=True,
+        copy_attachments=True,
     )
 
     @staticmethod
@@ -1271,6 +1277,7 @@ class SalesOrderSerializer(
         copy_extra_lines=True,
         copy_parameters=True,
         copy_notes=True,
+        copy_attachments=True,
     )
 
     @staticmethod
@@ -1669,6 +1676,7 @@ class SalesOrderShipmentSerializer(
         order.models.SalesOrderShipment.objects.all(),
         copy_parameters=True,
         copy_notes=True,
+        copy_attachments=True,
     )
 
     @transaction.atomic
@@ -1685,6 +1693,7 @@ class SalesOrderShipmentSerializer(
                 duplicate['original'],
                 copy_notes=True,
                 copy_parameters=True,
+                copy_attachments=False,
             )
 
         return instance
@@ -2320,6 +2329,7 @@ class ReturnOrderSerializer(
         copy_extra_lines=True,
         copy_parameters=True,
         copy_notes=True,
+        copy_attachments=True,
     )
 
     @staticmethod
@@ -2624,6 +2634,7 @@ class TransferOrderSerializer(
         copy_lines=True,
         copy_parameters=True,
         copy_notes=True,
+        copy_attachments=True,
     )
 
     @staticmethod
