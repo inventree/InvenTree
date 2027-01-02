@@ -2073,6 +2073,26 @@ class PartCreationTests(PartAPITestBase):
             self.assertEqual(part.parameters.count(), 2 if do_copy else 0)
             self.assertEqual(part.test_templates.count(), 3 if do_copy else 0)
 
+    def test_duplicate_attachments(self):
+        """Attachments are only copied to a duplicate part if requested."""
+        original = Part.objects.get(pk=100)
+        original.create_attachment(link='https://www.example.org')
+
+        for options, count in [({}, 0), ({'copy_attachments': True}, 1)]:
+            response = self.post(
+                reverse('api-part-list'),
+                {
+                    'name': f'Duplicate {count}',
+                    'description': 'A duplicate part',
+                    'category': 1,
+                    'duplicate': {'original': original.pk, **options},
+                },
+                expected_code=201,
+            )
+
+            part = Part.objects.get(pk=response.data['pk'])
+            self.assertEqual(part.attachments.count(), count)
+
     def test_category_parameters(self):
         """Test that category parameters are correctly applied."""
         cat = PartCategory.objects.get(pk=1)

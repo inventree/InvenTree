@@ -1391,7 +1391,9 @@ class AttachmentAPITests(InvenTreeAPITestCase):
         # Now, delete the part instance
         part.active = False
         part.save()
-        part.delete()
+
+        with self.captureOnCommitCallbacks(execute=True):
+            part.delete()
 
         self.assertEqual(Attachment.objects.count(), N)
 

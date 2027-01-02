@@ -924,7 +924,9 @@ class InvenTreeAttachmentMixin(ModelFeatureMixin, InvenTreePermissionCheckMixin)
     def copy_attachments_from(self, other, **kwargs) -> None:
         """Copy all attachments from another model instance.
 
-        Files are not duplicated - each new attachment references the original file.
+        Files are not duplicated:
+            - each new attachment references the original file.
+            - the original file is only deleted when the last reference is removed.
 
         Arguments:
             other: The other model instance to copy attachments from
