@@ -25,7 +25,6 @@ from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
 import structlog
-from django_cleanup import cleanup
 from mptt.managers import TreeManager
 from mptt.models import TreeForeignKey
 
@@ -57,6 +56,7 @@ from generic.models.modelmixins import (
     InvenTreeParameterMixin,
     InvenTreePathStringMixin,
     InvenTreePluginValidationMixin,
+    InvenTreeSharedFileMixin,
     InvenTreeTagsMixin,
 )
 from InvenTree import helpers, validators
@@ -473,7 +473,6 @@ class PartReportContext(report.mixins.BaseReportContext, TypedDict):
     test_templates: dict[str, PartTestTemplate]
 
 
-@cleanup.ignore
 class Part(
     InvenTreeLockableMixin,
     InvenTreeAuditMixin,
@@ -484,6 +483,7 @@ class Part(
     InvenTreeNoteMixin,
     InvenTreeTagsMixin,
     report.mixins.InvenTreeReportMixin,
+    InvenTreeSharedFileMixin,
     InvenTreeImageMixin,
     InvenTreeMetadataMixin,
     InvenTreeTree,
@@ -534,6 +534,7 @@ class Part(
 
     NODE_PARENT_KEY = 'variant_of'
     IMAGE_RENAME = rename_part_image
+    SHARED_FILE_FIELDS = ['image']
     IMPORT_ID_FIELDS = ['IPN', 'name']
 
     objects = TreeManager()
@@ -638,33 +639,8 @@ class Part(
                 )
 
     def save(self, *args, **kwargs):
-        """Overrides the save function for the Part model.
-
-        If the part image has been updated, then check if the "old" (previous) image is still used by another part.
-        If not, it is considered "orphaned" and will be deleted.
-        """
-        _new = False
-        if self.pk:
-            try:
-                previous = Part.objects.get(pk=self.pk)
-
-                # Image has been changed
-                if previous.image is not None and self.image != previous.image:
-                    # Are there any (other) parts which reference the image?
-                    n_refs = (
-                        Part.objects
-                        .filter(image=previous.image)
-                        .exclude(pk=self.pk)
-                        .count()
-                    )
-
-                    if n_refs == 0:
-                        logger.info("Deleting unused image file '%s'", previous.image)
-                        previous.image.delete(save=False)
-            except Part.DoesNotExist:
-                pass
-        else:
-            _new = True
+        """Overrides the save function for the Part model."""
+        _new = not self.pk
 
         self.full_clean()
 

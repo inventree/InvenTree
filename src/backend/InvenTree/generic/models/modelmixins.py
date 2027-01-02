@@ -2,7 +2,9 @@
 
 from collections.abc import Callable
 from datetime import datetime
+from functools import partial
 from string import Formatter
+from types import SimpleNamespace
 from typing import Any, Optional
 
 from django.contrib.contenttypes.fields import GenericRelation
@@ -10,10 +12,13 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.db.models import QuerySet
+from django.db.models.signals import class_prepared, post_delete
+from django.dispatch import receiver
 from django.urls import resolve
 from django.utils.translation import gettext_lazy as _
 
 import structlog
+from django_cleanup import cleanup
 from mptt.models import TreeForeignKey
 from rest_framework.exceptions import PermissionDenied
 from stdimage.models import StdImageField
@@ -987,6 +992,119 @@ class InvenTreeImageMixin(ModelFeatureMixin, models.Model):
     def thumbnail_url(self) -> str:
         """Return the URL of the image thumbnail for this object."""
         return self.get_thumbnail_url()
+
+
+class InvenTreeSharedFileMixin(models.Model):
+    """A mixin class for models where multiple instances can reference the same file.
+
+    When this instance is updated or deleted, the file is removed from storage
+    if no other instances (of the same model) are using it.
+
+    Attributes:
+        SHARED_FILE_FIELDS: Names of the file fields which are managed by this mixin
+    """
+
+    SHARED_FILE_FIELDS: list[str] = []
+
+    class Meta:
+        """Metaclass options for this mixin."""
+
+        abstract = True
+
+    def save(self, *args, **kwargs):
+        """Release any files which are replaced or removed by this save operation."""
+        previous = None
+
+        if self.pk:
+            # Snapshot the current state of the file fields before saving
+            previous = (
+                type(self)
+                ._base_manager.using(self._state.db)
+                .filter(pk=self.pk)
+                .values(*self.SHARED_FILE_FIELDS)
+                .first()
+            )
+
+        super().save(*args, **kwargs)
+
+        for field, name in (previous or {}).items():
+            # Trigger a check if any file references have changed
+            if name != getattr(self, field).name:
+                self.release_file(field, name)
+
+    @classmethod
+    def find_files_in_use(
+        cls, field: str, names: set[str], using: Optional[str] = None
+    ) -> set[str]:
+        """Return the subset of the provided file names which are still in use by any instance."""
+        return set(
+            cls._base_manager
+            .using(using)
+            .filter(**{f'{field}__in': names})
+            .values_list(field, flat=True)
+        )
+
+    def release_file(self, field: str, name: Optional[str]) -> None:
+        """Mark a file as no longer used by this instance.
+
+        After the transaction is committed, the file is deleted if it is not used elsewhere.
+        """
+        if not name:
+            return
+
+        using = self._state.db
+
+        # Collect files against the database connection, so that they are checked together.
+        # Names left over from a rolled back transaction are harmless, as each file
+        # is checked against the database before it is deleted.
+        released = vars(transaction.get_connection(using)).setdefault(
+            '_released_files', {}
+        )
+        released.setdefault((type(self), field), set()).add(name)
+
+        transaction.on_commit(partial(delete_released_files, using), using=using)
+
+
+def delete_released_files(using: Optional[str] = None) -> None:
+    """Delete all released files which are no longer used by any instance.
+
+    The first call after a commit handles every file, leaving nothing for subsequent calls.
+
+    Note: A file can still be lost if another transaction copies a reference to it,
+    and commits just after this check is performed.
+    """
+    released = vars(transaction.get_connection(using)).pop('_released_files', {})
+
+    for (model, field_name), names in released.items():
+        field = model._meta.get_field(field_name)
+
+        for name in names - model.find_files_in_use(field_name, names, using):
+            try:
+                # Delete via the field, to include any image variations (e.g. thumbnails)
+                field.attr_class(SimpleNamespace(), field, name).delete(save=False)
+            except Exception:
+                logger.exception("Failed to delete unused file '%s'", name)
+
+
+def release_files_on_delete(sender, instance, **kwargs) -> None:
+    """Release all shared files when an instance is deleted.
+
+    A signal is required here, as delete() is not called for cascade or bulk deletion.
+    """
+    for field in sender.SHARED_FILE_FIELDS:
+        instance.release_file(field, getattr(instance, field).name)
+
+
+@receiver(class_prepared, dispatch_uid='register_shared_file_model')
+def register_shared_file_model(sender, **kwargs) -> None:
+    """Configure file cleanup for each model which uses the InvenTreeSharedFileMixin."""
+    if issubclass(sender, InvenTreeSharedFileMixin):
+        cleanup.ignore(sender)
+        post_delete.connect(
+            release_files_on_delete,
+            sender=sender,
+            dispatch_uid=f'release_files_{sender._meta.label_lower}',
+        )
 
 
 class InvenTreePathStringMixin(models.Model):
