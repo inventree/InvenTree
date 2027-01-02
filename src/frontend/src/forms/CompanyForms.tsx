@@ -106,7 +106,8 @@ export function useSupplierPartFields({
         originalId: duplicateSupplierPartId,
         extraFields: {
           copy_parameters: {},
-          copy_notes: {}
+          copy_notes: {},
+          copy_attachments: {}
         }
       })
     };
@@ -153,7 +154,8 @@ export function useManufacturerPartFields({
         originalId: duplicateManufacturerPartId,
         extraFields: {
           copy_parameters: {},
-          copy_notes: {}
+          copy_notes: {},
+          copy_attachments: {}
         }
       })
     };
@@ -203,7 +205,8 @@ export function companyFields({
       originalId: duplicateCompanyId,
       extraFields: {
         copy_parameters: {},
-        copy_notes: {}
+        copy_notes: {},
+        copy_attachments: {}
       }
     })
   };

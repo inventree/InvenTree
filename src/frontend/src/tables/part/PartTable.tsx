@@ -184,6 +184,7 @@ export function PartListTable({
           copy_notes: {
             value: true
           },
+          copy_attachments: {},
           copy_parameters: {
             value: globalSettings.isSet('PART_COPY_PARAMETERS')
           },
