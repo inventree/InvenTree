@@ -2774,6 +2774,43 @@ class BuildConsumeTest(BuildAPITest):
         for line in self.build.build_lines.all():
             self.assertEqual(line.consumed, 100)
 
+    def test_consume_copies_test_results(self):
+        """Test results are correctly copied when a stock item is split on consumption."""
+        for idx, item in enumerate(self.stock_items):
+            item.part.testable = True
+            item.part.save()
+
+            for value in range(idx):
+                item.add_test_result(
+                    test_name='Voltage', result=True, value=f'{idx}-{value}'
+                )
+
+        self.allocate_stock()
+
+        self.post(
+            reverse('api-build-consume', kwargs={'pk': self.build.pk}),
+            {
+                'lines': [
+                    {'build_line': line.pk} for line in self.build.build_lines.all()
+                ]
+            },
+            expected_code=200,
+        )
+
+        for idx, item in enumerate(self.stock_items):
+            consumed = self.build.consumed_stock.get(parent=item)
+
+            # The original item retains its own test results
+            for stock_item in [item, consumed]:
+                self.assertEqual(
+                    list(
+                        stock_item.test_results.order_by('pk').values_list(
+                            'value', flat=True
+                        )
+                    ),
+                    [f'{idx}-{value}' for value in range(idx)],
+                )
+
     def consume_snapshot(self) -> dict:
         """Return the {BuildItem pk: quantity} snapshot which the consume API passes to the task."""
         return dict(self.build.allocated_stock.values_list('pk', 'quantity'))

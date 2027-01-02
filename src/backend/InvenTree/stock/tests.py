@@ -14,6 +14,7 @@ from django.core.files.storage import default_storage
 from django.db import connection, transaction
 from django.db.models import Sum
 from django.test import TransactionTestCase, override_settings, skipUnlessDBFeature
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from django_q.models import OrmQ
@@ -1357,6 +1358,43 @@ class StockTest(StockTestBase):
         for s_item in serialized_items:
             s_item.refresh_from_db()
             self.assertIsNone(s_item.project_code)
+
+
+class StockCopyTestResultsTest(StockTestBase):
+    """Tests for copying test results between stock items in bulk."""
+
+    def test_bulk_copy(self):
+        """Each target receives the results of its own source, without a query per item."""
+        part = Part.objects.create(name='Tested Part', description='x', testable=True)
+
+        sources = [StockItem.objects.create(part=part, quantity=100) for _ in range(2)]
+
+        for idx, source in enumerate(sources):
+            for value in range(3):
+                source.add_test_result(test_name='Voltage', value=f'{idx}-{value}')
+
+        def count_queries(n):
+            items = [
+                (source, StockItem.objects.create(part=part, quantity=1))
+                for source in sources
+                for _ in range(n)
+            ]
+
+            with CaptureQueriesContext(connection) as context:
+                StockItem.bulk_copy_test_results(items)
+
+            for source, target in items:
+                self.assertEqual(
+                    list(target.test_results.values_list('value', 'date')),
+                    list(source.test_results.values_list('value', 'date')),
+                )
+                self.assertEqual(target.test_results.count(), 3)
+
+            return len(context)
+
+        # Allow for a bulk insert being split into batches (e.g. by SQLite)
+        # Any query performed for each new item would add (at least) 18 queries
+        self.assertLess(count_queries(10) - count_queries(1), 5)
 
 
 class TrackingEventBatchTests(StockTestBase):
