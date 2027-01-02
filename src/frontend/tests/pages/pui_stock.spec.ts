@@ -10,6 +10,8 @@ import {
   navigate,
   openFilterDrawer,
   setTableChoiceFilter,
+  showParametricView,
+  showTableView,
   tableSearch
 } from '../helpers.js';
 import { doCachedLogin } from '../login.js';
@@ -38,6 +40,10 @@ test('Stock - Basic Tests', async ({ browser }) => {
   await loadTab(page, 'Test Results');
   await page.getByText('395c6d5586e5fb656901d047be27e1f7').waitFor();
   await loadTab(page, 'Installed Items');
+
+  await loadTab(page, 'Parameters');
+  await loadTab(page, 'Attachments');
+  await loadTab(page, 'Notes');
 
   // Let's create a new stock item
   await navigate(page, 'part/822/stock');
@@ -812,7 +818,15 @@ test('Stock - Location', async ({ browser }) => {
 
   await loadTab(page, 'Default Parts');
   await loadTab(page, 'Stock Items');
+
+  await showParametricView(page);
+  await showTableView(page);
+
   await loadTab(page, 'Sublocations');
+
+  await showParametricView(page);
+  await showTableView(page);
+
   await loadTab(page, 'Location Details');
 
   await page.getByLabel('action-menu-barcode-actions').click();
@@ -1123,6 +1137,102 @@ test('Stock - Project Code', async ({ browser }) => {
       const response = await api.delete(`project-code/${projectCodeId}/`);
       await expect.soft(response).toBeOK();
     }
+    await api.dispose();
+  }
+});
+
+// Filtering in the 'parametric' view of stock items
+test('Stock - Parametric View Filters', async ({ browser }) => {
+  const api = await createApi({});
+  const suffix = Date.now();
+
+  // Create a new object via the API (removed again when the test is complete)
+  const created: string[] = [];
+
+  const create = async (endpoint: string, data: any): Promise<number> => {
+    const response = await api.post(endpoint, { data });
+    expect(response.status(), await response.text()).toBe(201);
+
+    const result = await response.json();
+    const pk = (Array.isArray(result) ? result[0] : result).pk;
+    created.push(`${endpoint}${pk}/`);
+    return pk;
+  };
+
+  try {
+    const template = await create('parameter/template/', {
+      name: `Colour ${suffix}`,
+      description: 'Test parameter'
+    });
+
+    const location = await create('stock/location/', {
+      name: `Parametric ${suffix}`
+    });
+
+    const sublocation = await create('stock/location/', {
+      name: `Sublocation ${suffix}`,
+      parent: location
+    });
+
+    const part = await create('part/', {
+      name: `Parametric Part ${suffix}`,
+      description: 'Part for testing parametric stock filters'
+    });
+
+    for (const [value, quantity, loc] of [
+      ['Red', 10, location],
+      ['Green', 10, sublocation],
+      ['Blue', 0, location] // Not in stock
+    ]) {
+      const item = await create('stock/', {
+        part: part,
+        quantity: quantity,
+        location: loc,
+        delete_on_deplete: false
+      });
+
+      await create('parameter/', {
+        template: template,
+        model_type: 'stock.stockitem',
+        model_id: item,
+        data: value
+      });
+    }
+
+    const page = await doCachedLogin(browser, {
+      url: `stock/location/${location}/stock-items`
+    });
+
+    await showParametricView(page);
+
+    const cell = (value: string) =>
+      page.getByRole('cell', { name: value, exact: true });
+
+    // By default, only "in stock" items are displayed (including sublocations)
+    await cell('Red').waitFor();
+    await cell('Green').waitFor();
+    await expect(cell('Blue')).toHaveCount(0);
+
+    // Exclude items in sublocations
+    await setTableChoiceFilter(page, 'Include Sublocations', 'No');
+    await expect(cell('Green')).toHaveCount(0);
+    await cell('Red').waitFor();
+
+    // Clear all filters - the depleted item is now displayed
+    await clearTableFilters(page);
+    await cell('Red').waitFor();
+    await cell('Green').waitFor();
+    await cell('Blue').waitFor();
+  } finally {
+    // Remove created objects, in reverse order (parts must be inactive first)
+    for (const url of created.reverse()) {
+      if (url.startsWith('part/')) {
+        await api.patch(url, { data: { active: false } });
+      }
+
+      await api.delete(url);
+    }
+
     await api.dispose();
   }
 });

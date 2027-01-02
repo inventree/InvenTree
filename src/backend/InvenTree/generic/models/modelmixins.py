@@ -1,5 +1,6 @@
 """Generic models which provide extra functionality over base Django model types."""
 
+import copy
 from collections.abc import Callable
 from datetime import datetime
 from functools import partial
@@ -12,6 +13,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.db.models import QuerySet
+from django.db.models.base import ModelState
 from django.db.models.signals import class_prepared, post_delete
 from django.dispatch import receiver
 from django.urls import resolve
@@ -598,16 +600,67 @@ class InvenTreeParameterMixin(
         self.parameters_list.all().delete()
         super().delete(*args, **kwargs)
 
+    @classmethod
+    def check_parameters_copyable(cls, instances: list) -> None:
+        """Check that the parameters of the provided instances can be copied.
+
+        A parameter which is linked to a template with a uniqueness requirement
+        cannot be copied, as the copy would have the same (duplicate) value.
+
+        Arguments:
+            instances: A list of instances of this model
+
+        Raises:
+            ValidationError: If any of the instances have 'unique' parameters
+        """
+        from common.models import Parameter, ParameterTemplate
+
+        if not instances:
+            return
+
+        names = list(
+            Parameter.objects
+            .filter(
+                model_type=ContentType.objects.get_for_model(cls),
+                model_id__in=[instance.pk for instance in instances],
+            )
+            .exclude(template__unique=ParameterTemplate.UniqueOptions.NONE)
+            .order_by('template__name')
+            .values_list('template__name', flat=True)
+            .distinct()
+        )
+
+        if names:
+            raise ValidationError({
+                'skip_unique_parameters': _(
+                    'Parameters which must be unique cannot be copied'
+                )
+                + ': '
+                + ', '.join(names)
+            })
+
     @transaction.atomic
-    def copy_parameters_from(self, other, clear=True, **kwargs):
+    def copy_parameters_from(
+        self, other, clear=True, skip_unique_parameters=False, **kwargs
+    ):
         """Copy all parameters from another model instance.
 
         Arguments:
             other: The other model instance to copy parameters from
             clear: If True, clear existing parameters before copying
+            skip_unique_parameters: If True, any 'unique' parameters are not copied.
+                Otherwise, 'unique' parameters prevent *any* parameters from being copied.
             **kwargs: Additional keyword arguments to pass to the Parameter constructor
+
+        Raises:
+            ValidationError: If the other instance has any 'unique' parameters
+                (unless skip_unique_parameters is set)
         """
         import common.models
+
+        # Check before any existing parameters are removed
+        if not skip_unique_parameters:
+            other.check_parameters_copyable([other])
 
         if clear:
             self.parameters_list.all().delete()
@@ -616,8 +669,6 @@ class InvenTreeParameterMixin(
 
         content_type = ContentType.objects.get_for_model(self.__class__)
 
-        # Skip any parameters which are linked to a template with a uniqueness requirement,
-        # as copying these values would create conflicting (duplicate) values
         copyable_parameters = [
             parameter
             for parameter in other.parameters.all().select_related('template')
@@ -641,6 +692,70 @@ class InvenTreeParameterMixin(
             from audit.helpers import audited_bulk_create
 
             audited_bulk_create(common.models.Parameter, parameters)
+
+    @classmethod
+    @transaction.atomic
+    def bulk_copy_parameters(cls, items: list[tuple]) -> None:
+        """Copy parameters between multiple instances of this model, in bulk.
+
+        Arguments:
+            items: A list of (source, target) instances.
+                Each target must be a newly created instance, without any existing parameters.
+
+        The number of database queries does not depend on the number of items.
+
+        Any parameters which are linked to a template with a uniqueness requirement
+        are not copied, and remain with the source instance. To prevent the operation
+        instead, call check_parameters_copyable() against the source instances first.
+        """
+        from audit.helpers import copy_related_cache, record_created
+        from common.models import Parameter, ParameterTemplate
+        from InvenTree.helpers_db import bulk_create_and_fetch
+
+        if not items:
+            return
+
+        source_parameters = {}
+
+        for parameter in (
+            Parameter.objects
+            .filter(
+                model_type=ContentType.objects.get_for_model(cls),
+                model_id__in={source.pk for source, _target in items},
+                template__unique=ParameterTemplate.UniqueOptions.NONE,
+            )
+            .select_related('template')
+            .order_by('pk')
+        ):
+            source_parameters.setdefault(parameter.model_id, []).append(parameter)
+
+        parameters = []
+        targets = []
+
+        for source, target in items:
+            for parameter in source_parameters.get(source.pk, []):
+                new_parameter = copy.copy(parameter)
+                new_parameter._state = ModelState()
+                new_parameter.pk = None
+                new_parameter.model_id = target.pk
+                copy_related_cache(parameter, new_parameter)
+
+                parameters.append(new_parameter)
+                targets.append(target)
+
+        if not parameters:
+            return
+
+        created = list(bulk_create_and_fetch(Parameter, parameters))
+
+        # Retain the cached related objects (avoid per-item lookups in the audit log)
+        for parameter, target, instance in zip(
+            parameters, targets, created, strict=True
+        ):
+            copy_related_cache(parameter, instance)
+            instance.content_object = target
+
+        record_created(Parameter, created)
 
     def get_parameter(self, name: str):
         """Return a Parameter instance for the given parameter name.
@@ -919,6 +1034,30 @@ class InvenTreeAttachmentMixin(ModelFeatureMixin, InvenTreePermissionCheckMixin)
 
         model_type = self.__class__.__name__.lower()
         return Attachment.objects.filter(model_type=model_type)
+
+    def move_attachments_from(self, other_items: list) -> None:
+        """Move all attachments from other instances (of the same model) to this instance.
+
+        Uploaded files are not moved within the storage backend, only the link to the
+        associated instance is updated. So, this is safe if the transaction is reverted.
+
+        Arguments:
+            other_items: The instances to move attachments from
+        """
+        from audit.helpers import audited_bulk_update
+        from common.models import Attachment
+
+        attachments = list(
+            self.attachments_for_model().filter(
+                model_id__in=[item.pk for item in other_items if item.pk != self.pk]
+            )
+        )
+
+        for attachment in attachments:
+            attachment.model_id = self.pk
+
+        if attachments:
+            audited_bulk_update(Attachment, attachments, ['model_id'])
 
     def create_attachment(self, attachment=None, link=None, comment='', **kwargs):
         """Create an attachment / link for this model."""

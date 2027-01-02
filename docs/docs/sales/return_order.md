@@ -175,6 +175,8 @@ To duplicate an existing order, select the *Duplicate order* action from the men
 !!! info "Line Items Not Copied"
     Unlike Purchase Orders and Sales Orders, Return Order line items are *not* copied when duplicating an order - each line item is tied to a specific physical stock item being returned, so this information cannot be sensibly duplicated. Extra line items and parameters can optionally be copied.
 
+If the order has any [parameters which must be unique](../concepts/parameters.md#copying-caveats), select the *Skip Unique Parameters* option, or disable the *Copy Parameters* option. Otherwise, the order cannot be duplicated.
+
 ## Return Order Reports
 
 Custom [reports](../report/index.md) can be generated against each Return Order.

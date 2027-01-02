@@ -1,10 +1,20 @@
 """InvenTree API version information."""
 
 # InvenTree API version
-INVENTREE_API_VERSION = 617
+INVENTREE_API_VERSION = 618
 """Increment this API version number whenever there is a significant change to the API that any clients need to know about."""
 
 INVENTREE_API_TEXT = """
+
+v618 -> 2026-12-30 : https://github.com/inventree/InvenTree/pull/11459
+    - Adds "parameter" support for StockItem API endpoints
+    - Adds "copy_parameters" option when duplicating a StockItem via the API
+    - Adds "allow_mismatched_parameters" option to the stock merge API endpoint
+    - Stock items with conflicting parameters cannot be merged, unless "allow_mismatched_parameters" is set
+    - Adds "discard_test_results" option to the stock merge API endpoint
+    - Stock items cannot be merged if any test results would be lost, unless "discard_test_results" is set
+    - Objects (of any type) with "unique" parameters cannot be duplicated, unless "copy_parameters" is disabled or "skip_unique_parameters" is set
+    - Stock items with "unique" parameters cannot be serialized or split (transfer, return, install), unless "skip_unique_parameters" is set
 
 v617 -> 2026-12-30 : https://github.com/inventree/InvenTree/pull/13711
     - Adds /api/supplier/update/<pk>/ endpoint: GET reports whether an active plugin can update the supplier part, POST starts the update in the background worker

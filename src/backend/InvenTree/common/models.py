@@ -3142,6 +3142,25 @@ class Parameter(InvenTreeAuditMixin, UpdatedUserMixin, InvenTreeMetadataModel):
             if math.isnan(self.data_numeric) or math.isinf(self.data_numeric):
                 self.data_numeric = None
 
+    def has_same_value(self, other) -> bool:
+        """Return True if this parameter has the same value as another parameter.
+
+        Both parameters must be linked to the same template.
+        If the template defines a set of 'units', equivalent values match (e.g. '1k' and '1000' ohms).
+        """
+        if self.data == other.data:
+            return True
+
+        if (
+            self.template.units
+            and self.data_numeric is not None
+            and other.data_numeric is not None
+        ):
+            lower, upper = InvenTree.conversion.numeric_range(self.data_numeric)
+            return lower <= other.data_numeric <= upper
+
+        return False
+
     def validate_uniqueness(self):
         """Ensure that this Parameter satisfies any uniqueness requirements imposed by its template.
 

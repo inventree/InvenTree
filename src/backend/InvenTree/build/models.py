@@ -1006,10 +1006,12 @@ class Build(
                 ['quantity', 'consumed_by', 'location', 'belongs_to'],
             )
 
-        # Copy test results across to the newly split items
-        stock.models.StockItem.bulk_copy_test_results([
+        # Copy test results and parameters across to the newly split items
+        split_pairs = [
             (source_item, new_item) for source_item, new_item, _quantity in split_items
-        ])
+        ]
+        stock.models.StockItem.bulk_copy_test_results(split_pairs)
+        stock.models.StockItem.bulk_copy_parameters(split_pairs)
 
         # Update build lines for "seen_build_lines"
         BuildLine.objects.bulk_update(seen_build_lines.values(), ['consumed'])
@@ -1465,8 +1467,13 @@ class Build(
 
         if quantity < output.quantity:
             # Split output into two items
+            # Any 'unique' parameters remain with the original stock item
             output = output.splitStock(
-                quantity, location=location, user=user, allow_production=True
+                quantity,
+                location=location,
+                user=user,
+                allow_production=True,
+                skip_unique_parameters=True,
             )
             output.build = self
 
@@ -1680,7 +1687,10 @@ class Build(
         # If a partial quantity is provided, split the stock output
         if quantity is not None and quantity != output.quantity:
             # Split the stock item
-            output = output.splitStock(quantity, user=user, allow_production=True)
+            # Any 'unique' parameters remain with the original stock item
+            output = output.splitStock(
+                quantity, user=user, allow_production=True, skip_unique_parameters=True
+            )
 
         allocated_items = output.items_to_install.all().select_related(
             'stock_item', 'stock_item__part'

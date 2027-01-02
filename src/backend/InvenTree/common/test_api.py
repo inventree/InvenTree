@@ -1132,44 +1132,61 @@ class ParameterAPITests(InvenTreeAPITestCase):
             ).full_clean()
 
     def test_copy_unique_parameters(self):
-        """Test that 'unique' parameters are skipped when copying parameters between model instances."""
+        """Test that 'unique' parameters block copying parameters between model instances."""
         from part.models import Part
+
+        UniqueOptions = common.models.ParameterTemplate.UniqueOptions
 
         part_a = Part.objects.create(name='Part A', description='A part for testing')
         part_b = Part.objects.create(name='Part B', description='A part for testing')
 
-        normal_template = common.models.ParameterTemplate.objects.create(
-            name='Color', description='A normal (non-unique) parameter'
+        normal = common.models.ParameterTemplate.objects.create(name='Color')
+        unique = common.models.ParameterTemplate.objects.create(name='Asset ID')
+
+        for part, template, data in [
+            (part_a, normal, 'Red'),
+            (part_a, unique, 'ABC123'),
+            (part_b, normal, 'Blue'),
+        ]:
+            common.models.Parameter.objects.create(
+                template=template,
+                model_type=part.get_content_type(),
+                model_id=part.pk,
+                data=data,
+            )
+
+        for option in [UniqueOptions.MODEL_TYPE, UniqueOptions.GLOBAL]:
+            unique.unique = option
+            unique.save()
+
+            for clear in [True, False]:
+                with self.assertRaises(ValidationError) as err:
+                    part_b.copy_parameters_from(part_a, clear=clear)
+
+                # The error message specifies which parameters cannot be copied
+                self.assertIn('Asset ID', str(err.exception))
+                self.assertNotIn('Color', str(err.exception))
+
+                # Existing parameters are not affected
+                self.assertEqual(part_b.parameters_map(), {'Color': 'Blue'})
+
+            # 'Unique' parameters can be explicitly skipped
+            part_c = Part.objects.create(name=f'Part {option}', description='x')
+            part_c.copy_parameters_from(part_a, skip_unique_parameters=True)
+            self.assertEqual(part_c.parameters_map(), {'Color': 'Red'})
+
+        # 'Unique' parameters on the *target* do not prevent copying
+        part_a.copy_parameters_from(part_b, clear=False)
+        self.assertEqual(
+            part_a.parameters_map(), {'Color': 'Blue', 'Asset ID': 'ABC123'}
         )
 
-        unique_template = common.models.ParameterTemplate.objects.create(
-            name='Serial Number',
-            description='A globally unique parameter',
-            unique=common.models.ParameterTemplate.UniqueOptions.GLOBAL,
-        )
+        # Without the uniqueness requirement, all parameters are copied
+        unique.unique = UniqueOptions.NONE
+        unique.save()
 
-        common.models.Parameter.objects.create(
-            template=normal_template,
-            model_type=part_a.get_content_type(),
-            model_id=part_a.pk,
-            data='Red',
-        )
-
-        common.models.Parameter.objects.create(
-            template=unique_template,
-            model_type=part_a.get_content_type(),
-            model_id=part_a.pk,
-            data='ABC123',
-        )
-
-        # Copy parameters from part_a to part_b
         part_b.copy_parameters_from(part_a)
-
-        # The non-unique parameter should have been copied
-        self.assertEqual(part_b.get_parameter('Color').data, 'Red')
-
-        # The unique parameter should *not* have been copied, to avoid a conflicting value
-        self.assertIsNone(part_b.get_parameter('Serial Number'))
+        self.assertEqual(part_b.parameters_map(), part_a.parameters_map())
 
     def test_parameter_annotation(self):
         """Test that we can annotate parameters against a queryset."""
@@ -1288,6 +1305,200 @@ class ParameterAPITests(InvenTreeAPITestCase):
         self.assertFalse(
             common.models.Parameter.objects.filter(template=template.pk).exists()
         )
+
+
+class DuplicateParameterAPITests(InvenTreeAPITestCase):
+    """Test how parameters are handled when duplicating each type of model via the API."""
+
+    roles = 'all'
+
+    # Models which support parameters, but cannot be duplicated via the API
+    NOT_DUPLICABLE = {'partcategory', 'stocklocation', 'stocklocationtype'}
+
+    def setUp(self):
+        """Create an instance of each model type which can be duplicated."""
+        from build.models import Build
+        from company.models import Company, ManufacturerPart, SupplierPart
+        from order.models import (
+            PurchaseOrder,
+            ReturnOrder,
+            SalesOrder,
+            SalesOrderShipment,
+            TransferOrder,
+        )
+        from part.models import Part
+        from stock.models import StockItem
+
+        super().setUp()
+
+        part = Part.objects.create(
+            name='Widget',
+            description='A part for testing',
+            assembly=True,
+            purchaseable=True,
+        )
+        company = Company.objects.create(
+            name='ACME', is_customer=True, is_supplier=True, is_manufacturer=True
+        )
+        sales_order = SalesOrder.objects.create(customer=company, reference='SO-9001')
+
+        # Each entry: (original instance, API endpoint, data for the new instance)
+        self.entries = [
+            (part, 'api-part-list', {'name': 'New', 'description': 'New part'}),
+            (
+                StockItem.objects.create(part=part, quantity=10),
+                'api-stock-list',
+                {'part': part.pk, 'quantity': 5},
+            ),
+            (
+                Build.objects.create(part=part, quantity=1, reference='BO-9001'),
+                'api-build-list',
+                {'part': part.pk, 'quantity': 1, 'reference': 'BO-9002'},
+            ),
+            (company, 'api-company-list', {'name': 'New company', 'currency': 'USD'}),
+            (
+                ManufacturerPart.objects.create(
+                    part=part, manufacturer=company, MPN='MPN-1'
+                ),
+                'api-manufacturer-part-list',
+                {'part': part.pk, 'manufacturer': company.pk, 'MPN': 'MPN-2'},
+            ),
+            (
+                SupplierPart.objects.create(part=part, supplier=company, SKU='SKU-1'),
+                'api-supplier-part-list',
+                {'part': part.pk, 'supplier': company.pk, 'SKU': 'SKU-2'},
+            ),
+            (
+                PurchaseOrder.objects.create(supplier=company, reference='PO-9001'),
+                'api-po-list',
+                {'supplier': company.pk, 'reference': 'PO-9002'},
+            ),
+            (
+                sales_order,
+                'api-so-list',
+                {'customer': company.pk, 'reference': 'SO-9002'},
+            ),
+            (
+                SalesOrderShipment.objects.create(order=sales_order, reference='SH-1'),
+                'api-so-shipment-list',
+                {'order': sales_order.pk, 'reference': 'SH-2'},
+            ),
+            (
+                ReturnOrder.objects.create(customer=company, reference='RMA-9001'),
+                'api-return-order-list',
+                {'customer': company.pk, 'reference': 'RMA-9002'},
+            ),
+            (
+                TransferOrder.objects.create(reference='TO-9001'),
+                'api-transfer-order-list',
+                {'reference': 'TO-9002'},
+            ),
+        ]
+
+        self.normal = common.models.ParameterTemplate.objects.create(name='Color')
+        self.unique = common.models.ParameterTemplate.objects.create(
+            name='Asset ID',
+            unique=common.models.ParameterTemplate.UniqueOptions.MODEL_TYPE,
+        )
+
+    def add_parameter(self, instance, template, data):
+        """Add a parameter to the provided instance."""
+        return common.models.Parameter.objects.create(
+            template=template,
+            model_type=instance.get_content_type(),
+            model_id=instance.pk,
+            data=data,
+        )
+
+    def duplicate(self, instance, url, data, expected_code=201, **options):
+        """Duplicate the provided instance via the API."""
+        return self.post(
+            reverse(url),
+            {**data, 'duplicate': {'original': instance.pk, **options}},
+            expected_code=expected_code,
+        )
+
+    def get_new_instance(self, instance, response):
+        """Return the new instance which was created by the API."""
+        # The stock API returns a list of items
+        data = response.data[0] if isinstance(response.data, list) else response.data
+
+        self.assertNotEqual(data['pk'], instance.pk)
+        return type(instance).objects.get(pk=data['pk'])
+
+    def test_model_coverage(self):
+        """Every model which supports parameters must be covered by these tests."""
+        from common.validators import parameter_model_types
+
+        self.assertEqual(
+            {instance._meta.model_name for instance, _url, _data in self.entries},
+            {model._meta.model_name for model in parameter_model_types()}
+            - self.NOT_DUPLICABLE,
+        )
+
+    def test_duplicate_parameters(self):
+        """Parameters without a uniqueness requirement are copied."""
+        for instance, url, data in self.entries:
+            with self.subTest(model=instance._meta.model_name):
+                self.add_parameter(instance, self.normal, 'Red')
+
+                new = self.get_new_instance(
+                    instance, self.duplicate(instance, url, data, copy_parameters=True)
+                )
+                self.assertEqual(new.parameters_map(), {'Color': 'Red'})
+
+    def test_duplicate_unique_parameters(self):
+        """An instance with 'unique' parameters cannot be duplicated with 'copy_parameters'."""
+        for instance, url, data in self.entries:
+            with self.subTest(model=instance._meta.model_name):
+                self.add_parameter(instance, self.normal, 'Red')
+                self.add_parameter(instance, self.unique, 'ABC123')
+
+                expected = {'Color': 'Red', 'Asset ID': 'ABC123'}
+                count = type(instance).objects.count()
+
+                # Parameters are copied by default, if the option is not specified
+                for options in [
+                    {'copy_parameters': True},
+                    {'skip_unique_parameters': False},
+                    {},
+                ]:
+                    response = self.duplicate(
+                        instance, url, data, expected_code=400, **options
+                    )
+
+                    errors = response.data['duplicate']['skip_unique_parameters']
+                    self.assertEqual(len(errors), 1)
+                    self.assertIn('Asset ID', str(errors[0]))
+                    self.assertNotIn('Color', str(errors[0]))
+
+                    # No new instance has been created
+                    self.assertEqual(type(instance).objects.count(), count)
+
+                # The instance can be duplicated without copying parameters
+                new = self.get_new_instance(
+                    instance, self.duplicate(instance, url, data, copy_parameters=False)
+                )
+                self.assertEqual(new.parameters_map(), {})
+
+                # The original parameters are unchanged
+                self.assertEqual(instance.parameters_map(), expected)
+
+    def test_duplicate_skip_unique_parameters(self):
+        """The 'skip_unique_parameters' option copies all other parameters."""
+        for instance, url, data in self.entries:
+            with self.subTest(model=instance._meta.model_name):
+                self.add_parameter(instance, self.normal, 'Red')
+                self.add_parameter(instance, self.unique, 'ABC123')
+
+                new = self.get_new_instance(
+                    instance,
+                    self.duplicate(instance, url, data, skip_unique_parameters=True),
+                )
+                self.assertEqual(new.parameters_map(), {'Color': 'Red'})
+                self.assertEqual(
+                    instance.parameters_map(), {'Color': 'Red', 'Asset ID': 'ABC123'}
+                )
 
 
 class AttachmentAPITests(InvenTreeAPITestCase):

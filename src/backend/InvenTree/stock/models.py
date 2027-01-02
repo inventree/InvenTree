@@ -439,6 +439,7 @@ STOCK_SORT_DEFAULT = StockSortOrder.DATE_OLDEST
 
 class StockItem(
     InvenTreeAuditMixin,
+    InvenTreeParameterMixin,
     InvenTreeAttachmentMixin,
     InvenTreeBarcodeMixin,
     InvenTreeNoteMixin,
@@ -1642,7 +1643,13 @@ class StockItem(
 
     @transaction.atomic
     def allocateToCustomer(
-        self, customer, quantity=None, order=None, user=None, notes=None
+        self,
+        customer,
+        quantity=None,
+        order=None,
+        user=None,
+        notes=None,
+        skip_unique_parameters=False,
     ):
         """Allocate a StockItem to a customer.
 
@@ -1656,6 +1663,7 @@ class StockItem(
             order: SalesOrder reference
             user: User that performed the action
             notes: Notes field
+            skip_unique_parameters: Refer to splitStock (only applies to a partial quantity)
         """
         # Lock the database row, so concurrent adjustments are serialized
         if not self.lock_quantity():
@@ -1674,7 +1682,9 @@ class StockItem(
         if quantity >= self.quantity:
             item = self
         else:
-            item = self.splitStock(quantity, None, user)
+            item = self.splitStock(
+                quantity, None, user, skip_unique_parameters=skip_unique_parameters
+            )
 
         code = StockHistoryCode.SENT_TO_CUSTOMER
         deltas = {'quantity': float(quantity)}
@@ -1742,6 +1752,9 @@ class StockItem(
             user: The user performing the action
             quantity: If specified, the quantity to return to stock (default is the full quantity)
             merge: If True, attempt to merge this stock item back into the parent stock item
+
+        Keyword Arguments:
+            skip_unique_parameters: Refer to splitStock (only applies to a partial quantity)
         """
         notes = kwargs.get('notes', '')
 
@@ -1763,7 +1776,12 @@ class StockItem(
 
             if quantity < self.quantity:
                 # Split the stock item
-                item = self.splitStock(quantity, None, user)
+                item = self.splitStock(
+                    quantity,
+                    None,
+                    user,
+                    skip_unique_parameters=kwargs.get('skip_unique_parameters', False),
+                )
 
         tracking_info = {
             'quantity': float(quantity)
@@ -1816,7 +1834,12 @@ class StockItem(
             and item.location == self.parent.location
         ):
             self.parent.merge_stock_items(
-                {item}, user=user, location=location, notes=notes
+                {item},
+                user=user,
+                location=location,
+                notes=notes,
+                # If only part of this item is returned, this item retains the test results
+                discard_test_results=item is not self,
             )
         else:
             item.save(add_note=False)
@@ -2084,7 +2107,15 @@ class StockItem(
         return self.installed_parts.count()
 
     @transaction.atomic
-    def installStockItem(self, other_item, quantity, user, notes, build=None):
+    def installStockItem(
+        self,
+        other_item,
+        quantity,
+        user,
+        notes,
+        build=None,
+        skip_unique_parameters=False,
+    ):
         """Install another stock item into this stock item.
 
         Args:
@@ -2093,6 +2124,7 @@ class StockItem(
             user: The user performing the operation
             notes: Any notes associated with the operation
             build: The BuildOrder to associate with the operation (optional)
+            skip_unique_parameters: Refer to splitStock (only applies to a partial quantity)
         """
         # Lock the database row, so concurrent adjustments are serialized
         if not other_item.lock_quantity():
@@ -2111,7 +2143,9 @@ class StockItem(
         quantity = min(quantity, other_item.quantity)
 
         # If the quantity is less than the stock item, split the stock!
-        stock_item = other_item.splitStock(quantity, None, user)
+        stock_item = other_item.splitStock(
+            quantity, None, user, skip_unique_parameters=skip_unique_parameters
+        )
 
         if stock_item is None:
             stock_item = other_item
@@ -2657,12 +2691,14 @@ class StockItem(
         user: User | None = None,
         notes: str | None = '',
         location: StockLocation | None = None,
+        skip_unique_parameters: bool = False,
     ):
         """Split this stock item into unique serial numbers.
 
         - Quantity can be less than or equal to the quantity of the stock item
         - Number of serial numbers must match the quantity
         - Provided serial numbers must not already be in use
+        - The stock item must not have any 'unique' parameters, unless these are skipped
 
         Arguments:
             quantity: Number of items to serialize (integer)
@@ -2670,6 +2706,8 @@ class StockItem(
             user: User object associated with action
             notes: Optional notes for tracking
             location: If specified, serialized items will be placed in the given location
+            skip_unique_parameters: If True, 'unique' parameters are not copied to the new items.
+                Otherwise, any 'unique' parameters prevent the item from being serialized.
 
         Returns:
             List of newly created StockItem objects, each with a unique serial number.
@@ -2710,6 +2748,10 @@ class StockItem(
             raise ValidationError({
                 'quantity': _('Quantity does not match serial numbers')
             })
+
+        # Parameters are copied to each new item, which is not possible for 'unique' parameters
+        if not skip_unique_parameters:
+            self.check_parameters_copyable([self])
 
         # Test if each of the serial numbers are valid
         existing = self.part.find_conflicting_serial_numbers(serials)
@@ -2754,6 +2796,9 @@ class StockItem(
         if has_test_results:
             for item in items:
                 item.copyTestResultsFrom(self)
+
+        # Copy any parameters from this item to the new items
+        StockItem.bulk_copy_parameters([(self, item) for item in items])
 
         # Remove the equivalent number of items
         self.take_stock(
@@ -2861,10 +2906,22 @@ class StockItem(
         return StockItemTestResult.objects.create(**kwargs)
 
     def can_merge(self, other=None, raise_error=False, **kwargs):
-        """Check if this stock item can be merged into another stock item."""
+        """Check if this stock item can be merged into another stock item.
+
+        Arguments:
+            other: The other stock item to check against (optional)
+            raise_error: If True, raise a ValidationError if the items cannot be merged
+
+        kwargs:
+            allow_mismatched_suppliers: Allow items with different supplier parts
+            allow_mismatched_status: Allow items with different status codes
+            allow_mismatched_parameters: Allow items with conflicting parameter values
+        """
         allow_mismatched_suppliers = kwargs.get('allow_mismatched_suppliers', False)
 
         allow_mismatched_status = kwargs.get('allow_mismatched_status', False)
+
+        allow_mismatched_parameters = kwargs.get('allow_mismatched_parameters', False)
 
         try:
             # Generic checks (do not rely on the 'other' part)
@@ -2912,6 +2969,10 @@ class StockItem(
                 if self.status != other.status and not allow_mismatched_status:
                     raise ValidationError(_('Stock status codes must match'))
 
+                # Check for conflicting parameter values
+                if not allow_mismatched_parameters:
+                    StockItem.check_parameter_conflicts([self, other])
+
         except ValidationError as e:
             if raise_error:
                 raise e
@@ -2920,13 +2981,134 @@ class StockItem(
 
         return True
 
-    def find_merge_target(self, location, status=None):
+    @staticmethod
+    def _get_merge_parameters(items: list) -> dict:
+        """Return the parameters of the provided stock items, grouped by template.
+
+        Returns:
+            A dict of {template_id: [parameters]}, where the parameters
+            are sorted by the order in which the stock items are provided
+        """
+        order = {item.pk: idx for idx, item in enumerate(items)}
+
+        parameters = common.models.Parameter.objects.filter(
+            model_type=StockItem.get_content_type(), model_id__in=order.keys()
+        ).select_related('template')
+
+        groups = {}
+
+        for parameter in sorted(parameters, key=lambda p: order[p.model_id]):
+            groups.setdefault(parameter.template_id, []).append(parameter)
+
+        return groups
+
+    @staticmethod
+    def check_parameter_conflicts(items: list) -> None:
+        """Check that merging the provided stock items would not discard parameter values.
+
+        A conflict exists if any two items have different values for the same parameter.
+        All items must be considered together, as two items may conflict with each other
+        without either of them conflicting with the item they are merged into.
+
+        Raises:
+            ValidationError: If there are any conflicting parameters
+        """
+        conflicts = sorted(
+            group[0].template.name
+            for group in StockItem._get_merge_parameters(items).values()
+            if any(not group[0].has_same_value(other) for other in group[1:])
+        )
+
+        if conflicts:
+            raise ValidationError(
+                _('Stock items have conflicting parameters')
+                + ': '
+                + ', '.join(conflicts)
+            )
+
+    def _merge_parameters_from(self, other_items: list) -> None:
+        """Take any parameters which this item does not have from the provided items.
+
+        - Existing parameters of this item are never changed
+        - If multiple items provide the same parameter, the first item takes precedence
+
+        The other items are about to be deleted, so parameters are moved (not copied).
+        This also retains the value of any parameter with a uniqueness requirement.
+        """
+        from audit.helpers import audited_bulk_update
+
+        parameters = []
+
+        for group in self._get_merge_parameters([self, *other_items]).values():
+            parameter = group[0]
+
+            if parameter.model_id != self.pk:
+                parameter.content_object = self
+                parameters.append(parameter)
+
+        if parameters:
+            audited_bulk_update(common.models.Parameter, parameters, ['model_id'])
+
+    def check_discarded_test_results(self, other_items) -> None:
+        """Check that merging other items into this one would not discard any test results.
+
+        Test results are not transferred when stock items are merged,
+        so any results recorded against the other items are deleted with those items.
+
+        Results which are identical to a result recorded against this item are ignored,
+        e.g. where the results were copied when a stock item was split.
+
+        Arguments:
+            other_items: The StockItem instances which would be merged into this item
+
+        Raises:
+            ValidationError: If any test results would be discarded
+        """
+        results = list(
+            StockItemTestResult.objects.filter(
+                stock_item__in=[self.pk, *(item.pk for item in other_items)]
+            ).select_related('template')
+        )
+
+        if all(result.stock_item_id == self.pk for result in results):
+            return
+
+        fields = [
+            field.attname
+            for field in StockItemTestResult._meta.concrete_fields
+            if field.name not in ['id', 'stock_item', 'metadata']
+        ]
+
+        def key(result):
+            """Return the recorded data for the provided test result."""
+            return tuple(str(getattr(result, field)) for field in fields)
+
+        retained = {
+            key(result) for result in results if result.stock_item_id == self.pk
+        }
+
+        discarded = {
+            result.test_name
+            for result in results
+            if result.stock_item_id != self.pk and key(result) not in retained
+        }
+
+        if discarded:
+            raise ValidationError({
+                'discard_test_results': _('Test results would be discarded')
+                + ': '
+                + ', '.join(sorted(discarded))
+            })
+
+    def find_merge_target(self, location, status=None, discard_test_results=False):
         """Find an existing stock item at location that can absorb this item.
 
         Arguments:
             location: The destination StockLocation
             status: Optional status which will be applied to this item as part of the move.
                 If provided, the merge target must match this status (rather than the current status)
+            discard_test_results: If True, ignore any test results recorded against this item.
+                Otherwise, this item can only be merged if no test results would be discarded
         """
         if location is None:
             return None
@@ -2963,9 +3145,19 @@ class StockItem(
         else:
             search_order = candidates
 
+        check_test_results = not discard_test_results and self.test_results.exists()
+
         for target in search_order:
-            if target.can_merge(other=incoming, raise_error=False):
-                return target
+            if not target.can_merge(other=incoming, raise_error=False):
+                continue
+
+            if check_test_results:
+                try:
+                    target.check_discarded_test_results([self])
+                except ValidationError:
+                    continue
+
+            return target
 
         return None
 
@@ -2978,6 +3170,15 @@ class StockItem(
         - The quantity of this StockItem is increased
         - Tracking history for the *other* item is deleted
         - Any allocations (build order, sales order) are moved to this StockItem
+        - Any parameters which this StockItem does not have are moved to this StockItem
+        - Any attachments are moved to this StockItem
+
+        If the items have conflicting parameters, the merge is refused,
+        unless 'allow_mismatched_parameters' is set. In that case, this StockItem retains
+        its own values, and the conflicting values are lost with the deleted items.
+
+        If any test results recorded against the other items would be lost, the merge is
+        refused, unless 'discard_test_results' is set.
         """
         if isinstance(other_items, StockItem):
             other_items = [other_items]
@@ -3026,17 +3227,50 @@ class StockItem(
         if self.purchase_price:
             pricing_data.append([self.purchase_price, self.quantity])
 
+        # Conflicting parameters are checked across *all* items (below)
+        merge_options = {**kwargs, 'allow_mismatched_parameters': True}
+
         for other in other_items:
             # Check the merge in both directions, so that the generic state checks
             # (serialized, in production, installed, assigned to an order / customer)
             # are applied to the incoming items as well as this one
             if not self.can_merge(
-                other, raise_error=raise_error, **kwargs
-            ) or not other.can_merge(self, raise_error=raise_error, **kwargs):
+                other, raise_error=raise_error, **merge_options
+            ) or not other.can_merge(self, raise_error=raise_error, **merge_options):
                 logger.warning(
                     'Stock item <%s> could not be merged into <%s>', other.pk, self.pk
                 )
                 return
+
+        if not kwargs.get('allow_mismatched_parameters'):
+            try:
+                StockItem.check_parameter_conflicts([self, *other_items])
+            except ValidationError:
+                if raise_error:
+                    raise
+
+                logger.warning(
+                    'Stock items could not be merged into <%s> - conflicting parameters',
+                    self.pk,
+                )
+                return
+
+        if not kwargs.get('discard_test_results'):
+            try:
+                self.check_discarded_test_results(other_items)
+            except ValidationError:
+                if raise_error:
+                    raise
+
+                logger.warning(
+                    'Stock items could not be merged into <%s> - test results would be discarded',
+                    self.pk,
+                )
+                return
+
+        # Must be performed before the other items are deleted
+        self._merge_parameters_from(other_items)
+        self.move_attachments_from(other_items)
 
         merged_quantity = Decimal(0)
 
@@ -3130,6 +3364,8 @@ class StockItem(
             record_tracking: If False, skip tracking entries (for merge-on-transfer)
             split_transfer_deltas: Optional dict to receive split tracking deltas
             copy_test_results: If True, copy test results from this item to the new one (default = True)
+            skip_unique_parameters: If True, 'unique' parameters are not copied, and remain with this item.
+                Otherwise, any 'unique' parameters prevent the item from being split (default = False)
 
         Returns:
             The new StockItem object, or None if no split occurred (e.g. invalid
@@ -3175,6 +3411,10 @@ class StockItem(
         # Also doesn't make sense to split the full amount
         if quantity >= self.quantity:
             return None
+
+        # Parameters are copied to the new item, which is not possible for 'unique' parameters
+        if not kwargs.get('skip_unique_parameters'):
+            self.check_parameters_copyable([self])
 
         # Create a new StockItem object, duplicating relevant fields
         # Nullify the PK so a new record is created
@@ -3235,6 +3475,9 @@ class StockItem(
         # Copy the test results of this part to the new one
         if kwargs.get('copy_test_results', True):
             new_stock.copyTestResultsFrom(self)
+
+        # Copy the parameters of this item to the new one
+        StockItem.bulk_copy_parameters([(self, new_stock)])
 
         # Remove the specified quantity from THIS stock item
         self.take_stock(
@@ -3346,6 +3589,7 @@ class StockItem(
             batch: If provided, override the batch (default = existing batch)
             status: If provided, override the status (default = existing status)
             packaging: If provided, override the packaging (default = existing packaging)
+            skip_unique_parameters: Refer to splitStock (only applies to a partial move)
         """
         current_location = self.location
 

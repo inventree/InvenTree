@@ -4883,6 +4883,8 @@ class ReturnOrderTests(InvenTreeAPITestCase):
 
         Ref: https://github.com/inventree/InvenTree/pull/8590
         """
+        from common.models import Parameter, ParameterTemplate
+
         self.assignRole('return_order.add')
         company = Company.objects.get(pk=4)
 
@@ -4898,9 +4900,20 @@ class ReturnOrderTests(InvenTreeAPITestCase):
 
         n_items = part.stock_entries().count()
 
+        unique = ParameterTemplate.objects.create(
+            name='Asset ID', unique=ParameterTemplate.UniqueOptions.GLOBAL
+        )
+
         for idx in range(2):
             stock_item = StockItem.objects.create(
                 part=part, customer=company, quantity=10
+            )
+
+            Parameter.objects.create(
+                template=unique,
+                model_type=StockItem.get_content_type(),
+                model_id=stock_item.pk,
+                data=f'ID {idx}',
             )
 
             models.ReturnOrderLineItem.objects.create(
@@ -4942,6 +4955,12 @@ class ReturnOrderTests(InvenTreeAPITestCase):
             self.assertIsNone(line.item.customer)
             self.assertIsNone(line.item.sales_order)
             self.assertEqual(line.item.location.pk, LOCATION_ID)
+
+            # Unique parameters do not block the split, and remain with the original item
+            self.assertEqual(
+                line.item.parameters_map(),
+                {} if line.item.parent else {'Asset ID': 'ID 1'},
+            )
 
     def test_receive_stale_line_instance(self):
         """A second receipt attempt with a stale line instance must be a no-op.
@@ -6224,6 +6243,46 @@ class TransferOrderTest(OrderTest):
         self.assertEqual(item.location, destination)
         self.assertEqual(item.quantity, 4)
         self.assertEqual(line.transferred, 4)
+
+    def test_transfer_order_unique_parameters(self):
+        """Unique parameters do not block an order which splits a stock item."""
+        from common.models import Parameter, ParameterTemplate
+
+        destination = StockLocation.objects.first()
+        part = Part.objects.exclude(virtual=True).first()
+
+        to = models.TransferOrder.objects.create(
+            reference='TO-UNIQUE', description='Test TO', destination=destination
+        )
+        line = models.TransferOrderLineItem.objects.create(
+            order=to, part=part, quantity=6
+        )
+        to.issue_order()
+
+        item = StockItem.objects.create(part=part, quantity=10)
+
+        for name, unique in [
+            ('Colour', ParameterTemplate.UniqueOptions.NONE),
+            ('Asset ID', ParameterTemplate.UniqueOptions.GLOBAL),
+        ]:
+            Parameter.objects.create(
+                template=ParameterTemplate.objects.create(name=name, unique=unique),
+                model_type=StockItem.get_content_type(),
+                model_id=item.pk,
+                data=name,
+            )
+
+        allocation = models.TransferOrderAllocation.objects.create(
+            quantity=6, line=line, item=item
+        )
+        allocation.complete_allocation(None)
+
+        # The unique parameter remains with the original item
+        self.assertEqual(allocation.item.parent, item)
+        self.assertEqual(allocation.item.parameters_map(), {'Colour': 'Colour'})
+        self.assertEqual(
+            item.parameters_map(), {'Colour': 'Colour', 'Asset ID': 'Asset ID'}
+        )
 
     def test_transfer_order_complete_stale_instance(self):
         """A second completion attempt with a stale instance must be rejected.

@@ -187,6 +187,7 @@ export function PartListTable({
           copy_parameters: {
             value: globalSettings.isSet('PART_COPY_PARAMETERS')
           },
+          skip_unique_parameters: {},
           copy_tests: {
             value:
               selectedPart.testable &&

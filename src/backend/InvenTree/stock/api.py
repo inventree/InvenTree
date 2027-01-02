@@ -35,6 +35,7 @@ from InvenTree.api import (
     BulkCreateMixin,
     BulkUpdateMixin,
     ListCreateDestroyAPIView,
+    ParameterListMixin,
     TreeMixin,
     meta_path,
 )
@@ -56,7 +57,6 @@ from InvenTree.mixins import (
     RetrieveUpdateDestroyAPI,
     SerializerContextMixin,
 )
-from InvenTree.serializers import apply_duplicate_copy_options
 from InvenTree.validators import validate_regex
 from part.models import BomItem, Part, PartCategory
 from stock.generators import generate_batch_code, generate_serial_number
@@ -1256,6 +1256,7 @@ class StockList(
     BulkUpdateMixin,
     StockApiMixin,
     OutputOptionsMixin,
+    ParameterListMixin,
     ListCreateDestroyAPIView,
 ):
     """API endpoint for list view of Stock objects.
@@ -1424,20 +1425,28 @@ class StockList(
         # Extract location information
         location = serializer.validated_data.get('location', None)
 
-        def apply_duplicate_options(item):
-            """Apply any provided 'duplicate' options to a newly created StockItem."""
+        def apply_duplicate_options(items: list[StockItem]):
+            """Apply any provided 'duplicate' options to the newly created StockItem(s)."""
             if not duplicate:
                 return
 
             original = duplicate['original']
+            pairs = [(original, item) for item in items]
 
-            # copy_tests doesn't follow the copy_<x>_from() naming
-            # convention (copyTestResultsFrom), so still needs
-            # handling here - only copy_notes can go through the shared helper
-            apply_duplicate_copy_options(item, duplicate, original, copy_notes=True)
+            if duplicate.get('copy_parameters', True):
+                # Any 'unique' parameters are not copied by bulk_copy_parameters
+                if not duplicate.get('skip_unique_parameters', False):
+                    StockItem.check_parameters_copyable([original])
+
+                StockItem.bulk_copy_parameters(pairs)
 
             if duplicate.get('copy_tests', False):
-                item.copyTestResultsFrom(original)
+                StockItem.bulk_copy_test_results(pairs)
+
+            # Notes (and any attached images) must be copied individually
+            if duplicate.get('copy_notes', True) and original.notes.exists():
+                for item in items:
+                    item.copy_notes_from(original)
 
         with transaction.atomic():
             if serials:
@@ -1465,11 +1474,13 @@ class StockList(
                     **create_data,
                 )
 
-                for item in items:
-                    apply_duplicate_options(item)
+                apply_duplicate_options(items)
 
                 # Annotate the stock items with part information
                 queryset = StockSerializers.StockItemSerializer.annotate_queryset(items)
+
+                # Prefetch any optional fields which are included in the response
+                queryset = serializer.prefetch_queryset(queryset)
 
                 response = StockSerializers.StockItemSerializer(
                     queryset, many=True, context=self.get_serializer_context()
@@ -1488,7 +1499,7 @@ class StockList(
                 item.save(user=user)
                 item.refresh_from_db()
 
-                apply_duplicate_options(item)
+                apply_duplicate_options([item])
 
                 response_data = [
                     StockSerializers.StockItemSerializer(

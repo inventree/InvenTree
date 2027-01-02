@@ -9,11 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking Changes
 
+- [#11459](https://github.com/inventree/InvenTree/pull/11459) An object which has a parameter with a uniqueness requirement can no longer be duplicated while the `copy_parameters` option is enabled (which is the default for API requests). Previously, unique parameters were silently skipped. Set the new `skip_unique_parameters` option to `true` to copy all other parameters, or set `copy_parameters` to `false` to duplicate the object without its parameters. This applies to all object types which support parameters, and to plugins which call `copy_parameters_from`.
+- [#11459](https://github.com/inventree/InvenTree/pull/11459) Stock items can no longer be merged if any test results would be lost. Previously, test results of the merged items were silently deleted. Set the new `discard_test_results` option to `true` to merge the items anyway. When stock is transferred or returned with the `merge` option, an item with test results which would be lost is now kept as a separate stock item.
+
 ### Added
 
+- [#11459](https://github.com/inventree/InvenTree/pull/11459) adds parameter support for the StockItem model
 - [#13742](https://github.com/inventree/InvenTree/pull/13742) Adds a read-only attachments table to the details panel, for all models which support attachments.
 
 ### Changed
+
+- [#11459](https://github.com/inventree/InvenTree/pull/11459) Attachments are now moved to the remaining stock item when stock items are merged. Previously, the attachments of the merged items were deleted
+- [#11459](https://github.com/inventree/InvenTree/pull/11459) fixes a bug where test results were not copied to the new stock item when stock was split by consuming it against a build order, or shipping it against a sales order
 
 ### Removed
 

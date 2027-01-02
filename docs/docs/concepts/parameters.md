@@ -9,7 +9,15 @@ A *parameter* describes a particular "attribute" or "property" of a specific obj
 !!! note "Business Logic"
     Parameters are not used for any core business logic within InvenTree. They are intended to provide additional metadata for objects, which can be useful for documentation, filtering, or reporting purposes.
 
-Parameters can be associated with various InvenTree models.
+Parameters can be associated with the following types of object:
+
+| Category | Supported Objects |
+| --- | --- |
+| Parts | Parts, part categories |
+| Stock | Stock items, stock locations, stock location types |
+| Manufacturing | Build orders |
+| Companies | Companies, supplier parts, manufacturer parts |
+| Orders | Purchase orders, sales orders, sales order shipments, return orders, transfer orders |
 
 ### Parameter Tab
 
@@ -52,9 +60,9 @@ An existing template can be edited by clicking on the "Edit" button associated w
 
 ### Create Parameter
 
-After [creating a template](#create-template) or using the existing templates, you can add parameters to any part.
+After [creating a template](#create-template) or using the existing templates, you can add parameters to any object which [supports parameters](#parameters).
 
-To add a parameter, navigate to a specific part detail page, click on the "Parameters" tab then click on the "New Parameters" button, the `Create Parameter` form will be displayed:
+To add a parameter, navigate to the detail page of the object (for example, a part or a stock item) and click on the "Parameters" tab. Click on the "Add Parameters" button and select "Create Parameter" to display the `Add Parameter` form:
 
 {{ image("part/create_part_parameter.png", "Create Parameter Form") }}
 
@@ -87,9 +95,29 @@ Templates which do not define a set of units are compared using a direct (case-i
 
 #### Copying Caveats
 
-Some workflows in InvenTree allow parameters to be copied from one object to another - for example, when duplicating a part, build order, or other object which supports parameters.
+Some workflows in InvenTree allow parameters to be copied from one object to another - for example, when duplicating a part, stock item, build order, or other object which supports parameters.
 
-Any parameter which is linked to a template with a uniqueness requirement is *skipped* when copying parameters in this way. This prevents the copy operation from creating a duplicate (and therefore invalid) value on the new object. If this occurs, the new object simply will not have a parameter created against that particular template - it can be added manually (with a distinct value) afterwards.
+A parameter which is linked to a template with a uniqueness requirement **cannot be copied**, as the new object would have the same (duplicate) value. By default, any operation which would copy a unique parameter is blocked, and an error message lists the parameters which cannot be copied.
+
+To continue, select the *Skip Unique Parameters* option. All other parameters are copied, and the new object does not have a value for the unique parameters - these can be added manually (with a distinct value) afterwards.
+
+| Operation | If the original object has a unique parameter |
+| --- | --- |
+| Duplicate any type of object, with *Copy Parameters* enabled | Blocked, unless *Skip Unique Parameters* is selected |
+| Duplicate any type of object, with *Copy Parameters* disabled | Allowed - no parameters are copied |
+| [Serialize](../stock/adjust.md#serialize-stock) a stock item | Blocked, unless *Skip Unique Parameters* is selected |
+| [Transfer](../stock/adjust.md#transfer-stock), [return](../stock/adjust.md#return-stock) or [install](../stock/tracking.md#how-items-become-installed) *part* of the quantity of a stock item | Blocked, unless *Skip Unique Parameters* is selected |
+| Split a stock item while processing an order (for example, when shipping a sales order, or consuming stock against a build order) | Allowed - unique parameters are always skipped |
+
+When a stock item is split or serialized, all other parameters are copied to each new stock item. Any unique parameters which are skipped remain with the original stock item.
+
+!!! info "API Requests"
+    When duplicating an object via the API, the `copy_parameters` option is enabled by default, and the `skip_unique_parameters` option is disabled by default. If the original object has a unique parameter, one of these options must be changed - otherwise the request is rejected.
+
+#### Merging Caveats
+
+!!! warning "Data Loss"
+    Merging stock items can discard parameter values. The stock item which the others are merged into keeps its own parameters, and only receives parameters which it does not already have. Merging items with conflicting values is blocked by default, but if this check is overridden the conflicting values are permanently lost. Refer to [merging parameters](../stock/adjust.md#merging-parameters) for more information.
 
 #### Category Parameter Caveats
 
@@ -107,15 +135,17 @@ Tables views which support parametric filtering and sorting will have a "Paramet
 
 {{ image("concepts/parametric-parts.png", "Parametric Parts Table") }}
 
+Parametric tables are available for parts, stock items, stock locations, build orders, companies, supplier parts, manufacturer parts, purchase orders, sales orders, return orders and transfer orders. The examples below use the parts table, but the same features are available in each parametric table.
+
 ### Sorting by Parameter Value
 
-The parametric parts table allows the returned parts to be sorted by particular parameter values. Click on the header of a particular parameter column to sort results by that parameter:
+A parametric table can be sorted by particular parameter values. Click on the header of a particular parameter column to sort results by that parameter:
 
 {{ image("part/part_sort_by_param.png", "Sort by Parameter") }}
 
 ### Filtering by Parameter Value
 
-The parametric parts table allows the returned parts to be filtered by particular parameter values. Click on the {{ icon("filter") }} button associated with the particular parameter, and enter the value you wish to filter against:
+A parametric table can be filtered by particular parameter values. Click on the {{ icon("filter") }} button associated with the particular parameter, and enter the value you wish to filter against:
 
 {{ image("part/filter_by_param.png", "Filter by Parameter") }}
 
@@ -123,7 +153,7 @@ The available filter options depend on the type of parameter being filtered. For
 
 #### Filtering by Multiple Parameters
 
-Multiple parameters can be used to filter the parametric table. Simply add a new filter for each parameter you wish to filter against. The results will be filtered to include only parts which match *all* of the specified filters.
+Multiple parameters can be used to filter the parametric table. Simply add a new filter for each parameter you wish to filter against. The results will be filtered to include only items which match *all* of the specified filters.
 
 Each parameter column indicates whether a filter is currently applied:
 

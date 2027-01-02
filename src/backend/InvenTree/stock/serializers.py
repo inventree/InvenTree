@@ -396,6 +396,7 @@ class StockItemSerializer(
             # Optional fields (FK relationships)
             'location_detail',
             'location_path',
+            'parameters',
             'part_detail',
             'project_code_detail',
             'project_code_label',
@@ -482,6 +483,7 @@ class StockItemSerializer(
         StockItem.objects.all(),
         label=_('Duplicate Stock Item'),
         help_text=_('Copy initial data from another stock item'),
+        copy_parameters=True,
         copy_notes=True,
         copy_fields=[
             {
@@ -797,6 +799,8 @@ class StockItemSerializer(
 
     tags = common.filters.enable_tags_filter()
 
+    parameters = common.filters.enable_parameters_filter()
+
     project_code_label = common.filters.enable_project_label_filter()
 
     project_code_detail = common.filters.enable_project_code_filter()
@@ -816,7 +820,13 @@ class SerializeStockItemSerializer(serializers.Serializer):
     class Meta:
         """Metaclass options."""
 
-        fields = ['quantity', 'serial_numbers', 'destination', 'notes']
+        fields = [
+            'quantity',
+            'serial_numbers',
+            'destination',
+            'notes',
+            'skip_unique_parameters',
+        ]
 
     quantity = serializers.IntegerField(
         min_value=0,
@@ -867,6 +877,8 @@ class SerializeStockItemSerializer(serializers.Serializer):
         help_text=_('Optional note field'),
     )
 
+    skip_unique_parameters = InvenTree.serializers.SkipUniqueParametersField()
+
     def validate(self, data):
         """Check that the supplied serial numbers are valid."""
         data = super().validate(data)
@@ -878,6 +890,10 @@ class SerializeStockItemSerializer(serializers.Serializer):
 
         if not item.part.trackable:
             raise ValidationError(_('Serial numbers cannot be assigned to this part'))
+
+        # Parameters are copied to each serialized item
+        if not data.get('skip_unique_parameters'):
+            item.check_parameters_copyable([item])
 
         # Serialized items are taken from the source item, which retains its allocations
         validate_allocation_boundary(
@@ -944,6 +960,7 @@ class SerializeStockItemSerializer(serializers.Serializer):
                     user=user,
                     notes=data.get('notes', ''),
                     location=data['destination'],
+                    skip_unique_parameters=data.get('skip_unique_parameters', False),
                 )
                 or []
             )
@@ -976,6 +993,8 @@ class InstallStockItemSerializer(serializers.Serializer):
         required=False,
         allow_blank=True,
     )
+
+    skip_unique_parameters = InvenTree.serializers.SkipUniqueParametersField()
 
     def validate_quantity(self, quantity):
         """Validate the quantity value."""
@@ -1020,6 +1039,10 @@ class InstallStockItemSerializer(serializers.Serializer):
             quantity, stock_item.quantity, stock_item.allocation_count()
         )
 
+        # Installing a partial quantity splits the stock item
+        if quantity < stock_item.quantity and not data.get('skip_unique_parameters'):
+            stock_item.check_parameters_copyable([stock_item])
+
         return data
 
     @transaction.atomic
@@ -1052,7 +1075,11 @@ class InstallStockItemSerializer(serializers.Serializer):
         request = self.context['request']
 
         parent_item.installStockItem(
-            stock_item, quantity_to_install, request.user, note
+            stock_item,
+            quantity_to_install,
+            request.user,
+            note,
+            skip_unique_parameters=data.get('skip_unique_parameters', False),
         )
 
 
@@ -1830,6 +1857,8 @@ class StockMergeSerializer(serializers.Serializer):
             'notes',
             'allow_mismatched_suppliers',
             'allow_mismatched_status',
+            'allow_mismatched_parameters',
+            'discard_test_results',
         ]
 
     items = StockMergeItemSerializer(many=True, required=True)
@@ -1861,6 +1890,23 @@ class StockMergeSerializer(serializers.Serializer):
         required=False,
         label=_('Allow mismatched status'),
         help_text=_('Allow stock items with different status codes to be merged'),
+    )
+
+    allow_mismatched_parameters = serializers.BooleanField(
+        required=False,
+        label=_('Allow mismatched parameters'),
+        help_text=_(
+            'Allow stock items with conflicting parameters to be merged (conflicting values from the merged items are lost)'
+        ),
+    )
+
+    discard_test_results = serializers.BooleanField(
+        required=False,
+        default=False,
+        label=_('Discard test results'),
+        help_text=_(
+            'Allow stock items with test results to be merged (test results from the merged items are lost)'
+        ),
     )
 
     def validate(self, data):
@@ -1900,7 +1946,17 @@ class StockMergeSerializer(serializers.Serializer):
                     'allow_mismatched_suppliers', False
                 ),
                 allow_mismatched_status=data.get('allow_mismatched_status', False),
+                # Conflicting parameters are checked across *all* items (below)
+                allow_mismatched_parameters=True,
             )
+
+        if not data.get('allow_mismatched_parameters', False):
+            StockItem.check_parameter_conflicts([element['item'] for element in items])
+
+        if not data.get('discard_test_results', False):
+            base_item.check_discarded_test_results([
+                element['item'] for element in items[1:]
+            ])
 
         return data
 
@@ -1926,6 +1982,8 @@ class StockMergeSerializer(serializers.Serializer):
             items,
             allow_mismatched_suppliers=data.get('allow_mismatched_suppliers', False),
             allow_mismatched_status=data.get('allow_mismatched_status', False),
+            allow_mismatched_parameters=data.get('allow_mismatched_parameters', False),
+            discard_test_results=data.get('discard_test_results', False),
             user=user,
             location=data['location'],
             notes=data.get('notes', None),
@@ -2187,6 +2245,25 @@ class StockAdjustmentSerializer(serializers.Serializer):
         return data
 
 
+class StockSplitSerializer(StockAdjustmentSerializer):
+    """Base class for adjustment actions which split any partially adjusted stock items."""
+
+    skip_unique_parameters = InvenTree.serializers.SkipUniqueParametersField()
+
+    def validate(self, data):
+        """Check that any items which will be split do not have 'unique' parameters."""
+        data = super().validate(data)
+
+        if not data.get('skip_unique_parameters'):
+            StockItem.check_parameters_copyable([
+                item['pk']
+                for item in data['items']
+                if not item['pk'].serialized and item['quantity'] < item['pk'].quantity
+            ])
+
+        return data
+
+
 class StockCountSerializer(StockAdjustmentSerializer):
     """Serializer for counting stock items."""
 
@@ -2363,13 +2440,13 @@ class StockRemoveSerializer(StockAdjustmentSerializer):
                 item['removed_quantity'] = before - stock_item.quantity
 
 
-class StockTransferSerializer(StockAdjustmentSerializer):
+class StockTransferSerializer(StockSplitSerializer):
     """Serializer for transferring (moving) stock item(s)."""
 
     class Meta:
         """Metaclass options."""
 
-        fields = ['items', 'notes', 'location']
+        fields = ['items', 'notes', 'location', 'skip_unique_parameters']
 
     items = StockAdjustmentItemSerializer(
         many=True, require_non_zero=True, check_allocations=True
@@ -2402,6 +2479,7 @@ class StockTransferSerializer(StockAdjustmentSerializer):
         items = data['items']
         notes = data.get('notes', '')
         location = data['location']
+        skip_unique_parameters = data.get('skip_unique_parameters', False)
 
         with (
             transaction.atomic(),
@@ -2423,8 +2501,14 @@ class StockTransferSerializer(StockAdjustmentSerializer):
                         kwargs[field_name] = field_value
 
                 if merge:
+                    # If only part of the item is transferred,
+                    # any test results are retained by the original item
+                    partial = quantity < stock_item.quantity
+
                     target = stock_item.find_merge_target(
-                        location, status=kwargs.get('status')
+                        location,
+                        status=kwargs.get('status'),
+                        discard_test_results=partial,
                     )
 
                     if target:
@@ -2432,10 +2516,11 @@ class StockTransferSerializer(StockAdjustmentSerializer):
                             'location': location,
                             'notes': notes,
                             'user': request.user,
+                            'discard_test_results': partial,
                             **kwargs,
                         }
 
-                        if quantity < stock_item.quantity:
+                        if partial:
                             transfer_deltas = {}
 
                             piece = stock_item.splitStock(
@@ -2446,6 +2531,7 @@ class StockTransferSerializer(StockAdjustmentSerializer):
                                 allow_production=True,
                                 record_tracking=False,
                                 split_transfer_deltas=transfer_deltas,
+                                skip_unique_parameters=skip_unique_parameters,
                                 **kwargs,
                             )
 
@@ -2484,17 +2570,22 @@ class StockTransferSerializer(StockAdjustmentSerializer):
                         continue
 
                 stock_item.move(
-                    location, notes, request.user, quantity=quantity, **kwargs
+                    location,
+                    notes,
+                    request.user,
+                    quantity=quantity,
+                    skip_unique_parameters=skip_unique_parameters,
+                    **kwargs,
                 )
 
 
-class StockReturnSerializer(StockAdjustmentSerializer):
+class StockReturnSerializer(StockSplitSerializer):
     """Serializer class for returning stock item(s) into stock."""
 
     class Meta:
         """Metaclass options."""
 
-        fields = ['items', 'notes', 'location']
+        fields = ['items', 'notes', 'location', 'skip_unique_parameters']
 
     items = StockAdjustmentItemSerializer(
         many=True, require_in_stock=False, require_non_zero=True
@@ -2551,6 +2642,7 @@ class StockReturnSerializer(StockAdjustmentSerializer):
                     quantity=quantity,
                     merge=merge,
                     user=request.user,
+                    skip_unique_parameters=data.get('skip_unique_parameters', False),
                     **kwargs,
                 )
 

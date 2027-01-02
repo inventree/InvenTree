@@ -236,6 +236,7 @@ export function usePartFields({
           copy_parameters: {
             value: globalSettings.isSet('PART_COPY_PARAMETERS')
           },
+          skip_unique_parameters: {},
           copy_tests: {
             value: globalSettings.isSet('PART_COPY_TESTS', true),
             hidden: !duplicatePartInstance?.testable
