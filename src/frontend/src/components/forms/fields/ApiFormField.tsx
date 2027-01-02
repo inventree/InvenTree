@@ -308,6 +308,7 @@ export function ApiFormField({
             value={value}
             onChange={field.onChange}
             error={error}
+            onKeyDown={safeOnKeyDown}
           />
         );
       case 'tags':
